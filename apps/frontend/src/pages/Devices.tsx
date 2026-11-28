@@ -16,6 +16,7 @@ import { PresetSkeleton } from "../components/LoadingSkeleton";
 import { Icon } from "../components/Icon";
 import {
   playPreset as playPresetAPI,
+  playRecent,
   togglePlayPause,
   sendKey,
   nextTrack,
@@ -41,6 +42,7 @@ import "../components/StereoPairCard.css";
 import "./Devices.css";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
 import { getDeviceActionError } from "../utils/apiErrors";
+import { isApiErrorInstance } from "../api/types";
 import type { DlnaSaveRequest } from "../api/dlna";
 import type { PresetSourceTab } from "../api/presets";
 
@@ -134,6 +136,8 @@ export default function Devices({
   const [switching, setSwitching] = useState<DeviceSource | null>(null);
   const [switchFailed, setSwitchFailed] = useState<DeviceSource | null>(null);
   const [keyBusy, setKeyBusy] = useState<TransportKey | null>(null);
+  // The device whose Play found neither a recent item nor a last preset: Play stays off until a source plays
+  const [nothingToPlay, setNothingToPlay] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   // The key answer is the speaker's read-back; the next now_playing state (new object) replaces it.
   const [keyAnswer, setKeyAnswer] = useState<{
@@ -442,9 +446,25 @@ export default function Devices({
     }
   };
 
-  // Play without a source starts the last preset, like a tap on its row. The maintainer asked for
-  // the most recently played item of any kind; the recents store lacks that data (later plan).
+  // Play without a source starts the most recent item; without one, the last preset like a tap on its row
   const playFallback = !hasSource && lastPreset && presets[lastPreset] ? lastPreset : null;
+  useEffect(() => {
+    if (hasSource) setNothingToPlay(null);
+  }, [hasSource]);
+
+  const playRecentOrLastPreset = async (id: string) => {
+    try {
+      const item = await playRecent(id);
+      if (!isCurrent(id)) return;
+      setAnnouncement(t("device.recentStarted", { name: item.name }));
+      await refreshNowPlaying();
+    } catch (err) {
+      if (!isApiErrorInstance(err) || err.code !== "no_recent_item") throw err;
+      if (!isCurrent(id)) return;
+      if (playFallback) await handlePresetToggle(playFallback);
+      else setNothingToPlay(id);
+    }
+  };
 
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
@@ -465,7 +485,7 @@ export default function Devices({
           repeat: answer.repeat_setting,
         });
       } else if (!hasSource) {
-        if (playFallback) await handlePresetToggle(playFallback);
+        await playRecentOrLastPreset(deviceId);
       } else {
         if (isPlaying) settled.release();
         await togglePlayPause(deviceId);
@@ -634,7 +654,7 @@ export default function Devices({
                     showModes={!!source && !isRadio && !isStandby && source !== "AUX"}
                     canPrev={hasSource && !!npState?.skip_previous_enabled}
                     canNext={hasSource && !!npState?.skip_enabled}
-                    canPlay={hasSource || playFallback !== null}
+                    canPlay={hasSource || playFallback !== null || nothingToPlay !== deviceId}
                     noControl={source === "AUX"}
                     disabled={controlsLocked || switching !== null}
                     busyKey={keyBusy}

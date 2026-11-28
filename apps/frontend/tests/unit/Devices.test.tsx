@@ -55,6 +55,7 @@ vi.mock("../../src/api/devices", async (importOriginal) => {
     nextTrack: vi.fn().mockResolvedValue(undefined),
     prevTrack: vi.fn().mockResolvedValue(undefined),
     sendKey: vi.fn(),
+    playRecent: vi.fn(),
   };
 });
 
@@ -339,6 +340,9 @@ describe("Devices Page", () => {
 
     // Setup default API mocks
     vi.mocked(presetsApi.getDevicePresets).mockResolvedValue([]);
+    vi.mocked(devicesApi.playRecent).mockRejectedValue(
+      new ApiError("no recent", { status: 404, code: "no_recent_item" })
+    );
     vi.mocked(presetsApi.setPreset).mockResolvedValue({
       id: 1,
       device_id: "AABBCC123456",
@@ -1600,12 +1604,76 @@ describe("Devices Page", () => {
       expect(devicesApi.togglePlayPause).not.toHaveBeenCalled();
     });
 
-    it("without a source and without a last preset play is disabled", async () => {
+    it("without a source play starts the most recent item first", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      vi.mocked(devicesApi.playRecent).mockResolvedValueOnce({
+        device_id: "AABBCC123456",
+        source: "TUNEIN",
+        location: "/v1/playback/station/s1",
+        name: "Radio Eins",
+      });
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledWith("AABBCC123456");
+      expect(devicesApi.playPreset).not.toHaveBeenCalled();
+      expect(mockRefreshNowPlaying).toHaveBeenCalled();
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it("without a source and without any recent item play falls back to the last preset", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playPreset).toHaveBeenCalledWith("AABBCC123456", 2);
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it("without a recent item and without a last preset play turns disabled", async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
       mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
       await renderDevices();
       await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+      expect(playKey()).toBeEnabled();
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playPreset).not.toHaveBeenCalled();
+      expect(mockShowToast).not.toHaveBeenCalled();
       expect(playKey()).toBeDisabled();
+    });
+
+    it.each([
+      [502, "play_failed", i18next.t("errors.unknown")],
+      [503, "device_unreachable", i18next.t("errors.api.device_unreachable")],
+    ])("a failed play-recent (%s %s) shows the error toast", async (status, code, message) => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      vi.mocked(devicesApi.playRecent).mockRejectedValueOnce(
+        new ApiError("failed", { status, code })
+      );
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(mockShowToast).toHaveBeenCalledWith(message, "error");
+      expect(devicesApi.playPreset).not.toHaveBeenCalled();
+      expect(playKey()).toBeEnabled();
     });
 
     describe("shuffle and repeat", () => {

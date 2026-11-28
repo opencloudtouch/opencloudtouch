@@ -939,6 +939,7 @@
     "prStarting": "Uruchamianie…",
     "prFailed": "Nie udało się uruchomić",
     "presetStarted": "{{name}} jest odtwarzane (preset {{n}})",
+    "recentStarted": "{{name}} jest odtwarzane",
     "presetPausedAnn": "{{name}} wstrzymano",
     "presetFailedAnn": "Nie udało się uruchomić presetu {{n}} ({{name}}). Dotknij ponownie, aby spróbować jeszcze raz.",
     "noPresetToStart": "Nie zapisano jeszcze żadnego presetu. Najpierw przypisz stację do presetu.",

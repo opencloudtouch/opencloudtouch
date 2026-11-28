@@ -267,6 +267,17 @@ export async function togglePlayPause(deviceId: string): Promise<void> {
   await throwIfNotOk(response, "Failed to toggle play/pause");
 }
 
+/** Plays the newest playable recent item; a 404 `no_recent_item` means there is none. */
+export async function playRecent(
+  deviceId: string
+): Promise<components["schemas"]["PlayResponse"]> {
+  const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/play-recent`, {
+    method: "POST",
+  });
+  await throwIfNotOk(response, "Failed to play the most recent item");
+  return response.json();
+}
+
 /** Shuffle/repeat keys are answered with the settings read back from the speaker. */
 export async function sendKey(
   deviceId: string,

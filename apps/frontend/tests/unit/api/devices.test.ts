@@ -13,6 +13,7 @@ import {
   nextTrack,
   prevTrack,
   selectSource,
+  playRecent,
 } from "../../../src/api/devices";
 
 describe("Devices API Client", () => {
@@ -461,6 +462,19 @@ describe("Devices API Client", () => {
       await expect(selectSource("device123", "AUX")).rejects.toThrow(
         "Failed to select source AUX: Service Unavailable"
       );
+    });
+  });
+
+  describe("playRecent", () => {
+    it("posts without a body and returns the started item", async () => {
+      const item = { device_id: "device123", source: "TUNEIN", location: "/s1", name: "Radio" };
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => item });
+
+      await expect(playRecent("device123")).resolves.toEqual(item);
+
+      expect(mockFetch).toHaveBeenCalledWith("/api/devices/device123/play-recent", {
+        method: "POST",
+      });
     });
   });
 });
