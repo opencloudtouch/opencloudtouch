@@ -137,3 +137,12 @@ Dies würde das Issue #93 auch ohne Pagination stark verbessern, da die RTL-Send
 
 - **TuneIn:** Hat keine native Pagination — bei vielen Ergebnissen wird die volle Liste geholt und client-seitig gesliced. Akzeptabel, da TuneIn ohnehin weniger Sender liefert.
 - **RadioBrowser API:** `offset` + `limit` sind nativ unterstützt, kein Risiko.
+
+## Update (2026-11-28): automatic loading replaces the button
+
+Spec #699 ("Preset dialog: library search, auto-load in every tab and edit in the preset's own tab"), criterion F1, supersedes the "Mehr laden" button and the 200-result cap above:
+
+- The radio tabs load the next `offset` page by themselves when the end of the list comes near (an observed sentinel inside the dialog list, as in the DLNA browser). The backend paging (`offset`, `limit`) is unchanged.
+- A live spinner row announces loading; focus stays in the list.
+- Loading stops when the provider reports no next page, and after a failed page, which shows an alert row with a retry button.
+- There is no result cap any more. Browsers without IntersectionObserver load only the first page.
