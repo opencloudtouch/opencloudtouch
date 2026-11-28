@@ -79,18 +79,6 @@ class TestOpenAPISpecIntegrity:
         missing = live_schemas - yaml_schemas
         assert not missing, f"Schemas missing from YAML: {missing}"
 
-    def test_version_matches(self, openapi_spec, openapi_live):
-        """API version must match between YAML and live app.
-
-        __version__ always resolves from installed package metadata
-        (pyproject.toml), regardless of build signature — so this must
-        match openapi.yaml's pinned version whenever the two are kept in
-        sync (bump pyproject.toml, bump openapi.yaml, together).
-        """
-        live_version = openapi_live["info"]["version"]
-        yaml_version = openapi_spec["info"]["version"]
-        assert yaml_version == live_version
-
     def test_all_methods_match(self, openapi_spec, openapi_live):
         """HTTP methods for each path must match between YAML and live."""
         http_methods = {

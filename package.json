@@ -33,7 +33,7 @@
     "audit:vision:gpt41-mini": "python .local/tools/analyze_ux_screenshots.py --model gpt-4.1-mini --resume",
     "audit:vision:llama": "python .local/tools/analyze_ux_screenshots.py --model llama-vision --resume",
     "audit:vision:llama-large": "python .local/tools/analyze_ux_screenshots.py --model llama-vision-large --resume",
-    "generate:openapi": "cd apps/backend && python -c \"from opencloudtouch.main import app; import yaml; f=open('openapi.yaml','w',encoding='utf-8'); f.write(yaml.dump(app.openapi(),sort_keys=False,allow_unicode=True)); f.close(); print('OpenAPI YAML exported')\"",
+    "generate:openapi": "cd apps/backend && python -c \"from opencloudtouch.main import app; import yaml, tomllib; spec=app.openapi(); spec['info']['version']=tomllib.load(open('pyproject.toml','rb'))['project']['version']; f=open('openapi.yaml','w',encoding='utf-8'); f.write(yaml.dump(spec,sort_keys=False,allow_unicode=True)); f.close(); print('OpenAPI YAML exported')\"",
     "generate:types": "npx openapi-typescript apps/backend/openapi.yaml -o apps/frontend/src/api/generated/schema.ts && npx prettier --write apps/frontend/src/api/generated/schema.ts",
     "generate:api": "npm run generate:openapi && npm run generate:types",
     "lint": "npm run lint --workspace=apps/frontend",
