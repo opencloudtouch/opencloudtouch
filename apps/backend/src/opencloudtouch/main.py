@@ -65,6 +65,7 @@ from opencloudtouch.presets.api.station_routes import router as stations_router
 from opencloudtouch.presets.repository import PresetRepository
 from opencloudtouch.presets.service import PresetService
 from opencloudtouch.radio.api.routes import router as radio_router
+from opencloudtouch.devices.services.play_service import PlayService
 from opencloudtouch.recents.repository import RecentsRepository
 from opencloudtouch.recents.service import RecentsService
 from opencloudtouch.settings.repository import SettingsRepository
@@ -213,6 +214,7 @@ async def _init_services(
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
+    app.state.play_service = PlayService(device_repo, recents_repo)
 
     # Zone service (with injected client factory to avoid circular deps)
     from opencloudtouch.devices.adapter import get_device_client

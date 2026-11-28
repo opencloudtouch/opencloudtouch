@@ -628,6 +628,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/{device_id}/play": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Play Item
+     * @description Play a station, stream or DLNA folder/track now without changing a preset.
+     */
+    post: operations["play_item_api_devices__device_id__play_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/play-recent": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Play Recent
+     * @description Play the newest playable item of OCT's recents for this device.
+     */
+    post: operations["play_recent_api_devices__device_id__play_recent_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/presets/set": {
     parameters: {
       query?: never;
@@ -3492,6 +3532,25 @@ export interface components {
       title: string;
     };
     /**
+     * DlnaPlayRequest
+     * @description A DLNA folder or track of a server registered on the speaker.
+     */
+    DlnaPlayRequest: {
+      /**
+       * Kind
+       * @constant
+       */
+      kind: "dlna";
+      /** Server Id */
+      server_id: string;
+      /** Object Id */
+      object_id: string;
+      /** Is Container */
+      is_container: boolean;
+      /** Name */
+      name: string;
+    };
+    /**
      * EnablePermanentSSHRequest
      * @description Request to enable permanent SSH access on device.
      */
@@ -3878,6 +3937,20 @@ export interface components {
       state: string;
     };
     /**
+     * PlayResponse
+     * @description The ContentItem sent to the speaker's /select.
+     */
+    PlayResponse: {
+      /** Device Id */
+      device_id: string;
+      /** Source */
+      source: string;
+      /** Location */
+      location: string;
+      /** Name */
+      name: string;
+    };
+    /**
      * PortCheckRequest
      * @description Request to check SSH port.
      */
@@ -4054,6 +4127,23 @@ export interface components {
      * @enum {string}
      */
     ProviderType: "radiobrowser" | "tunein";
+    /**
+     * RadioPlayRequest
+     * @description A TuneIn, RadioBrowser or stream-URL station to play now.
+     */
+    RadioPlayRequest: {
+      /**
+       * Kind
+       * @constant
+       */
+      kind: "radio";
+      /** Name */
+      name: string;
+      /** Stream Url */
+      stream_url: string;
+      /** Logo Url */
+      logo_url?: string | null;
+    };
     /**
      * RadioSearchResponse
      * @description Search results response.
@@ -5538,6 +5628,116 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  play_item_api_devices__device_id__play_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json":
+          | components["schemas"]["RadioPlayRequest"]
+          | components["schemas"]["DlnaPlayRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlayResponse"];
+        };
+      };
+      /** @description Device or media server not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker could not play the item (play_failed) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  play_recent_api_devices__device_id__play_recent_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlayResponse"];
+        };
+      };
+      /** @description Device not found or no playable recent item */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker could not play the item (play_failed) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Device unreachable */
       503: {

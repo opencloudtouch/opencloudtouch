@@ -13,6 +13,7 @@ from opencloudtouch.dlna.native_service import DlnaNativeService
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.devices.service import DeviceService
+from opencloudtouch.devices.services.play_service import PlayService
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.marge.service import MargeService
 from opencloudtouch.migrations.service import SpeakerMigrationService
@@ -111,6 +112,11 @@ def get_recents_service(request: Request) -> RecentsService:
     return request.app.state.recents_service
 
 
+def get_play_service(request: Request) -> PlayService:
+    """Get play service instance from app.state (FastAPI dependency)."""
+    return request.app.state.play_service
+
+
 def get_marge_service(request: Request) -> MargeService:
     """Get marge service instance from app.state (FastAPI dependency)."""
     return request.app.state.marge_service
@@ -145,6 +151,7 @@ def get_wizard_service(request: Request) -> WizardService:
 DeviceServiceDep = Annotated[DeviceService, Depends(get_device_service)]
 PresetServiceDep = Annotated[PresetService, Depends(get_preset_service)]
 MargeServiceDep = Annotated[MargeService, Depends(get_marge_service)]
+PlayServiceDep = Annotated[PlayService, Depends(get_play_service)]
 ZoneServiceDep = Annotated[ZoneService, Depends(get_zone_service)]
 StereoPairServiceDep = Annotated[StereoPairService, Depends(get_stereo_pair_service)]
 StereoLifecycleDep = Annotated[StereoPairLifecycle, Depends(get_stereo_lifecycle)]

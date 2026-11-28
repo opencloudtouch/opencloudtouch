@@ -18,10 +18,14 @@ from bosesoundtouchapi import SoundTouchClient as BoseClient
 from bosesoundtouchapi import SoundTouchDevice
 from defusedxml import ElementTree
 
-from opencloudtouch.core.exceptions import DeviceConnectionError
+from opencloudtouch.core.exceptions import (
+    DeviceCommandRejectedError,
+    DeviceConnectionError,
+)
 from opencloudtouch.devices.client import (
     BassCapabilities,
     BassInfo,
+    ContentItem,
     DeviceClient,
     DeviceInfo,
     NowPlayingInfo,
@@ -251,6 +255,35 @@ class BoseDeviceClientAdapter(DeviceClient):
         except Exception as e:
             logger.exception("Failed to select source %s on %s", source, self.base_url)
             raise DeviceConnectionError(self.ip, str(e)) from e
+
+    async def select_content_item(self, item: ContentItem) -> None:
+        """POST /select; a speaker error answer is told apart from a transport error."""
+        body = (
+            f"<ContentItem source={quoteattr(item.source)} "
+            f"sourceAccount={quoteattr(item.source_account)} "
+            f"location={quoteattr(item.location)} type={quoteattr(item.item_type)} "
+            f'isPresetable="true"><itemName>{xml_escape(item.name)}</itemName>'
+            "</ContentItem>"
+        )
+        response = await self._send("/select", body)
+        try:
+            root = ElementTree.fromstring(response.text)
+        except Exception:
+            root = None
+        error = (
+            root.find("error") if root is not None and root.tag == "errors" else None
+        )
+        if error is not None or response.is_error:
+            value = error.get("value", "") if error is not None else ""
+            # Location and name stay out of the log: an Orion location carries the stream URL.
+            logger.warning(
+                "/select of a %s item rejected by %s: HTTP %s, error %s",
+                item.source,
+                self.ip,
+                response.status_code,
+                value,
+            )
+            raise DeviceCommandRejectedError(self.ip, value)
 
     @staticmethod
     def _build_preset_payload(
