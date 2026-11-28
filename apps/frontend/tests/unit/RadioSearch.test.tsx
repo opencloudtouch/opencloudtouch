@@ -7,7 +7,12 @@ describe("RadioSearch Component", () => {
   const mockOnStationSelect = vi.fn();
   const mockOnClose = vi.fn();
   const mockStations = [
-    { uuid: "mock-bbc-1", name: "BBC Radio 1", country: "United Kingdom" },
+    {
+      uuid: "mock-bbc-1",
+      name: "BBC Radio 1",
+      country: "United Kingdom",
+      url: "https://stream.example/bbc1",
+    },
     { uuid: "mock-npr-1", name: "NPR (National Public Radio)", country: "United States" },
     { uuid: "mock-france-inter", name: "France Inter", country: "France" },
   ];
@@ -725,7 +730,8 @@ describe("RadioSearch Component", () => {
           expect.objectContaining({
             stationuuid: "manual-existing-123",
             name: "Renamed Radio",
-          })
+          }),
+          "stream"
         )
       );
     });
@@ -747,7 +753,8 @@ describe("RadioSearch Component", () => {
           expect.objectContaining({
             stationuuid: expect.stringMatching(/^manual-\d+$/),
             name: "New Radio",
-          })
+          }),
+          "stream"
         )
       );
     });
@@ -956,6 +963,128 @@ describe("RadioSearch Component", () => {
       await new Promise((r) => setTimeout(r, 0));
       expect(screen.queryByText("Station 10")).not.toBeInTheDocument();
       expect(screen.queryByText("Station 0")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Edit opens the preset's own tab (prefill per tab)", () => {
+    const searchCalls = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([input]) => new URL(String(input), "http://localhost"))
+        .filter((url) => url.pathname === "/api/radio/search");
+
+    it.each(["tunein", "radiobrowser"] as const)(
+      "%s: searches the station name in its provider and marks the saved station",
+      async (tab) => {
+        render(
+          <RadioSearch
+            isOpen={true}
+            onStationSelect={mockOnStationSelect}
+            onClose={mockOnClose}
+            existingPreset={{
+              station_uuid: "mock-bbc-1",
+              station_name: "BBC Radio 1",
+              station_url: "https://stream.example/other",
+              source_tab: tab,
+            }}
+          />
+        );
+
+        const provider = tab === "tunein" ? "TuneIn" : "RadioBrowser";
+        expect(screen.getByRole("button", { name: provider })).toHaveAttribute(
+          "aria-pressed",
+          "true"
+        );
+        expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("BBC Radio 1");
+        const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+        expect(row).toHaveAttribute("aria-current", "true");
+        expect(vi.mocked(row.scrollIntoView).mock.contexts).toContain(row);
+        expect(searchCalls().at(-1)?.searchParams.get("provider")).toBe(tab);
+        expect(searchCalls().at(-1)?.searchParams.get("q")).toBe("BBC Radio 1");
+        expect(searchCalls().at(-1)?.searchParams.get("search_type")).toBe("name");
+      }
+    );
+
+    it("marks the station by its stream URL when the uuid differs", async () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "old-uuid",
+            station_name: "BBC Radio 1",
+            station_url: "https://stream.example/bbc1",
+            source_tab: "radiobrowser",
+          }}
+        />
+      );
+      const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      expect(row).toHaveAttribute("aria-current", "true");
+    });
+
+    it("keeps the field filled and marks nothing when the saved station is not found", async () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "gone-uuid",
+            station_name: "BBC Radio 1",
+            station_url: "https://stream.example/gone",
+            source_tab: "radiobrowser",
+          }}
+        />
+      );
+      // Same name, other uuid and URL: a name alone never marks a row
+      const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      expect(row).not.toHaveAttribute("aria-current");
+      expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("BBC Radio 1");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("stream: fills name, stream URL and logo URL, also for a preset not entered by hand", () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "s12345",
+            station_name: "Synced Radio",
+            station_url: "https://example.com/synced.mp3",
+            station_favicon: "https://example.com/synced.png",
+            source_tab: "stream",
+          }}
+        />
+      );
+      expect(screen.getByRole("button", { name: "Stream URL" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
+      expect(screen.getByDisplayValue("Synced Radio")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://example.com/synced.mp3")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://example.com/synced.png")).toBeInTheDocument();
+      expect(searchCalls()).toHaveLength(0);
+    });
+
+    it("reports the provider tab a station was saved from", async () => {
+      render(
+        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+      );
+      fireEvent.click(screen.getByText("RadioBrowser"));
+      fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…"), {
+        target: { value: "BBC" },
+      });
+      fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 1000 }));
+      fireEvent.click(await screen.findByRole("button", { name: /save as preset|use station/i }));
+      await waitFor(() =>
+        expect(mockOnStationSelect).toHaveBeenCalledWith(
+          expect.objectContaining({ stationuuid: "mock-bbc-1" }),
+          "radiobrowser"
+        )
+      );
     });
   });
 });

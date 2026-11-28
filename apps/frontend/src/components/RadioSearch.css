@@ -286,6 +286,11 @@
 .rs-item:hover {
   background: var(--bg-tertiary);
 }
+/* The station the edited preset was saved from */
+.rs-item[aria-current="true"] {
+  background: var(--bg-tertiary);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
 .rs-logo {
   flex: none;
   width: 44px;

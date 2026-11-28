@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import { Icon } from "./Icon";
+import type { PresetSourceTab } from "../api/presets";
 import "./PresetRow.css";
 
 export interface Preset {
@@ -14,6 +15,8 @@ export interface Preset {
   source_account?: string | null;
   /** DLNA track artist, shown muted on the second line. */
   station_artist?: string | null;
+  /** The preset dialog tab the edit button opens. */
+  source_tab?: PresetSourceTab;
 }
 
 export type PresetRowState = "idle" | "playing" | "paused" | "starting" | "failed" | "saving";

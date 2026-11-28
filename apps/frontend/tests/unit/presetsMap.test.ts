@@ -15,6 +15,7 @@ describe("buildPresetsMap", () => {
         source_account: "uuid:abc/0",
         dlna: true,
         station_artist: "Some Artist",
+        source_tab: "dlna",
         created_at: "",
         updated_at: "",
       },
@@ -23,6 +24,7 @@ describe("buildPresetsMap", () => {
       dlna: true,
       source_account: "uuid:abc/0",
       station_artist: "Some Artist",
+      source_tab: "dlna",
     });
   });
 });

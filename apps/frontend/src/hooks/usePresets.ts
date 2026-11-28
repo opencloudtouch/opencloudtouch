@@ -16,6 +16,7 @@ import {
   getDevicePresets,
   syncPresetsFromDevice,
   type PresetResponse,
+  type PresetSourceTab,
 } from "../api/presets";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
 import { saveDlnaPreset, type DlnaSaveRequest } from "../api/dlna";
@@ -57,7 +58,12 @@ export interface UsePresetsResult {
   clearError: () => void;
   /** Resolves to true when the presets were synced, false when the sync failed (the error is set). */
   syncPresets: () => Promise<boolean>;
-  assignStation: (presetNumber: number, station: RadioStation, deviceId: string) => Promise<void>;
+  assignStation: (
+    presetNumber: number,
+    station: RadioStation,
+    deviceId: string,
+    sourceTab: PresetSourceTab
+  ) => Promise<void>;
   removePreset: (presetNumber: number, deviceId: string) => Promise<void>;
   /** Resolves to true when the DLNA item was saved, false when it failed (the error is set). */
   saveDlna: (request: DlnaSaveRequest) => Promise<boolean>;
@@ -205,7 +211,12 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
   // ------------------------------------------------------------------
   // Assign a station to a preset slot
   // ------------------------------------------------------------------
-  const assignStation = async (presetNumber: number, station: RadioStation, deviceId: string) => {
+  const assignStation = async (
+    presetNumber: number,
+    station: RadioStation,
+    deviceId: string,
+    sourceTab: PresetSourceTab
+  ) => {
     setLoadingFlag(true);
     setError(null);
 
@@ -218,6 +229,7 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
         station_url: station.url || "",
         station_homepage: station.homepage,
         station_favicon: station.favicon,
+        source_tab: sourceTab,
       });
 
       setPresets((prev) => ({
@@ -228,6 +240,7 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
           station_favicon: station.favicon,
           station_url: station.url,
           source: "LOCAL_INTERNET_RADIO",
+          source_tab: sourceTab,
         },
       }));
     } catch (err) {
