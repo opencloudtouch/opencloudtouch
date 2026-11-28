@@ -16,9 +16,11 @@ from opencloudtouch.devices.client import DeviceClient
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.marge.source_repository import (
+    FIRST_SOURCE_ID,
     MargeSourceRepository,
     MediaServerSource,
 )
+from opencloudtouch.marge.xml_builder import source_name_for_id
 from opencloudtouch.presets.models import Preset
 from opencloudtouch.presets.parser import preset_from_content_item
 from opencloudtouch.presets.repository import PresetRepository
@@ -221,6 +223,20 @@ class MargeService:
             return None
         return await self._source_repo.get_by_id(account, int(source_id))
 
+    async def recent_source(
+        self, device_id: str, source_id: str
+    ) -> tuple[str, str | None]:
+        """Source and account behind the ``sourceid`` of a reported recent.
+
+        OCT's media-server ids resolve to STORED_MUSIC with ``<server_id>/0``,
+        fixed ids to their source type without account; unknown ids stay raw.
+        """
+        if source_id.isdigit() and int(source_id) >= FIRST_SOURCE_ID:
+            stored = await self._stored_source(device_id, source_id)
+            if stored is not None:
+                return "STORED_MUSIC", stored.account
+        return source_name_for_id(source_id) or source_id, None
+
     async def delete_preset(self, device_id: str, slot: int) -> int:
         """Remove a preset the speaker deleted; returns the number of rows removed."""
         return await self._preset_repo.clear_preset(device_id, slot)
@@ -272,9 +288,7 @@ class MargeService:
                 await client.notify_sources_updated(device.device_id)
             finally:
                 await client.close()
-        except (
-            Exception
-        ) as exc:  # noqa: BLE001 - a failed push must not fail the request
+        except Exception as exc:  # noqa: BLE001 - a failed push must not fail the request
             logger.warning(
                 "[MARGE/SOURCE] sourcesUpdated push failed: %s", type(exc).__name__
             )
