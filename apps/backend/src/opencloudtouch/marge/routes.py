@@ -561,7 +561,10 @@ async def get_device_recents(
 ) -> Response:
     """The speaker reads its recents back after reporting one."""
     recents = await marge.get_recents(device_id)
-    return _xml_response(build_recents_response_xml(recents), _MEDIA_STREAMING_XML)
+    stored = await marge.list_sources(account_id)
+    return _xml_response(
+        build_recents_response_xml(recents, stored), _MEDIA_STREAMING_XML
+    )
 
 
 @router.post(

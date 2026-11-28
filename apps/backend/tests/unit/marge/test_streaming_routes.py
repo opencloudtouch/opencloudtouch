@@ -188,6 +188,7 @@ class TestStreamingFullAccount:
         mock_recent.name = "WDR 2"
         mock_recent.id = 42
         mock_recent.played_at = datetime(2026, 3, 29, 21, 33, tzinfo=UTC)
+        mock_recent.source_account = None
 
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
