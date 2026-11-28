@@ -13,6 +13,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useCallback } from "react";
 import {
   browseDlna,
   disableNativeServer,
@@ -103,6 +104,29 @@ export function useDlnaSearch(serverId: string, q: string, containerId: string) 
     retry: false,
     placeholderData: keepPreviousData,
   });
+}
+
+const noSearchKey = (serverId: string) => ["dlna", "noSearch", serverId];
+
+/**
+ * Whether a server's search failed (unsupported, UPnP error, timeout): its browsers then only
+ * filter the open folder, for the session, so a weak server is not searched again.
+ */
+export function useDlnaNoSearch(serverId: string) {
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: noSearchKey(serverId),
+    // Never refetched (staleTime Infinity); a refetch would keep the verdict anyway.
+    queryFn: () => queryClient.getQueryData<boolean>(noSearchKey(serverId)) ?? false,
+    initialData: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  const markNoSearch = useCallback(
+    () => queryClient.setQueryData(noSearchKey(serverId), true),
+    [queryClient, serverId]
+  );
+  return { noSearch: data, markNoSearch };
 }
 
 export function useDlnaObjectPath(serverId: string, objectId: string | undefined) {

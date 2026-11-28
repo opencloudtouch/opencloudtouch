@@ -713,19 +713,69 @@ describe("DlnaBrowser", () => {
       expect(screen.getByText("Song")).toBeInTheDocument();
     });
 
-    it("shows an error with retry", async () => {
+    it("shows an error with retry for other failures", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
       vi.mocked(api.searchDlna)
-        .mockRejectedValueOnce(new ApiError("x", { status: 504, code: "dlna_server_timeout" }))
+        .mockRejectedValueOnce(new ApiError("x", { status: 503 }))
         .mockResolvedValue(page([hit("h1", "Hit", "f9")]));
       setup();
       await screen.findByText("Song");
       await userEvent.type(box(), "hit");
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "The server did not answer. Try again."
-      );
+      expect(await screen.findByRole("alert")).toHaveTextContent("The search failed.");
       await userEvent.click(screen.getByRole("button", { name: "Retry" }));
       expect(await screen.findByText("Hit")).toBeInTheDocument();
+    });
+
+    it.each([
+      [404, "dlna_object_not_found"],
+      [504, "dlna_server_timeout"],
+      [502, "dlna_upstream_error"],
+    ])("falls back to the folder filter after a %i %s search answer", async (status, code) => {
+      vi.mocked(api.browseDlna).mockResolvedValue(
+        page([track("t1", "Hit me"), track("t2", "Ballad")])
+      );
+      vi.mocked(api.searchDlna).mockRejectedValue(new ApiError("x", { status, code }));
+      setup();
+      await screen.findByText("Ballad");
+      await userEvent.type(box(), "hit");
+      expect(await screen.findByText(NOTE)).toBeInTheDocument();
+      const filter = screen.getByRole("searchbox", { name: "Filter this folder" });
+      expect(filter).toHaveValue("hit");
+      expect(screen.getByText("Hit me")).toBeInTheDocument();
+      expect(screen.queryByText("Ballad")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Whole library" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+      const calls = vi.mocked(api.searchDlna).mock.calls.length;
+      await userEvent.type(filter, "x");
+      await new Promise((r) => setTimeout(r, 400));
+      expect(api.searchDlna).toHaveBeenCalledTimes(calls);
+    });
+
+    it("remembers a failed search per server across a remount", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+      vi.mocked(api.searchDlna).mockRejectedValue(
+        new ApiError("x", { status: 504, code: "dlna_server_timeout" })
+      );
+      const client = new QueryClient();
+      const view = (serverId: string) => (
+        <QueryClientProvider client={client}>
+          <DlnaBrowser key={serverId} serverId={serverId} serverName="Nas" onSelect={vi.fn()} />
+        </QueryClientProvider>
+      );
+      const first = render(view("s1"));
+      await screen.findByText("Song");
+      await userEvent.type(box(), "so");
+      expect(await screen.findByText(NOTE)).toBeInTheDocument();
+      first.unmount();
+
+      const again = render(view("s1"));
+      await screen.findByText("Song");
+      expect(screen.getByRole("searchbox", { name: "Filter this folder" })).toBeInTheDocument();
+      expect(screen.getByText(NOTE)).toBeInTheDocument();
+
+      again.rerender(view("s2"));
+      await screen.findByText("Song");
+      expect(screen.getByRole("searchbox", { name: "Search the library" })).toBeInTheDocument();
     });
   });
 });

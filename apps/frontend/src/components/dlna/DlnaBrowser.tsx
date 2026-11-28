@@ -4,7 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../Icon";
 import { isApiErrorInstance } from "../../api/types";
 import type { DlnaItem } from "../../api/dlna";
-import { useDlnaFolder, useDlnaObjectPath, useDlnaSearch } from "../../hooks/useDlna";
+import {
+  useDlnaFolder,
+  useDlnaNoSearch,
+  useDlnaObjectPath,
+  useDlnaSearch,
+} from "../../hooks/useDlna";
 import AlbumViewButton from "./AlbumViewButton";
 import "./DlnaBrowser.css";
 
@@ -37,6 +42,14 @@ const ERROR_KEY: Record<string, string> = {
 };
 
 const SCOPES = ["folder", "library"] as const;
+// Search answers that make the field a folder filter: no search, or one too slow or broken to
+// retry (a Gerbera with MySQL answers folder searches with UPnP 701 and the library in ~20 s).
+const NO_SEARCH_CODES = new Set([
+  "dlna_search_unsupported",
+  "dlna_object_not_found",
+  "dlna_server_timeout",
+  "dlna_upstream_error",
+]);
 const SEARCH_DELAY_MS = 300;
 const SEARCH_MIN_LENGTH = 2;
 
@@ -87,8 +100,10 @@ export default function DlnaBrowser({
   const stale = folder.isPlaceholderData;
   const [filter, setFilter] = useState("");
   const [scope, setScope] = useState<(typeof SCOPES)[number]>("folder");
-  // Learnt from the first search (409): the field then only filters the open folder.
-  const [unsupported, setUnsupported] = useState(false);
+  // Learnt from a failed search (NO_SEARCH_CODES): the field then only filters the open folder.
+  const { noSearch, markNoSearch } = useDlnaNoSearch(serverId);
+  const [failed, setFailed] = useState(false);
+  const unsupported = noSearch || failed;
   const term = filter.trim();
   const searchMode = !unsupported && term !== "";
   // The term the search runs with: set once typing pauses, "" below the minimum length.
@@ -108,7 +123,10 @@ export default function DlnaBrowser({
     scope === "library" ? "0" : objectId
   );
   const searchCode = isApiErrorInstance(search.error) ? search.error.code : undefined;
-  if (searchCode === "dlna_search_unsupported" && !unsupported) setUnsupported(true);
+  if (searchCode && NO_SEARCH_CODES.has(searchCode) && !failed) setFailed(true);
+  useEffect(() => {
+    if (failed) markNoSearch();
+  }, [failed, markNoSearch]);
   const pager = searchMode ? search : folder;
   // Below the minimum length the last results hide, and so does their paging.
   const tooShort = searchMode && term.length < SEARCH_MIN_LENGTH;
