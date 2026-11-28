@@ -49,6 +49,25 @@ export async function browseDlna(
   return response.json();
 }
 
+/** One page of the server's own search below containerId ("0" = whole library). */
+export async function searchDlna(
+  serverId: string,
+  q: string,
+  containerId: string,
+  startingIndex: number,
+  signal?: AbortSignal
+): Promise<DlnaBrowsePage> {
+  const query = new URLSearchParams({
+    q,
+    container_id: containerId,
+    starting_index: String(startingIndex),
+    requested_count: String(DLNA_PAGE_SIZE),
+  });
+  const response = await fetch(`${serverUrl(serverId)}/search?${query}`, { signal });
+  await throwIfNotOk(response, "Failed to search media server");
+  return response.json();
+}
+
 export async function getDlnaObjectPath(
   serverId: string,
   objectId: string,

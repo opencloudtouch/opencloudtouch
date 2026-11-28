@@ -1126,6 +1126,20 @@
       "serverTimeout": "The server did not answer. Try again.",
       "objectGone": "That folder no longer exists. Showing the top level."
     },
+    "search": {
+      "label": "Search the library",
+      "scopeLabel": "Search in",
+      "scope": {
+        "folder": "This folder",
+        "library": "Whole library"
+      },
+      "minLength": "Enter at least 2 characters.",
+      "searching": "Searching",
+      "results": "Results: {{count}}",
+      "noResults": "No results.",
+      "error": "The search failed.",
+      "unsupported": "This server cannot search its library: the field only filters the open folder."
+    },
     "album": {
       "open": "Open album view"
     },

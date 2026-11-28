@@ -1128,6 +1128,20 @@
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
       "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt."
     },
+    "search": {
+      "label": "Bibliothek durchsuchen",
+      "scopeLabel": "Suchen in",
+      "scope": {
+        "folder": "In diesem Ordner",
+        "library": "Ganze Bibliothek"
+      },
+      "minLength": "Mindestens 2 Zeichen eingeben.",
+      "searching": "Suche läuft",
+      "results": "Treffer: {{count}}",
+      "noResults": "Keine Treffer.",
+      "error": "Die Suche ist fehlgeschlagen.",
+      "unsupported": "Dieser Server kann seine Bibliothek nicht durchsuchen: Das Feld filtert nur den offenen Ordner."
+    },
     "album": {
       "open": "Albumansicht öffnen"
     },

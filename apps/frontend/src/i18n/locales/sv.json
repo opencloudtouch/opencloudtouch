@@ -1128,6 +1128,20 @@
       "serverTimeout": "Servern svarade inte. Försök igen.",
       "objectGone": "Den mappen finns inte längre. Den översta nivån visas."
     },
+    "search": {
+      "label": "Sök i biblioteket",
+      "scopeLabel": "Sök i",
+      "scope": {
+        "folder": "I den här mappen",
+        "library": "Hela biblioteket"
+      },
+      "minLength": "Ange minst 2 tecken.",
+      "searching": "Söker",
+      "results": "Resultat: {{count}}",
+      "noResults": "Inga resultat.",
+      "error": "Sökningen misslyckades.",
+      "unsupported": "Den här servern kan inte söka i sitt bibliotek: fältet filtrerar bara den öppna mappen."
+    },
     "album": {
       "open": "Öppna albumvy"
     },
