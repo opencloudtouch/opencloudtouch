@@ -1128,6 +1128,20 @@
       "serverTimeout": "De server antwoordde niet. Probeer het opnieuw.",
       "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond."
     },
+    "search": {
+      "label": "Bibliotheek doorzoeken",
+      "scopeLabel": "Zoeken in",
+      "scope": {
+        "folder": "In deze map",
+        "library": "Hele bibliotheek"
+      },
+      "minLength": "Voer minstens 2 tekens in.",
+      "searching": "Bezig met zoeken",
+      "results": "Resultaten: {{count}}",
+      "noResults": "Geen resultaten.",
+      "error": "Het zoeken is mislukt.",
+      "unsupported": "Deze server kan zijn bibliotheek niet doorzoeken: het veld filtert alleen de geopende map."
+    },
     "album": {
       "open": "Albumweergave openen"
     },

@@ -20,6 +20,7 @@ import {
   getDlnaObjectPath,
   getDlnaServers,
   getNativeServers,
+  searchDlna,
 } from "../api/dlna";
 
 const GC_TIME_MS = 5_000;
@@ -84,6 +85,21 @@ export function useDlnaFolder(serverId: string, objectId: string) {
     getNextPageParam: (last) => (last.has_more ? last.next_index : undefined),
     staleTime: 0,
     gcTime: Infinity,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Library search, paged like a folder; never cached (gcTime 0), so neither are its errors. */
+export function useDlnaSearch(serverId: string, q: string, containerId: string) {
+  return useInfiniteQuery({
+    queryKey: ["dlna", "search", serverId, containerId, q],
+    queryFn: ({ pageParam, signal }) => searchDlna(serverId, q, containerId, pageParam, signal),
+    enabled: q !== "",
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.has_more ? last.next_index : undefined),
+    staleTime: 0,
+    gcTime: 0,
     retry: false,
     placeholderData: keepPreviousData,
   });

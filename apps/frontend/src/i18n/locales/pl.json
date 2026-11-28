@@ -1128,6 +1128,20 @@
       "serverTimeout": "Serwer nie odpowiedział. Spróbuj ponownie.",
       "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom."
     },
+    "search": {
+      "label": "Przeszukaj bibliotekę",
+      "scopeLabel": "Szukaj w",
+      "scope": {
+        "folder": "W tym folderze",
+        "library": "Cała biblioteka"
+      },
+      "minLength": "Wpisz co najmniej 2 znaki.",
+      "searching": "Wyszukiwanie",
+      "results": "Wyniki: {{count}}",
+      "noResults": "Brak wyników.",
+      "error": "Wyszukiwanie nie powiodło się.",
+      "unsupported": "Ten serwer nie może przeszukiwać swojej biblioteki: pole filtruje tylko otwarty folder."
+    },
     "album": {
       "open": "Otwórz widok albumu"
     },
