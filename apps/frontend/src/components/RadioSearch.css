@@ -351,21 +351,15 @@
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
-.rs-note--hint svg,
-.rs-note--max svg {
+.rs-note--hint svg {
   flex: none;
 }
-.rs-note--max {
-  padding: var(--space-md);
-  font-size: var(--fs-md);
+.rs-note--retry {
+  flex-wrap: wrap;
 }
 .rs-spinner {
   border-color: rgba(var(--primary-rgb), 0.3);
   border-top-color: var(--primary-color);
-}
-.rs-more {
-  align-self: center;
-  margin-top: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
   .rs-item,

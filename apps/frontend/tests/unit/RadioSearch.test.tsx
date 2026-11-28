@@ -794,7 +794,7 @@ describe("RadioSearch Component", () => {
     });
   });
 
-  describe("Pagination / Load More", () => {
+  describe("Pagination / auto-load", () => {
     const makePage = (count: number, startIndex: number, hasMore: boolean) => {
       const stations = Array.from({ length: count }, (_, i) => ({
         uuid: `station-${startIndex + i}`,
@@ -804,186 +804,158 @@ describe("RadioSearch Component", () => {
       return { stations, has_more: hasMore };
     };
 
-    const searchAndWait = async (value: string) => {
-      const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-      fireEvent.change(searchInput, { target: { value } });
-      await waitFor(
-        () => {
-          expect(screen.getByText("Station 0")).toBeInTheDocument();
-        },
-        { timeout: 700 }
-      );
-    };
+    const okPage = (body: unknown) =>
+      ({ ok: true, status: 200, json: async () => body }) as Response;
 
-    it("shows Load More button when has_more is true", async () => {
+    const offsetOf = (input: RequestInfo | URL) =>
+      Number(new URL(String(input), "http://localhost").searchParams.get("offset") ?? "0");
+
+    // Like a real observer: every observe() of a visible list end reports it at once.
+    let observerRoots: (Element | Document | null | undefined)[];
+    beforeEach(() => {
+      observerRoots = [];
       vi.stubGlobal(
-        "fetch",
-        vi.fn(
-          async () =>
-            ({
-              ok: true,
-              status: 200,
-              json: async () => makePage(10, 0, true),
-            }) as Response
-        )
+        "IntersectionObserver",
+        class {
+          constructor(
+            private readonly cb: IntersectionObserverCallback,
+            options?: IntersectionObserverInit
+          ) {
+            observerRoots.push(options?.root);
+          }
+          observe() {
+            this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+          }
+          disconnect() {}
+        }
       );
+    });
 
+    const search = (value: string) => {
       render(
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
+      fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…"), {
+        target: { value },
+      });
+    };
 
-      await searchAndWait("test");
-
-      const loadMoreBtn = document.querySelector(".rs-more");
-      expect(loadMoreBtn).toBeInTheDocument();
-      expect(loadMoreBtn).toHaveTextContent("Load more");
-    });
-
-    it("loads more results when Load More is clicked", async () => {
+    it("loads the next pages by itself until the provider has none, without a button", async () => {
       const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-        const urlString = String(input);
-        const url = new URL(urlString, "http://localhost");
-        const offsetParam = parseInt(url.searchParams.get("offset") || "0", 10);
-
-        if (offsetParam === 0) {
-          return {
-            ok: true,
-            status: 200,
-            json: async () => makePage(10, 0, true),
-          } as Response;
-        }
-        return {
-          ok: true,
-          status: 200,
-          json: async () => makePage(10, 10, false),
-        } as Response;
+        const offset = offsetOf(input);
+        return okPage(makePage(10, offset, offset < 20));
       });
       vi.stubGlobal("fetch", fetchMock);
 
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
+      search("test");
 
-      await searchAndWait("test");
-
-      const loadMoreBtn = document.querySelector(".rs-more")!;
-      fireEvent.click(loadMoreBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText("Station 10")).toBeInTheDocument();
-      });
-
-      // Verify second fetch used offset=10
-      const secondCall = fetchMock.mock.calls.find((call) => {
-        const u = new URL(String(call[0]), "http://localhost");
-        return u.searchParams.get("offset") === "10";
-      });
-      expect(secondCall).toBeDefined();
-
-      // All 20 results visible
-      expect(screen.getByText("Station 0")).toBeInTheDocument();
-      expect(screen.getByText("Station 19")).toBeInTheDocument();
-
-      // Load More hidden after has_more=false
-      expect(document.querySelector(".rs-more")).not.toBeInTheDocument();
+      expect(await screen.findByText("Station 29", {}, { timeout: 1500 })).toBeInTheDocument();
+      expect(fetchMock.mock.calls.map(([input]) => offsetOf(input))).toEqual([0, 10, 20]);
+      // The observer watches the end of the scrolling result list.
+      expect(observerRoots.at(-1)).toBe(screen.getByRole("region", { name: "Search results" }));
+      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Maximum/)).not.toBeInTheDocument();
     });
 
-    it("hides Load More button when has_more is false", async () => {
+    it("goes past 200 results while the provider has more", async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(
-          async () =>
-            ({
-              ok: true,
-              status: 200,
-              json: async () => makePage(5, 0, false),
-            }) as Response
+        vi.fn(async (input: RequestInfo | URL) => {
+          const offset = offsetOf(input);
+          return okPage(makePage(offset === 0 ? 200 : 10, offset === 0 ? 0 : 200, offset === 0));
+        })
+      );
+
+      search("test");
+
+      // 200 rendered rows are slow under coverage instrumentation.
+      expect(await screen.findByText("Station 209", {}, { timeout: 8000 })).toBeInTheDocument();
+    }, 10000);
+
+    it("announces the loading page in a live spinner row", async () => {
+      let resolveNext: (r: Response) => void = () => {};
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) =>
+          offsetOf(input) === 0
+            ? okPage(makePage(10, 0, true))
+            : new Promise<Response>((r) => (resolveNext = r))
         )
       );
 
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
+      search("test");
 
-      const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-      fireEvent.change(searchInput, { target: { value: "test" } });
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("Station 0")).toBeInTheDocument();
-        },
-        { timeout: 700 }
-      );
-
-      expect(document.querySelector(".rs-more")).not.toBeInTheDocument();
+      const row = (await screen.findByText("Loading...", {}, { timeout: 1500 })).closest("div");
+      expect(row).toHaveAttribute("role", "status");
+      expect(row).toHaveAttribute("aria-live", "polite");
+      resolveNext(okPage(makePage(10, 10, false)));
+      expect(await screen.findByText("Station 19")).toBeInTheDocument();
+      expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
     });
 
-    it("shows max reached message when results >= 200", async () => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(
-          async () =>
-            ({
-              ok: true,
-              status: 200,
-              json: async () => makePage(200, 0, true),
-            }) as Response
-        )
-      );
-
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
-
-      const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-      fireEvent.change(searchInput, { target: { value: "test" } });
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("Station 0")).toBeInTheDocument();
-        },
-        { timeout: 700 }
-      );
-
-      const maxReached = document.querySelector(".rs-note--max");
-      expect(maxReached).toBeInTheDocument();
-      // Load More should NOT appear even though has_more=true (MAX_RESULTS reached)
-      expect(document.querySelector(".rs-more")).not.toBeInTheDocument();
-    });
-
-    it("handles load more API error", async () => {
-      let callCount = 0;
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => {
-          callCount++;
-          if (callCount === 1) {
-            return {
-              ok: true,
-              status: 200,
-              json: async () => makePage(10, 0, true),
-            } as Response;
-          }
+    it("stops after a failed page and retries on demand with focus kept in the list", async () => {
+      let failNext = true;
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const offset = offsetOf(input);
+        if (offset === 0) return okPage(makePage(10, 0, true));
+        if (failNext) {
+          failNext = false;
           return {
             ok: false,
             status: 500,
             json: async () => ({ detail: "Internal server error" }),
           } as Response;
-        })
-      );
-
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
-
-      await searchAndWait("test");
-
-      const loadMoreBtn = document.querySelector(".rs-more")!;
-      fireEvent.click(loadMoreBtn);
-
-      await waitFor(() => {
-        expect(document.querySelector(".search-error")).toBeInTheDocument();
+        }
+        return okPage(makePage(10, 10, false));
       });
+      vi.stubGlobal("fetch", fetchMock);
+
+      search("test");
+
+      const retry = await screen.findByRole("button", { name: /Retry/ }, { timeout: 1500 });
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      // A failed page stops the auto-load: no further request without the user.
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("Station 0")).toBeInTheDocument();
+
+      retry.focus();
+      fireEvent.click(retry);
+
+      expect(await screen.findByText("Station 19")).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(screen.queryByRole("button", { name: /Retry/ })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(screen.getByRole("region", { name: "Search results" }));
+    });
+
+    it("drops a running page when a new search starts", async () => {
+      let resolveStale: () => void = () => {};
+      const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input), "http://localhost");
+        const first = url.searchParams.get("q") === "test";
+        if (first && offsetOf(input) === 10) {
+          // Answers late unless the new search aborts it first.
+          return new Promise<Response>((resolve, reject) => {
+            resolveStale = () => resolve(okPage(makePage(10, 10, false)));
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError"))
+            );
+          });
+        }
+        return okPage(makePage(10, first ? 0 : 50, first));
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      search("test");
+      await screen.findByText("Loading...", {}, { timeout: 1500 });
+      fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…"), {
+        target: { value: "other" },
+      });
+
+      expect(await screen.findByText("Station 50", {}, { timeout: 1500 })).toBeInTheDocument();
+      resolveStale();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(screen.queryByText("Station 10")).not.toBeInTheDocument();
+      expect(screen.queryByText("Station 0")).not.toBeInTheDocument();
     });
   });
 });
