@@ -332,3 +332,9 @@ async def test_save_stores_the_artist(service, speaker, repo):
 async def test_save_without_artist_stores_none(service, speaker, repo):
     await _save(service, artist="")
     assert repo.set_preset.await_args.args[0].station_artist is None
+
+
+@pytest.mark.asyncio
+async def test_save_stores_the_dlna_source_tab(service, speaker, repo):
+    await _save(service)
+    assert repo.set_preset.await_args.args[0].source_tab == "dlna"

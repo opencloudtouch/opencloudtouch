@@ -20,7 +20,7 @@ class PresetRepository(BaseRepository):
         Column order must match the SELECT column list used throughout this
         repository:  id, device_id, preset_number, station_uuid, station_name,
         station_url, station_homepage, station_favicon, source,
-        created_at, updated_at, source_account, station_artist.
+        created_at, updated_at, source_account, station_artist, source_tab.
         """
         return Preset(
             id=row[0],
@@ -36,6 +36,7 @@ class PresetRepository(BaseRepository):
             updated_at=datetime.fromisoformat(row[10]) if row[10] else None,
             source_account=row[11],
             station_artist=row[12],
+            source_tab=row[13],
         )
 
     async def _create_schema(self) -> None:
@@ -73,6 +74,11 @@ class PresetRepository(BaseRepository):
             description="Add station_artist column to presets",
             sql="ALTER TABLE presets ADD COLUMN station_artist TEXT",
         )
+        await self._apply_migration(
+            version=4,
+            description="Add source_tab column to presets",
+            sql="ALTER TABLE presets ADD COLUMN source_tab TEXT",
+        )
 
         # Indexes
         await self._conn.execute("""
@@ -105,9 +111,9 @@ class PresetRepository(BaseRepository):
             INSERT INTO presets (
                 device_id, preset_number, station_uuid, station_name, station_url,
                 station_homepage, station_favicon, source, created_at, updated_at,
-                source_account, station_artist
+                source_account, station_artist, source_tab
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(device_id, preset_number) DO UPDATE SET
                 station_uuid = excluded.station_uuid,
                 station_name = excluded.station_name,
@@ -117,6 +123,7 @@ class PresetRepository(BaseRepository):
                 source = excluded.source,
                 source_account = excluded.source_account,
                 station_artist = excluded.station_artist,
+                source_tab = excluded.source_tab,
                 updated_at = excluded.updated_at
             RETURNING id
         """,
@@ -133,6 +140,7 @@ class PresetRepository(BaseRepository):
                 preset.updated_at,
                 preset.source_account,
                 preset.station_artist,
+                preset.source_tab,
             ),
         )
 
@@ -169,7 +177,8 @@ class PresetRepository(BaseRepository):
             """
             SELECT id, device_id, preset_number, station_uuid, station_name,
                    station_url, station_homepage, station_favicon, source,
-                   created_at, updated_at, source_account, station_artist
+                   created_at, updated_at, source_account, station_artist,
+                   source_tab
             FROM presets
             WHERE device_id = ? AND preset_number = ?
         """,
@@ -202,7 +211,8 @@ class PresetRepository(BaseRepository):
             """
             SELECT id, device_id, preset_number, station_uuid, station_name,
                    station_url, station_homepage, station_favicon, source,
-                   created_at, updated_at, source_account, station_artist
+                   created_at, updated_at, source_account, station_artist,
+                   source_tab
             FROM presets
             WHERE device_id = ?
             ORDER BY preset_number ASC

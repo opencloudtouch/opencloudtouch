@@ -419,3 +419,37 @@ class TestGetPresetsCacheFirst:
         assert [p["preset_number"] for p in response.json()] == [2]
         assert "speaker presets unreadable" in caplog.text.lower()
         service.on_presets_changed.assert_not_awaited()
+
+
+class TestSourceTab:
+    """B3: set requests may send source_tab; responses always report one."""
+
+    def test_set_passes_source_tab_and_response_reports_it(self, client, mock_service):
+        mock_service.set_preset = AsyncMock(
+            return_value=_make_preset(source_tab="tunein")
+        )
+        r = client.post(
+            "/api/presets/set", json={**_SET_PAYLOAD, "source_tab": "tunein"}
+        )
+        assert r.status_code == 201
+        assert r.json()["source_tab"] == "tunein"
+        assert mock_service.set_preset.await_args.kwargs["source_tab"] == "tunein"
+
+    def test_set_without_source_tab_passes_none(self, client, mock_service):
+        mock_service.set_preset = AsyncMock(return_value=_make_preset())
+        r = client.post("/api/presets/set", json=_SET_PAYLOAD)
+        assert r.json()["source_tab"] == "stream"
+        assert mock_service.set_preset.await_args.kwargs["source_tab"] is None
+
+    def test_set_rejects_an_unknown_source_tab(self, client, mock_service):
+        r = client.post(
+            "/api/presets/set", json={**_SET_PAYLOAD, "source_tab": "spotify"}
+        )
+        assert r.status_code == 422
+        mock_service.set_preset.assert_not_called()
+
+    def test_get_reports_dlna_tab_for_unmarked_dlna(self, client, mock_service):
+        mock_service.get_preset = AsyncMock(
+            return_value=_make_preset(source="STORED_MUSIC", source_account="u/0")
+        )
+        assert client.get("/api/presets/DEV1/1").json()["source_tab"] == "dlna"

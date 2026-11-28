@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from opencloudtouch.core.dependencies import get_preset_service
 from opencloudtouch.core.exceptions import DeviceConnectionError, DeviceNotFoundError
 from opencloudtouch.core.logging import clip_for_log
+from opencloudtouch.presets.models import SourceTab
 from opencloudtouch.presets.service import PresetService
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,9 @@ class PresetSetRequest(BaseModel):
     station_url: str = Field(..., description="Stream URL")
     station_homepage: Optional[str] = Field(None, description="Station homepage URL")
     station_favicon: Optional[str] = Field(None, description="Station favicon URL")
+    source_tab: SourceTab | None = Field(
+        None, description="Preset dialog tab the station was picked in"
+    )
 
 
 class PresetDlnaRequest(BaseModel):
@@ -67,6 +71,9 @@ class PresetResponse(BaseModel):
     source: Optional[str]
     source_account: Optional[str] = None
     station_artist: Optional[str] = None
+    source_tab: SourceTab = Field(
+        description="Preset dialog tab; unmarked presets: dlna for DLNA, else stream"
+    )
     dlna: bool = False
     created_at: str
     updated_at: str
@@ -98,6 +105,7 @@ async def set_preset(
             station_url=request.station_url,
             station_homepage=request.station_homepage,
             station_favicon=request.station_favicon,
+            source_tab=request.source_tab,
         )
 
         return PresetResponse(**saved_preset.to_dict(), dlna=saved_preset.is_dlna)

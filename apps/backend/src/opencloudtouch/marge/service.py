@@ -191,8 +191,10 @@ class MargeService:
             if imported:
                 if existing and existing.station_url == location:
                     imported.station_artist = existing.station_artist
+                    imported.source_tab = existing.source_tab
                 return await self._preset_repo.set_preset(imported)
         station_url, art = _station_from_location(source, location, name)
+        same_station = existing is not None and existing.station_url == station_url
         return await self._preset_repo.set_preset(
             Preset(
                 device_id=device_id,
@@ -203,6 +205,7 @@ class MargeService:
                 station_homepage=existing.station_homepage if existing else None,
                 station_favicon=art or (existing.station_favicon if existing else None),
                 source=source,
+                source_tab=existing.source_tab if same_station else None,
             )
         )
 
