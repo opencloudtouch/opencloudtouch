@@ -940,6 +940,7 @@
     "prFailed": "Não foi possível iniciar",
     "presetStarted": "{{name}} está tocando (preset {{n}})",
     "recentStarted": "{{name}} está tocando",
+    "nothingToPlay": "Nada tocado recentemente. Inicie um preset e “Reproduzir” continuará daqui.",
     "presetPausedAnn": "{{name}} pausado",
     "presetFailedAnn": "Não foi possível iniciar o preset {{n}} ({{name}}). Toque novamente para tentar de novo.",
     "noPresetToStart": "Nenhum preset salvo ainda. Atribua primeiro uma estação a um preset.",

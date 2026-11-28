@@ -940,6 +940,7 @@
     "prFailed": "Start fehlgeschlagen",
     "presetStarted": "{{name}} spielt (Preset {{n}})",
     "recentStarted": "{{name}} spielt",
+    "nothingToPlay": "Noch nichts zuletzt gespielt. Starte ein Preset, dann setzt Play hier fort.",
     "presetPausedAnn": "{{name}} pausiert",
     "presetFailedAnn": "Preset {{n}} ({{name}}) konnte nicht gestartet werden. Tippe erneut, um es nochmal zu versuchen.",
     "noPresetToStart": "Es ist noch kein Preset gespeichert. Weise zuerst einem Preset einen Sender zu.",

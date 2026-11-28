@@ -1653,6 +1653,9 @@ describe("Devices Page", () => {
       expect(devicesApi.playPreset).not.toHaveBeenCalled();
       expect(mockShowToast).not.toHaveBeenCalled();
       expect(playKey()).toBeDisabled();
+      const reason = i18next.t("device.nothingToPlay");
+      expect(playKey()).toHaveAccessibleDescription(reason);
+      expect(screen.getAllByRole("status").map((el) => el.textContent)).toContain(reason);
     });
 
     it.each([

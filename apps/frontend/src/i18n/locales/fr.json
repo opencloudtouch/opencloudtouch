@@ -940,6 +940,7 @@
     "prFailed": "Échec du démarrage",
     "presetStarted": "{{name}} est en lecture (préréglage {{n}})",
     "recentStarted": "{{name}} est en lecture",
+    "nothingToPlay": "Rien n'a encore été lu. Lance un préréglage, puis « Lecture » reprendra ici.",
     "presetPausedAnn": "{{name}} en pause",
     "presetFailedAnn": "Le préréglage {{n}} ({{name}}) n'a pas pu démarrer. Touchez-le pour réessayer.",
     "noPresetToStart": "Aucun préréglage enregistré. Attribuez d'abord une station à un préréglage.",

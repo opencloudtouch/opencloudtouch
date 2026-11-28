@@ -62,6 +62,16 @@ describe("TransportKeys", () => {
     render(<TransportKeys {...base} canPlay={false} />);
     expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
   });
+
+  it("explains a disabled play and links the hint to the key", () => {
+    const hint = "Nothing played recently. Start a preset, then Play continues here.";
+    const { rerender } = render(<TransportKeys {...base} canPlay={false} />);
+    expect(screen.getByRole("button", { name: "Play" })).toHaveAccessibleDescription(hint);
+
+    rerender(<TransportKeys {...base} />);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play" })).not.toHaveAttribute("aria-describedby");
+  });
   it("controls stay visible but disabled without settings", () => {
     const onKey = vi.fn();
     render(<TransportKeys {...base} onKey={onKey} shuffle={null} repeat={null} />);

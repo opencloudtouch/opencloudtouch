@@ -462,7 +462,10 @@ export default function Devices({
       if (!isApiErrorInstance(err) || err.code !== "no_recent_item") throw err;
       if (!isCurrent(id)) return;
       if (playFallback) await handlePresetToggle(playFallback);
-      else setNothingToPlay(id);
+      else {
+        setNothingToPlay(id);
+        setAnnouncement(t("device.nothingToPlay"));
+      }
     }
   };
 

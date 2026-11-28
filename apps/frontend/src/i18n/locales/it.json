@@ -940,6 +940,7 @@
     "prFailed": "Avvio non riuscito",
     "presetStarted": "{{name}} è in riproduzione (preset {{n}})",
     "recentStarted": "{{name}} è in riproduzione",
+    "nothingToPlay": "Non hai ancora riprodotto nulla. Avvia un preset, poi «Riproduci» riprenderà da qui.",
     "presetPausedAnn": "{{name}} in pausa",
     "presetFailedAnn": "Impossibile avviare il preset {{n}} ({{name}}). Tocca di nuovo per riprovare.",
     "noPresetToStart": "Nessun preset salvato. Assegna prima una stazione a un preset.",

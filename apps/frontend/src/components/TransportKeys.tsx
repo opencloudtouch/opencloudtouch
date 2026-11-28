@@ -53,7 +53,8 @@ export default function TransportKeys({
     spinner: ReactElement,
     label: string,
     primary = false,
-    unsupported = false
+    unsupported = false,
+    describedBy?: string
   ) => (
     <button
       type="button"
@@ -62,6 +63,7 @@ export default function TransportKeys({
       disabled={unsupported || disabled || busyKey !== null}
       aria-busy={busyKey === id || undefined}
       aria-label={label}
+      aria-describedby={describedBy}
       data-test={`dv-${id}`}
     >
       {busyKey === id ? <span className="ui-spin">{spinner}</span> : icon}
@@ -89,7 +91,8 @@ export default function TransportKeys({
         Icon.Loader(32),
         playing ? t("player.pause") : t("player.play"),
         true,
-        !canPlay
+        !canPlay,
+        canPlay ? undefined : "dv-play-hint"
       )}
       {key(
         "NEXT_TRACK",
@@ -140,6 +143,11 @@ export default function TransportKeys({
           )}
         </button>
       </div>
+      {!canPlay && (
+        <p id="dv-play-hint" className="dv-keys-note" data-test="dv-play-hint">
+          {t("device.nothingToPlay")}
+        </p>
+      )}
     </div>
   );
 }
