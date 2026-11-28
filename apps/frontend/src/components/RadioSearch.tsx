@@ -83,7 +83,6 @@ function isValidHttpUrl(value: string): boolean {
 }
 
 const RESULTS_PER_PAGE = 10;
-const MAX_RESULTS = 200;
 
 const SEARCH_TYPES: { value: SearchType }[] = [
   { value: "name" },
@@ -278,6 +277,7 @@ interface SearchResultsProps {
   readonly query: string;
   readonly hasMore: boolean;
   readonly loadingMore: boolean;
+  readonly pageError: string | null;
   readonly onOpenDetail: (stationUuid: string) => void;
   readonly onLoadMore: () => void;
 }
@@ -290,13 +290,32 @@ function SearchResults({
   query,
   hasMore,
   loadingMore,
+  pageError,
   onOpenDetail,
   onLoadMore,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
+  const listRef = useRef<HTMLElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  // A failed page stops the auto-load: the retry button below loads it on demand.
+  const autoLoad = hasMore && !loadingMore && !pageError;
+  useEffect(() => {
+    const el = sentinelRef.current;
+    // shortcut: browsers without IntersectionObserver get no further pages, add a fallback if one is supported
+    if (!el || !autoLoad || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) onLoadMore();
+      },
+      { root: listRef.current, rootMargin: "200px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [autoLoad, onLoadMore]);
 
   return (
     <section
+      ref={listRef}
       className="rs-results rs-scroll"
       tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
       aria-label={t("presets.searchResults")}
@@ -367,23 +386,29 @@ function SearchResults({
           </span>
         </button>
       ))}
-      {hasMore && results.length < MAX_RESULTS && (
-        <button
-          className="btn btn-secondary rs-more"
-          onClick={onLoadMore}
-          disabled={loadingMore}
-          aria-busy={loadingMore}
-        >
-          {loadingMore && <span className="spinner-small" aria-hidden="true" />}
-          {loadingMore ? t("presets.loadingMore") : t("presets.loadMore")}
-        </button>
-      )}
-      {results.length >= MAX_RESULTS && (
-        <div className="rs-note rs-note--max" title={t("presets.maxReachedTooltip")}>
-          {Icon.Info(18)}
-          <span>{t("presets.maxReached", { count: MAX_RESULTS })}</span>
+      {loadingMore && (
+        <div className="rs-note" role="status" aria-live="polite">
+          <span className="spinner-small rs-spinner" aria-hidden="true" />
+          {t("presets.loadingMore")}
         </div>
       )}
+      {pageError && (
+        <div className="rs-note rs-note--retry" role="alert">
+          <span>{pageError}</span>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              // The button leaves with the retry: keep the focus in the list.
+              listRef.current?.focus({ preventScroll: true });
+              onLoadMore();
+            }}
+          >
+            {Icon.Rotate(16)} {t("common.retry")}
+          </button>
+        </div>
+      )}
+      {hasMore && !pageError && <div ref={sentinelRef} aria-hidden="true" />}
     </section>
   );
 }
@@ -430,6 +455,7 @@ export default function RadioSearch({
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
   // Head slot the DLNA browser renders its folder navigation into.
   const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
   const debounceRef = useRef<number | null>(null);
@@ -447,6 +473,7 @@ export default function RadioSearch({
     setDetailUuid(null);
     setOffset(0);
     setHasMore(false);
+    setPageError(null);
 
     let mode: SearchMode = "provider";
     if (manualFields) mode = "manual";
@@ -464,6 +491,7 @@ export default function RadioSearch({
   ) => {
     setQuery(searchQuery);
     setError(null);
+    setPageError(null);
     setOffset(0);
     setHasMore(false);
     if (searchQuery.trim().length < 2) {
@@ -507,8 +535,11 @@ export default function RadioSearch({
   const handleLoadMore = async () => {
     const newOffset = offset + RESULTS_PER_PAGE;
     setLoadingMore(true);
+    setPageError(null);
 
+    // A new search aborts this page, so it cannot append to the new results.
     const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const page = await fetchStationPage(
@@ -519,17 +550,16 @@ export default function RadioSearch({
         controller.signal
       );
       if (!page.ok) {
-        setError(page.message ?? t("presets.searchFailed"));
+        setPageError(page.message ?? t("presets.searchFailed"));
         return;
       }
 
       setResults((prev) => [...prev, ...page.stations]);
       setOffset(newOffset);
       setHasMore(page.hasMore);
-      setError(null);
     } catch (err) {
       if (isAbortError(err)) return;
-      setError(userErrorMessage(err));
+      setPageError(userErrorMessage(err));
       console.error("Radio load more error:", err);
     } finally {
       setLoadingMore(false);
@@ -800,6 +830,7 @@ export default function RadioSearch({
               query={query}
               hasMore={hasMore}
               loadingMore={loadingMore}
+              pageError={pageError}
               onOpenDetail={setDetailUuid}
               onLoadMore={handleLoadMore}
             />
