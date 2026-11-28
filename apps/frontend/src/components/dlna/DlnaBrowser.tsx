@@ -126,9 +126,16 @@ export default function DlnaBrowser({
   // The filter covers the whole folder: every remaining page loads; a failed one stops it.
   // The page count re-runs it per page: a fast page can skip the isFetchingNextPage render.
   const pageCount = folder.data?.pages.length;
+  // A saved object beyond the first page: page on until its row exists, so it can take focus.
+  const seekFocus =
+    !!focusId &&
+    !searchMode &&
+    !folder.data?.pages.some((p) => p.items.some((i) => i.id === focusId));
   useEffect(() => {
-    if (needle && hasNextPage && !isFetchingNextPage && !pageFailed) void fetchNextPage();
-  }, [needle, hasNextPage, isFetchingNextPage, pageFailed, fetchNextPage, pageCount]);
+    if ((needle || seekFocus) && hasNextPage && !isFetchingNextPage && !pageFailed) {
+      void fetchNextPage();
+    }
+  }, [needle, seekFocus, hasNextPage, isFetchingNextPage, pageFailed, fetchNextPage, pageCount]);
   const sentinelRef = useRef<HTMLDivElement>(null);
   // Old browsers and jsdom lack the observer: they keep the "Load more" button.
   const canObserve = typeof IntersectionObserver !== "undefined";
