@@ -1,5 +1,6 @@
 """Tests for the DLNA library search (UPnP ContentDirectory Search)."""
 
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -15,10 +16,16 @@ from opencloudtouch.dlna.client import (
     DlnaBrowseError,
     DlnaClient,
     DlnaSearchUnsupportedError,
+    DlnaTimeoutError,
 )
 from opencloudtouch.dlna.errors import classify
-from opencloudtouch.dlna.mock import MOCK_SERVER
-from opencloudtouch.dlna.models import BrowsePage, DlnaItem, DlnaServer
+from opencloudtouch.dlna.mock import MOCK_SERVER, mock_search
+from opencloudtouch.dlna.models import (
+    BrowsePage,
+    DlnaItem,
+    DlnaServer,
+    SearchPage,
+)
 from opencloudtouch.dlna.service import DlnaService, build_search_criteria
 
 SERVER = DlnaServer("s1", "N", "http://192.0.2.1/d", "http://192.0.2.1/c")
@@ -71,40 +78,27 @@ def _patched(text, seen):
 
 # --- criteria builder ---
 
-
-def test_criteria_all_kinds_with_full_caps():
-    any_field = (
-        '(dc:title contains "abba" or upnp:artist contains "abba"'
-        ' or upnp:album contains "abba")'
-    )
-    assert build_search_criteria("abba", "all", ALL_CAPS) == any_field
-    assert build_search_criteria("abba", "tracks", ALL_CAPS) == (
-        any_field + ' and upnp:class derivedfrom "object.item.audioItem"'
-    )
-    assert build_search_criteria("abba", "folders", ALL_CAPS) == (
-        any_field + ' and upnp:class derivedfrom "object.container"'
-    )
+TRACKS = ' and upnp:class derivedfrom "object.item.audioItem"'
 
 
-def test_criteria_uses_only_listed_properties():
-    assert build_search_criteria("abba", "all", ["dc:title"]) == f"({TITLE})"
-    assert build_search_criteria("abba", "all", ["dc:title", "upnp:album"]) == (
-        f'({TITLE} or upnp:album contains "abba")'
+def test_criteria_is_one_field_with_kind_clause():
+    assert build_search_criteria("upnp:artist", "abba", "all", ALL_CAPS) == (
+        'upnp:artist contains "abba"'
+    )
+    assert build_search_criteria("dc:title", "abba", "tracks", ALL_CAPS) == (
+        TITLE + TRACKS
+    )
+    assert build_search_criteria("upnp:album", "abba", "folders", ["*"]) == (
+        'upnp:album contains "abba" and upnp:class derivedfrom "object.container"'
     )
     # Without upnp:class the kind cannot be expressed upstream.
-    assert build_search_criteria("abba", "tracks", ["dc:title"]) == f"({TITLE})"
-    assert build_search_criteria("abba", "all", ["*"]).count("contains") == 3
+    assert build_search_criteria("dc:title", "abba", "tracks", ["dc:title"]) == TITLE
 
 
 def test_criteria_escapes_backslash_and_quote():
-    assert build_search_criteria('a"b\\c', "all", ["dc:title"]) == (
-        '(dc:title contains "a\\"b\\\\c")'
+    assert build_search_criteria("dc:title", 'a"b\\c', "all", ["dc:title"]) == (
+        'dc:title contains "a\\"b\\\\c"'
     )
-
-
-def test_criteria_without_title_is_none():
-    assert build_search_criteria("abba", "all", ["upnp:artist"]) is None
-    assert build_search_criteria("abba", "all", []) is None
 
 
 # --- client ---
@@ -164,31 +158,125 @@ def _service(caps, page=None, clock=None):
     return service, client
 
 
-@pytest.mark.asyncio
-async def test_service_search_builds_criteria_and_filters():
-    track = DlnaItem(
-        "t1", "a", "T", False, media_class="object.item.audioItem.musicTrack"
+def _track(item_id):
+    return DlnaItem(
+        item_id, "a", item_id, False, media_class="object.item.audioItem.musicTrack"
     )
+
+
+async def _slow():
+    await asyncio.sleep(1)
+
+
+def _by_field(pages):
+    """client.search side effect answering per searched field."""
+
+    async def search(server, container_id, criteria, start, count):
+        result = pages[criteria.split(" ", 1)[0]]
+        if isinstance(result, BaseException):
+            raise result
+        if callable(result):
+            return await result()
+        return result
+
+    return search
+
+
+@pytest.mark.asyncio
+async def test_service_search_fans_out_per_listed_field():
+    service, client = _service(["dc:title", "upnp:album"])
+    await service.search_page("s1", "abba", "tracks", "c")
+    assert sorted(c.args[2:] for c in client.search.await_args_list) == [
+        (TITLE, 0, 50),
+        ('upnp:album contains "abba"', 0, 50),
+    ]
+    assert all(c.args[:2] == (SERVER, "c") for c in client.search.await_args_list)
+    service, client = _service(["*"])
+    await service.search_page("s1", "abba", "folders", "0")
+    criteria = sorted(c.args[2] for c in client.search.await_args_list)
+    assert criteria == [
+        f'{f} contains "abba" and upnp:class derivedfrom "object.container"'
+        for f in ("dc:title", "upnp:album", "upnp:artist")
+    ]
+
+
+@pytest.mark.asyncio
+async def test_service_search_merges_in_field_order_and_filters():
     folder = DlnaItem("f1", "0", "F", True, media_class="object.container")
     image = DlnaItem("i1", "0", "I", False, media_class="object.item.imageItem")
-    service, client = _service(["dc:title"], BrowsePage([track, folder, image], 3, 3))
-    page = await service.search_page("s1", "abba", "tracks", "c", 4, 10)
-    client.search.assert_awaited_once_with(SERVER, "c", f"({TITLE})", 4, 10)
-    # Kind applied locally when upnp:class is not searchable; images never pass.
+    service, client = _service(ALL_CAPS)
+    client.search.side_effect = _by_field(
+        {
+            "dc:title": BrowsePage([_track("t1"), image], 2, 2),
+            "upnp:artist": BrowsePage([_track("t2"), _track("t1")], 2, 2),
+            "upnp:album": BrowsePage([folder, _track("t3"), _track("t2")], 3, 3),
+        }
+    )
+    page = await service.search_page("s1", "abba", "tracks", "0")
+    # Kind is also applied locally; images never pass; duplicates dropped.
+    assert [i.id for i in page.items] == ["t1", "t2", "t3"]
+    assert (page.more_hits, page.partial) == (False, False)
+
+
+@pytest.mark.asyncio
+async def test_service_search_more_hits_when_a_field_has_more():
+    service, client = _service(["dc:title", "upnp:artist"])
+    client.search.side_effect = _by_field(
+        {
+            "dc:title": BrowsePage([_track("t1")], 1, 1),
+            "upnp:artist": BrowsePage([_track("t2")], 1, 9),
+        }
+    )
+    assert (await service.search_page("s1", "abba")).more_hits is True
+    unknown_total = BrowsePage([_track(f"t{n}") for n in range(50)], 50, None)
+    client.search.side_effect = _by_field(
+        {"dc:title": unknown_total, "upnp:artist": BrowsePage([], 0, None)}
+    )
+    assert (await service.search_page("s1", "abba")).more_hits is True
+
+
+@pytest.mark.asyncio
+async def test_service_search_skips_a_slow_or_failing_field(monkeypatch):
+    monkeypatch.setattr("opencloudtouch.dlna.service.SEARCH_FIELD_TIMEOUT", 0.01)
+    service, client = _service(ALL_CAPS)
+    client.search.side_effect = _by_field(
+        {
+            "dc:title": BrowsePage([_track("t1")], 1, 1),
+            "upnp:artist": _slow,
+            "upnp:album": DlnaBrowseError("broken"),
+        }
+    )
+    page = await service.search_page("s1", "abba")
     assert [i.id for i in page.items] == ["t1"]
-    assert (page.number_returned, page.total_matches) == (3, 3)
+    assert (page.partial, page.more_hits) == (True, False)
+
+
+@pytest.mark.asyncio
+async def test_service_search_all_fields_failing_raises_first_error(monkeypatch):
+    monkeypatch.setattr("opencloudtouch.dlna.service.SEARCH_FIELD_TIMEOUT", 0.01)
+    service, client = _service(["dc:title", "upnp:artist"])
+    client.search.side_effect = _by_field(
+        {"dc:title": _slow, "upnp:artist": DlnaBrowseError("broken")}
+    )
+    with pytest.raises(DlnaTimeoutError):
+        await service.search_page("s1", "abba")
+    client.search.side_effect = _by_field(
+        {"dc:title": DlnaBrowseError("first"), "upnp:artist": _slow}
+    )
+    with pytest.raises(DlnaBrowseError, match="first"):
+        await service.search_page("s1", "abba")
 
 
 @pytest.mark.asyncio
 async def test_service_caches_capabilities_for_discovery_ttl():
     now = [0.0]
     service, client = _service(ALL_CAPS, clock=lambda: now[0])
-    await service.search_page("s1", "abba", "all", "0", 0, 10)
+    await service.search_page("s1", "abba", "all", "0")
     now[0] = 29.0
-    await service.search_page("s1", "abba", "all", "0", 0, 10)
+    await service.search_page("s1", "abba", "all", "0")
     assert client.get_search_capabilities.await_count == 1
     now[0] = 31.0
-    await service.search_page("s1", "abba", "all", "0", 0, 10)
+    await service.search_page("s1", "abba", "all", "0")
     assert client.get_search_capabilities.await_count == 2
 
 
@@ -196,7 +284,7 @@ async def test_service_caches_capabilities_for_discovery_ttl():
 async def test_service_without_title_search_is_unsupported():
     service, client = _service(["upnp:artist"])
     with pytest.raises(DlnaSearchUnsupportedError):
-        await service.search_page("s1", "abba", "all", "0", 0, 10)
+        await service.search_page("s1", "abba", "all", "0")
     client.search.assert_not_awaited()
 
 
@@ -207,11 +295,11 @@ async def test_service_missing_search_action_is_unsupported():
         "Invalid Action", error_code="401"
     )
     with pytest.raises(DlnaSearchUnsupportedError):
-        await service.search_page("s1", "abba", "all", "0", 0, 10)
+        await service.search_page("s1", "abba", "all", "0")
     client.get_search_capabilities.side_effect = DlnaBrowseError("down")
     service._search_caps.clear()
     with pytest.raises(DlnaBrowseError) as exc:
-        await service.search_page("s1", "abba", "all", "0", 0, 10)
+        await service.search_page("s1", "abba", "all", "0")
     assert not isinstance(exc.value, DlnaSearchUnsupportedError)
 
 
@@ -236,10 +324,10 @@ def _client(service):
 URL = "/api/dlna/servers/s1/search"
 
 
-def test_search_route_returns_browse_page_with_parent_id():
+def test_search_route_returns_merged_page_with_parent_id():
     service = AsyncMock()
     item = DlnaItem("t9", "album-7", "Waterloo", False)
-    service.search_page.return_value = BrowsePage([item], 1, 7)
+    service.search_page.return_value = SearchPage([item], 1, 1, True, True)
     res = _client(service).get(
         URL,
         params={
@@ -252,8 +340,19 @@ def test_search_route_returns_browse_page_with_parent_id():
     assert res.status_code == 200
     body = res.json()
     assert body["items"][0]["parent_id"] == "album-7"
-    assert (body["object_id"], body["next_index"], body["has_more"]) == ("c", 3, True)
-    service.search_page.assert_awaited_once_with("s1", "wat", "tracks", "c", 2, 50)
+    # No deep paging: always the merged first page.
+    assert (body["object_id"], body["starting_index"], body["next_index"]) == (
+        "c",
+        0,
+        1,
+    )
+    assert (body["number_returned"], body["total_matches"]) == (1, 1)
+    assert (body["has_more"], body["more_hits"], body["partial"]) == (
+        False,
+        True,
+        True,
+    )
+    service.search_page.assert_awaited_once_with("s1", "wat", "tracks", "c")
 
 
 @pytest.mark.parametrize(
@@ -282,8 +381,6 @@ def test_search_route_unsupported_is_coded_409():
 
 
 def test_search_route_maps_timeout_like_browse():
-    from opencloudtouch.dlna.client import DlnaTimeoutError
-
     service = AsyncMock()
     service.search_page.side_effect = DlnaTimeoutError("slow")
     res = _client(service).get(URL, params={"q": "abba"})
@@ -302,16 +399,16 @@ async def test_mock_server_search():
     service._last_seen[MOCK_SERVER.id] = 0
     service._cache_expires_at = 1e12
 
-    tracks = await service.search_page(MOCK_SERVER.id, "TWO track", "all", "0", 0, 50)
+    tracks = await service.search_page(MOCK_SERVER.id, "TWO track", "all", "0")
     assert [i.id for i in tracks.items] == ["a2-t1", "a2-t2", "a2-t3"]
     assert tracks.items[0].parent_id == "album-2"
-    folders = await service.search_page(MOCK_SERVER.id, "album", "folders", "0", 0, 50)
+    folders = await service.search_page(MOCK_SERVER.id, "album", "folders", "0")
     assert [i.id for i in folders.items] == ["albums", "album-1", "album-2"]
-    scoped = await service.search_page(
-        MOCK_SERVER.id, "track", "tracks", "album-1", 1, 1
-    )
-    assert [i.id for i in scoped.items] == ["a1-t2"]
-    assert scoped.total_matches == 3
+    scoped = await service.search_page(MOCK_SERVER.id, "track", "tracks", "album-1")
+    assert [i.id for i in scoped.items] == ["a1-t1", "a1-t2", "a1-t3"]
+    assert (scoped.more_hits, scoped.partial) == (False, False)
+    # Single-field criteria match only that field.
+    assert mock_search("0", 'upnp:artist contains "track"', 0, 50).items == []
     with pytest.raises(DlnaBrowseError) as exc:
         await client.search(MOCK_SERVER, "nope", TITLE, 0, 10)
     assert exc.value.error_code == "710"

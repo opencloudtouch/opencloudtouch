@@ -167,7 +167,8 @@ paths:
       tags:
       - dlna
       summary: Search Dlna Server
-      description: Search the media server's library (UPnP ContentDirectory Search).
+      description: Search title, artist and album in parallel (UPnP ContentDirectory
+        Search).
       operationId: search_dlna_server_api_dlna_servers__server_id__search_get
       parameters:
       - name: server_id
@@ -226,7 +227,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DlnaBrowseResponse'
+                $ref: '#/components/schemas/DlnaSearchResponse'
         '422':
           description: Validation Error
           content:
@@ -4846,6 +4847,57 @@ components:
       - name
       title: DlnaPlayRequest
       description: A DLNA folder or track of a server registered on the speaker.
+    DlnaSearchResponse:
+      properties:
+        server_id:
+          type: string
+          title: Server Id
+        object_id:
+          type: string
+          title: Object Id
+        items:
+          items:
+            $ref: '#/components/schemas/DlnaItem'
+          type: array
+          title: Items
+        starting_index:
+          type: integer
+          title: Starting Index
+        number_returned:
+          type: integer
+          title: Number Returned
+        total_matches:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total Matches
+        next_index:
+          type: integer
+          title: Next Index
+        has_more:
+          type: boolean
+          title: Has More
+        more_hits:
+          type: boolean
+          title: More Hits
+        partial:
+          type: boolean
+          title: Partial
+      type: object
+      required:
+      - server_id
+      - object_id
+      - items
+      - starting_index
+      - number_returned
+      - total_matches
+      - next_index
+      - has_more
+      - more_hits
+      - partial
+      title: DlnaSearchResponse
+      description: Merged first page per field; has_more is always false (no deep
+        paging).
     EnablePermanentSSHRequest:
       properties:
         device_id:

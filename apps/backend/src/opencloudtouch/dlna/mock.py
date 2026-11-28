@@ -89,7 +89,8 @@ def mock_object(object_id: str) -> DlnaItem:
 
 
 MOCK_SEARCH_CAPABILITIES = ["dc:title", "upnp:artist", "upnp:class"]
-_CONTAINS = re.compile(r'contains "((?:[^"\\]|\\.)*)"')
+_CONTAINS = re.compile(r'(\S+) contains "((?:[^"\\]|\\.)*)"')
+_FIELD_ATTR = {"dc:title": "title", "upnp:artist": "artist", "upnp:album": "album"}
 _DERIVED = re.compile(r'upnp:class derivedfrom "([^"]*)"')
 
 
@@ -104,20 +105,21 @@ def _descendants(container_id: str) -> list[DlnaItem]:
 def mock_search(
     container_id: str, criteria: str, starting_index: int, requested_count: int
 ) -> BrowsePage:
-    """Title/artist contains (case-insensitive) below a container; KeyError if unknown.
+    """One field contains (case-insensitive) below a container; KeyError if unknown.
 
-    shortcut: reads only the first quoted ``contains`` term and the class filter,
+    shortcut: reads only the first ``<field> contains`` term and the class filter,
     enough for criteria built by DlnaService; parse the full grammar if that changes.
     """
     if container_id not in _BY_ID:
         raise KeyError(container_id)
     term = _CONTAINS.search(criteria)
-    needle = re.sub(r"\\(.)", r"\1", term.group(1)).casefold() if term else ""
+    needle = re.sub(r"\\(.)", r"\1", term.group(2)).casefold() if term else ""
+    attr = _FIELD_ATTR.get(term.group(1), "title") if term else "title"
     derived = _DERIVED.search(criteria)
     matches = [
         i
         for i in _descendants(container_id)
-        if (needle in i.title.casefold() or needle in (i.artist or "").casefold())
+        if needle in (getattr(i, attr) or "").casefold()
         and (derived is None or (i.media_class or "").startswith(derived.group(1)))
     ]
     end = starting_index + requested_count if requested_count else None

@@ -49,6 +49,14 @@ class BrowsePage:
 
 
 @dataclass(frozen=True)
+class SearchPage(BrowsePage):
+    """Merged first page of a per-field search."""
+
+    more_hits: bool = False  # a field found more matches than it returned
+    partial: bool = False  # a field failed or timed out, others answered
+
+
+@dataclass(frozen=True)
 class ObjectPath:
     """An object with its ancestor folders, top first (root and object excluded)."""
 

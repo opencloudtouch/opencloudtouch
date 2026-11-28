@@ -12,6 +12,7 @@ from opencloudtouch.dlna.client import (
     DlnaBrowseError,
     DlnaClient,
     DlnaSearchUnsupportedError,
+    DlnaTimeoutError,
 )
 from opencloudtouch.dlna.discovery import DlnaDiscovery
 from opencloudtouch.dlna.models import (
@@ -19,6 +20,7 @@ from opencloudtouch.dlna.models import (
     DlnaItem,
     DlnaServer,
     ObjectPath,
+    SearchPage,
     is_audio_item,
 )
 
@@ -26,6 +28,8 @@ MAX_PATH_DEPTH = 16
 ALBUM_SEARCH_MAX_CALLS = 20
 ALBUM_SEARCH_MAX_DEPTH = 3
 ALBUM_CLASS = "object.container.album.musicAlbum"
+SEARCH_PAGE_SIZE = 50
+SEARCH_FIELD_TIMEOUT = 3.0  # seconds per field query; slower fields are skipped
 
 SearchKind = Literal["all", "tracks", "folders"]
 _SEARCH_FIELDS = ("dc:title", "upnp:artist", "upnp:album")
@@ -36,18 +40,18 @@ _NO_ACTION_ERRORS = ("401", "602")
 logger = logging.getLogger(__name__)
 
 
-def build_search_criteria(q: str, kind: str, caps: list[str]) -> str | None:
-    """UPnP SearchCriteria using only listed properties; None without dc:title."""
+def _listed(prop: str, caps: list[str]) -> bool:
+    return "*" in caps or prop in caps
 
-    def listed(prop: str) -> bool:
-        return "*" in caps or prop in caps
 
-    if not listed("dc:title"):
-        return None
+def build_search_criteria(field: str, q: str, kind: str, caps: list[str]) -> str:
+    """Single-field UPnP SearchCriteria; kind only if upnp:class is searchable.
+
+    One field per query: Gerbera answers an OR over three fields ~40x slower.
+    """
     term = q.replace("\\", "\\\\").replace('"', '\\"')
-    fields = " or ".join(f'{p} contains "{term}"' for p in _SEARCH_FIELDS if listed(p))
-    criteria = f"({fields})"
-    if kind in _KIND_CLASS and listed("upnp:class"):
+    criteria = f'{field} contains "{term}"'
+    if kind in _KIND_CLASS and _listed("upnp:class", caps):
         criteria += f' and upnp:class derivedfrom "{_KIND_CLASS[kind]}"'
     return criteria
 
@@ -183,18 +187,65 @@ class DlnaService:
         q: str,
         kind: SearchKind = "all",
         container_id: str = "0",
-        starting_index: int = 0,
-        requested_count: int = 50,
-    ) -> BrowsePage:
-        """Search the server's own index below a container (live, no cache)."""
+    ) -> SearchPage:
+        """First page per searchable field, queried in parallel and merged.
+
+        Live, no cache and no deep paging. Hits are ordered title, artist, album.
+        """
         server = await self.resolve(server_id)
-        criteria = build_search_criteria(q, kind, await self._search_caps_for(server))
-        if criteria is None:
+        caps = await self._search_caps_for(server)
+        if not _listed("dc:title", caps):
             raise DlnaSearchUnsupportedError("Media server cannot search by title")
-        page = await self.client.search(
-            server, container_id, criteria, starting_index, requested_count
+        results = await asyncio.gather(
+            *(
+                self._search_field(
+                    server, container_id, build_search_criteria(f, q, kind, caps)
+                )
+                for f in _SEARCH_FIELDS
+                if _listed(f, caps)
+            ),
+            return_exceptions=True,
         )
-        return self._playable_page(server, page, kind)
+        pages = [r for r in results if isinstance(r, BrowsePage)]
+        errors = [r for r in results if isinstance(r, BaseException)]
+        for error in errors:
+            if not isinstance(error, DlnaBrowseError):
+                raise error
+        if not pages:
+            raise errors[0]
+        seen: set[str] = set()
+        merged = []
+        for item in (i for p in pages for i in p.items):
+            if item.id not in seen:
+                seen.add(item.id)
+                merged.append(item)
+        more_hits = any(
+            p.total_matches > p.number_returned
+            if p.total_matches is not None
+            else p.number_returned >= SEARCH_PAGE_SIZE
+            for p in pages
+        )
+        page = self._playable_page(
+            server, BrowsePage(merged, len(merged), len(merged)), kind
+        )
+        return SearchPage(
+            page.items,
+            page.number_returned,
+            page.total_matches,
+            more_hits=more_hits,
+            partial=bool(errors),
+        )
+
+    async def _search_field(
+        self, server: DlnaServer, container_id: str, criteria: str
+    ) -> BrowsePage:
+        try:
+            return await asyncio.wait_for(
+                self.client.search(server, container_id, criteria, 0, SEARCH_PAGE_SIZE),
+                SEARCH_FIELD_TIMEOUT,
+            )
+        except TimeoutError as exc:
+            raise DlnaTimeoutError("DLNA search timed out") from exc
 
     async def _search_caps_for(self, server: DlnaServer) -> list[str]:
         """Search capabilities, cached per server for the discovery TTL."""
