@@ -18,7 +18,7 @@ from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.marge.service import MargeService
 from opencloudtouch.migrations.service import SpeakerMigrationService
-from opencloudtouch.recents.models import RecentPlay
+from opencloudtouch.recents.models import RecentPlay, recent_item_type
 from opencloudtouch.stereo_pairs.repository import DeviceAlreadyPairedError
 from opencloudtouch.stereo_pairs.service import StereoPairService, UnknownDeviceError
 from opencloudtouch.stereo_pairs.xml import (
@@ -43,7 +43,6 @@ from opencloudtouch.marge.xml_builder import (
     build_recents_response_xml,
     build_recents_xml,
     build_sources_xml,
-    source_name_for_id,
     stored_music_source_element,
 )
 
@@ -595,13 +594,19 @@ async def add_device_recent(
             played_at = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
         except ValueError:
             played_at = None  # shortcut: unparsable time falls back to "now"
+    source, source_account = await marge.recent_source(device_id, source_id)
+    location = (root.findtext("location") or "").strip()
     stored = await marge.add_recent(
         RecentPlay(
             device_id=device_id,
-            source=source_name_for_id(source_id) or source_id,
-            location=(root.findtext("location") or "").strip(),
+            source=source,
+            location=location,
             name=(root.findtext("name") or "").strip(),
             played_at=played_at,
+            source_account=source_account,
+            item_type=recent_item_type(
+                source, location, (root.findtext("contentItemType") or "").strip()
+            ),
         )
     )
     return _xml_response(

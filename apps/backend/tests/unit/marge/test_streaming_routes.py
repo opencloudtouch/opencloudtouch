@@ -303,6 +303,7 @@ class TestAddRecent:
 
         service = AsyncMock(spec=MargeService)
         service.add_recent = AsyncMock(side_effect=lambda recent: _with_id(recent))
+        service.recent_source = AsyncMock(return_value=("TUNEIN", None))
         app.dependency_overrides[get_marge_service] = lambda: service
         yield service
         app.dependency_overrides.pop(get_marge_service, None)
@@ -327,6 +328,56 @@ class TestAddRecent:
         assert root.get("id") == "7"
         assert root.findtext("sourceid") == "25"
 
+    # Recorded from a speaker (2026-11-18), OCT URL and ids replaced by placeholders.
+    RADIO_BODY = (
+        "<recent><lastplayedat>2026-11-18T14:09:13+00:00</lastplayedat>"
+        "<sourceid>11</sourceid><name>Absolut relax</name><location>"
+        "http://oct.example:7777/core02/svc-bmx-adapter-orion/prod/orion/station"
+        "?data=e30=</location><contentItemType>stationurl</contentItemType></recent>"
+    )
+    FOLDER_BODY = (
+        "<recent><lastplayedat>2026-11-18T14:11:36+00:00</lastplayedat>"
+        "<sourceid>20000001</sourceid><name> Daniel in the Den</name>"
+        "<location>55810</location><contentItemType></contentItemType></recent>"
+    )
+    TRACK_BODY = FOLDER_BODY.replace("55810", "55811 TRACK")
+    ACCOUNT = "4D696E69-0000-0000-0000-00000000000A/0"
+
+    def _post(self, marge, body, resolved):
+        from fastapi.testclient import TestClient
+
+        from opencloudtouch.main import app
+
+        marge.recent_source.return_value = resolved
+        response = TestClient(app).post(self.URL, content=body)
+        assert response.status_code == 201
+        return marge.add_recent.await_args.args[0]
+
+    def test_recorded_radio_recent_keeps_type_without_account(self, marge):
+        stored = self._post(marge, self.RADIO_BODY, ("LOCAL_INTERNET_RADIO", None))
+
+        marge.recent_source.assert_awaited_once_with("AABB", "11")
+        assert (stored.source, stored.source_account, stored.item_type) == (
+            "LOCAL_INTERNET_RADIO",
+            None,
+            "stationurl",
+        )
+
+    def test_recorded_dlna_folder_recent_resolves_the_account(self, marge):
+        stored = self._post(marge, self.FOLDER_BODY, ("STORED_MUSIC", self.ACCOUNT))
+
+        marge.recent_source.assert_awaited_once_with("AABB", "20000001")
+        assert (stored.source, stored.source_account, stored.item_type) == (
+            "STORED_MUSIC",
+            self.ACCOUNT,
+            "folder",
+        )
+        assert (stored.location, stored.name) == ("55810", "Daniel in the Den")
+
+    def test_dlna_track_is_recognised_by_its_suffix(self, marge):
+        stored = self._post(marge, self.TRACK_BODY, ("STORED_MUSIC", self.ACCOUNT))
+        assert (stored.location, stored.item_type) == ("55811 TRACK", "track")
+
     @pytest.mark.parametrize(
         "body", ["not xml", "<other/>", "<recent><name>x</name></recent>"]
     )
@@ -337,6 +388,54 @@ class TestAddRecent:
 
         assert TestClient(app).post(self.URL, content=body).status_code == 400
         marge.add_recent.assert_not_awaited()
+
+
+class TestRecentSource:
+    """MargeService.recent_source resolves the sourceid of a reported recent."""
+
+    @staticmethod
+    def _service(account_uuid="acct", stored=None):
+        devices = AsyncMock()
+        devices.get_by_device_id = AsyncMock(
+            return_value=MagicMock(marge_account_uuid=account_uuid)
+        )
+        sources = AsyncMock()
+        now = datetime(2026, 11, 18, tzinfo=UTC)
+        sources.get_by_id = AsyncMock(
+            return_value=stored
+            and MediaServerSource(20000001, "acct", stored, "Server", now, now)
+        )
+        return MargeService(
+            AsyncMock(), AsyncMock(), devices, source_repo=sources
+        ), sources
+
+    @pytest.mark.asyncio
+    async def test_media_server_id_resolves_to_stored_music_and_account(self):
+        service, sources = self._service(stored="4D696E69-0000-0000-0000-00000000000A")
+
+        assert await service.recent_source("AABB", "20000001") == (
+            "STORED_MUSIC",
+            "4D696E69-0000-0000-0000-00000000000A/0",
+        )
+        sources.get_by_id.assert_awaited_once_with("acct", 20000001)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "source_id,expected",
+        [("11", "LOCAL_INTERNET_RADIO"), ("25", "TUNEIN"), ("50", "STORED_MUSIC")],
+    )
+    async def test_fixed_ids_use_the_source_type_table(self, source_id, expected):
+        service, sources = self._service()
+
+        assert await service.recent_source("AABB", source_id) == (expected, None)
+        sources.get_by_id.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_unknown_ids_stay_raw_without_account(self):
+        service, _ = self._service(stored=None)
+
+        assert await service.recent_source("AABB", "20000009") == ("20000009", None)
+        assert await service.recent_source("AABB", "") == ("", None)
 
 
 def _with_id(recent):
