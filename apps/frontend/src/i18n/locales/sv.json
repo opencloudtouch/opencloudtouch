@@ -939,6 +939,7 @@
     "prStarting": "Startar…",
     "prFailed": "Kunde inte starta",
     "presetStarted": "{{name}} spelar (förval {{n}})",
+    "recentStarted": "{{name}} spelar",
     "presetPausedAnn": "{{name}} pausad",
     "presetFailedAnn": "Förval {{n}} ({{name}}) kunde inte startas. Tryck igen för att försöka på nytt.",
     "noPresetToStart": "Inget förval är sparat ännu. Tilldela först en station till ett förval.",

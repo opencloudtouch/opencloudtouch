@@ -939,6 +939,7 @@
     "prStarting": "開始中…",
     "prFailed": "開始できませんでした",
     "presetStarted": "{{name}} を再生中（プリセット {{n}}）",
+    "recentStarted": "{{name}} を再生中",
     "presetPausedAnn": "{{name}} を一時停止しました",
     "presetFailedAnn": "プリセット {{n}}（{{name}}）を開始できませんでした。もう一度タップしてください。",
     "noPresetToStart": "保存されたプリセットがまだありません。先にプリセットへステーションを割り当ててください。",

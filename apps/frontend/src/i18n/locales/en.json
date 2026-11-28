@@ -937,6 +937,7 @@
     "prStarting": "Starting…",
     "prFailed": "Could not start",
     "presetStarted": "{{name}} is playing (preset {{n}})",
+    "recentStarted": "{{name}} is playing",
     "presetPausedAnn": "{{name}} paused",
     "presetFailedAnn": "Preset {{n}} ({{name}}) could not be started. Tap it to try again.",
     "noPresetToStart": "No preset is saved yet. Assign a station to a preset first.",

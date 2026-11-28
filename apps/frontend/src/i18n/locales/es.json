@@ -939,6 +939,7 @@
     "prStarting": "Iniciando…",
     "prFailed": "No se pudo iniciar",
     "presetStarted": "{{name}} se está reproduciendo (preset {{n}})",
+    "recentStarted": "{{name}} se está reproduciendo",
     "presetPausedAnn": "{{name}} en pausa",
     "presetFailedAnn": "No se pudo iniciar el preset {{n}} ({{name}}). Tócalo de nuevo para reintentar.",
     "noPresetToStart": "Aún no hay ningún preset guardado. Asigna primero una emisora a un preset.",
