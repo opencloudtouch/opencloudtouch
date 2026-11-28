@@ -940,6 +940,7 @@
     "prFailed": "No se pudo iniciar",
     "presetStarted": "{{name}} se está reproduciendo (preset {{n}})",
     "recentStarted": "{{name}} se está reproduciendo",
+    "nothingToPlay": "Aún no se ha reproducido nada. Inicia un preset y «Reproducir» continuará aquí.",
     "presetPausedAnn": "{{name}} en pausa",
     "presetFailedAnn": "No se pudo iniciar el preset {{n}} ({{name}}). Tócalo de nuevo para reintentar.",
     "noPresetToStart": "Aún no hay ningún preset guardado. Asigna primero una emisora a un preset.",

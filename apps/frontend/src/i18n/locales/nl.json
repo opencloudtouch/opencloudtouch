@@ -940,6 +940,7 @@
     "prFailed": "Starten mislukt",
     "presetStarted": "{{name}} speelt (preset {{n}})",
     "recentStarted": "{{name}} speelt",
+    "nothingToPlay": "Nog niets recent afgespeeld. Start een preset, dan gaat „Afspelen” hier verder.",
     "presetPausedAnn": "{{name}} gepauzeerd",
     "presetFailedAnn": "Preset {{n}} ({{name}}) kon niet worden gestart. Tik opnieuw om het nog eens te proberen.",
     "noPresetToStart": "Er is nog geen preset opgeslagen. Wijs eerst een zender toe aan een preset.",
