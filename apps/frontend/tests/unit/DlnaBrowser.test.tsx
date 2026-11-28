@@ -204,6 +204,22 @@ describe("DlnaBrowser", () => {
     expect(api.browseDlna).not.toHaveBeenCalledWith("s1", "0", 0, undefined, expect.anything());
   });
 
+  it("pages on by itself until the saved object is loaded, then focuses it", async () => {
+    vi.mocked(api.getDlnaObjectPath).mockResolvedValue({
+      server_id: "s1",
+      server_name: "Nas",
+      object_id: "p1",
+      title: "Parent",
+      is_container: true,
+      path: [],
+    });
+    vi.mocked(api.browseDlna).mockImplementation(async (_s, _objectId, start) =>
+      start ? page([track("t2", "Deep")]) : page([track("t1", "First")], true, 1)
+    );
+    setup({ startObjectId: "p1", focusObjectId: "t2" });
+    expect(await screen.findByRole("button", { name: "Select Deep" })).toHaveFocus();
+  });
+
   it("a new browser opens at the root and ignores a folder left in the session", async () => {
     sessionStorage.setItem("oct.dlna.folder.s1", "f9");
     twoLevels();
