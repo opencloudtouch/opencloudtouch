@@ -9,6 +9,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import DlnaPane from "./dlna/DlnaPane";
 import type { DlnaSaveRequest } from "../api/dlna";
+import type { PresetSourceTab } from "../api/presets";
 import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
@@ -40,10 +41,12 @@ interface ExistingPreset {
   station_favicon?: string;
   source_account?: string | null;
   dlna?: boolean;
+  source_tab?: PresetSourceTab;
 }
 
 interface RadioSearchProps {
-  onStationSelect: (station: RadioStation) => void | Promise<void>;
+  /** Gets the station and the tab it was picked in, so the edit button reopens that tab. */
+  onStationSelect: (station: RadioStation, sourceTab: PresetSourceTab) => void | Promise<void>;
   isOpen: boolean;
   onClose?: () => void;
   onDelete?: () => void | Promise<void>;
@@ -164,9 +167,10 @@ function getManualStationUuid(preset: RadioSearchProps["existingPreset"]): strin
   return preset?.station_uuid?.startsWith("manual-") ? preset.station_uuid : `manual-${Date.now()}`;
 }
 
-/** Returns the editable fields of a manually entered preset, or null for provider stations. */
+/** Returns the editable fields of a stream URL preset, or null for the other tabs. */
 function getManualPresetFields(preset: RadioSearchProps["existingPreset"]) {
-  if (!preset?.station_uuid?.startsWith("manual-")) return null;
+  if (!preset) return null;
+  if (preset.source_tab !== "stream" && !preset.station_uuid?.startsWith("manual-")) return null;
   return {
     url: preset.station_url ?? "",
     name: preset.station_name,
@@ -278,9 +282,21 @@ interface SearchResultsProps {
   readonly hasMore: boolean;
   readonly loadingMore: boolean;
   readonly pageError: string | null;
+  readonly savedStation?: ExistingPreset | null;
   readonly onOpenDetail: (stationUuid: string) => void;
   readonly onLoadMore: () => void;
 }
+
+/** True for the result the edited preset was saved from: same uuid or same stream URL, never by name alone. */
+function isSavedStation(station: RadioStation, preset: ExistingPreset | null | undefined): boolean {
+  if (!preset || preset.dlna) return false;
+  return (
+    station.stationuuid === preset.station_uuid ||
+    (!!station.url && station.url === preset.station_url)
+  );
+}
+
+const scrollIntoList = (el: HTMLButtonElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** Scrollable result list with loading, error and empty states. */
 function SearchResults({
@@ -291,6 +307,7 @@ function SearchResults({
   hasMore,
   loadingMore,
   pageError,
+  savedStation,
   onOpenDetail,
   onLoadMore,
 }: Readonly<SearchResultsProps>) {
@@ -299,6 +316,7 @@ function SearchResults({
   const sentinelRef = useRef<HTMLDivElement>(null);
   // A failed page stops the auto-load: the retry button below loads it on demand.
   const autoLoad = hasMore && !loadingMore && !pageError;
+  const savedUuid = results.find((s) => isSavedStation(s, savedStation))?.stationuuid;
   useEffect(() => {
     const el = sentinelRef.current;
     // shortcut: browsers without IntersectionObserver get no further pages, add a fallback if one is supported
@@ -349,6 +367,8 @@ function SearchResults({
         <button
           key={station.stationuuid}
           className="rs-item"
+          aria-current={station.stationuuid === savedUuid ? "true" : undefined}
+          ref={station.stationuuid === savedUuid ? scrollIntoList : undefined}
           onClick={() => onOpenDetail(station.stationuuid)}
         >
           <div className="rs-logo">
@@ -482,6 +502,14 @@ export default function RadioSearch({
     setManualUrl(manualFields?.url ?? "");
     setManualName(manualFields?.name ?? "");
     setManualFavicon(manualFields?.favicon ?? "");
+
+    // A preset saved from a provider reopens there with its name searched
+    const provider = PROVIDERS.find((p) => p.value === existingPreset?.source_tab)?.value;
+    if (existingPreset && provider) {
+      setRadioProvider(provider);
+      setSearchType("name");
+      searchRef.current(existingPreset.station_name, provider, "name");
+    }
   }, [isOpen, existingPreset]);
 
   const handleSearch = (
@@ -531,6 +559,8 @@ export default function RadioSearch({
       }
     }, 500);
   };
+  const searchRef = useRef(handleSearch);
+  searchRef.current = handleSearch;
 
   const handleLoadMore = async () => {
     const newOffset = offset + RESULTS_PER_PAGE;
@@ -566,12 +596,12 @@ export default function RadioSearch({
     }
   };
 
-  const handleSelect = async (station: RadioStation) => {
+  const handleSelect = async (station: RadioStation, sourceTab: PresetSourceTab) => {
     setError(null);
     setSaveError(null);
 
     try {
-      await onStationSelect(station);
+      await onStationSelect(station, sourceTab);
       setQuery("");
       setResults([]);
       setDetailUuid(null);
@@ -631,14 +661,17 @@ export default function RadioSearch({
             provider={radioProvider}
             onBack={() => setDetailUuid(null)}
             onSelect={(s) =>
-              handleSelect({
-                stationuuid: s.uuid,
-                name: s.name,
-                country: s.country,
-                url: s.url,
-                homepage: s.homepage ?? undefined,
-                favicon: s.favicon ?? undefined,
-              })
+              handleSelect(
+                {
+                  stationuuid: s.uuid,
+                  name: s.name,
+                  country: s.country,
+                  url: s.url,
+                  homepage: s.homepage ?? undefined,
+                  favicon: s.favicon ?? undefined,
+                },
+                radioProvider
+              )
             }
           />
         </>
@@ -808,13 +841,16 @@ export default function RadioSearch({
                 className="btn btn-primary btn-block-phone rs-submit"
                 disabled={manualFormIncomplete}
                 onClick={() =>
-                  handleSelect({
-                    stationuuid: getManualStationUuid(existingPreset),
-                    name: manualName.trim(),
-                    country: "",
-                    url: manualUrl.trim(),
-                    favicon: manualFavicon.trim() || undefined,
-                  })
+                  handleSelect(
+                    {
+                      stationuuid: getManualStationUuid(existingPreset),
+                      name: manualName.trim(),
+                      country: "",
+                      url: manualUrl.trim(),
+                      favicon: manualFavicon.trim() || undefined,
+                    },
+                    "stream"
+                  )
                 }
               >
                 {t("presets.manualUseStation")}
@@ -831,6 +867,7 @@ export default function RadioSearch({
               hasMore={hasMore}
               loadingMore={loadingMore}
               pageError={pageError}
+              savedStation={existingPreset}
               onOpenDetail={setDetailUuid}
               onLoadMore={handleLoadMore}
             />

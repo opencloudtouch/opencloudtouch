@@ -5,6 +5,10 @@
  */
 
 import { throwIfNotOk } from "./types";
+import type { components } from "./generated/schema";
+
+/** The preset dialog tab a preset belongs to. */
+export type PresetSourceTab = components["schemas"]["PresetResponse"]["source_tab"];
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -16,6 +20,7 @@ export interface PresetSetRequest {
   station_url: string;
   station_homepage?: string;
   station_favicon?: string;
+  source_tab?: PresetSourceTab;
 }
 
 export interface PresetResponse {
@@ -31,6 +36,7 @@ export interface PresetResponse {
   source_account?: string | null;
   station_artist?: string | null;
   dlna?: boolean;
+  source_tab?: PresetSourceTab;
   created_at: string;
   updated_at: string;
 }

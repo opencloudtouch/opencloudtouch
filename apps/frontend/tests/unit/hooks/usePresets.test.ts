@@ -182,7 +182,7 @@ describe("usePresets", () => {
     mockSetPresetAPI.mockResolvedValueOnce(undefined);
 
     await act(async () => {
-      await result.current.assignStation(2, station, "ST10-001");
+      await result.current.assignStation(2, station, "ST10-001", "radiobrowser");
     });
 
     expect(mockSetPresetAPI).toHaveBeenCalledWith({
@@ -193,12 +193,16 @@ describe("usePresets", () => {
       station_url: "http://stream.example/y",
       station_homepage: "http://example.com",
       station_favicon: "http://favicon.example/y.png",
+      source_tab: "radiobrowser",
     });
-    expect(result.current.presets[2]!.station_name).toBe("Radio Y");
+    expect(result.current.presets[2]).toMatchObject({
+      station_name: "Radio Y",
+      source_tab: "radiobrowser",
+    });
 
     mockSetPresetAPI.mockRejectedValueOnce(new Error("save failed"));
     await act(async () => {
-      await expect(result.current.assignStation(3, station, "ST10-001")).rejects.toThrow(
+      await expect(result.current.assignStation(3, station, "ST10-001", "stream")).rejects.toThrow(
         "save failed"
       );
     });

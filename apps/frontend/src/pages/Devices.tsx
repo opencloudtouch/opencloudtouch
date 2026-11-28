@@ -42,6 +42,7 @@ import "./Devices.css";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
 import { getDeviceActionError } from "../utils/apiErrors";
 import type { DlnaSaveRequest } from "../api/dlna";
+import type { PresetSourceTab } from "../api/presets";
 
 interface DevicesProps {
   devices?: Device[];
@@ -294,17 +295,21 @@ export default function Devices({
     setSearchOpen(true);
   };
 
-  const handleStationSelect = async (station: RadioStation) => {
+  const handleStationSelect = async (station: RadioStation, sourceTab: PresetSourceTab) => {
     if (!assigningPreset || !deviceId) return;
 
-    await doAssign(assigningPreset, station);
+    await doAssign(assigningPreset, station, sourceTab);
   };
 
-  const doAssign = async (presetNumber: number, station: RadioStation) => {
+  const doAssign = async (
+    presetNumber: number,
+    station: RadioStation,
+    sourceTab: PresetSourceTab
+  ) => {
     if (!deviceId) return;
 
     try {
-      await assignStation(presetNumber, station, deviceId);
+      await assignStation(presetNumber, station, deviceId, sourceTab);
       setAssigningPreset(null);
       setSearchOpen(false);
       showToast(t("presets.presetSaved", { number: presetNumber }), "success");
