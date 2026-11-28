@@ -1,7 +1,10 @@
 """Domain models for preset management."""
 
 from datetime import UTC, datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
+
+# Preset dialog tab a radio/stream/DLNA preset was saved from (spec B3)
+SourceTab = Literal["tunein", "radiobrowser", "stream", "dlna"]
 
 
 class Preset:
@@ -24,6 +27,7 @@ class Preset:
         source: Optional[str] = None,
         source_account: Optional[str] = None,
         station_artist: Optional[str] = None,
+        source_tab: SourceTab | None = None,
         created_at: Optional[datetime] = None,
         updated_at: Optional[datetime] = None,
         id: Optional[int] = None,
@@ -42,6 +46,7 @@ class Preset:
             source: Preset source type (TUNEIN, INTERNET_RADIO, LOCAL_INTERNET_RADIO, etc.)
             source_account: Speaker-reported source account (DLNA: "<UDN>/0")
             station_artist: Optional artist of a DLNA track, shown under the title
+            source_tab: Stored dialog tab marker; None for presets saved without one
             created_at: Creation timestamp
             updated_at: Last update timestamp
             id: Database primary key (optional)
@@ -63,6 +68,7 @@ class Preset:
         self.source = source
         self.source_account = source_account
         self.station_artist = station_artist
+        self.source_tab = source_tab
         self.created_at = created_at or datetime.now(UTC)
         self.updated_at = updated_at or datetime.now(UTC)
 
@@ -80,6 +86,9 @@ class Preset:
             "source": self.source,
             "source_account": self.source_account,
             "station_artist": self.station_artist,
+            # Unmarked presets: DLNA keeps its tab, everything else opens the stream tab
+            "source_tab": self.source_tab
+            or ("dlna" if self.source == "STORED_MUSIC" else "stream"),
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

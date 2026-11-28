@@ -204,3 +204,43 @@ class TestPresetDlnaFields:
         assert self._preset().to_dict()["source_account"] is None
         preset = self._preset(source="STORED_MUSIC", source_account=self.UDN_ACCOUNT)
         assert preset.to_dict()["source_account"] == self.UDN_ACCOUNT
+
+
+class TestSourceTab:
+    """B3: the dialog tab a preset belongs to; unmarked rows fall back."""
+
+    @staticmethod
+    def _preset(**kw) -> Preset:
+        return Preset(
+            device_id="d",
+            preset_number=1,
+            station_uuid="u",
+            station_name="n",
+            station_url="http://example.com/s.mp3",
+            **kw,
+        )
+
+    @pytest.mark.parametrize(
+        ("kw", "expected"),
+        [
+            ({"source_tab": "tunein"}, "tunein"),
+            ({"source_tab": "radiobrowser"}, "radiobrowser"),
+            ({"source": "LOCAL_INTERNET_RADIO"}, "stream"),
+            ({"source": "TUNEIN"}, "stream"),
+            ({"source": "STORED_MUSIC", "source_account": "uuid:x/0"}, "dlna"),
+            ({"source": "STORED_MUSIC"}, "dlna"),
+        ],
+        ids=[
+            "tunein",
+            "radiobrowser",
+            "unmarked",
+            "no-url-guess",
+            "dlna",
+            "dlna-no-account",
+        ],
+    )
+    def test_to_dict_reports_the_tab(self, kw, expected):
+        assert self._preset(**kw).to_dict()["source_tab"] == expected
+
+    def test_unmarked_preset_keeps_no_stored_marker(self):
+        assert self._preset().source_tab is None

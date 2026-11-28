@@ -162,3 +162,46 @@ async def test_callback_keeps_artist_for_unchanged_location():
         "DEV1", 1, "20000001", "S", "1$4"
     )
     assert p.station_artist == "Some Artist"
+
+
+def _radio_row(url: str = "http://radio.example.com/s.mp3") -> Preset:
+    return Preset(
+        device_id="DEV1",
+        preset_number=1,
+        station_uuid="u1",
+        station_name="S",
+        station_url=url,
+        source="LOCAL_INTERNET_RADIO",
+        source_tab="radiobrowser",
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [("http://radio.example.com/s.mp3", "radiobrowser"), ("http://x.test/o", None)],
+    ids=["same-station", "changed-station"],
+)
+async def test_callback_keeps_source_tab_only_for_unchanged_radio(location, expected):
+    p = await _service(None, _radio_row()).store_preset(
+        "DEV1", 1, "LOCAL_INTERNET_RADIO", "S", location
+    )
+    assert p.source_tab == expected
+
+
+@pytest.mark.asyncio
+async def test_callback_keeps_source_tab_for_unchanged_dlna_location():
+    existing = Preset(
+        device_id="DEV1",
+        preset_number=1,
+        station_uuid="STORED_MUSIC_1",
+        station_name="S",
+        station_url="1$4",
+        source="STORED_MUSIC",
+        source_account="uuid-server-1/0",
+        source_tab="dlna",
+    )
+    p = await _service(_stored(), existing).store_preset(
+        "DEV1", 1, "20000001", "S", "1$4"
+    )
+    assert p.source_tab == "dlna"

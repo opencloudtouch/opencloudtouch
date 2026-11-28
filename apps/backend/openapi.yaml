@@ -5408,6 +5408,15 @@ components:
           - type: string
           - type: 'null'
           title: Station Artist
+        source_tab:
+          type: string
+          enum:
+          - tunein
+          - radiobrowser
+          - stream
+          - dlna
+          title: Source Tab
+          description: 'Preset dialog tab; unmarked presets: dlna for DLNA, else stream'
         dlna:
           type: boolean
           title: Dlna
@@ -5429,6 +5438,7 @@ components:
       - station_homepage
       - station_favicon
       - source
+      - source_tab
       - created_at
       - updated_at
       title: PresetResponse
@@ -5469,6 +5479,17 @@ components:
           - type: 'null'
           title: Station Favicon
           description: Station favicon URL
+        source_tab:
+          anyOf:
+          - type: string
+            enum:
+            - tunein
+            - radiobrowser
+            - stream
+            - dlna
+          - type: 'null'
+          title: Source Tab
+          description: Preset dialog tab the station was picked in
       type: object
       required:
       - device_id

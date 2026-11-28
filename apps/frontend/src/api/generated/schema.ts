@@ -3976,6 +3976,12 @@ export interface components {
       /** Station Artist */
       station_artist?: string | null;
       /**
+       * Source Tab
+       * @description Preset dialog tab; unmarked presets: dlna for DLNA, else stream
+       * @enum {string}
+       */
+      source_tab: "tunein" | "radiobrowser" | "stream" | "dlna";
+      /**
        * Dlna
        * @default false
        */
@@ -4025,6 +4031,11 @@ export interface components {
        * @description Station favicon URL
        */
       station_favicon?: string | null;
+      /**
+       * Source Tab
+       * @description Preset dialog tab the station was picked in
+       */
+      source_tab?: ("tunein" | "radiobrowser" | "stream" | "dlna") | null;
     };
     /**
      * ProbeRequest

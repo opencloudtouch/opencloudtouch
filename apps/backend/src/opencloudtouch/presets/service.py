@@ -27,7 +27,7 @@ from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.client import StoredMusicItem
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
-from opencloudtouch.presets.models import Preset
+from opencloudtouch.presets.models import Preset, SourceTab
 from opencloudtouch.presets.parser import DevicePresetParser, oct_station_uuid
 from opencloudtouch.presets.repository import PresetRepository
 
@@ -209,6 +209,7 @@ class PresetService:
         station_url: str,
         station_homepage: Optional[str] = None,
         station_favicon: Optional[str] = None,
+        source_tab: SourceTab | None = None,
     ) -> Preset:
         """Set a preset for a device.
 
@@ -223,6 +224,7 @@ class PresetService:
             station_url: Stream URL
             station_homepage: Optional station homepage URL
             station_favicon: Optional station favicon URL
+            source_tab: Dialog tab the preset was saved from (None: unmarked)
 
         Returns:
             The saved Preset object
@@ -274,6 +276,7 @@ class PresetService:
             station_homepage=station_homepage,
             station_favicon=station_favicon,
             source="LOCAL_INTERNET_RADIO",  # OCT-managed presets from RadioBrowser
+            source_tab=source_tab,
         )
         saved_preset = await self.repository.set_preset(preset)
         logger.info(
@@ -355,6 +358,7 @@ class PresetService:
                 source="STORED_MUSIC",
                 source_account=item.source_account,
                 station_artist=artist or None,
+                source_tab="dlna",
             )
         )
         await self._publish_all(device_id)
@@ -622,6 +626,7 @@ class PresetService:
                 preset.source = existing.source
                 preset.station_homepage = existing.station_homepage
                 preset.station_artist = existing.station_artist
+                preset.source_tab = existing.source_tab
                 preset.station_favicon = (
                     preset.station_favicon or existing.station_favicon
                 )

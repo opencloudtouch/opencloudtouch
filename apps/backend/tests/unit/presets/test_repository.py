@@ -632,3 +632,33 @@ async def test_roundtrip_station_artist(preset_repo):
     assert (await preset_repo.get_preset("dev1", 4)).station_artist == "Some Artist"
     [stored] = await preset_repo.get_all_presets("dev1")
     assert stored.to_dict()["station_artist"] == "Some Artist"
+
+
+class TestSourceTabColumn:
+    """B3: source_tab column (migration v4) and round trip."""
+
+    @pytest.mark.asyncio
+    async def test_migration_v4_recorded(self, preset_repo):
+        cursor = await preset_repo._db.execute(
+            "SELECT description FROM schema_versions WHERE version = 4"
+        )
+        row = await cursor.fetchone()
+        assert row is not None and "source_tab" in row[0]
+
+    @pytest.mark.asyncio
+    async def test_source_tab_round_trip(self, preset_repo, sample_preset_data):
+        await preset_repo.set_preset(Preset(**sample_preset_data, source_tab="tunein"))
+        saved = await preset_repo.get_preset("device123", 1)
+        assert saved.source_tab == "tunein"
+        assert (await preset_repo.get_all_presets("device123"))[
+            0
+        ].source_tab == "tunein"
+
+    @pytest.mark.asyncio
+    async def test_unmarked_row_reads_none_and_falls_back(
+        self, preset_repo, sample_preset_data
+    ):
+        await preset_repo.set_preset(Preset(**sample_preset_data))
+        saved = await preset_repo.get_preset("device123", 1)
+        assert saved.source_tab is None
+        assert saved.to_dict()["source_tab"] == "stream"
