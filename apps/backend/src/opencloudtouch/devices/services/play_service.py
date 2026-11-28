@@ -1,0 +1,152 @@
+"""Play an item on a speaker without a preset: play now and play recent."""
+
+import asyncio
+import logging
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+
+from opencloudtouch.core import error_codes
+from opencloudtouch.core.exceptions import (
+    DeviceCommandRejectedError,
+    DeviceNotFoundError,
+    raise_coded,
+)
+from opencloudtouch.devices.adapter import get_device_client
+from opencloudtouch.devices.client import ContentItem, DeviceClient
+from opencloudtouch.devices.interfaces import IDeviceRepository
+from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
+from opencloudtouch.marge.xml_builder import build_orion_location
+from opencloudtouch.recents.models import RecentPlay
+from opencloudtouch.recents.repository import RecentsRepository
+
+logger = logging.getLogger(__name__)
+
+RADIO_SOURCE = "LOCAL_INTERNET_RADIO"
+DLNA_SOURCE = "STORED_MUSIC"
+# Path of OCT's station descriptor; only such radio recents can be replayed.
+ORION_STATION_PATH = "/core02/svc-bmx-adapter-orion/prod/orion/station?data="
+
+
+def radio_item(name: str, stream_url: str, logo_url: str | None) -> ContentItem:
+    """Radio and stream items play through OCT's station descriptor, like presets."""
+    location = build_orion_location(stream_url, name, logo_url or "")
+    return ContentItem(RADIO_SOURCE, location, "", name, "stationurl")
+
+
+def dlna_item(
+    account: str, object_id: str, is_container: bool, name: str
+) -> ContentItem:
+    """A DLNA folder or track, built without browsing the speaker (hardware T28)."""
+    location = object_id if is_container else f"{object_id} TRACK"
+    return ContentItem(DLNA_SOURCE, location, account, name)
+
+
+class PlayService:
+    """Select ContentItems on a speaker; nothing is stored."""
+
+    def __init__(
+        self,
+        device_repository: IDeviceRepository,
+        recents_repository: RecentsRepository,
+        client_factory: Callable[[str], DeviceClient] = get_device_client,
+    ) -> None:
+        self._devices = device_repository
+        self._recents = recents_repository
+        self._client_factory = client_factory
+
+    async def _base_url(self, device_id: str) -> str:
+        device = await self._devices.get_by_device_id(device_id)
+        if not device:
+            raise DeviceNotFoundError(device_id)
+        return f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
+
+    @asynccontextmanager
+    async def _client(self, base_url: str) -> AsyncIterator[DeviceClient]:
+        client = await asyncio.to_thread(self._client_factory, base_url)
+        try:
+            yield client
+        finally:
+            await client.close()
+
+    @staticmethod
+    async def _ready_accounts(client: DeviceClient) -> dict[str, str]:
+        """READY STORED_MUSIC accounts of the speaker, lower-case key -> its spelling."""
+        return {
+            s.account.lower(): s.account
+            for s in await client.get_source_list()
+            if s.source == DLNA_SOURCE and s.status.upper() == "READY"
+        }
+
+    @staticmethod
+    async def _select(client: DeviceClient, device_id: str, item: ContentItem) -> None:
+        try:
+            await client.select_content_item(item)
+        except DeviceCommandRejectedError:
+            raise_coded(
+                502, error_codes.PLAY_FAILED, "The speaker could not play the item"
+            )
+        logger.info("Playing a %s item on device %s", item.source, device_id)
+
+    async def play_radio(
+        self, device_id: str, name: str, stream_url: str, logo_url: str | None
+    ) -> ContentItem:
+        """Play a radio station or stream URL."""
+        item = radio_item(name, stream_url, logo_url)
+        async with self._client(await self._base_url(device_id)) as client:
+            await self._select(client, device_id, item)
+        return item
+
+    async def play_dlna(
+        self,
+        device_id: str,
+        server_id: str,
+        object_id: str,
+        is_container: bool,
+        name: str,
+    ) -> ContentItem:
+        """Play a DLNA folder or track of a server registered on the speaker."""
+        async with self._client(await self._base_url(device_id)) as client:
+            account = (await self._ready_accounts(client)).get(f"{server_id}/0".lower())
+            if account is None:
+                raise_coded(
+                    404,
+                    error_codes.DLNA_SERVER_NOT_FOUND,
+                    "Media server is not registered on the speaker",
+                )
+            item = dlna_item(account, object_id, is_container, name)
+            await self._select(client, device_id, item)
+        return item
+
+    async def play_recent(self, device_id: str) -> ContentItem:
+        """Play the newest playable recent; unplayable rows are skipped."""
+        base_url = await self._base_url(device_id)
+        candidates = [
+            r for r in await self._recents.get_recents(device_id) if _replayable(r)
+        ]
+        if candidates:
+            async with self._client(base_url) as client:
+                ready: dict[str, str] | None = None
+                for recent in candidates:
+                    if recent.source == RADIO_SOURCE:
+                        item = ContentItem(
+                            RADIO_SOURCE, recent.location, "", recent.name, "stationurl"
+                        )
+                    else:
+                        if ready is None:
+                            ready = await self._ready_accounts(client)
+                        account = ready.get((recent.source_account or "").lower())
+                        if account is None:
+                            continue  # server no longer registered on the speaker
+                        item = ContentItem(
+                            DLNA_SOURCE, recent.location, account, recent.name
+                        )
+                    await self._select(client, device_id, item)
+                    return item
+        raise_coded(404, error_codes.NO_RECENT_ITEM, "No playable recent item")
+
+
+def _replayable(recent: RecentPlay) -> bool:
+    """Radio needs OCT's descriptor; DLNA needs its account (old rows have none)."""
+    if recent.source == RADIO_SOURCE:
+        return ORION_STATION_PATH in recent.location
+    return recent.source == DLNA_SOURCE and bool(recent.source_account)

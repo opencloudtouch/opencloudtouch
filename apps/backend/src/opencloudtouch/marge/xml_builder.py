@@ -14,7 +14,7 @@ from opencloudtouch.marge.source_repository import MediaServerSource
 logger = logging.getLogger(__name__)
 
 
-def _build_orion_location(station_url: str, station_name: str, image_url: str) -> str:
+def build_orion_location(station_url: str, station_name: str, image_url: str) -> str:
     """Build Orion adapter location URL for LOCAL_INTERNET_RADIO presets.
 
     Encodes stream data as base64 JSON, matching the format used by
@@ -82,7 +82,7 @@ def build_preset_xml(preset: Any) -> ET.Element:
                     location[:80],
                 )
         else:
-            location = _build_orion_location(preset.station_url, name, image_url)
+            location = build_orion_location(preset.station_url, name, image_url)
 
     preset_elem = ET.Element("preset")
     preset_elem.set("id", preset_id)

@@ -885,6 +885,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/play:
+    post:
+      tags:
+      - Devices
+      summary: Play Item
+      description: Play a station, stream or DLNA folder/track now without changing
+        a preset.
+      operationId: play_item_api_devices__device_id__play_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/RadioPlayRequest'
+              - $ref: '#/components/schemas/DlnaPlayRequest'
+              title: Body
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayResponse'
+        '404':
+          description: Device or media server not found
+        '502':
+          description: The speaker could not play the item (play_failed)
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/play-recent:
+    post:
+      tags:
+      - Devices
+      summary: Play Recent
+      description: Play the newest playable item of OCT's recents for this device.
+      operationId: play_recent_api_devices__device_id__play_recent_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayResponse'
+        '404':
+          description: Device not found or no playable recent item
+        '502':
+          description: The speaker could not play the item (play_failed)
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/presets/set:
     post:
       tags:
@@ -4740,6 +4816,36 @@ components:
       - object_id
       - title
       title: DlnaPathEntry
+    DlnaPlayRequest:
+      properties:
+        kind:
+          type: string
+          const: dlna
+          title: Kind
+        server_id:
+          type: string
+          minLength: 1
+          title: Server Id
+        object_id:
+          type: string
+          minLength: 1
+          title: Object Id
+        is_container:
+          type: boolean
+          title: Is Container
+        name:
+          type: string
+          minLength: 1
+          title: Name
+      type: object
+      required:
+      - kind
+      - server_id
+      - object_id
+      - is_container
+      - name
+      title: DlnaPlayRequest
+      description: A DLNA folder or track of a server registered on the speaker.
     EnablePermanentSSHRequest:
       properties:
         device_id:
@@ -5275,6 +5381,28 @@ components:
       - key
       - state
       title: OperationStep
+    PlayResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        source:
+          type: string
+          title: Source
+        location:
+          type: string
+          title: Location
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - device_id
+      - source
+      - location
+      - name
+      title: PlayResponse
+      description: The ContentItem sent to the speaker's /select.
     PortCheckRequest:
       properties:
         device_ip:
@@ -5517,6 +5645,33 @@ components:
       - tunein
       title: ProviderType
       description: Radio provider enum.
+    RadioPlayRequest:
+      properties:
+        kind:
+          type: string
+          const: radio
+          title: Kind
+        name:
+          type: string
+          minLength: 1
+          title: Name
+        stream_url:
+          type: string
+          minLength: 1
+          pattern: ^https?://
+          title: Stream Url
+        logo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Logo Url
+      type: object
+      required:
+      - kind
+      - name
+      - stream_url
+      title: RadioPlayRequest
+      description: A TuneIn, RadioBrowser or stream-URL station to play now.
     RadioSearchResponse:
       properties:
         stations:

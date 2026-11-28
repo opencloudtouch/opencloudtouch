@@ -120,6 +120,17 @@ class StoredMusicBrowse:
     total: int | None = None  # <totalItems> of the browsed folder, if reported
 
 
+@dataclass
+class ContentItem:
+    """A ContentItem for the speaker's /select, attributes as the speaker expects them."""
+
+    source: str
+    location: str
+    source_account: str
+    name: str
+    item_type: str = ""
+
+
 class DeviceClient(ABC):
     """Abstract client for device HTTP API."""
 
@@ -176,6 +187,16 @@ class DeviceClient(ABC):
             ValueError: If the source is not selectable
         """
         pass
+
+    @abstractmethod
+    async def select_content_item(self, item: ContentItem) -> None:
+        """
+        Play a ContentItem via POST /select.
+
+        Raises:
+            DeviceCommandRejectedError: If the speaker answers with an error
+            DeviceConnectionError: On timeout or connection failure
+        """
 
     @abstractmethod
     async def get_volume(self) -> "VolumeInfo":

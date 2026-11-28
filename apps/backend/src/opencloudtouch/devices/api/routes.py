@@ -9,10 +9,11 @@ from dataclasses import replace
 from typing import Annotated, Literal, TypeVar
 
 from fastapi import APIRouter, Body, Depends, HTTPException
-from pydantic import BaseModel, StrictInt
+from pydantic import BaseModel, Field, StrictInt
 
 from opencloudtouch.core.config import AppConfig, get_config
 from opencloudtouch.core.dependencies import (
+    PlayServiceDep,
     get_stereo_pair_repo,
     get_zone_repo,
     get_device_service,
@@ -24,7 +25,11 @@ from opencloudtouch.core.exceptions import (
     DeviceNotFoundError,
     DomainValidationError,
 )
-from opencloudtouch.devices.client import SHUFFLE_REPEAT_KEYS, NowPlayingInfo
+from opencloudtouch.devices.client import (
+    SHUFFLE_REPEAT_KEYS,
+    ContentItem,
+    NowPlayingInfo,
+)
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
@@ -812,3 +817,82 @@ async def reboot_device(
         state_manager=state_manager,
     )
     return {"message": "Reboot command sent", "device_id": device_id}
+
+
+class RadioPlayRequest(BaseModel):
+    """A TuneIn, RadioBrowser or stream-URL station to play now."""
+
+    kind: Literal["radio"]
+    name: str = Field(min_length=1)
+    stream_url: str = Field(min_length=1, pattern=r"^https?://")
+    logo_url: str | None = None
+
+
+class DlnaPlayRequest(BaseModel):
+    """A DLNA folder or track of a server registered on the speaker."""
+
+    kind: Literal["dlna"]
+    server_id: str = Field(min_length=1)
+    object_id: str = Field(min_length=1)
+    is_container: bool
+    name: str = Field(min_length=1)
+
+
+PlayRequest = Annotated[RadioPlayRequest | DlnaPlayRequest, Field(discriminator="kind")]
+
+
+class PlayResponse(BaseModel):
+    """The ContentItem sent to the speaker's /select."""
+
+    device_id: str
+    source: str
+    location: str
+    name: str
+
+
+_PLAY_RESPONSES: dict[int | str, dict[str, object]] = {
+    404: {"description": "Device or media server not found"},
+    502: {"description": "The speaker could not play the item (play_failed)"},
+    503: {"description": "Device unreachable"},
+}
+
+
+def _play_response(device_id: str, item: ContentItem) -> PlayResponse:
+    return PlayResponse(
+        device_id=device_id, source=item.source, location=item.location, name=item.name
+    )
+
+
+@router.post(
+    "/{device_id}/play",
+    status_code=202,
+    response_model=PlayResponse,
+    responses=_PLAY_RESPONSES,
+)
+async def play_item(
+    device_id: str, body: Annotated[PlayRequest, Body()], play: PlayServiceDep
+) -> PlayResponse:
+    """Play a station, stream or DLNA folder/track now without changing a preset."""
+    if isinstance(body, RadioPlayRequest):
+        item = await play.play_radio(
+            device_id, body.name, body.stream_url, body.logo_url
+        )
+    else:
+        item = await play.play_dlna(
+            device_id, body.server_id, body.object_id, body.is_container, body.name
+        )
+    return _play_response(device_id, item)
+
+
+@router.post(
+    "/{device_id}/play-recent",
+    status_code=202,
+    response_model=PlayResponse,
+    responses={
+        **_PLAY_RESPONSES,
+        404: {"description": "Device not found or no playable recent item"},
+    },
+)
+async def play_recent(device_id: str, play: PlayServiceDep) -> PlayResponse:
+    """Play the newest playable item of OCT's recents for this device."""
+    return _play_response(device_id, await play.play_recent(device_id))
