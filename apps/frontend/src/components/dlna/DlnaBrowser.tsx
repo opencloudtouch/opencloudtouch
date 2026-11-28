@@ -416,12 +416,13 @@ export default function DlnaBrowser({
                     </span>
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="btn btn-secondary dlb-select"
                       aria-label={t("dlna.browser.selectLabel", { title: item.title })}
                       disabled={busy}
                       onClick={() => onSelect(item, item.parent_id)}
                     >
-                      {t("dlna.browser.select")}
+                      {Icon.Check(18)}
+                      <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
                     </button>
                   </li>
                 );
@@ -464,7 +465,7 @@ export default function DlnaBrowser({
               </span>
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary dlb-select"
                 aria-label={t("dlna.browser.selectFolderLabel", { title: current.title })}
                 disabled={busy}
                 onClick={() =>
@@ -480,7 +481,8 @@ export default function DlnaBrowser({
                   )
                 }
               >
-                {t("dlna.browser.select")}
+                {Icon.Check(18)}
+                <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
               </button>
             </div>
           )}
@@ -523,13 +525,14 @@ export default function DlnaBrowser({
                   )}
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-secondary dlb-select"
                     aria-label={t("dlna.browser.selectLabel", { title: item.title })}
                     ref={item.id === focusId ? focusRow : undefined}
                     disabled={busy}
                     onClick={() => onSelect(item, objectId, list.indexOf(item))}
                   >
-                    {t("dlna.browser.select")}
+                    {Icon.Check(18)}
+                    <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
                   </button>
                 </li>
               ))}

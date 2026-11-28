@@ -92,7 +92,7 @@ button.dlb-crumb:hover {
 .dlb-row .dlb-title {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: left;
   justify-content: flex-start;
   gap: var(--space-sm);
@@ -115,4 +115,21 @@ button.dlb-crumb:hover {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+}
+/* Phones: "Select" shrinks to its check icon, so titles keep their width and whole words. */
+.dlb-select svg {
+  display: none;
+}
+@media (max-width: 600px) {
+  .dlb-select {
+    width: var(--touch-target-min);
+    padding: 0;
+    flex: none;
+  }
+  .dlb-select svg {
+    display: block;
+  }
+  .dlb-select .dlb-select-lbl {
+    display: none;
+  }
 }

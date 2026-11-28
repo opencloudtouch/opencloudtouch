@@ -778,4 +778,12 @@ describe("DlnaBrowser", () => {
       expect(screen.getByRole("searchbox", { name: "Search the library" })).toBeInTheDocument();
     });
   });
+
+  it("select buttons keep their accessible name and carry the icon for phone width", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+    setup();
+    const button = await screen.findByRole("button", { name: "Select Song" });
+    expect(button.querySelector("svg")).toBeInTheDocument();
+    expect(button).toHaveTextContent("Select");
+  });
 });
