@@ -1,9 +1,10 @@
 /**
  * Real hardware: every preset kind (radio HLS, radio MP3, DLNA folder, DLNA track, unsupported
  * format) is started from its preset row; the speaker's now-playing (read through OCT) and the UI
- * agree on source, item and play state within a time limit. The first playable kind is also
- * paused and resumed through the card's transport key; the run ends in standby. Reports the
- * start latency per preset (click -> row "playing") to the log and to a JSON file.
+ * agree on source, item and play state within a time limit. The first playable DLNA kind is
+ * also paused and resumed through the card's transport key (a live radio stream cannot pause:
+ * the speaker reports STOP_STATE); the run ends in standby. Reports the start latency per
+ * preset (click -> row "playing") to the log and to a JSON file.
  *
  * Local only (cypress.hardware.config.ts, npm run test:hw); skips without CYPRESS_OCT_URL,
  * CYPRESS_HW_DEVICE_ID and CYPRESS_HW_PRESET_KINDS, a comma list of kind:slot, kind one of
@@ -153,7 +154,8 @@ const setVolumeOne = () => cy.request("PUT", api("/volume"), { level: 1 });
         .find(".np-station, .np-track")
         .should(($e) => expect($e.text().trim(), "now-playing text in the card").not.to.be.empty);
 
-      if (pauseTested) return;
+      // A live radio stream cannot pause (the speaker reports STOP_STATE): pause a DLNA kind.
+      if (pauseTested || !kind.startsWith("dlna")) return;
       pauseTested = true;
       cy.get(`${card} [data-test="dv-PLAY_PAUSE"]`).should("be.enabled").click();
       waitNowPlaying((np) => np.state === "PAUSE_STATE", "pause", 5);
