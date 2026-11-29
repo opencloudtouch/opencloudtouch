@@ -213,11 +213,18 @@ class DlnaService:
                 raise error
         if not pages:
             raise errors[0]
-        seen: set[str] = set()
+        seen: set[object] = set()
         merged = []
         for item in (i for p in pages for i in p.items):
-            if item.id not in seen:
-                seen.add(item.id)
+            # Gerbera lists one file in several virtual folders, each with its own id/URL.
+            content = (
+                (item.title, item.artist or item.creator, item.media_class)
+                if item.is_container
+                else (item.title, item.artist, item.album, item.duration, item.size)
+            )
+            key = tuple(v.casefold() if isinstance(v, str) else v for v in content)
+            if item.id not in seen and key not in seen:
+                seen.update((item.id, key))
                 merged.append(item)
         more_hits = any(
             p.total_matches > p.number_returned

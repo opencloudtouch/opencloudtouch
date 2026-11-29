@@ -61,7 +61,12 @@ _CHILDREN: dict[str, list[DlnaItem]] = {
         _track(f"a2-t{n}", "album-2", f"Album Two Track {n}") for n in (1, 2, 3)
     ],
     # First child is not audio: exercises the pre-save warning.
-    "photos": [_IMAGE, _track("photos-t1", "photos", "Photos Track")],
+    # Last child copies a2-t2 with its own id/URL, like Gerbera's virtual folders.
+    "photos": [
+        _IMAGE,
+        _track("photos-t1", "photos", "Photos Track"),
+        _track("photos-t2", "photos", "Album Two Track 2"),
+    ],
 }
 _BY_ID = {i.id: i for items in _CHILDREN.values() for i in items} | {
     "0": _container("0", "-1", MOCK_SERVER.name, _FOLDER)

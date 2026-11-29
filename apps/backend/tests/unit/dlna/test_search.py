@@ -219,6 +219,63 @@ async def test_service_search_merges_in_field_order_and_filters():
 
 
 @pytest.mark.asyncio
+async def test_service_search_drops_copies_of_one_file_in_other_folders():
+    def track(item_id, album="CD 2", size=100):
+        return DlnaItem(
+            item_id,
+            item_id + "-parent",
+            "Head Over Heels",
+            False,
+            resource_url=f"http://192.0.2.1/object_id/{item_id}/res_id/0",
+            media_class="object.item.audioItem.musicTrack",
+            artist="Abba",
+            album=album,
+            duration="0:03:45",
+            size=size,
+        )
+
+    def folder(item_id, media_class, title="Abba", artist="Abba"):
+        return DlnaItem(
+            item_id, "0", title, True, media_class=media_class, artist=artist
+        )
+
+    album = "object.container.album.musicAlbum"
+    artist = "object.container.person.musicArtist"
+    service, client = _service(ALL_CAPS)
+    client.search.side_effect = _by_field(
+        {
+            "dc:title": BrowsePage(
+                [track("albums-1"), track("genres-1"), track("other-album", "CD 1")],
+                3,
+                3,
+            ),
+            "upnp:artist": BrowsePage(
+                [
+                    track("all-audio-1"),
+                    track("remaster", size=200),
+                    folder("artist-1", artist),
+                    folder("album-1", album),
+                    folder("album-2", album, artist="ABBA"),
+                ],
+                5,
+                5,
+            ),
+            "upnp:album": BrowsePage([], 0, 0),
+        }
+    )
+    page = await service.search_page("s1", "abba", "all", "0")
+    # Same file under Albums/Genres/All Audio: first hit stays; other album,
+    # other size or other container class are different objects.
+    assert [i.id for i in page.items] == [
+        "albums-1",
+        "other-album",
+        "remaster",
+        "artist-1",
+        "album-1",
+    ]
+
+
+@pytest.mark.asyncio
 async def test_service_search_more_hits_when_a_field_has_more():
     service, client = _service(["dc:title", "upnp:artist"])
     client.search.side_effect = _by_field(

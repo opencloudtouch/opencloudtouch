@@ -168,6 +168,16 @@ describe("DLNA in the preset dialog", () => {
     cy.get('[data-testid="preset-play-5"]', { timeout: 15000 }).should("exist");
   });
 
+  it("lists a file the server keeps in several folders once in the library search", () => {
+    openDialog(5);
+    openServer();
+    openFolder("Albums");
+    cy.contains("button", "Whole library").click();
+    cy.get('input[aria-label="Search the library"]').type("two track 2");
+    // The mock lists "Album Two Track 2" a second time under Photos, with its own id and URL.
+    cy.get('button[aria-label="Select Album Two Track 2"]').should("have.length", 1);
+  });
+
   it("falls back to filtering the open folder on a server without search", () => {
     cy.intercept("GET", "**/api/dlna/servers/*/search*", {
       statusCode: 409,
