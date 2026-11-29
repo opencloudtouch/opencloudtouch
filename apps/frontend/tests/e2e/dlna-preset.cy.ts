@@ -65,6 +65,20 @@ describe("DLNA in the preset dialog", () => {
       });
   });
 
+  it("lists a set-up server at once while the full search still runs", () => {
+    openDialog(1);
+    openServer();
+    // The full search takes seconds on a real network (SSDP); the quick list answers at once.
+    cy.intercept("GET", "**/api/dlna/native*", (request) => {
+      if (request.query.discover !== "false") request.continue((r) => r.setDelay(6000));
+    });
+    cy.intercept("GET", "**/api/dlna/servers", (request) =>
+      request.continue((r) => r.setDelay(6000))
+    );
+    openDialog(2);
+    cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 2000 }).should("exist");
+  });
+
   it("saves an album folder to slot 3 and shows the DLNA badge", () => {
     saveAlbumOneToSlot3();
     cy.get('[data-testid="preset-3"]').should("contain.text", "Album One");
