@@ -41,6 +41,11 @@ function saveAndPlay(provider: "TuneIn" | "RadioBrowser", term: string, tab: str
     expect(request.body.source_tab).to.eq(tab);
   });
   cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
+  // A replaced preset is not shown as playing (the speaker may still play the old station)
+  cy.get(`[data-testid="preset-${preset}"]`, { timeout: 10000 }).should(
+    "not.have.class",
+    "pr--playing"
+  );
 
   cy.get(`[data-testid="preset-play-${preset}"]`).scrollIntoView().click();
   // A speaker woken from standby may restore its power-on volume: hold it at 1.

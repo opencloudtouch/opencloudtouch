@@ -60,7 +60,11 @@ function mockCard(initial: Record<string, unknown>, presets: object[] = PRESETS)
       `event: ${type}\ndata: ${JSON.stringify({ device_id: DEVICE.device_id, ...data })}\n\n`
     );
   };
-  return { push, stream };
+  /** Changes what GET now-playing answers, without a stream event (the speaker reports no change). */
+  const answer = (data: Record<string, unknown>) => {
+    nowPlaying = { ...data };
+  };
+  return { push, stream, answer };
 }
 
 const row = (n: number) => cy.get(`[data-testid="preset-${n}"]`);
@@ -220,6 +224,35 @@ describe("Preset row state", () => {
     tick(100);
     expectRow(2, "idle");
     cy.get('[data-testid="preset-play-2"]').should("not.have.attr", "aria-busy");
+  });
+
+  it("does not keep a replaced preset marked as playing: a click starts the new station", () => {
+    const swr3 = { source: "LOCAL_INTERNET_RADIO", state: "PLAY_STATE", station_name: "SWR3" };
+    const { answer } = mockCard({ ...swr3, preset_number: 1 });
+    cy.intercept("POST", "/api/presets/set", (req) => {
+      // SWR3 still plays, but no slot holds it any more: the backend now matches no slot
+      answer({ ...swr3, preset_number: null });
+      req.reply({
+        statusCode: 201,
+        body: { ...PRESETS[0], station_name: "Neu", station_url: "https://neu.example/live.mp3" },
+      });
+    }).as("save");
+    visitDe(`/?device=${DEVICE.device_id}`);
+    expectRow(1, "playing");
+
+    cy.get('[data-testid="preset-change-1"]').click({ force: true });
+    cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
+    cy.get('[data-test="manual-stream-mode"]').click();
+    cy.get('[data-test="manual-stream-url"]').clear().type("https://neu.example/live.mp3");
+    cy.get('[data-test="manual-station-name"]').clear().type("Neu");
+    cy.get(".rs-submit").click();
+    cy.wait("@save");
+    cy.get("dialog.dlg").should("not.exist");
+
+    row(1).should("contain.text", "Neu");
+    expectRow(1, "idle");
+    cy.get('[data-testid="preset-play-1"]').scrollIntoView().click();
+    cy.wait("@key").its("request.url").should("include", "key=PRESET_1");
   });
 
   it("keeps the open dialog's tab and input when a presets event arrives", () => {

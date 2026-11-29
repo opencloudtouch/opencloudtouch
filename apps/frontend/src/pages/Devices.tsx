@@ -269,6 +269,15 @@ export default function Devices({
     ) ?? null;
   const settled = useSettledPresetState(deviceId, matchedPreset, npState?.state, sourceError);
 
+  // The backend matched the playing slot against the preset list it knew: a changed list (a save, a
+  // removal, a sync) can leave a replaced slot marked as playing, so ask again
+  const presetsSeenRef = useRef(presets);
+  useEffect(() => {
+    if (presetsSeenRef.current === presets) return;
+    presetsSeenRef.current = presets;
+    void refreshNowPlaying();
+  }, [presets, refreshNowPlaying]);
+
   // Which row shows which state: the running preset decides, a save or a failure overrides
   const presetState = (num: number): PresetRowState => {
     if (savingPreset && savingPreset.deviceId === deviceId && savingPreset.num === num)
