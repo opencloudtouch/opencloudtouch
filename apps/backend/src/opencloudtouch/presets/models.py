@@ -56,6 +56,12 @@ class Preset:
             raise ValueError(
                 f"Invalid preset_number: {self.preset_number}. Must be 1-6."
             )
+        # Speakers and media servers may report names with surrounding spaces.
+        if self.station_name:
+            self.station_name = self.station_name.strip()
+        self.station_artist = (
+            self.station_artist.strip() if self.station_artist else None
+        )
         self.created_at = self.created_at or datetime.now(UTC)
         self.updated_at = self.updated_at or datetime.now(UTC)
 

@@ -28,6 +28,20 @@ class TestPresetModel:
         assert preset.station_homepage is None
         assert preset.station_favicon is None
         assert preset.id is None
+
+    def test_names_are_trimmed(self):
+        """A speaker or media server name with surrounding spaces is stored trimmed."""
+        preset = Preset(
+            device_id="abc123",
+            preset_number=5,
+            station_uuid="STORED_MUSIC_5",
+            station_name=" Soul Kitchen ",
+            station_url="117593 TRACK",
+            station_artist=" The Doors",
+        )
+
+        assert preset.station_name == "Soul Kitchen"
+        assert preset.station_artist == "The Doors"
         assert isinstance(preset.created_at, datetime)
         assert isinstance(preset.updated_at, datetime)
 
