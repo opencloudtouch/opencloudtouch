@@ -1,0 +1,25 @@
+# Hardware tests
+
+Real end-to-end checks against a running OCT and a real SoundTouch speaker: every step is a
+click in the OCT UI, and the result is checked in the UI and on the speaker (through the OCT UI,
+for example "Load from device"). They never run in CI, `test:all` or `test:e2e`, and skip
+when their environment is missing. Run them on a test OCT and a test speaker only.
+
+```sh
+cd apps/frontend
+CYPRESS_OCT_URL=http://<test-oct>:<port> \
+CYPRESS_HW_DEVICE_ID=<device id> \
+CYPRESS_HW_PRESET=<1-6> \
+CYPRESS_HW_DLNA_SERVER="<media server name>" \
+CYPRESS_HW_DLNA_FOLDER="Audio > Albums > <album>" \
+CYPRESS_HW_DLNA_TRACK="Audio > Albums > <album> > <track>" \
+npm run test:hw
+```
+
+| Spec                        | Needs                                                      | Changes on the speaker             |
+| --------------------------- | ---------------------------------------------------------- | ---------------------------------- |
+| `preset-start-steady.cy.ts` | OCT URL, device, preset                                    | volume 1, plays the preset, pauses |
+| `dlna-preset-save.cy.ts`    | OCT URL, device, preset, DLNA server and folder/track path | overwrites the preset slot         |
+
+Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
+Retries are off: a hardware run happens once.
