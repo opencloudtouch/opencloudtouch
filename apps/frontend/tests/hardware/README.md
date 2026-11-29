@@ -17,14 +17,15 @@ CYPRESS_HW_TUNEIN_STATION="<TuneIn station that sends ICY titles>" CYPRESS_HW_RA
 npm run test:hw
 ```
 
-| Spec                        | Needs                                                      | Changes on the speaker                                           |
-| --------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- |
-| `preset-start-steady.cy.ts` | OCT URL, device, preset                                    | volume 1, plays the preset, pauses                               |
-| `dlna-preset-save.cy.ts`    | OCT URL, device, preset, DLNA server and folder/track path | overwrites the preset slot                                       |
-| `radio-now-playing.cy.ts`   | OCT URL, device, preset, TuneIn (and RadioBrowser) station | overwrites the preset slot, volume 1, plays the station, standby |
-| `preset-load.cy.ts`         | OCT URL, device (with at least one preset)                 | none (read-only)                                                 |
-| `play-key.cy.ts`            | OCT URL, device with at least one recent item              | volume 1, wakes the speaker, plays the most recent item, standby |
-| `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station   | overwrites the preset slot                                       |
+| Spec                        | Needs                                                       | Changes on the speaker                                                           |
+| --------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `preset-start-steady.cy.ts` | OCT URL, device, preset                                     | volume 1, plays the preset, pauses                                               |
+| `preset-kinds.cy.ts`        | OCT URL, device, `CYPRESS_HW_PRESET_KINDS` (kind:slot list) | volume 1, plays each kind, pause/resume, standby; JSON latency report in `.out/` |
+| `dlna-preset-save.cy.ts`    | OCT URL, device, preset, DLNA server and folder/track path  | overwrites the preset slot                                                       |
+| `radio-now-playing.cy.ts`   | OCT URL, device, preset, TuneIn (and RadioBrowser) station  | overwrites the preset slot, volume 1, plays the station, standby                 |
+| `preset-load.cy.ts`         | OCT URL, device (with at least one preset)                  | none (read-only)                                                                 |
+| `play-key.cy.ts`            | OCT URL, device with at least one recent item               | volume 1, wakes the speaker, plays the most recent item, standby                 |
+| `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station    | overwrites the preset slot                                                       |
 
 Multi-user latency (second browser follows a change): `node scripts/state-sync-latency.mjs`, usage at the top of the script; writes volume, playback, power and a preset name.
 

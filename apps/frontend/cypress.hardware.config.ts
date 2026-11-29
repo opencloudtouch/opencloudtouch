@@ -10,6 +10,8 @@
  *   CYPRESS_HW_DLNA_TRACK  track to save, as a path from the server root: "A > B > Track"
  *   CYPRESS_HW_TUNEIN_STATION TuneIn station that sends ICY titles (search term and result)
  *   CYPRESS_HW_RADIOBROWSER_STATION RadioBrowser station (search term and result)
+ *   CYPRESS_HW_PRESET_KINDS comma list kind:slot, kinds hls, mp3, dlna-folder, dlna-track,
+ *                          unsupported, e.g. "hls:6,mp3:2,dlna-folder:1,unsupported:4"
  * Without them the specs skip. See tests/hardware/README.md.
  *
  * Run: npm run test:hw
@@ -25,6 +27,7 @@ export default defineConfig({
     octUrl: env.CYPRESS_OCT_URL ?? "",
     deviceId: env.CYPRESS_HW_DEVICE_ID ?? "",
     preset: env.CYPRESS_HW_PRESET ?? "",
+    presetKinds: env.CYPRESS_HW_PRESET_KINDS ?? "",
     dlnaServer: env.CYPRESS_HW_DLNA_SERVER ?? "",
     dlnaFolder: env.CYPRESS_HW_DLNA_FOLDER ?? "",
     dlnaTrack: env.CYPRESS_HW_DLNA_TRACK ?? "",
