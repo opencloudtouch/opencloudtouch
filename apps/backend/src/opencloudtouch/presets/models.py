@@ -81,6 +81,17 @@ class Preset:
         }
 
     @property
+    def stream_location(self) -> str:
+        """Stream URL for ICY metadata; a TuneIn preset stores only its station id.
+
+        The TuneIn form is the speaker's relative location, which
+        ``resolve_tunein_location`` turns into the stream the descriptor plays.
+        """
+        if self.station_url or self.source_tab != "tunein":
+            return self.station_url
+        return f"/v1/playback/station/{self.station_uuid}"
+
+    @property
     def is_dlna(self) -> bool:
         """True for a native STORED_MUSIC preset with a speaker source account."""
         return self.source == "STORED_MUSIC" and bool(self.source_account)

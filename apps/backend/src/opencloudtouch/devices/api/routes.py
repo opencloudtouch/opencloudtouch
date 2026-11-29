@@ -11,6 +11,7 @@ from typing import Annotated, Literal, TypeVar
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field, StrictInt
 
+from opencloudtouch.bmx.tunein import resolve_tunein_location
 from opencloudtouch.core.config import AppConfig, get_config
 from opencloudtouch.core.dependencies import (
     PlayServiceDep,
@@ -702,13 +703,11 @@ async def get_now_playing(
         and info.source in RADIO_SOURCES
         and (not info.artist or not info.track or not result["artwork_url"])
     ):
-        await _enrich_from_icy(
-            result,
-            matched_preset.station_url,
-            info.station_name,
-            info.artist,
-            info.track,
-        )
+        stream_url = await resolve_tunein_location(matched_preset.stream_location)
+        if stream_url:
+            await _enrich_from_icy(
+                result, stream_url, info.station_name, info.artist, info.track
+            )
 
     _sync_enriched_state(state_manager, device_id, info, result)
 

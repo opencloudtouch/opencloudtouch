@@ -44,3 +44,21 @@ async def test_failed_resolve_returns_none(monkeypatch):
     )
 
     assert await tunein.resolve_tunein_location("/v1/playback/station/s1") is None
+
+
+@pytest.mark.asyncio
+async def test_icy_worker_lookup_resolves_tunein_preset(monkeypatch):
+    """F-C: a TuneIn preset stores no stream URL; the ICY worker must still get one."""
+    from opencloudtouch.main import _make_preset_lookup
+    from opencloudtouch.presets.models import Preset
+
+    resolver = AsyncMock(return_value=_response("http://radio/stream"))
+    monkeypatch.setattr(tunein, "resolve_tunein_station", resolver)
+    preset = Preset("DEV1", 5, "s158432", "Absolut relax", "", source_tab="tunein")
+    app = MagicMock()
+    app.state.preset_service.get_all_presets = AsyncMock(return_value=[preset])
+
+    lookup = _make_preset_lookup(app, MagicMock(), "stream_location")
+
+    assert await lookup("DEV1", "absolut RELAX") == "http://radio/stream"
+    resolver.assert_awaited_once_with("s158432")

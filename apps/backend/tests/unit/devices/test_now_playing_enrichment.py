@@ -287,6 +287,39 @@ class TestNowPlayingIcyEnrichment:
         assert r.json()["artist"] is None
 
     @patch("opencloudtouch.devices.api.routes.probe_stream")
+    def test_tunein_preset_probes_resolved_stream(
+        self, mock_probe, client, mock_device_service, mock_preset_service
+    ):
+        """F-C: a TuneIn preset stores no stream URL; OCT resolves it to probe ICY."""
+        from opencloudtouch.bmx import tunein
+
+        tunein._stream_url_cache.clear()
+        mock_device_service.get_now_playing = AsyncMock(
+            return_value=_make_now_playing()
+        )
+        mock_preset_service.get_all_presets = AsyncMock(
+            return_value=[
+                _make_preset(
+                    station_uuid="s158432", station_url="", source_tab="tunein"
+                )
+            ]
+        )
+        mock_probe.return_value = IcyMetadata(
+            artist="Visage", track="Fade to Grey", raw_title="Visage - Fade to Grey"
+        )
+        resolved = AsyncMock()
+        resolved.return_value.audio.streamUrl = "http://tunein.resolved/stream"
+
+        with patch.object(tunein, "resolve_tunein_station", resolved):
+            r = client.get("/api/devices/DEV1/now-playing")
+
+        tunein._stream_url_cache.clear()
+        assert r.json()["artist"] == "Visage"
+        assert r.json()["track"] == "Fade to Grey"
+        resolved.assert_awaited_once_with("s158432")
+        assert mock_probe.call_args.args[0] == "http://tunein.resolved/stream"
+
+    @patch("opencloudtouch.devices.api.routes.probe_stream")
     def test_no_icy_probe_without_matching_preset(
         self, mock_probe, client, mock_device_service, mock_preset_service
     ):

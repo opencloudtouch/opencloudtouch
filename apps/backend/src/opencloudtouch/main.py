@@ -344,7 +344,7 @@ def _make_preset_lookup(
             )
             return None
         value = _find_preset_value(presets, station_name, attr)
-        if value and attr == "station_url":
+        if value and attr == "stream_location":
             return await resolve_tunein_location(value)
         return value
 
@@ -362,7 +362,7 @@ async def _init_websocket_pipeline(
     from opencloudtouch.devices.websocket.icy_worker import IcyWorker
 
     icy_worker = IcyWorker(
-        get_stream_url=_make_preset_lookup(app, logger, "station_url"),
+        get_stream_url=_make_preset_lookup(app, logger, "stream_location"),
     )
     app.state.device_state_manager.set_icy_worker(icy_worker)
 

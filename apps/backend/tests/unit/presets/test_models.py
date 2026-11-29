@@ -244,3 +244,30 @@ class TestSourceTab:
 
     def test_unmarked_preset_keeps_no_stored_marker(self):
         assert self._preset().source_tab is None
+
+
+class TestStreamLocation:
+    """Where OCT reads ICY metadata of a preset (TuneIn presets store no URL)."""
+
+    def _preset(self, **overrides) -> Preset:
+        defaults = dict(
+            device_id="DEV1",
+            preset_number=1,
+            station_uuid="s158432",
+            station_name="Radio",
+            station_url="",
+            source="LOCAL_INTERNET_RADIO",
+            source_tab="tunein",
+        )
+        defaults.update(overrides)
+        return Preset(**defaults)
+
+    def test_tunein_preset_uses_its_station_location(self):
+        assert self._preset().stream_location == "/v1/playback/station/s158432"
+
+    def test_stored_url_wins(self):
+        preset = self._preset(station_url="http://radio/stream")
+        assert preset.stream_location == "http://radio/stream"
+
+    def test_other_preset_without_url_has_none(self):
+        assert self._preset(source_tab="stream").stream_location == ""
