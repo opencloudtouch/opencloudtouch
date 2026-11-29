@@ -114,7 +114,11 @@ class DlnaClient:
         if server.control_url.startswith("mock://"):
             try:
                 return mock.mock_search(
-                    container_id, criteria, starting_index, requested_count
+                    container_id,
+                    criteria,
+                    starting_index,
+                    requested_count,
+                    server.control_url,
                 )
             except KeyError:
                 raise DlnaBrowseError("No Such Container", error_code="710") from None

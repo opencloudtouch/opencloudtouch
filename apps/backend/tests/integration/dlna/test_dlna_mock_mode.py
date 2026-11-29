@@ -12,9 +12,15 @@ from opencloudtouch.core.dependencies import (
 from opencloudtouch.core.exception_handlers import register_exception_handlers
 from opencloudtouch.devices.mock_client import MockDeviceClient
 from opencloudtouch.devices.repository import Device, DeviceRepository
-from opencloudtouch.dlna.mock import MOCK_SERVER
+from opencloudtouch.dlna.mock import (
+    MOCK_NO_SEARCH_SERVER,
+    MOCK_SERVER,
+    MOCK_SERVERS,
+    MOCK_TITLE_ONLY_SERVER,
+)
 from opencloudtouch.dlna.native_routes import router as native_router
 from opencloudtouch.dlna.native_service import DlnaNativeService
+from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
 from opencloudtouch.dlna.routes import router
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.marge.source_repository import MargeSourceRepository
@@ -33,7 +39,8 @@ async def client(monkeypatch, tmp_path):
     device_repo = DeviceRepository(db)
     source_repo = MargeSourceRepository(db)
     migration_repo = SpeakerMigrationRepository(db)
-    for repo in (device_repo, source_repo, migration_repo):
+    probe_repo = DlnaSearchProbeRepository(db)
+    for repo in (device_repo, source_repo, migration_repo, probe_repo):
         await repo.initialize()
     try:
         # Mock speakers have no Marge account (their /info is never read over HTTP).
@@ -51,7 +58,7 @@ async def client(monkeypatch, tmp_path):
         native = DlnaNativeService(
             source_repo, device_repo, migration_service=migrations
         )
-        service = DlnaService()
+        service = DlnaService(probe_repo=probe_repo)
         app = FastAPI()
         register_exception_handlers(app)
         app.include_router(router)
@@ -64,14 +71,14 @@ async def client(monkeypatch, tmp_path):
         ) as c:
             yield c
     finally:
-        for repo in (device_repo, source_repo, migration_repo):
+        for repo in (device_repo, source_repo, migration_repo, probe_repo):
             await repo.close()
 
 
 @pytest.mark.asyncio
 async def test_browse_endpoint_in_mock_mode(client):
     assert [s["id"] for s in (await client.get("/api/dlna/servers")).json()] == [
-        MOCK_SERVER.id
+        s.id for s in MOCK_SERVERS
     ]
     resp = await client.get(f"{BASE}/browse", params={"object_id": "album-1"})
     assert resp.status_code == 200
@@ -101,7 +108,7 @@ async def test_folder_with_image_first_is_not_audio_first(client):
 @pytest.mark.asyncio
 async def test_mock_server_reaches_ready_after_enable(client):
     def states(body):
-        return [(s["server_id"], s["state"]) for s in body["servers"]]
+        return [(s["server_id"], s["state"]) for s in body["servers"]][:1]
 
     before = await client.get("/api/dlna/native", params={"device_id": DEVICE_ID})
     assert states(before.json()) == [(MOCK_SERVER.id, "not_enabled")]
@@ -112,3 +119,26 @@ async def test_mock_server_reaches_ready_after_enable(client):
 
     after = await client.get("/api/dlna/native", params={"device_id": DEVICE_ID})
     assert states(after.json()) == [(MOCK_SERVER.id, "ready")]
+
+
+@pytest.mark.asyncio
+async def test_search_follows_the_probe_of_each_mock_server(client):
+    def search(server):
+        return client.get(
+            f"/api/dlna/servers/{server.id}/search", params={"q": "single"}
+        )
+
+    resp = await search(MOCK_SERVER)
+    assert [i["id"] for i in resp.json()["items"]] == ["single"]
+    resp = await search(MOCK_NO_SEARCH_SERVER)
+    assert (resp.status_code, resp.json()["code"]) == (409, "dlna_search_unsupported")
+    resp = await search(MOCK_TITLE_ONLY_SERVER)
+    assert [i["id"] for i in resp.json()["items"]] == ["single"]
+    assert resp.json()["partial"] is False
+    # Folder pages of a server without search still load.
+    resp = await client.get(
+        f"/api/dlna/servers/{MOCK_NO_SEARCH_SERVER.id}/browse",
+        params={"object_id": "many", "starting_index": 50},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["items"][0]["title"] == "Song 049"

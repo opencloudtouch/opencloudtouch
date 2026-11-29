@@ -35,6 +35,7 @@ from opencloudtouch.core.static_files import (
     mount_static_files,
 )
 from opencloudtouch.db import DeviceRepository
+from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.adapter import get_discovery_adapter
 from opencloudtouch.dlna.native_routes import router as dlna_native_router
@@ -156,6 +157,7 @@ async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
         ("stereo_pair_repo", StereoPairRepository, cfg.effective_db_path),
         ("marge_source_repo", MargeSourceRepository, cfg.effective_db_path),
         ("speaker_migration_repo", SpeakerMigrationRepository, cfg.effective_db_path),
+        ("dlna_probe_repo", DlnaSearchProbeRepository, cfg.effective_db_path),
     ]
 
     repos = {}
@@ -188,7 +190,7 @@ async def _init_services(
     )
     logger.info("MargeService initialized")
 
-    app.state.dlna_service = DlnaService()
+    app.state.dlna_service = DlnaService(probe_repo=repos["dlna_probe_repo"])
     # Fills the empty cache after a restart; registered servers would look gone otherwise.
     app.state.dlna_service.refresh_in_background()
     logger.info("DlnaService initialized")

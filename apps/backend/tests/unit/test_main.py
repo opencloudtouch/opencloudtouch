@@ -123,6 +123,7 @@ def _build_init_services_repos():
             "stereo_pair_repo",
             "marge_source_repo",
             "speaker_migration_repo",
+            "dlna_probe_repo",
         )
     }
 

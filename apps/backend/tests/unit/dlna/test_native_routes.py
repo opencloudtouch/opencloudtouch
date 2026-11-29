@@ -41,6 +41,7 @@ def deps():
     dlna = AsyncMock()
     dlna.get_servers.return_value = [_server()]
     dlna.known_servers = MagicMock(return_value=[])
+    dlna.probe_in_background = MagicMock()
     migrations = AsyncMock()
     migrations.status.return_value = (0, None)
     app = FastAPI()
@@ -185,7 +186,7 @@ def test_unknown_device_404(deps):
 
 
 def test_enable_returns_state(deps):
-    client, native, _, _ = deps
+    client, native, dlna, _ = deps
     native.enable.return_value = NativeState.UNAVAILABLE
 
     response = client.put(f"/api/dlna/native/device-a/servers/{UDN.lower()}")
@@ -199,6 +200,8 @@ def test_enable_returns_state(deps):
         "host": "192.0.2.20",
     }
     native.enable.assert_awaited_once_with("device-a", UDN, "NAS")
+    # A new setup probes the server's search again, without blocking the answer.
+    dlna.probe_in_background.assert_called_once_with(_server())
 
 
 def test_enable_registered_undiscovered_uses_its_id(deps):
@@ -210,6 +213,7 @@ def test_enable_registered_undiscovered_uses_its_id(deps):
 
     assert response.json()["discovered"] is False
     native.enable.assert_awaited_once_with("device-a", ORPHAN, ORPHAN)
+    dlna.probe_in_background.assert_not_called()
 
 
 def test_enable_unknown_server_404_code(deps):

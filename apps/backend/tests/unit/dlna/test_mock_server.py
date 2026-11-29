@@ -5,7 +5,7 @@ import pytest
 from opencloudtouch.devices.mock_client import MockDeviceClient
 from opencloudtouch.dlna.client import DlnaBrowseError, DlnaClient
 from opencloudtouch.dlna.discovery import DlnaDiscovery
-from opencloudtouch.dlna.mock import MOCK_SERVER, mock_browse, mock_object
+from opencloudtouch.dlna.mock import MOCK_SERVER, MOCK_SERVERS, mock_browse, mock_object
 from opencloudtouch.dlna.models import is_audio_item
 
 
@@ -34,7 +34,7 @@ def test_mock_tree_shape():
 @pytest.mark.asyncio
 async def test_discover_returns_mock_in_mock_mode(monkeypatch):
     monkeypatch.setenv("OCT_MOCK_MODE", "true")
-    assert await DlnaDiscovery().discover() == [MOCK_SERVER]
+    assert await DlnaDiscovery().discover() == MOCK_SERVERS
 
 
 @pytest.mark.asyncio

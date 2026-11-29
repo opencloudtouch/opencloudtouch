@@ -23,6 +23,7 @@ from opencloudtouch.dlna.models import (
     SearchPage,
     is_audio_item,
 )
+from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
 
 MAX_PATH_DEPTH = 16
 ALBUM_SEARCH_MAX_CALLS = 20
@@ -34,6 +35,9 @@ SEARCH_FIELD_TIMEOUT = 3.0  # seconds per field query; slower fields are skipped
 
 SearchKind = Literal["all", "tracks", "folders"]
 _SEARCH_FIELDS = ("dc:title", "upnp:artist", "upnp:album")
+# Staggered probe (B2a): each field only after the previous one answered in time.
+_PROBE_FIELDS = ("dc:title", "upnp:album", "upnp:artist")
+_PROBE_TERM = "e"  # frequent and language-neutral
 _KIND_CLASS = {"tracks": "object.item.audioItem", "folders": "object.container"}
 # UPnP errors for an optional action the server does not implement.
 _NO_ACTION_ERRORS = ("401", "602")
@@ -89,6 +93,7 @@ class DlnaService:
         cache_ttl: float = 60.0,
         missing_ttl: float = 3.0,
         clock: Callable[[], float] = time.monotonic,
+        probe_repo: DlnaSearchProbeRepository | None = None,
     ):
         self.discovery = discovery or DlnaDiscovery()
         self.client = client or DlnaClient()
@@ -104,6 +109,10 @@ class DlnaService:
         self._missing_ids: dict[str, float] = {}
         self._refresh_task: asyncio.Task[None] | None = None
         self._search_caps: dict[str, tuple[float, list[str]]] = {}
+        # Without a repository every listed field is searched (no probe).
+        self._probe_repo = probe_repo
+        self._probe_lock = asyncio.Lock()  # one probe at a time, never parallel
+        self._probe_tasks: set[asyncio.Task[None]] = set()
 
     async def get_servers(self) -> list[DlnaServer]:
         """Explicitly refresh the list of available DLNA media servers."""
@@ -219,13 +228,16 @@ class DlnaService:
         caps = await self._search_caps_for(server)
         if not _listed("dc:title", caps):
             raise DlnaSearchUnsupportedError("Media server cannot search by title")
+        fields = await self._probed_fields(server, caps)
+        if "dc:title" not in fields:
+            raise DlnaSearchUnsupportedError("Media server search is too slow")
         results = await asyncio.gather(
             *(
                 self._search_field(
                     server, container_id, build_search_criteria(f, q, kind, caps)
                 )
                 for f in _SEARCH_FIELDS
-                if _listed(f, caps)
+                if f in fields
             ),
             return_exceptions=True,
         )
@@ -267,15 +279,68 @@ class DlnaService:
         )
 
     async def _search_field(
-        self, server: DlnaServer, container_id: str, criteria: str
+        self,
+        server: DlnaServer,
+        container_id: str,
+        criteria: str,
+        count: int = SEARCH_PAGE_SIZE,
     ) -> BrowsePage:
         try:
             return await asyncio.wait_for(
-                self.client.search(server, container_id, criteria, 0, SEARCH_PAGE_SIZE),
+                self.client.search(server, container_id, criteria, 0, count),
                 SEARCH_FIELD_TIMEOUT,
             )
         except TimeoutError as exc:
             raise DlnaTimeoutError("DLNA search timed out") from exc
+
+    async def _probed_fields(self, server: DlnaServer, caps: list[str]) -> list[str]:
+        """Stored probe result; probes once if the server has none yet."""
+        if self._probe_repo is None:
+            return [f for f in _SEARCH_FIELDS if _listed(f, caps)]
+        fields = await self._probe_repo.get(server.id)
+        if fields is not None:
+            return fields
+        async with self._probe_lock:
+            fields = await self._probe_repo.get(server.id)  # probed while waiting?
+            return fields if fields is not None else await self._probe(server, caps)
+
+    async def _probe(self, server: DlnaServer, caps: list[str]) -> list[str]:
+        """Sequential probe that stops at the first failing field; stores the result."""
+        passed: list[str] = []
+        if _listed("dc:title", caps):
+            for field in _PROBE_FIELDS:
+                if not _listed(field, caps):
+                    continue
+                criteria = build_search_criteria(field, _PROBE_TERM, "all", caps)
+                try:
+                    await self._search_field(server, "0", criteria, 1)
+                except DlnaBrowseError:
+                    break
+                passed.append(field)
+        logger.info("DLNA search probe of %s: %s", server.id, passed or "no search")
+        if self._probe_repo is not None:
+            await self._probe_repo.save(server.id, passed)
+        return passed
+
+    async def probe_search(self, server: DlnaServer) -> list[str]:
+        """Probe the server's search again and store the result."""
+        caps = await self._search_caps_for(server)
+        async with self._probe_lock:
+            return await self._probe(server, caps)
+
+    def probe_in_background(self, server: DlnaServer) -> None:
+        """Re-probe after a new setup without delaying the setup answer."""
+        if self._probe_repo is None:
+            return
+        task = asyncio.create_task(self._background_probe(server))
+        self._probe_tasks.add(task)  # keeps the task referenced until it ends
+        task.add_done_callback(self._probe_tasks.discard)
+
+    async def _background_probe(self, server: DlnaServer) -> None:
+        try:
+            await self.probe_search(server)
+        except Exception as exc:  # the stored result stays
+            logger.warning("DLNA search probe failed: %s", type(exc).__name__)
 
     async def _search_caps_for(self, server: DlnaServer) -> list[str]:
         """Search capabilities, cached per server for the discovery TTL."""

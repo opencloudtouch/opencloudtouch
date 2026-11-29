@@ -99,7 +99,9 @@ async def enable_native_server(
         None,
     )
     if found is not None:
-        return _discovered(found, await native.enable(device_id, found.id, found.name))
+        state = await native.enable(device_id, found.id, found.name)
+        dlna.probe_in_background(found)  # a new setup probes the search again (B2a)
+        return _discovered(found, state)
     # Not discovered: only an already registered server may be enabled again.
     udn = next(
         (

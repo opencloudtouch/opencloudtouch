@@ -1,6 +1,7 @@
 """Deterministic in-process DLNA media server for ``OCT_MOCK_MODE`` and tests."""
 
 import re
+from dataclasses import replace
 from typing import Any
 
 from opencloudtouch.dlna.models import BrowsePage, DlnaItem, DlnaServer
@@ -13,6 +14,26 @@ MOCK_SERVER = DlnaServer(
     location=f"{MOCK_SCHEME}media-server/description.xml",
     control_url=MOCK_CONTROL_URL,
 )
+# Same library, searches that time out: on every field, or on all but dc:title.
+MOCK_NO_SEARCH_SERVER = replace(
+    MOCK_SERVER,
+    id="4d696e69-0000-0000-0000-00000000c0df",
+    name="Mock Slow Search Server",
+    location="mock://slow-search-server/description.xml",
+    control_url="mock://slow-search-server/control",
+)
+MOCK_TITLE_ONLY_SERVER = replace(
+    MOCK_SERVER,
+    id="4d696e69-0000-0000-0000-00000000c0e0",
+    name="Mock Title Search Server",
+    location="mock://title-search-server/description.xml",
+    control_url="mock://title-search-server/control",
+)
+MOCK_SERVERS = [MOCK_SERVER, MOCK_NO_SEARCH_SERVER, MOCK_TITLE_ONLY_SERVER]
+_SLOW_FIELDS = {
+    MOCK_NO_SEARCH_SERVER.control_url: {"dc:title", "upnp:artist", "upnp:album"},
+    MOCK_TITLE_ONLY_SERVER.control_url: {"upnp:artist", "upnp:album"},
+}
 
 _ALBUM = "object.container.album.musicAlbum"
 _FOLDER = "object.container.storageFolder"
@@ -147,9 +168,15 @@ def _descendants(container_id: str) -> list[DlnaItem]:
 
 
 def mock_search(
-    container_id: str, criteria: str, starting_index: int, requested_count: int
+    container_id: str,
+    criteria: str,
+    starting_index: int,
+    requested_count: int,
+    control_url: str = MOCK_CONTROL_URL,
 ) -> BrowsePage:
     """One field contains (case-insensitive) below a container; KeyError if unknown.
+
+    TimeoutError at once for the slow fields of the slow mock servers.
 
     shortcut: reads only the first ``<field> contains`` term and the class filter,
     enough for criteria built by DlnaService; parse the full grammar if that changes.
@@ -157,6 +184,8 @@ def mock_search(
     if container_id not in _BY_ID:
         raise KeyError(container_id)
     term = _CONTAINS.search(criteria)
+    if term and term.group(1) in _SLOW_FIELDS.get(control_url, ()):
+        raise TimeoutError("mock media server search is slow")
     needle = re.sub(r"\\(.)", r"\1", term.group(2)).casefold() if term else ""
     attr = _FIELD_ATTR.get(term.group(1), "title") if term else "title"
     derived = _DERIVED.search(criteria)
