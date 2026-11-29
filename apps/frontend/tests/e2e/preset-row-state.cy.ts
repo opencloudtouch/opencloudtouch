@@ -103,6 +103,35 @@ describe("Preset row state", () => {
     cy.viewport(390, 844);
   });
 
+  it("never offers empty slots before the first presets answer", () => {
+    // All six slots are set: any empty slot can only come from the time before the answer.
+    const six = [1, 2, 3, 4, 5, 6].map((n) => ({ ...PRESETS[0], id: n, preset_number: n }));
+    mockCard({ source: "STANDBY", state: "STOP_STATE" });
+    cy.intercept("GET", `/api/presets/${DEVICE.device_id}`, {
+      statusCode: 200,
+      body: six,
+      delay: 1500,
+    }).as("presets");
+    cy.visit(`/?device=${DEVICE.device_id}`, {
+      onBeforeLoad(win) {
+        win.localStorage.setItem("oct-lang", "de");
+        // Records every empty slot the page ever renders, however briefly.
+        const seen: string[] = [];
+        Object.assign(win, { seenEmptySlots: seen });
+        new win.MutationObserver(() => {
+          win.document
+            .querySelectorAll('[data-testid^="preset-empty-"]')
+            .forEach((el) => seen.push(el.getAttribute("data-testid") ?? ""));
+        }).observe(win.document, { childList: true, subtree: true });
+      },
+    });
+    cy.get('[data-testid="loading-indicator"]').should("exist");
+    cy.wait("@presets");
+    cy.get('[data-testid="preset-6"]').should("contain.text", "SWR3");
+    cy.get('[data-testid="loading-indicator"]').should("not.exist");
+    cy.window().its("seenEmptySlots").should("have.length", 0);
+  });
+
   it('holds "Startet…" until the speaker plays the pressed preset number, whatever the name', () => {
     const playing2 = { source: "INTERNET_RADIO", preset_number: 2, station_name: "NDR 2 HD" };
     const { push } = mockCard({

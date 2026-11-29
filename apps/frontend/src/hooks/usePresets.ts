@@ -96,10 +96,13 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
     if (deviceId && store.id === deviceId) setCachedDeviceData(deviceId, { presets: store.map });
   }, [deviceId, store]);
   const [loadingFlag, setLoadingFlag] = useState(false);
-  // A device without cached presets shows the loading skeleton from the first frame instead of empty slots
-  const switchingUncached = !!deviceId && store.id !== deviceId && !cachedPresets;
+  // The device whose presets have been answered (or skipped as offline) at least once
+  const [loadedId, setLoadedId] = useState<string>();
+  // Without presets to show, the skeleton stays from the first frame until the first answer: never
+  // empty slots that could open an "empty slot" dialog (also during the debounce)
+  const unanswered = !!deviceId && loadedId !== deviceId;
   // A refresh behind cached presets must not replace them with the skeleton (the page would flash on every visit)
-  const loading = switchingUncached || (loadingFlag && Object.keys(presets).length === 0);
+  const loading = Object.keys(presets).length === 0 && (unanswered || loadingFlag);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -114,6 +117,7 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
     if (isDeviceOffline(deviceId)) {
       setPresets({});
       setLoadingFlag(false);
+      setLoadedId(deviceId);
       return;
     }
 
@@ -158,6 +162,7 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
           setError(getDeviceActionError(i18next.t, err, "errors.presetsLoadFailed"));
         } finally {
           setLoadingFlag(false);
+          setLoadedId(deviceId);
         }
       };
 

@@ -89,23 +89,6 @@ describe("DLNA in the preset dialog", () => {
     cy.get('[data-testid="preset-3"] .pb-dlna').should("contain.text", "DLNA");
   });
 
-  it("opens the saved folder when the dialog opened before the presets loaded", () => {
-    saveAlbumOneToSlot3();
-    // The page shows empty slots until its preset load answers: open one of them in that window
-    cy.intercept("GET", `**/api/presets/${deviceId}`, (req) => {
-      req.on("response", (res) => res.setDelay(2000));
-    }).as("slowPresets");
-    cy.visit("/");
-    cy.get('[data-testid="preset-empty-3"]', { timeout: 15000 }).click();
-    cy.get('[data-test="dlna-mode"]').click();
-    cy.wait("@slowPresets");
-    cy.get('.dlb-crumbs [aria-current="location"]', { timeout: 15000 }).should(
-      "contain.text",
-      "Albums"
-    );
-    cy.get('button[aria-label="Select Album One"]').should("exist");
-  });
-
   it("opens the album view from the dialog head", () => {
     openDialog(1);
     openServer();

@@ -96,6 +96,23 @@ describe("usePresets", () => {
     });
   });
 
+  it("reports loading from the first render until the first answer (no empty slots)", async () => {
+    let answer: (v: unknown) => void = () => {};
+    mockGetDevicePresets.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+    const { result } = renderHook(() => usePresets("ST10-FIRST-LOAD"));
+    expect(result.current.loading).toBe(true);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(result.current.loading).toBe(true);
+
+    await act(async () => {
+      answer([MOCK_PRESET]);
+    });
+    expect(result.current.loading).toBe(false);
+  });
+
   it("auto-syncs from device when no presets exist in DB", async () => {
     mockGetDevicePresets.mockResolvedValueOnce([]); // initial: empty
     mockSyncPresetsFromDevice.mockResolvedValue({ message: "synced 1" });

@@ -306,6 +306,10 @@ vi.mock("../../src/components/SetupBadge", () => ({
   default: () => <span data-testid="setup-badge" />,
 }));
 
+/** The preset slots render once the first presets answer arrived (a skeleton before). */
+const presetsLoaded = () =>
+  waitFor(() => expect(screen.queryByTestId("loading-indicator")).not.toBeInTheDocument());
+
 describe("Devices Page", () => {
   const mockDevices = [
     {
@@ -390,6 +394,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       for (let i = 1; i <= 6; i++) {
         expect(screen.getByTestId(`preset-${i}`)).toBeInTheDocument();
@@ -411,6 +416,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
       mockShowToast.mockClear();
 
       await act(async () => {
@@ -441,6 +447,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       const assignButton = screen.getByTestId("preset-1-assign");
       fireEvent.click(assignButton);
@@ -479,6 +486,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Open search
       fireEvent.click(screen.getByTestId("preset-2-assign"));
@@ -548,6 +556,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Assign preset first
       await act(async () => {
@@ -688,6 +697,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Open search for empty preset
       fireEvent.click(screen.getByTestId("preset-1-assign"));
@@ -813,6 +823,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Open search and select station
       fireEvent.click(screen.getByTestId("preset-2-assign"));
@@ -975,6 +986,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Try to assign preset
       fireEvent.click(screen.getByTestId("preset-1-assign"));
