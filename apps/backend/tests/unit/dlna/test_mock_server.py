@@ -21,12 +21,20 @@ def test_mock_tree_shape():
     assert mock_browse("albums", 1, 1).total_matches == 2
     assert mock_browse("single", 0, 50).items == []
     many = mock_browse("many", 0, 0).items
-    assert len(many) == 122 and all(i.artist for i in many)
-    assert [i.protocol_info for i in many[:2]] == [
+    assert len(many) == 124 and all(i.artist for i in many)
+    assert [i.protocol_info for i in many[:4]] == [
         "http-get:*:audio/flac:*",
         "http-get:*:audio/x-flac:*",
+        "http-get:*:audio/flac:*",
+        "http-get:*:audio/flac:*",
     ]
-    assert {i.sample_frequency for i in many[:2]} == {96000}
+    # T31 (SoundTouch 10): only 16-bit stereo FLAC plays.
+    assert [(i.bits_per_sample, i.audio_channels) for i in many[:4]] == [
+        (24, 2),
+        (24, 2),
+        (16, 2),
+        (16, 1),
+    ]
     with pytest.raises(KeyError):
         mock_object("nope")
 

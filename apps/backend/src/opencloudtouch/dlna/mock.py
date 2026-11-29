@@ -64,7 +64,9 @@ def _track(
     )
 
 
-def _hires_flac(item_id: str, title: str, mime: str) -> DlnaItem:
+def _flac(
+    item_id: str, title: str, mime: str, bits: int, channels: int, rate: int
+) -> DlnaItem:
     return DlnaItem(
         item_id,
         "many",
@@ -73,8 +75,9 @@ def _hires_flac(item_id: str, title: str, mime: str) -> DlnaItem:
         resource_url=f"mock://media-server/{item_id}.flac",
         media_class=_AUDIO,
         artist="Mock Artist",
-        sample_frequency=96000,
-        audio_channels=2,
+        sample_frequency=rate,
+        bits_per_sample=bits,
+        audio_channels=channels,
         protocol_info=f"http-get:*:{mime}:*",
     )
 
@@ -109,10 +112,13 @@ _CHILDREN: dict[str, list[DlnaItem]] = {
         _track(f"a2-t{n}", "album-2", f"Album Two Track {n}", "Second Artist", **_SIZED)
         for n in (1, 2, 3)
     ],
-    # More than two browse pages of 50; hi-res FLAC first for the pre-save warning.
+    # More than two browse pages of 50; FLAC first for the pre-save warning, which
+    # passes only 16-bit stereo FLAC (T31, SoundTouch 10).
     "many": [
-        _hires_flac("hires-flac", "Hi-Res FLAC", "audio/flac"),
-        _hires_flac("hires-x-flac", "Hi-Res X-FLAC", "audio/x-flac"),
+        _flac("hires-flac", "Hi-Res FLAC", "audio/flac", 24, 2, 96000),
+        _flac("hires-x-flac", "Hi-Res X-FLAC", "audio/x-flac", 24, 2, 96000),
+        _flac("cd-flac", "CD FLAC", "audio/flac", 16, 2, 44100),
+        _flac("mono-flac", "Mono FLAC", "audio/flac", 16, 1, 44100),
         *(_track(f"song-{n:03}", "many", f"Song {n:03}") for n in range(1, 121)),
     ],
     # First child is not audio: exercises the pre-save warning.

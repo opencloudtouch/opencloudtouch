@@ -1,7 +1,7 @@
 /**
  * E2E: DLNA tab in the preset dialog (mock mode).
  * Prerequisites: backend with OCT_MOCK_MODE=true. Its in-process "Mock Media Server" reaches READY
- * once set up and serves Albums > Album One/Two, Many Tracks (2 hi-res FLAC + Song 001..120),
+ * once set up and serves Albums > Album One/Two, Many Tracks (4 FLAC + Song 001..120),
  * Photos (image first) and Single Track. Two more mock servers share that library: the search of
  * "Mock Slow Search Server" times out on every field, that of "Mock Title Search Server" on every
  * field but the title, so their one-time search probe fails or passes only the title.
@@ -367,7 +367,7 @@ describe("DLNA in the preset dialog", () => {
     const BROWSE_URL = "**/api/dlna/servers/*/browse*";
     const PATH_URL = "**/api/dlna/servers/*/objects/path*";
     const rows = () => cy.get(".dlb-list > .dlb-row");
-    // Many Tracks: 2 FLAC + Song 001..120 = 122 children, pages of 50 (Song 048 ends page 1).
+    // Many Tracks: 4 FLAC + Song 001..120 = 124 children, pages of 50 (Song 046 ends page 1).
     const openManyTracks = (slot = 1) => {
       openDialog(slot);
       openServer();
@@ -391,11 +391,11 @@ describe("DLNA in the preset dialog", () => {
       openManyTracks();
       cy.contains("button", "Load more").should("not.exist");
       cy.get("@page2.all").should("have.length", 0);
-      cy.get('button[aria-label="Select Song 048"]').scrollIntoView();
+      cy.get('button[aria-label="Select Song 046"]').scrollIntoView();
       cy.wait("@page2");
       rows().should("have.length", 100);
-      cy.get('button[aria-label="Select Song 098"]').scrollIntoView();
-      rows().should("have.length", 122);
+      cy.get('button[aria-label="Select Song 096"]').scrollIntoView();
+      rows().should("have.length", 124);
       cy.get('button[aria-label="Select Song 120"]').should("exist");
       cy.contains("button", "Load more").should("not.exist");
     });
@@ -414,7 +414,7 @@ describe("DLNA in the preset dialog", () => {
         }
       ).as("page2");
       openManyTracks();
-      cy.get('button[aria-label="Select Song 048"]').scrollIntoView();
+      cy.get('button[aria-label="Select Song 046"]').scrollIntoView();
       cy.wait("@page2");
       cy.contains('p[role="alert"]', "The server did not answer. Try again.").should("be.visible");
       rows().should("have.length", 50);

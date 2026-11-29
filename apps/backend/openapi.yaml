@@ -4755,6 +4755,11 @@ components:
           - type: integer
           - type: 'null'
           title: Sample Frequency
+        bits_per_sample:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Bits Per Sample
         audio_channels:
           anyOf:
           - type: integer

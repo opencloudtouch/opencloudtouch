@@ -3504,6 +3504,8 @@ export interface components {
       bitrate?: number | null;
       /** Sample Frequency */
       sample_frequency?: number | null;
+      /** Bits Per Sample */
+      bits_per_sample?: number | null;
       /** Audio Channels */
       audio_channels?: number | null;
       /** Protocol Info */

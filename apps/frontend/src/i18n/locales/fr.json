@@ -1159,7 +1159,7 @@
     },
     "save": {
       "noAudioFirst": "Le premier élément de ce dossier n'est pas un titre (par exemple une pochette). L'enceinte risque de ne pas pouvoir le lire. Enregistrer quand même ?",
-      "hiResFlac": "Ce titre est un FLAC haute résolution ({{khz}} kHz). L'enceinte ne peut pas le lire ; convertissez-le en 16 bits/48 kHz ou moins sur le serveur multimédia.",
+      "unsupportedFlac": "L'enceinte ne lit le FLAC qu'en 16 bits stéréo. Ce titre ne l'est pas ; convertissez-le en 16 bits stéréo sur le serveur multimédia.",
       "saveAnyway": "Enregistrer quand même",
       "chooseAnother": "Choisir autre chose",
       "saving": "Enregistrement sur le préréglage {{number}} …"

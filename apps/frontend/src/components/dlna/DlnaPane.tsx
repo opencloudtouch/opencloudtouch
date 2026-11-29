@@ -27,15 +27,17 @@ interface Selection {
 }
 
 interface Warning extends Selection {
-  reason: "noAudioFirst" | "hiResFlac";
+  reason: "noAudioFirst" | "unsupportedFlac";
 }
 
-/** Measured on a SoundTouch 10: FLAC above 48 kHz fails with a decoder error. */
-const isHiResFlac = (item: DlnaItem) =>
+/** Measured on a SoundTouch 10 (T31): only 16-bit stereo FLAC plays, at any sample rate.
+ *  A missing DIDL-Lite attribute counts as supported. */
+const isUnsupportedFlac = (item: DlnaItem) =>
   // MiniDLNA/ReadyMedia report audio/x-flac, Gerbera audio/flac.
   ["audio/flac", "audio/x-flac"].includes(
     (item.protocol_info?.split(":")[2] ?? "").toLowerCase()
-  ) && (item.sample_frequency ?? 0) > 48000;
+  ) &&
+  ((item.bits_per_sample ?? 0) > 16 || (item.audio_channels ?? 2) !== 2);
 
 /** DLNA tab of the preset dialog: server list -> browser -> hand the selected item to the page. */
 export default function DlnaPane({
@@ -124,8 +126,8 @@ export default function DlnaPane({
         return;
       }
       save(sel, audioFirst === true);
-    } else if (isHiResFlac(item)) {
-      setWarn({ ...sel, reason: "hiResFlac" });
+    } else if (isUnsupportedFlac(item)) {
+      setWarn({ ...sel, reason: "unsupportedFlac" });
     } else save(sel);
   };
 
@@ -173,9 +175,7 @@ export default function DlnaPane({
             {Icon.Alert(22)}
           </span>
           <div className="wz-status-body">
-            <p className="wz-status-text">
-              {t(`dlna.save.${warn.reason}`, { khz: (warn.item.sample_frequency ?? 0) / 1000 })}
-            </p>
+            <p className="wz-status-text">{t(`dlna.save.${warn.reason}`)}</p>
           </div>
           <button
             type="button"

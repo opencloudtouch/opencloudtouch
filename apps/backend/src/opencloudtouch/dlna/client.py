@@ -275,6 +275,7 @@ class DlnaClient:
             size = None
             bitrate = None
             sample_frequency = None
+            bits_per_sample = None
             audio_channels = None
             protocol_info = None
 
@@ -290,6 +291,7 @@ class DlnaClient:
                 sample_frequency = cls._parse_int(
                     resource.attrib.get("sampleFrequency")
                 )
+                bits_per_sample = cls._parse_int(resource.attrib.get("bitsPerSample"))
                 audio_channels = cls._parse_int(resource.attrib.get("nrAudioChannels"))
 
             items.append(
@@ -309,6 +311,7 @@ class DlnaClient:
                     size=size,
                     bitrate=bitrate,
                     sample_frequency=sample_frequency,
+                    bits_per_sample=bits_per_sample,
                     audio_channels=audio_channels,
                     protocol_info=protocol_info,
                     ref_id=ref_id,

@@ -41,6 +41,7 @@ class DlnaItem:
     size: int | None = None
     bitrate: int | None = None
     sample_frequency: int | None = None
+    bits_per_sample: int | None = None
     audio_channels: int | None = None
     protocol_info: str | None = None
 

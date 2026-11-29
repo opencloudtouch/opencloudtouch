@@ -141,4 +141,10 @@ async def test_search_follows_the_probe_of_each_mock_server(client):
         params={"object_id": "many", "starting_index": 50},
     )
     assert resp.status_code == 200
-    assert resp.json()["items"][0]["title"] == "Song 049"
+    assert resp.json()["items"][0]["title"] == "Song 047"
+    # The frontend's FLAC warning needs the DIDL-Lite bitsPerSample.
+    resp = await client.get(
+        f"/api/dlna/servers/{MOCK_NO_SEARCH_SERVER.id}/browse",
+        params={"object_id": "many", "requested_count": 1},
+    )
+    assert resp.json()["items"][0]["bits_per_sample"] == 24

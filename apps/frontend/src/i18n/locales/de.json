@@ -1159,7 +1159,7 @@
     },
     "save": {
       "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem speichern?",
-      "hiResFlac": "Dieser Titel ist ein hochauflösender FLAC ({{khz}} kHz). Der Lautsprecher kann ihn nicht abspielen; wandle ihn auf dem Medienserver in 16 Bit/48 kHz oder weniger um.",
+      "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 16 Bit Stereo ab. Dieser Titel ist anders; wandle ihn auf dem Medienserver in 16 Bit Stereo um.",
       "saveAnyway": "Trotzdem speichern",
       "chooseAnother": "Etwas anderes wählen",
       "saving": "Wird auf Preset {{number}} gespeichert …"

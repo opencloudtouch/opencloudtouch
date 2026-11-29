@@ -1159,7 +1159,7 @@
     },
     "save": {
       "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Salvare comunque?",
-      "hiResFlac": "Questo brano è un FLAC ad alta risoluzione ({{khz}} kHz). Il diffusore non può riprodurlo; convertilo a 16 bit/48 kHz o meno sul media server.",
+      "unsupportedFlac": "Il diffusore riproduce i FLAC solo a 16 bit stereo. Questo brano non lo è; convertilo a 16 bit stereo sul media server.",
       "saveAnyway": "Salva comunque",
       "chooseAnother": "Scegli altro",
       "saving": "Salvataggio sul preset {{number}} …"
