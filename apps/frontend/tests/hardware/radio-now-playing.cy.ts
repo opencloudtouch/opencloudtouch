@@ -1,8 +1,9 @@
 /**
  * Real hardware: a TuneIn station saved through the preset dialog and started from its preset
- * row shows the current title and artist in the device card, like the same station from
- * RadioBrowser. OCT saves TuneIn presets without a stream URL, so it has to resolve the station
- * to read the stream's ICY titles. For both providers the started preset row shows "playing".
+ * row shows the current title (and the artist, when the ICY title carries one) in the device
+ * card, like the same station from RadioBrowser. OCT saves TuneIn presets without a stream URL,
+ * so it has to resolve the station to read the stream's ICY titles. For both providers the
+ * started preset row shows "playing".
  *
  * Local only (cypress.hardware.config.ts, npm run test:hw); skips without CYPRESS_OCT_URL,
  * CYPRESS_HW_DEVICE_ID, CYPRESS_HW_PRESET and CYPRESS_HW_TUNEIN_STATION (a TuneIn station that
@@ -81,8 +82,14 @@ function saveAndPlay(provider: "TuneIn" | "RadioBrowser", term: string, tab: str
     saveAndPlay("TuneIn", station, "tunein");
 
     // ICY titles come from OCT's stream probe: allow for buffering and the probe interval.
-    cy.get(`${card} .np-artist`, { timeout: 60000 }).invoke("text").should("not.be.empty");
-    cy.get(`${card} .np-track`).invoke("text").should("not.be.empty");
+    cy.get(`${card} .np-track`, { timeout: 60000 }).invoke("text").should("not.be.empty");
+    // A news or talk segment sends a title without " - " (e.g. "*** Beitrag"): no artist then.
+    // The card must show an artist whenever OCT reports one.
+    cy.request(api("/now-playing")).then(({ body }) => {
+      if (body?.artist) {
+        cy.get(`${card} .np-artist`, { timeout: 30000 }).invoke("text").should("not.be.empty");
+      } else cy.log(`No artist in the ICY title "${body?.track}": artist check skipped`);
+    });
     cy.get(`[data-testid="preset-${preset}"]`, { timeout: 30000 }).should(
       "have.class",
       "pr--playing"
