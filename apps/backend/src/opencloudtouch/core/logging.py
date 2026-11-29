@@ -262,6 +262,8 @@ def setup_logging() -> None:
     logging.getLogger("urllib3").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
+    # Keepalive frames at DEBUG rotated real errors out of the log files within an hour
+    logging.getLogger("websockets").setLevel(logging.WARNING)
 
     logging.info(
         f"Logging configured: level={config.log_level}, format={config.log_format}"
