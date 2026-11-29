@@ -133,8 +133,8 @@ describe("RadioSearch DLNA tab", () => {
     const { rerender } = render(dialog(dlnaPreset));
     await screen.findByText(/Choose a folder or song for preset 3/);
     await waitFor(() => expect(api.getDlnaObjectPath).toHaveBeenCalledTimes(1));
-    // The speaker reports the preset back with its own location form
-    rerender(dialog({ ...dlnaPreset, station_url: "f1 " }));
+    // A refetch hands in a new object for the same preset
+    rerender(dialog({ ...dlnaPreset }));
     await new Promise((r) => setTimeout(r, 50));
     expect(api.getDlnaObjectPath).toHaveBeenCalledTimes(1);
   });

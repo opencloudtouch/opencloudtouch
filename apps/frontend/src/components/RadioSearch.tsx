@@ -479,7 +479,8 @@ export default function RadioSearch({
 }: Readonly<RadioSearchProps>) {
   const { t } = useTranslation();
   // The preset as it was when the dialog opened: a refetched or pushed preset list hands in a
-  // new object, which must not reset the user's tab and input (or move the DLNA browser)
+  // new object, which must not reset the user's tab and input. The DLNA tab gets the live
+  // preset: it only reacts to a changed location (a preset that loaded after the dialog opened).
   const [opened, setOpened] = useState<{ preset: typeof livePreset } | null>(null);
   if (isOpen && !opened) setOpened({ preset: livePreset });
   if (!isOpen && opened) setOpened(null);
@@ -820,7 +821,7 @@ export default function RadioSearch({
                 navTarget={navSlot}
                 deviceId={deviceId}
                 presetNumber={_presetNumber}
-                existingPreset={existingPreset}
+                existingPreset={livePreset}
                 onSave={(request) => {
                   onDlnaSave?.(request);
                   onClose?.();
