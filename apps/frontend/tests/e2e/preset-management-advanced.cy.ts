@@ -532,6 +532,39 @@ describe("Preset Management Advanced", () => {
       closeDialog();
     });
 
+    it("keeps a TuneIn preset in the TuneIn tab after the speaker reports it back", () => {
+      // OCT saves TuneIn stations without a stream URL; the speaker echoes the Orion location
+      setPreset(1, {
+        station_uuid: "s24939",
+        station_name: stationA.name,
+        station_url: "",
+        source_tab: "tunein",
+      });
+      const data = btoa(
+        JSON.stringify({ streamUrl: "", name: stationA.name, imageUrl: "", tuneinId: "s24939" })
+      )
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+      const location = `http://oct.test/core02/svc-bmx-adapter-orion/prod/orion/station?data=${data}`;
+      cy.request({
+        method: "PUT",
+        url: `${apiUrl.replace(/\/api$/, "")}/streaming/account/e2e/device/${deviceId}/preset/1`,
+        headers: { "Content-Type": "application/xml" },
+        body:
+          `<preset buttonNumber="1"><sourceid>11</sourceid><name>${stationA.name}</name>` +
+          `<location>${location}</location></preset>`,
+      });
+      cy.reload();
+      waitForPresetsReady();
+
+      cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click({ force: true });
+      cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
+      cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "false");
+      cy.contains(".rs-src button", "TuneIn").should("have.attr", "aria-pressed", "true");
+      cy.get(".rs-search").should("have.value", stationA.name);
+      closeDialog();
+    });
+
     it("saves the tab a station was picked in and reopens it there", () => {
       cy.intercept("POST", "/api/presets/set").as("setPreset");
 

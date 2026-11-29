@@ -205,3 +205,32 @@ async def test_callback_keeps_source_tab_for_unchanged_dlna_location():
         "DEV1", 1, "20000001", "S", "1$4"
     )
     assert p.source_tab == "dlna"
+
+
+@pytest.mark.asyncio
+async def test_callback_keeps_tunein_tab_for_orion_location_without_stream_url():
+    """OCT stores TuneIn stations without a stream URL; the speaker echoes the Orion URL."""
+    import base64
+    import json
+
+    existing = Preset(
+        device_id="DEV1",
+        preset_number=1,
+        station_uuid="s24939",
+        station_name="S",
+        station_url="",
+        source="LOCAL_INTERNET_RADIO",
+        source_tab="tunein",
+    )
+    data = base64.urlsafe_b64encode(
+        json.dumps(
+            {"streamUrl": "", "name": "S", "imageUrl": "", "tuneinId": "s24939"}
+        ).encode()
+    ).decode()
+    location = (
+        f"http://oct.test/core02/svc-bmx-adapter-orion/prod/orion/station?data={data}"
+    )
+    p = await _service(None, existing).store_preset(
+        "DEV1", 1, "LOCAL_INTERNET_RADIO", "S", location
+    )
+    assert (p.source_tab, p.station_url, p.station_uuid) == ("tunein", "", "s24939")

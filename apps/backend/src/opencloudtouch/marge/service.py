@@ -40,9 +40,11 @@ def _station_from_location(source: str, location: str, name: str) -> tuple[str, 
         data = parse_qs(urlparse(location).query).get("data")
         if data:
             try:
-                decoded = json.loads(base64.b64decode(data[0]))
+                decoded = json.loads(base64.urlsafe_b64decode(data[0]))
+                # TuneIn stations are stored without a stream URL (resolved at play time)
+                fallback = "" if decoded.get("tuneinId") else location
                 return (
-                    decoded.get("streamUrl") or location,
+                    decoded.get("streamUrl") or fallback,
                     decoded.get("imageUrl") or "",
                 )
             except (ValueError, AttributeError):
