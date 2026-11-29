@@ -68,3 +68,6 @@ async def test_mock_browse_stored_music_matches_dlna_ids():
         "a1-t3 TRACK",
     ]
     assert (await mock.browse_stored_music(account, "nope")).items == []
+    # The slow-search mock servers share the library, so their presets play too.
+    slow = await mock.browse_stored_music(f"{MOCK_SERVERS[1].id}/0")
+    assert [i.location for i in slow.items] == [i.location for i in root.items]

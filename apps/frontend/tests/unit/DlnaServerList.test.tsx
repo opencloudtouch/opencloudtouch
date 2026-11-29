@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import DlnaServerList from "../../src/components/dlna/DlnaServerList";
 import { ApiError } from "../../src/api/types";
 import * as api from "../../src/api/dlna";
+import { nativeServersQuery } from "../../src/hooks/useDlna";
 
 vi.mock("../../src/api/dlna");
 
@@ -90,6 +91,20 @@ describe("DlnaServerList", () => {
     expect(onOpen.client.getQueryData(["dlna", "noSearch", "a"])).toBe(true);
     expect(onOpen.client.getQueryData(["dlna", "noSearch", "b"])).toBeUndefined();
     expect(onOpen.client.getQueryData(["dlna", "noSearch", "c"])).toBeUndefined();
+  });
+
+  it("the dialog's prefetched quick list marks servers whose search probe failed", async () => {
+    // The edit path opens the browser without this list; the prefetch must carry the verdict.
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([
+        { ...native("a", "Alpha", "ready"), search: false },
+        { ...native("b", "Beta", "ready"), search: true },
+      ])
+    );
+    const client = new QueryClient();
+    await client.prefetchQuery(nativeServersQuery("dev1", false));
+    expect(client.getQueryData(["dlna", "noSearch", "a"])).toBe(true);
+    expect(client.getQueryData(["dlna", "noSearch", "b"])).toBeUndefined();
   });
 
   it("registered but undiscovered server is listed as not available and removable", async () => {

@@ -45,10 +45,18 @@ export function useDlnaServers() {
   });
 }
 
-/** discover=false is the quick list of known servers; both share the invalidated key prefix. */
+/**
+ * discover=false is the quick list of known servers; both share the invalidated key prefix.
+ * Every list (the dialog prefetches the quick one) records servers whose search probe failed,
+ * so the browser offers only the folder filter, also when an edit opens it without the list.
+ */
 export const nativeServersQuery = (deviceId: string, discover: boolean) => ({
   queryKey: ["dlna", "native", deviceId, discover],
-  queryFn: ({ signal }: { signal: AbortSignal }) => getNativeServers(deviceId, signal, discover),
+  queryFn: async ({ signal, client }: { signal: AbortSignal; client: QueryClient }) => {
+    const list = await getNativeServers(deviceId, signal, discover);
+    for (const s of list.servers) if (s.search === false) markDlnaNoSearch(client, s.server_id);
+    return list;
+  },
   // Always refetched on mount, but the last list stays for an instant display.
   staleTime: 0,
   gcTime: Infinity,

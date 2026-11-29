@@ -22,7 +22,7 @@ from opencloudtouch.devices.client import (
     VolumeInfo,
 )
 from opencloudtouch.devices.models import SELECTABLE_SOURCES
-from opencloudtouch.dlna.mock import MOCK_SERVER, mock_browse
+from opencloudtouch.dlna.mock import MOCK_SERVERS, mock_browse
 from opencloudtouch.dlna.models import is_audio_item
 from opencloudtouch.zones.models import ZoneMemberInfo, ZoneStatus
 
@@ -407,8 +407,8 @@ class MockDeviceClient(DeviceClient):
         num_items: int = 1000,
     ) -> StoredMusicBrowse:
         """Mock /navigate: speaker-style items of the mock DLNA tree."""
-        account = f"{MOCK_SERVER.id}/0"
-        if source_account != account:
+        account = source_account
+        if account not in {f"{s.id}/0" for s in MOCK_SERVERS}:
             return StoredMusicBrowse([])
         try:
             page = mock_browse(location or "0", start_item - 1, num_items)

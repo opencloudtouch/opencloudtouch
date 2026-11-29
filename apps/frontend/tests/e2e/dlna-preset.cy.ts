@@ -330,6 +330,28 @@ describe("DLNA in the preset dialog", () => {
       cy.get('button[aria-label="Select Song 120"]', { timeout: 15000 }).should("exist");
     });
 
+    it("edits a preset of a server whose title probe failed with the folder filter only", () => {
+      cy.request({
+        url: `${apiUrl}/dlna/servers/${SLOW_SERVER_ID}/search?q=single`,
+        failOnStatusCode: false,
+      })
+        .its("status")
+        .should("eq", 409);
+      openDialog(6);
+      openServer("Mock Slow Search Server");
+      select("Single Track");
+      cy.get('[data-testid="preset-play-6"]', { timeout: 15000 }).should("exist");
+
+      // A fresh page knows nothing from this session: the edit opens the browser directly.
+      cy.window().then((win) => win.sessionStorage.clear());
+      cy.visit("/");
+      cy.get('[data-testid="preset-change-6"]', { timeout: 15000 }).click();
+      cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
+      cy.contains("This server cannot search its library").should("be.visible");
+      cy.contains("button", "Whole library").should("not.exist");
+      cy.get('input[aria-label="Filter this folder"]').should("exist");
+    });
+
     it("searches the titles of a server whose probe passed only the title", () => {
       openDialog(5);
       openServer("Mock Title Search Server");
