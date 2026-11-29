@@ -1,0 +1,189 @@
+/**
+ * E2E: media server list in the DLNA tab of the preset dialog (mock mode).
+ * Prerequisites: backend with OCT_MOCK_MODE=true and its three in-process mock media servers
+ * (Mock Media Server, Mock Slow Search Server, Mock Title Search Server, each on its own host).
+ * States mock mode cannot produce (undiscovered, failing, empty, shared host, migration failure)
+ * come from rewriting or stubbing `GET /api/dlna/native`.
+ */
+describe("DLNA media server list", () => {
+  const apiUrl = Cypress.expose("apiUrl");
+  const MOCK = "Mock Media Server";
+  const TITLE = "Mock Title Search Server";
+  type Server = { name: string; state: string; discovered: boolean; host: string | null };
+  type List = { servers: Server[]; migration_failed: boolean; migration_reason: string | null };
+
+  beforeEach(() => {
+    // Selectors use English labels; the browser locale must not decide the UI language.
+    cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));
+    cy.window().then((win) => win.sessionStorage.clear());
+    cy.request("DELETE", `${apiUrl}/devices`);
+    cy.visit("/welcome");
+    cy.get('[data-test="discover-button"]').click();
+    cy.waitForDevices();
+  });
+
+  const openDialog = (slot: number) => {
+    cy.visit("/");
+    cy.get(`[data-testid="preset-empty-${slot}"]`, { timeout: 15000 }).click();
+    cy.get('[data-test="dlna-mode"]').click();
+  };
+
+  /** Registers the Mock Media Server on the speaker so the quick list (discover=false) has it. */
+  const setUpMockServer = () => {
+    openDialog(1);
+    cy.get(".dsl-row", { timeout: 15000 }).should("exist");
+    cy.get("body").then(($body) => {
+      if ($body.find(`button[aria-label="Set up ${MOCK}"]`).length) {
+        cy.get(`button[aria-label="Set up ${MOCK}"]`).click();
+      }
+    });
+    cy.get(`button[aria-label="Open ${MOCK}"]`, { timeout: 15000 }).should("exist");
+  };
+
+  const isQuick = (url: string) => new URL(url).searchParams.get("discover") === "false";
+  const row = (name: string) => cy.contains(".dsl-row", name, { timeout: 15000 });
+
+  /** Rewrites every real server list answer; `full` adds options for the discover=true call. */
+  const rewriteLists = (edit: (list: List) => void, full: { delay?: number } = {}) =>
+    cy.intercept("GET", "**/api/dlna/native*", (request) => {
+      request.continue((response) => {
+        edit(response.body);
+        if (!isQuick(request.url) && full.delay) response.setDelay(full.delay);
+      });
+    });
+
+  it("keeps a listed server usable while the full search still runs", () => {
+    setUpMockServer();
+    rewriteLists(() => undefined, { delay: 5000 });
+    openDialog(2);
+    cy.contains('.dsl-loading[role="status"]', "Searching for more media servers").should(
+      "be.visible"
+    );
+    cy.get(`button[aria-label="Open ${MOCK}"]`).should("be.enabled");
+    cy.get(".dsl-loading", { timeout: 15000 }).should("not.exist");
+    cy.get(`button[aria-label="Open ${MOCK}"]`).click();
+    cy.get(".dlb-list", { timeout: 15000 }).should("exist");
+  });
+
+  it("offers remove for an undiscovered server only after the full search ended", () => {
+    setUpMockServer();
+    rewriteLists(
+      (list) =>
+        list.servers.forEach((s) => {
+          if (s.name === MOCK) s.discovered = false;
+        }),
+      { delay: 6000 }
+    );
+    openDialog(2);
+    row(MOCK).should("have.attr", "data-state", "searching").and("contain.text", "Searching …");
+    row(MOCK).find("button").should("not.exist");
+    row(MOCK).find(`button[aria-label="Remove ${MOCK}"]`, { timeout: 15000 }).should("exist");
+    row(MOCK).find(`button[aria-label="Open ${MOCK}"]`).should("not.exist");
+  });
+
+  it("keeps the quick list with a retry row when the full search fails", () => {
+    setUpMockServer();
+    let fail = true;
+    cy.intercept("GET", "**/api/dlna/native*", (request) => {
+      if (fail && !isQuick(request.url)) request.reply({ statusCode: 500, body: {} });
+    });
+    openDialog(2);
+    cy.contains(".dsl-loading", "The search for more media servers failed.", {
+      timeout: 15000,
+    }).should("be.visible");
+    cy.get(`button[aria-label="Open ${MOCK}"]`).should("exist");
+    cy.then(() => (fail = false));
+    cy.contains(".dsl-loading button", "Retry").click();
+    // Only the full search knows the servers that are not set up yet.
+    row("Mock Slow Search Server").should("exist");
+    cy.contains("The search for more media servers failed.").should("not.exist");
+  });
+
+  it("shows the error box when the first load fails and recovers on retry", () => {
+    let fail = true;
+    cy.intercept("GET", "**/api/dlna/native*", (request) => {
+      if (fail) request.reply({ statusCode: 500, body: {} });
+    });
+    openDialog(1);
+    cy.contains('[role="alert"]', "Media servers could not be loaded", { timeout: 15000 }).should(
+      "be.visible"
+    );
+    cy.get(".dsl-row").should("not.exist");
+    cy.then(() => (fail = false));
+    cy.contains('[role="alert"] button', "Retry").click();
+    row(MOCK).should("exist");
+  });
+
+  it("warns when two servers share one host", () => {
+    openDialog(1);
+    row(MOCK).should("exist");
+    cy.contains("Two servers on one IP address").should("not.exist");
+    rewriteLists((list) => list.servers.forEach((s) => (s.host = "192.0.2.10")));
+    openDialog(1);
+    cy.contains(".wz-status--warning", "Two servers on one IP address", { timeout: 15000 }).should(
+      "contain.text",
+      "Prefer one server per IP."
+    );
+  });
+
+  it("offers a rescan on an empty list that sends a new search", () => {
+    let fullCalls = 0;
+    cy.intercept("GET", "**/api/dlna/native*", (request) => {
+      if (!isQuick(request.url)) fullCalls += 1;
+      request.reply({ servers: [], migration_failed: false, migration_reason: null });
+    });
+    openDialog(1);
+    cy.contains(".dsl-empty", "No media servers found", { timeout: 15000 }).should("be.visible");
+    cy.then(() => {
+      const before = fullCalls;
+      cy.contains(".dsl-empty button", "Rescan").click();
+      cy.wrap(null).should(() => expect(fullCalls).to.be.greaterThan(before));
+    });
+  });
+
+  it("shows set-up progress, a generic failure and the missing account message", () => {
+    rewriteLists((list) =>
+      list.servers.forEach((s) => {
+        if (s.name === TITLE) Object.assign(s, { state: "not_enabled", discovered: true });
+      })
+    );
+    let puts = 0;
+    cy.intercept("PUT", "**/api/dlna/native/*/servers/*", (request) => {
+      puts += 1;
+      if (puts === 1) {
+        request.reply({ statusCode: 500, body: { detail: "boom" }, delay: 1500 });
+      } else {
+        request.reply({
+          statusCode: 409,
+          body: { status: 409, detail: "No account", code: "dlna_speaker_no_account" },
+        });
+      }
+    });
+    openDialog(1);
+    const setUp = `button[aria-label="Set up ${TITLE}"]`;
+    cy.get(setUp, { timeout: 15000 }).click();
+    cy.get(setUp).should("have.attr", "aria-busy", "true").and("be.disabled");
+    cy.contains('[role="alert"]', `${TITLE} could not be set up. Try again.`, {
+      timeout: 15000,
+    }).should("be.visible");
+    cy.get(setUp).should("have.attr", "aria-busy", "false").and("be.enabled").click();
+    cy.contains('[role="alert"]', "the speaker has no OpenCloudTouch account yet").should(
+      "be.visible"
+    );
+  });
+
+  it("shows the migration failure with its reason and blocks set-up", () => {
+    rewriteLists((list) => {
+      list.migration_failed = true;
+      list.migration_reason = "speaker rejected the source list";
+      list.servers.forEach((s) => {
+        if (s.name === TITLE) s.state = "not_enabled";
+      });
+    });
+    openDialog(1);
+    cy.contains('[role="alert"]', "Media servers cannot be set up on this speaker", {
+      timeout: 15000,
+    }).should("contain.text", "Preparing the speaker failed: speaker rejected the source list");
+    cy.get(`button[aria-label="Set up ${TITLE}"]`).should("be.disabled");
+  });
+});
