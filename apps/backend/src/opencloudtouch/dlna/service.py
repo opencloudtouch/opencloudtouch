@@ -111,7 +111,8 @@ class DlnaService:
         self._search_caps: dict[str, tuple[float, list[str]]] = {}
         # Without a repository every listed field is searched (no probe).
         self._probe_repo = probe_repo
-        self._probe_lock = asyncio.Lock()  # one probe at a time, never parallel
+        # One probe per server at a time; its fields are queried one after another.
+        self._probe_locks: dict[str, asyncio.Lock] = {}
         self._probe_tasks: set[asyncio.Task[None]] = set()
 
     async def get_servers(self) -> list[DlnaServer]:
@@ -300,12 +301,16 @@ class DlnaService:
         fields = await self._probe_repo.get(server.id)
         if fields is not None:
             return fields
-        async with self._probe_lock:
+        async with self._probe_locks.setdefault(server.id, asyncio.Lock()):
             fields = await self._probe_repo.get(server.id)  # probed while waiting?
             return fields if fields is not None else await self._probe(server, caps)
 
     async def _probe(self, server: DlnaServer, caps: list[str]) -> list[str]:
-        """Sequential probe that stops at the first failing field; stores the result."""
+        """Sequential probe that stops at the first failing field; stores the result.
+
+        Only a timeout or a UPnP error counts as failing: an unreachable server
+        raises and stores nothing, so the next search probes again.
+        """
         passed: list[str] = []
         if _listed("dc:title", caps):
             for field in _PROBE_FIELDS:
@@ -314,8 +319,10 @@ class DlnaService:
                 criteria = build_search_criteria(field, _PROBE_TERM, "all", caps)
                 try:
                     await self._search_field(server, "0", criteria, 1)
-                except DlnaBrowseError:
-                    break
+                except DlnaBrowseError as exc:
+                    if isinstance(exc, DlnaTimeoutError) or exc.error_code:
+                        break
+                    raise
                 passed.append(field)
         logger.info("DLNA search probe of %s: %s", server.id, passed or "no search")
         if self._probe_repo is not None:
@@ -325,8 +332,15 @@ class DlnaService:
     async def probe_search(self, server: DlnaServer) -> list[str]:
         """Probe the server's search again and store the result."""
         caps = await self._search_caps_for(server)
-        async with self._probe_lock:
+        async with self._probe_locks.setdefault(server.id, asyncio.Lock()):
             return await self._probe(server, caps)
+
+    async def search_probed(self, server_id: str) -> bool | None:
+        """True if the title passed the stored probe, False if not, None if unprobed."""
+        if self._probe_repo is None:
+            return None
+        fields = await self._probe_repo.get(server_id)
+        return None if fields is None else "dc:title" in fields
 
     def probe_in_background(self, server: DlnaServer) -> None:
         """Re-probe after a new setup without delaying the setup answer."""

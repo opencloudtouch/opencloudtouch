@@ -140,6 +140,55 @@ async def test_failing_background_probe_keeps_the_stored_result(repo):
 
 
 @pytest.mark.asyncio
+async def test_upnp_search_error_on_title_is_stored_as_no_search(repo):
+    service, client = _service(repo)
+    client.search.side_effect = DlnaBrowseError("Cannot process", error_code="720")
+    with pytest.raises(DlnaSearchUnsupportedError):
+        await service.search_page("s1", "abba")
+    assert await repo.get("s1") == []
+    assert await service.search_probed("s1") is False
+
+
+@pytest.mark.asyncio
+async def test_unreachable_server_stores_nothing_and_probes_again(repo):
+    service, client = _service(repo)
+    client.search.side_effect = DlnaBrowseError("Could not contact DLNA server: N")
+    with pytest.raises(DlnaBrowseError):
+        await service.search_page("s1", "abba")
+    assert await repo.get("s1") is None
+    assert await service.search_probed("s1") is None
+    service.probe_in_background(SERVER)
+    await asyncio.gather(*service._probe_tasks)
+    assert await repo.get("s1") is None
+    client.search.side_effect = None
+    client.search.return_value = BrowsePage([], 0, 0)
+    await service.search_page("s1", "abba")
+    assert await repo.get("s1") == ["dc:title", "upnp:album", "upnp:artist"]
+    assert await service.search_probed("s1") is True
+
+
+@pytest.mark.asyncio
+async def test_a_running_probe_does_not_delay_another_servers_first_search(repo):
+    other = DlnaServer("s2", "M", "http://192.0.2.2/d", "http://192.0.2.2/c")
+    service, client = _service(repo)
+    service._servers[other.id] = other
+    release = asyncio.Event()
+
+    async def search(server, container_id, criteria, start, count):
+        if server.id == "s1":
+            await release.wait()
+        return BrowsePage([], 0, 0)
+
+    client.search.side_effect = search
+    slow = asyncio.create_task(service.search_page("s1", "abba"))
+    await asyncio.sleep(0)
+    await asyncio.wait_for(service.search_page("s2", "abba"), 1)
+    assert not slow.done()
+    release.set()
+    await slow
+
+
+@pytest.mark.asyncio
 async def test_repository_round_trip_and_migration(tmp_path, repo):
     assert await repo.get("s1") is None
     await repo.save("s1", ["dc:title", "upnp:artist"])
