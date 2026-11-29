@@ -22,7 +22,9 @@ def _container(item_id: str, parent: str, title: str, media_class: str) -> DlnaI
     return DlnaItem(item_id, parent, title, True, media_class=media_class)
 
 
-def _track(item_id: str, parent: str, title: str) -> DlnaItem:
+def _track(
+    item_id: str, parent: str, title: str, artist: str = "Mock Artist"
+) -> DlnaItem:
     return DlnaItem(
         item_id,
         parent,
@@ -30,7 +32,23 @@ def _track(item_id: str, parent: str, title: str) -> DlnaItem:
         False,
         resource_url=f"{MOCK_SCHEME}media-server/{item_id}.mp3",
         media_class=_AUDIO,
+        artist=artist,
         protocol_info="http-get:*:audio/mpeg:*",
+    )
+
+
+def _hires_flac(item_id: str, title: str, mime: str) -> DlnaItem:
+    return DlnaItem(
+        item_id,
+        "many",
+        title,
+        False,
+        resource_url=f"mock://media-server/{item_id}.flac",
+        media_class=_AUDIO,
+        artist="Mock Artist",
+        sample_frequency=96000,
+        audio_channels=2,
+        protocol_info=f"http-get:*:{mime}:*",
     )
 
 
@@ -47,6 +65,7 @@ _IMAGE = DlnaItem(
 _CHILDREN: dict[str, list[DlnaItem]] = {
     "0": [
         _container("albums", "0", "Albums", _FOLDER),
+        _container("many", "0", "Many Tracks", _FOLDER),
         _container("photos", "0", "Photos", _FOLDER),
         _track("single", "0", "Single Track"),
     ],
@@ -58,14 +77,21 @@ _CHILDREN: dict[str, list[DlnaItem]] = {
         _track(f"a1-t{n}", "album-1", f"Album One Track {n}") for n in (1, 2, 3)
     ],
     "album-2": [
-        _track(f"a2-t{n}", "album-2", f"Album Two Track {n}") for n in (1, 2, 3)
+        _track(f"a2-t{n}", "album-2", f"Album Two Track {n}", "Second Artist")
+        for n in (1, 2, 3)
+    ],
+    # More than two browse pages of 50; hi-res FLAC first for the pre-save warning.
+    "many": [
+        _hires_flac("hires-flac", "Hi-Res FLAC", "audio/flac"),
+        _hires_flac("hires-x-flac", "Hi-Res X-FLAC", "audio/x-flac"),
+        *(_track(f"song-{n:03}", "many", f"Song {n:03}") for n in range(1, 121)),
     ],
     # First child is not audio: exercises the pre-save warning.
     # Last child copies a2-t2 with its own id/URL, like Gerbera's virtual folders.
     "photos": [
         _IMAGE,
         _track("photos-t1", "photos", "Photos Track"),
-        _track("photos-t2", "photos", "Album Two Track 2"),
+        _track("photos-t2", "photos", "Album Two Track 2", "Second Artist"),
     ],
 }
 _BY_ID = {i.id: i for items in _CHILDREN.values() for i in items} | {

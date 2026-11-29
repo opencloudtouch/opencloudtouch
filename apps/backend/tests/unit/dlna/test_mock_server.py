@@ -11,7 +11,7 @@ from opencloudtouch.dlna.models import is_audio_item
 
 def test_mock_tree_shape():
     root = mock_browse("0", 0, 50).items
-    assert [i.id for i in root] == ["albums", "photos", "single"]
+    assert [i.id for i in root] == ["albums", "many", "photos", "single"]
     albums = mock_browse("albums", 0, 50).items
     assert len(albums) == 2
     assert all(a.media_class.endswith("musicAlbum") for a in albums)
@@ -20,6 +20,13 @@ def test_mock_tree_shape():
     assert mock_browse("albums", 1, 1).items[0].id == "album-2"
     assert mock_browse("albums", 1, 1).total_matches == 2
     assert mock_browse("single", 0, 50).items == []
+    many = mock_browse("many", 0, 0).items
+    assert len(many) == 122 and all(i.artist for i in many)
+    assert [i.protocol_info for i in many[:2]] == [
+        "http-get:*:audio/flac:*",
+        "http-get:*:audio/x-flac:*",
+    ]
+    assert {i.sample_frequency for i in many[:2]} == {96000}
     with pytest.raises(KeyError):
         mock_object("nope")
 
@@ -49,6 +56,7 @@ async def test_mock_browse_stored_music_matches_dlna_ids():
     assert root.error_code is None
     assert [(i.location, i.is_directory) for i in root.items] == [
         ("albums", True),
+        ("many", True),
         ("photos", True),
         ("single TRACK", False),
     ]
