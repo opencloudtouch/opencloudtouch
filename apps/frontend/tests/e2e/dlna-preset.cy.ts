@@ -588,7 +588,7 @@ describe("DLNA in the preset dialog", () => {
       cy.wait("@save");
       cy.get('[data-testid="error-message"]').should(
         "contain.text",
-        "Something went wrong (code: dlna_upstream_error)."
+        "The media server reported an error. Try again later."
       );
       cy.get('[data-testid="preset-3"] .pr-name').should("have.text", "Album One");
       cy.get('[data-testid="preset-3"]').should("not.contain.text", "Saving to preset");

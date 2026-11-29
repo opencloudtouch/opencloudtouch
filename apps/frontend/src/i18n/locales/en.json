@@ -708,7 +708,12 @@
       "device_unreachable": "The device is not reachable. Check that it is switched on and connected to the network. The action was not carried out. Try again once it is back online.",
       "not_found": "The requested resource was not found.",
       "validation_error": "The request contains invalid data. Please check your inputs.",
-      "internal_error": "An internal error occurred. Please try again later."
+      "internal_error": "An internal error occurred. Please try again later.",
+      "dlna_upstream_error": "The media server reported an error. Try again later.",
+      "dlna_server_timeout": "The media server did not answer. Try again.",
+      "dlna_server_not_found": "Media server not found. Check that it is switched on.",
+      "dlna_object_not_found": "The selected item is no longer on the media server.",
+      "dlna_folder_no_audio_first": "The first item in this folder is not a song. Choose a track or another folder."
     },
     "loadFailed": "Failed to load. Please try again.",
     "unknown": "An unexpected error occurred. Please try again.",

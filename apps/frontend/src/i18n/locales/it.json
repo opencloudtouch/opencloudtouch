@@ -710,7 +710,12 @@
       "device_unreachable": "Il dispositivo non è raggiungibile. Verifica che sia acceso e collegato alla rete. L'azione non è stata eseguita. Riprova quando torna online.",
       "not_found": "La risorsa richiesta non è stata trovata.",
       "validation_error": "La richiesta contiene dati non validi. Controlla i dati inseriti.",
-      "internal_error": "Si è verificato un errore interno. Riprova più tardi."
+      "internal_error": "Si è verificato un errore interno. Riprova più tardi.",
+      "dlna_upstream_error": "Il media server ha segnalato un errore. Riprova più tardi.",
+      "dlna_server_timeout": "Il media server non ha risposto. Riprova.",
+      "dlna_server_not_found": "Media server non trovato. Verifica che sia acceso.",
+      "dlna_object_not_found": "L'elemento selezionato non è più sul media server.",
+      "dlna_folder_no_audio_first": "Il primo elemento di questa cartella non è un brano. Scegli un brano o un'altra cartella."
     },
     "loadFailed": "Caricamento fallito. Riprovare.",
     "unknown": "Si è verificato un errore imprevisto. Riprovare.",

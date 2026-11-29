@@ -16,6 +16,23 @@ describe("userErrorMessage", () => {
     expect(text).not.toContain("Device AA not found");
   });
 
+  // Codes the DLNA preset save can answer; they reach the generic preset error box.
+  it.each([
+    ["dlna_upstream_error", "The media server reported an error. Try again later."],
+    ["dlna_server_timeout", "The media server did not answer. Try again."],
+    ["dlna_server_not_found", "Media server not found. Check that it is switched on."],
+    ["dlna_object_not_found", "The selected item is no longer on the media server."],
+    [
+      "dlna_folder_no_audio_first",
+      "The first item in this folder is not a song. Choose a track or another folder.",
+    ],
+  ])("explains the DLNA save error %s instead of naming the code", (code, english) => {
+    const text = userErrorMessage(new ApiError("raw server text", { status: 502, code }));
+    expect(text).toBe(i18next.t(`errors.api.${code}`));
+    expect(text).not.toContain(code);
+    expect(i18next.getFixedT("en")(`errors.api.${code}`)).toBe(english);
+  });
+
   it("names the code for an API error whose code is unknown, without the raw text", () => {
     const error = new ApiError("raw server text", { status: 500, code: "brand_new_code" });
     const text = userErrorMessage(error);

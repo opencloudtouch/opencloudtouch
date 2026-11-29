@@ -710,7 +710,12 @@
       "device_unreachable": "Não foi possível acessar o dispositivo. Verifique se ele está ligado e conectado à rede. A ação não foi executada. Tente novamente quando ele estiver on-line novamente.",
       "not_found": "O recurso solicitado não foi encontrado.",
       "validation_error": "A solicitação contém dados inválidos. Verifique o que você digitou.",
-      "internal_error": "Ocorreu um erro interno. Tente novamente mais tarde."
+      "internal_error": "Ocorreu um erro interno. Tente novamente mais tarde.",
+      "dlna_upstream_error": "O servidor de mídia informou um erro. Tente novamente mais tarde.",
+      "dlna_server_timeout": "O servidor de mídia não respondeu. Tente novamente.",
+      "dlna_server_not_found": "Servidor de mídia não encontrado. Verifique se ele está ligado.",
+      "dlna_object_not_found": "O item selecionado não está mais no servidor de mídia.",
+      "dlna_folder_no_audio_first": "O primeiro item desta pasta não é uma música. Escolha uma faixa ou outra pasta."
     },
     "loadFailed": "Carregamento falhou. Tente novamente.",
     "unknown": "Ocorreu um erro inesperado. Tente novamente.",

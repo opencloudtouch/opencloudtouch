@@ -710,7 +710,12 @@
       "device_unreachable": "Het apparaat is niet bereikbaar. Controleer of het is ingeschakeld en met het netwerk is verbonden. De actie is niet uitgevoerd. Probeer het opnieuw zodra het weer online is.",
       "not_found": "De gevraagde bron is niet gevonden.",
       "validation_error": "De aanvraag bevat ongeldige gegevens. Controleer je invoer.",
-      "internal_error": "Er is een interne fout opgetreden. Probeer het later opnieuw."
+      "internal_error": "Er is een interne fout opgetreden. Probeer het later opnieuw.",
+      "dlna_upstream_error": "De mediaserver meldde een fout. Probeer het later opnieuw.",
+      "dlna_server_timeout": "De mediaserver antwoordde niet. Probeer het opnieuw.",
+      "dlna_server_not_found": "Mediaserver niet gevonden. Controleer of hij aanstaat.",
+      "dlna_object_not_found": "Het gekozen item staat niet meer op de mediaserver.",
+      "dlna_folder_no_audio_first": "Het eerste item in deze map is geen nummer. Kies een nummer of een andere map."
     },
     "loadFailed": "Laden mislukt. Probeer het opnieuw.",
     "unknown": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",

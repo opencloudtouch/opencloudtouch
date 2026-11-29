@@ -710,7 +710,12 @@
       "device_unreachable": "Das Gerät ist nicht erreichbar. Prüfe, ob es eingeschaltet und mit dem Netzwerk verbunden ist. Die Aktion wurde nicht ausgeführt. Versuche es erneut, sobald es wieder online ist.",
       "not_found": "Die angeforderte Ressource wurde nicht gefunden.",
       "validation_error": "Die Anfrage enthält ungültige Daten. Bitte prüfe deine Eingaben.",
-      "internal_error": "Ein interner Fehler ist aufgetreten. Bitte versuche es später erneut."
+      "internal_error": "Ein interner Fehler ist aufgetreten. Bitte versuche es später erneut.",
+      "dlna_upstream_error": "Der Medienserver hat einen Fehler gemeldet. Versuche es später erneut.",
+      "dlna_server_timeout": "Der Medienserver hat nicht geantwortet. Versuche es erneut.",
+      "dlna_server_not_found": "Medienserver nicht gefunden. Prüfe, ob er eingeschaltet ist.",
+      "dlna_object_not_found": "Der gewählte Eintrag ist nicht mehr auf dem Medienserver.",
+      "dlna_folder_no_audio_first": "Das erste Element in diesem Ordner ist kein Titel. Wähle einen Titel oder einen anderen Ordner."
     },
     "loadFailed": "Laden fehlgeschlagen. Bitte erneut versuchen.",
     "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",

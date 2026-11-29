@@ -710,7 +710,12 @@
       "device_unreachable": "Urządzenie jest nieosiągalne. Sprawdź, czy jest włączone i połączone z siecią. Akcja nie została wykonana. Spróbuj ponownie, gdy urządzenie będzie znów online.",
       "not_found": "Nie znaleziono żądanego zasobu.",
       "validation_error": "Żądanie zawiera nieprawidłowe dane. Sprawdź wprowadzone wartości.",
-      "internal_error": "Wystąpił błąd wewnętrzny. Spróbuj ponownie później."
+      "internal_error": "Wystąpił błąd wewnętrzny. Spróbuj ponownie później.",
+      "dlna_upstream_error": "Serwer multimediów zgłosił błąd. Spróbuj ponownie później.",
+      "dlna_server_timeout": "Serwer multimediów nie odpowiedział. Spróbuj ponownie.",
+      "dlna_server_not_found": "Nie znaleziono serwera multimediów. Sprawdź, czy jest włączony.",
+      "dlna_object_not_found": "Wybranego elementu nie ma już na serwerze multimediów.",
+      "dlna_folder_no_audio_first": "Pierwszy element w tym folderze nie jest utworem. Wybierz utwór lub inny folder."
     },
     "loadFailed": "Ładowanie nie powiodło się. Spróbuj ponownie.",
     "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",

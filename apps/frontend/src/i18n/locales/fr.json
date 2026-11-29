@@ -710,7 +710,12 @@
       "device_unreachable": "L'appareil est injoignable. Vérifiez qu'il est allumé et connecté au réseau. L'action n'a pas été exécutée. Réessayez dès qu'il est de nouveau en ligne.",
       "not_found": "La ressource demandée est introuvable.",
       "validation_error": "La requête contient des données invalides. Veuillez vérifier vos saisies.",
-      "internal_error": "Une erreur interne s'est produite. Veuillez réessayer plus tard."
+      "internal_error": "Une erreur interne s'est produite. Veuillez réessayer plus tard.",
+      "dlna_upstream_error": "Le serveur multimédia a signalé une erreur. Réessayez plus tard.",
+      "dlna_server_timeout": "Le serveur multimédia n'a pas répondu. Réessayez.",
+      "dlna_server_not_found": "Serveur multimédia introuvable. Vérifiez qu'il est allumé.",
+      "dlna_object_not_found": "L'élément choisi n'est plus sur le serveur multimédia.",
+      "dlna_folder_no_audio_first": "Le premier élément de ce dossier n'est pas un morceau. Choisissez un titre ou un autre dossier."
     },
     "loadFailed": "Échec du chargement. Veuillez réessayer.",
     "unknown": "Une erreur inattendue s'est produite. Veuillez réessayer.",
