@@ -505,6 +505,8 @@ export default function Devices({
           shuffle: answer.shuffle_setting,
           repeat: answer.repeat_setting,
         });
+        // A now-playing answer requested before the key may still be on its way: ask again.
+        void refreshNowPlaying();
       } else if (!hasSource) {
         await playRecentOrLastPreset(deviceId);
       } else {

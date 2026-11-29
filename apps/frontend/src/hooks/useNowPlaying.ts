@@ -52,6 +52,8 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
   const [deviceOffline, setDeviceOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const offlineRef = useRef(false);
+  // Answers can arrive out of order: only the newest started fetch may write its answer.
+  const fetchSeqRef = useRef(0);
   const { subscribe } = useDeviceEventContext();
 
   const fetchNowPlaying = useCallback(
@@ -66,13 +68,16 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
         }
         return;
       }
+      const seq = ++fetchSeqRef.current;
       try {
         const data = await getNowPlaying(deviceId);
+        if (seq !== fetchSeqRef.current) return;
         setNowPlaying(data);
         setDeviceOffline(false);
         offlineRef.current = false;
         setError(null);
       } catch (err) {
+        if (seq !== fetchSeqRef.current) return;
         if (isDeviceOfflineError(err)) {
           markDeviceOffline(deviceId);
           setDeviceOffline(true);
