@@ -526,6 +526,93 @@ describe("DLNA in the preset dialog", () => {
     });
   });
 
+  describe("save flow", () => {
+    const SAVE_URL = "**/api/presets/dlna";
+    const FLAC_WARNING = "The speaker plays FLAC only as 16-bit stereo.";
+    const openManyTracks = (slot: number) => {
+      openDialog(slot);
+      openServer();
+      openFolder("Many Tracks");
+      cy.get('button[aria-label="Select Song 001"]').should("exist");
+    };
+
+    it("warns before saving a FLAC the speaker cannot play, by bit depth and channels", () => {
+      cy.intercept("POST", SAVE_URL).as("save");
+      openManyTracks(1);
+      // Mock FLAC: Hi-Res = 24 bit stereo (flac, x-flac), Mono = 16 bit mono: all fail on a ST10.
+      ["Hi-Res FLAC", "Hi-Res X-FLAC", "Mono FLAC"].forEach((title) => {
+        select(title);
+        cy.get('.dlp [role="alert"]').should("contain.text", FLAC_WARNING);
+        cy.contains("button", "Choose something else").click();
+        cy.get('.dlp [role="alert"]').should("not.exist");
+        cy.get(".dlb-list").should("be.visible");
+      });
+      cy.get("@save.all").should("have.length", 0);
+      // 16 bit stereo plays at any sample rate: saved without a warning.
+      select("CD FLAC");
+      cy.wait("@save").its("request.body.object_id").should("eq", "cd-flac");
+      cy.get('[data-testid="preset-1"]', { timeout: 15000 }).should("contain.text", "CD FLAC");
+    });
+
+    it("closes the dialog at once and shows the saving row until the answer", () => {
+      cy.intercept("POST", SAVE_URL, (request) => request.continue((r) => r.setDelay(3000))).as(
+        "save"
+      );
+      openManyTracks(2);
+      select("Song 001");
+      cy.get(".dlp").should("not.exist");
+      cy.get('[data-testid="preset-2"]')
+        .should("contain.text", "Saving to preset 2 …")
+        .invoke("outerHeight")
+        .then((savingHeight) => {
+          cy.wait("@save").its("request.body.index").should("eq", 4);
+          cy.get('[data-testid="preset-2"]').should("not.contain.text", "Saving to preset");
+          cy.get('[data-testid="preset-2"] .pr-name').should("have.text", "Song 001");
+          // Artist on line 2: the row keeps its height.
+          cy.get('[data-testid="preset-2"] .pr-state .pr-artist').should(
+            "have.text",
+            "Mock Artist"
+          );
+          cy.get('[data-testid="preset-2"]').invoke("outerHeight").should("eq", savingHeight);
+        });
+    });
+
+    it("keeps the old preset and shows the error when a save fails", () => {
+      saveAlbumOneToSlot3();
+      cy.intercept("POST", SAVE_URL, {
+        statusCode: 502,
+        body: { status: 502, detail: "Media server request failed", code: "dlna_upstream_error" },
+      }).as("save");
+      cy.get('[data-testid="preset-change-3"]').click();
+      select("Album Two");
+      cy.wait("@save");
+      cy.get('[data-testid="error-message"]').should(
+        "contain.text",
+        "Something went wrong (code: dlna_upstream_error)."
+      );
+      cy.get('[data-testid="preset-3"] .pr-name').should("have.text", "Album One");
+      cy.get('[data-testid="preset-3"]').should("not.contain.text", "Saving to preset");
+    });
+
+    it("sends index, artwork and confirm after the first-child check", () => {
+      const ART = "http://localhost:4173/e2e-album-one.jpg";
+      cy.intercept({ url: "**/api/dlna/servers/*/browse*", query: { object_id: "albums" } }, (r) =>
+        r.continue((response) => {
+          response.body.items[0].album_art_url = ART;
+        })
+      );
+      cy.intercept("GET", "**/e2e-album-one.jpg", { statusCode: 404 });
+      cy.intercept("POST", SAVE_URL).as("save");
+      openDialog(4);
+      openServer();
+      openFolder("Albums");
+      select("Album One");
+      cy.wait("@save")
+        .its("request.body")
+        .should("include", { object_id: "album-1", index: 0, artwork_url: ART, confirm: true });
+    });
+  });
+
   describe("library search", () => {
     const SEARCH = 'input[aria-label="Search the library"]';
     const SEARCH_URL = "**/api/dlna/servers/*/search*";
