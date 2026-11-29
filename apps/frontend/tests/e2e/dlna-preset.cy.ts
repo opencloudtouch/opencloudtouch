@@ -1,7 +1,8 @@
 /**
  * E2E: DLNA tab in the preset dialog (mock mode).
  * Prerequisites: backend with OCT_MOCK_MODE=true. Its in-process "Mock Media Server" reaches READY
- * once set up and serves Albums > Album One/Two, Photos (image first) and Single Track.
+ * once set up and serves Albums > Album One/Two, Many Tracks (2 hi-res FLAC + Song 001..120),
+ * Photos (image first) and Single Track.
  */
 describe("DLNA in the preset dialog", () => {
   const apiUrl = Cypress.expose("apiUrl");
@@ -195,6 +196,109 @@ describe("DLNA in the preset dialog", () => {
     cy.get('input[aria-label="Filter this folder"]').should("exist");
     cy.get('button[aria-label="Select Single Track"]').should("exist");
     cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
+  });
+
+  describe("library search", () => {
+    const SEARCH = 'input[aria-label="Search the library"]';
+    const SEARCH_URL = "**/api/dlna/servers/*/search*";
+    const searchLibrary = (slot: number) => {
+      openDialog(slot);
+      openServer();
+      cy.contains("button", "Whole library").click();
+    };
+
+    it("filters the open folder by default without asking the server", () => {
+      cy.intercept("GET", SEARCH_URL).as("search");
+      openDialog(5);
+      openServer();
+      cy.contains("button", "This folder").should("have.attr", "aria-pressed", "true");
+      cy.get('input[aria-label="Filter this folder"]').type("single");
+      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
+      cy.wait(1000); // longer than the search debounce
+      cy.get("@search.all").should("have.length", 0);
+    });
+
+    it("searches only from two characters, once after typing stops", () => {
+      cy.intercept("GET", SEARCH_URL).as("search");
+      searchLibrary(5);
+      cy.get(SEARCH).type("s");
+      cy.contains("Enter at least 2 characters.").should("be.visible");
+      cy.wait(1000);
+      cy.get("@search.all").should("have.length", 0);
+      cy.get(SEARCH).type("ong 00");
+      cy.wait("@search").its("request.query.q").should("eq", "song 00");
+      cy.wait(1000);
+      cy.get("@search.all").should("have.length", 1);
+    });
+
+    it("lists more than one browse page of hits with their artist", () => {
+      searchLibrary(5);
+      cy.get(SEARCH).type("song");
+      // 120 distinct hits: more than a page of 50, all within the 200 asked per field.
+      cy.get('button[aria-label^="Select Song "]', { timeout: 15000 }).should("have.length", 120);
+      cy.contains(".dlb-row", "Song 001").should("contain.text", "Mock Artist");
+      cy.contains("More hits available").should("not.exist");
+      cy.contains("Not every field answered in time.").should("not.exist");
+    });
+
+    it("shows the refine and partial notes the server reports", () => {
+      cy.intercept("GET", SEARCH_URL, (request) =>
+        request.continue((response) => {
+          response.body.more_hits = true;
+          response.body.partial = true;
+        })
+      );
+      searchLibrary(5);
+      cy.get(SEARCH).type("song");
+      cy.contains("More hits available – refine your search.").should("be.visible");
+      cy.contains("Not every field answered in time.").should("be.visible");
+    });
+
+    it("announces the search, retries a failed one and shows no results", () => {
+      let fail = true;
+      cy.intercept("GET", SEARCH_URL, (request) => {
+        if (fail) {
+          fail = false;
+          request.reply({ statusCode: 500, body: { status: 500, detail: "Internal error" } });
+        } else {
+          request.continue((response) => response.setDelay(1500));
+        }
+      }).as("search");
+      searchLibrary(5);
+      cy.get(SEARCH).type("zzzz");
+      cy.get('[role="alert"]', { timeout: 15000 })
+        .should("contain.text", "The search failed.")
+        .contains("button", "Retry")
+        .click();
+      cy.contains('[role="status"]', "Searching").should("be.visible");
+      cy.contains('[role="status"]', "No results.", { timeout: 15000 }).should("be.visible");
+      cy.get("@search.all").should("have.length", 2);
+    });
+
+    it("falls back to the folder filter for the session after a search timeout", () => {
+      cy.intercept("GET", SEARCH_URL, {
+        statusCode: 504,
+        body: { status: 504, detail: "Media server timed out", code: "dlna_server_timeout" },
+      }).as("search");
+      searchLibrary(6);
+      cy.get(SEARCH).type("single");
+      cy.wait("@search");
+      cy.contains("This server cannot search its library").should("be.visible");
+      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
+
+      // Reopen without a page reload: the verdict is kept for this server.
+      cy.get(".dlg-close").filter(":visible").first().click();
+      cy.get('[data-testid="preset-empty-6"]').click();
+      cy.get('[data-test="dlna-mode"]').click();
+      openServer();
+      cy.contains("This server cannot search its library").should("be.visible");
+      cy.contains("button", "Whole library").should("not.exist");
+      cy.get('input[aria-label="Filter this folder"]').type("single");
+      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      cy.get("@search.all").should("have.length", 1);
+    });
   });
 
   it("shows a source_error from the SSE stream and hides it on dismiss", () => {
