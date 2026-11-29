@@ -193,6 +193,30 @@ describe("Preset row state", () => {
     cy.get('[data-testid="preset-play-2"]').should("not.have.attr", "aria-busy");
   });
 
+  it("keeps the open dialog's tab and input when a presets event arrives", () => {
+    const { push } = mockCard({ source: "STANDBY" });
+    cy.intercept("GET", `/api/presets/${DEVICE.device_id}`, { body: PRESETS }).as("presets");
+    visitDe(`/?device=${DEVICE.device_id}`);
+    // Open after the page's own preset load, so only the pushed event can reset the dialog
+    cy.wait("@presets");
+    cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click({ force: true });
+    cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
+    cy.get('[data-test="manual-stream-mode"]').click();
+    cy.get('[data-test="manual-stream-url"]').clear().type("https://typed.example/live.mp3");
+
+    cy.then(() =>
+      push("presets", { presets: [{ ...PRESETS[0], station_name: "SWR3 Neu" }, PRESETS[1]] })
+    );
+    // The pushed list reached the page: the row behind the dialog shows the new name
+    row(1).should("contain.text", "SWR3 Neu");
+
+    cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "true");
+    cy.get('[data-test="manual-stream-url"]').should(
+      "have.value",
+      "https://typed.example/live.mp3"
+    );
+  });
+
   it("shows a new logo from a presets event without reload, also after a broken one", () => {
     cy.intercept("GET", LOGO_BROKEN, { statusCode: 404, body: "" });
     cy.intercept("GET", LOGO_NEW, {

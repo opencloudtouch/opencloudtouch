@@ -473,11 +473,17 @@ export default function RadioSearch({
   onDelete,
   presetNumber: _presetNumber,
   hasExistingPreset,
-  existingPreset,
+  existingPreset: livePreset,
   deviceId,
   onDlnaSave,
 }: Readonly<RadioSearchProps>) {
   const { t } = useTranslation();
+  // The preset as it was when the dialog opened: a refetched or pushed preset list hands in a
+  // new object, which must not reset the user's tab and input (or move the DLNA browser)
+  const [opened, setOpened] = useState<{ preset: typeof livePreset } | null>(null);
+  if (isOpen && !opened) setOpened({ preset: livePreset });
+  if (!isOpen && opened) setOpened(null);
+  const existingPreset = opened ? opened.preset : livePreset;
   // The dialog sets a slot from a station search, a stream URL or DLNA, not just a search
   const title = _presetNumber
     ? t("presets.dialogTitle", { number: _presetNumber })

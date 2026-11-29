@@ -116,6 +116,29 @@ describe("RadioSearch DLNA tab", () => {
     expect(await screen.findByText(/Choose a folder or song for preset 3/)).toBeInTheDocument();
   });
 
+  it("does not resolve the saved folder again when the preset list refreshes", async () => {
+    vi.mocked(api.getDlnaObjectPath).mockRejectedValue(new Error("offline"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const dialog = (preset: typeof dlnaPreset) => (
+      <QueryClientProvider client={client}>
+        <RadioSearch
+          isOpen
+          onStationSelect={vi.fn()}
+          presetNumber={3}
+          deviceId="dev1"
+          existingPreset={preset}
+        />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(dialog(dlnaPreset));
+    await screen.findByText(/Choose a folder or song for preset 3/);
+    await waitFor(() => expect(api.getDlnaObjectPath).toHaveBeenCalledTimes(1));
+    // The speaker reports the preset back with its own location form
+    rerender(dialog({ ...dlnaPreset, station_url: "f1 " }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.getDlnaObjectPath).toHaveBeenCalledTimes(1);
+  });
+
   it("search filters are not restored", async () => {
     vi.mocked(api.getDlnaObjectPath).mockRejectedValue(new Error("offline"));
     setup({ existingPreset: dlnaPreset });

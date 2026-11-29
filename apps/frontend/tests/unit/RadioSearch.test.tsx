@@ -1170,6 +1170,43 @@ describe("RadioSearch Component", () => {
       expect(screen.getByPlaceholderText("Enter stream URL...")).toHaveValue("");
     });
 
+    it("keeps the open dialog's tab and input when the preset list refreshes", async () => {
+      const preset = {
+        station_uuid: "mock-bbc-1",
+        station_name: "BBC Radio 1",
+        station_url: "https://stream.example/bbc1",
+        source_tab: "radiobrowser" as const,
+      };
+      const dialog = (p: typeof preset) => (
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={p}
+        />
+      );
+      const { rerender } = render(dialog(preset));
+      await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      openStreamTab();
+      fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
+        target: { value: "https://typed.example/live.mp3" },
+      });
+      const calls = vi.mocked(fetch).mock.calls.length;
+
+      // A refetch or a pushed presets event hands in a new object, also with changed content
+      rerender(dialog({ ...preset }));
+      rerender(dialog({ ...preset, station_url: "https://stream.example/other" }));
+
+      expect(screen.getByRole("button", { name: "Stream URL" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
+      expect(screen.getByPlaceholderText("Enter stream URL...")).toHaveValue(
+        "https://typed.example/live.mp3"
+      );
+      expect(vi.mocked(fetch).mock.calls).toHaveLength(calls);
+    });
+
     it("reports the provider tab a station was saved from", async () => {
       render(
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
