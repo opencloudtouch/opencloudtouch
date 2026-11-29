@@ -81,6 +81,7 @@ export default function DlnaBrowser({
   const [notice, setNotice] = useState(false);
   // A pending album lookup is the latest action: the folder's loading state hides meanwhile.
   const [albumBusy, setAlbumBusy] = useState(false);
+  const [albumError, setAlbumError] = useState<unknown>(null);
   // The saved object on arrival, after going up the folder the user came from.
   const [focusId, setFocusId] = useState(focusObjectId);
   const startPath = useDlnaObjectPath(serverId, stack === null ? start : undefined);
@@ -184,6 +185,7 @@ export default function DlnaBrowser({
     const back = path[next.length]?.object_id;
     setStack(next);
     setNotice(false);
+    setAlbumError(null);
     setFocusId(back);
     toTopRef.current = !back;
     onPathChange?.(next.at(-1)?.object_id ?? "0");
@@ -194,6 +196,7 @@ export default function DlnaBrowser({
     setStart(id);
     setStack(null);
     setNotice(false);
+    setAlbumError(null);
     setFocusId(undefined);
     toTopRef.current = true;
     onPathChange?.(id);
@@ -323,12 +326,21 @@ export default function DlnaBrowser({
         onOpen={openFolder}
         folderId={objectId}
         onBusyChange={setAlbumBusy}
+        onError={setAlbumError}
       />
     </nav>
   );
   return (
     <div className="dlb" ref={rootRef}>
       {navTarget ? createPortal(nav, navTarget) : navTarget === undefined && nav}
+      {albumError != null && (
+        <p className="ui-small" role="alert">
+          {errorText(
+            isApiErrorInstance(albumError) ? albumError.code : undefined,
+            "dlna.browser.error"
+          )}
+        </p>
+      )}
       {list.length > 0 && (
         <div className="dlb-filter">
           <input

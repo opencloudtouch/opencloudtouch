@@ -9,6 +9,8 @@ interface Props {
   /** The browser's current folder: a navigation to another one cancels a pending lookup. */
   folderId: string;
   onBusyChange?: (busy: boolean) => void;
+  /** A failed lookup, null when a new one starts; a cancelled lookup reports nothing. */
+  onError?: (error: unknown) => void;
 }
 
 /** Jumps to the server's album folder; looked up on click only, hidden when the server has none. */
@@ -17,6 +19,7 @@ export default function AlbumViewButton({
   onOpen,
   folderId,
   onBusyChange,
+  onError,
 }: Readonly<Props>) {
   const { t } = useTranslation();
   const [none, setNone] = useState(false);
@@ -32,13 +35,15 @@ export default function AlbumViewButton({
     const done = () => setPending((p) => (p === lookup ? null : p));
     lookup.signal.addEventListener("abort", done);
     setPending(lookup);
+    onError?.(null);
     try {
       const id = await getAlbumRoot(serverId, lookup.signal);
       if (lookup.signal.aborted) return;
       if (id === null) setNone(true);
       else onOpen(id);
-    } catch {
-      // lookup failed or was cancelled: the button stays, the user can press it again
+    } catch (error) {
+      // the button stays either way, the user can press it again
+      if (!lookup.signal.aborted) onError?.(error);
     } finally {
       done();
     }

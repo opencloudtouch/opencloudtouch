@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AlbumViewButton from "../../src/components/dlna/AlbumViewButton";
 import DlnaBrowser from "../../src/components/dlna/DlnaBrowser";
 import * as api from "../../src/api/dlna";
+import { ApiError } from "../../src/api/types";
 
 vi.mock("../../src/api/dlna");
 
@@ -114,7 +115,12 @@ describe("DlnaBrowser album view", () => {
     vi.mocked(api.browseDlna).mockImplementation(async (_s, objectId) =>
       objectId === "0" ? { ...emptyPage(), items: [folder], number_returned: 1 } : emptyPage("a")
     );
-    vi.mocked(api.getAlbumRoot).mockReturnValue(new Promise(() => {}));
+    vi.mocked(api.getAlbumRoot).mockImplementation(
+      (_s, signal) =>
+        new Promise((_, reject) =>
+          signal?.addEventListener("abort", () => reject(new DOMException("", "AbortError")))
+        )
+    );
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Open folder A" }));
     const album = screen.getByRole("button", { name: "Open album view" });
@@ -126,6 +132,22 @@ describe("DlnaBrowser album view", () => {
     const signal = vi.mocked(api.getAlbumRoot).mock.calls[0]![1];
     expect(signal?.aborted).toBe(true);
     await waitFor(() => expect(album).toHaveAttribute("aria-busy", "false"));
+    expect(album).not.toBeDisabled();
+    // A superseded lookup is no failure.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("failed album lookup: shows the error and keeps the button usable", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(emptyPage());
+    vi.mocked(api.getAlbumRoot).mockRejectedValue(
+      new ApiError("timeout", { status: 504, code: "dlna_server_timeout" })
+    );
+    setup();
+    const album = await screen.findByRole("button", { name: "Open album view" });
+    await userEvent.click(album);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The server did not answer. Try again."
+    );
     expect(album).not.toBeDisabled();
   });
 });

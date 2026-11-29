@@ -71,6 +71,29 @@ describe("DLNA in the preset dialog", () => {
     cy.get('[data-testid="preset-3"] .pb-dlna').should("contain.text", "DLNA");
   });
 
+  it("opens the album view from the dialog head", () => {
+    openDialog(1);
+    openServer();
+    cy.contains("button", "Open album view").click();
+    cy.get('.dlb-crumbs [aria-current="location"]', { timeout: 15000 }).should(
+      "contain.text",
+      "Albums"
+    );
+    cy.get('button[aria-label="Select Album One"]').should("exist");
+  });
+
+  it("shows an error when the album view lookup fails and keeps the button usable", () => {
+    cy.intercept("GET", "**/api/dlna/servers/*/album-root", {
+      statusCode: 504,
+      body: { status: 504, detail: "Media server timed out", code: "dlna_server_timeout" },
+    });
+    openDialog(1);
+    openServer();
+    cy.contains("button", "Open album view").click();
+    cy.get('[role="alert"]').should("contain.text", "The server did not answer. Try again.");
+    cy.contains("button", "Open album view").should("not.be.disabled");
+  });
+
   it("warns before saving a folder whose first item is an image", () => {
     openDialog(2);
     openServer();
