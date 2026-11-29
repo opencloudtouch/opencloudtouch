@@ -140,4 +140,33 @@ describe("Preset dialog chrome and layout", () => {
       });
     });
   });
+
+  it("announces folder loading and saving in live regions of the DLNA tab", () => {
+    lang = "en";
+    cy.intercept("GET", "**/browse*", (req) => req.on("response", (res) => res.setDelay(800)));
+    cy.intercept("GET", "**/first-child-audio*", (req) =>
+      req.on("response", (res) => res.setDelay(800))
+    );
+    openEmpty(3);
+    cy.get('[data-test="dlna-mode"]').click();
+    cy.get(".dsl-row", { timeout: 15000 }).should("exist");
+    cy.get("body").then(($body) => {
+      if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
+        cy.get('button[aria-label="Set up Mock Media Server"]').click();
+      }
+    });
+    cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 15000 }).click();
+    cy.get('button[aria-label="Open folder Albums"]').click();
+    // role=status is an implicit polite live region
+    cy.get(".rs-dlna .dlb-loading[role=status]").should("contain.text", "Loading folder");
+    cy.get('button[aria-label="Select Album One"]', { timeout: 15000 }).click();
+    cy.get(".rs-dlna .dlp-loading[role=status][aria-live=polite]").should(
+      "contain.text",
+      "Saving to preset 3"
+    );
+    // The toast outlives the dialog: success is an <output> (status), not an alert.
+    cy.get("output.toast", { timeout: 15000 })
+      .should("contain.text", "Preset 3 saved.")
+      .and("have.attr", "data-test", "toast-notification");
+  });
 });
