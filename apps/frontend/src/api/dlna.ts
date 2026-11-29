@@ -11,6 +11,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 type Schemas = components["schemas"];
 export type DlnaItem = Schemas["DlnaItem"];
 export type DlnaBrowsePage = Schemas["DlnaBrowseResponse"];
+export type DlnaSearchPage = Schemas["DlnaSearchResponse"];
 export type DlnaObjectPath = Schemas["DlnaObjectPath"];
 export type NativeServer = Schemas["NativeServer"];
 export type NativeServerList = Schemas["NativeServerList"];
@@ -49,18 +50,15 @@ export async function browseDlna(
   return response.json();
 }
 
-/** One page of the server's own search below containerId ("0" = whole library). */
+/** The server's own library search: one merged first page, no paging (has_more is false). */
 export async function searchDlna(
   serverId: string,
   q: string,
-  containerId: string,
-  startingIndex: number,
   signal?: AbortSignal
-): Promise<DlnaBrowsePage> {
+): Promise<DlnaSearchPage> {
   const query = new URLSearchParams({
     q,
-    container_id: containerId,
-    starting_index: String(startingIndex),
+    container_id: "0",
     requested_count: String(DLNA_PAGE_SIZE),
   });
   const response = await fetch(`${serverUrl(serverId)}/search?${query}`, { signal });

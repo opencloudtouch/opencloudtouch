@@ -1142,7 +1142,9 @@
       "results": "Resultaten: {{count}}",
       "noResults": "Geen resultaten.",
       "error": "Het zoeken is mislukt.",
-      "unsupported": "Deze server kan zijn bibliotheek niet doorzoeken: het veld filtert alleen de geopende map."
+      "unsupported": "Deze server kan zijn bibliotheek niet doorzoeken: het veld filtert alleen de geopende map.",
+      "moreHits": "Er zijn meer treffers – verfijn je zoekopdracht.",
+      "partial": "Niet elk veld antwoordde op tijd."
     },
     "album": {
       "open": "Albumweergave openen"

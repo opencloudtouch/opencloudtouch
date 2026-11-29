@@ -91,14 +91,12 @@ export function useDlnaFolder(serverId: string, objectId: string) {
   });
 }
 
-/** Library search, paged like a folder; never cached (gcTime 0), so neither are its errors. */
-export function useDlnaSearch(serverId: string, q: string, containerId: string) {
-  return useInfiniteQuery({
-    queryKey: ["dlna", "search", serverId, containerId, q],
-    queryFn: ({ pageParam, signal }) => searchDlna(serverId, q, containerId, pageParam, signal),
+/** Library search: one merged page; never cached (gcTime 0), so neither are its errors. */
+export function useDlnaSearch(serverId: string, q: string) {
+  return useQuery({
+    queryKey: ["dlna", "search", serverId, q],
+    queryFn: ({ signal }) => searchDlna(serverId, q, signal),
     enabled: q !== "",
-    initialPageParam: 0,
-    getNextPageParam: (last) => (last.has_more ? last.next_index : undefined),
     staleTime: 0,
     gcTime: 0,
     retry: false,

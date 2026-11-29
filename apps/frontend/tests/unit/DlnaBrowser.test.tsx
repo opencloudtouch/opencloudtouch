@@ -36,6 +36,13 @@ const page = (
   has_more,
 });
 
+const results = (items: api.DlnaItem[], extra: Partial<api.DlnaSearchPage> = {}) => ({
+  ...page(items),
+  more_hits: false,
+  partial: false,
+  ...extra,
+});
+
 /** Every committed list state, deduplicated: the row titles, "empty" or "none" (no list). */
 let lists: string[] = [];
 function recordList() {
@@ -69,7 +76,7 @@ describe("DlnaBrowser", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     sessionStorage.clear();
-    vi.mocked(api.searchDlna).mockResolvedValue(page([]));
+    vi.mocked(api.searchDlna).mockResolvedValue(results([]));
   });
 
   it("opens root and shows folders and tracks", async () => {
@@ -285,17 +292,10 @@ describe("DlnaBrowser", () => {
     expect(top).toBe(300);
   });
 
-  const unsupported = () =>
-    vi
-      .mocked(api.searchDlna)
-      .mockRejectedValue(new ApiError("x", { status: 409, code: "dlna_search_unsupported" }));
   const NOTE = "This server cannot search its library: the field only filters the open folder.";
 
-  describe("filter (server without search)", () => {
+  describe("filter (this folder, the default scope)", () => {
     const filterBox = () => screen.getByRole("searchbox");
-    beforeEach(() => {
-      unsupported();
-    });
 
     it("filters the folder by title and artist, case-insensitive, and says when nothing matches", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(
@@ -307,10 +307,15 @@ describe("DlnaBrowser", () => {
       );
       setup();
       await screen.findByText("Ballad");
+      expect(screen.getByRole("button", { name: "This folder" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
       await userEvent.type(filterBox(), "rock");
-      expect(await screen.findByText(NOTE)).toBeInTheDocument();
       expect(filterBox()).toHaveAccessibleName("Filter this folder");
-      expect(screen.queryByRole("button", { name: "Whole library" })).not.toBeInTheDocument();
+      await new Promise((r) => setTimeout(r, 400));
+      expect(api.searchDlna).not.toHaveBeenCalled();
+      expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Open folder Rock Classics" })).toBeInTheDocument();
       expect(screen.getByText("Song")).toBeInTheDocument();
       expect(screen.queryByText("Ballad")).not.toBeInTheDocument();
@@ -369,7 +374,6 @@ describe("DlnaBrowser", () => {
       setup();
       await screen.findByRole("button", { name: "Open folder Rock" });
       await userEvent.type(filterBox(), "ro");
-      await screen.findByText(NOTE);
       await userEvent.click(screen.getByRole("button", { name: "Open folder Rock" }));
       expect(await screen.findByText("Inside")).toBeInTheDocument();
       expect(filterBox()).toHaveValue("");
@@ -607,9 +611,7 @@ describe("DlnaBrowser", () => {
       await screen.findByText("Song");
       expect(entry("Album")).toBeInTheDocument();
       expect(screen.getByRole("list", { name: "Contents" })).toBeInTheDocument();
-      unsupported();
       await userEvent.type(screen.getByRole("searchbox"), "so");
-      await screen.findByText(NOTE);
       expect(entry("Album")).not.toBeInTheDocument();
       expect(screen.queryByText("Contents")).not.toBeInTheDocument();
       expect(screen.getByRole("list")).not.toHaveAccessibleName();
@@ -618,6 +620,7 @@ describe("DlnaBrowser", () => {
 
   describe("library search", () => {
     const box = () => screen.getByRole("searchbox", { name: "Search the library" });
+    const library = () => userEvent.click(screen.getByRole("button", { name: "Whole library" }));
     const hit = (id: string, title: string, parent: string): api.DlnaItem => ({
       ...track(id, title),
       parent_id: parent,
@@ -625,16 +628,13 @@ describe("DlnaBrowser", () => {
       album: "Live",
     });
 
-    it("searches the open folder after 300 ms and at least 2 characters, then the whole library", async () => {
+    it("searches the whole library after 300 ms and at least 2 characters", async () => {
       twoLevels();
-      vi.mocked(api.searchDlna).mockResolvedValue(page([hit("h1", "Hit", "f9")]));
+      vi.mocked(api.searchDlna).mockResolvedValue(results([hit("h1", "Hit", "f9")]));
       setup();
       await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
       await screen.findByText("Inside");
-      expect(screen.getByRole("button", { name: "This folder" })).toHaveAttribute(
-        "aria-pressed",
-        "true"
-      );
+      await library();
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
         fireEvent.change(box(), { target: { value: "h" } });
@@ -649,28 +649,44 @@ describe("DlnaBrowser", () => {
         vi.useRealTimers();
       }
       await waitFor(() =>
-        expect(api.searchDlna).toHaveBeenCalledWith("s1", "hi", "f1", 0, expect.anything())
+        expect(api.searchDlna).toHaveBeenCalledWith("s1", "hi", expect.anything())
       );
       expect(await screen.findByText("Hit")).toBeInTheDocument();
       expect(screen.getByText("The Band · Live")).toBeInTheDocument();
       expect(screen.getByText("Results: 1")).toBeInTheDocument();
       expect(screen.queryByText("Inside")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("More hits available – refine your search.")
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Not every field answered in time.")).not.toBeInTheDocument();
+    });
 
-      await userEvent.click(screen.getByRole("button", { name: "Whole library" }));
-      await waitFor(() =>
-        expect(api.searchDlna).toHaveBeenLastCalledWith("s1", "hi", "0", 0, expect.anything())
-      );
+    it("switching back to this folder filters it without another search", async () => {
+      twoLevels();
+      vi.mocked(api.searchDlna).mockResolvedValue(results([hit("h1", "Hit", "f9")]));
+      setup();
+      await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
+      await screen.findByText("Inside");
+      await library();
+      await userEvent.type(box(), "ins");
+      await waitFor(() => expect(api.searchDlna).toHaveBeenCalledTimes(1));
+      await userEvent.click(screen.getByRole("button", { name: "This folder" }));
+      expect(screen.getByRole("searchbox", { name: "Filter this folder" })).toHaveValue("ins");
+      expect(screen.getByText("Inside")).toBeInTheDocument();
+      expect(screen.queryByText("Hit")).not.toBeInTheDocument();
+      expect(api.searchDlna).toHaveBeenCalledTimes(1);
     });
 
     it("cancels a superseded search", async () => {
       const signals: AbortSignal[] = [];
-      vi.mocked(api.searchDlna).mockImplementation((_s, _q, _c, _i, signal) => {
+      vi.mocked(api.searchDlna).mockImplementation((_s, _q, signal) => {
         if (signal) signals.push(signal);
         return new Promise(() => {});
       });
       vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
       setup();
       await screen.findByText("Song");
+      await library();
       await userEvent.type(box(), "ab");
       expect(await screen.findByText("Searching")).toBeInTheDocument();
       await userEvent.type(box(), "c");
@@ -680,32 +696,36 @@ describe("DlnaBrowser", () => {
 
     it("saves a result with its own parent id", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
-      vi.mocked(api.searchDlna).mockResolvedValue(page([hit("h1", "Hit", "f9")]));
+      vi.mocked(api.searchDlna).mockResolvedValue(results([hit("h1", "Hit", "f9")]));
       const onSelect = setup();
       await screen.findByText("Song");
+      await library();
       await userEvent.type(box(), "hit");
       await userEvent.click(await screen.findByRole("button", { name: "Select Hit" }));
       expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "h1" }), "f9");
     });
 
-    it("pages the results like a folder", async () => {
+    it("notes more hits and fields that did not answer, without paging", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
-      vi.mocked(api.searchDlna)
-        .mockResolvedValueOnce(page([hit("h1", "One", "f9")], true, 1))
-        .mockResolvedValueOnce(page([hit("h2", "Two", "f9")]));
+      vi.mocked(api.searchDlna).mockResolvedValue(
+        results([hit("h1", "One", "f9")], { more_hits: true, partial: true })
+      );
       setup();
       await screen.findByText("Song");
+      await library();
       await userEvent.type(box(), "hit");
-      await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
-      expect(await screen.findByText("Two")).toBeInTheDocument();
-      expect(screen.getByText("One")).toBeInTheDocument();
-      expect(api.searchDlna).toHaveBeenLastCalledWith("s1", "hit", "0", 1, expect.anything());
+      expect(await screen.findByText("One")).toBeInTheDocument();
+      expect(screen.getByText("More hits available – refine your search.")).toBeInTheDocument();
+      expect(screen.getByText("Not every field answered in time.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+      expect(api.searchDlna).toHaveBeenCalledTimes(1);
     });
 
     it("says when nothing matches and returns to the folder when cleared", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
       setup();
       await screen.findByText("Song");
+      await library();
       await userEvent.type(box(), "zz");
       expect(await screen.findByText("No results.")).toBeInTheDocument();
       expect(screen.queryByText("Song")).not.toBeInTheDocument();
@@ -717,9 +737,10 @@ describe("DlnaBrowser", () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
       vi.mocked(api.searchDlna)
         .mockRejectedValueOnce(new ApiError("x", { status: 503 }))
-        .mockResolvedValue(page([hit("h1", "Hit", "f9")]));
+        .mockResolvedValue(results([hit("h1", "Hit", "f9")]));
       setup();
       await screen.findByText("Song");
+      await library();
       await userEvent.type(box(), "hit");
       expect(await screen.findByRole("alert")).toHaveTextContent("The search failed.");
       await userEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -727,6 +748,7 @@ describe("DlnaBrowser", () => {
     });
 
     it.each([
+      [409, "dlna_search_unsupported"],
       [404, "dlna_object_not_found"],
       [504, "dlna_server_timeout"],
       [502, "dlna_upstream_error"],
@@ -737,6 +759,7 @@ describe("DlnaBrowser", () => {
       vi.mocked(api.searchDlna).mockRejectedValue(new ApiError("x", { status, code }));
       setup();
       await screen.findByText("Ballad");
+      await library();
       await userEvent.type(box(), "hit");
       expect(await screen.findByText(NOTE)).toBeInTheDocument();
       const filter = screen.getByRole("searchbox", { name: "Filter this folder" });
@@ -764,6 +787,7 @@ describe("DlnaBrowser", () => {
       );
       const first = render(view("s1"));
       await screen.findByText("Song");
+      await library();
       await userEvent.type(box(), "so");
       expect(await screen.findByText(NOTE)).toBeInTheDocument();
       first.unmount();
@@ -775,7 +799,7 @@ describe("DlnaBrowser", () => {
 
       again.rerender(view("s2"));
       await screen.findByText("Song");
-      expect(screen.getByRole("searchbox", { name: "Search the library" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Whole library" })).toBeInTheDocument();
     });
   });
 

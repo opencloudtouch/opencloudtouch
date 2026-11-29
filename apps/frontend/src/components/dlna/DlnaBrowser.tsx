@@ -105,7 +105,9 @@ export default function DlnaBrowser({
   const [failed, setFailed] = useState(false);
   const unsupported = noSearch || failed;
   const term = filter.trim();
-  const searchMode = !unsupported && term !== "";
+  // Only the whole library is searched on the server; "this folder" filters the loaded folder.
+  const filtering = unsupported || scope === "folder";
+  const searchMode = !filtering && term !== "";
   // The term the search runs with: set once typing pauses, "" below the minimum length.
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -117,30 +119,26 @@ export default function DlnaBrowser({
     return () => window.clearTimeout(timer);
   }, [term, unsupported]);
   // A superseded search is aborted by the query's signal when its key changes.
-  const search = useDlnaSearch(
-    serverId,
-    searchMode ? query : "",
-    scope === "library" ? "0" : objectId
-  );
+  const search = useDlnaSearch(serverId, searchMode ? query : "");
   const searchCode = isApiErrorInstance(search.error) ? search.error.code : undefined;
   if (searchCode && NO_SEARCH_CODES.has(searchCode) && !failed) setFailed(true);
   useEffect(() => {
     if (failed) markNoSearch();
   }, [failed, markNoSearch]);
-  const pager = searchMode ? search : folder;
-  // Below the minimum length the last results hide, and so does their paging.
+  // Below the minimum length the last results hide.
   const tooShort = searchMode && term.length < SEARCH_MIN_LENGTH;
-  const hasNextPage = pager.hasNextPage && !pager.isPlaceholderData && !tooShort;
-  const { isFetchingNextPage, fetchNextPage } = pager;
+  // The search answers one page: paging belongs to the folder only.
+  const hasNextPage = !searchMode && folder.hasNextPage && !stale;
+  const { isFetchingNextPage, fetchNextPage } = folder;
   // A failed next page stops the auto-load: the button below retries it on demand.
-  const pageFailed = pager.isFetchNextPageError;
+  const pageFailed = !searchMode && folder.isFetchNextPageError;
   const [filterFolder, setFilterFolder] = useState(objectId);
   // Cleared once the next folder shows: the dimmed previous list keeps its filter meanwhile.
   if (!stale && filterFolder !== objectId) {
     setFilterFolder(objectId);
     setFilter("");
   }
-  const needle = unsupported ? term.toLowerCase() : "";
+  const needle = filtering ? term.toLowerCase() : "";
   // The filter covers the whole folder: every remaining page loads; a failed one stops it.
   // The page count re-runs it per page: a fast page can skip the isFetchingNextPage render.
   const pageCount = folder.data?.pages.length;
@@ -227,10 +225,8 @@ export default function DlnaBrowser({
   const shown = needle
     ? list.filter((it) => [it.title, it.artist].some((v) => v?.toLowerCase().includes(needle)))
     : list;
-  const hits = new Map<string, DlnaItem>();
-  for (const page of search.data?.pages ?? []) for (const it of page.items) hits.set(it.id, it);
-  const found = [...hits.values()];
-  const searching = search.isFetching && !isFetchingNextPage;
+  const found = search.data?.items ?? [];
+  const searching = search.isFetching;
   // What the search's live region announces: too short, searching, no hits or the hit count.
   const searchStatus = () => {
     if (tooShort) return <span className="dlb-empty">{t("dlna.search.minLength")}</span>;
@@ -338,8 +334,8 @@ export default function DlnaBrowser({
           <input
             type="search"
             className="ui-input"
-            placeholder={t(unsupported ? "dlna.browser.filterLabel" : "dlna.search.label")}
-            aria-label={t(unsupported ? "dlna.browser.filterLabel" : "dlna.search.label")}
+            placeholder={t(filtering ? "dlna.browser.filterLabel" : "dlna.search.label")}
+            aria-label={t(filtering ? "dlna.browser.filterLabel" : "dlna.search.label")}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -428,6 +424,12 @@ export default function DlnaBrowser({
                 );
               })}
             </ul>
+          )}
+          {!tooShort && search.data?.more_hits && (
+            <p className="ui-small">{t("dlna.search.moreHits")}</p>
+          )}
+          {!tooShort && search.data?.partial && (
+            <p className="ui-small">{t("dlna.search.partial")}</p>
           )}
         </>
       ) : (
@@ -547,9 +549,7 @@ export default function DlnaBrowser({
       )}
       {pageFailed && (
         <p className="ui-small" role="alert">
-          {searchMode
-            ? errorText(searchCode, "dlna.search.error")
-            : errorText(code, "dlna.browser.error")}
+          {errorText(code, "dlna.browser.error")}
         </p>
       )}
       {hasNextPage &&

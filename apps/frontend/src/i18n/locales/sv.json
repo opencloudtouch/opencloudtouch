@@ -1142,7 +1142,9 @@
       "results": "Resultat: {{count}}",
       "noResults": "Inga resultat.",
       "error": "Sökningen misslyckades.",
-      "unsupported": "Den här servern kan inte söka i sitt bibliotek: fältet filtrerar bara den öppna mappen."
+      "unsupported": "Den här servern kan inte söka i sitt bibliotek: fältet filtrerar bara den öppna mappen.",
+      "moreHits": "Det finns fler träffar – förfina sökningen.",
+      "partial": "Alla fält svarade inte i tid."
     },
     "album": {
       "open": "Öppna albumvy"

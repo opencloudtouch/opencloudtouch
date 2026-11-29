@@ -1142,7 +1142,9 @@
       "results": "Resultados: {{count}}",
       "noResults": "Nenhum resultado.",
       "error": "A pesquisa falhou.",
-      "unsupported": "Este servidor não pode pesquisar na biblioteca: o campo só filtra a pasta aberta."
+      "unsupported": "Este servidor não pode pesquisar na biblioteca: o campo só filtra a pasta aberta.",
+      "moreHits": "Há mais resultados – refine a pesquisa.",
+      "partial": "Nem todos os campos responderam a tempo."
     },
     "album": {
       "open": "Abrir visualização do álbum"

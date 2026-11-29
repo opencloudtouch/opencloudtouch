@@ -1142,7 +1142,9 @@
       "results": "Risultati: {{count}}",
       "noResults": "Nessun risultato.",
       "error": "La ricerca non è riuscita.",
-      "unsupported": "Questo server non può cercare nella sua libreria: il campo filtra solo la cartella aperta."
+      "unsupported": "Questo server non può cercare nella sua libreria: il campo filtra solo la cartella aperta.",
+      "moreHits": "Ci sono altri risultati – affina la ricerca.",
+      "partial": "Non tutti i campi hanno risposto in tempo."
     },
     "album": {
       "open": "Apri vista album"

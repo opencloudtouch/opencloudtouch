@@ -124,8 +124,8 @@ describe("DLNA in the preset dialog", () => {
     openDialog(5);
     openServer();
     openFolder("Albums");
-    cy.get('input[aria-label="Search the library"]').type("track 2");
     cy.contains("button", "Whole library").click();
+    cy.get('input[aria-label="Search the library"]').type("track 2");
     select("Album Two Track 2");
     cy.wait("@save").its("request.body.parent_id").should("eq", "album-2");
     cy.get('[data-testid="preset-play-5"]', { timeout: 15000 }).should("exist");
@@ -142,6 +142,7 @@ describe("DLNA in the preset dialog", () => {
     });
     openDialog(6);
     openServer();
+    cy.contains("button", "Whole library").click();
     cy.get(".dlb-filter input").type("single");
     cy.contains("This server cannot search its library").should("be.visible");
     cy.get('input[aria-label="Filter this folder"]').should("exist");

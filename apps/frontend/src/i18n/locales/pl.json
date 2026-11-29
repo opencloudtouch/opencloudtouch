@@ -1142,7 +1142,9 @@
       "results": "Wyniki: {{count}}",
       "noResults": "Brak wyników.",
       "error": "Wyszukiwanie nie powiodło się.",
-      "unsupported": "Ten serwer nie może przeszukiwać swojej biblioteki: pole filtruje tylko otwarty folder."
+      "unsupported": "Ten serwer nie może przeszukiwać swojej biblioteki: pole filtruje tylko otwarty folder.",
+      "moreHits": "Jest więcej wyników – zawęź wyszukiwanie.",
+      "partial": "Nie wszystkie pola odpowiedziały na czas."
     },
     "album": {
       "open": "Otwórz widok albumu"

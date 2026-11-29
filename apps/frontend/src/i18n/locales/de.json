@@ -1142,7 +1142,9 @@
       "results": "Treffer: {{count}}",
       "noResults": "Keine Treffer.",
       "error": "Die Suche ist fehlgeschlagen.",
-      "unsupported": "Dieser Server kann seine Bibliothek nicht durchsuchen: Das Feld filtert nur den offenen Ordner."
+      "unsupported": "Dieser Server kann seine Bibliothek nicht durchsuchen: Das Feld filtert nur den offenen Ordner.",
+      "moreHits": "Mehr Treffer vorhanden – Suche verfeinern.",
+      "partial": "Nicht alle Felder haben rechtzeitig geantwortet."
     },
     "album": {
       "open": "Albumansicht öffnen"

@@ -1142,7 +1142,9 @@
       "results": "Résultats : {{count}}",
       "noResults": "Aucun résultat.",
       "error": "La recherche a échoué.",
-      "unsupported": "Ce serveur ne peut pas rechercher dans sa bibliothèque : le champ filtre seulement le dossier ouvert."
+      "unsupported": "Ce serveur ne peut pas rechercher dans sa bibliothèque : le champ filtre seulement le dossier ouvert.",
+      "moreHits": "Il y a d'autres résultats – affinez la recherche.",
+      "partial": "Tous les champs n'ont pas répondu à temps."
     },
     "album": {
       "open": "Ouvrir la vue album"

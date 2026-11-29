@@ -1140,7 +1140,9 @@
       "results": "Results: {{count}}",
       "noResults": "No results.",
       "error": "The search failed.",
-      "unsupported": "This server cannot search its library: the field only filters the open folder."
+      "unsupported": "This server cannot search its library: the field only filters the open folder.",
+      "moreHits": "More hits available – refine your search.",
+      "partial": "Not every field answered in time."
     },
     "album": {
       "open": "Open album view"
