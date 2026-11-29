@@ -9,6 +9,7 @@
 describe("DLNA in the preset dialog", () => {
   const apiUrl = Cypress.expose("apiUrl");
   const SERVER_ID = "4d696e69-0000-0000-0000-00000000c0de";
+  const SLOW_SERVER_ID = "4d696e69-0000-0000-0000-00000000c0df";
   let deviceId: string;
 
   beforeEach(() => {
@@ -307,14 +308,21 @@ describe("DLNA in the preset dialog", () => {
 
     it("offers only the folder filter for a server whose title probe fails", () => {
       cy.intercept("GET", SEARCH_URL).as("search");
+      // The probe runs when the server is set up or on its first search: make sure it has run.
+      cy.request({
+        url: `${apiUrl}/dlna/servers/${SLOW_SERVER_ID}/search?q=single`,
+        failOnStatusCode: false,
+      })
+        .its("status")
+        .should("eq", 409);
       openDialog(6);
       openServer("Mock Slow Search Server");
-      cy.contains("button", "Whole library").click();
-      cy.get(SEARCH).type("single");
-      cy.wait("@search").its("response.statusCode").should("eq", 409);
+      // Known from the stored probe: the library scope is never offered, not even before typing.
       cy.contains("This server cannot search its library").should("be.visible");
       cy.contains("button", "Whole library").should("not.exist");
+      cy.get('input[aria-label="Filter this folder"]').type("single");
       cy.get('button[aria-label="Select Single Track"]').should("exist");
+      cy.get("@search.all").should("have.length", 0);
       // The open folder still loads page by page: Song 120 is on its third page.
       cy.get('input[aria-label="Filter this folder"]').clear();
       openFolder("Many Tracks");

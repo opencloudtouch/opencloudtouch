@@ -3840,6 +3840,8 @@ export interface components {
       discovered: boolean;
       /** Host */
       host: string | null;
+      /** Search */
+      search?: boolean | null;
     };
     /** NativeServerList */
     NativeServerList: {

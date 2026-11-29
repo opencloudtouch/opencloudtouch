@@ -8,6 +8,7 @@
 
 import {
   keepPreviousData,
+  type QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -106,6 +107,10 @@ export function useDlnaSearch(serverId: string, q: string) {
 
 const noSearchKey = (serverId: string) => ["dlna", "noSearch", serverId];
 
+/** Records that a server cannot search (e.g. its stored search probe failed). */
+export const markDlnaNoSearch = (queryClient: QueryClient, serverId: string) =>
+  queryClient.setQueryData(noSearchKey(serverId), true);
+
 /**
  * Whether a server's search failed (unsupported, UPnP error, timeout): its browsers then only
  * filter the open folder, for the session, so a weak server is not searched again.
@@ -121,7 +126,7 @@ export function useDlnaNoSearch(serverId: string) {
     gcTime: Infinity,
   });
   const markNoSearch = useCallback(
-    () => queryClient.setQueryData(noSearchKey(serverId), true),
+    () => markDlnaNoSearch(queryClient, serverId),
     [queryClient, serverId]
   );
   return { noSearch: data, markNoSearch };

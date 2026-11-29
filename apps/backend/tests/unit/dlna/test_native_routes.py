@@ -42,6 +42,7 @@ def deps():
     dlna.get_servers.return_value = [_server()]
     dlna.known_servers = MagicMock(return_value=[])
     dlna.probe_in_background = MagicMock()
+    dlna.search_probed.return_value = None
     migrations = AsyncMock()
     migrations.status.return_value = (0, None)
     app = FastAPI()
@@ -67,6 +68,22 @@ def test_list_unions_discovered_and_registered(deps):
         (OTHER, "not_enabled", True),
     ]
     native.read_states.assert_awaited_once_with("device-a")
+
+
+def test_list_tells_the_search_probe_result_per_discovered_server(deps):
+    client, native, dlna, _ = deps
+    dlna.get_servers.return_value = [_server(), _server(OTHER, "Other", "192.0.2.21")]
+    dlna.search_probed.side_effect = lambda server_id: {UDN: False}.get(server_id)
+    native.read_states.return_value = {ORPHAN: NativeState.UNAVAILABLE}
+
+    body = client.get("/api/dlna/native", params={"device_id": "device-a"}).json()
+
+    # false = the title probe failed, null = not probed yet (or not discovered).
+    assert [(s["server_id"], s["search"]) for s in body["servers"]] == [
+        (UDN, False),
+        (OTHER, None),
+        (ORPHAN, None),
+    ]
 
 
 def test_list_without_discovery_uses_known_servers_with_live_states(deps):
@@ -136,6 +153,7 @@ def test_registered_not_found_is_listed_unavailable_and_removable(deps):
         "state": "unavailable",
         "discovered": False,
         "host": None,
+        "search": None,
     }
     response = client.delete(f"/api/dlna/native/device-a/servers/{ORPHAN}")
     assert response.status_code == 204
@@ -198,6 +216,7 @@ def test_enable_returns_state(deps):
         "state": "unavailable",
         "discovered": True,
         "host": "192.0.2.20",
+        "search": None,
     }
     native.enable.assert_awaited_once_with("device-a", UDN, "NAS")
     # A new setup probes the server's search again, without blocking the answer.

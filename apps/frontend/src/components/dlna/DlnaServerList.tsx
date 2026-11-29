@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEnableNativeServer, useNativeServers } from "../../hooks/useDlna";
+import { useQueryClient } from "@tanstack/react-query";
+import { markDlnaNoSearch, useEnableNativeServer, useNativeServers } from "../../hooks/useDlna";
 import { isApiErrorInstance } from "../../api/types";
 import DeviceOfflineBanner from "../DeviceOfflineBanner";
 import { Icon } from "../Icon";
@@ -25,6 +26,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   // Both read the speaker first: in parallel the quick list answers several times slower.
   const native = useNativeServers(deviceId, true, !quick.isFetching);
   const enable = useEnableNativeServer(deviceId);
+  const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
@@ -161,7 +163,11 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
                   type="button"
                   className="btn btn-primary btn-sm"
                   aria-label={t("dlna.servers.openLabel", { name: s.name })}
-                  onClick={() => onOpenServer(s.server_id, s.name)}
+                  onClick={() => {
+                    // Failed search probe: the browser offers only the folder filter (F3).
+                    if (s.search === false) markDlnaNoSearch(queryClient, s.server_id);
+                    onOpenServer(s.server_id, s.name);
+                  }}
                 >
                   {t("dlna.servers.open")}
                 </button>

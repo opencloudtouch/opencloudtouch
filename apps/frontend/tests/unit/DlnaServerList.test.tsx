@@ -73,6 +73,25 @@ describe("DlnaServerList", () => {
     expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
   });
 
+  it("opening a server whose search probe failed keeps it to the folder filter", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([
+        { ...native("a", "Alpha", "ready", "10.0.0.1"), search: false },
+        { ...native("b", "Beta", "ready", "10.0.0.2"), search: true },
+        { ...native("c", "Gamma", "ready", "10.0.0.3"), search: null },
+      ])
+    );
+    const onOpen = setup();
+    for (const name of ["Alpha", "Beta", "Gamma"]) {
+      await userEvent.click(await screen.findByRole("button", { name: `Open ${name}` }));
+    }
+    expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
+    // The verdict DlnaBrowser reads (useDlnaNoSearch); unprobed servers learn it on a search.
+    expect(onOpen.client.getQueryData(["dlna", "noSearch", "a"])).toBe(true);
+    expect(onOpen.client.getQueryData(["dlna", "noSearch", "b"])).toBeUndefined();
+    expect(onOpen.client.getQueryData(["dlna", "noSearch", "c"])).toBeUndefined();
+  });
+
   it("registered but undiscovered server is listed as not available and removable", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(
       list([native("uuid:x", "uuid:x", "unavailable", null, false)])

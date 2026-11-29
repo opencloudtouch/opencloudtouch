@@ -26,6 +26,8 @@ class NativeServer(BaseModel):
     discovered: bool
     # Two servers on one host hide each other in the speaker (decision 22).
     host: str | None
+    # Search probe (B2a): False = no library search, None = not probed yet.
+    search: bool | None = None
 
 
 class NativeServerList(BaseModel):
@@ -34,13 +36,16 @@ class NativeServerList(BaseModel):
     migration_reason: str | None
 
 
-def _discovered(server: DlnaServer, state: NativeState) -> NativeServer:
+def _discovered(
+    server: DlnaServer, state: NativeState, search: bool | None = None
+) -> NativeServer:
     return NativeServer(
         server_id=server.id,
         name=server.name,
         state=state.value,
         discovered=True,
         host=urlparse(server.location).hostname,
+        search=search,
     )
 
 
@@ -71,7 +76,7 @@ async def list_native_servers(
     known = await dlna.get_servers() if discover else dlna.known_servers()
     for server in known:
         _, state = states.pop(server.id.lower(), (None, NativeState.NOT_ENABLED))
-        servers.append(_discovered(server, state))
+        servers.append(_discovered(server, state, await dlna.search_probed(server.id)))
     # Not discovered (yet): the speaker's own name beats the bare UDN.
     names = await native.display_names(device_id) if states else {}
     servers += [

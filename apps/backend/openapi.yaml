@@ -5217,6 +5217,11 @@ components:
           - type: string
           - type: 'null'
           title: Host
+        search:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Search
       type: object
       required:
       - server_id
