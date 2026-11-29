@@ -323,12 +323,32 @@ class TestReadIcyStream:
 
         chunk = audio_data + length_byte + meta_padded
         resp = self._mock_response(
-            {"icy-metaint": str(metaint), "icy-url": "http://logo.png"},
+            {"icy-metaint": str(metaint), "icy-url": "http://radio.example/logo.png"},
             [chunk],
         )
         result = await _read_icy_stream(resp, None)
         assert result is not None
-        assert result.station_logo_url == "http://logo.png"
+        assert result.station_logo_url == "http://radio.example/logo.png"
+
+    @pytest.mark.asyncio
+    async def test_station_homepage_in_icy_url_is_no_artwork(self):
+        """icy-url usually names the station homepage: only an image URL is artwork."""
+        metaint = 8
+        meta_text = b"StreamTitle='A - B';"
+        padded_len = ((len(meta_text) + 15) // 16) * 16
+        chunk = (
+            bytes(metaint)
+            + bytes([padded_len // 16])
+            + meta_text.ljust(padded_len, bytes(1))
+        )
+        resp = self._mock_response(
+            {"icy-metaint": str(metaint), "icy-url": "https://absolutradio.de"},
+            [chunk],
+        )
+        result = await _read_icy_stream(resp, None)
+        assert result is not None
+        assert result.artist == "A"
+        assert result.station_logo_url is None
 
     @pytest.mark.asyncio
     async def test_empty_stream_returns_none(self):

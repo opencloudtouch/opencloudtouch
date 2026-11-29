@@ -26,6 +26,7 @@ from opencloudtouch.core.exceptions import (
     DeviceNotFoundError,
     DomainValidationError,
 )
+from opencloudtouch.core.image_url import is_image_url as _is_image_url
 from opencloudtouch.devices.client import (
     SHUFFLE_REPEAT_KEYS,
     ContentItem,
@@ -41,10 +42,10 @@ from opencloudtouch.presets.service import (
     match_content_item_preset,
     match_stored_music_preset,
 )
-from opencloudtouch.streaming.icy_metadata import IcyMetadata, probe_stream
-from opencloudtouch.streaming.metadata_cache import MISSING, MetadataCache, _Missing
 from opencloudtouch.stereo_pairs.device_info import load_stereo_context, stereo_fields
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
+from opencloudtouch.streaming.icy_metadata import IcyMetadata, probe_stream
+from opencloudtouch.streaming.metadata_cache import MISSING, MetadataCache, _Missing
 from opencloudtouch.zones.repository import ZoneRepository
 
 logger = logging.getLogger(__name__)
@@ -460,38 +461,6 @@ async def rename_device(
         "name": name,
         "previous_name": previous_name,
     }
-
-
-_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp"}
-
-
-def _is_image_url(url: str) -> bool:
-    """Heuristic check whether a URL likely points to an image."""
-    from urllib.parse import urlparse
-
-    parsed = urlparse(url)
-    path_lower = parsed.path.lower().rstrip("/")
-
-    # Check file extension
-    for ext in _IMAGE_EXTENSIONS:
-        if path_lower.endswith(ext):
-            return True
-
-    # Known image CDN patterns
-    host = parsed.hostname or ""
-    if any(
-        pattern in host
-        for pattern in ("cdn-profiles.tunein.com", "cdn-radiotime", "cloudfront.net")
-    ):
-        return True
-
-    # URL path contains typical image path segments
-    if any(
-        seg in path_lower for seg in ("/images/", "/img/", "/logo", "/favicon", "/icon")
-    ):
-        return True
-
-    return False
 
 
 def _apply_icy_metadata(
