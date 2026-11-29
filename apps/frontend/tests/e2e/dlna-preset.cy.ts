@@ -220,6 +220,149 @@ describe("DLNA in the preset dialog", () => {
     cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
   });
 
+  describe("folder navigation", () => {
+    const BROWSE_URL = "**/api/dlna/servers/*/browse*";
+    const current = () => cy.get('.dlb-crumbs [aria-current="location"]');
+
+    it("links the path ancestors, goes up with focus and opens a folder at the top", () => {
+      // Low enough that the root list scrolls.
+      cy.viewport(1000, 360);
+      openDialog(1);
+      openServer();
+      openFolder("Albums");
+      openFolder("Album One");
+      current().should("have.text", "Album One");
+      cy.get(".dlb-crumbs button.dlb-crumb").should("contain.text", "Mock Media Server");
+      cy.contains(".dlb-crumbs button.dlb-crumb", "Albums").should("exist");
+
+      cy.get('button[aria-label="Up"]').click();
+      current().should("have.text", "Albums");
+      // The folder the way back started from takes the focus.
+      cy.focused().should("have.attr", "aria-label", "Select Album One");
+
+      cy.contains(".dlb-crumbs button.dlb-crumb", "Mock Media Server").click();
+      current().should("have.text", "Mock Media Server");
+      cy.get('button[aria-label="Up"]').should("not.exist");
+      cy.focused().should("have.attr", "aria-label", "Select Albums");
+
+      // Scroll the root down, then open a folder: it starts at the top.
+      const scroller = () =>
+        cy.get(".dlb").then(($dlb) => {
+          let el = $dlb[0].parentElement;
+          while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+          expect(el, "scrolling ancestor").to.exist;
+          return cy.wrap(el);
+        });
+      scroller().then(($el) => {
+        expect($el[0].scrollHeight).to.be.greaterThan($el[0].clientHeight);
+        $el[0].scrollTop = $el[0].scrollHeight;
+        expect($el[0].scrollTop).to.be.greaterThan(0);
+      });
+      openFolder("Photos");
+      current().should("have.text", "Photos");
+      cy.get('button[aria-label="Select Twin Song"]').should("exist");
+      scroller().its("0.scrollTop").should("eq", 0);
+    });
+
+    it("offers the whole folder above its contents and saves the folder", () => {
+      cy.intercept("POST", "**/api/presets/dlna").as("save");
+      openDialog(2);
+      openServer();
+      openFolder("Albums");
+      openFolder("Album One");
+      cy.get(".dlb-row--folder")
+        .should("contain.text", "Album One")
+        .and("contain.text", "Whole folder as preset");
+      cy.get(".dlb-section")
+        .should("have.text", "Contents")
+        .invoke("attr", "id")
+        .then((id) => cy.get(".dlb-list").should("have.attr", "aria-labelledby", id));
+      cy.get('button[aria-label="Select whole folder Album One"]').click();
+      cy.wait("@save")
+        .its("request.body")
+        .should((body) => {
+          expect(body.object_id).to.eq("album-1");
+          expect(body.parent_id).to.eq("albums");
+        });
+      cy.get('[data-testid="preset-2"]', { timeout: 15000 }).should("contain.text", "Album One");
+    });
+
+    it("keeps the previous folder dimmed with a loading row until the next one answers", () => {
+      openDialog(1);
+      openServer();
+      openFolder("Albums");
+      cy.get('button[aria-label="Select Album Two"]').should("exist");
+      cy.intercept(BROWSE_URL, (request) => {
+        if (request.query.object_id === "album-1") request.continue((r) => r.setDelay(2000));
+      }).as("slowBrowse");
+      openFolder("Album One");
+      cy.get(".dlb-list.dlb-list--stale").should("have.attr", "inert");
+      cy.get('.dlb-list--stale button[aria-label="Select Album Two"]').should("exist");
+      cy.contains('.dlb-loading[role="status"]', "Loading folder").should("be.visible");
+      cy.get(".dlb-empty").should("not.exist");
+      cy.wait("@slowBrowse");
+      cy.get('button[aria-label="Select Album One Track 1"]').should("exist");
+      cy.get(".dlb-list--stale").should("not.exist");
+      cy.get(".dlb-loading").should("not.exist");
+      cy.get('button[aria-label="Select Album Two"]').should("not.exist");
+    });
+
+    it("shows a spinner while the album view loads and lets a later folder win", () => {
+      cy.intercept("GET", "**/api/dlna/servers/*/album-root", (request) =>
+        request.continue((r) => r.setDelay(2500))
+      );
+      openDialog(1);
+      openServer();
+      cy.contains("button", "Open album view").click();
+      cy.contains("button", "Open album view")
+        .should("be.disabled")
+        .and("have.attr", "aria-busy", "true")
+        .find(".spinner-small")
+        .should("exist");
+      // Opening a folder meanwhile is the latest action: it cancels the lookup.
+      openFolder("Photos");
+      current().should("have.text", "Photos");
+      cy.contains("button", "Open album view")
+        .should("not.be.disabled")
+        .and("have.attr", "aria-busy", "false")
+        .find(".spinner-small")
+        .should("not.exist");
+      cy.wait(3000); // past the delayed answer
+      current().should("have.text", "Photos");
+      cy.get('button[aria-label="Select Twin Song"]').should("exist");
+    });
+
+    it("filters the open folder by artist and says when nothing matches", () => {
+      openDialog(1);
+      openServer();
+      openFolder("Photos");
+      const FILTER = 'input[aria-label="Filter this folder"]';
+      cy.get(FILTER).type("second artist");
+      // Only the copy of "Album Two Track 2" names Second Artist; its title does not.
+      cy.get(".dlb-list .dlb-row").should("have.length", 1).and("contain.text", "Second Artist");
+      cy.get('button[aria-label="Select Album Two Track 2"]').should("exist");
+      cy.get(".dlb-row--folder").should("not.exist");
+      cy.get(FILTER).clear().type("zzzz");
+      cy.contains('.dlb-empty[role="status"]', "No items match the filter.").should("be.visible");
+      cy.get(".dlb-list").should("not.exist");
+    });
+
+    it("shows the select button as a named check icon on a phone", () => {
+      cy.viewport(375, 667);
+      openDialog(1);
+      openServer();
+      openFolder("Albums");
+      cy.get('button[aria-label="Select Album One"]')
+        .should("be.visible")
+        .within(() => {
+          cy.get("svg").should("be.visible");
+          cy.get(".dlb-select-lbl").should("not.be.visible");
+        })
+        .invoke("outerWidth")
+        .should("be.lessThan", 60);
+    });
+  });
+
   describe("library search", () => {
     const SEARCH = 'input[aria-label="Search the library"]';
     const SEARCH_URL = "**/api/dlna/servers/*/search*";
