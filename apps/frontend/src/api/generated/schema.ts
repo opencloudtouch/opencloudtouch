@@ -181,7 +181,7 @@ export interface paths {
     };
     /**
      * Search Dlna Server
-     * @description Search the media server's library (UPnP ContentDirectory Search).
+     * @description Search title, artist and album in parallel (UPnP ContentDirectory Search).
      */
     get: operations["search_dlna_server_api_dlna_servers__server_id__search_get"];
     put?: never;
@@ -3551,6 +3551,32 @@ export interface components {
       name: string;
     };
     /**
+     * DlnaSearchResponse
+     * @description Merged first page per field; has_more is always false (no deep paging).
+     */
+    DlnaSearchResponse: {
+      /** Server Id */
+      server_id: string;
+      /** Object Id */
+      object_id: string;
+      /** Items */
+      items: components["schemas"]["DlnaItem"][];
+      /** Starting Index */
+      starting_index: number;
+      /** Number Returned */
+      number_returned: number;
+      /** Total Matches */
+      total_matches: number | null;
+      /** Next Index */
+      next_index: number;
+      /** Has More */
+      has_more: boolean;
+      /** More Hits */
+      more_hits: boolean;
+      /** Partial */
+      partial: boolean;
+    };
+    /**
      * EnablePermanentSSHRequest
      * @description Request to enable permanent SSH access on device.
      */
@@ -4932,7 +4958,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["DlnaBrowseResponse"];
+          "application/json": components["schemas"]["DlnaSearchResponse"];
         };
       };
       /** @description Validation Error */
