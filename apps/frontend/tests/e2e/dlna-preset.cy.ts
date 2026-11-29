@@ -2,7 +2,9 @@
  * E2E: DLNA tab in the preset dialog (mock mode).
  * Prerequisites: backend with OCT_MOCK_MODE=true. Its in-process "Mock Media Server" reaches READY
  * once set up and serves Albums > Album One/Two, Many Tracks (2 hi-res FLAC + Song 001..120),
- * Photos (image first) and Single Track.
+ * Photos (image first) and Single Track. Two more mock servers share that library: the search of
+ * "Mock Slow Search Server" times out on every field, that of "Mock Title Search Server" on every
+ * field but the title, so their one-time search probe fails or passes only the title.
  */
 describe("DLNA in the preset dialog", () => {
   const apiUrl = Cypress.expose("apiUrl");
@@ -33,15 +35,15 @@ describe("DLNA in the preset dialog", () => {
     cy.get('[data-test="dlna-mode"]').click();
   };
 
-  /** Sets the mock server up when needed (state lives in the backend process) and opens it. */
-  const openServer = () => {
+  /** Sets a mock server up when needed (state lives in the backend process) and opens it. */
+  const openServer = (name = "Mock Media Server") => {
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
-      if ($body.find('.dsl-row[data-state="not_enabled"]').length) {
-        cy.get('button[aria-label="Set up Mock Media Server"]').click();
+      if ($body.find(`button[aria-label="Set up ${name}"]`).length) {
+        cy.get(`button[aria-label="Set up ${name}"]`).click();
       }
     });
-    cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 15000 }).click();
+    cy.get(`button[aria-label="Open ${name}"]`, { timeout: 15000 }).click();
     cy.get(".dlb-list").should("exist");
   };
 
@@ -295,6 +297,41 @@ describe("DLNA in the preset dialog", () => {
       cy.get("@search.all").should("have.length", 2);
     });
 
+    // Search probe (B2a): these go through the real backend and its mock servers, no stubbed search.
+    it("searches the library of a server whose search probe passed", () => {
+      searchLibrary(5);
+      cy.get(SEARCH).type("single");
+      cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
+      cy.contains("Not every field answered in time.").should("not.exist");
+    });
+
+    it("offers only the folder filter for a server whose title probe fails", () => {
+      cy.intercept("GET", SEARCH_URL).as("search");
+      openDialog(6);
+      openServer("Mock Slow Search Server");
+      cy.contains("button", "Whole library").click();
+      cy.get(SEARCH).type("single");
+      cy.wait("@search").its("response.statusCode").should("eq", 409);
+      cy.contains("This server cannot search its library").should("be.visible");
+      cy.contains("button", "Whole library").should("not.exist");
+      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      // The open folder still loads page by page: Song 120 is on its third page.
+      cy.get('input[aria-label="Filter this folder"]').clear();
+      openFolder("Many Tracks");
+      cy.get('input[aria-label="Filter this folder"]').type("song 120");
+      cy.get('button[aria-label="Select Song 120"]', { timeout: 15000 }).should("exist");
+    });
+
+    it("searches the titles of a server whose probe passed only the title", () => {
+      openDialog(5);
+      openServer("Mock Title Search Server");
+      cy.contains("button", "Whole library").click();
+      cy.get(SEARCH).type("single");
+      cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
+      cy.contains("Not every field answered in time.").should("not.exist");
+      cy.contains("This server cannot search its library").should("not.exist");
+    });
+
     it("falls back to the folder filter for the session after a search timeout", () => {
       cy.intercept("GET", SEARCH_URL, {
         statusCode: 504,
@@ -392,7 +429,7 @@ ${event}`,
     openDialog(4);
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
-      if ($body.find('.dsl-row[data-state="not_enabled"]').length) {
+      if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
         focusAndActivate('button[aria-label="Set up Mock Media Server"]');
       }
     });
