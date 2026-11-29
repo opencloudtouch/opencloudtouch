@@ -363,6 +363,169 @@ describe("DLNA in the preset dialog", () => {
     });
   });
 
+  describe("paging and editing", () => {
+    const BROWSE_URL = "**/api/dlna/servers/*/browse*";
+    const PATH_URL = "**/api/dlna/servers/*/objects/path*";
+    const rows = () => cy.get(".dlb-list > .dlb-row");
+    // Many Tracks: 2 FLAC + Song 001..120 = 122 children, pages of 50 (Song 048 ends page 1).
+    const openManyTracks = (slot = 1) => {
+      openDialog(slot);
+      openServer();
+      openFolder("Many Tracks");
+      rows().should("have.length", 50);
+    };
+    const nativeWithout = (full: boolean) =>
+      cy.intercept("GET", "**/api/dlna/native*", (request) => {
+        if ((request.query.discover !== "false") !== full) return;
+        request.continue((response) => {
+          response.body.servers = response.body.servers.filter(
+            (s: { server_id: string }) => s.server_id !== SERVER_ID
+          );
+        });
+      });
+
+    it("loads the next pages while scrolling, without a load more button", () => {
+      cy.intercept({ url: BROWSE_URL, query: { object_id: "many", starting_index: "50" } }).as(
+        "page2"
+      );
+      openManyTracks();
+      cy.contains("button", "Load more").should("not.exist");
+      cy.get("@page2.all").should("have.length", 0);
+      cy.get('button[aria-label="Select Song 048"]').scrollIntoView();
+      cy.wait("@page2");
+      rows().should("have.length", 100);
+      cy.get('button[aria-label="Select Song 098"]').scrollIntoView();
+      rows().should("have.length", 122);
+      cy.get('button[aria-label="Select Song 120"]').should("exist");
+      cy.contains("button", "Load more").should("not.exist");
+    });
+
+    it("stops after a failed page and loads it on retry", () => {
+      let fail = true;
+      cy.intercept(
+        { url: BROWSE_URL, query: { object_id: "many", starting_index: "50" } },
+        (request) => {
+          if (!fail) return;
+          fail = false;
+          request.reply({
+            statusCode: 504,
+            body: { status: 504, detail: "Media server timed out", code: "dlna_server_timeout" },
+          });
+        }
+      ).as("page2");
+      openManyTracks();
+      cy.get('button[aria-label="Select Song 048"]').scrollIntoView();
+      cy.wait("@page2");
+      cy.contains('p[role="alert"]', "The server did not answer. Try again.").should("be.visible");
+      rows().should("have.length", 50);
+      // No further automatic attempt while the failed page waits for the user.
+      cy.wait(1000);
+      cy.get("@page2.all").should("have.length", 1);
+      cy.contains("button", "Load more").click();
+      rows().should("have.length", 100);
+      cy.contains('p[role="alert"]', "The server did not answer.").should("not.exist");
+    });
+
+    it("shows a failed first page as a folder error, not as a paging error", () => {
+      let fail = true;
+      cy.intercept(BROWSE_URL, (request) => {
+        if (request.query.object_id !== "many" || !fail) return;
+        fail = false;
+        request.reply({
+          statusCode: 504,
+          body: { status: 504, detail: "Media server timed out", code: "dlna_server_timeout" },
+        });
+      });
+      openDialog(1);
+      openServer();
+      openFolder("Many Tracks");
+      cy.get(".wz-status--error[role=alert]")
+        .should("contain.text", "The server did not answer. Try again.")
+        .contains("button", "Retry")
+        .as("retry");
+      cy.get('p.ui-small[role="alert"]').should("not.exist");
+      cy.contains("button", "Load more").should("not.exist");
+      cy.get("@retry").click();
+      rows().should("have.length", 50);
+      cy.get(".wz-status--error").should("not.exist");
+    });
+
+    it("pages on to a saved track beyond the first page and focuses it when editing", () => {
+      openDialog(1);
+      openServer();
+      cy.request("POST", `${apiUrl}/presets/dlna`, {
+        device_id: deviceId,
+        preset_number: 4,
+        server_id: SERVER_ID,
+        parent_id: "many",
+        object_id: "song-110",
+      });
+      cy.visit("/");
+      cy.get('[data-testid="preset-change-4"]', { timeout: 15000 }).click();
+      // Song 110 sits on the third page of Many Tracks.
+      cy.focused({ timeout: 15000 }).should("have.attr", "aria-label", "Select Song 110");
+      cy.get('.dlb-crumbs [aria-current="location"]').should("have.text", "Many Tracks");
+    });
+
+    it("opens the server root with a notice when the saved object is gone", () => {
+      saveAlbumOneToSlot3();
+      cy.intercept("GET", PATH_URL, {
+        statusCode: 404,
+        body: { status: 404, detail: "Object not found", code: "dlna_object_not_found" },
+      });
+      cy.get('[data-testid="preset-change-3"]').click();
+      cy.contains(
+        '[role="status"]',
+        "The saved item no longer exists on the server. You are at the top level.",
+        { timeout: 15000 }
+      ).should("be.visible");
+      cy.get('.dlb-crumbs [aria-current="location"]').should("have.text", "Mock Media Server");
+      cy.get('button[aria-label="Open folder Albums"]').should("exist");
+    });
+
+    it("opens the server list with a notice when the saved server is gone", () => {
+      saveAlbumOneToSlot3();
+      cy.intercept("GET", PATH_URL, {
+        statusCode: 404,
+        body: { status: 404, detail: "Server not found", code: "dlna_server_not_found" },
+      });
+      nativeWithout(true);
+      cy.get('[data-testid="preset-change-3"]').click();
+      cy.contains(
+        '[role="status"]',
+        "The media server of this preset is no longer available. Pick a server below.",
+        { timeout: 15000 }
+      ).should("be.visible");
+      cy.get(".dsl-row", { timeout: 15000 }).should("exist");
+      cy.get(".dlb").should("not.exist");
+    });
+
+    it("waits for the full server search before calling a saved server gone", () => {
+      saveAlbumOneToSlot3();
+      // After a backend restart the first path lookup misses the server; the full search finds it.
+      let missed = false;
+      cy.intercept("GET", PATH_URL, (request) => {
+        if (missed) return;
+        missed = true;
+        request.reply({
+          statusCode: 404,
+          body: { status: 404, detail: "Server not found", code: "dlna_server_not_found" },
+        });
+      });
+      nativeWithout(false);
+      cy.intercept("GET", "**/api/dlna/native*", (request) => {
+        if (request.query.discover !== "false") request.continue((r) => r.setDelay(3000));
+      }).as("fullList");
+      cy.get('[data-testid="preset-change-3"]').click();
+      cy.contains('[role="status"]', "Looking up the saved item").should("be.visible");
+      cy.contains("no longer available").should("not.exist");
+      cy.wait("@fullList");
+      cy.focused({ timeout: 15000 }).should("have.attr", "aria-label", "Select Album One");
+      cy.get('.dlb-crumbs [aria-current="location"]').should("have.text", "Albums");
+      cy.contains("no longer available").should("not.exist");
+    });
+  });
+
   describe("library search", () => {
     const SEARCH = 'input[aria-label="Search the library"]';
     const SEARCH_URL = "**/api/dlna/servers/*/search*";
