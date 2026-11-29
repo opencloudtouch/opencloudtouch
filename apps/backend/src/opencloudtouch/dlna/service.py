@@ -28,7 +28,8 @@ MAX_PATH_DEPTH = 16
 ALBUM_SEARCH_MAX_CALLS = 20
 ALBUM_SEARCH_MAX_DEPTH = 3
 ALBUM_CLASS = "object.container.album.musicAlbum"
-SEARCH_PAGE_SIZE = 50
+# Gerbera lists each file ~11x (virtual folders); 200 raw hits leave ~20 distinct (0.5 s).
+SEARCH_PAGE_SIZE = 200
 SEARCH_FIELD_TIMEOUT = 3.0  # seconds per field query; slower fields are skipped
 
 SearchKind = Literal["all", "tracks", "folders"]

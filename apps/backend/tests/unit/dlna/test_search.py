@@ -26,7 +26,11 @@ from opencloudtouch.dlna.models import (
     DlnaServer,
     SearchPage,
 )
-from opencloudtouch.dlna.service import DlnaService, build_search_criteria
+from opencloudtouch.dlna.service import (
+    SEARCH_PAGE_SIZE,
+    DlnaService,
+    build_search_criteria,
+)
 
 SERVER = DlnaServer("s1", "N", "http://192.0.2.1/d", "http://192.0.2.1/c")
 ALL_CAPS = ["upnp:class", "dc:title", "upnp:artist", "upnp:album"]
@@ -187,8 +191,8 @@ async def test_service_search_fans_out_per_listed_field():
     service, client = _service(["dc:title", "upnp:album"])
     await service.search_page("s1", "abba", "tracks", "c")
     assert sorted(c.args[2:] for c in client.search.await_args_list) == [
-        (TITLE, 0, 50),
-        ('upnp:album contains "abba"', 0, 50),
+        (TITLE, 0, SEARCH_PAGE_SIZE),
+        ('upnp:album contains "abba"', 0, SEARCH_PAGE_SIZE),
     ]
     assert all(c.args[:2] == (SERVER, "c") for c in client.search.await_args_list)
     service, client = _service(["*"])
@@ -285,7 +289,9 @@ async def test_service_search_more_hits_when_a_field_has_more():
         }
     )
     assert (await service.search_page("s1", "abba")).more_hits is True
-    unknown_total = BrowsePage([_track(f"t{n}") for n in range(50)], 50, None)
+    unknown_total = BrowsePage(
+        [_track(f"t{n}") for n in range(SEARCH_PAGE_SIZE)], SEARCH_PAGE_SIZE, None
+    )
     client.search.side_effect = _by_field(
         {"dc:title": unknown_total, "upnp:artist": BrowsePage([], 0, None)}
     )
