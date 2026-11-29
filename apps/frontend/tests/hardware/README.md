@@ -26,5 +26,7 @@ npm run test:hw
 | `play-key.cy.ts`            | OCT URL, device with at least one recent item              | volume 1, wakes the speaker, plays the most recent item, standby |
 | `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station   | overwrites the preset slot                                       |
 
+Multi-user latency (second browser follows a change): `node scripts/state-sync-latency.mjs`, usage at the top of the script; writes volume, playback, power and a preset name.
+
 Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
 Retries are off: a hardware run happens once.
