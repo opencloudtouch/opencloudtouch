@@ -33,6 +33,7 @@ async def test_lifespan_initialization():
         mock_config.discovery_timeout = 10
         mock_config.manual_device_ips_list = []
         mock_config.mock_mode = False
+        mock_config.count_speaker_requests = False
         mock_get_config.return_value = mock_config
 
         # Mock all repositories with same pattern

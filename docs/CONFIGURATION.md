@@ -52,6 +52,7 @@ OpenCloudTouch is configured via `OCT_`-prefixed environment variables (case-ins
 | `OCT_GITHUB_TOKEN` | `""` | GitHub token used to create bug-report issues from the UI (optional) |
 | `OCT_GITHUB_REPO` | `""` | `owner/repo` target for bug reports (optional) |
 | `OCT_ALLOW_DANGEROUS_OPERATIONS` | `false` | Allow destructive endpoints such as `DELETE /api/devices` — testing only, do not enable in production |
+| `OCT_COUNT_SPEAKER_REQUESTS` | `false` | Test/measurement only: count outgoing speaker HTTP requests (port 8090) per host and minute and log one `speaker-requests` INFO line per host and minute |
 
 ## Container Entrypoint
 

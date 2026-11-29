@@ -22,6 +22,7 @@ from opencloudtouch.bmx.radiobrowser_routes import radiobrowser_router
 from opencloudtouch.bmx.resolve_routes import resolve_router
 from opencloudtouch.bmx.routes import router as bmx_router
 from opencloudtouch.bmx.tunein import resolve_tunein_location
+from opencloudtouch.core import request_counter
 from opencloudtouch.core.config import get_config, init_config
 from opencloudtouch.core.exception_handlers import (
     register_exception_handlers,  # re-exported for backward compat
@@ -104,6 +105,8 @@ async def lifespan(app: FastAPI):
     logger = logging.getLogger(__name__)
     cfg = get_config()
     _log_startup_info(logger, cfg)
+    if cfg.count_speaker_requests:
+        request_counter.install(cfg.device_http_port)
 
     # Performance: Increase thread pool for parallel Bose device I/O
     # Default ~5-8 workers causes serial bottleneck with >5 devices
@@ -120,6 +123,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        request_counter.uninstall()
         await _shutdown(app, repos, logger)
         executor.shutdown(wait=True)
         logger.info("Thread pool shutdown complete")
