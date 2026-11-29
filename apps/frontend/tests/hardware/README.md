@@ -23,6 +23,7 @@ npm run test:hw
 | `dlna-preset-save.cy.ts`    | OCT URL, device, preset, DLNA server and folder/track path | overwrites the preset slot                                       |
 | `radio-now-playing.cy.ts`   | OCT URL, device, preset, TuneIn (and RadioBrowser) station | overwrites the preset slot, volume 1, plays the station, standby |
 | `preset-load.cy.ts`         | OCT URL, device (with at least one preset)                 | none (read-only)                                                 |
+| `play-key.cy.ts`            | OCT URL, device with at least one recent item              | volume 1, wakes the speaker, plays the most recent item, standby |
 | `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station   | overwrites the preset slot                                       |
 
 Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
