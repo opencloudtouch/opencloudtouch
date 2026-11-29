@@ -5,7 +5,7 @@
  * Usage (test OCT and test speaker only; it WRITES to the speaker: volume 1-2, playback, power,
  * a preset name):
  *   CYPRESS_OCT_URL=http://<test-oct>:<port> CYPRESS_HW_DEVICE_ID=<id> CYPRESS_HW_PRESET=<1-6> \
- *   CYPRESS_HW_WRITE_DEVICE_IDS=<id>[,<id>...] [RUNS=10] [WARMUP=2] \
+ *   CYPRESS_HW_WRITE_DEVICE_IDS=<id>[,<id>...] [CYPRESS_HW_RESET_PRESET=<1-6>] [RUNS=10] [WARMUP=2] \
  *   node scripts/state-sync-latency.mjs
  *
  * Two browser contexts: A triggers (UI clicks), B only observes. Latency = t1 - t0 on one clock:
@@ -22,10 +22,12 @@
  *
  * Scenarios:
  *  volume          PUT /volume 1|2 alternating -> B's volume display.                  limit 1 s
- *  preset-start    A clicks preset play -> B's row pr--playing (starting_ms = first
- *                  pr--starting). Reset before each run by playing ANOTHER preset (the row
- *                  is idle again; a PAUSE would leave a paused row that resumes instead of
- *                  starting). Needs a second preset on the device.                    limit 2 s
+ *  preset-start    A clicks preset play -> B's row pr--starting.                        limit 2 s
+ *  preset-playing-lag  A's row pr--playing -> B's row pr--playing (the speaker itself may
+ *                  need 10-20 s to start a stream; waits up to 60 s).                  limit 2 s
+ *                  Reset before each run by playing ANOTHER preset (CYPRESS_HW_RESET_PRESET,
+ *                  best a radio preset; a PAUSE would leave a paused row that resumes).
+ *                  Needs a second preset on the device.
  *  standby         POST /key?key=POWER -> B's .rp-power--off; A's power button wakes. limit 2 s
  *  preset-change   POST /api/presets/set with alternating station names -> B's row text. limit 2 s
  *                  Labelled "oct-api": OCT exposes no route that writes a speaker preset
@@ -47,7 +49,14 @@ const writeList = String(env.CYPRESS_HW_WRITE_DEVICE_IDS ?? "").split(",").map((
 const RUNS = Number(env.RUNS ?? 10);
 const WARMUP = Number(env.WARMUP ?? 2);
 const TIMEOUT_MS = 10000;
-const LIMITS = { volume: 1000, "preset-start": 2000, standby: 2000, "preset-change-oct-api": 2000 };
+const START_TIMEOUT_MS = 60000; // a speaker may take 10-20 s to start a stream
+const LIMITS = {
+  volume: 1000,
+  "preset-start": 2000,
+  "preset-playing-lag": 2000,
+  standby: 2000,
+  "preset-change-oct-api": 2000,
+};
 
 if (!oct || !id || !(preset >= 1 && preset <= 6)) {
   console.error("Set CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID and CYPRESS_HW_PRESET (1-6).");
@@ -87,7 +96,7 @@ async function guard() {
  * Resolve in the page with {name: epoch ms | null} for each named predicate (source of a
  * function body), as soon as the LAST predicate matches; earlier ones record their first match.
  */
-function watch(page, conds) {
+function watch(page, conds, timeout = TIMEOUT_MS) {
   return page.evaluate(
     ([entries, timeout]) =>
       new Promise((resolve) => {
@@ -109,7 +118,7 @@ function watch(page, conds) {
         obs.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
         check();
       }),
-    [Object.entries(conds), TIMEOUT_MS],
+    [Object.entries(conds), timeout],
   );
 }
 
@@ -160,9 +169,17 @@ try {
     await p.waitForSelector(`${card} .rp-power--${to}`, { timeout: 20000 });
   };
   const wake = async () => {
-    await clickPower(pageA, "off", "on");
-    await setVolume(1); // a woken speaker restores its power-on volume
     ownPlayback = true;
+    try {
+      await clickPower(pageA, "off", "on");
+    } catch (e) {
+      // Tell a slow speaker from a UI that missed the change: what does the speaker report?
+      const np = await call("GET", api("/now-playing")).catch(() => null);
+      console.error(`wake: UI still off after 20 s; speaker reports source=${np?.source} state=${np?.state}`);
+      throw e;
+    } finally {
+      await setVolume(1); // a woken speaker restores its power-on volume
+    }
   };
 
   await guard();
@@ -181,7 +198,9 @@ try {
   await setVolume(1);
 
   // 2. preset-start
-  const other = await pageA.evaluate(
+  // CYPRESS_HW_RESET_PRESET picks the reset slot (a radio preset starts fastest); else the first other one.
+  const resetPreset = Number(env.CYPRESS_HW_RESET_PRESET) || null;
+  const other = resetPreset ?? await pageA.evaluate(
     (n) => [...document.querySelectorAll('[data-testid^="preset-play-"]')]
       .map((b) => Number(b.dataset.testid.slice(12))).find((m) => m !== n) ?? null, preset);
   if (other === null) console.error("preset-start skipped: the device needs a second preset to reset to.");
@@ -195,9 +214,20 @@ try {
         row(other), { timeout: 20000 });
       await setVolume(1);
       await sleep(500);
-      await measure("preset-start", i, pageB,
-        { starting: state(preset, "starting"), playing: state(preset, "playing") },
+      // The speaker itself may need 10-20 s to start a stream; what B must mirror is A's state:
+      // "preset-start" = click in A -> "starting" in B; "preset-playing-lag" = "playing" in A -> in B.
+      const playingA = watch(pageA, { playing: state(preset, "playing") }, START_TIMEOUT_MS);
+      const playingB = watch(pageB, { playing: state(preset, "playing") }, START_TIMEOUT_MS);
+      await measure("preset-start", i, pageB, { starting: state(preset, "starting") },
         () => pageA.locator(`[data-testid="preset-play-${preset}"]`).click());
+      const [a, b] = [(await playingA).playing, (await playingB).playing];
+      const ok = a !== null && b !== null;
+      rows.push({
+        scenario: "preset-playing-lag", run: i + 1, warmup: i < WARMUP ? 1 : 0,
+        t0: a === null ? "" : Math.round(a), t1: b === null ? "" : Math.round(b),
+        latency_ms: ok ? Math.max(0, Math.round(b - a)) : "", ok: ok ? 1 : 0, starting_ms: "",
+      });
+      console.log(`preset-playing-lag #${i + 1}: ${ok ? `${rows.at(-1).latency_ms} ms` : "TIMEOUT"}`);
       await setVolume(1);
     });
   }
@@ -226,11 +256,16 @@ try {
   await runs("standby", async (i) => {
     await measure("standby", i, pageB, { off: `return !!document.querySelector('${card} .rp-power--off')` },
       () => call("POST", api("/key?key=POWER&state=both")));
+    await sleep(3000); // let the speaker settle in standby before the next wake
     await wake();
   });
 } catch (e) {
   console.error(`ABORTED: ${e.message}`);
   exit = 1;
+  const shots = join(root, ".out", "state-sync-gap-report");
+  mkdirSync(shots, { recursive: true });
+  await pageA?.screenshot({ path: join(shots, "abort-A.png"), fullPage: true }).catch(() => {});
+  await pageB?.screenshot({ path: join(shots, "abort-B.png"), fullPage: true }).catch(() => {});
 } finally {
   try {
     if (original) await call("POST", `${oct}/api/presets/set`, {
