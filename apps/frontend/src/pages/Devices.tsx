@@ -124,6 +124,10 @@ export default function Devices({
     showVolumeToast(message, "error")
   );
   const { nowPlaying: npState, refresh: refreshNowPlaying } = useNowPlaying(deviceId);
+  const npStateRef = useRef(npState);
+  npStateRef.current = npState;
+  // A slot the user just saved over: its old match holds only until the next now playing report
+  const [replaced, setReplaced] = useState<{ np: typeof npState; num: number } | null>(null);
   const { error: sourceError, dismiss: dismissSourceError } = useSourceError(deviceId);
   const { zones } = useZones();
   const [lastPreset, setLastPreset] = useLastPreset(deviceId);
@@ -259,12 +263,13 @@ export default function Devices({
   // The preset the speaker plays: the backend matches the playing ContentItem for every source, so a
   // renamed station still finds its slot. Only without a backend slot does a radio name match decide.
   const slot = npState?.preset_number ?? null;
+  const replacedSlot = replaced?.np === npState ? replaced.num : null;
   const matchedPreset =
     PRESET_NUMBERS.find(
       (n) =>
         !!presets[n] &&
         (slot !== null
-          ? slot === n
+          ? slot === n && n !== replacedSlot
           : !isDlna && isRadio && npState?.station_name === presets[n]?.station_name)
     ) ?? null;
   const settled = useSettledPresetState(deviceId, matchedPreset, npState?.state, sourceError);
@@ -323,6 +328,7 @@ export default function Devices({
 
     try {
       await assignStation(presetNumber, station, deviceId, sourceTab);
+      setReplaced({ np: npStateRef.current, num: presetNumber });
       setAssigningPreset(null);
       setSearchOpen(false);
       showToast(t("presets.presetSaved", { number: presetNumber }), "success");
@@ -342,7 +348,10 @@ export default function Devices({
     const num = request.preset_number;
     setSavingPreset({ deviceId: request.device_id, num });
     setAnnouncement(t("dlna.save.saving", { number: num }));
-    if (await saveDlna(request)) showToast(t("presets.presetSaved", { number: num }), "success");
+    if (await saveDlna(request)) {
+      setReplaced({ np: npStateRef.current, num });
+      showToast(t("presets.presetSaved", { number: num }), "success");
+    }
     setSavingPreset((s) => (s?.deviceId === request.device_id && s.num === num ? null : s));
   };
 

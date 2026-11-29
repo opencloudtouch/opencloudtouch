@@ -255,6 +255,36 @@ describe("Preset row state", () => {
     cy.wait("@key").its("request.url").should("include", "key=PRESET_1");
   });
 
+  it("unmarks a replaced playing preset at once, before now playing answers again", () => {
+    const swr3 = { source: "LOCAL_INTERNET_RADIO", state: "PLAY_STATE", station_name: "SWR3" };
+    mockCard({ ...swr3, preset_number: 1 });
+    cy.intercept("POST", "/api/presets/set", {
+      statusCode: 201,
+      body: { ...PRESETS[0], station_name: "Neu", station_url: "https://neu.example/live.mp3" },
+    }).as("save");
+    visitDe(`/?device=${DEVICE.device_id}`);
+    expectRow(1, "playing");
+    // From now on now playing answers late: only the page itself can unmark the replaced row
+    cy.intercept("GET", "/api/devices/*/now-playing", {
+      statusCode: 200,
+      body: { ...swr3, preset_number: null },
+      delay: 15000,
+    });
+
+    cy.get('[data-testid="preset-change-1"]').click({ force: true });
+    cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
+    cy.get('[data-test="manual-stream-mode"]').click();
+    cy.get('[data-test="manual-stream-url"]').clear().type("https://neu.example/live.mp3");
+    cy.get('[data-test="manual-station-name"]').clear().type("Neu");
+    cy.get(".rs-submit").click();
+    cy.wait("@save");
+
+    row(1).should("contain.text", "Neu");
+    expectRow(1, "idle");
+    cy.get('[data-testid="preset-play-1"]').scrollIntoView().click();
+    cy.wait("@key").its("request.url").should("include", "key=PRESET_1");
+  });
+
   it("keeps the open dialog's tab and input when a presets event arrives", () => {
     const { push } = mockCard({ source: "STANDBY" });
     cy.intercept("GET", `/api/presets/${DEVICE.device_id}`, { body: PRESETS }).as("presets");
