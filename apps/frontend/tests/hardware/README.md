@@ -13,7 +13,7 @@ CYPRESS_HW_PRESET=<1-6> \
 CYPRESS_HW_DLNA_SERVER="<media server name>" \
 CYPRESS_HW_DLNA_FOLDER="Audio > Albums > <album>" \
 CYPRESS_HW_DLNA_TRACK="Audio > Albums > <album> > <track>" \
-CYPRESS_HW_TUNEIN_STATION="<TuneIn station that sends ICY titles>" \
+CYPRESS_HW_TUNEIN_STATION="<TuneIn station that sends ICY titles>" CYPRESS_HW_RADIOBROWSER_STATION="<RadioBrowser station>" \
 npm run test:hw
 ```
 
@@ -22,6 +22,7 @@ npm run test:hw
 | `preset-start-steady.cy.ts` | OCT URL, device, preset                                    | volume 1, plays the preset, pauses                               |
 | `dlna-preset-save.cy.ts`    | OCT URL, device, preset, DLNA server and folder/track path | overwrites the preset slot                                       |
 | `radio-now-playing.cy.ts`   | OCT URL, device, preset, TuneIn station                    | overwrites the preset slot, volume 1, plays the station, standby |
+| `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station   | overwrites the preset slot                                       |
 
 Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
 Retries are off: a hardware run happens once.

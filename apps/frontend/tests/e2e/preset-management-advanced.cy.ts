@@ -565,6 +565,51 @@ describe("Preset Management Advanced", () => {
       closeDialog();
     });
 
+    it("prefills the stream URL tab of provider presets without changing them", () => {
+      setPreset(1, {
+        station_uuid: "s24939",
+        station_name: stationA.name,
+        station_url: "",
+        station_favicon: "https://tunein.example/logo.png",
+        source_tab: "tunein",
+      });
+      setPreset(2, {
+        station_uuid: stationB.uuid,
+        station_name: stationB.name,
+        station_url: stationB.url,
+        station_favicon: "https://radiobrowser.example/logo.png",
+        source_tab: "radiobrowser",
+      });
+      cy.intercept("GET", "**/bmx/tunein/v1/playback/station/s24939", {
+        body: { audio: { streamUrl: "https://tunein.example/resolved.mp3" } },
+      }).as("resolveTunein");
+      cy.intercept("POST", "/api/presets/set", cy.spy().as("setPresetSpy"));
+      cy.reload();
+      waitForPresetsReady();
+
+      cy.get('[data-testid="preset-change-2"]', { timeout: 10000 }).click({ force: true });
+      cy.get('[data-test="manual-stream-mode"]').click();
+      cy.get('[data-test="manual-stream-url"]').should("have.value", stationB.url);
+      cy.get('[data-test="manual-station-name"]').should("have.value", stationB.name);
+      cy.get('[data-test="manual-favicon-url"]').should(
+        "have.value",
+        "https://radiobrowser.example/logo.png"
+      );
+      closeDialog();
+
+      cy.get('[data-testid="preset-change-1"]').click({ force: true });
+      cy.wait("@resolveTunein");
+      cy.get('[data-test="manual-stream-mode"]').click();
+      cy.get('[data-test="manual-stream-url"]').should(
+        "have.value",
+        "https://tunein.example/resolved.mp3"
+      );
+      cy.get('[data-test="manual-station-name"]').should("have.value", stationA.name);
+      cy.get('[data-test="manual-favicon-url"]').should("have.value", "https://tunein.example/logo.png");
+      closeDialog();
+      cy.get("@setPresetSpy").should("not.have.been.called");
+    });
+
     it("saves the tab a station was picked in and reopens it there", () => {
       cy.intercept("POST", "/api/presets/set").as("setPreset");
 

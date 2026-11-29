@@ -167,15 +167,39 @@ function getManualStationUuid(preset: RadioSearchProps["existingPreset"]): strin
   return preset?.station_uuid?.startsWith("manual-") ? preset.station_uuid : `manual-${Date.now()}`;
 }
 
-/** Returns the editable fields of a stream URL preset, or null for the other tabs. */
+/** True for a preset entered as stream URL; it reopens in the stream URL tab. */
+function isStreamPreset(preset: RadioSearchProps["existingPreset"]): boolean {
+  return preset?.source_tab === "stream" || !!preset?.station_uuid?.startsWith("manual-");
+}
+
+/** Stream URL tab fields of a radio preset, so the user sees where it plays from; null for DLNA. */
 function getManualPresetFields(preset: RadioSearchProps["existingPreset"]) {
-  if (!preset) return null;
-  if (preset.source_tab !== "stream" && !preset.station_uuid?.startsWith("manual-")) return null;
+  if (!preset || preset.dlna) return null;
   return {
     url: preset.station_url ?? "",
     name: preset.station_name,
     favicon: preset.station_favicon ?? "",
   };
+}
+
+/** Stream URL the speaker would play for a TuneIn station, or null when it cannot be resolved. */
+async function resolveTuneinStreamUrl(
+  stationId: string,
+  signal: AbortSignal
+): Promise<string | null> {
+  if (!stationId) return null;
+  try {
+    const response = await fetch(
+      `${getApiBaseUrl()}/bmx/tunein/v1/playback/station/${encodeURIComponent(stationId)}`,
+      { signal }
+    );
+    if (!response.ok) return null;
+    const data: { audio?: { streamUrl?: unknown } } | null = await response.json();
+    const url = data?.audio?.streamUrl;
+    return typeof url === "string" && url ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 interface SourceSwitchProps {
@@ -496,7 +520,7 @@ export default function RadioSearch({
     setPageError(null);
 
     let mode: SearchMode = "provider";
-    if (manualFields) mode = "manual";
+    if (isStreamPreset(existingPreset)) mode = "manual";
     else if (existingPreset?.dlna) mode = "dlna";
     setSearchMode(mode);
     setManualUrl(manualFields?.url ?? "");
@@ -510,6 +534,16 @@ export default function RadioSearch({
       setSearchType("name");
       searchRef.current(existingPreset.station_name, provider, "name");
     }
+
+    // TuneIn presets store no stream URL: resolve it once per opening (one request)
+    if (existingPreset?.source_tab !== "tunein" || existingPreset.station_url) return;
+    const controller = new AbortController();
+    void resolveTuneinStreamUrl(existingPreset.station_uuid ?? "", controller.signal).then(
+      (url) => {
+        if (url) setManualUrl((current) => current || url);
+      }
+    );
+    return () => controller.abort();
   }, [isOpen, existingPreset]);
 
   const handleSearch = (

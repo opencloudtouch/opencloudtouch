@@ -9,6 +9,7 @@
  *   CYPRESS_HW_DLNA_FOLDER folder to save, as a path from the server root: "A > B > Folder"
  *   CYPRESS_HW_DLNA_TRACK  track to save, as a path from the server root: "A > B > Track"
  *   CYPRESS_HW_TUNEIN_STATION TuneIn station that sends ICY titles (search term and result)
+ *   CYPRESS_HW_RADIOBROWSER_STATION RadioBrowser station (search term and result)
  * Without them the specs skip. See tests/hardware/README.md.
  *
  * Run: npm run test:hw
@@ -28,6 +29,7 @@ export default defineConfig({
     dlnaFolder: env.CYPRESS_HW_DLNA_FOLDER ?? "",
     dlnaTrack: env.CYPRESS_HW_DLNA_TRACK ?? "",
     tuneinStation: env.CYPRESS_HW_TUNEIN_STATION ?? "",
+    radiobrowserStation: env.CYPRESS_HW_RADIOBROWSER_STATION ?? "",
   },
   e2e: {
     ...base.e2e,

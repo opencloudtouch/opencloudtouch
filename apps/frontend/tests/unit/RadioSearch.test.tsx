@@ -1069,6 +1069,107 @@ describe("RadioSearch Component", () => {
       expect(searchCalls()).toHaveLength(0);
     });
 
+    const tuneinResolveCalls = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([input]) => new URL(String(input), "http://localhost"))
+        .filter((url) => url.pathname.startsWith("/bmx/tunein/v1/playback/station/"));
+
+    const openStreamTab = () => fireEvent.click(screen.getByRole("button", { name: "Stream URL" }));
+
+    it("radiobrowser: prefills the stream URL tab with its URL, name and logo", () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "mock-bbc-1",
+            station_name: "BBC Radio 1",
+            station_url: "https://stream.example/bbc1",
+            station_favicon: "https://stream.example/bbc1.png",
+            source_tab: "radiobrowser",
+          }}
+        />
+      );
+      openStreamTab();
+      expect(screen.getByDisplayValue("BBC Radio 1")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://stream.example/bbc1")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://stream.example/bbc1.png")).toBeInTheDocument();
+      expect(tuneinResolveCalls()).toHaveLength(0);
+      expect(mockOnStationSelect).not.toHaveBeenCalled();
+    });
+
+    it("tunein: prefills the resolved stream URL with one request and saves a stream preset", async () => {
+      const baseFetch = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input) =>
+        String(input).includes("/bmx/tunein/v1/playback/station/s24939")
+          ? ({
+              ok: true,
+              status: 200,
+              json: async () => ({ audio: { streamUrl: "https://tunein.example/resolved.mp3" } }),
+            } as Response)
+          : baseFetch(input)
+      );
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "s24939",
+            station_name: "BBC Radio 1",
+            station_url: "",
+            station_favicon: "https://tunein.example/logo.png",
+            source_tab: "tunein",
+          }}
+        />
+      );
+      openStreamTab();
+      expect(
+        await screen.findByDisplayValue("https://tunein.example/resolved.mp3")
+      ).toBeInTheDocument();
+      expect(screen.getByDisplayValue("BBC Radio 1")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://tunein.example/logo.png")).toBeInTheDocument();
+      expect(tuneinResolveCalls()).toHaveLength(1);
+      expect(mockOnStationSelect).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Use station" }));
+      await waitFor(() => expect(mockOnStationSelect).toHaveBeenCalledTimes(1));
+      const [station, tab] = mockOnStationSelect.mock.calls[0];
+      expect(tab).toBe("stream");
+      expect(station.stationuuid).toMatch(/^manual-/);
+      expect(station.url).toBe("https://tunein.example/resolved.mp3");
+    });
+
+    it("tunein: leaves the URL empty but fills name and logo when resolving fails", async () => {
+      const baseFetch = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input) =>
+        String(input).includes("/bmx/tunein/")
+          ? ({ ok: false, status: 500, json: async () => ({}) } as Response)
+          : baseFetch(input)
+      );
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "s24939",
+            station_name: "BBC Radio 1",
+            station_url: "",
+            station_favicon: "https://tunein.example/logo.png",
+            source_tab: "tunein",
+          }}
+        />
+      );
+      await waitFor(() => expect(tuneinResolveCalls()).toHaveLength(1));
+      openStreamTab();
+      expect(screen.getByDisplayValue("BBC Radio 1")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://tunein.example/logo.png")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Enter stream URL...")).toHaveValue("");
+    });
+
     it("reports the provider tab a station was saved from", async () => {
       render(
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
