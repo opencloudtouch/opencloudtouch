@@ -710,6 +710,40 @@ class TestContentItemPresetSlot:
         assert match is not None and match.preset_number == 2
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("payload", "stored"),
+        [
+            (
+                {"streamUrl": "https://radio.example/live.m3u8", "name": "R"},
+                {"station_url": "https://radio.example/live.m3u8"},
+            ),
+            (
+                {"streamUrl": "", "name": "SWR3", "tuneinId": "s24896"},
+                {"station_url": "", "station_uuid": "s24896"},
+            ),
+        ],
+        ids=["radiobrowser", "tunein"],
+    )
+    async def test_oct_orion_location_matches_the_written_slot(self, payload, stored):
+        import base64
+        import json
+
+        from opencloudtouch.presets.service import match_content_item_preset
+
+        data = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode()
+        location = f"http://oct.test/core02/svc-bmx-adapter-orion/prod/orion/station?data={data}"
+        service = AsyncMock()
+        service.get_all_presets.return_value = [
+            _make_preset(preset_number=1, station_url="other", station_uuid="x"),
+            _make_preset(preset_number=6, source="LOCAL_INTERNET_RADIO", **stored),
+        ]
+        info = _make_now_playing(source="LOCAL_INTERNET_RADIO", location=location)
+
+        match = await match_content_item_preset(info, "DEV1", service)
+
+        assert match is not None and match.preset_number == 6
+
+    @pytest.mark.asyncio
     async def test_other_source_or_account_does_not_match(self):
         from opencloudtouch.presets.service import match_content_item_preset
 
