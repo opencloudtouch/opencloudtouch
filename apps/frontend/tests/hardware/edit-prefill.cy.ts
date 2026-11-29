@@ -55,10 +55,6 @@ const saveStation = (provider: keyof typeof stations) => {
 
 /** Reopens the preset, switches to the stream URL tab and yields the prefilled URL. */
 const openStreamTab = (saved: Saved) => {
-  // The speaker reports the new preset back a few seconds after the save; that push resets an
-  // open dialog, so let it arrive first.
-  cy.contains(`[data-testid="preset-${preset}"]`, saved.station_name, { timeout: 20000 });
-  cy.wait(5000);
   cy.get(`[data-testid="preset-change-${preset}"]`).scrollIntoView().click();
   cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
   cy.get('[data-test="manual-stream-mode"]').click();
@@ -70,7 +66,7 @@ const openStreamTab = (saved: Saved) => {
 
 (configured ? describe : describe.skip)("Edit prefills the stream URL tab on real hardware", () => {
   beforeEach(() => {
-    // The page reloads the presets shortly after start; a dialog opened earlier would be reset
+    // Edit works on the preset as it was when the dialog opened: wait for the page's own load
     cy.intercept("GET", `**/api/presets/${deviceId}`).as("presets");
     cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
     cy.wait("@presets", { timeout: 20000 });
@@ -88,9 +84,8 @@ const openStreamTab = (saved: Saved) => {
   it("TuneIn: shows the resolved stream URL", () => {
     saveStation("TuneIn").then((saved) => {
       // TuneIn presets are saved without a stream URL; OCT resolves it when the dialog opens
-      openStreamTab(saved)
-        .invoke("val", undefined)
-        .should("match", /^https?:\/\//);
+      // jQuery's val(undefined) is a setter: read the value in a callback instead
+      openStreamTab(saved).should(($url) => expect(String($url.val())).to.match(/^https?:\/\//));
       closeDialog();
     });
   });
