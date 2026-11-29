@@ -106,3 +106,7 @@ memories
 
 # Playwright MCP browser snapshots
 .playwright-mcp/
+
+# Playwright output
+apps/frontend/test-results/
+apps/frontend/playwright-report/
