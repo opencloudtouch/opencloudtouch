@@ -8,6 +8,7 @@
  *   CYPRESS_HW_DLNA_SERVER media server name as listed in the DLNA tab (set up on the speaker)
  *   CYPRESS_HW_DLNA_FOLDER folder to save, as a path from the server root: "A > B > Folder"
  *   CYPRESS_HW_DLNA_TRACK  track to save, as a path from the server root: "A > B > Track"
+ *   CYPRESS_HW_TUNEIN_STATION TuneIn station that sends ICY titles (search term and result)
  * Without them the specs skip. See tests/hardware/README.md.
  *
  * Run: npm run test:hw
@@ -26,6 +27,7 @@ export default defineConfig({
     dlnaServer: env.CYPRESS_HW_DLNA_SERVER ?? "",
     dlnaFolder: env.CYPRESS_HW_DLNA_FOLDER ?? "",
     dlnaTrack: env.CYPRESS_HW_DLNA_TRACK ?? "",
+    tuneinStation: env.CYPRESS_HW_TUNEIN_STATION ?? "",
   },
   e2e: {
     ...base.e2e,
