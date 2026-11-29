@@ -662,3 +662,25 @@ class TestSourceTabColumn:
         saved = await preset_repo.get_preset("device123", 1)
         assert saved.source_tab is None
         assert saved.to_dict()["source_tab"] == "stream"
+
+
+async def test_set_preset_commits_while_another_write_awaits_its_returning_row(
+    preset_repo, sample_preset_data
+):
+    """A concurrent write paused before reading its RETURNING row must not break a commit.
+
+    Regression: POST /api/presets/dlna failed with "cannot commit transaction -
+    SQL statements in progress" while another request saved a preset on the same
+    connection and had not fetched its RETURNING id yet.
+    """
+    pending = await preset_repo._conn.execute(
+        "INSERT INTO presets (device_id, preset_number, station_uuid, station_name,"
+        " station_url, created_at, updated_at)"
+        " VALUES ('other', 1, 'u', 'n', 'http://x', '2026-01-01', '2026-01-01')"
+        " RETURNING id"
+    )
+
+    saved = await preset_repo.set_preset(Preset(**sample_preset_data))
+
+    assert saved.id is not None
+    assert (await pending.fetchone()) is not None

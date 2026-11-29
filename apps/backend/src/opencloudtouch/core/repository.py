@@ -4,13 +4,89 @@ Provides common database connection, lifecycle management, and schema
 migration support for all repositories.
 """
 
+import asyncio
 import logging
+import sqlite3
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import aiosqlite
+from aiosqlite.context import contextmanager
 
 logger = logging.getLogger(__name__)
+
+
+class _ReadResult:
+    """Rows of a statement that SQLite has already run to completion."""
+
+    def __init__(self, rows: list[Any], rowcount: int, lastrowid: int | None):
+        self._rows = iter(rows)
+        self.rowcount = rowcount
+        self.lastrowid = lastrowid
+
+    async def fetchone(self) -> Any:
+        return next(self._rows, None)
+
+    async def fetchall(self) -> list[Any]:
+        return list(self._rows)
+
+    async def close(self) -> None:
+        """Nothing to release; the statement is already finished."""
+
+
+class _Connection:
+    """aiosqlite connection that finishes every statement before others run.
+
+    Repositories await between execute() and fetch*(). A commit queued in that gap
+    while a write statement (e.g. INSERT ... RETURNING) was still open failed with
+    "cannot commit transaction - SQL statements in progress".
+    """
+
+    def __init__(self, conn: aiosqlite.Connection) -> None:
+        self._raw = conn
+        self._lock = asyncio.Lock()
+
+    @property
+    def row_factory(self) -> Any:
+        return self._raw.row_factory
+
+    @row_factory.setter
+    def row_factory(self, factory: Any) -> None:
+        self._raw.row_factory = factory
+
+    @contextmanager
+    async def execute(
+        self, sql: str, parameters: Iterable[Any] | None = None
+    ) -> _ReadResult:
+        async with self._lock, self._raw.execute(sql, parameters) as cursor:
+            rows = list(await cursor.fetchall())
+            return _ReadResult(rows, cursor.rowcount, cursor.lastrowid)
+
+    @contextmanager
+    async def executemany(
+        self, sql: str, parameters: Iterable[Iterable[Any]]
+    ) -> _ReadResult:
+        async with self._lock, self._raw.executemany(sql, parameters) as cursor:
+            return _ReadResult([], cursor.rowcount, cursor.lastrowid)
+
+    @contextmanager
+    async def execute_fetchall(
+        self, sql: str, parameters: Iterable[Any] | None = None
+    ) -> Iterable[sqlite3.Row]:
+        async with self._lock:
+            return await self._raw.execute_fetchall(sql, parameters)
+
+    async def commit(self) -> None:
+        async with self._lock:
+            await self._raw.commit()
+
+    async def rollback(self) -> None:
+        async with self._lock:
+            await self._raw.rollback()
+
+    async def close(self) -> None:
+        await self._raw.close()
 
 
 class BaseRepository:
@@ -28,7 +104,7 @@ class BaseRepository:
             db_path: Path to SQLite database file
         """
         self.db_path = Path(db_path) if isinstance(db_path, str) else db_path
-        self._db: Optional[aiosqlite.Connection] = None
+        self._db: Optional[_Connection] = None
 
     async def initialize(self) -> None:
         """Initialize database connection and create schema.
@@ -39,7 +115,7 @@ class BaseRepository:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Connect to database
-        self._db = await aiosqlite.connect(str(self.db_path))
+        self._db = _Connection(await aiosqlite.connect(str(self.db_path)))
 
         # Enable WAL journal mode for concurrent read/write access
         await self._db.execute("PRAGMA journal_mode=WAL")
@@ -119,7 +195,7 @@ class BaseRepository:
             await self._db.close()
             self._db = None
 
-    def _ensure_initialized(self) -> aiosqlite.Connection:
+    def _ensure_initialized(self) -> _Connection:
         """Ensure database is initialized and return connection.
 
         Returns:
@@ -133,7 +209,7 @@ class BaseRepository:
         return self._db
 
     @property
-    def _conn(self) -> aiosqlite.Connection:
+    def _conn(self) -> _Connection:
         """Return active database connection, raising if not initialized.
 
         Use in _create_schema() and other internal methods that run post-init.
