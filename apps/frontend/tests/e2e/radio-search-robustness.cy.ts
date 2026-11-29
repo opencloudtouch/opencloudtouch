@@ -263,4 +263,144 @@ describe("Radio Search Robustness", () => {
       cy.get(".search-error").should("be.visible");
     });
   });
+
+  // Spec #699 F1: the provider tabs load the next page while scrolling. The provider is stubbed by offset.
+  describe("Auto-load of further result pages", () => {
+    const PAGE = 10;
+
+    /** Stubs the radio search: pages of PAGE stations until `total`, offsets in `failOnce` fail once with 503. */
+    function stubPages(provider: string, total: number, failOnce: number[] = [], delayMs = 0) {
+      const failed = new Set<number>();
+      cy.intercept("GET", "**/api/radio/search*", (req) => {
+        expect(req.query.provider).to.eq(provider);
+        expect(Number(req.query.limit)).to.eq(PAGE);
+        const offset = Number(req.query.offset);
+        if (failOnce.includes(offset) && !failed.has(offset)) {
+          failed.add(offset);
+          req.reply({
+            statusCode: 503,
+            body: { error: "service_unavailable", detail: "Provider unavailable", status: 503 },
+          });
+          return;
+        }
+        const count = Math.max(0, Math.min(PAGE, total - offset));
+        req.reply({
+          delay: offset === 0 ? 0 : delayMs,
+          body: {
+            stations: Array.from({ length: count }, (_, i) => ({
+              uuid: `${provider}-${offset + i}`,
+              name: `${provider} Station ${offset + i}`,
+              country: "Germany",
+              url: `http://stream.example/${offset + i}`,
+              homepage: "",
+              favicon: "",
+            })),
+            has_more: offset + count < total,
+          },
+        });
+      }).as("radioSearch");
+    }
+
+    function offsetsRequested(): Cypress.Chainable<number[]> {
+      return cy
+        .get("@radioSearch.all")
+        .then((calls) =>
+          (calls as unknown as { request: { query: { offset: string } } }[]).map((c) =>
+            Number(c.request.query.offset)
+          )
+        );
+    }
+
+    function search(label: string) {
+      cy.get(".rs-src button").contains(label).click();
+      cy.get(".rs-src button").contains(label).should("have.attr", "aria-pressed", "true");
+      cy.get(".rs-search").type("pagetest");
+    }
+
+    const providers = [
+      { label: "TuneIn", value: "tunein" },
+      { label: "RadioBrowser", value: "radiobrowser" },
+    ];
+
+    providers.forEach(({ label, value }) => {
+      describe(label, () => {
+        it("loads the next page when scrolling near the end, announced and with focus kept in the list", () => {
+          stubPages(value, 25, [], 800);
+          search(label);
+          cy.get(".rs-item").should("have.length", PAGE);
+          cy.get(".rs-item").last().focus();
+
+          cy.get(".rs-results").scrollTo("bottom");
+          cy.get('.rs-results [role="status"][aria-live="polite"]')
+            .should("be.visible")
+            .and("contain.text", "Lädt");
+          cy.get(".rs-item").should("have.length", 2 * PAGE);
+          cy.get('.rs-results [role="status"]').should("not.exist");
+          cy.focused().should("have.class", "rs-item").and("contain.text", `${value} Station 9`);
+          cy.focused().closest(".rs-results").should("exist");
+          offsetsRequested().should("deep.equal", [0, 10]);
+
+          // No manual paging button any more
+          cy.get("dialog.dlg").contains("button", /Mehr anzeigen|Mehr laden/).should("not.exist");
+        });
+
+        it("loads past 200 results and stops when the provider has no next page", () => {
+          stubPages(value, 215);
+          search(label);
+          cy.get(".rs-item").should("have.length", PAGE);
+
+          // Each scroll to the end must grow the list until all 215 stations are there
+          const scrollUntilAll = (): void => {
+            cy.get(".rs-item").then(($items) => {
+              if ($items.length >= 215) return;
+              cy.get(".rs-results").scrollTo("bottom");
+              cy.get(".rs-item").should("have.length.greaterThan", $items.length);
+              scrollUntilAll();
+            });
+          };
+          scrollUntilAll();
+          cy.get(".rs-item").should("have.length", 215);
+          cy.get(".rs-item").last().should("contain.text", `${value} Station 214`);
+          cy.get(".rs-note--max").should("not.exist");
+          cy.get("dialog.dlg").should("not.contain.text", "Maximum");
+
+          // The short last page ends the loading: scrolling again requests nothing
+          cy.get(".rs-results").scrollTo("top").scrollTo("bottom");
+          cy.wait(700);
+          offsetsRequested().should((offsets) => {
+            expect(offsets).to.have.length(22);
+            expect(offsets[offsets.length - 1]).to.eq(210);
+          });
+          cy.get(".rs-item").should("have.length", 215);
+          cy.get('.rs-results [role="status"]').should("not.exist");
+        });
+
+        it("stops after a failed page and loads it again via retry", () => {
+          stubPages(value, 30, [10]);
+          search(label);
+          cy.get(".rs-item").should("have.length", PAGE);
+
+          cy.get(".rs-results").scrollTo("bottom");
+          cy.get(".rs-note--retry").should("be.visible").and("have.attr", "role", "alert");
+          cy.get(".rs-item").should("have.length", PAGE);
+
+          // Auto-load is stopped: scrolling again does not repeat the failed page
+          cy.get(".rs-results").scrollTo("top").scrollTo("bottom");
+          cy.wait(700);
+          offsetsRequested().should("deep.equal", [0, 10]);
+
+          cy.get(".rs-note--retry button").should("contain.text", "Erneut versuchen").click();
+          cy.get(".rs-item").should("have.length", 2 * PAGE);
+          cy.get(".rs-note--retry").should("not.exist");
+          cy.get(".rs-item").eq(PAGE).should("contain.text", `${value} Station 10`);
+          cy.focused().should("have.class", "rs-results");
+
+          // Auto-load resumes after the retry
+          cy.get(".rs-results").scrollTo("bottom");
+          cy.get(".rs-item").should("have.length", 3 * PAGE);
+          offsetsRequested().should("deep.equal", [0, 10, 10, 20]);
+        });
+      });
+    });
+  });
 });
