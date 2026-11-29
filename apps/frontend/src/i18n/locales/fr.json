@@ -1164,6 +1164,7 @@
     },
     "save": {
       "noAudioFirst": "Le premier élément de ce dossier n'est pas un titre (par exemple une pochette). L'enceinte risque de ne pas pouvoir le lire. Enregistrer quand même ?",
+      "subfolderFirst": "Le premier élément de ce dossier est un sous-dossier, pas un titre. L'enceinte risque de ne pas pouvoir lire le dossier. Enregistrer quand même ?",
       "unsupportedFlac": "L'enceinte ne lit le FLAC qu'en 16 bits stéréo. Ce titre ne l'est pas ; convertissez-le en 16 bits stéréo sur le serveur multimédia.",
       "saveAnyway": "Enregistrer quand même",
       "chooseAnother": "Choisir autre chose",

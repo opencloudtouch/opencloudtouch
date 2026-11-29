@@ -4991,9 +4991,13 @@ components:
         first_child_is_audio:
           type: boolean
           title: First Child Is Audio
+        first_child_is_container:
+          type: boolean
+          title: First Child Is Container
       type: object
       required:
       - first_child_is_audio
+      - first_child_is_container
       title: FirstChildAudio
     FrontendLogEntry:
       properties:

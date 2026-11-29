@@ -27,7 +27,7 @@ interface Selection {
 }
 
 interface Warning extends Selection {
-  reason: "noAudioFirst" | "unsupportedFlac";
+  reason: "noAudioFirst" | "subfolderFirst" | "unsupportedFlac";
 }
 
 /** Measured on a SoundTouch 10 (T31): only 16-bit stereo FLAC plays, at any sample rate.
@@ -123,14 +123,15 @@ export default function DlnaPane({
     if (item.is_container && server) {
       setBusy(true);
       // A failed check (null) saves without confirm: the backend then checks the folder itself.
-      const audioFirst = await getFirstChildAudio(server.id, item.id)
+      const first = await getFirstChildAudio(server.id, item.id)
         .catch(() => null)
         .finally(() => setBusy(false));
-      if (audioFirst === false) {
-        setWarn({ ...sel, reason: "noAudioFirst" });
+      if (first && !first.first_child_is_audio) {
+        const reason = first.first_child_is_container ? "subfolderFirst" : "noAudioFirst";
+        setWarn({ ...sel, reason });
         return;
       }
-      save(sel, audioFirst === true);
+      save(sel, first !== null);
     } else if (isUnsupportedFlac(item)) {
       setWarn({ ...sel, reason: "unsupportedFlac" });
     } else save(sel);
@@ -162,7 +163,7 @@ export default function DlnaPane({
             type="button"
             className="btn btn-primary"
             ref={revealWarning}
-            onClick={() => save(warn, warn.reason === "noAudioFirst")}
+            onClick={() => save(warn, warn.reason !== "unsupportedFlac")}
           >
             {t("dlna.save.saveAnyway")}
           </button>

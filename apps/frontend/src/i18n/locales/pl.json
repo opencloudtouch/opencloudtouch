@@ -1164,6 +1164,7 @@
     },
     "save": {
       "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Zapisać mimo to?",
+      "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Zapisać mimo to?",
       "unsupportedFlac": "Głośnik odtwarza pliki FLAC tylko jako 16 bitów stereo. Ten utwór taki nie jest; przekonwertuj go na serwerze multimediów do 16 bitów stereo.",
       "saveAnyway": "Zapisz mimo to",
       "chooseAnother": "Wybierz coś innego",

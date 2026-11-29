@@ -10,7 +10,7 @@ from opencloudtouch.core.dependencies import DlnaServiceDep
 from opencloudtouch.core.exceptions import raise_coded
 from opencloudtouch.dlna.client import DlnaBrowseError
 from opencloudtouch.dlna.errors import classify
-from opencloudtouch.dlna.models import BrowsePage, DlnaItem
+from opencloudtouch.dlna.models import BrowsePage, DlnaItem, is_audio_item
 from opencloudtouch.dlna.service import SearchKind
 
 router = APIRouter(prefix="/api/dlna", tags=["dlna"])
@@ -54,6 +54,8 @@ class DlnaAlbumRoot(BaseModel):
 
 class FirstChildAudio(BaseModel):
     first_child_is_audio: bool
+    # Tells a subfolder from another non-audio item (cover image) in the save warning
+    first_child_is_container: bool
 
 
 @router.get("/servers")
@@ -149,10 +151,10 @@ async def first_child_audio(
 ) -> FirstChildAudio:
     """Tell whether a folder starts with an audio item (playable as preset)."""
     try:
+        first = await service.first_child(server_id, object_id)
         return FirstChildAudio(
-            first_child_is_audio=await service.first_child_is_audio(
-                server_id, object_id
-            )
+            first_child_is_audio=first is not None and is_audio_item(first),
+            first_child_is_container=first is not None and first.is_container,
         )
     except (LookupError, DlnaBrowseError) as exc:
         raise_coded(*classify(exc))

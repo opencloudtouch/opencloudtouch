@@ -394,11 +394,16 @@ class DlnaService:
             items.append(item)
         return BrowsePage(items, page.number_returned, page.total_matches)
 
-    async def first_child_is_audio(self, server_id: str, container_id: str) -> bool:
-        """True if the first child of the container is an audio item."""
+    async def first_child(self, server_id: str, container_id: str) -> DlnaItem | None:
+        """First child of the container, None when it is empty."""
         server = await self.resolve(server_id)
         page = await self.client.browse(server, container_id, 0, 1)
-        return bool(page.items) and is_audio_item(page.items[0])
+        return page.items[0] if page.items else None
+
+    async def first_child_is_audio(self, server_id: str, container_id: str) -> bool:
+        """True if the first child of the container is an audio item."""
+        first = await self.first_child(server_id, container_id)
+        return first is not None and is_audio_item(first)
 
     async def get_object_path(self, server_id: str, object_id: str) -> ObjectPath:
         """Object plus its ancestors, read live."""

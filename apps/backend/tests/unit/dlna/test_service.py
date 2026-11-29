@@ -528,3 +528,13 @@ async def test_first_child_audio_true_false_empty():
         svc, client = _svc(page)
         assert await svc.first_child_is_audio("s", "c") is expected
         assert client.browse.await_args.args[2:] == (0, 1)
+
+
+@pytest.mark.asyncio
+async def test_first_child_is_the_first_item_or_none():
+    folder = _it("f", True)
+    svc, client = _svc(BrowsePage([folder], 1, 5))
+    assert await svc.first_child("s", "c") == folder
+    assert client.browse.await_args.args[2:] == (0, 1)
+    svc, _ = _svc(BrowsePage([], 0, 0))
+    assert await svc.first_child("s", "c") is None

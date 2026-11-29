@@ -1164,6 +1164,7 @@
     },
     "save": {
       "noAudioFirst": "El primer elemento de esta carpeta no es una canción (por ejemplo, una imagen de portada). Puede que el altavoz no pueda reproducirlo. ¿Guardar de todos modos?",
+      "subfolderFirst": "El primer elemento de esta carpeta es una subcarpeta, no una canción. Puede que el altavoz no pueda reproducir la carpeta. ¿Guardar de todos modos?",
       "unsupportedFlac": "El altavoz solo reproduce FLAC en 16 bits estéreo. Esta pista no lo es; conviértela a 16 bits estéreo en el servidor multimedia.",
       "saveAnyway": "Guardar de todos modos",
       "chooseAnother": "Elegir otra cosa",

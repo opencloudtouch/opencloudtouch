@@ -90,14 +90,13 @@ export async function getFirstChildAudio(
   serverId: string,
   objectId: string,
   signal?: AbortSignal
-): Promise<boolean> {
+): Promise<Schemas["FirstChildAudio"]> {
   const response = await fetch(
     `${serverUrl(serverId)}/first-child-audio?${new URLSearchParams({ object_id: objectId })}`,
     { signal }
   );
   await throwIfNotOk(response, "Failed to check folder content");
-  const body: Schemas["FirstChildAudio"] = await response.json();
-  return body.first_child_is_audio;
+  return response.json();
 }
 
 /**

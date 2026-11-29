@@ -141,8 +141,9 @@ describe("dlna api", () => {
     expect(await getDlnaServers()).toEqual([{ id: "s" }]);
     stubFetch(200, { object_id: "7" });
     expect(await getAlbumRoot("s")).toBe("7");
-    let f = stubFetch(200, { first_child_is_audio: false });
-    expect(await getFirstChildAudio("s", "o")).toBe(false);
+    const first = { first_child_is_audio: false, first_child_is_container: true };
+    let f = stubFetch(200, first);
+    expect(await getFirstChildAudio("s", "o")).toEqual(first);
     expect(calledUrl(f)).toContain("/first-child-audio?object_id=o");
     f = stubFetch(200, { path: [] });
     expect(await getDlnaObjectPath("s", "o")).toEqual({ path: [] });

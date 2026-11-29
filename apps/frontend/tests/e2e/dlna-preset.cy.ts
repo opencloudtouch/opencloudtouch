@@ -117,8 +117,19 @@ describe("DLNA in the preset dialog", () => {
     openServer();
     select("Photos");
     cy.get('.dlp [role="alert"]').should("contain.text", "Save anyway");
+    cy.get('.dlp [role="alert"]').should("contain.text", "cover image");
     cy.contains("button", "Save anyway").click();
     cy.get('[data-testid="preset-play-2"]', { timeout: 15000 }).should("exist");
+  });
+
+  it("names the subfolder in the warning for a folder whose first item is a folder", () => {
+    openDialog(2);
+    openServer();
+    select("Albums");
+    cy.get('.dlp [role="alert"]').should("contain.text", "is a subfolder");
+    cy.get('.dlp [role="alert"]').should("not.contain.text", "cover image");
+    cy.contains("button", "Choose something else").click();
+    cy.get('.dlp [role="alert"]').should("not.exist");
   });
 
   it("opens the edit dialog at the parent folder and deletes the preset", () => {

@@ -130,11 +130,22 @@ def test_request_limits_422():
 
 def test_first_child_audio_route():
     service = AsyncMock()
-    service.first_child_is_audio.return_value = True
-    res = _client(service).get("/api/dlna/servers/s1/first-child-audio?object_id=f")
-    assert res.json() == {"first_child_is_audio": True}
-    service.first_child_is_audio.side_effect = LookupError("x")
-    res = _client(service).get("/api/dlna/servers/s1/first-child-audio?object_id=f")
+    url = "/api/dlna/servers/s1/first-child-audio?object_id=f"
+    for first, expected in [
+        (
+            DlnaItem("t", "f", "Song", False, media_class="object.item.audioItem"),
+            {"first_child_is_audio": True, "first_child_is_container": False},
+        ),
+        (
+            DlnaItem("sub", "f", "CD 1", True),
+            {"first_child_is_audio": False, "first_child_is_container": True},
+        ),
+        (None, {"first_child_is_audio": False, "first_child_is_container": False}),
+    ]:
+        service.first_child.return_value = first
+        assert _client(service).get(url).json() == expected
+    service.first_child.side_effect = LookupError("x")
+    res = _client(service).get(url)
     assert res.status_code == 404
 
 

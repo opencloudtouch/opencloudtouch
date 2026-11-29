@@ -1164,6 +1164,7 @@
     },
     "save": {
       "noAudioFirst": "Het eerste item in deze map is geen nummer (bijvoorbeeld een albumhoes). De speaker kan het mogelijk niet afspelen. Toch opslaan?",
+      "subfolderFirst": "Het eerste item in deze map is een submap, geen nummer. De speaker kan de map mogelijk niet afspelen. Toch opslaan?",
       "unsupportedFlac": "De speaker speelt FLAC alleen af als 16 bit stereo. Dit nummer is dat niet; converteer het op de mediaserver naar 16 bit stereo.",
       "saveAnyway": "Toch opslaan",
       "chooseAnother": "Iets anders kiezen",

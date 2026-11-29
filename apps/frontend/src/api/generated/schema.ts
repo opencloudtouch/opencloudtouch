@@ -3667,6 +3667,8 @@ export interface components {
     FirstChildAudio: {
       /** First Child Is Audio */
       first_child_is_audio: boolean;
+      /** First Child Is Container */
+      first_child_is_container: boolean;
     };
     /**
      * FrontendLogEntry

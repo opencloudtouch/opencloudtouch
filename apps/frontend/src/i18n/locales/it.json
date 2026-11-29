@@ -1164,6 +1164,7 @@
     },
     "save": {
       "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Salvare comunque?",
+      "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Salvare comunque?",
       "unsupportedFlac": "Il diffusore riproduce i FLAC solo a 16 bit stereo. Questo brano non lo è; convertilo a 16 bit stereo sul media server.",
       "saveAnyway": "Salva comunque",
       "chooseAnother": "Scegli altro",

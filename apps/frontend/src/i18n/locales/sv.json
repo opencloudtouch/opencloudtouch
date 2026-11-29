@@ -1164,6 +1164,7 @@
     },
     "save": {
       "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spara ändå?",
+      "subfolderFirst": "Det första objektet i den här mappen är en undermapp, ingen låt. Högtalaren kanske inte kan spela upp mappen. Spara ändå?",
       "unsupportedFlac": "Högtalaren spelar bara upp FLAC i 16 bitar stereo. Det här spåret är inte det; konvertera det till 16 bitar stereo på mediaservern.",
       "saveAnyway": "Spara ändå",
       "chooseAnother": "Välj något annat",

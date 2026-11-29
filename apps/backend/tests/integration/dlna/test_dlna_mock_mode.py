@@ -97,12 +97,19 @@ async def test_album_root_in_mock_mode(client):
 
 @pytest.mark.asyncio
 async def test_folder_with_image_first_is_not_audio_first(client):
-    for container, expected in (("photos", False), ("album-1", True)):
+    for container, audio, folder in (
+        ("photos", False, False),
+        ("album-1", True, False),
+        ("albums", False, True),
+    ):
         resp = await client.get(
             f"{BASE}/first-child-audio", params={"object_id": container}
         )
         assert resp.status_code == 200
-        assert resp.json() == {"first_child_is_audio": expected}
+        assert resp.json() == {
+            "first_child_is_audio": audio,
+            "first_child_is_container": folder,
+        }
 
 
 @pytest.mark.asyncio

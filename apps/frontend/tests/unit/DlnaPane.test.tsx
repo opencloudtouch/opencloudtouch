@@ -32,6 +32,9 @@ const nas: api.NativeServer = {
   host: null,
 };
 const notFound = (code: string) => new ApiError("nope", { status: 404, code });
+const AUDIO_FIRST = { first_child_is_audio: true, first_child_is_container: false };
+const FILE_FIRST = { first_child_is_audio: false, first_child_is_container: false };
+const FOLDER_FIRST = { first_child_is_audio: false, first_child_is_container: true };
 const warning =
   "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Save anyway?";
 
@@ -68,7 +71,7 @@ describe("DlnaPane", () => {
   }
 
   it("a folder whose check found audio first is handed over with index and confirm", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(true);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(AUDIO_FIRST);
     const onSave = setup();
     await openAndSelect("Album");
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -95,7 +98,7 @@ describe("DlnaPane", () => {
   });
 
   it("folder without audio first shows the pre-save warning and saves with confirm", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(false);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
     const onSave = setup();
     await openAndSelect("Album");
     expect(await screen.findByRole("alert")).toHaveTextContent(warning);
@@ -104,8 +107,19 @@ describe("DlnaPane", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ confirm: true }));
   });
 
+  it("folder with a subfolder first names the subfolder in the warning", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FOLDER_FIRST);
+    const onSave = setup();
+    await openAndSelect("Album");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The first item in this folder is a subfolder");
+    expect(alert).not.toHaveTextContent("cover image");
+    await userEvent.click(screen.getByRole("button", { name: "Save anyway" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ confirm: true }));
+  });
+
   it("choose another folder closes the warning without saving", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(false);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
     const onSave = setup();
     await openAndSelect("Album");
     await userEvent.click(await screen.findByRole("button", { name: "Choose something else" }));
@@ -342,20 +356,20 @@ describe("DlnaPane", () => {
   });
 
   it("shows a busy status and disables select buttons while the folder is checked", async () => {
-    let resolve!: (v: boolean) => void;
+    let resolve!: (v: typeof AUDIO_FIRST) => void;
     vi.mocked(api.getFirstChildAudio).mockReturnValue(new Promise((r) => (resolve = r)));
     const onSave = setup();
     await openAndSelect("Album");
     expect(await screen.findByText("Saving to preset 2 …")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select Song" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Select Album" })).toBeDisabled();
-    resolve(true);
+    resolve(AUDIO_FIRST);
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(screen.queryByText("Saving to preset 2 …")).not.toBeInTheDocument();
   });
 
   it("saves the open folder from its whole-folder entry without an index", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(true);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(AUDIO_FIRST);
     vi.mocked(api.browseDlna).mockImplementation(async (_s, objectId) =>
       objectId === "f1"
         ? page([item("t1", "Song", false)])
