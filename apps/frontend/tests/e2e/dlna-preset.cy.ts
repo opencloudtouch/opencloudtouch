@@ -554,6 +554,18 @@ describe("DLNA in the preset dialog", () => {
       cy.get('[data-testid="preset-1"]', { timeout: 15000 }).should("contain.text", "CD FLAC");
     });
 
+    it("shows the pre-save warning in view below a long list and focuses its save button", () => {
+      openManyTracks(1);
+      // The first row of 50: the warning follows the whole list, far below the visible part.
+      select("Hi-Res FLAC");
+      cy.get('.dlp [role="alert"]').should(($alert) => {
+        const box = $alert[0].getBoundingClientRect();
+        expect(box.top, "warning top").to.be.at.least(0);
+        expect(box.bottom, "warning bottom").to.be.at.most(Cypress.config("viewportHeight"));
+      });
+      cy.focused().should("have.text", "Save anyway");
+    });
+
     it("closes the dialog at once and shows the saving row until the answer", () => {
       cy.intercept("POST", SAVE_URL, (request) => request.continue((r) => r.setDelay(3000))).as(
         "save"

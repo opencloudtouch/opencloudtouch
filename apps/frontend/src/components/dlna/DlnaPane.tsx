@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { getFirstChildAudio, type DlnaItem, type DlnaSaveRequest } from "../../api/dlna";
@@ -65,6 +65,11 @@ export default function DlnaPane({
   const [server, setServer] = useState(cached?.server ?? null);
   const [warn, setWarn] = useState<Warning | null>(null);
   const [busy, setBusy] = useState(false);
+  // A long list scrolled down hides the warning above it; scrolling down would load more pages.
+  const revealWarning = useCallback((el: HTMLButtonElement | null) => {
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "center" });
+  }, []);
 
   useEffect(() => {
     if (!editing) return;
@@ -145,6 +150,27 @@ export default function DlnaPane({
           </span>
         </output>
       )}
+      {warn && (
+        <div key={warn.item.id} className="wz-status wz-status--warning" role="alert">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert(22)}
+          </span>
+          <div className="wz-status-body">
+            <p className="wz-status-text">{t(`dlna.save.${warn.reason}`)}</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            ref={revealWarning}
+            onClick={() => save(warn, warn.reason === "noAudioFirst")}
+          >
+            {t("dlna.save.saveAnyway")}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setWarn(null)}>
+            {t("dlna.save.chooseAnother")}
+          </button>
+        </div>
+      )}
       {server ? (
         <DlnaBrowser
           key={server.id}
@@ -168,26 +194,6 @@ export default function DlnaPane({
           <span className="spinner-small" aria-hidden="true" />{" "}
           {t("dlna.save.saving", { number: presetNumber })}
         </output>
-      )}
-      {warn && (
-        <div className="wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert(22)}
-          </span>
-          <div className="wz-status-body">
-            <p className="wz-status-text">{t(`dlna.save.${warn.reason}`)}</p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => save(warn, warn.reason === "noAudioFirst")}
-          >
-            {t("dlna.save.saveAnyway")}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setWarn(null)}>
-            {t("dlna.save.chooseAnother")}
-          </button>
-        </div>
       )}
     </div>
   );
