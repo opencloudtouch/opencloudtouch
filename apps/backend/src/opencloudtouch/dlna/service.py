@@ -45,6 +45,28 @@ def _listed(prop: str, caps: list[str]) -> bool:
     return "*" in caps or prop in caps
 
 
+def _content_key(item: DlnaItem) -> tuple[object, ...] | None:
+    """Metadata identity of a copy without refID or shared URL; None if incomplete.
+
+    Servers list one file in several virtual folders with their own ids/URLs; only
+    complete, equal metadata collapses, because hiding an existing hit is worse.
+    """
+    if item.is_container:
+        values: tuple[object, ...] = (
+            item.title,
+            item.artist or item.creator,
+            item.media_class,
+            item.child_count,
+        )
+        if any(v is None or v == "" for v in values):
+            return None
+    elif not (item.title and item.duration and item.size is not None):
+        return None
+    else:
+        values = (item.title, item.artist, item.album, item.duration, item.size)
+    return tuple(v.casefold() if isinstance(v, str) else v for v in values)
+
+
 def build_search_criteria(field: str, q: str, kind: str, caps: list[str]) -> str:
     """Single-field UPnP SearchCriteria; kind only if upnp:class is searchable.
 
@@ -214,18 +236,18 @@ class DlnaService:
                 raise error
         if not pages:
             raise errors[0]
-        seen: set[object] = set()
+        seen: set[tuple[str, object]] = set()
         merged = []
         for item in (i for p in pages for i in p.items):
-            # Gerbera lists one file in several virtual folders, each with its own id/URL.
-            content = (
-                (item.title, item.artist or item.creator, item.media_class)
-                if item.is_container
-                else (item.title, item.artist, item.album, item.duration, item.size)
-            )
-            key = tuple(v.casefold() if isinstance(v, str) else v for v in content)
-            if item.id not in seen and key not in seen:
-                seen.update((item.id, key))
+            keys = {
+                ("id", item.id),
+                ("id", item.ref_id),
+                ("url", item.resource_url),
+                ("meta", _content_key(item)),
+            }
+            keys = {k for k in keys if k[1]}
+            if keys.isdisjoint(seen):
+                seen |= keys
                 merged.append(item)
         more_hits = any(
             p.total_matches > p.number_returned

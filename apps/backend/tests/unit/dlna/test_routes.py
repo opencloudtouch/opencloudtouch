@@ -79,6 +79,14 @@ def test_has_more_with_total():
     service.browse_page.assert_awaited_once_with("s1", "m", 2, 2)
 
 
+def test_internal_didl_fields_stay_out_of_the_response():
+    service = AsyncMock()
+    item = DlnaItem("t1", "0", "T", False, ref_id="o1", child_count=3)
+    service.browse_page.return_value = BrowsePage([item], 1, 1)
+    body = _client(service).get("/api/dlna/servers/s1/browse").json()
+    assert not {"ref_id", "child_count"} & set(body["items"][0])
+
+
 def test_has_more_without_total():
     service = AsyncMock()
     service.browse_page.return_value = BrowsePage([], 3, None)

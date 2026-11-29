@@ -263,6 +263,8 @@ class DlnaClient:
             album_art_url = cls._find_text(element, "albumArtURI")
 
             resource = cls._find_element(element, "res")
+            ref_id = element.attrib.get("refID") or None
+            child_count = cls._parse_int(element.attrib.get("childCount"))
 
             resource_url = None
             duration = None
@@ -305,6 +307,8 @@ class DlnaClient:
                     sample_frequency=sample_frequency,
                     audio_channels=audio_channels,
                     protocol_info=protocol_info,
+                    ref_id=ref_id,
+                    child_count=child_count,
                 )
             )
 

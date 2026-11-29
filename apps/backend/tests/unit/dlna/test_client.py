@@ -69,6 +69,20 @@ def test_browse_page_parses_counts():
     assert track.media_class == "object.item.audioItem.musicTrack"
 
 
+def test_browse_page_parses_reference_and_child_count():
+    """UPnP CDS reference items (refID) and container childCount reach DlnaItem."""
+    xml = SOAP_RESPONSE.replace(
+        'container id="music" parentID="0"',
+        'container id="music" parentID="0" childCount="7"',
+    ).replace(
+        'item id="track-1" parentID="0"',
+        'item id="track-1" parentID="0" refID="orig-1"',
+    )
+    container, track = DlnaClient._parse_browse_response(xml).items
+    assert (container.child_count, container.ref_id) == (7, None)
+    assert (track.child_count, track.ref_id) == (None, "orig-1")
+
+
 def test_parse_empty_result():
     response = """<?xml version="1.0"?>
     <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">

@@ -1,6 +1,7 @@
 """Deterministic in-process DLNA media server for ``OCT_MOCK_MODE`` and tests."""
 
 import re
+from typing import Any
 
 from opencloudtouch.dlna.models import BrowsePage, DlnaItem, DlnaServer
 
@@ -23,7 +24,11 @@ def _container(item_id: str, parent: str, title: str, media_class: str) -> DlnaI
 
 
 def _track(
-    item_id: str, parent: str, title: str, artist: str = "Mock Artist"
+    item_id: str,
+    parent: str,
+    title: str,
+    artist: str | None = "Mock Artist",
+    **extra: Any,
 ) -> DlnaItem:
     return DlnaItem(
         item_id,
@@ -34,6 +39,7 @@ def _track(
         media_class=_AUDIO,
         artist=artist,
         protocol_info="http-get:*:audio/mpeg:*",
+        **extra,
     )
 
 
@@ -51,6 +57,8 @@ def _hires_flac(item_id: str, title: str, mime: str) -> DlnaItem:
         protocol_info=f"http-get:*:{mime}:*",
     )
 
+
+_SIZED = {"duration": "0:03:30", "size": 3_500_000}
 
 _IMAGE = DlnaItem(
     "photo-1",
@@ -77,7 +85,7 @@ _CHILDREN: dict[str, list[DlnaItem]] = {
         _track(f"a1-t{n}", "album-1", f"Album One Track {n}") for n in (1, 2, 3)
     ],
     "album-2": [
-        _track(f"a2-t{n}", "album-2", f"Album Two Track {n}", "Second Artist")
+        _track(f"a2-t{n}", "album-2", f"Album Two Track {n}", "Second Artist", **_SIZED)
         for n in (1, 2, 3)
     ],
     # More than two browse pages of 50; hi-res FLAC first for the pre-save warning.
@@ -87,11 +95,16 @@ _CHILDREN: dict[str, list[DlnaItem]] = {
         *(_track(f"song-{n:03}", "many", f"Song {n:03}") for n in range(1, 121)),
     ],
     # First child is not audio: exercises the pre-save warning.
-    # Last child copies a2-t2 with its own id/URL, like Gerbera's virtual folders.
+    # photos-t2 copies a2-t2 with its own id/URL, like Gerbera's virtual folders;
+    # photos-ref is a UPnP reference item (refID) to a1-t1 with its own URL.
+    # The two "Twin Song" tracks lack duration/size, so the search keeps both.
     "photos": [
         _IMAGE,
         _track("photos-t1", "photos", "Photos Track"),
-        _track("photos-t2", "photos", "Album Two Track 2", "Second Artist"),
+        _track("photos-t2", "photos", "Album Two Track 2", "Second Artist", **_SIZED),
+        _track("photos-ref", "photos", "Album One Track 1", None, ref_id="a1-t1"),
+        _track("twin-1", "photos", "Twin Song"),
+        _track("twin-2", "photos", "Twin Song"),
     ],
 }
 _BY_ID = {i.id: i for items in _CHILDREN.values() for i in items} | {

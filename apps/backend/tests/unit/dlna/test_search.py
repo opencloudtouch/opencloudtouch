@@ -269,14 +269,95 @@ async def test_service_search_drops_copies_of_one_file_in_other_folders():
     )
     page = await service.search_page("s1", "abba", "all", "0")
     # Same file under Albums/Genres/All Audio: first hit stays; other album,
-    # other size or other container class are different objects.
+    # other size or other container class are different objects; containers
+    # without childCount never collapse.
     assert [i.id for i in page.items] == [
         "albums-1",
         "other-album",
         "remaster",
         "artist-1",
         "album-1",
+        "album-2",
     ]
+
+
+def _hit(item_id, title="Song", **fields):
+    return DlnaItem(
+        item_id,
+        "p",
+        title,
+        False,
+        media_class="object.item.audioItem.musicTrack",
+        **fields,
+    )
+
+
+async def _dedup(*items):
+    service, _ = _service(["dc:title"], BrowsePage(list(items), 9, 9))
+    return [i.id for i in (await service.search_page("s1", "x")).items]
+
+
+@pytest.mark.asyncio
+async def test_service_search_drops_reference_items_by_ref_id():
+    # refID pointing at a shown object, and two references to one object.
+    assert await _dedup(
+        _hit("orig"),
+        _hit("ref-1", "Other", ref_id="orig"),
+        _hit("ref-a", "A", ref_id="x9"),
+        _hit("ref-b", "B", ref_id="x9"),
+    ) == ["orig", "ref-a"]
+
+
+@pytest.mark.asyncio
+async def test_service_search_drops_hits_with_the_same_resource_url():
+    url = "http://192.0.2.1/media/1.mp3"
+    assert await _dedup(
+        _hit("a", resource_url=url),
+        _hit("b", "Other", resource_url=url),
+        _hit("c", resource_url=""),
+        _hit("d", resource_url=""),
+    ) == ["a", "c", "d"]
+
+
+@pytest.mark.asyncio
+async def test_service_search_collapses_metadata_copies_only_when_complete():
+    full = {"duration": "0:03:00", "size": 5, "artist": "Abba", "album": "Gold"}
+    assert await _dedup(
+        _hit("a", **full),
+        _hit("b", **{**full, "artist": "ABBA"}),
+        _hit("c", duration="0:03:00"),
+        _hit("d", duration="0:03:00"),
+        _hit("e", size=5),
+        _hit("f", size=5),
+        _hit("g"),
+        _hit("h"),
+        _hit("i", duration="0:03:00", size=5),
+        _hit("j", duration="0:03:00", size=5),
+    ) == ["a", "c", "d", "e", "f", "g", "h", "i"]
+
+
+@pytest.mark.asyncio
+async def test_service_search_collapses_containers_only_with_equal_child_count():
+    def album(item_id, child_count=None, **fields):
+        return DlnaItem(
+            item_id,
+            "0",
+            "Greatest Hits",
+            True,
+            media_class="object.container.album.musicAlbum",
+            child_count=child_count,
+            **{"artist": "Abba", **fields},
+        )
+
+    assert await _dedup(
+        album("a", 12),
+        album("b", 14),
+        album("c"),
+        album("d"),
+        album("e", 12),
+        album("f", 0, artist=None, creator="Queen"),
+        album("g", 0, artist=None, creator="Queen"),
+    ) == ["a", "b", "c", "d", "f"]
 
 
 @pytest.mark.asyncio
@@ -465,6 +546,11 @@ async def test_mock_server_search():
     tracks = await service.search_page(MOCK_SERVER.id, "TWO track", "all", "0")
     assert [i.id for i in tracks.items] == ["a2-t1", "a2-t2", "a2-t3"]
     assert tracks.items[0].parent_id == "album-2"
+    # A refID reference is dropped; same-named tracks without duration/size stay.
+    ref = await service.search_page(MOCK_SERVER.id, "album one track 1", "all", "0")
+    assert [i.id for i in ref.items] == ["a1-t1"]
+    twins = await service.search_page(MOCK_SERVER.id, "twin song", "all", "0")
+    assert [i.id for i in twins.items] == ["twin-1", "twin-2"]
     folders = await service.search_page(MOCK_SERVER.id, "album", "folders", "0")
     assert [i.id for i in folders.items] == ["albums", "album-1", "album-2"]
     scoped = await service.search_page(MOCK_SERVER.id, "track", "tracks", "album-1")

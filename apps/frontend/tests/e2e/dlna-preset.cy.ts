@@ -179,6 +179,25 @@ describe("DLNA in the preset dialog", () => {
     cy.get('button[aria-label="Select Album Two Track 2"]').should("have.length", 1);
   });
 
+  it("lists a reference item (refID) once in the library search", () => {
+    openDialog(5);
+    openServer();
+    openFolder("Albums");
+    cy.contains("button", "Whole library").click();
+    cy.get('input[aria-label="Search the library"]').type("one track 1");
+    // The mock keeps a UPnP reference item to "Album One Track 1" under Photos.
+    cy.get('button[aria-label="Select Album One Track 1"]').should("have.length", 1);
+  });
+
+  it("keeps same-named tracks without duration or size apart in the library search", () => {
+    openDialog(5);
+    openServer();
+    openFolder("Albums");
+    cy.contains("button", "Whole library").click();
+    cy.get('input[aria-label="Search the library"]').type("twin song");
+    cy.get('button[aria-label="Select Twin Song"]').should("have.length", 2);
+  });
+
   it("falls back to filtering the open folder on a server without search", () => {
     cy.intercept("GET", "**/api/dlna/servers/*/search*", {
       statusCode: 409,
