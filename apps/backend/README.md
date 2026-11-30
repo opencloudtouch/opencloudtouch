@@ -44,7 +44,7 @@ pip install -r apps/backend/requirements-dev.txt
 python -m opencloudtouch
 
 # Mit Uvicorn direkt - from project root
-uvicorn opencloudtouch.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn opencloudtouch.main:app --http h11 --reload --host 0.0.0.0 --port 8000
 
 # Mit Umgebungsvariablen
 OCT_LOG_LEVEL=DEBUG OCT_DISCOVERY_TIMEOUT=15 python -m opencloudtouch
@@ -54,7 +54,7 @@ OCT_LOG_LEVEL=DEBUG OCT_DISCOVERY_TIMEOUT=15 python -m opencloudtouch
 
 ```bash
 # Optimiert für Production
-uvicorn opencloudtouch.main:app --host 0.0.0.0 --port 8000 --workers 4
+uvicorn opencloudtouch.main:app --http h11 --host 0.0.0.0 --port 8000 --workers 4
 ```
 
 ## 🧪 Tests

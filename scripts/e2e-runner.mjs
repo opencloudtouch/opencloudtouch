@@ -135,7 +135,7 @@ async function startBackend() {
 
   backendProcess = spawn(
     pythonCmd,
-    ['-m', 'uvicorn', 'opencloudtouch.main:app', '--host', '0.0.0.0', '--port', String(TEST_PORT_BACKEND)],
+    ['-m', 'uvicorn', 'opencloudtouch.main:app', '--http', 'h11', '--host', '0.0.0.0', '--port', String(TEST_PORT_BACKEND)],
     { cwd: BACKEND_DIR, env, stdio: 'inherit' }
   );
 

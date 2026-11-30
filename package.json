@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev": "concurrently -n backend,frontend -c blue,magenta \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:backend": "cd apps/backend && python -m uvicorn opencloudtouch.main:app --reload --host 0.0.0.0 --port 7777",
+    "dev:backend": "cd apps/backend && python -m uvicorn opencloudtouch.main:app --http h11 --reload --host 0.0.0.0 --port 7777",
     "dev:frontend": "npm run dev --workspace=apps/frontend",
     "build": "npm run build --workspace=apps/frontend",
     "preview": "npm run preview --workspace=apps/frontend",

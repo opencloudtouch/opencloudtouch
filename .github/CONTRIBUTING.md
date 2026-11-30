@@ -143,7 +143,7 @@ npm run test:e2e
 ```bash
 # Backend starten
 cd apps/backend
-PYTHONPATH=src OCT_MOCK_MODE=true uvicorn opencloudtouch.main:app --port 7778 &
+PYTHONPATH=src OCT_MOCK_MODE=true uvicorn opencloudtouch.main:app --http h11 --port 7778 &
 
 # Frontend starten
 cd apps/frontend
