@@ -284,6 +284,7 @@ async def _init_services(
     app.state.wizard_service = WizardService(
         audit_repo=repos["wizard_audit_repo"],
         device_repo=device_repo,
+        source_repo=repos["marge_source_repo"],
     )
     logger.info("WizardService initialized")
 

@@ -149,9 +149,8 @@ class TestBug184AccountPairingInWizard:
     The protection this bug guards against — UUID pairing plus persistence
     to DeviceRepository so the streaming endpoint can resolve
     account_id -> device_id — is exercised today by the live finalize step
-    instead (test_step8_finalize_verify.py, which asserts
-    repo.update_marge_account_uuid is called after
-    ensure_account_uuid_unique() succeeds).
+    instead: ensure_household_account_uuid() stores device -> account in
+    the DB before the speaker is written (test_account_pairing_service.py).
     """
 
     @pytest.mark.asyncio

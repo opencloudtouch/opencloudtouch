@@ -26,6 +26,7 @@ from opencloudtouch.setup.persistence_service import (
     build_system_config_xml,
 )
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
+from opencloudtouch.setup.wizard_helpers import ssh_operation
 
 logger = logging.getLogger(__name__)
 
@@ -53,17 +54,10 @@ def _normalize_device_id(device_id: str) -> str:
     return normalized
 
 
-def _generate_account_uuid(device_id: str, counter: int = 0) -> str:
-    """Derive a reproducible seven-digit account UUID from the device MAC.
-
-    The counter is used only when the primary UUID is already assigned to
-    another device in the local repository.
-    """
+def _generate_account_uuid(device_id: str) -> str:
+    """Derive a reproducible seven-digit account UUID from the device MAC."""
     normalized = _normalize_device_id(device_id)
-    if counter < 0:
-        raise ValueError("counter must not be negative")
-    key = normalized if counter == 0 else f"{normalized}:{counter}"
-    digest = hashlib.sha256(key.encode("ascii")).hexdigest()
+    digest = hashlib.sha256(normalized.encode("ascii")).hexdigest()
     return str(1_000_000 + int(digest, 16) % 9_000_000)
 
 
@@ -277,37 +271,23 @@ async def ensure_account_uuid(
         return await set_account_uuid_via_ssh(ssh_client, uuid, device_name)
 
 
-async def ensure_account_uuid_unique(
+async def ensure_household_account_uuid(
     device_ip: str,
     device_id: str,
     device_repo,
+    source_repo=None,
     device_port: int = _DEFAULT_DEVICE_HTTP_PORT,
     ssh: Optional[SoundTouchSSHClient] = None,
     device_name: str = "SoundTouch",
-    max_retries: int = 5,
 ) -> AccountPairingResult:
-    """Ensure device has a unique margeAccountUUID with collision detection.
+    """Put the speaker into OCT's one shared (household) Marge account.
 
-    Unlike ensure_account_uuid() which only checks presence, this function
-    also verifies the UUID is not used by another device in the OCT database.
-
-    Flow:
-    1. GET /info -> read existing UUID
-    2. If UUID exists: check for collision in device_repo
-    3. If collision or no UUID: generate new, write via SSH
-    4. Retry if generated UUID also collides (up to max_retries)
-
-    Args:
-        device_ip: Device IP address
-        device_id: Device MAC address (stable identifier)
-        device_repo: Device repository for collision detection
-        device_port: Device HTTP API port
-        ssh: Optional pre-connected SSH client
-        device_name: Device name for XML template
-        max_retries: Max attempts if generated UUID collides
-
-    Returns:
-        AccountPairingResult with collision info
+    The household account is the one stored in OCT's DB (see
+    DeviceRepository.get_household_account_uuid); without one it is derived
+    once from this speaker's MAC. OCT's DB gets device -> account and the
+    speaker's registered sources BEFORE the speaker is written, so its first
+    /full after the reboot already resolves (hardware T45/T48/T50). /full
+    answers only the calling speaker, so its presets stay its own.
     """
     try:
         existing = await check_marge_account_uuid(
@@ -320,64 +300,55 @@ async def ensure_account_uuid_unique(
             error=f"Cannot verify existing account UUID: {e}",
         )
 
-    if existing:
-        # Check if another device owns this UUID
-        owner = await device_repo.get_by_account_uuid(existing)
-        if owner is None or owner.device_id == device_id:
-            logger.info("Device %s has unique UUID=%s", device_id, existing)
+    household = await device_repo.get_household_account_uuid()
+    if not (household and is_valid_account_uuid(household)):
+        try:
+            household = _generate_account_uuid(device_id)
+        except ValueError as e:
             return AccountPairingResult(
-                success=True,
-                had_uuid=True,
-                uuid=existing,
-                message=f"Device has unique account UUID: {existing}",
-                uuid_source="existing",
+                success=False, had_uuid=existing is not None, error=str(e)
             )
 
-        logger.warning(
-            "UUID collision: %s owns UUID=%s, resolving for %s",
-            owner.device_id,
-            existing,
-            device_id,
-        )
-
-    async def _set_uuid(uuid: str) -> AccountPairingResult:
-        if ssh:
-            return await set_account_uuid_via_ssh(ssh, uuid, device_name)
-        async with SoundTouchSSHClient(device_ip) as ssh_client:
-            return await set_account_uuid_via_ssh(ssh_client, uuid, device_name)
-
-    try:
-        # Reserve counter=0 for the primary, server-independent identifier.
-        # Counter=1..N gives a deterministic local collision fallback.
-        for attempt in range(max_retries):
-            new_uuid = _generate_account_uuid(device_id, attempt)
-
-            collision = await device_repo.get_by_account_uuid(new_uuid)
-            if collision is not None and collision.device_id != device_id:
-                logger.warning(
-                    "Derived UUID=%s collides (attempt %d/%d)",
-                    new_uuid,
-                    attempt + 1,
-                    max_retries,
-                )
-                continue
-
-            result = await _set_uuid(new_uuid)
-            if not result.success:
-                return result
-
-            result.had_uuid = existing is not None
-            result.uuid_source = (
-                "collision_fallback" if attempt or existing else "derived"
-            )
-            return result
-    except ValueError as e:
-        return AccountPairingResult(
-            success=False, had_uuid=existing is not None, error=str(e)
-        )
-
-    return AccountPairingResult(
-        success=False,
-        had_uuid=existing is not None,
-        error=f"UUID collision after {max_retries} attempts",
+    stored = await device_repo.get_by_device_id(device_id)
+    previous = stored.marge_account_uuid if stored else None
+    await device_repo.update_marge_account_uuid(
+        device_id, household, uuid_source="household"
     )
+    if source_repo is not None:
+        for old in {existing, previous} - {household, None}:
+            for row in await source_repo.list_for_account(old):
+                await source_repo.upsert(household, row.server_id, row.display_name)
+
+    if existing == household:
+        logger.info("Device %s already uses household account %s", device_id, household)
+        return AccountPairingResult(
+            success=True,
+            had_uuid=True,
+            uuid=household,
+            message=f"Device already uses the household account {household}",
+            uuid_source="household",
+        )
+
+    logger.info("Moving device %s into household account %s", device_id, household)
+    try:
+        if ssh:
+            result = await set_account_uuid_via_ssh(ssh, household, device_name)
+        else:
+            async with ssh_operation(device_ip, "account-uuid", write=True) as client:
+                result = await set_account_uuid_via_ssh(client, household, device_name)
+    except Exception as e:
+        result = AccountPairingResult(
+            success=False, had_uuid=False, error=f"SSH write failed: {e}"
+        )
+
+    result.had_uuid = existing is not None
+    if not result.success:
+        if previous and stored:
+            # The speaker keeps its old account, so OCT must keep resolving it.
+            await device_repo.update_marge_account_uuid(
+                device_id, previous, uuid_source=stored.uuid_source
+            )
+        return result
+
+    result.uuid_source = "household"
+    return result

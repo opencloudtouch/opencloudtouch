@@ -39,14 +39,15 @@ class TestFinalizeDeviceNoUUID:
     """Device has no UUID -- should generate and set."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("uuid_source", ["derived", "collision_fallback"])
-    async def test_generates_uuid_when_missing(self, uuid_source):
+    async def test_generates_uuid_when_missing(self):
+        uuid_source = "household"
         repo = _make_device_repo()
-        service = WizardService(device_repo=repo)
+        sources = object()
+        service = WizardService(device_repo=repo, source_repo=sources)
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True,
@@ -55,7 +56,7 @@ class TestFinalizeDeviceNoUUID:
                     message="UUID set via SSH",
                     uuid_source=uuid_source,
                 ),
-            ),
+            ) as pairing,
             patch(
                 "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
                 new_callable=AsyncMock,
@@ -100,9 +101,15 @@ class TestFinalizeDeviceNoUUID:
             assert result["success"] is True
             assert result["uuid"] == "1234567"
             assert result["had_uuid"] is False
-            repo.update_marge_account_uuid.assert_called_once_with(
-                "AABBCCDDEEFF", "1234567", uuid_source=uuid_source
+            assert result["uuid_source"] == "household"
+            # The pairing writes OCT's DB itself, before the speaker is touched.
+            pairing.assert_awaited_once_with(
+                device_ip="192.168.1.100",
+                device_id="AABBCCDDEEFF",
+                device_repo=repo,
+                source_repo=sources,
             )
+            repo.update_marge_account_uuid.assert_not_called()
 
 
 class TestFinalizeDeviceExistingUUID:
@@ -115,7 +122,7 @@ class TestFinalizeDeviceExistingUUID:
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True,
@@ -183,7 +190,7 @@ class TestFinalizeDeviceSSHFails:
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True,
@@ -215,7 +222,7 @@ class TestFinalizeDeviceUUIDFails:
         service = WizardService(device_repo=repo)
 
         with patch(
-            "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+            "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
             new_callable=AsyncMock,
             return_value=AccountPairingResult(
                 success=False,
@@ -240,7 +247,7 @@ class TestFinalizeDeviceMissingDatabaseRow:
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True, had_uuid=False, uuid="1234567"
@@ -260,21 +267,16 @@ class TestFinalizeDeviceMissingDatabaseRow:
         write_sources.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_sql_guard_conflict_still_aborts_finalize(self):
-        """A write-time conflict remains an error with no Sources.xml write."""
+    async def test_db_error_in_pairing_aborts_finalize(self):
+        """A DB error while pairing remains an error with no Sources.xml write."""
         repo = _make_device_repo()
-        repo.update_marge_account_uuid.side_effect = ValueError(
-            "UUID collision or device not found: 1234567"
-        )
         service = WizardService(device_repo=repo)
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True, had_uuid=False, uuid="1234567"
-                ),
+                side_effect=ValueError("Device not found: AABBCCDDEEFF"),
             ) as uuid_setup,
             patch(
                 "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
@@ -284,9 +286,8 @@ class TestFinalizeDeviceMissingDatabaseRow:
             result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
 
         assert result["success"] is False
-        assert "UUID collision" in result["error"]
+        assert "Device not found" in result["error"]
         uuid_setup.assert_awaited_once()
-        repo.update_marge_account_uuid.assert_awaited_once()
         write_sources.assert_not_awaited()
 
 
@@ -313,7 +314,7 @@ class TestFinalizeSystemConfig:
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True,
@@ -372,7 +373,7 @@ class TestFinalizeSystemConfig:
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True,
@@ -438,7 +439,7 @@ class TestFinalizeIdempotent:
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True,

@@ -1706,8 +1706,12 @@ export interface paths {
      * Streaming Full Account
      * @description Account sync the speaker requests at boot, answered in the ``<account>`` shape.
      *
-     *     The device is resolved from the account id (margeAccountUUID stored during
-     *     discovery); an unknown account gets an account without devices.
+     *     Several speakers may share one account and the request carries no device id,
+     *     so the caller is matched by its IP against the devices of the account and the
+     *     answer holds exactly that device. A speaker takes the first listed device's
+     *     presets and leaves the account on an empty list (T35/T47), so an unmatched
+     *     caller gets HTTP 503 with an empty body: the speaker stays unchanged and
+     *     retries later (T48).
      */
     get: operations["streaming_full_account_streaming_account__account_id__full_get"];
     put?: never;
@@ -2388,8 +2392,10 @@ export interface paths {
      * Wizard Finalize
      * @description Finalize device setup: set UUID + write Sources.xml (Issue #184).
      *
-     *     Atomic operation that ensures the device has a unique margeAccountUUID
-     *     and a complete Sources.xml. Safe to call multiple times (idempotent).
+     *     Atomic operation that puts the device into the shared household Marge
+     *     account and writes a complete Sources.xml. Re-running it moves a speaker
+     *     with an older per-device account into the household account. Safe to call
+     *     multiple times (idempotent).
      */
     post: operations["wizard_finalize_api_setup_wizard_finalize_post"];
     delete?: never;
