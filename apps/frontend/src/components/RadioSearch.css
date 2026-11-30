@@ -371,6 +371,12 @@
   background: rgba(var(--primary-rgb), 0.14);
   border-radius: var(--border-radius-sm);
 }
+/* the row the speaker could not play (the badge names it: never colour alone) */
+.rs-item[data-play="failed"],
+.dlb-row[data-play="failed"] {
+  background: rgba(244, 67, 54, 0.1);
+  border-radius: var(--border-radius-sm);
+}
 .dlb-acts {
   flex: none;
   display: flex;

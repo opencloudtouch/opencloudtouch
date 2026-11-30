@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
 import { getErrorMessage, parseApiError } from "../api/types";
@@ -77,7 +78,7 @@ type PlayStatus =
    * reports while playing it; a DLNA item is matched by its `location` instead, like preset rows. */
   | { state: "starting"; key: string; name?: string; location?: string }
   | { state: "playing"; key: string; name: string }
-  | { state: "failed"; message: string };
+  | { state: "failed"; key: string; message: string };
 
 /** The speaker plays the accepted item: a DLNA item by its location, a station by its name. */
 function speakerPlays(play: PlayStatus | null, np: NowPlayingState | null | undefined): boolean {
@@ -88,7 +89,15 @@ function speakerPlays(play: PlayStatus | null, np: NowPlayingState | null | unde
 function playMarkOf(play: PlayStatus | null): PlayMark | undefined {
   if (play?.state === "starting") return { id: play.key, state: "starting" };
   if (play?.state === "playing") return { id: play.key, state: "now" };
+  if (play?.state === "failed") return { id: play.key, state: "failed" };
   return undefined;
+}
+
+/** Ends a running start as failed: a DLNA item (matched by location) gets the format limit. */
+function failedStart(play: PlayStatus | null, t: TFunction): PlayStatus | null {
+  if (play?.state !== "starting") return play;
+  const message = t(play.location ? "browse.failedFormat" : "browse.failedText");
+  return { state: "failed", key: play.key, message };
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -456,7 +465,7 @@ function SearchResults({
             </div>
             <div className="rs-info">
               <div className="rs-name">{station.name}</div>
-              {playMark?.id === station.stationuuid && playMark.state === "now" && <PlayingBadge />}
+              {playMark?.id === station.stationuuid && <PlayingBadge state={playMark.state} />}
               <div className="rs-country">{station.country}</div>
             </div>
           </>
@@ -478,8 +487,10 @@ function SearchResults({
                 className="btn btn-primary btn-sm"
                 aria-label={t("browse.playLabel", { title: station.name })}
                 aria-busy={mark === "starting" || undefined}
-                disabled={starting}
-                onClick={() => onPlay(station)}
+                // The started button stays focusable (aria-disabled): the focus remains on it.
+                aria-disabled={mark === "starting" || undefined}
+                disabled={starting && mark !== "starting"}
+                onClick={mark === "starting" ? undefined : () => onPlay(station)}
               >
                 {mark === "starting" ? (
                   <span className="spinner-small" aria-hidden="true" />
@@ -533,7 +544,11 @@ function SearchResults({
 }
 
 /** Fixed status area of the play mode: the content above never moves when the state changes. */
-function PlayDock({ device, play }: Readonly<{ device: string; play: PlayStatus | null }>) {
+function PlayDock({
+  device,
+  play,
+  onRetry,
+}: Readonly<{ device: string; play: PlayStatus | null; onRetry: () => void }>) {
   const { t } = useTranslation();
   if (play?.state === "failed") {
     return (
@@ -546,6 +561,9 @@ function PlayDock({ device, play }: Readonly<{ device: string; play: PlayStatus 
             <span className="wz-status-title">{t("browse.failedTitle")}</span>
             <span className="wz-status-text">{play.message}</span>
           </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
+            {Icon.Rotate(16)} {t("common.retry")}
+          </button>
         </div>
       </div>
     );
@@ -643,19 +661,20 @@ export default function RadioSearch({
   const playStarting = play?.state === "starting";
   useEffect(() => {
     if (!playStarting) return;
-    const timer = setTimeout(
-      () => setPlay({ state: "failed", message: t("browse.failedText") }),
-      START_TIMEOUT_MS
-    );
+    const timer = setTimeout(() => setPlay((p) => failedStart(p, t)), START_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [playStarting, t]);
   // Only a new source error ends a start; one already shown before the click does not.
   useEffect(() => {
     if (!sourceError) return;
-    setPlay((p) =>
-      p?.state === "starting" ? { state: "failed", message: t("browse.failedText") } : p
-    );
+    setPlay((p) => failedStart(p, t));
   }, [sourceError, t]);
+  // The last start, for "Retry": its row, its request and the button that started it.
+  const lastStartRef = useRef<{
+    key: string;
+    request: () => PlayRequest | Promise<PlayRequest>;
+    trigger: Element | null;
+  } | null>(null);
   // Head slot the DLNA browser renders its folder navigation into.
   const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
   const debounceRef = useRef<number | null>(null);
@@ -809,11 +828,16 @@ export default function RadioSearch({
   };
 
   /** `key` names the started row; the request may still resolve (a TuneIn stream URL). */
-  const startPlay = async (key: string, request: PlayRequest | Promise<PlayRequest>) => {
+  const startPlay = async (
+    key: string,
+    request: () => PlayRequest | Promise<PlayRequest>,
+    trigger = document.activeElement
+  ) => {
     if (!deviceId) return;
+    lastStartRef.current = { key, request, trigger };
     setPlay({ state: "starting", key });
     try {
-      const body = await request;
+      const body = await request();
       const item = await playItem(deviceId, body);
       const location = body.kind === "dlna" ? item.location : undefined;
       setPlay((p) =>
@@ -821,30 +845,41 @@ export default function RadioSearch({
       );
       onPlayStarted?.();
     } catch (err) {
-      setPlay({ state: "failed", message: getDeviceActionError(t, err, "browse.failedText") });
+      setPlay({
+        state: "failed",
+        key,
+        message: getDeviceActionError(t, err, "browse.failedText"),
+      });
     }
+  };
+
+  // Focus rule: the retried row's button takes the focus back, the retry button leaves.
+  const retryPlay = () => {
+    const last = lastStartRef.current;
+    if (!last) return;
+    if (last.trigger instanceof HTMLElement && last.trigger.isConnected) last.trigger.focus();
+    void startPlay(last.key, last.request, last.trigger);
   };
 
   /** `streamUrl` may still resolve (TuneIn); null means the station has no playable URL. */
   const handlePlay = (
     key: string,
     name: string,
-    streamUrl: string | null | Promise<string | null>,
+    streamUrl: () => string | null | Promise<string | null>,
     logo?: string
   ) =>
-    void startPlay(
-      key,
-      Promise.resolve(streamUrl).then((url): PlayRequest => {
-        if (!url) throw new Error("No stream URL");
-        return { kind: "radio", name, stream_url: url, ...(logo ? { logo_url: logo } : {}) };
-      })
-    );
+    void startPlay(key, async (): Promise<PlayRequest> => {
+      const url = await streamUrl();
+      if (!url) throw new Error("No stream URL");
+      return { kind: "radio", name, stream_url: url, ...(logo ? { logo_url: logo } : {}) };
+    });
 
   const playStation = (station: RadioStation) =>
     handlePlay(
       station.stationuuid,
       station.name,
-      station.url ||
+      () =>
+        station.url ||
         (radioProvider === "tunein"
           ? resolveTuneinStreamUrl(station.stationuuid, new AbortController().signal)
           : null),
@@ -856,6 +891,7 @@ export default function RadioSearch({
   const manualFormIncomplete = !manualName.trim() || !isValidHttpUrl(manualUrl) || faviconInvalid;
   const dlnaOpen = searchMode === "dlna" && !!deviceId && (!!_presetNumber || !!playOn);
   const playMark = playMarkOf(play);
+  const playDock = playOn && <PlayDock device={playOn} play={play} onRetry={retryPlay} />;
 
   return (
     <Modal
@@ -898,6 +934,7 @@ export default function RadioSearch({
             provider={radioProvider}
             onBack={() => setDetailUuid(null)}
             selectLabel={playOn ? t("browse.play") : undefined}
+            busy={playStarting}
             onSelect={(s) =>
               playOn
                 ? playStation({
@@ -920,7 +957,7 @@ export default function RadioSearch({
                   )
             }
           />
-          {playOn && <PlayDock device={playOn} play={play} />}
+          {playDock}
         </>
       ) : (
         <>
@@ -1059,7 +1096,7 @@ export default function RadioSearch({
                 <DlnaPane
                   navTarget={navSlot}
                   deviceId={deviceId}
-                  onPlay={(request) => void startPlay(request.object_id, request)}
+                  onPlay={(request) => void startPlay(request.object_id, () => request)}
                   playMark={playMark}
                 />
               ) : (
@@ -1081,11 +1118,15 @@ export default function RadioSearch({
             <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
               <button
                 className="btn btn-primary btn-block-phone rs-submit"
-                disabled={!isValidHttpUrl(manualUrl) || play?.state === "starting"}
-                aria-busy={play?.state === "starting"}
-                onClick={() =>
-                  handlePlay("manual", new URL(manualUrl.trim()).hostname, manualUrl.trim())
-                }
+                disabled={!isValidHttpUrl(manualUrl)}
+                aria-busy={playStarting}
+                // Locked but focusable during a start: the focus remains on it.
+                aria-disabled={playStarting || undefined}
+                onClick={() => {
+                  if (playStarting) return;
+                  const url = manualUrl.trim();
+                  handlePlay("manual", new URL(url).hostname, () => url);
+                }}
               >
                 {Icon.Play(18)}
                 {t("browse.play")}
@@ -1179,7 +1220,7 @@ export default function RadioSearch({
             />
           )}
 
-          {playOn && <PlayDock device={playOn} play={play} />}
+          {playDock}
 
           {hasExistingPreset && onDelete && (
             <div className="rs-foot">

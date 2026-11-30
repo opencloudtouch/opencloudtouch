@@ -39,18 +39,20 @@ interface Props {
 
 export interface PlayMark {
   id: string;
-  state: "starting" | "now";
+  state: "starting" | "now" | "failed";
 }
 
-/** "Playing" badge of the row the speaker plays. */
-export function PlayingBadge() {
+/** Badge of the row the speaker plays ("now") or could not play ("failed"); none otherwise. */
+export function PlayingBadge({ state }: Readonly<{ state?: PlayMark["state"] }>) {
   const { t } = useTranslation();
+  if (state !== "now" && state !== "failed") return null;
+  const failed = state === "failed";
   return (
-    <span className="ui-badge ui-badge--success ui-badge--small">
+    <span className={`ui-badge ui-badge--${failed ? "danger" : "success"} ui-badge--small`}>
       <span className="ui-badge-icon" aria-hidden="true">
-        {Icon.Play(14)}
+        {failed ? Icon.Alert(14) : Icon.Play(14)}
       </span>
-      {t("browse.playing")}
+      {t(failed ? "browse.failedBadge" : "browse.playing")}
     </span>
   );
 }
@@ -137,9 +139,11 @@ export default function DlnaBrowser({
           className="btn btn-primary btn-sm"
           aria-label={t(folderEntry ? "browse.playFolderLabel" : "browse.playLabel", { title })}
           aria-busy={starting || undefined}
+          // The started button stays focusable (aria-disabled): the focus remains on it.
+          aria-disabled={starting || undefined}
           ref={ref}
-          disabled={locked}
-          onClick={onClick}
+          disabled={locked && !starting}
+          onClick={starting ? undefined : onClick}
         >
           {starting ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
           <span className="dlb-lbl">{t(folderEntry ? "browse.playFolder" : "browse.play")}</span>
@@ -147,12 +151,14 @@ export default function DlnaBrowser({
       </span>
     );
   };
-  const badge = (id: string) =>
-    rowPlay(id) === "now" ? (
+  const badge = (id: string) => {
+    const state = rowPlay(id);
+    return state === "now" || state === "failed" ? (
       <small className="dlb-line">
-        <PlayingBadge />
+        <PlayingBadge state={state} />
       </small>
     ) : null;
+  };
   // Opens at startObjectId (editing a saved preset), else at the root.
   const [start, setStart] = useState(startObjectId ?? "0");
   // null = the start folder's ancestors are still being resolved

@@ -1263,6 +1263,8 @@
     "nowPlayingOn": "In riproduzione su {{device}}",
     "failedTitle": "Riproduzione non riuscita",
     "failedText": "L'altoparlante non è riuscito a riprodurlo.",
+    "failedFormat": "L'altoparlante non può riprodurre questo formato. Converti il file sul media server a 16 bit/48 kHz o meno.",
+    "failedBadge": "Non riuscito",
     "idleHint": "La riproduzione non modifica alcun preset.",
     "playing": "In riproduzione",
     "playFolder": "Riproduci cartella",

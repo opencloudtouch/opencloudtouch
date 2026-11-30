@@ -1263,6 +1263,8 @@
     "nowPlayingOn": "{{device}} で再生中",
     "failedTitle": "再生できません",
     "failedText": "スピーカーで再生できませんでした。",
+    "failedFormat": "スピーカーはこの形式を再生できません。メディアサーバー上でファイルを16ビット/48 kHz以下に変換してください。",
+    "failedBadge": "失敗",
     "idleHint": "再生してもプリセットは変更されません。",
     "playing": "再生中",
     "playFolder": "フォルダーを再生",

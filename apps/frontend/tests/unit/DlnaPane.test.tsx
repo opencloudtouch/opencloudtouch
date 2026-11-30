@@ -464,7 +464,7 @@ describe("DlnaPane in the play mode", () => {
     rerender(pane({ playMark: { id: "t1", state: "starting" } }));
     await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
     const song = await screen.findByRole("button", { name: "Play Song" });
-    expect(song).toBeDisabled();
+    expect(song).toHaveAttribute("aria-disabled", "true");
     expect(song).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("button", { name: "Play Album" })).toBeDisabled();
 

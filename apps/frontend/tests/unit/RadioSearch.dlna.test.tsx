@@ -211,7 +211,7 @@ describe("RadioSearch play mode with DLNA", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onPlayStarted = vi.fn();
-  const view = (nowPlaying: NowPlayingState | null = null) => (
+  const view = (nowPlaying: NowPlayingState | null = null, sourceError: unknown = null) => (
     <QueryClientProvider client={client}>
       <RadioSearch
         isOpen
@@ -219,6 +219,7 @@ describe("RadioSearch play mode with DLNA", () => {
         deviceId="dev1"
         playOn="Kitchen"
         nowPlaying={nowPlaying}
+        sourceError={sourceError}
         onPlayStarted={onPlayStarted}
       />
     </QueryClientProvider>
@@ -301,6 +302,19 @@ describe("RadioSearch play mode with DLNA", () => {
     const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
     expect(row).toHaveAttribute("data-play", "now");
     expect(screen.getByRole("button", { name: "Play Album" })).toBeEnabled();
+  });
+
+  it("names the format limit when the speaker cannot play a DLNA track", async () => {
+    const { rerender } = render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(null, { code: 0 }));
+    expect(screen.getByRole("alert")).toHaveTextContent("16 bit/48 kHz");
+    const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
+    expect(row).toHaveAttribute("data-play", "failed");
+    expect(row).toHaveTextContent("Failed");
   });
 
   it("plays the whole open folder from its entry", async () => {

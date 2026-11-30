@@ -1263,6 +1263,8 @@
     "nowPlayingOn": "Lecture sur {{device}}",
     "failedTitle": "Lecture impossible",
     "failedText": "L'enceinte n'a pas pu lire ceci.",
+    "failedFormat": "L'enceinte ne peut pas lire ce format. Convertis le fichier sur le serveur multimédia en 16 bits/48 kHz ou moins.",
+    "failedBadge": "Échec",
     "idleHint": "La lecture ne modifie aucun préréglage.",
     "playing": "En lecture",
     "playFolder": "Lire le dossier",

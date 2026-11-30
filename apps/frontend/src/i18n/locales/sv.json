@@ -1263,6 +1263,8 @@
     "nowPlayingOn": "Spelar på {{device}}",
     "failedTitle": "Uppspelningen misslyckades",
     "failedText": "Högtalaren kunde inte spela upp detta.",
+    "failedFormat": "Högtalaren kan inte spela upp det här formatet. Konvertera filen på mediaservern till 16 bitar/48 kHz eller lägre.",
+    "failedBadge": "Misslyckades",
     "idleHint": "Uppspelning ändrar inga förval.",
     "playing": "Spelas",
     "playFolder": "Spela mappen",

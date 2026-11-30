@@ -1263,6 +1263,8 @@
     "nowPlayingOn": "Spielt auf {{device}}",
     "failedTitle": "Wiedergabe nicht möglich",
     "failedText": "Der Lautsprecher konnte das nicht abspielen.",
+    "failedFormat": "Der Lautsprecher kann dieses Format nicht abspielen. Wandle die Datei auf dem Medienserver in 16 Bit/48 kHz oder weniger um.",
+    "failedBadge": "Fehlgeschlagen",
     "idleHint": "Abspielen ändert keine Presets.",
     "playing": "Läuft",
     "playFolder": "Ordner abspielen",

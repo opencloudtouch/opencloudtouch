@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RadioSearch from "../../src/components/RadioSearch";
 import type { NowPlayingState } from "../../src/api/devices";
@@ -143,7 +143,8 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(
       await screen.findByText(i18next.t("browse.starting", { device: "Living Room" }))
     ).toBeInTheDocument();
-    expect(playButton()).toBeDisabled();
+    // Locked but focusable: the focus stays on the pressed button
+    expect(playButton()).toHaveAttribute("aria-disabled", "true");
     const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/play"));
     expect(call?.[1]?.method).toBe("POST");
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({
@@ -268,7 +269,8 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     const row = await search("RadioBrowser");
     fireEvent.click(row);
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
-    expect(row).toBeDisabled();
+    // Locked but still focusable: the focus stays on the pressed button
+    expect(row).toHaveAttribute("aria-disabled", "true");
     expect(row).toHaveAttribute("aria-busy", "true");
 
     rerender(view(playingReport("SWR3")));
@@ -276,6 +278,30 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(item).toHaveAttribute("data-play", "now");
     expect(item).toHaveTextContent(i18next.t("browse.playing"));
     expect(row).toBeEnabled();
+  });
+
+  it("marks the failed row, keeps the focus on it and plays it again from the alert", async () => {
+    const { rerender } = renderPlay();
+    const row = await search("RadioBrowser");
+    row.focus();
+    fireEvent.click(row);
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalledTimes(1));
+    expect(row).toHaveFocus();
+
+    rerender(view(null, { code: 0 }));
+    const item = row.closest(".rs-item");
+    expect(item).toHaveAttribute("data-play", "failed");
+    expect(item).toHaveTextContent(i18next.t("browse.failedBadge"));
+    expect(screen.getByRole("alert")).toHaveTextContent(i18next.t("browse.failedText"));
+    expect(row).toHaveFocus();
+
+    fireEvent.click(
+      within(screen.getByRole("alert")).getByRole("button", { name: i18next.t("common.retry") })
+    );
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/play"))).toHaveLength(2);
+    expect(row).toHaveFocus();
+    expect(row).toHaveAttribute("aria-busy", "true");
   });
 
   it("resolves the stream URL of a TuneIn row before it plays", async () => {
@@ -301,5 +327,19 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(playBody()).toMatchObject({ name: "SWR3", stream_url: SWR3.url });
     expect(screen.getByRole("status")).toHaveTextContent(starting());
     expect(onStationSelect).not.toHaveBeenCalled();
+  });
+
+  it("locks the play button of the detail view while the start runs", async () => {
+    renderPlay();
+    await search("RadioBrowser");
+    fireEvent.click(screen.getByText("SWR3"));
+    const play = await screen.findByRole("button", { name: i18next.t("browse.play") });
+
+    fireEvent.click(play);
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    expect(play).toHaveAttribute("aria-disabled", "true");
+    expect(play).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(play);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/play"))).toHaveLength(1);
   });
 });

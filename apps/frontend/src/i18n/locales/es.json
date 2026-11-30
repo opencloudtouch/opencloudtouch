@@ -1263,6 +1263,8 @@
     "nowPlayingOn": "Reproduciendo en {{device}}",
     "failedTitle": "No se puede reproducir",
     "failedText": "El altavoz no pudo reproducir esto.",
+    "failedFormat": "El altavoz no puede reproducir este formato. Convierte el archivo en el servidor multimedia a 16 bits/48 kHz o menos.",
+    "failedBadge": "Error",
     "idleHint": "Reproducir no cambia ningún preset.",
     "playing": "Sonando",
     "playFolder": "Reproducir carpeta",

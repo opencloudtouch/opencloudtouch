@@ -1263,6 +1263,8 @@
     "nowPlayingOn": "Odtwarzanie na {{device}}",
     "failedTitle": "Odtwarzanie nie powiodło się",
     "failedText": "Głośnik nie mógł tego odtworzyć.",
+    "failedFormat": "Głośnik nie może odtworzyć tego formatu. Przekonwertuj plik na serwerze multimediów do 16 bitów/48 kHz lub mniej.",
+    "failedBadge": "Niepowodzenie",
     "idleHint": "Odtwarzanie nie zmienia żadnego presetu.",
     "playing": "Odtwarzane",
     "playFolder": "Odtwórz folder",

@@ -24,6 +24,8 @@ interface StationDetailProps {
   onSelect: (station: StationDetailData) => void;
   /** Label of the primary action; the play mode plays instead of saving. */
   selectLabel?: string;
+  /** A start of this action runs: the button is locked but keeps the focus. */
+  busy?: boolean;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -45,6 +47,7 @@ export default function StationDetail({
   onBack,
   onSelect,
   selectLabel,
+  busy = false,
 }: Readonly<StationDetailProps>) {
   const { t } = useTranslation();
   const [station, setStation] = useState<StationDetailData | null>(null);
@@ -187,7 +190,12 @@ export default function StationDetail({
         <button className="btn btn-secondary" onClick={onBack}>
           {Icon.ArrowLeft(18)} {t("common.back")}
         </button>
-        <button className="btn btn-primary" onClick={() => onSelect(station)}>
+        <button
+          className="btn btn-primary"
+          aria-busy={busy || undefined}
+          aria-disabled={busy || undefined}
+          onClick={busy ? undefined : () => onSelect(station)}
+        >
           {selectLabel ?? t("common.saveAsPreset")}
         </button>
       </div>
