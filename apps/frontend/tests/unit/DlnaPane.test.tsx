@@ -161,7 +161,7 @@ describe("DlnaPane", () => {
     );
   });
 
-  // T31 (SoundTouch 10) + T43 (SoundTouch 20): only 16-bit stereo FLAC up to 48 kHz plays.
+  // T31/T43/T49 (SoundTouch 10 + 20): only 8- or 16-bit stereo FLAC up to 48 kHz plays.
   const flac = (format: Partial<api.DlnaItem>, mime = "audio/flac"): api.DlnaItem => ({
     ...item("t1", "Song", false),
     protocol_info: `http-get:*:${mime}:DLNA.ORG_PN=FLAC`,
@@ -181,7 +181,7 @@ describe("DlnaPane", () => {
       await openAndSelect("Song");
       expect(screen.getByText("Not playable on the speaker")).toBeInTheDocument();
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "The speaker plays FLAC only as 16-bit stereo up to 48 kHz."
+        "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz."
       );
       expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Choose something else" })).toHaveFocus();
