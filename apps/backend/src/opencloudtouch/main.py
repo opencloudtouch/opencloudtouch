@@ -591,4 +591,5 @@ if __name__ == "__main__":  # pragma: no cover
         port=cfg.port,
         log_level=cfg.log_level.lower(),
         reload=True,
+        http="h11",  # keeps "Refresh"/"Credentials" casing for the speaker
     )

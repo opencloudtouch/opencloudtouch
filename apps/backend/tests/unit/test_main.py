@@ -253,6 +253,7 @@ def test_main_module_uses_config_port():
         _, kwargs = mock_run.call_args
         assert kwargs["port"] == 9999
         assert kwargs["host"] == "0.0.0.0"
+        assert kwargs["http"] == "h11"  # header casing for the speaker's Marge token
 
 
 def test_health_endpoint():
