@@ -1109,3 +1109,76 @@ class TestStateManagerCopyKeepsSettings:
 
         assert published[0].now_playing.shuffle_setting == "SHUFFLE_ON"
         assert published[0].now_playing.repeat_setting == "REPEAT_ONE"
+
+
+class TestNowSelectionFetchesNowPlaying:
+    """nowSelectionUpdated: ask the speaker for /now_playing, emit a normal event."""
+
+    @staticmethod
+    def _event() -> DeviceEvent:
+        return DeviceEvent(device_id="DEV1", event_type=EventType.NOW_SELECTION)
+
+    @pytest.mark.asyncio
+    async def test_publishes_fetched_now_playing(self):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+        fetch = AsyncMock(
+            return_value=NowPlayingInfo(
+                source="LOCAL_INTERNET_RADIO", state="BUFFERING_STATE"
+            )
+        )
+        mgr.set_now_selection_callback(fetch)
+
+        await mgr.on_event(self._event())
+        await _wait_for_background_tasks(mgr)
+
+        fetch.assert_awaited_once_with("DEV1")
+        published = queue.get_nowait()
+        assert published.event_type == EventType.NOW_PLAYING
+        assert published.now_playing.state == "BUFFERING_STATE"
+        assert mgr.get_state("DEV1").now_playing.state == "BUFFERING_STATE"
+
+    @pytest.mark.asyncio
+    async def test_retries_while_speaker_reports_standby(self):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+        standby = NowPlayingInfo(source="STANDBY", state="STOP_STATE")
+        buffering = NowPlayingInfo(
+            source="LOCAL_INTERNET_RADIO", state="BUFFERING_STATE"
+        )
+        fetch = AsyncMock(side_effect=[standby, buffering])
+        mgr.set_now_selection_callback(fetch)
+
+        with patch("opencloudtouch.devices.state._NOW_SELECTION_RETRY_DELAY", 0):
+            await mgr.on_event(self._event())
+            await _wait_for_background_tasks(mgr)
+
+        assert fetch.await_count == 2
+        assert queue.get_nowait().now_playing.state == "BUFFERING_STATE"
+
+    @pytest.mark.asyncio
+    async def test_gives_up_after_three_tries_and_publishes_last_answer(self):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+        fetch = AsyncMock(
+            return_value=NowPlayingInfo(source="STANDBY", state="STOP_STATE")
+        )
+        mgr.set_now_selection_callback(fetch)
+
+        with patch("opencloudtouch.devices.state._NOW_SELECTION_RETRY_DELAY", 0):
+            await mgr.on_event(self._event())
+            await _wait_for_background_tasks(mgr)
+
+        assert fetch.await_count == 3
+        assert queue.get_nowait().now_playing.source == "STANDBY"
+
+    @pytest.mark.asyncio
+    async def test_failed_fetch_publishes_nothing(self):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+        mgr.set_now_selection_callback(AsyncMock(side_effect=ConnectionError("down")))
+
+        await mgr.on_event(self._event())
+        await _wait_for_background_tasks(mgr)
+
+        assert queue.empty()

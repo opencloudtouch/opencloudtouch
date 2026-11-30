@@ -385,6 +385,9 @@ async def _init_websocket_pipeline(
     app.state.device_state_manager.set_presets_callback(
         app.state.preset_service.apply_presets_event
     )
+    app.state.device_state_manager.set_now_selection_callback(
+        app.state.device_service.get_now_playing
+    )
     logger.info("DeviceStateManager initialized (with ICY worker + periodic polling)")
 
     # WebSocket manager — connects to SoundTouch device WS ports

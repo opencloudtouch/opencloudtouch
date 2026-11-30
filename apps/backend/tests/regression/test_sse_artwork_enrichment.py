@@ -515,7 +515,7 @@ class TestNowSelectionUpdatedIgnored:
 
         event = parse_event(xml)
         assert event is not None
-        assert event.event_type == EventType.UNKNOWN
+        assert event.event_type == EventType.NOW_SELECTION
         assert event.now_playing is None
 
         # Feed to state manager — should not create any state
@@ -550,11 +550,11 @@ class TestNowSelectionUpdatedIgnored:
 
         event = parse_event(xml)
         assert event is not None
-        assert event.event_type == EventType.UNKNOWN
+        assert event.event_type == EventType.NOW_SELECTION
 
         mgr = DeviceStateManager()
         queue = mgr.subscribe()
         await mgr.on_event(event)
 
         # Queue must remain empty — UNKNOWN events are not published
-        assert queue.empty(), "UNKNOWN event was published to SSE subscribers"
+        assert queue.empty(), "nowSelectionUpdated was published to SSE"

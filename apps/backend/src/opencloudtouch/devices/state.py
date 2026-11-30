@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 _ICY_POLL_INTERVAL = 3.0  # seconds
 _INVALID_SOURCE = "INVALID_SOURCE"
+_NOW_SELECTION_TRIES = 3
+_NOW_SELECTION_RETRY_DELAY = 0.3  # seconds
 
 
 @dataclass
@@ -66,6 +68,9 @@ class DeviceStateManager:
             None
         )
         self._on_presets: Callable[[str, str], Awaitable[None]] | None = None
+        self._fetch_now_playing: Callable[[str], Awaitable[NowPlayingInfo]] | None = (
+            None
+        )
 
     def set_icy_worker(self, worker: IcyWorker) -> None:
         """Attach an ICY metadata worker for radio enrichment."""
@@ -80,6 +85,12 @@ class DeviceStateManager:
     ) -> None:
         """Set the handler (device_id, raw_xml) for a speaker's presetsUpdated event."""
         self._on_presets = callback
+
+    def set_now_selection_callback(
+        self, callback: Callable[[str], Awaitable[NowPlayingInfo]]
+    ) -> None:
+        """Set the fetcher (device_id) -> /now_playing used on nowSelectionUpdated."""
+        self._fetch_now_playing = callback
 
     def start_icy_polling(self) -> None:
         """Start periodic ICY metadata polling for radio-playing devices."""
@@ -266,8 +277,6 @@ class DeviceStateManager:
             previous_np = previous.now_playing if previous else None
             # T23: a preset whose server is gone fails silently (no errorUpdate).
             # A finished queue also ends in INVALID_SOURCE, but after STOP_STATE.
-            # shortcut: a press from a stopped source is not flagged, track
-            # nowSelectionUpdated if that case matters.
             entered_invalid_source = (
                 event.now_playing.source == _INVALID_SOURCE
                 and previous_np is not None
@@ -310,6 +319,11 @@ class DeviceStateManager:
             if self._on_presets is not None:
                 self._spawn(self._handle_presets(event))
             return
+        elif event.event_type == EventType.NOW_SELECTION:
+            # A wake from STANDBY may send no nowPlayingUpdated for ~14 s; HTTP is faster.
+            if self._fetch_now_playing is not None:
+                self._spawn(self._handle_now_selection(event.device_id))
+            return
         elif event.event_type == EventType.UNKNOWN:
             logger.debug(
                 "Device %s dropping unknown event (not forwarded to SSE)",
@@ -346,6 +360,22 @@ class DeviceStateManager:
         task = asyncio.create_task(coro)
         self._background_tasks.add(task)
         task.add_done_callback(self._background_tasks.discard)
+
+    async def _handle_now_selection(self, device_id: str) -> None:
+        """Fetch /now_playing (retry while STANDBY) and emit a normal event; never raises."""
+        assert self._fetch_now_playing is not None
+        try:
+            for attempt in range(_NOW_SELECTION_TRIES):
+                if attempt:
+                    await asyncio.sleep(_NOW_SELECTION_RETRY_DELAY)
+                info = await self._fetch_now_playing(device_id)
+                if info.source != "STANDBY":
+                    break
+            await self.on_event(
+                DeviceEvent(device_id, EventType.NOW_PLAYING, now_playing=info)
+            )
+        except Exception:
+            logger.debug("now_playing fetch for %s failed", device_id, exc_info=True)
 
     async def _handle_presets(self, event: DeviceEvent) -> None:
         """Hand a presetsUpdated event to the preset handler; never raises."""

@@ -275,26 +275,24 @@ class TestKnownWebSocketEvents:
     """Regression: SoundTouchSdkInfo, userActivityUpdate logged as WARNING;
     nowSelectionUpdated, recentsUpdated logged as 'unknown event tag'."""
 
-    def test_now_selection_updated_ignored_as_unknown(self):
-        """nowSelectionUpdated has no <nowPlaying> child in real devices.
+    def test_now_selection_updated_is_parsed_without_now_playing(self):
+        """nowSelectionUpdated carries a <preset>, never a <nowPlaying>.
 
-        It must NOT be treated as NOW_PLAYING because it creates fake STOP
-        events that clear the frontend's now-playing state.
-        Regression: https://github.com/.../issues/184
+        It must not become NOW_PLAYING (that created fake STOP events,
+        issue 184); it is its own event so the state manager can fetch
+        the real now_playing from the speaker.
         """
-        xml = """\
-<updates deviceID="AABB11223344">
-    <nowSelectionUpdated deviceID="AABB11223344">
-        <nowPlaying source="TUNEIN">
-            <stationName>NDR 2</stationName>
-            <playStatus>PLAY_STATE</playStatus>
-            <art>http://cdn-profiles.tunein.com/logo.png</art>
-        </nowPlaying>
-    </nowSelectionUpdated>
-</updates>"""
+        xml = (
+            '<updates deviceID="ST10-A"><nowSelectionUpdated><preset id="6">'
+            '<ContentItem source="LOCAL_INTERNET_RADIO" type="stationurl" '
+            'location="http://oct.example:7778/station?data=abc" sourceAccount="" '
+            'isPresetable="true"><itemName>Test Radio</itemName></ContentItem>'
+            "</preset></nowSelectionUpdated></updates>"
+        )
         event = parse_event(xml)
         assert event is not None
-        assert event.event_type == EventType.UNKNOWN
+        assert event.event_type == EventType.NOW_SELECTION
+        assert event.device_id == "ST10-A"
         assert event.now_playing is None
 
     def test_recents_updated_is_not_a_presets_event(self):

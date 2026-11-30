@@ -29,6 +29,7 @@ class EventType(str, Enum):
     NOW_PLAYING = "now_playing"
     VOLUME = "volume"
     PRESETS = "presets"
+    NOW_SELECTION = "now_selection"  # trigger only: fetch /now_playing
     ZONE = "zone"
     GROUP = "group"
     CONNECTION = "connection"
@@ -41,6 +42,7 @@ class EventType(str, Enum):
 # Map XML element tag → EventType
 _TAG_MAP: dict[str, EventType] = {
     "nowPlayingUpdated": EventType.NOW_PLAYING,
+    "nowSelectionUpdated": EventType.NOW_SELECTION,
     "volumeUpdated": EventType.VOLUME,
     "presetsUpdated": EventType.PRESETS,
     "zoneUpdated": EventType.ZONE,
