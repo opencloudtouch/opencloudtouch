@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Reproduzir",
+    "playLabel": "Reproduzir {{title}}",
     "starting": "Iniciando em {{device}} …",
     "nowPlayingOn": "Reproduzindo em {{device}}",
     "failedTitle": "Não foi possível reproduzir",

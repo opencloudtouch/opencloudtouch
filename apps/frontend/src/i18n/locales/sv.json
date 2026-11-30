@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Spela",
+    "playLabel": "Spela {{title}}",
     "starting": "Startar på {{device}} …",
     "nowPlayingOn": "Spelar på {{device}}",
     "failedTitle": "Uppspelningen misslyckades",

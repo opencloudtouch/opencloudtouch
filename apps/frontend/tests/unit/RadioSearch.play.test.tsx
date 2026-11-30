@@ -7,6 +7,16 @@ import { i18next } from "../../src/i18n";
 
 const DEVICE = "AABBCC123456";
 const STREAM = "https://radio.example/live.mp3";
+const SWR3 = {
+  uuid: "s24896",
+  name: "SWR3",
+  country: "Germany",
+  url: "https://swr3.example/live.mp3",
+  favicon: "https://swr3.example/logo.png",
+  homepage: null,
+  provider: "radiobrowser",
+  bitrate: null,
+};
 
 describe("RadioSearch play mode (play now without a preset)", () => {
   const onStationSelect = vi.fn();
@@ -29,11 +39,20 @@ describe("RadioSearch play mode (play now without a preset)", () => {
           name: "radio.example",
         }),
       }) as Response;
-    fetchMock = vi.fn(async (input: RequestInfo | URL) =>
-      String(input).endsWith(`/api/devices/${DEVICE}/play`)
-        ? playAnswer()
-        : ({ ok: true, status: 200, json: async () => ({ stations: [] }) } as Response)
-    );
+    fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith(`/api/devices/${DEVICE}/play`)) return playAnswer();
+      const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
+      if (url.includes("/api/radio/search")) {
+        const tunein = url.includes("provider=tunein");
+        return ok({ stations: [{ ...SWR3, url: tunein ? "" : SWR3.url }], has_more: false });
+      }
+      if (url.includes("/api/radio/station/")) return ok({ ...SWR3, tags: [], codec: null });
+      if (url.includes("/bmx/tunein/v1/playback/station/s24896")) {
+        return ok({ audio: { streamUrl: "https://tunein.example/swr3.aac" } });
+      }
+      return ok({ stations: [] });
+    });
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -66,6 +85,21 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   const urlInput = () =>
     screen.getByRole("textbox", { name: i18next.t("presets.manualStreamUrlPlaceholder") });
   const playButton = () => screen.getByRole("button", { name: i18next.t("browse.play") });
+  const toStreamUrl = () =>
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.manualStreamMode") }));
+  const playBody = () =>
+    JSON.parse(
+      String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/play"))?.[1]?.body)
+    );
+  const search = async (provider: string) => {
+    fireEvent.click(screen.getByRole("button", { name: provider }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "SWR" } });
+    return screen.findByRole(
+      "button",
+      { name: i18next.t("browse.playLabel", { title: "SWR3" }) },
+      { timeout: 1500 }
+    );
+  };
 
   it("names the speaker and says that no preset changes", () => {
     renderPlay();
@@ -83,6 +117,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
   it("enables Play only for an http(s) stream URL", () => {
     renderPlay();
+    toStreamUrl();
 
     expect(playButton()).toBeDisabled();
     fireEvent.change(urlInput(), { target: { value: "ftp://radio.example/x" } });
@@ -96,6 +131,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     playAnswer = () => new Promise((resolve) => (answer = resolve));
     renderPlay();
 
+    toStreamUrl();
     fireEvent.change(urlInput(), { target: { value: STREAM } });
     fireEvent.click(playButton());
 
@@ -124,6 +160,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
   it("shows playing only once the speaker reports PLAY_STATE for the requested item", async () => {
     const { rerender } = renderPlay();
+    toStreamUrl();
     fireEvent.change(urlInput(), { target: { value: STREAM } });
     fireEvent.click(playButton());
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
@@ -143,6 +180,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   it("shows the failure when the speaker reports a source error during the start", async () => {
     const earlier = { code: 1005 };
     const { rerender } = render(view(null, earlier));
+    toStreamUrl();
     fireEvent.change(urlInput(), { target: { value: STREAM } });
     fireEvent.click(playButton());
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
@@ -158,6 +196,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       renderPlay();
+      toStreamUrl();
       fireEvent.change(urlInput(), { target: { value: STREAM } });
       fireEvent.click(playButton());
       await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
@@ -181,6 +220,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
       }) as unknown as Response;
     renderPlay();
 
+    toStreamUrl();
     fireEvent.change(urlInput(), { target: { value: STREAM } });
     fireEvent.click(playButton());
 
@@ -188,5 +228,58 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(alert).toHaveTextContent(i18next.t("browse.failedTitle"));
     expect(alert).toHaveTextContent(i18next.t("browse.failedText"));
     await waitFor(() => expect(playButton()).toBeEnabled());
+  });
+
+  it("offers the station providers and the stream URL, but no DLNA yet", () => {
+    renderPlay();
+
+    expect(screen.getByRole("button", { name: "TuneIn" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "RadioBrowser" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: i18next.t("presets.manualStreamMode") })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: i18next.t("dlna.pane.tab") })
+    ).not.toBeInTheDocument();
+  });
+
+  it("plays a RadioBrowser row at once with its stream URL and logo", async () => {
+    renderPlay();
+
+    fireEvent.click(await search("RadioBrowser"));
+
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    expect(playBody()).toEqual({
+      kind: "radio",
+      name: "SWR3",
+      stream_url: SWR3.url,
+      logo_url: SWR3.favicon,
+    });
+    expect(onStationSelect).not.toHaveBeenCalled();
+  });
+
+  it("resolves the stream URL of a TuneIn row before it plays", async () => {
+    renderPlay();
+
+    fireEvent.click(await search("TuneIn"));
+
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    expect(playBody()).toMatchObject({
+      name: "SWR3",
+      stream_url: "https://tunein.example/swr3.aac",
+    });
+  });
+
+  it("opens the detail view from the row name, which plays too", async () => {
+    renderPlay();
+    await search("RadioBrowser");
+
+    fireEvent.click(screen.getByText("SWR3"));
+    fireEvent.click(await screen.findByRole("button", { name: i18next.t("browse.play") }));
+
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    expect(playBody()).toMatchObject({ name: "SWR3", stream_url: SWR3.url });
+    expect(screen.getByRole("status")).toHaveTextContent(starting());
+    expect(onStationSelect).not.toHaveBeenCalled();
   });
 });

@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Abspielen",
+    "playLabel": "{{title}} abspielen",
     "starting": "Wird auf {{device}} gestartet …",
     "nowPlayingOn": "Spielt auf {{device}}",
     "failedTitle": "Wiedergabe nicht möglich",

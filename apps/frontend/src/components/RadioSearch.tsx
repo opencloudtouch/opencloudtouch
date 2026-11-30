@@ -326,6 +326,8 @@ interface SearchResultsProps {
   readonly savedStation?: ExistingPreset | null;
   readonly onOpenDetail: (stationUuid: string) => void;
   readonly onLoadMore: () => void;
+  /** Play mode: each row gets a Play button; the name still opens the detail view. */
+  readonly onPlay?: (station: RadioStation) => void;
 }
 
 /** True for the result the edited preset was saved from: same uuid or same stream URL, never by name alone. */
@@ -351,6 +353,7 @@ function SearchResults({
   savedStation,
   onOpenDetail,
   onLoadMore,
+  onPlay,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLElement>(null);
@@ -404,49 +407,77 @@ function SearchResults({
       {!loading && !error && results.length === 0 && query && (
         <output className="rs-note">{t("presets.searchEmpty")}</output>
       )}
-      {results.map((station) => (
-        <button
-          key={station.stationuuid}
-          className="rs-item"
-          aria-current={station.stationuuid === savedUuid ? "true" : undefined}
-          ref={station.stationuuid === savedUuid ? scrollIntoList : undefined}
-          onClick={() => onOpenDetail(station.stationuuid)}
-        >
-          <div className="rs-logo">
-            {station.favicon ? (
-              <img
-                src={station.favicon}
-                alt=""
-                className="rs-favicon"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                  const parent = (e.target as HTMLImageElement).parentElement;
-                  if (parent) {
-                    const fb = parent.querySelector(".rs-avatar") as HTMLElement;
-                    if (fb) fb.style.display = "flex";
-                  }
+      {results.map((station) => {
+        const face = (
+          <>
+            <div className="rs-logo">
+              {station.favicon ? (
+                <img
+                  src={station.favicon}
+                  alt=""
+                  className="rs-favicon"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = "none";
+                    const parent = (e.target as HTMLImageElement).parentElement;
+                    if (parent) {
+                      const fb = parent.querySelector(".rs-avatar") as HTMLElement;
+                      if (fb) fb.style.display = "flex";
+                    }
+                  }}
+                />
+              ) : null}
+              <span
+                className="rs-avatar"
+                style={{
+                  backgroundColor: getAvatarColor(station.name),
+                  display: station.favicon ? "none" : "flex",
                 }}
-              />
-            ) : null}
-            <span
-              className="rs-avatar"
-              style={{
-                backgroundColor: getAvatarColor(station.name),
-                display: station.favicon ? "none" : "flex",
-              }}
+              >
+                {getStationInitials(station.name)}
+              </span>
+            </div>
+            <div className="rs-info">
+              <div className="rs-name">{station.name}</div>
+              <div className="rs-country">{station.country}</div>
+            </div>
+          </>
+        );
+        return onPlay ? (
+          <div key={station.stationuuid} className="rs-item rs-item--play">
+            <button
+              type="button"
+              className="rs-open"
+              onClick={() => onOpenDetail(station.stationuuid)}
             >
-              {getStationInitials(station.name)}
+              {face}
+            </button>
+            <span className="dlb-acts">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                aria-label={t("browse.playLabel", { title: station.name })}
+                onClick={() => onPlay(station)}
+              >
+                {Icon.Play(18)}
+                <span className="dlb-lbl">{t("browse.play")}</span>
+              </button>
             </span>
           </div>
-          <div className="rs-info">
-            <div className="rs-name">{station.name}</div>
-            <div className="rs-country">{station.country}</div>
-          </div>
-          <span className="rs-chevron" aria-hidden="true">
-            {Icon.ChevronRight(20)}
-          </span>
-        </button>
-      ))}
+        ) : (
+          <button
+            key={station.stationuuid}
+            className="rs-item"
+            aria-current={station.stationuuid === savedUuid ? "true" : undefined}
+            ref={station.stationuuid === savedUuid ? scrollIntoList : undefined}
+            onClick={() => onOpenDetail(station.stationuuid)}
+          >
+            {face}
+            <span className="rs-chevron" aria-hidden="true">
+              {Icon.ChevronRight(20)}
+            </span>
+          </button>
+        );
+      })}
       {loadingMore && (
         <div className="rs-note" role="status" aria-live="polite">
           <span className="spinner-small rs-spinner" aria-hidden="true" />
@@ -624,8 +655,7 @@ export default function RadioSearch({
     setPlay(null);
 
     let mode: SearchMode = "provider";
-    // shortcut: the play mode offers only the stream URL; the other sources follow in later slices
-    if (playOn || isStreamPreset(existingPreset)) mode = "manual";
+    if (isStreamPreset(existingPreset)) mode = "manual";
     else if (existingPreset?.dlna) mode = "dlna";
     setSearchMode(mode);
     setManualUrl(manualFields?.url ?? "");
@@ -756,15 +786,22 @@ export default function RadioSearch({
     }
   };
 
-  const handlePlay = async () => {
+  /** `streamUrl` may still resolve (TuneIn); null means the station has no playable URL. */
+  const handlePlay = async (
+    name: string,
+    streamUrl: string | null | Promise<string | null>,
+    logo?: string
+  ) => {
     if (!deviceId) return;
-    const url = manualUrl.trim();
     setPlay({ state: "starting" });
     try {
+      const url = await streamUrl;
+      if (!url) throw new Error("No stream URL");
       const item = await playItem(deviceId, {
         kind: "radio",
-        name: new URL(url).hostname,
+        name,
         stream_url: url,
+        ...(logo ? { logo_url: logo } : {}),
       });
       setPlay((p) => (p?.state === "starting" ? { state: "starting", name: item.name } : p));
       onPlayStarted?.();
@@ -772,6 +809,16 @@ export default function RadioSearch({
       setPlay({ state: "failed", message: getDeviceActionError(t, err, "browse.failedText") });
     }
   };
+
+  const playStation = (station: RadioStation) =>
+    void handlePlay(
+      station.name,
+      station.url ||
+        (radioProvider === "tunein"
+          ? resolveTuneinStreamUrl(station.stationuuid, new AbortController().signal)
+          : null),
+      station.favicon
+    );
 
   const urlInvalid = isInvalidUrlInput(manualUrl);
   const faviconInvalid = isInvalidUrlInput(manualFavicon);
@@ -816,20 +863,30 @@ export default function RadioSearch({
             stationUuid={detailUuid}
             provider={radioProvider}
             onBack={() => setDetailUuid(null)}
+            selectLabel={playOn ? t("browse.play") : undefined}
             onSelect={(s) =>
-              handleSelect(
-                {
-                  stationuuid: s.uuid,
-                  name: s.name,
-                  country: s.country,
-                  url: s.url,
-                  homepage: s.homepage ?? undefined,
-                  favicon: s.favicon ?? undefined,
-                },
-                radioProvider
-              )
+              playOn
+                ? playStation({
+                    stationuuid: s.uuid,
+                    name: s.name,
+                    country: s.country,
+                    url: s.url,
+                    favicon: s.favicon ?? undefined,
+                  })
+                : handleSelect(
+                    {
+                      stationuuid: s.uuid,
+                      name: s.name,
+                      country: s.country,
+                      url: s.url,
+                      homepage: s.homepage ?? undefined,
+                      favicon: s.favicon ?? undefined,
+                    },
+                    radioProvider
+                  )
             }
           />
+          {playOn && <PlayDock device={playOn} play={play} />}
         </>
       ) : (
         <>
@@ -862,31 +919,29 @@ export default function RadioSearch({
           </div>
 
           <div className="rs-bar">
-            {!playOn && (
-              <SourceSwitch
-                query={query}
-                searchType={searchType}
-                searchMode={searchMode}
-                radioProvider={radioProvider}
-                onSearch={handleSearch}
-                onModeChange={setSearchMode}
-                onProviderChange={setRadioProvider}
-                onManualMode={() => {
-                  // Keep the query and its results: switching back to a provider shows them again
-                  setSearchMode("manual");
-                  setError(null);
-                  setDetailUuid(null);
-                }}
-                onDlnaMode={
-                  deviceId && _presetNumber
-                    ? () => {
-                        setSearchMode("dlna");
-                        setError(null);
-                      }
-                    : undefined
-                }
-              />
-            )}
+            <SourceSwitch
+              query={query}
+              searchType={searchType}
+              searchMode={searchMode}
+              radioProvider={radioProvider}
+              onSearch={handleSearch}
+              onModeChange={setSearchMode}
+              onProviderChange={setRadioProvider}
+              onManualMode={() => {
+                // Keep the query and its results: switching back to a provider shows them again
+                setSearchMode("manual");
+                setError(null);
+                setDetailUuid(null);
+              }}
+              onDlnaMode={
+                deviceId && _presetNumber
+                  ? () => {
+                      setSearchMode("dlna");
+                      setError(null);
+                    }
+                  : undefined
+              }
+            />
             {searchMode === "provider" && (
               <div className="rs-ctx">
                 <SearchTypeTabs
@@ -977,21 +1032,20 @@ export default function RadioSearch({
             </section>
           ) : null}
 
-          {playOn && (
-            <>
-              <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
-                <button
-                  className="btn btn-primary btn-block-phone rs-submit"
-                  disabled={!isValidHttpUrl(manualUrl) || play?.state === "starting"}
-                  aria-busy={play?.state === "starting"}
-                  onClick={() => void handlePlay()}
-                >
-                  {Icon.Play(18)}
-                  {t("browse.play")}
-                </button>
-              </section>
-              <PlayDock device={playOn} play={play} />
-            </>
+          {playOn && searchMode === "manual" && (
+            <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
+              <button
+                className="btn btn-primary btn-block-phone rs-submit"
+                disabled={!isValidHttpUrl(manualUrl) || play?.state === "starting"}
+                aria-busy={play?.state === "starting"}
+                onClick={() =>
+                  void handlePlay(new URL(manualUrl.trim()).hostname, manualUrl.trim())
+                }
+              >
+                {Icon.Play(18)}
+                {t("browse.play")}
+              </button>
+            </section>
           )}
 
           {searchMode === "manual" && !playOn && (
@@ -1075,8 +1129,11 @@ export default function RadioSearch({
               savedStation={existingPreset}
               onOpenDetail={setDetailUuid}
               onLoadMore={handleLoadMore}
+              onPlay={playOn ? playStation : undefined}
             />
           )}
+
+          {playOn && <PlayDock device={playOn} play={play} />}
 
           {hasExistingPreset && onDelete && (
             <div className="rs-foot">

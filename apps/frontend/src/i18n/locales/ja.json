@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "再生",
+    "playLabel": "{{title}} を再生",
     "starting": "{{device}} で開始しています…",
     "nowPlayingOn": "{{device}} で再生中",
     "failedTitle": "再生できません",

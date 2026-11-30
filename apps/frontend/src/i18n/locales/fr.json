@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Lire",
+    "playLabel": "Lire {{title}}",
     "starting": "Démarrage sur {{device}} …",
     "nowPlayingOn": "Lecture sur {{device}}",
     "failedTitle": "Lecture impossible",

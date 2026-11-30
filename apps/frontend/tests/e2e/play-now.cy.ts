@@ -75,6 +75,7 @@ ${queue.splice(0).join("")}`,
     openBrowse();
 
     cy.get("dialog.dlg").within(() => {
+      cy.contains(".rs-src button", "Stream-URL").click();
       cy.contains("button", /^Abspielen$/).should("be.disabled");
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
@@ -117,6 +118,7 @@ ${queue.splice(0).join("")}`,
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
     openBrowse();
     cy.get("dialog.dlg").within(() => {
+      cy.contains(".rs-src button", "Stream-URL").click();
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
     });
@@ -135,6 +137,7 @@ ${queue.splice(0).join("")}`,
     openBrowse();
 
     cy.get("dialog.dlg").within(() => {
+      cy.contains(".rs-src button", "Stream-URL").click();
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
     });
@@ -143,5 +146,39 @@ ${queue.splice(0).join("")}`,
     cy.get("dialog.dlg")
       .contains("button", /^Abspielen$/)
       .should("be.enabled");
+  });
+
+  it("plays a RadioBrowser station from its row; the name opens the detail view, which plays too", () => {
+    cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
+    openBrowse();
+    cy.get("dialog.dlg").within(() => {
+      cy.get(".rs-src button").should("have.length", 3);
+      cy.contains(".rs-src button", "RadioBrowser").click();
+      cy.get('input[type="search"]').type("BBC");
+      cy.get('button[aria-label="BBC Radio 1 abspielen"]', { timeout: 10000 }).click();
+    });
+    cy.wait("@play").then(({ request, response }) => {
+      expect(request.body).to.deep.include({ kind: "radio", name: "BBC Radio 1" });
+      expect(request.body.stream_url).to.match(/^https?:\/\//);
+      expect(response?.statusCode).to.eq(202);
+    });
+    cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+    cy.then(() =>
+      push("now_playing", {
+        source: "LOCAL_INTERNET_RADIO",
+        state: "PLAY_STATE",
+        station_name: "BBC Radio 1",
+      })
+    );
+    cy.get('dialog.dlg [role="status"]')
+      .should("contain.text", "Spielt auf")
+      .and("contain.text", "BBC Radio 1");
+
+    cy.get("dialog.dlg").within(() => {
+      cy.contains(".rs-open", "BBC Radio 1").click();
+      cy.contains("button", /^Abspielen$/).click();
+    });
+    cy.wait("@play").its("request.body.name").should("eq", "BBC Radio 1");
+    cy.request(`${apiUrl}/presets/${DEVICE}`).its("body").should("have.length", 0);
   });
 });

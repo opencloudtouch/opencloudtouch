@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Odtwórz",
+    "playLabel": "Odtwórz {{title}}",
     "starting": "Uruchamianie na {{device}} …",
     "nowPlayingOn": "Odtwarzanie na {{device}}",
     "failedTitle": "Odtwarzanie nie powiodło się",

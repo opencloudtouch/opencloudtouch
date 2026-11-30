@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Afspelen",
+    "playLabel": "{{title}} afspelen",
     "starting": "Starten op {{device}} …",
     "nowPlayingOn": "Speelt op {{device}}",
     "failedTitle": "Afspelen niet mogelijk",

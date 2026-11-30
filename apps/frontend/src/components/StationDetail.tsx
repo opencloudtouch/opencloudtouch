@@ -22,6 +22,8 @@ interface StationDetailProps {
   provider?: string;
   onBack: () => void;
   onSelect: (station: StationDetailData) => void;
+  /** Label of the primary action; the play mode plays instead of saving. */
+  selectLabel?: string;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -42,6 +44,7 @@ export default function StationDetail({
   provider,
   onBack,
   onSelect,
+  selectLabel,
 }: Readonly<StationDetailProps>) {
   const { t } = useTranslation();
   const [station, setStation] = useState<StationDetailData | null>(null);
@@ -185,7 +188,7 @@ export default function StationDetail({
           {Icon.ArrowLeft(18)} {t("common.back")}
         </button>
         <button className="btn btn-primary" onClick={() => onSelect(station)}>
-          {t("common.saveAsPreset")}
+          {selectLabel ?? t("common.saveAsPreset")}
         </button>
       </div>
     </div>

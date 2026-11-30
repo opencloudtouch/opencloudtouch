@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Riproduci",
+    "playLabel": "Riproduci {{title}}",
     "starting": "Avvio su {{device}} …",
     "nowPlayingOn": "In riproduzione su {{device}}",
     "failedTitle": "Riproduzione non riuscita",

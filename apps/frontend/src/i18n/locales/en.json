@@ -1257,6 +1257,7 @@
   },
   "browse": {
     "play": "Play",
+    "playLabel": "Play {{title}}",
     "starting": "Starting on {{device}} …",
     "nowPlayingOn": "Playing on {{device}}",
     "failedTitle": "Playback failed",
