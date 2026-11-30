@@ -465,17 +465,20 @@ class TestBugfix188HardcodedDeviceIdInStreamingAccount:
         )
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
-        await streaming_full_account("5522049", mock_marge)
+        await streaming_full_account(
+            "5522049", MagicMock(client=MagicMock(host="192.0.2.10")), mock_marge
+        )
 
         # Must have looked up by account UUID, not used hardcoded ID
-        mock_marge.resolve_device_id_for_account.assert_called_once_with("5522049")
+        mock_marge.resolve_device_id_for_account.assert_called_once_with(
+            "5522049", "192.0.2.10"
+        )
         # Must have loaded full account for the RESOLVED device
         mock_marge.get_full_account.assert_called_once_with("10CEA9A6FA71")
 
     @pytest.mark.asyncio
     async def test_unknown_account_returns_empty_not_crash(self):
         """Unknown account UUID → empty presets, no crash, no guessing."""
-        from xml.etree import ElementTree
 
         from opencloudtouch.marge.routes import streaming_full_account
         from opencloudtouch.marge.service import MargeService
@@ -483,12 +486,12 @@ class TestBugfix188HardcodedDeviceIdInStreamingAccount:
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_device_id_for_account = AsyncMock(return_value=None)
 
-        result = await streaming_full_account("UNKNOWN", mock_marge)
+        result = await streaming_full_account(
+            "UNKNOWN", MagicMock(client=MagicMock(host="192.0.2.10")), mock_marge
+        )
 
-        assert result.status_code == 200
-        root = ElementTree.fromstring(result.body.decode())
-        assert root.tag == "account"
-        assert root.findall(".//preset") == []
+        assert result.status_code == 503
+        assert result.body == b""
         # Must NOT have tried to load presets with some guessed device
         mock_marge.get_full_account.assert_not_called()
 

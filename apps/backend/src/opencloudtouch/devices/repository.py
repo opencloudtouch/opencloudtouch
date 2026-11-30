@@ -180,34 +180,12 @@ class DeviceRepository(BaseRepository):
         """
         db = self._ensure_initialized()
 
-        # Discovery may observe an externally changed account UUID. Never
-        # silently map it to a second MAC in the same OCT database.
-        incoming_uuid = device.marge_account_uuid
-        if incoming_uuid:
-            owner = await self.get_by_account_uuid(incoming_uuid)
-            if owner is not None and owner.device_id != device.device_id:
-                logger.warning(
-                    "Skipping conflicting UUID %s for %s (owned by %s)",
-                    device.marge_account_uuid,
-                    device.device_id,
-                    owner.device_id,
-                )
-                incoming_uuid = None
-
         cursor = await db.execute(
             """
             INSERT INTO devices (device_id, ip, name, model, mac_address, firmware_version, schema_version, last_seen, marge_account_uuid, capabilities_json)
             VALUES (
                 ?, ?, ?, ?, ?, ?, ?, ?,
-                CASE
-                    WHEN ? IS NULL THEN NULL
-                    WHEN EXISTS (
-                        SELECT 1 FROM devices AS other
-                        WHERE other.marge_account_uuid = ?
-                          AND other.device_id != ?
-                    ) THEN NULL
-                    ELSE ?
-                END,
+                ?,
                 ?
             )
             ON CONFLICT(device_id) DO UPDATE SET
@@ -250,10 +228,7 @@ class DeviceRepository(BaseRepository):
                 device.firmware_version,
                 device.schema_version,
                 device.last_seen,
-                incoming_uuid,
-                incoming_uuid,
-                device.device_id,
-                incoming_uuid,
+                device.marge_account_uuid,
                 (
                     json.dumps(device.capabilities)
                     if device.capabilities is not None
@@ -384,6 +359,10 @@ class DeviceRepository(BaseRepository):
         if not row:
             return None
         return self._row_to_device(row)
+
+    async def get_all_by_account_uuid(self, account_uuid: str) -> List[Device]:
+        """All devices sharing one marge_account_uuid."""
+        return [d for d in await self.get_all() if d.marge_account_uuid == account_uuid]
 
     async def update_marge_account_uuid(
         self, device_id: str, marge_account_uuid: str, uuid_source: str | None = None

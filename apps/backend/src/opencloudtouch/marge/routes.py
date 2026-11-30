@@ -283,6 +283,7 @@ def _migration_service(request: Request) -> SpeakerMigrationService | None:
 @router.get("/streaming/account/{account_id}/full")
 async def streaming_full_account(
     account_id: str,
+    request: Request,
     marge: Annotated[MargeService, Depends(get_marge_service)],
     migrations: Annotated[
         SpeakerMigrationService | None, Depends(_migration_service)
@@ -290,23 +291,31 @@ async def streaming_full_account(
 ) -> Response:
     """Account sync the speaker requests at boot, answered in the ``<account>`` shape.
 
-    The device is resolved from the account id (margeAccountUUID stored during
-    discovery); an unknown account gets an account without devices.
+    Several speakers may share one account and the request carries no device id,
+    so the caller is matched by its IP against the devices of the account and the
+    answer holds exactly that device. A speaker takes the first listed device's
+    presets and leaves the account on an empty list (T35/T47), so an unmatched
+    caller gets HTTP 503 with an empty body: the speaker stays unchanged and
+    retries later (T48).
     """
+    client_ip = request.client.host if request.client else None
     logger.info(
         "[MARGE/STREAMING] Full account sync for account %s",
         clip_for_log(account_id, 64),
     )
 
-    device_id = await marge.resolve_device_id_for_account(account_id)
+    device_id = (
+        await marge.resolve_device_id_for_account(account_id, client_ip)
+        if client_ip
+        else None
+    )
     if not device_id:
         logger.warning(
-            "[MARGE/STREAMING] No device mapped to account %s - returning empty presets",
+            "[MARGE/STREAMING] No device of account %s at %s - answering 503",
             clip_for_log(account_id, 64),
+            client_ip,
         )
-        return _xml_response(
-            build_streaming_account_xml(account_id), _MEDIA_STREAMING_XML
-        )
+        return Response(status_code=503)
 
     presets, recents = await marge.get_full_account(device_id)
     stored = await marge.list_sources(account_id)

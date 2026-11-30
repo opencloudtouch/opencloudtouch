@@ -69,11 +69,15 @@ class MargeService:
         self._source_repo = source_repo
         self._client_factory = client_factory
 
-    async def resolve_device_id_for_account(self, account_id: str) -> Optional[str]:
+    async def resolve_device_id_for_account(
+        self, account_id: str, client_ip: str | None = None
+    ) -> Optional[str]:
         """Resolve account_id (margeAccountUUID) to device_id (MAC).
 
         Args:
             account_id: The marge account UUID from the streaming request
+            client_ip: Caller address; several devices may share one account, so
+                with an IP only the device stored under that IP matches
 
         Returns:
             device_id if found, None otherwise
@@ -84,6 +88,10 @@ class MargeService:
                 account_id,
             )
             return None
+
+        if client_ip is not None:
+            shared = await self._device_repo.get_all_by_account_uuid(account_id)
+            return next((d.device_id for d in shared if d.ip == client_ip), None)
 
         device = await self._device_repo.get_by_account_uuid(account_id)
         if device:
