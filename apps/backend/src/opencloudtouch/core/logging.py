@@ -264,6 +264,8 @@ def setup_logging() -> None:
     logging.getLogger("httpcore").setLevel(logging.WARNING)
     # Keepalive frames at DEBUG rotated real errors out of the log files within an hour
     logging.getLogger("websockets").setLevel(logging.WARNING)
+    # aiosqlite logs SQL parameters at DEBUG, which would expose the per-device Marge token
+    logging.getLogger("aiosqlite").setLevel(logging.INFO)
 
     logging.info(
         f"Logging configured: level={config.log_level}, format={config.log_format}"
