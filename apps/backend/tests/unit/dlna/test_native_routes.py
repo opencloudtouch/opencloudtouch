@@ -17,6 +17,7 @@ from opencloudtouch.core.exceptions import DeviceNotFoundError, raise_coded
 from opencloudtouch.dlna.models import DlnaServer
 from opencloudtouch.dlna.native_routes import router
 from opencloudtouch.dlna.native_service import NativeState
+from opencloudtouch.dlna.search_state import SearchStatus
 
 UDN = "Aa000000-0000-4000-8000-0000000000Bb"
 ORPHAN = "Cc000000-0000-4000-8000-0000000000Dd"
@@ -32,6 +33,12 @@ def _server(udn: str = UDN, name: str = "NAS", host: str = "192.0.2.20") -> Dlna
     )
 
 
+def _status(
+    server_id: str, state: str = "untested", enabled: bool = True
+) -> SearchStatus:
+    return SearchStatus(server_id, state, enabled, None, None, None, None)  # type: ignore[arg-type]
+
+
 @pytest.fixture
 def deps():
     native = AsyncMock()
@@ -42,7 +49,7 @@ def deps():
     dlna.get_servers.return_value = [_server()]
     dlna.known_servers = MagicMock(return_value=[])
     dlna.probe_in_background = MagicMock()
-    dlna.search_probed.return_value = None
+    dlna.search_status.side_effect = _status
     migrations = AsyncMock()
     migrations.status.return_value = (0, None)
     app = FastAPI()
@@ -73,7 +80,11 @@ def test_list_unions_discovered_and_registered(deps):
 def test_list_tells_the_search_probe_result_per_discovered_server(deps):
     client, native, dlna, _ = deps
     dlna.get_servers.return_value = [_server(), _server(OTHER, "Other", "192.0.2.21")]
-    dlna.search_probed.side_effect = lambda server_id: {UDN: False}.get(server_id)
+    dlna.search_status.side_effect = lambda server_id: (
+        _status(server_id, "autoSlow", False)
+        if server_id == UDN
+        else _status(server_id)
+    )
     native.read_states.return_value = {ORPHAN: NativeState.UNAVAILABLE}
 
     body = client.get("/api/dlna/native", params={"device_id": "device-a"}).json()
@@ -84,6 +95,10 @@ def test_list_tells_the_search_probe_result_per_discovered_server(deps):
         (OTHER, None),
         (ORPHAN, None),
     ]
+    # the reason travels along for the DLNA tab note (design round 3)
+    assert body["servers"][0]["search_status"]["state"] == "autoSlow"
+    assert body["servers"][0]["search_status"]["timeout_seconds"] == 3.0
+    assert body["servers"][2]["search_status"] is None
 
 
 def test_list_without_discovery_uses_known_servers_with_live_states(deps):
@@ -154,6 +169,7 @@ def test_registered_not_found_is_listed_unavailable_and_removable(deps):
         "discovered": False,
         "host": None,
         "search": None,
+        "search_status": None,
     }
     response = client.delete(f"/api/dlna/native/device-a/servers/{ORPHAN}")
     assert response.status_code == 204
@@ -217,6 +233,7 @@ def test_enable_returns_state(deps):
         "discovered": True,
         "host": "192.0.2.20",
         "search": None,
+        "search_status": None,
     }
     native.enable.assert_awaited_once_with("device-a", UDN, "NAS")
     # A new setup probes the server's search again, without blocking the answer.

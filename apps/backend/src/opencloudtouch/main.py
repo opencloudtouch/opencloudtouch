@@ -42,6 +42,7 @@ from opencloudtouch.devices.adapter import get_discovery_adapter
 from opencloudtouch.dlna.native_routes import router as dlna_native_router
 from opencloudtouch.dlna.native_service import DlnaNativeService
 from opencloudtouch.dlna.routes import router as dlna_router
+from opencloudtouch.dlna.search_routes import router as dlna_search_router
 from opencloudtouch.devices.api.discovery_routes import discovery_router
 from opencloudtouch.devices.api.event_routes import event_router
 from opencloudtouch.devices.api.preset_stream_routes import (
@@ -494,6 +495,7 @@ app.include_router(
 )  # Device discovery endpoints (/discover, /sync, /stream)
 app.include_router(dlna_router)  # DLNA media server discovery and browsing
 app.include_router(dlna_native_router)  # Media servers registered on a speaker
+app.include_router(dlna_search_router)  # Library search on/off per media server
 app.include_router(devices_router)
 app.include_router(presets_router)
 app.include_router(radio_router)

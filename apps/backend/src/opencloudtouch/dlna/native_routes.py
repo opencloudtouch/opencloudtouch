@@ -15,6 +15,7 @@ from opencloudtouch.core.dependencies import (
 from opencloudtouch.core.exceptions import raise_coded
 from opencloudtouch.dlna.models import DlnaServer
 from opencloudtouch.dlna.native_service import NativeState
+from opencloudtouch.dlna.search_routes import DlnaSearchStatus, search_status_model
 
 router = APIRouter(prefix="/api/dlna/native", tags=["dlna"])
 
@@ -28,6 +29,8 @@ class NativeServer(BaseModel):
     host: str | None
     # Search probe (B2a): False = no library search, None = not probed yet.
     search: bool | None = None
+    # Why the library search is on or off (design round 3); None when not discovered.
+    search_status: DlnaSearchStatus | None = None
 
 
 class NativeServerList(BaseModel):
@@ -37,7 +40,10 @@ class NativeServerList(BaseModel):
 
 
 def _discovered(
-    server: DlnaServer, state: NativeState, search: bool | None = None
+    server: DlnaServer,
+    state: NativeState,
+    search: bool | None = None,
+    search_status: DlnaSearchStatus | None = None,
 ) -> NativeServer:
     return NativeServer(
         server_id=server.id,
@@ -46,6 +52,7 @@ def _discovered(
         discovered=True,
         host=urlparse(server.location).hostname,
         search=search,
+        search_status=search_status,
     )
 
 
@@ -76,7 +83,10 @@ async def list_native_servers(
     known = await dlna.get_servers() if discover else dlna.known_servers()
     for server in known:
         _, state = states.pop(server.id.lower(), (None, NativeState.NOT_ENABLED))
-        servers.append(_discovered(server, state, await dlna.search_probed(server.id)))
+        status = await dlna.search_status(server.id)
+        # search: the effective on/off (the user's choice included); None = not probed yet
+        search = None if status.state == "untested" else status.enabled
+        servers.append(_discovered(server, state, search, search_status_model(status)))
     # Not discovered (yet): the speaker's own name beats the bare UDN.
     names = await native.display_names(device_id) if states else {}
     servers += [

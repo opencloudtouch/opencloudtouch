@@ -146,7 +146,7 @@ async def test_upnp_search_error_on_title_is_stored_as_no_search(repo):
     with pytest.raises(DlnaSearchUnsupportedError):
         await service.search_page("s1", "abba")
     assert await repo.get("s1") == []
-    assert await service.search_probed("s1") is False
+    assert (await service.search_status("s1")).enabled is False
 
 
 @pytest.mark.asyncio
@@ -156,7 +156,7 @@ async def test_unreachable_server_stores_nothing_and_probes_again(repo):
     with pytest.raises(DlnaBrowseError):
         await service.search_page("s1", "abba")
     assert await repo.get("s1") is None
-    assert await service.search_probed("s1") is None
+    assert (await service.search_status("s1")).state == "untested"
     service.probe_in_background(SERVER)
     await asyncio.gather(*service._probe_tasks)
     assert await repo.get("s1") is None
@@ -164,7 +164,7 @@ async def test_unreachable_server_stores_nothing_and_probes_again(repo):
     client.search.return_value = BrowsePage([], 0, 0)
     await service.search_page("s1", "abba")
     assert await repo.get("s1") == ["dc:title", "upnp:album", "upnp:artist"]
-    assert await service.search_probed("s1") is True
+    assert (await service.search_status("s1")).state == "ok"
 
 
 @pytest.mark.asyncio

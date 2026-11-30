@@ -5,6 +5,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -24,6 +25,14 @@ from opencloudtouch.dlna.models import (
     is_audio_item,
 )
 from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
+from opencloudtouch.dlna.search_state import (
+    ProbeResult,
+    ProbeStep,
+    RetestOutcome,
+    RetestResult,
+    SearchStatus,
+    derive_state,
+)
 
 MAX_PATH_DEPTH = 16
 ALBUM_SEARCH_MAX_CALLS = 20
@@ -231,7 +240,7 @@ class DlnaService:
             raise DlnaSearchUnsupportedError("Media server cannot search by title")
         fields = await self._probed_fields(server, caps)
         if "dc:title" not in fields:
-            raise DlnaSearchUnsupportedError("Media server search is too slow")
+            raise DlnaSearchUnsupportedError("Media server library search is off")
         results = await asyncio.gather(
             *(
                 self._search_field(
@@ -248,6 +257,14 @@ class DlnaService:
             if not isinstance(error, DlnaBrowseError):
                 raise error
         if not pages:
+            if self._probe_repo is not None and all(
+                isinstance(e, DlnaTimeoutError) or getattr(e, "error_code", None)
+                for e in errors
+            ):
+                # The search failed while in use: switched off with a visible reason.
+                await self._probe_repo.set_runtime_failure(
+                    server.id, datetime.now(UTC).isoformat()
+                )
             raise errors[0]
         seen: set[tuple[str, object]] = set()
         merged = []
@@ -295,52 +312,112 @@ class DlnaService:
             raise DlnaTimeoutError("DLNA search timed out") from exc
 
     async def _probed_fields(self, server: DlnaServer, caps: list[str]) -> list[str]:
-        """Stored probe result; probes once if the server has none yet."""
+        """Fields to search: the user's choice first, else the stored probe (probing once)."""
+        listed = [f for f in _SEARCH_FIELDS if _listed(f, caps)]
         if self._probe_repo is None:
-            return [f for f in _SEARCH_FIELDS if _listed(f, caps)]
-        fields = await self._probe_repo.get(server.id)
-        if fields is not None:
-            return fields
-        async with self._probe_locks.setdefault(server.id, asyncio.Lock()):
-            fields = await self._probe_repo.get(server.id)  # probed while waiting?
-            return fields if fields is not None else await self._probe(server, caps)
+            return listed
+        setting = await self._probe_repo.get_setting(server.id)
+        if setting.user_choice == "off":
+            return []
+        if setting.user_choice == "on":
+            return listed
+        record = await self._probe_repo.get_record(server.id)
+        if record is None:
+            async with self._probe_locks.setdefault(server.id, asyncio.Lock()):
+                record = await self._probe_repo.get_record(
+                    server.id
+                )  # probed meanwhile?
+                if record is None:
+                    await self._probe(server, caps)
+                    record = await self._probe_repo.get_record(server.id)
+        if derive_state(record, setting)[0] == "runtime":
+            return []
+        return record.fields if record is not None else listed
 
-    async def _probe(self, server: DlnaServer, caps: list[str]) -> list[str]:
+    async def _probe(self, server: DlnaServer, caps: list[str]) -> list[ProbeStep]:
         """Sequential probe that stops at the first failing field; stores the result.
 
         Only a timeout or a UPnP error counts as failing: an unreachable server
         raises and stores nothing, so the next search probes again.
         """
-        passed: list[str] = []
-        if _listed("dc:title", caps):
+        steps: list[ProbeStep] = []
+        result: ProbeResult = "passed"
+        code: str | None = None
+        if not _listed("dc:title", caps):
+            result = "unsupported"
+        else:
             for field in _PROBE_FIELDS:
                 if not _listed(field, caps):
                     continue
                 criteria = build_search_criteria(field, _PROBE_TERM, "all", caps)
+                start = time.monotonic()
                 try:
                     await self._search_field(server, "0", criteria, 1)
                 except DlnaBrowseError as exc:
-                    if isinstance(exc, DlnaTimeoutError) or exc.error_code:
-                        break
-                    raise
-                passed.append(field)
-        logger.info("DLNA search probe of %s: %s", server.id, passed or "no search")
+                    if not (isinstance(exc, DlnaTimeoutError) or exc.error_code):
+                        raise
+                    failed: Literal["slow", "error"] = (
+                        "slow" if isinstance(exc, DlnaTimeoutError) else "error"
+                    )
+                    steps.append(ProbeStep(field, failed, _since(start)))
+                    if field == "dc:title":
+                        result, code = failed, exc.error_code
+                    break
+                steps.append(ProbeStep(field, "passed", _since(start)))
+        passed = [s.field for s in steps if s.result == "passed"]
+        logger.info("DLNA search probe of %s: %s", server.id, passed or result)
         if self._probe_repo is not None:
-            await self._probe_repo.save(server.id, passed)
-        return passed
+            await self._probe_repo.save(server.id, passed, result, code)
+            if result == "passed":
+                await self._probe_repo.set_runtime_failure(server.id, None)
+        return steps
 
-    async def probe_search(self, server: DlnaServer) -> list[str]:
+    async def probe_search(self, server: DlnaServer) -> list[ProbeStep]:
         """Probe the server's search again and store the result."""
         caps = await self._search_caps_for(server)
         async with self._probe_locks.setdefault(server.id, asyncio.Lock()):
             return await self._probe(server, caps)
 
-    async def search_probed(self, server_id: str) -> bool | None:
-        """True if the title passed the stored probe, False if not, None if unprobed."""
+    async def search_status(self, server_id: str) -> SearchStatus:
+        """State of the library search for the UI (Settings and the DLNA tab)."""
         if self._probe_repo is None:
-            return None
-        fields = await self._probe_repo.get(server_id)
-        return None if fields is None else "dc:title" in fields
+            return SearchStatus(server_id, "untested", True, None, None, None, None)
+        record = await self._probe_repo.get_record(server_id)
+        setting = await self._probe_repo.get_setting(server_id)
+        state, enabled = derive_state(record, setting)
+        return SearchStatus(
+            server_id,
+            state,
+            enabled,
+            setting.user_choice,
+            record.probed_at if record else None,
+            record.error_code if record else None,
+            setting.runtime_failed_at,
+        )
+
+    async def set_search_choice(self, server_id: str, *, enabled: bool) -> SearchStatus:
+        """The user switches the library search on or off; saved at once."""
+        if self._probe_repo is not None:
+            await self._probe_repo.set_user_choice(
+                server_id, "on" if enabled else "off"
+            )
+        return await self.search_status(server_id)
+
+    async def retest_search(self, server: DlnaServer) -> RetestResult:
+        """Probe again; a pass switches back on only what OCT switched off itself."""
+        before = await self.search_status(server.id)
+        steps = await self.probe_search(server)
+        status = await self.search_status(server.id)
+        outcome: RetestOutcome
+        if before.user_choice is not None:
+            outcome = "kept"
+        elif status.state != "ok":
+            outcome = "failed"
+        elif before.state in ("ok", "untested"):
+            outcome = "unchanged"
+        else:
+            outcome = "switched_on"
+        return RetestResult(steps, outcome, status)
 
     def probe_in_background(self, server: DlnaServer) -> None:
         """Re-probe after a new setup without delaying the setup answer."""
@@ -439,3 +516,7 @@ class DlnaService:
             if depth < ALBUM_SEARCH_MAX_DEPTH:
                 queue.extend((i.id, depth + 1) for i in containers)
         return None
+
+
+def _since(start: float) -> float:
+    return round(time.monotonic() - start, 1)

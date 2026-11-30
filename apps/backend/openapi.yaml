@@ -234,6 +234,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - dlna
+      summary: Set Search
+      description: The user switches the library search on or off; saved at once.
+      operationId: set_search_api_dlna_servers__server_id__search_put
+      parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Server Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Body_set_search_api_dlna_servers__server_id__search_put'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlnaSearchSetting'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/dlna/servers/{server_id}/first-child-audio:
     get:
       tags:
@@ -432,6 +464,65 @@ paths:
       responses:
         '204':
           description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/dlna/search-settings:
+    get:
+      tags:
+      - dlna
+      summary: List Search Settings
+      description: Known media servers with their library search state; ``discover``
+        scans first.
+      operationId: list_search_settings_api_dlna_search_settings_get
+      parameters:
+      - name: discover
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Discover
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DlnaSearchSetting'
+                title: Response List Search Settings Api Dlna Search Settings Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/dlna/servers/{server_id}/search/retest:
+    post:
+      tags:
+      - dlna
+      summary: Retest Search
+      description: Run the small staggered test again (title, album, artist; 3 s each).
+      operationId: retest_search_api_dlna_servers__server_id__search_retest_post
+      parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Server Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlnaRetestResponse'
         '422':
           description: Validation Error
           content:
@@ -4210,6 +4301,15 @@ components:
       required:
       - muted
       title: Body_set_mute_api_devices__device_id__mute_put
+    Body_set_search_api_dlna_servers__server_id__search_put:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - enabled
+      title: Body_set_search_api_dlna_servers__server_id__search_put
     Body_set_volume_api_devices__device_id__volume_put:
       properties:
         level:
@@ -4852,6 +4952,50 @@ components:
       - name
       title: DlnaPlayRequest
       description: A DLNA folder or track of a server registered on the speaker.
+    DlnaProbeStep:
+      properties:
+        field:
+          type: string
+          title: Field
+        result:
+          type: string
+          enum:
+          - passed
+          - slow
+          - error
+          title: Result
+        seconds:
+          type: number
+          title: Seconds
+      type: object
+      required:
+      - field
+      - result
+      - seconds
+      title: DlnaProbeStep
+    DlnaRetestResponse:
+      properties:
+        steps:
+          items:
+            $ref: '#/components/schemas/DlnaProbeStep'
+          type: array
+          title: Steps
+        outcome:
+          type: string
+          enum:
+          - switched_on
+          - kept
+          - failed
+          - unchanged
+          title: Outcome
+        setting:
+          $ref: '#/components/schemas/DlnaSearchSetting'
+      type: object
+      required:
+      - steps
+      - outcome
+      - setting
+      title: DlnaRetestResponse
     DlnaSearchResponse:
       properties:
         server_id:
@@ -4903,6 +5047,128 @@ components:
       title: DlnaSearchResponse
       description: Merged first page per field; has_more is always false (no deep
         paging).
+    DlnaSearchSetting:
+      properties:
+        state:
+          type: string
+          enum:
+          - ok
+          - autoSlow
+          - autoError
+          - userOff
+          - userOnFailed
+          - untested
+          - unsupported
+          - runtime
+          title: State
+        enabled:
+          type: boolean
+          title: Enabled
+        user_choice:
+          anyOf:
+          - type: string
+            enum:
+            - 'on'
+            - 'off'
+          - type: 'null'
+          title: User Choice
+        probed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Probed At
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+        failed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failed At
+        timeout_seconds:
+          type: number
+          title: Timeout Seconds
+          default: 3.0
+        server_id:
+          type: string
+          title: Server Id
+        name:
+          type: string
+          title: Name
+        host:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Host
+      type: object
+      required:
+      - state
+      - enabled
+      - user_choice
+      - probed_at
+      - error_code
+      - failed_at
+      - server_id
+      - name
+      - host
+      title: DlnaSearchSetting
+    DlnaSearchStatus:
+      properties:
+        state:
+          type: string
+          enum:
+          - ok
+          - autoSlow
+          - autoError
+          - userOff
+          - userOnFailed
+          - untested
+          - unsupported
+          - runtime
+          title: State
+        enabled:
+          type: boolean
+          title: Enabled
+        user_choice:
+          anyOf:
+          - type: string
+            enum:
+            - 'on'
+            - 'off'
+          - type: 'null'
+          title: User Choice
+        probed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Probed At
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+        failed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failed At
+        timeout_seconds:
+          type: number
+          title: Timeout Seconds
+          default: 3.0
+      type: object
+      required:
+      - state
+      - enabled
+      - user_choice
+      - probed_at
+      - error_code
+      - failed_at
+      title: DlnaSearchStatus
+      description: State of a server's library search, with the facts the UI texts
+        need.
     EnablePermanentSSHRequest:
       properties:
         device_id:
@@ -5231,6 +5497,10 @@ components:
           - type: boolean
           - type: 'null'
           title: Search
+        search_status:
+          anyOf:
+          - $ref: '#/components/schemas/DlnaSearchStatus'
+          - type: 'null'
       type: object
       required:
       - server_id

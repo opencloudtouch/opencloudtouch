@@ -184,7 +184,11 @@ export interface paths {
      * @description Search title, artist and album in parallel (UPnP ContentDirectory Search).
      */
     get: operations["search_dlna_server_api_dlna_servers__server_id__search_get"];
-    put?: never;
+    /**
+     * Set Search
+     * @description The user switches the library search on or off; saved at once.
+     */
+    put: operations["set_search_api_dlna_servers__server_id__search_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -293,6 +297,46 @@ export interface paths {
      * @description Remove a server; 409 with the live slot list unless ``force`` (decision 29).
      */
     delete: operations["remove_native_server_api_dlna_native__device_id__servers__server_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/dlna/search-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Search Settings
+     * @description Known media servers with their library search state; ``discover`` scans first.
+     */
+    get: operations["list_search_settings_api_dlna_search_settings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/dlna/servers/{server_id}/search/retest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retest Search
+     * @description Run the small staggered test again (title, album, artist; 3 s each).
+     */
+    post: operations["retest_search_api_dlna_servers__server_id__search_retest_post"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -3130,6 +3174,11 @@ export interface components {
       /** Muted */
       muted: boolean;
     };
+    /** Body_set_search_api_dlna_servers__server_id__search_put */
+    Body_set_search_api_dlna_servers__server_id__search_put: {
+      /** Enabled */
+      enabled: boolean;
+    };
     /** Body_set_volume_api_devices__device_id__volume_put */
     Body_set_volume_api_devices__device_id__volume_put: {
       /** Level */
@@ -3552,6 +3601,29 @@ export interface components {
       /** Name */
       name: string;
     };
+    /** DlnaProbeStep */
+    DlnaProbeStep: {
+      /** Field */
+      field: string;
+      /**
+       * Result
+       * @enum {string}
+       */
+      result: "passed" | "slow" | "error";
+      /** Seconds */
+      seconds: number;
+    };
+    /** DlnaRetestResponse */
+    DlnaRetestResponse: {
+      /** Steps */
+      steps: components["schemas"]["DlnaProbeStep"][];
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: "switched_on" | "kept" | "failed" | "unchanged";
+      setting: components["schemas"]["DlnaSearchSetting"];
+    };
     /**
      * DlnaSearchResponse
      * @description Merged first page per field; has_more is always false (no deep paging).
@@ -3577,6 +3649,77 @@ export interface components {
       more_hits: boolean;
       /** Partial */
       partial: boolean;
+    };
+    /** DlnaSearchSetting */
+    DlnaSearchSetting: {
+      /**
+       * State
+       * @enum {string}
+       */
+      state:
+        | "ok"
+        | "autoSlow"
+        | "autoError"
+        | "userOff"
+        | "userOnFailed"
+        | "untested"
+        | "unsupported"
+        | "runtime";
+      /** Enabled */
+      enabled: boolean;
+      /** User Choice */
+      user_choice: ("on" | "off") | null;
+      /** Probed At */
+      probed_at: string | null;
+      /** Error Code */
+      error_code: string | null;
+      /** Failed At */
+      failed_at: string | null;
+      /**
+       * Timeout Seconds
+       * @default 3
+       */
+      timeout_seconds: number;
+      /** Server Id */
+      server_id: string;
+      /** Name */
+      name: string;
+      /** Host */
+      host: string | null;
+    };
+    /**
+     * DlnaSearchStatus
+     * @description State of a server's library search, with the facts the UI texts need.
+     */
+    DlnaSearchStatus: {
+      /**
+       * State
+       * @enum {string}
+       */
+      state:
+        | "ok"
+        | "autoSlow"
+        | "autoError"
+        | "userOff"
+        | "userOnFailed"
+        | "untested"
+        | "unsupported"
+        | "runtime";
+      /** Enabled */
+      enabled: boolean;
+      /** User Choice */
+      user_choice: ("on" | "off") | null;
+      /** Probed At */
+      probed_at: string | null;
+      /** Error Code */
+      error_code: string | null;
+      /** Failed At */
+      failed_at: string | null;
+      /**
+       * Timeout Seconds
+       * @default 3
+       */
+      timeout_seconds: number;
     };
     /**
      * EnablePermanentSSHRequest
@@ -3846,6 +3989,7 @@ export interface components {
       host: string | null;
       /** Search */
       search?: boolean | null;
+      search_status?: components["schemas"]["DlnaSearchStatus"] | null;
     };
     /** NativeServerList */
     NativeServerList: {
@@ -4978,6 +5122,41 @@ export interface operations {
       };
     };
   };
+  set_search_api_dlna_servers__server_id__search_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Body_set_search_api_dlna_servers__server_id__search_put"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DlnaSearchSetting"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   first_child_audio_api_dlna_servers__server_id__first_child_audio_get: {
     parameters: {
       query: {
@@ -5159,6 +5338,68 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_search_settings_api_dlna_search_settings_get: {
+    parameters: {
+      query?: {
+        discover?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DlnaSearchSetting"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  retest_search_api_dlna_servers__server_id__search_retest_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DlnaRetestResponse"];
+        };
       };
       /** @description Validation Error */
       422: {
