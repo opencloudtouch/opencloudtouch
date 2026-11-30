@@ -365,6 +365,12 @@
 .rs-open:hover {
   background: var(--bg-tertiary);
 }
+/* Play mode: the row the speaker plays */
+.rs-item[data-play="now"],
+.dlb-row[data-play="now"] {
+  background: rgba(var(--primary-rgb), 0.14);
+  border-radius: var(--border-radius-sm);
+}
 .dlb-acts {
   flex: none;
   display: flex;

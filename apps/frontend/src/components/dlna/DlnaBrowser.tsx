@@ -31,6 +31,28 @@ interface Props {
   /** Head slot of the dialog the navigation renders into; null = slot not mounted yet (render none),
    * undefined = no slot (the navigation heads the browser). */
   navTarget?: HTMLElement | null;
+  /** Play mode: the select buttons play at once ("Abspielen"). */
+  playMode?: boolean;
+  /** Row of the running play start or of the item the speaker plays. */
+  playMark?: PlayMark;
+}
+
+export interface PlayMark {
+  id: string;
+  state: "starting" | "now";
+}
+
+/** "Playing" badge of the row the speaker plays. */
+export function PlayingBadge() {
+  const { t } = useTranslation();
+  return (
+    <span className="ui-badge ui-badge--success ui-badge--small">
+      <span className="ui-badge-icon" aria-hidden="true">
+        {Icon.Play(14)}
+      </span>
+      {t("browse.playing")}
+    </span>
+  );
 }
 
 interface Crumb {
@@ -74,8 +96,63 @@ export default function DlnaBrowser({
   busy = false,
   onAllServers,
   navTarget,
+  playMode = false,
+  playMark,
 }: Readonly<Props>) {
   const { t, i18n } = useTranslation();
+  // A running play start locks every action; the started row shows its progress.
+  const locked = busy || playMark?.state === "starting";
+  const rowPlay = (id: string) => (playMark?.id === id ? playMark.state : undefined);
+  /** The action of one row: select (preset mode) or play at once. */
+  const action = (
+    id: string,
+    title: string,
+    onClick: () => void,
+    ref?: (el: HTMLButtonElement | null) => void,
+    folderEntry = false
+  ) => {
+    if (!playMode) {
+      return (
+        <button
+          type="button"
+          className="btn btn-secondary dlb-select"
+          aria-label={t(
+            folderEntry ? "dlna.browser.selectFolderLabel" : "dlna.browser.selectLabel",
+            { title }
+          )}
+          ref={ref}
+          disabled={busy}
+          onClick={onClick}
+        >
+          {Icon.Check(18)}
+          <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
+        </button>
+      );
+    }
+    const starting = rowPlay(id) === "starting";
+    return (
+      <span className="dlb-acts">
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          aria-label={t(folderEntry ? "browse.playFolderLabel" : "browse.playLabel", { title })}
+          aria-busy={starting || undefined}
+          ref={ref}
+          disabled={locked}
+          onClick={onClick}
+        >
+          {starting ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
+          <span className="dlb-lbl">{t(folderEntry ? "browse.playFolder" : "browse.play")}</span>
+        </button>
+      </span>
+    );
+  };
+  const badge = (id: string) =>
+    rowPlay(id) === "now" ? (
+      <small className="dlb-line">
+        <PlayingBadge />
+      </small>
+    ) : null;
   // Opens at startObjectId (editing a saved preset), else at the root.
   const [start, setStart] = useState(startObjectId ?? "0");
   // null = the start folder's ancestors are still being resolved
@@ -467,12 +544,13 @@ export default function DlnaBrowser({
                 // The response names no parent folder: artist and album place the result.
                 const where = [item.artist, item.album].filter(Boolean).join(" · ");
                 return (
-                  <li key={item.id} className="dlb-row">
+                  <li key={item.id} className="dlb-row" data-play={rowPlay(item.id)}>
                     <Cover url={item.album_art_url} />
                     <span className="dlb-title">
                       <span className="dlb-line">
                         {item.is_container && Icon.Folder(18)} {item.title}
                       </span>
+                      {badge(item.id)}
                       {where && <small className="dlb-line dlb-artist">{where}</small>}
                       {isUnsupportedFlac(item) && (
                         <small className="dlb-line dlb-artist">
@@ -480,16 +558,7 @@ export default function DlnaBrowser({
                         </small>
                       )}
                     </span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary dlb-select"
-                      aria-label={t("dlna.browser.selectLabel", { title: item.title })}
-                      disabled={busy}
-                      onClick={() => onSelect(item, item.parent_id)}
-                    >
-                      {Icon.Check(18)}
-                      <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
-                    </button>
+                    {action(item.id, item.title, () => onSelect(item, item.parent_id))}
                   </li>
                 );
               })}
@@ -529,18 +598,19 @@ export default function DlnaBrowser({
             <p className="dlb-empty">{t("dlna.browser.empty")}</p>
           )}
           {current && wholeFolder && (
-            <div className="dlb-row dlb-row--folder">
+            <div className="dlb-row dlb-row--folder" data-play={rowPlay(current.object_id)}>
               <Cover url={wholeFolder.album_art_url} />
               <span className="dlb-title">
                 <span className="dlb-line">{current.title}</span>
-                <small className="dlb-line dlb-artist">{t("dlna.browser.wholeFolder")}</small>
+                <small className="dlb-line dlb-artist">
+                  {t(playMode ? "dlna.browser.wholeFolderPlay" : "dlna.browser.wholeFolder")}
+                </small>
+                {badge(current.object_id)}
               </span>
-              <button
-                type="button"
-                className="btn btn-secondary dlb-select"
-                aria-label={t("dlna.browser.selectFolderLabel", { title: current.title })}
-                disabled={busy}
-                onClick={() =>
+              {action(
+                current.object_id,
+                current.title,
+                () =>
                   onSelect(
                     {
                       id: current.object_id,
@@ -550,12 +620,10 @@ export default function DlnaBrowser({
                       album_art_url: wholeFolder.album_art_url,
                     },
                     path.at(-2)?.object_id ?? "0"
-                  )
-                }
-              >
-                {Icon.Check(18)}
-                <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
-              </button>
+                  ),
+                undefined,
+                true
+              )}
             </div>
           )}
           {current && wholeFolder && (
@@ -578,7 +646,7 @@ export default function DlnaBrowser({
               aria-labelledby={wholeFolder ? contentsId : undefined}
             >
               {shown.map((item) => (
-                <li key={item.id} className="dlb-row">
+                <li key={item.id} className="dlb-row" data-play={rowPlay(item.id)}>
                   <Cover url={item.album_art_url} />
                   {item.is_container ? (
                     <button
@@ -592,6 +660,7 @@ export default function DlnaBrowser({
                   ) : (
                     <span className="dlb-title">
                       <span className="dlb-line">{item.title}</span>
+                      {badge(item.id)}
                       {item.artist && <small className="dlb-line dlb-artist">{item.artist}</small>}
                       {isUnsupportedFlac(item) && (
                         <small className="dlb-line dlb-artist">
@@ -600,17 +669,12 @@ export default function DlnaBrowser({
                       )}
                     </span>
                   )}
-                  <button
-                    type="button"
-                    className="btn btn-secondary dlb-select"
-                    aria-label={t("dlna.browser.selectLabel", { title: item.title })}
-                    ref={item.id === focusId ? focusRow : undefined}
-                    disabled={busy}
-                    onClick={() => onSelect(item, objectId, list.indexOf(item))}
-                  >
-                    {Icon.Check(18)}
-                    <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
-                  </button>
+                  {action(
+                    item.id,
+                    item.title,
+                    () => onSelect(item, objectId, list.indexOf(item)),
+                    item.id === focusId ? focusRow : undefined
+                  )}
                 </li>
               ))}
             </ul>

@@ -1201,6 +1201,7 @@
       "selectLabel": "Välj {{title}}",
       "selectFolderLabel": "Välj hela mappen {{title}}",
       "wholeFolder": "Hela mappen som förval",
+      "wholeFolderPlay": "Hela mappen",
       "folderContents": "Innehåll",
       "openLabel": "Öppna mappen {{title}}",
       "retry": "Försök igen",
@@ -1262,6 +1263,13 @@
     "nowPlayingOn": "Spelar på {{device}}",
     "failedTitle": "Uppspelningen misslyckades",
     "failedText": "Högtalaren kunde inte spela upp detta.",
-    "idleHint": "Uppspelning ändrar inga förval."
+    "idleHint": "Uppspelning ändrar inga förval.",
+    "playing": "Spelas",
+    "playFolder": "Spela mappen",
+    "playFolderLabel": "Spela hela mappen {{title}}",
+    "playAnyway": "Spela ändå",
+    "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spela ändå?",
+    "subfolderFirst": "Det första objektet i den här mappen är en undermapp, inte en låt. Högtalaren kanske inte kan spela upp mappen. Spela ändå?",
+    "unsupportedFlac": "Högtalaren spelar bara FLAC som 16-bitars stereo upp till 48 kHz. Det här spåret är inte det och kan därför inte spelas upp; konvertera det på mediaservern eller välj ett annat spår."
   }
 }

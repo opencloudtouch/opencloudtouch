@@ -1201,6 +1201,7 @@
       "selectLabel": "Select {{title}}",
       "selectFolderLabel": "Select whole folder {{title}}",
       "wholeFolder": "Whole folder as preset",
+      "wholeFolderPlay": "Whole folder",
       "folderContents": "Contents",
       "openLabel": "Open folder {{title}}",
       "retry": "Retry",
@@ -1262,6 +1263,13 @@
     "nowPlayingOn": "Playing on {{device}}",
     "failedTitle": "Playback failed",
     "failedText": "The speaker could not play this.",
-    "idleHint": "Playing does not change any preset."
+    "idleHint": "Playing does not change any preset.",
+    "playing": "Playing",
+    "playFolder": "Play folder",
+    "playFolderLabel": "Play the whole folder {{title}}",
+    "playAnyway": "Play anyway",
+    "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Play anyway?",
+    "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Play anyway?",
+    "unsupportedFlac": "The speaker plays FLAC only as 16-bit stereo up to 48 kHz. This track is not, so it cannot be played; convert it on the media server or choose another track."
   }
 }

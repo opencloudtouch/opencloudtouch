@@ -8,6 +8,7 @@ import StationDetail from "./StationDetail";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import DlnaPane from "./dlna/DlnaPane";
+import { PlayingBadge, type PlayMark } from "./dlna/DlnaBrowser";
 import type { DlnaSaveRequest } from "../api/dlna";
 import type { PresetSourceTab } from "../api/presets";
 import { nativeServersQuery } from "../hooks/useDlna";
@@ -69,11 +70,26 @@ interface RadioSearchProps {
   onPlayStarted?: () => void;
 }
 
+type PlayRequest = Parameters<typeof playItem>[1];
+
 type PlayStatus =
-  /** `name` is set once the speaker accepted the item: the name it reports while playing it. */
-  | { state: "starting"; name?: string }
-  | { state: "playing"; name: string }
+  /** `key` names the started row. `name` is set once the speaker accepted the item: the name it
+   * reports while playing it; a DLNA item is matched by its `location` instead, like preset rows. */
+  | { state: "starting"; key: string; name?: string; location?: string }
+  | { state: "playing"; key: string; name: string }
   | { state: "failed"; message: string };
+
+/** The speaker plays the accepted item: a DLNA item by its location, a station by its name. */
+function speakerPlays(play: PlayStatus | null, np: NowPlayingState | null | undefined): boolean {
+  if (play?.state !== "starting" || !play.name || np?.state !== "PLAY_STATE") return false;
+  return play.location ? !!np.dlna && np.location === play.location : np.station_name === play.name;
+}
+
+function playMarkOf(play: PlayStatus | null): PlayMark | undefined {
+  if (play?.state === "starting") return { id: play.key, state: "starting" };
+  if (play?.state === "playing") return { id: play.key, state: "now" };
+  return undefined;
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -328,6 +344,7 @@ interface SearchResultsProps {
   readonly onLoadMore: () => void;
   /** Play mode: each row gets a Play button; the name still opens the detail view. */
   readonly onPlay?: (station: RadioStation) => void;
+  readonly playMark?: PlayMark;
 }
 
 /** True for the result the edited preset was saved from: same uuid or same stream URL, never by name alone. */
@@ -354,6 +371,7 @@ function SearchResults({
   onOpenDetail,
   onLoadMore,
   onPlay,
+  playMark,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLElement>(null);
@@ -438,12 +456,15 @@ function SearchResults({
             </div>
             <div className="rs-info">
               <div className="rs-name">{station.name}</div>
+              {playMark?.id === station.stationuuid && playMark.state === "now" && <PlayingBadge />}
               <div className="rs-country">{station.country}</div>
             </div>
           </>
         );
+        const starting = playMark?.state === "starting";
+        const mark = playMark?.id === station.stationuuid ? playMark.state : undefined;
         return onPlay ? (
-          <div key={station.stationuuid} className="rs-item rs-item--play">
+          <div key={station.stationuuid} className="rs-item rs-item--play" data-play={mark}>
             <button
               type="button"
               className="rs-open"
@@ -456,9 +477,15 @@ function SearchResults({
                 type="button"
                 className="btn btn-primary btn-sm"
                 aria-label={t("browse.playLabel", { title: station.name })}
+                aria-busy={mark === "starting" || undefined}
+                disabled={starting}
                 onClick={() => onPlay(station)}
               >
-                {Icon.Play(18)}
+                {mark === "starting" ? (
+                  <span className="spinner-small" aria-hidden="true" />
+                ) : (
+                  Icon.Play(18)
+                )}
                 <span className="dlb-lbl">{t("browse.play")}</span>
               </button>
             </span>
@@ -610,13 +637,8 @@ export default function RadioSearch({
   const [pageError, setPageError] = useState<string | null>(null);
   const [play, setPlay] = useState<PlayStatus | null>(null);
   // Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item.
-  if (
-    play?.state === "starting" &&
-    play.name &&
-    nowPlaying?.state === "PLAY_STATE" &&
-    nowPlaying.station_name === play.name
-  ) {
-    setPlay({ state: "playing", name: play.name });
+  if (play?.state === "starting" && play.name && speakerPlays(play, nowPlaying)) {
+    setPlay({ state: "playing", key: play.key, name: play.name });
   }
   const playStarting = play?.state === "starting";
   useEffect(() => {
@@ -786,32 +808,41 @@ export default function RadioSearch({
     }
   };
 
-  /** `streamUrl` may still resolve (TuneIn); null means the station has no playable URL. */
-  const handlePlay = async (
-    name: string,
-    streamUrl: string | null | Promise<string | null>,
-    logo?: string
-  ) => {
+  /** `key` names the started row; the request may still resolve (a TuneIn stream URL). */
+  const startPlay = async (key: string, request: PlayRequest | Promise<PlayRequest>) => {
     if (!deviceId) return;
-    setPlay({ state: "starting" });
+    setPlay({ state: "starting", key });
     try {
-      const url = await streamUrl;
-      if (!url) throw new Error("No stream URL");
-      const item = await playItem(deviceId, {
-        kind: "radio",
-        name,
-        stream_url: url,
-        ...(logo ? { logo_url: logo } : {}),
-      });
-      setPlay((p) => (p?.state === "starting" ? { state: "starting", name: item.name } : p));
+      const body = await request;
+      const item = await playItem(deviceId, body);
+      const location = body.kind === "dlna" ? item.location : undefined;
+      setPlay((p) =>
+        p?.state === "starting" ? { state: "starting", key, name: item.name, location } : p
+      );
       onPlayStarted?.();
     } catch (err) {
       setPlay({ state: "failed", message: getDeviceActionError(t, err, "browse.failedText") });
     }
   };
 
+  /** `streamUrl` may still resolve (TuneIn); null means the station has no playable URL. */
+  const handlePlay = (
+    key: string,
+    name: string,
+    streamUrl: string | null | Promise<string | null>,
+    logo?: string
+  ) =>
+    void startPlay(
+      key,
+      Promise.resolve(streamUrl).then((url): PlayRequest => {
+        if (!url) throw new Error("No stream URL");
+        return { kind: "radio", name, stream_url: url, ...(logo ? { logo_url: logo } : {}) };
+      })
+    );
+
   const playStation = (station: RadioStation) =>
-    void handlePlay(
+    handlePlay(
+      station.stationuuid,
       station.name,
       station.url ||
         (radioProvider === "tunein"
@@ -823,7 +854,8 @@ export default function RadioSearch({
   const urlInvalid = isInvalidUrlInput(manualUrl);
   const faviconInvalid = isInvalidUrlInput(manualFavicon);
   const manualFormIncomplete = !manualName.trim() || !isValidHttpUrl(manualUrl) || faviconInvalid;
-  const dlnaOpen = searchMode === "dlna" && !!deviceId && !!_presetNumber;
+  const dlnaOpen = searchMode === "dlna" && !!deviceId && (!!_presetNumber || !!playOn);
+  const playMark = playMarkOf(play);
 
   return (
     <Modal
@@ -831,9 +863,11 @@ export default function RadioSearch({
       onClose={() => onClose?.()}
       size="lg"
       labelledBy="rs-title"
-      describedBy={dlnaOpen && !detailUuid ? "rs-dlna-hint" : undefined}
+      describedBy={dlnaOpen && !detailUuid && _presetNumber ? "rs-dlna-hint" : undefined}
     >
-      {isOpen && deviceId && _presetNumber ? <PrefetchDlnaServers deviceId={deviceId} /> : null}
+      {isOpen && deviceId && (_presetNumber || playOn) ? (
+        <PrefetchDlnaServers deviceId={deviceId} />
+      ) : null}
       <ConfirmDialog
         open={saveError !== null}
         title={t("presets.manualStreamErrorTitle")}
@@ -934,7 +968,7 @@ export default function RadioSearch({
                 setDetailUuid(null);
               }}
               onDlnaMode={
-                deviceId && _presetNumber
+                deviceId && (_presetNumber || playOn)
                   ? () => {
                       setSearchMode("dlna");
                       setError(null);
@@ -1010,25 +1044,36 @@ export default function RadioSearch({
             {dlnaOpen && <div className="rs-ctx" ref={setNavSlot} />}
           </div>
 
-          {dlnaOpen && deviceId && _presetNumber ? (
+          {dlnaOpen && deviceId ? (
             <section
               className="rs-scroll rs-dlna"
               tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
               aria-label={t("dlna.pane.tab")}
             >
-              <p id="rs-dlna-hint" className="visually-hidden">
-                {t("dlna.pane.hint", { number: _presetNumber })}
-              </p>
-              <DlnaPane
-                navTarget={navSlot}
-                deviceId={deviceId}
-                presetNumber={_presetNumber}
-                existingPreset={livePreset}
-                onSave={(request) => {
-                  onDlnaSave?.(request);
-                  onClose?.();
-                }}
-              />
+              {_presetNumber ? (
+                <p id="rs-dlna-hint" className="visually-hidden">
+                  {t("dlna.pane.hint", { number: _presetNumber })}
+                </p>
+              ) : null}
+              {playOn ? (
+                <DlnaPane
+                  navTarget={navSlot}
+                  deviceId={deviceId}
+                  onPlay={(request) => void startPlay(request.object_id, request)}
+                  playMark={playMark}
+                />
+              ) : (
+                <DlnaPane
+                  navTarget={navSlot}
+                  deviceId={deviceId}
+                  presetNumber={_presetNumber ?? undefined}
+                  existingPreset={livePreset}
+                  onSave={(request) => {
+                    onDlnaSave?.(request);
+                    onClose?.();
+                  }}
+                />
+              )}
             </section>
           ) : null}
 
@@ -1039,7 +1084,7 @@ export default function RadioSearch({
                 disabled={!isValidHttpUrl(manualUrl) || play?.state === "starting"}
                 aria-busy={play?.state === "starting"}
                 onClick={() =>
-                  void handlePlay(new URL(manualUrl.trim()).hostname, manualUrl.trim())
+                  handlePlay("manual", new URL(manualUrl.trim()).hostname, manualUrl.trim())
                 }
               >
                 {Icon.Play(18)}
@@ -1130,6 +1175,7 @@ export default function RadioSearch({
               onOpenDetail={setDetailUuid}
               onLoadMore={handleLoadMore}
               onPlay={playOn ? playStation : undefined}
+              playMark={playMark}
             />
           )}
 

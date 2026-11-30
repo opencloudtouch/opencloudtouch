@@ -152,7 +152,6 @@ ${queue.splice(0).join("")}`,
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
     openBrowse();
     cy.get("dialog.dlg").within(() => {
-      cy.get(".rs-src button").should("have.length", 3);
       cy.contains(".rs-src button", "RadioBrowser").click();
       cy.get('input[type="search"]').type("BBC");
       cy.get('button[aria-label="BBC Radio 1 abspielen"]', { timeout: 10000 }).click();
@@ -179,6 +178,70 @@ ${queue.splice(0).join("")}`,
       cy.contains("button", /^Abspielen$/).click();
     });
     cy.wait("@play").its("request.body.name").should("eq", "BBC Radio 1");
+    cy.request(`${apiUrl}/presets/${DEVICE}`).its("body").should("have.length", 0);
+  });
+
+  it("plays a DLNA track and a whole folder without a preset and marks the row the speaker plays", () => {
+    const SERVER_ID = "4d696e69-0000-0000-0000-00000000c0de";
+    cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
+    openBrowse();
+    cy.get("dialog.dlg").within(() => {
+      cy.get(".rs-src button").should("have.length", 4);
+      cy.contains(".rs-src button", "DLNA").click();
+      cy.get(".dsl-row", { timeout: 15000 }).should("exist");
+    });
+    // The mock server's setup lives in the backend process: set it up once when needed
+    cy.get("body").then(($body) => {
+      const setUp = 'button[aria-label="Mock Media Server einrichten"]';
+      if ($body.find(setUp).length) cy.get(setUp).click();
+    });
+    cy.get("dialog.dlg").within(() => {
+      cy.get('button[aria-label="Mock Media Server öffnen"]', { timeout: 15000 }).click();
+      cy.get('button[aria-label="Ordner Albums öffnen"]').click();
+      cy.get('button[aria-label="Ordner Album One öffnen"]').click();
+      cy.get('button[aria-label="Album One Track 2 abspielen"]').click();
+      // Every play button is locked while the start runs
+      cy.get('button[aria-label="Album One Track 1 abspielen"]').should("be.disabled");
+    });
+
+    cy.wait("@play").then(({ request, response }) => {
+      expect(request.body).to.deep.equal({
+        kind: "dlna",
+        server_id: SERVER_ID,
+        object_id: "a1-t2",
+        is_container: false,
+        name: "Album One Track 2",
+      });
+      expect(response?.statusCode).to.eq(202);
+      const playing = {
+        source: "STORED_MUSIC",
+        state: "PLAY_STATE",
+        dlna: true,
+        station_name: "Album One",
+        track: "Album One Track 2",
+      };
+      // Another DLNA item does not count; the requested location does
+      push("now_playing", { ...playing, location: "a1-t1 TRACK" });
+      cy.wait(["@stream", "@stream"]);
+      cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+      cy.then(() => push("now_playing", { ...playing, location: response?.body.location }));
+    });
+    cy.get('dialog.dlg [role="status"]')
+      .should("contain.text", "Spielt auf")
+      .and("contain.text", "Album One Track 2");
+    cy.get('button[aria-label="Album One Track 2 abspielen"]')
+      .closest("li")
+      .should("have.attr", "data-play", "now")
+      .and("contain.text", "Läuft");
+
+    cy.get('button[aria-label="Ganzen Ordner Album One abspielen"]')
+      .should("contain.text", "Ordner abspielen")
+      .click();
+    cy.wait("@play").its("request.body").should("deep.include", {
+      object_id: "album-1",
+      is_container: true,
+      name: "Album One",
+    });
     cy.request(`${apiUrl}/presets/${DEVICE}`).its("body").should("have.length", 0);
   });
 });

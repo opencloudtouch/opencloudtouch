@@ -1201,6 +1201,7 @@
       "selectLabel": "Wybierz {{title}}",
       "selectFolderLabel": "Wybierz cały folder {{title}}",
       "wholeFolder": "Cały folder jako preset",
+      "wholeFolderPlay": "Cały folder",
       "folderContents": "Zawartość",
       "openLabel": "Otwórz folder {{title}}",
       "retry": "Spróbuj ponownie",
@@ -1262,6 +1263,13 @@
     "nowPlayingOn": "Odtwarzanie na {{device}}",
     "failedTitle": "Odtwarzanie nie powiodło się",
     "failedText": "Głośnik nie mógł tego odtworzyć.",
-    "idleHint": "Odtwarzanie nie zmienia żadnego presetu."
+    "idleHint": "Odtwarzanie nie zmienia żadnego presetu.",
+    "playing": "Odtwarzane",
+    "playFolder": "Odtwórz folder",
+    "playFolderLabel": "Odtwórz cały folder {{title}}",
+    "playAnyway": "Odtwórz mimo to",
+    "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Odtworzyć mimo to?",
+    "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Odtworzyć mimo to?",
+    "unsupportedFlac": "Głośnik odtwarza FLAC tylko jako 16-bitowe stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go odtworzyć; przekonwertuj go na serwerze multimediów lub wybierz inny utwór."
   }
 }

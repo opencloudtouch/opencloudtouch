@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RadioSearch from "../../src/components/RadioSearch";
 import type { NowPlayingState } from "../../src/api/devices";
 import { START_TIMEOUT_MS } from "../../src/hooks/useSettledPresetState";
@@ -61,17 +62,21 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   });
 
   const onPlayStarted = vi.fn();
+  // The play mode loads the media server list for its DLNA tab.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = (nowPlaying: NowPlayingState | null = null, sourceError: unknown = null) => (
-    <RadioSearch
-      isOpen
-      onClose={onClose}
-      onStationSelect={onStationSelect}
-      deviceId={DEVICE}
-      playOn="Living Room"
-      nowPlaying={nowPlaying}
-      sourceError={sourceError}
-      onPlayStarted={onPlayStarted}
-    />
+    <QueryClientProvider client={client}>
+      <RadioSearch
+        isOpen
+        onClose={onClose}
+        onStationSelect={onStationSelect}
+        deviceId={DEVICE}
+        playOn="Living Room"
+        nowPlaying={nowPlaying}
+        sourceError={sourceError}
+        onPlayStarted={onPlayStarted}
+      />
+    </QueryClientProvider>
   );
   const renderPlay = () => render(view());
   const playingReport = (station_name: string): NowPlayingState => ({
@@ -230,7 +235,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     await waitFor(() => expect(playButton()).toBeEnabled());
   });
 
-  it("offers the station providers and the stream URL, but no DLNA yet", () => {
+  it("offers the station providers, the stream URL and DLNA", () => {
     renderPlay();
 
     expect(screen.getByRole("button", { name: "TuneIn" })).toBeInTheDocument();
@@ -238,9 +243,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(
       screen.getByRole("button", { name: i18next.t("presets.manualStreamMode") })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: i18next.t("dlna.pane.tab") })
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: i18next.t("dlna.pane.tab") })).toBeInTheDocument();
   });
 
   it("plays a RadioBrowser row at once with its stream URL and logo", async () => {
@@ -256,6 +259,23 @@ describe("RadioSearch play mode (play now without a preset)", () => {
       logo_url: SWR3.favicon,
     });
     expect(onStationSelect).not.toHaveBeenCalled();
+  });
+
+  it("locks the row play buttons during a start and marks the row the speaker plays", async () => {
+    const accepted = playAnswer;
+    playAnswer = async () => ({ ...(await accepted()), json: async () => ({ name: "SWR3" }) });
+    const { rerender } = renderPlay();
+    const row = await search("RadioBrowser");
+    fireEvent.click(row);
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    expect(row).toBeDisabled();
+    expect(row).toHaveAttribute("aria-busy", "true");
+
+    rerender(view(playingReport("SWR3")));
+    const item = row.closest(".rs-item");
+    expect(item).toHaveAttribute("data-play", "now");
+    expect(item).toHaveTextContent(i18next.t("browse.playing"));
+    expect(row).toBeEnabled();
   });
 
   it("resolves the stream URL of a TuneIn row before it plays", async () => {

@@ -241,6 +241,8 @@ export interface NowPlayingState {
   /** DLNA item playing; `preset_number` is the matching slot (null when none). */
   dlna?: boolean;
   preset_number?: number | null;
+  /** ContentItem location of a playing DLNA item (null for other sources). */
+  location?: string | null;
   /** SHUFFLE_ON/OFF and REPEAT_OFF/ALL/ONE; null when the speaker does not report them. */
   shuffle_setting?: string | null;
   repeat_setting?: string | null;

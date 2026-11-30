@@ -394,3 +394,84 @@ describe("DlnaPane", () => {
     });
   });
 });
+
+describe("DlnaPane in the play mode", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    sessionStorage.clear();
+    vi.mocked(api.getNativeServers).mockResolvedValue({
+      servers: [nas],
+      migration_failed: false,
+      migration_reason: null,
+    });
+    vi.mocked(api.browseDlna).mockResolvedValue(
+      page([item("f1", "Album", true), item("t1", "Song", false)])
+    );
+  });
+
+  function setupPlay(props: Partial<React.ComponentProps<typeof DlnaPane>> = {}) {
+    const onPlay = vi.fn();
+    const onSave = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <DlnaPane deviceId="dev1" onSave={onSave} onPlay={onPlay} {...props} />
+      </QueryClientProvider>
+    );
+    return { onPlay, onSave };
+  }
+
+  const openAndPlay = async (title: string) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    await userEvent.click(await screen.findByRole("button", { name: `Play ${title}` }));
+  };
+
+  it("plays a track at once and saves nothing", async () => {
+    const { onPlay, onSave } = setupPlay();
+    await openAndPlay("Song");
+    expect(onPlay).toHaveBeenCalledWith({
+      kind: "dlna",
+      server_id: "s1",
+      object_id: "t1",
+      is_container: false,
+      name: "Song",
+    });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("checks a folder first and warns in play words before it plays anyway", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
+    const { onPlay } = setupPlay();
+    await openAndPlay("Album");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Play anyway?");
+    expect(alert).not.toHaveTextContent("Save anyway");
+    expect(onPlay).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Play anyway" }));
+    expect(onPlay).toHaveBeenCalledWith(
+      expect.objectContaining({ object_id: "f1", is_container: true, name: "Album" })
+    );
+  });
+
+  it("locks the play buttons while a start runs and marks the playing row", async () => {
+    const { rerender } = render(<></>);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const pane = (props: Partial<React.ComponentProps<typeof DlnaPane>>) => (
+      <QueryClientProvider client={client}>
+        <DlnaPane deviceId="dev1" onSave={vi.fn()} onPlay={vi.fn()} {...props} />
+      </QueryClientProvider>
+    );
+    rerender(pane({ playMark: { id: "t1", state: "starting" } }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    const song = await screen.findByRole("button", { name: "Play Song" });
+    expect(song).toBeDisabled();
+    expect(song).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Play Album" })).toBeDisabled();
+
+    rerender(pane({ playMark: { id: "t1", state: "now" } }));
+    const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
+    expect(row).toHaveAttribute("data-play", "now");
+    expect(row).toHaveTextContent("Playing");
+    expect(screen.getByRole("button", { name: "Play Song" })).toBeEnabled();
+  });
+});

@@ -1201,6 +1201,7 @@
       "selectLabel": "{{title}} auswählen",
       "selectFolderLabel": "Ganzen Ordner {{title}} auswählen",
       "wholeFolder": "Ganzer Ordner als Preset",
+      "wholeFolderPlay": "Ganzer Ordner",
       "folderContents": "Inhalt",
       "openLabel": "Ordner {{title}} öffnen",
       "retry": "Erneut versuchen",
@@ -1262,6 +1263,13 @@
     "nowPlayingOn": "Spielt auf {{device}}",
     "failedTitle": "Wiedergabe nicht möglich",
     "failedText": "Der Lautsprecher konnte das nicht abspielen.",
-    "idleHint": "Abspielen ändert keine Presets."
+    "idleHint": "Abspielen ändert keine Presets.",
+    "playing": "Läuft",
+    "playFolder": "Ordner abspielen",
+    "playFolderLabel": "Ganzen Ordner {{title}} abspielen",
+    "playAnyway": "Trotzdem abspielen",
+    "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem abspielen?",
+    "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem abspielen?",
+    "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht abgespielt werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel."
   }
 }

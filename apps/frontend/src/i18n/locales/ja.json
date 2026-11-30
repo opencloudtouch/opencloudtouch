@@ -1201,6 +1201,7 @@
       "selectLabel": "{{title}}を選択",
       "selectFolderLabel": "フォルダ全体 {{title}} を選択",
       "wholeFolder": "フォルダ全体をプリセットに",
+      "wholeFolderPlay": "フォルダー全体",
       "folderContents": "内容",
       "openLabel": "フォルダー{{title}}を開く",
       "retry": "再試行",
@@ -1262,6 +1263,13 @@
     "nowPlayingOn": "{{device}} で再生中",
     "failedTitle": "再生できません",
     "failedText": "スピーカーで再生できませんでした。",
-    "idleHint": "再生してもプリセットは変更されません。"
+    "idleHint": "再生してもプリセットは変更されません。",
+    "playing": "再生中",
+    "playFolder": "フォルダーを再生",
+    "playFolderLabel": "フォルダー {{title}} 全体を再生",
+    "playAnyway": "このまま再生",
+    "noAudioFirst": "このフォルダーの最初の項目は曲ではありません（カバー画像など）。スピーカーで再生できない可能性があります。このまま再生しますか？",
+    "subfolderFirst": "このフォルダーの最初の項目は曲ではなくサブフォルダーです。スピーカーでフォルダーを再生できない可能性があります。このまま再生しますか？",
+    "unsupportedFlac": "スピーカーが再生できる FLAC は 16 ビット ステレオ、48 kHz までです。この曲は該当しないため再生できません。メディアサーバーで変換するか、別の曲を選んでください。"
   }
 }

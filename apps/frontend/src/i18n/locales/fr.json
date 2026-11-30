@@ -1201,6 +1201,7 @@
       "selectLabel": "Sélectionner {{title}}",
       "selectFolderLabel": "Sélectionner le dossier entier {{title}}",
       "wholeFolder": "Dossier entier comme préréglage",
+      "wholeFolderPlay": "Dossier entier",
       "folderContents": "Contenu",
       "openLabel": "Ouvrir le dossier {{title}}",
       "retry": "Réessayer",
@@ -1262,6 +1263,13 @@
     "nowPlayingOn": "Lecture sur {{device}}",
     "failedTitle": "Lecture impossible",
     "failedText": "L'enceinte n'a pas pu lire ceci.",
-    "idleHint": "La lecture ne modifie aucun préréglage."
+    "idleHint": "La lecture ne modifie aucun préréglage.",
+    "playing": "En lecture",
+    "playFolder": "Lire le dossier",
+    "playFolderLabel": "Lire tout le dossier {{title}}",
+    "playAnyway": "Lire quand même",
+    "noAudioFirst": "Le premier élément de ce dossier n'est pas un morceau (par exemple une pochette). L'enceinte ne pourra peut-être pas le lire. Lire quand même ?",
+    "subfolderFirst": "Le premier élément de ce dossier est un sous-dossier, pas un morceau. L'enceinte ne pourra peut-être pas lire le dossier. Lire quand même ?",
+    "unsupportedFlac": "L'enceinte lit le FLAC uniquement en stéréo 16 bits jusqu'à 48 kHz. Ce morceau ne l'est pas et ne peut donc pas être lu ; convertis-le sur le serveur multimédia ou choisis un autre morceau."
   }
 }

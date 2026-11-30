@@ -1201,6 +1201,7 @@
       "selectLabel": "Seleziona {{title}}",
       "selectFolderLabel": "Seleziona l'intera cartella {{title}}",
       "wholeFolder": "Intera cartella come preset",
+      "wholeFolderPlay": "Cartella intera",
       "folderContents": "Contenuto",
       "openLabel": "Apri cartella {{title}}",
       "retry": "Riprova",
@@ -1262,6 +1263,13 @@
     "nowPlayingOn": "In riproduzione su {{device}}",
     "failedTitle": "Riproduzione non riuscita",
     "failedText": "L'altoparlante non è riuscito a riprodurlo.",
-    "idleHint": "La riproduzione non modifica alcun preset."
+    "idleHint": "La riproduzione non modifica alcun preset.",
+    "playing": "In riproduzione",
+    "playFolder": "Riproduci cartella",
+    "playFolderLabel": "Riproduci tutta la cartella {{title}}",
+    "playAnyway": "Riproduci comunque",
+    "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Riprodurre comunque?",
+    "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Riprodurre comunque?",
+    "unsupportedFlac": "L'altoparlante riproduce FLAC solo in stereo a 16 bit fino a 48 kHz. Questo brano non lo è, quindi non può essere riprodotto; convertilo sul server multimediale o scegli un altro brano."
   }
 }
