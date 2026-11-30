@@ -288,7 +288,7 @@ async def streaming_full_account(
         SpeakerMigrationService | None, Depends(_migration_service)
     ] = None,
 ) -> Response:
-    """Account sync of the speaker (every 60 s), answered in the ``<account>`` shape.
+    """Account sync the speaker requests at boot, answered in the ``<account>`` shape.
 
     The device is resolved from the account id (margeAccountUUID stored during
     discovery); an unknown account gets an account without devices.
