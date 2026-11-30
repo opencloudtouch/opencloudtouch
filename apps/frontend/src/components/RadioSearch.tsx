@@ -50,8 +50,13 @@ interface ExistingPreset {
 }
 
 interface RadioSearchProps {
-  /** Gets the station and the tab it was picked in, so the edit button reopens that tab. */
-  onStationSelect: (station: RadioStation, sourceTab: PresetSourceTab) => void | Promise<void>;
+  /** Gets the station and the tab it was picked in, so the edit button reopens that tab.
+   * presetNumber: the slot picked in play mode ("Save as preset"); absent in preset mode. */
+  onStationSelect: (
+    station: RadioStation,
+    sourceTab: PresetSourceTab,
+    presetNumber?: number
+  ) => void | Promise<void>;
   isOpen: boolean;
   onClose?: () => void;
   onDelete?: () => void | Promise<void>;
@@ -69,6 +74,80 @@ interface RadioSearchProps {
   sourceError?: unknown;
   /** Called when the speaker accepted a play request, to read its state at once. */
   onPlayStarted?: () => void;
+  /** The speaker's presets by slot: the play mode's slot picker warns before replacing one. */
+  presets?: Readonly<Record<number, { station_name: string } | undefined>>;
+}
+
+const SLOTS = [1, 2, 3, 4, 5, 6];
+
+/** Play mode's "Save as preset": six slots; the native modal dialog traps the focus, Esc cancels. */
+function SlotPicker({
+  title,
+  presets,
+  onPick,
+  onCancel,
+}: Readonly<{
+  title: string;
+  presets?: RadioSearchProps["presets"];
+  onPick: (presetNumber: number) => void;
+  onCancel: () => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <Modal
+      open
+      onClose={onCancel}
+      size="sm"
+      labelledBy="pn-sheet-t"
+      panelData={{ "data-sheet": "" }}
+    >
+      <div className="pn-sheet-head">
+        <div>
+          <h3 id="pn-sheet-t" className="dlg-title">
+            {t("browse.pickSlot")}
+          </h3>
+          <p className="dlg-sub">{title}</p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon dlg-close"
+          aria-label={t("common.cancel")}
+          onClick={onCancel}
+        >
+          {Icon.X(22)}
+        </button>
+      </div>
+      <ul className="pn-slots">
+        {SLOTS.map((n) => {
+          const name = presets?.[n]?.station_name;
+          const state = t(name ? "browse.slotOverwrite" : "browse.slotEmpty");
+          const slotName = t("player.dlna.preset", { number: n });
+          return (
+            <li key={n}>
+              <button
+                type="button"
+                className="pn-slot"
+                aria-label={[slotName, name, state].filter(Boolean).join(", ")}
+                data-autofocus={n === 1 || undefined}
+                onClick={() => onPick(n)}
+              >
+                <span className="pn-slot-no">{n}</span>
+                <span className="pn-slot-name">
+                  <span>{name ?? slotName}</span>
+                  <span className={name ? "ui-small pn-slot-warn" : "ui-small"}>{state}</span>
+                </span>
+                {name && (
+                  <span className="pn-slot-warn" aria-hidden="true">
+                    {Icon.Alert(20)}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Modal>
+  );
 }
 
 type PlayRequest = Parameters<typeof playItem>[1];
@@ -353,6 +432,8 @@ interface SearchResultsProps {
   readonly onLoadMore: () => void;
   /** Play mode: each row gets a Play button; the name still opens the detail view. */
   readonly onPlay?: (station: RadioStation) => void;
+  /** Play mode: "Save as preset" next to Play. */
+  readonly onSave?: (station: RadioStation) => void;
   readonly playMark?: PlayMark;
 }
 
@@ -380,6 +461,7 @@ function SearchResults({
   onOpenDetail,
   onLoadMore,
   onPlay,
+  onSave,
   playMark,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
@@ -499,6 +581,18 @@ function SearchResults({
                 )}
                 <span className="dlb-lbl">{t("browse.play")}</span>
               </button>
+              {onSave && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-label={t("browse.saveLabel", { title: station.name })}
+                  disabled={starting}
+                  onClick={() => onSave(station)}
+                >
+                  {Icon.Save(18)}
+                  <span className="dlb-lbl">{t("browse.saveAsPreset")}</span>
+                </button>
+              )}
             </span>
           </div>
         ) : (
@@ -621,6 +715,7 @@ export default function RadioSearch({
   nowPlaying,
   sourceError,
   onPlayStarted,
+  presets,
 }: Readonly<RadioSearchProps>) {
   const { t } = useTranslation();
   // The preset as it was when the dialog opened: a refetched or pushed preset list hands in a
@@ -654,6 +749,10 @@ export default function RadioSearch({
   const [loadingMore, setLoadingMore] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
   const [play, setPlay] = useState<PlayStatus | null>(null);
+  // Play mode's "Save as preset": what the slot picker saves, through the preset mode's paths.
+  const [pick, setPick] = useState<{ title: string; save: (presetNumber: number) => void } | null>(
+    null
+  );
   // Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item.
   if (play?.state === "starting" && play.name && speakerPlays(play, nowPlaying)) {
     setPlay({ state: "playing", key: play.key, name: play.name });
@@ -694,6 +793,7 @@ export default function RadioSearch({
     setHasMore(false);
     setPageError(null);
     setPlay(null);
+    setPick(null);
 
     let mode: SearchMode = "provider";
     if (isStreamPreset(existingPreset)) mode = "manual";
@@ -806,12 +906,13 @@ export default function RadioSearch({
     }
   };
 
-  const handleSelect = async (station: RadioStation, sourceTab: PresetSourceTab) => {
+  // The slot is passed on only when picked: the preset mode's call keeps its two arguments.
+  const handleSelect = async (station: RadioStation, ...target: [PresetSourceTab, number?]) => {
     setError(null);
     setSaveError(null);
 
     try {
-      await onStationSelect(station, sourceTab);
+      await onStationSelect(station, ...target);
       setQuery("");
       setResults([]);
       setDetailUuid(null);
@@ -885,6 +986,9 @@ export default function RadioSearch({
           : null),
       station.favicon
     );
+
+  const saveStation = (station: RadioStation, sourceTab: PresetSourceTab) =>
+    setPick({ title: station.name, save: (n) => void handleSelect(station, sourceTab, n) });
 
   const urlInvalid = isInvalidUrlInput(manualUrl);
   const faviconInvalid = isInvalidUrlInput(manualFavicon);
@@ -1097,6 +1201,15 @@ export default function RadioSearch({
                   navTarget={navSlot}
                   deviceId={deviceId}
                   onPlay={(request) => void startPlay(request.object_id, () => request)}
+                  onSaveAs={(request, itemTitle) =>
+                    setPick({
+                      title: itemTitle,
+                      save: (n) => {
+                        onDlnaSave?.({ ...request, preset_number: n });
+                        onClose?.();
+                      },
+                    })
+                  }
                   playMark={playMark}
                 />
               ) : (
@@ -1116,6 +1229,21 @@ export default function RadioSearch({
 
           {playOn && searchMode === "manual" && (
             <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
+              <div className="ui-field">
+                <input
+                  type="text"
+                  className="ui-input"
+                  placeholder={t("presets.manualStationNamePlaceholder")}
+                  value={manualName}
+                  onChange={(e) => setManualName(e.target.value)}
+                  aria-label={t("presets.manualStationNamePlaceholder")}
+                  data-test="manual-station-name"
+                  aria-describedby="manual-station-name-help"
+                />
+                <div id="manual-station-name-help" className="ui-field-hint">
+                  {t("browse.streamNameHint")}
+                </div>
+              </div>
               <button
                 className="btn btn-primary btn-block-phone rs-submit"
                 disabled={!isValidHttpUrl(manualUrl)}
@@ -1130,6 +1258,24 @@ export default function RadioSearch({
               >
                 {Icon.Play(18)}
                 {t("browse.play")}
+              </button>
+              <button
+                className="btn btn-secondary btn-block-phone rs-submit"
+                disabled={!manualName.trim() || !isValidHttpUrl(manualUrl) || playStarting}
+                onClick={() =>
+                  saveStation(
+                    {
+                      stationuuid: getManualStationUuid(null),
+                      name: manualName.trim(),
+                      country: "",
+                      url: manualUrl.trim(),
+                    },
+                    "stream"
+                  )
+                }
+              >
+                {Icon.Save(18)}
+                {t("browse.saveAsPreset")}
               </button>
             </section>
           )}
@@ -1216,11 +1362,21 @@ export default function RadioSearch({
               onOpenDetail={setDetailUuid}
               onLoadMore={handleLoadMore}
               onPlay={playOn ? playStation : undefined}
+              onSave={playOn ? (station) => saveStation(station, radioProvider) : undefined}
               playMark={playMark}
             />
           )}
 
           {playDock}
+
+          {pick && (
+            <SlotPicker
+              title={pick.title}
+              presets={presets}
+              onPick={pick.save}
+              onCancel={() => setPick(null)}
+            />
+          )}
 
           {hasExistingPreset && onDelete && (
             <div className="rs-foot">

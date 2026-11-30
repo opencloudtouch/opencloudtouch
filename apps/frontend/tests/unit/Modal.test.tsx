@@ -30,4 +30,24 @@ describe("Modal", () => {
     renderModal({ open: false });
     expect(document.querySelector("dialog")).toBeNull();
   });
+
+  it("closes only the inner dialog on Esc in a nested dialog", () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    render(
+      <Modal open onClose={outer} labelledBy="m-outer">
+        <h2 id="m-outer">Outer</h2>
+        <Modal open onClose={inner} labelledBy="m-inner">
+          <h3 id="m-inner">Inner</h3>
+        </Modal>
+      </Modal>
+    );
+
+    screen
+      .getByRole("dialog", { name: "Inner" })
+      .dispatchEvent(new Event("cancel", { cancelable: true }));
+
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+  });
 });

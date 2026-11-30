@@ -1272,6 +1272,12 @@
     "playAnyway": "Trotzdem abspielen",
     "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem abspielen?",
     "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem abspielen?",
-    "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht abgespielt werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel."
+    "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht abgespielt werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
+    "saveAsPreset": "Als Preset speichern",
+    "saveLabel": "{{title}} als Preset speichern",
+    "pickSlot": "Preset wählen",
+    "slotEmpty": "Leer",
+    "slotOverwrite": "Wird überschrieben",
+    "streamNameHint": "Nur zum Speichern nötig. Zum Abspielen reicht die URL."
   }
 }

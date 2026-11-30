@@ -1272,6 +1272,12 @@
     "playAnyway": "Spela ändå",
     "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spela ändå?",
     "subfolderFirst": "Det första objektet i den här mappen är en undermapp, inte en låt. Högtalaren kanske inte kan spela upp mappen. Spela ändå?",
-    "unsupportedFlac": "Högtalaren spelar bara FLAC som 16-bitars stereo upp till 48 kHz. Det här spåret är inte det och kan därför inte spelas upp; konvertera det på mediaservern eller välj ett annat spår."
+    "unsupportedFlac": "Högtalaren spelar bara FLAC som 16-bitars stereo upp till 48 kHz. Det här spåret är inte det och kan därför inte spelas upp; konvertera det på mediaservern eller välj ett annat spår.",
+    "saveAsPreset": "Spara som förinställning",
+    "saveLabel": "Spara {{title}} som förinställning",
+    "pickSlot": "Välj en förinställning",
+    "slotEmpty": "Tom",
+    "slotOverwrite": "Ersätts",
+    "streamNameHint": "Behövs bara för att spara. För att spela räcker URL:en."
   }
 }

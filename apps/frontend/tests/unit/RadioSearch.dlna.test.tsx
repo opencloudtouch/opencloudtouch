@@ -211,6 +211,8 @@ describe("RadioSearch play mode with DLNA", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onPlayStarted = vi.fn();
+  const onClose = vi.fn();
+  const onDlnaSave = vi.fn();
   const view = (nowPlaying: NowPlayingState | null = null, sourceError: unknown = null) => (
     <QueryClientProvider client={client}>
       <RadioSearch
@@ -218,6 +220,8 @@ describe("RadioSearch play mode with DLNA", () => {
         onStationSelect={vi.fn()}
         deviceId="dev1"
         playOn="Kitchen"
+        onClose={onClose}
+        onDlnaSave={onDlnaSave}
         nowPlaying={nowPlaying}
         sourceError={sourceError}
         onPlayStarted={onPlayStarted}
@@ -337,5 +341,45 @@ describe("RadioSearch play mode with DLNA", () => {
       is_container: true,
       name: "Album",
     });
+  });
+
+  const slot = (n: number) =>
+    within(screen.getByRole("dialog", { name: "Choose a preset" })).getByRole("button", {
+      name: new RegExp(`^Preset ${n},`),
+    });
+
+  it("saves a DLNA track as a preset in the chosen slot without playing it", async () => {
+    render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Save Song as preset" }));
+    await userEvent.click(slot(4));
+
+    expect(onDlnaSave).toHaveBeenCalledWith({
+      device_id: "dev1",
+      preset_number: 4,
+      server_id: "s1",
+      parent_id: "0",
+      object_id: "t1",
+      index: 1,
+    });
+    expect(onClose).toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("checks the open folder before it is saved as a preset, worded for saving", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue({
+      first_child_is_audio: false,
+      first_child_is_container: true,
+    });
+    render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Open folder Album" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save Album as preset" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save anyway" }));
+    await userEvent.click(slot(1));
+
+    expect(onDlnaSave).toHaveBeenCalledWith(
+      expect.objectContaining({ preset_number: 1, object_id: "f1", parent_id: "0", confirm: true })
+    );
   });
 });

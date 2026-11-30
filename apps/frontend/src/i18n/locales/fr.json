@@ -1272,6 +1272,12 @@
     "playAnyway": "Lire quand même",
     "noAudioFirst": "Le premier élément de ce dossier n'est pas un morceau (par exemple une pochette). L'enceinte ne pourra peut-être pas le lire. Lire quand même ?",
     "subfolderFirst": "Le premier élément de ce dossier est un sous-dossier, pas un morceau. L'enceinte ne pourra peut-être pas lire le dossier. Lire quand même ?",
-    "unsupportedFlac": "L'enceinte lit le FLAC uniquement en stéréo 16 bits jusqu'à 48 kHz. Ce morceau ne l'est pas et ne peut donc pas être lu ; convertis-le sur le serveur multimédia ou choisis un autre morceau."
+    "unsupportedFlac": "L'enceinte lit le FLAC uniquement en stéréo 16 bits jusqu'à 48 kHz. Ce morceau ne l'est pas et ne peut donc pas être lu ; convertis-le sur le serveur multimédia ou choisis un autre morceau.",
+    "saveAsPreset": "Enregistrer comme préréglage",
+    "saveLabel": "Enregistrer {{title}} comme préréglage",
+    "pickSlot": "Choisir un préréglage",
+    "slotEmpty": "Vide",
+    "slotOverwrite": "Sera remplacé",
+    "streamNameHint": "Nécessaire uniquement pour enregistrer. L'URL suffit pour la lecture."
   }
 }

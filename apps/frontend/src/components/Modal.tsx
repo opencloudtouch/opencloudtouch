@@ -83,6 +83,8 @@ export default function Modal({
       aria-describedby={describedBy}
       onCancel={(e) => {
         e.preventDefault(); // React state stays the single source of truth
+        // React passes a nested dialog's cancel up to this one: Esc closes only the inner dialog.
+        if (e.target !== e.currentTarget) return;
         if (closeOnEscape) onClose();
       }}
     >

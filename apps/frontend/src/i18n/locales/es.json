@@ -1272,6 +1272,12 @@
     "playAnyway": "Reproducir de todos modos",
     "noAudioFirst": "El primer elemento de esta carpeta no es una canción (por ejemplo, una imagen de portada). Es posible que el altavoz no pueda reproducirlo. ¿Reproducir de todos modos?",
     "subfolderFirst": "El primer elemento de esta carpeta es una subcarpeta, no una canción. Es posible que el altavoz no pueda reproducir la carpeta. ¿Reproducir de todos modos?",
-    "unsupportedFlac": "El altavoz solo reproduce FLAC en estéreo de 16 bits hasta 48 kHz. Esta pista no lo es, así que no se puede reproducir; conviértela en el servidor multimedia o elige otra pista."
+    "unsupportedFlac": "El altavoz solo reproduce FLAC en estéreo de 16 bits hasta 48 kHz. Esta pista no lo es, así que no se puede reproducir; conviértela en el servidor multimedia o elige otra pista.",
+    "saveAsPreset": "Guardar como preset",
+    "saveLabel": "Guardar {{title}} como preset",
+    "pickSlot": "Elegir un preset",
+    "slotEmpty": "Vacío",
+    "slotOverwrite": "Se reemplazará",
+    "streamNameHint": "Solo hace falta para guardar. Para reproducir basta con la URL."
   }
 }

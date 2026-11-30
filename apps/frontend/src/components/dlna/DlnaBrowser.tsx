@@ -23,6 +23,8 @@ interface Props {
   focusObjectId?: string;
   /** index: the item's 0-based position in the folder; absent for the open folder itself. */
   onSelect: (item: DlnaItem, parentId: string, index?: number) => void;
+  /** Play mode's "Save as preset" next to each play button; same arguments as onSelect. */
+  onSaveAs?: (item: DlnaItem, parentId: string, index?: number) => void;
   onPathChange?: (objectId: string) => void;
   /** Disables the select buttons while the parent saves a selection. */
   busy?: boolean;
@@ -94,6 +96,7 @@ export default function DlnaBrowser({
   startObjectId,
   focusObjectId,
   onSelect,
+  onSaveAs,
   onPathChange,
   busy = false,
   onAllServers,
@@ -109,7 +112,7 @@ export default function DlnaBrowser({
   const action = (
     id: string,
     title: string,
-    onClick: () => void,
+    args: Parameters<Props["onSelect"]>,
     ref?: (el: HTMLButtonElement | null) => void,
     folderEntry = false
   ) => {
@@ -124,7 +127,7 @@ export default function DlnaBrowser({
           )}
           ref={ref}
           disabled={busy}
-          onClick={onClick}
+          onClick={() => onSelect(...args)}
         >
           {Icon.Check(18)}
           <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
@@ -143,11 +146,23 @@ export default function DlnaBrowser({
           aria-disabled={starting || undefined}
           ref={ref}
           disabled={locked && !starting}
-          onClick={starting ? undefined : onClick}
+          onClick={starting ? undefined : () => onSelect(...args)}
         >
           {starting ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
           <span className="dlb-lbl">{t(folderEntry ? "browse.playFolder" : "browse.play")}</span>
         </button>
+        {onSaveAs && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            aria-label={t("browse.saveLabel", { title })}
+            disabled={locked}
+            onClick={() => onSaveAs(...args)}
+          >
+            {Icon.Save(18)}
+            <span className="dlb-lbl">{t("browse.saveAsPreset")}</span>
+          </button>
+        )}
       </span>
     );
   };
@@ -564,7 +579,7 @@ export default function DlnaBrowser({
                         </small>
                       )}
                     </span>
-                    {action(item.id, item.title, () => onSelect(item, item.parent_id))}
+                    {action(item.id, item.title, [item, item.parent_id])}
                   </li>
                 );
               })}
@@ -616,17 +631,16 @@ export default function DlnaBrowser({
               {action(
                 current.object_id,
                 current.title,
-                () =>
-                  onSelect(
-                    {
-                      id: current.object_id,
-                      parent_id: path.at(-2)?.object_id ?? "0",
-                      title: current.title,
-                      is_container: true,
-                      album_art_url: wholeFolder.album_art_url,
-                    },
-                    path.at(-2)?.object_id ?? "0"
-                  ),
+                [
+                  {
+                    id: current.object_id,
+                    parent_id: path.at(-2)?.object_id ?? "0",
+                    title: current.title,
+                    is_container: true,
+                    album_art_url: wholeFolder.album_art_url,
+                  },
+                  path.at(-2)?.object_id ?? "0",
+                ],
                 undefined,
                 true
               )}
@@ -678,7 +692,7 @@ export default function DlnaBrowser({
                   {action(
                     item.id,
                     item.title,
-                    () => onSelect(item, objectId, list.indexOf(item)),
+                    [item, objectId, list.indexOf(item)],
                     item.id === focusId ? focusRow : undefined
                   )}
                 </li>

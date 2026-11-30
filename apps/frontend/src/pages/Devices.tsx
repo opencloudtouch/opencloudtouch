@@ -316,10 +316,15 @@ export default function Devices({
     setSearchOpen(true);
   };
 
-  const handleStationSelect = async (station: RadioStation, sourceTab: PresetSourceTab) => {
-    if (!assigningPreset || !deviceId) return;
+  /** presetNumber: the slot picked in the play mode; the preset mode saves to its own slot. */
+  const handleStationSelect = async (
+    station: RadioStation,
+    sourceTab: PresetSourceTab,
+    presetNumber = assigningPreset
+  ) => {
+    if (!presetNumber || !deviceId) return;
 
-    await doAssign(assigningPreset, station, sourceTab);
+    await doAssign(presetNumber, station, sourceTab);
   };
 
   const doAssign = async (
@@ -874,6 +879,7 @@ export default function Devices({
         nowPlaying={npState}
         sourceError={sourceError}
         onPlayStarted={() => void refreshNowPlaying()}
+        presets={presets}
       />
 
       {/* Confirm Clear Dialog */}

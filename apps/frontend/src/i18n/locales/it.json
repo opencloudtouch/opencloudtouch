@@ -1272,6 +1272,12 @@
     "playAnyway": "Riproduci comunque",
     "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Riprodurre comunque?",
     "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Riprodurre comunque?",
-    "unsupportedFlac": "L'altoparlante riproduce FLAC solo in stereo a 16 bit fino a 48 kHz. Questo brano non lo è, quindi non può essere riprodotto; convertilo sul server multimediale o scegli un altro brano."
+    "unsupportedFlac": "L'altoparlante riproduce FLAC solo in stereo a 16 bit fino a 48 kHz. Questo brano non lo è, quindi non può essere riprodotto; convertilo sul server multimediale o scegli un altro brano.",
+    "saveAsPreset": "Salva come preset",
+    "saveLabel": "Salva {{title}} come preset",
+    "pickSlot": "Scegli un preset",
+    "slotEmpty": "Vuoto",
+    "slotOverwrite": "Verrà sostituito",
+    "streamNameHint": "Serve solo per salvare. Per riprodurre basta l'URL."
   }
 }

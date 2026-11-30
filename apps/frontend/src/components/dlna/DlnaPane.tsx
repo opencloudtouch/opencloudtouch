@@ -21,6 +21,8 @@ interface Props {
   onSave?: (request: DlnaSaveRequest) => void;
   /** Play mode: a selection plays at once instead (same checks before it). */
   onPlay?: (request: components["schemas"]["DlnaPlayRequest"]) => void;
+  /** Play mode's "Save as preset": the request without its slot, which the user picks next. */
+  onSaveAs?: (request: Omit<DlnaSaveRequest, "preset_number">, title: string) => void;
   /** Play mode: the row of the running start or of the item the speaker plays. */
   playMark?: PlayMark;
   /** Dialog head slot for the browser's folder navigation. */
@@ -31,6 +33,8 @@ interface Selection {
   item: DlnaItem;
   parentId: string;
   index?: number;
+  /** Play mode: save as a preset instead of playing. */
+  save?: boolean;
 }
 
 interface Warning extends Selection {
@@ -58,6 +62,7 @@ export default function DlnaPane({
   existingPreset,
   onSave,
   onPlay,
+  onSaveAs,
   playMark,
   navTarget,
 }: Readonly<Props>) {
@@ -119,7 +124,7 @@ export default function DlnaPane({
   const save = (sel: Selection, confirm = false) => {
     if (!server) return;
     setWarn(null);
-    if (onPlay) {
+    if (onPlay && !sel.save) {
       onPlay({
         kind: "dlna",
         server_id: server.id,
@@ -129,10 +134,8 @@ export default function DlnaPane({
       });
       return;
     }
-    if (!onSave || presetNumber === undefined) return;
-    onSave({
+    const request = {
       device_id: deviceId,
-      preset_number: presetNumber,
       server_id: server.id,
       parent_id: sel.parentId,
       object_id: sel.item.id,
@@ -140,11 +143,14 @@ export default function DlnaPane({
       ...(sel.item.album_art_url && { artwork_url: sel.item.album_art_url }),
       ...(sel.item.artist && { artist: sel.item.artist }),
       ...(confirm && { confirm }),
-    });
+    };
+    if (onPlay) onSaveAs?.(request, sel.item.title);
+    else if (onSave && presetNumber !== undefined)
+      onSave({ ...request, preset_number: presetNumber });
   };
 
-  const select = async (item: DlnaItem, parentId: string, index?: number) => {
-    const sel = { item, parentId, index };
+  const select = async (item: DlnaItem, parentId: string, index?: number, asPreset?: boolean) => {
+    const sel = { item, parentId, index, save: asPreset };
     if (item.is_container && server) {
       setBusy(true);
       // A failed check (null) saves without confirm: the backend then checks the folder itself.
@@ -162,6 +168,8 @@ export default function DlnaPane({
     } else save(sel);
   };
 
+  // A warning in play mode is worded for the action that raised it.
+  const playing = !!onPlay && !warn?.save;
   const resumeHere = server !== null && server.id === prefill.server?.id;
 
   return (
@@ -183,7 +191,7 @@ export default function DlnaPane({
           </span>
           <div className="wz-status-body">
             <p className="wz-status-text">
-              {t(WARNING_TEXT[onPlay ? "play" : "save"][warn.reason])}
+              {t(WARNING_TEXT[playing ? "play" : "save"][warn.reason])}
             </p>
           </div>
           {/* The speaker cannot decode such a FLAC: refused, no save option. */}
@@ -194,7 +202,7 @@ export default function DlnaPane({
               ref={revealWarning}
               onClick={() => save(warn, true)}
             >
-              {t(onPlay ? "browse.playAnyway" : "dlna.save.saveAnyway")}
+              {t(playing ? "browse.playAnyway" : "dlna.save.saveAnyway")}
             </button>
           )}
           <button
@@ -215,6 +223,7 @@ export default function DlnaPane({
           startObjectId={resumeHere ? prefill.startObjectId : undefined}
           focusObjectId={resumeHere ? prefill.focusId : undefined}
           onSelect={(item, parentId, index) => void select(item, parentId, index)}
+          onSaveAs={onPlay && ((item, parentId, index) => void select(item, parentId, index, true))}
           busy={busy}
           playMode={!!onPlay}
           playMark={playMark}

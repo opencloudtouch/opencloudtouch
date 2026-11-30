@@ -1272,6 +1272,12 @@
     "playAnyway": "Odtwórz mimo to",
     "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Odtworzyć mimo to?",
     "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Odtworzyć mimo to?",
-    "unsupportedFlac": "Głośnik odtwarza FLAC tylko jako 16-bitowe stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go odtworzyć; przekonwertuj go na serwerze multimediów lub wybierz inny utwór."
+    "unsupportedFlac": "Głośnik odtwarza FLAC tylko jako 16-bitowe stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go odtworzyć; przekonwertuj go na serwerze multimediów lub wybierz inny utwór.",
+    "saveAsPreset": "Zapisz jako preset",
+    "saveLabel": "Zapisz {{title}} jako preset",
+    "pickSlot": "Wybierz preset",
+    "slotEmpty": "Pusty",
+    "slotOverwrite": "Zostanie zastąpiony",
+    "streamNameHint": "Potrzebne tylko do zapisania. Do odtwarzania wystarczy URL."
   }
 }

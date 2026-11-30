@@ -1272,6 +1272,12 @@
     "playAnyway": "Toch afspelen",
     "noAudioFirst": "Het eerste item in deze map is geen nummer (bijvoorbeeld een hoesafbeelding). De speaker kan het mogelijk niet afspelen. Toch afspelen?",
     "subfolderFirst": "Het eerste item in deze map is een submap, geen nummer. De speaker kan de map mogelijk niet afspelen. Toch afspelen?",
-    "unsupportedFlac": "De speaker speelt FLAC alleen af als 16-bit stereo tot 48 kHz. Dit nummer is dat niet en kan dus niet worden afgespeeld; converteer het op de mediaserver of kies een ander nummer."
+    "unsupportedFlac": "De speaker speelt FLAC alleen af als 16-bit stereo tot 48 kHz. Dit nummer is dat niet en kan dus niet worden afgespeeld; converteer het op de mediaserver of kies een ander nummer.",
+    "saveAsPreset": "Opslaan als preset",
+    "saveLabel": "{{title}} opslaan als preset",
+    "pickSlot": "Kies een preset",
+    "slotEmpty": "Leeg",
+    "slotOverwrite": "Wordt vervangen",
+    "streamNameHint": "Alleen nodig om op te slaan. Om af te spelen is de URL genoeg."
   }
 }

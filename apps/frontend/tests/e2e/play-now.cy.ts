@@ -287,4 +287,86 @@ ${queue.splice(0).join("")}`,
       .and("have.attr", "aria-busy", "true");
     cy.request(`${apiUrl}/presets/${DEVICE}`).its("body").should("have.length", 0);
   });
+
+  describe("Save as preset from the play mode", () => {
+    const sheet = 'dialog[aria-labelledby="pn-sheet-t"]';
+    const slot = (n: number) => cy.get(`${sheet} .pn-slot`).eq(n - 1);
+
+    beforeEach(() => {
+      // An occupied slot: the picker warns that it is replaced
+      cy.request("POST", `${apiUrl}/presets/set`, {
+        device_id: DEVICE,
+        preset_number: 1,
+        station_uuid: "e2e-preset",
+        station_name: "E2E Preset",
+        station_url: "http://stream.example/preset.mp3",
+        source_tab: "radiobrowser",
+      });
+      cy.reload();
+    });
+
+    it("saves a RadioBrowser row in the chosen slot; Esc closes only the slot picker", () => {
+      cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
+      openBrowse();
+      cy.get("dialog.dlg").within(() => {
+        cy.contains(".rs-src button", "RadioBrowser").click();
+        cy.get('input[type="search"]').type("BBC");
+      });
+      cy.get('button[aria-label="BBC Radio 1 als Preset speichern"]', { timeout: 10000 }).click();
+
+      cy.get(sheet).should("be.visible").and("contain.text", "Preset wählen");
+      cy.get(`${sheet} .pn-slot`).should("have.length", 6);
+      slot(1).should("contain.text", "E2E Preset").and("contain.text", "Wird überschrieben");
+      slot(2).should("contain.text", "Leer");
+      // The focus stays in the picker; Esc closes the picker, not the dialog. Chrome ignores
+      // synthetic keys on a native <dialog>, so fire its cancel event.
+      cy.focused().closest(sheet).should("exist");
+      cy.get(sheet).then(($d) => $d[0].dispatchEvent(new Event("cancel", { cancelable: true })));
+      cy.get(sheet).should("not.exist");
+      cy.contains("h2", /^Auf .+ abspielen$/).should("be.visible");
+
+      cy.get('button[aria-label="BBC Radio 1 als Preset speichern"]').click();
+      slot(2).click();
+      cy.get('[data-testid="preset-2"]', { timeout: 15000 }).should("contain.text", "BBC Radio 1");
+      cy.request(`${apiUrl}/presets/${DEVICE}`)
+        .its("body")
+        .should((presets: { preset_number: number; station_name: string }[]) => {
+          expect(presets.find((p) => p.preset_number === 2)?.station_name).to.eq("BBC Radio 1");
+        });
+      cy.get("@play.all").should("have.length", 0);
+    });
+
+    it("saves a stream URL with its name and a DLNA track over an occupied slot", () => {
+      // The example stream is not reachable, which the real save checks: stub its answer
+      cy.intercept("POST", "**/api/presets/set", { statusCode: 200, body: {} }).as("set");
+      openBrowse();
+      cy.get("dialog.dlg").within(() => {
+        cy.contains(".rs-src button", "Stream-URL").click();
+        cy.get('[data-test="manual-stream-url"]').type(STREAM);
+        cy.contains("button", "Als Preset speichern").should("be.disabled");
+        cy.get('[data-test="manual-station-name"]').type("E2E Stream");
+        cy.contains("button", "Als Preset speichern").click();
+      });
+      slot(3).click();
+      cy.wait("@set").its("request.body").should("deep.include", {
+        device_id: DEVICE,
+        preset_number: 3,
+        station_name: "E2E Stream",
+        station_url: STREAM,
+        source_tab: "stream",
+      });
+      cy.get('[data-testid="preset-3"]').should("contain.text", "E2E Stream");
+
+      cy.intercept("POST", "**/api/presets/dlna").as("save");
+      openAlbumOne();
+      cy.get('button[aria-label="Album One Track 2 als Preset speichern"]').click();
+      slot(1).click();
+      cy.wait("@save").its("request.body").should("deep.include", {
+        preset_number: 1,
+        object_id: "a1-t2",
+        parent_id: "album-1",
+      });
+      cy.get('[data-testid="preset-1"]', { timeout: 15000 }).should("contain.text", "Album One");
+    });
+  });
 });

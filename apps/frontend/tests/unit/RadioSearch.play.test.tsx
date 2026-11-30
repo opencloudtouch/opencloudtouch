@@ -75,6 +75,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
         nowPlaying={nowPlaying}
         sourceError={sourceError}
         onPlayStarted={onPlayStarted}
+        presets={{ 1: { station_name: "SWR1" } }}
       />
     </QueryClientProvider>
   );
@@ -341,5 +342,72 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(play).toHaveAttribute("aria-busy", "true");
     fireEvent.click(play);
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/play"))).toHaveLength(1);
+  });
+
+  const sheet = () => screen.getByRole("dialog", { name: i18next.t("browse.pickSlot") });
+  const slot = (n: number) =>
+    within(sheet()).getByRole("button", { name: new RegExp(`^Preset ${n},`) });
+
+  it("saves a row as a preset in the chosen slot; an occupied slot says it is replaced", async () => {
+    renderPlay();
+    await search("RadioBrowser");
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("browse.saveLabel", { title: "SWR3" }) })
+    );
+
+    expect(within(sheet()).getByText("SWR3")).toBeInTheDocument();
+    expect(within(sheet()).getAllByRole("button", { name: /^Preset [1-6],/ })).toHaveLength(6);
+    expect(slot(1)).toHaveTextContent("SWR1");
+    expect(slot(1)).toHaveTextContent(i18next.t("browse.slotOverwrite"));
+    expect(slot(2)).toHaveTextContent(i18next.t("browse.slotEmpty"));
+    fireEvent.click(slot(2));
+
+    await waitFor(() =>
+      expect(onStationSelect).toHaveBeenCalledWith(
+        expect.objectContaining({ stationuuid: SWR3.uuid, name: "SWR3", url: SWR3.url }),
+        "radiobrowser",
+        2
+      )
+    );
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/play"))).toBe(false);
+  });
+
+  it("closes the slot picker without saving on cancel", async () => {
+    renderPlay();
+    await search("RadioBrowser");
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("browse.saveLabel", { title: "SWR3" }) })
+    );
+    fireEvent.click(within(sheet()).getByRole("button", { name: i18next.t("common.cancel") }));
+
+    expect(screen.queryByRole("dialog", { name: i18next.t("browse.pickSlot") })).toBeNull();
+    expect(onStationSelect).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("saves a stream URL as a preset only once it has a name", async () => {
+    renderPlay();
+    toStreamUrl();
+    fireEvent.change(urlInput(), { target: { value: STREAM } });
+    const save = screen.getByRole("button", { name: i18next.t("browse.saveAsPreset") });
+    expect(save).toBeDisabled();
+    fireEvent.change(
+      screen.getByRole("textbox", { name: i18next.t("presets.manualStationNamePlaceholder") }),
+      { target: { value: "My Radio" } }
+    );
+    fireEvent.click(save);
+    fireEvent.click(slot(3));
+
+    await waitFor(() =>
+      expect(onStationSelect).toHaveBeenCalledWith(
+        expect.objectContaining({
+          stationuuid: expect.stringMatching(/^manual-/),
+          name: "My Radio",
+          url: STREAM,
+        }),
+        "stream",
+        3
+      )
+    );
   });
 });

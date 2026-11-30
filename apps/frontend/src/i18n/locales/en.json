@@ -1272,6 +1272,12 @@
     "playAnyway": "Play anyway",
     "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Play anyway?",
     "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Play anyway?",
-    "unsupportedFlac": "The speaker plays FLAC only as 16-bit stereo up to 48 kHz. This track is not, so it cannot be played; convert it on the media server or choose another track."
+    "unsupportedFlac": "The speaker plays FLAC only as 16-bit stereo up to 48 kHz. This track is not, so it cannot be played; convert it on the media server or choose another track.",
+    "saveAsPreset": "Save as preset",
+    "saveLabel": "Save {{title}} as preset",
+    "pickSlot": "Choose a preset",
+    "slotEmpty": "Empty",
+    "slotOverwrite": "Will be replaced",
+    "streamNameHint": "Only needed to save. The URL is enough to play."
   }
 }
