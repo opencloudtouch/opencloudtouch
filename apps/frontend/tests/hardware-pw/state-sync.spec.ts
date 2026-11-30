@@ -133,9 +133,10 @@ test("pages follow the speaker and each other; the power button acts like the po
     );
   }
 
-  const [pageA, pageB] = await Promise.all(
-    [0, 1].map(async () => (await browser.newContext()).newPage())
-  );
+  const [pageA, pageB] = await Promise.all([
+    browser.newContext().then((c) => c.newPage()),
+    browser.newContext().then((c) => c.newPage()),
+  ]);
   const pages = [pageA, pageB];
   try {
     await Promise.all(
