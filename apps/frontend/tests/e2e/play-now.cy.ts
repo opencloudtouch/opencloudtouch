@@ -37,7 +37,7 @@ describe("Play now from the browse entry", () => {
 
   const openBrowse = () => {
     cy.contains("button", "Durchsuchen").click();
-    cy.get('[role="dialog"]').within(() => {
+    cy.get("dialog.dlg").within(() => {
       cy.contains("h2", /^Auf .+ abspielen$/).should("be.visible");
       cy.contains("Ändert keine Presets.").should("be.visible");
       cy.contains("Abspielen ändert keine Presets.").should("be.visible");
@@ -48,7 +48,7 @@ describe("Play now from the browse entry", () => {
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
     openBrowse();
 
-    cy.get('[role="dialog"]').within(() => {
+    cy.get("dialog.dlg").within(() => {
       cy.contains("button", /^Abspielen$/).should("be.disabled");
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
@@ -62,7 +62,7 @@ describe("Play now from the browse entry", () => {
       });
       expect(response?.statusCode).to.eq(202);
     });
-    cy.get('[role="dialog"] [role="status"]')
+    cy.get('dialog.dlg [role="status"]')
       .should("contain.text", "Spielt auf")
       .and("contain.text", "stream.example");
 
@@ -76,13 +76,13 @@ describe("Play now from the browse entry", () => {
     }).as("play");
     openBrowse();
 
-    cy.get('[role="dialog"]').within(() => {
+    cy.get("dialog.dlg").within(() => {
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
     });
     cy.wait("@play");
-    cy.get('[role="dialog"] [role="alert"]').should("contain.text", "Wiedergabe nicht möglich");
-    cy.get('[role="dialog"]')
+    cy.get('dialog.dlg [role="alert"]').should("contain.text", "Wiedergabe nicht möglich");
+    cy.get("dialog.dlg")
       .contains("button", /^Abspielen$/)
       .should("be.enabled");
   });
