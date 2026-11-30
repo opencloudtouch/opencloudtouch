@@ -363,7 +363,7 @@ describe("DLNA in the preset dialog", () => {
       openDialog(1);
       openServer();
       cy.get(".ls-clear").should("not.exist");
-      cy.get(FILTER).type("zzzz");
+      cy.get('input[aria-label="Filter this folder"]').type("zzzz");
       cy.get(".ls-clear")
         .should("be.visible")
         .and("have.attr", "aria-label", "Clear search field")
@@ -373,7 +373,7 @@ describe("DLNA in the preset dialog", () => {
           expect(r.height, "height").to.equal(44);
         })
         .click();
-      cy.get(FILTER).should("have.value", "").and("be.focused");
+      cy.get('input[aria-label="Filter this folder"]').should("have.value", "").and("be.focused");
       cy.get(".ls-clear").should("not.exist");
     });
 
