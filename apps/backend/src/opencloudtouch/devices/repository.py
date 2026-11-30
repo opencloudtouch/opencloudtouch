@@ -390,11 +390,6 @@ class DeviceRepository(BaseRepository):
                 END,
                 updated_at = CURRENT_TIMESTAMP
             WHERE device_id = ?
-              AND NOT EXISTS (
-                  SELECT 1 FROM devices AS other
-                  WHERE other.marge_account_uuid = ?
-                    AND other.device_id != ?
-              )
             """,
             (
                 marge_account_uuid,
@@ -404,14 +399,10 @@ class DeviceRepository(BaseRepository):
                 uuid_source,
                 marge_account_uuid,
                 device_id,
-                marge_account_uuid,
-                device_id,
             ),
         )
         if cursor.rowcount == 0:
-            raise ValueError(
-                f"UUID collision or device not found: {marge_account_uuid}"
-            )
+            raise ValueError(f"Device not found: {device_id}")
         await db.commit()
         logger.info(
             "Updated marge_account_uuid for %s: %s", device_id, marge_account_uuid

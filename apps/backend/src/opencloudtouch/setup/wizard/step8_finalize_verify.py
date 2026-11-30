@@ -423,8 +423,11 @@ class Step8FinalizeVerifyMixin:
     async def _check_uuid_in_db(self, device_id, device_uuid, _add):
         """Check 2: UUID registered in OCT database."""
         if self._device_repo and device_uuid:
-            db_device = await self._device_repo.get_by_account_uuid(device_uuid)
-            db_match = db_device is not None and db_device.device_id == device_id
+            # The account may be shared, so check this device, not the account's first row.
+            db_device = await self._device_repo.get_by_device_id(device_id)
+            db_match = (
+                db_device is not None and db_device.marge_account_uuid == device_uuid
+            )
             _add(
                 "uuid_in_db",
                 db_match,

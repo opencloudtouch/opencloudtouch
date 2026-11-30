@@ -790,13 +790,23 @@ async def remove_account_source(
 @router.get("/streaming/account/{account_id}/sources", include_in_schema=False)
 async def list_account_sources(
     account_id: str,
+    request: Request,
     marge: MargeServiceDep,
     migrations: Annotated[
         SpeakerMigrationService | None, Depends(_migration_service)
     ] = None,
 ) -> Response:
-    """The account's stored media-server sources, provider id as in ``/full``."""
-    device_id = await marge.resolve_device_id_for_account(account_id)
+    """The account's stored media-server sources, provider id as in ``/full``.
+
+    The sources belong to the account; only the provider id depends on the
+    calling device's migration version, so an unmatched caller gets version 0.
+    """
+    client_ip = request.client.host if request.client else None
+    device_id = (
+        await marge.resolve_device_id_for_account(account_id, client_ip)
+        if client_ip
+        else None
+    )
     version = (await migrations.status(device_id))[0] if migrations and device_id else 0
     root = ET.Element("sources")
     for source in await marge.list_sources(account_id):

@@ -257,7 +257,7 @@ class MargeService:
         """Store a media server the speaker registered; None if no device has the account."""
         if not self._device_repo or not self._source_repo:
             return None
-        if not await self._device_repo.get_by_account_uuid(account_id):
+        if not await self._device_repo.get_all_by_account_uuid(account_id):
             return None
         source = await self._source_repo.upsert(account_id, server_id, display_name)
         logger.info("[MARGE/SOURCE] Stored source %d", source.source_id)
@@ -281,23 +281,21 @@ class MargeService:
         return await self._source_repo.list_for_account(account_id)
 
     async def _push_sources_updated(self, account_id: str) -> None:
-        """Tell the account's speaker to re-read its sources; never raises."""
+        """Tell every speaker of the account to re-read its sources; never raises."""
         try:
-            # shortcut: one device per account today, loop over all once accounts are shared
-            device = (
-                await self._device_repo.get_by_account_uuid(account_id)
+            devices = (
+                await self._device_repo.get_all_by_account_uuid(account_id)
                 if self._device_repo
-                else None
+                else []
             )
-            if not device:
-                return
-            client = self._client_factory(
-                f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR - LAN HTTP only
-            )
-            try:
-                await client.notify_sources_updated(device.device_id)
-            finally:
-                await client.close()
+            for device in devices:
+                client = self._client_factory(
+                    f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR - LAN HTTP only
+                )
+                try:
+                    await client.notify_sources_updated(device.device_id)
+                finally:
+                    await client.close()
         except (
             Exception
         ) as exc:  # noqa: BLE001 - a failed push must not fail the request

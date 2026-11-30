@@ -781,8 +781,8 @@ async def test_upsert_allows_several_devices_on_one_account(repo):
 
 
 @pytest.mark.asyncio
-async def test_update_account_uuid_rejects_collision(repo):
-    """Direct UUID updates must not assign one UUID to two devices."""
+async def test_update_account_uuid_allows_shared_account(repo):
+    """Several speakers may share one account UUID."""
     speaker_a = Device(
         device_id="AABBCCDDEEFF",
         ip="192.168.1.10",
@@ -805,14 +805,12 @@ async def test_update_account_uuid_rejects_collision(repo):
     await repo.upsert(speaker_a)
     await repo.upsert(speaker_b)
 
-    with pytest.raises(ValueError, match="UUID collision"):
-        await repo.update_marge_account_uuid(speaker_b.device_id, "1234567")
+    await repo.update_marge_account_uuid(speaker_b.device_id, "1234567")
 
-    stored_a = await repo.get_by_device_id(speaker_a.device_id)
-    stored_b = await repo.get_by_device_id(speaker_b.device_id)
-
-    assert stored_a.marge_account_uuid == "1234567"
-    assert stored_b.marge_account_uuid == "7654321"
+    shared = await repo.get_all_by_account_uuid("1234567")
+    assert {d.device_id for d in shared} == {speaker_a.device_id, speaker_b.device_id}
+    with pytest.raises(ValueError, match="Device not found"):
+        await repo.update_marge_account_uuid("MISSING", "1234567")
 
 
 @pytest.mark.asyncio

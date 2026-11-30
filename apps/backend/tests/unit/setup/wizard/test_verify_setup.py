@@ -73,14 +73,16 @@ def _make_ssh_responses(responses: dict[str, str]):
     return ssh
 
 
-def _make_device_repo(uuid_device_id=None):
+def _make_device_repo(uuid_device_id=None, uuid="5448503"):
+    """Repo whose device ``uuid_device_id`` is stored with account ``uuid``."""
     repo = AsyncMock()
     if uuid_device_id:
         device = MagicMock()
         device.device_id = uuid_device_id
-        repo.get_by_account_uuid = AsyncMock(return_value=device)
+        device.marge_account_uuid = uuid
+        repo.get_by_device_id = AsyncMock(return_value=device)
     else:
-        repo.get_by_account_uuid = AsyncMock(return_value=None)
+        repo.get_by_device_id = AsyncMock(return_value=None)
     return repo
 
 
@@ -556,3 +558,31 @@ class TestVerifyNtpServer:
         )
         assert ntp_check["passed"] is False
         assert ntp_check["details"] == {"ntp_server": "0.bose.pool.ntp.org"}
+
+
+class TestUuidInDbSharedAccount:
+    """A device sharing its account with others is still registered."""
+
+    @pytest.mark.asyncio
+    async def test_checks_the_device_itself_not_the_first_account_owner(self):
+        repo = _make_device_repo(uuid_device_id="SECOND", uuid="5448503")
+        service = WizardService(device_repo=repo)
+        checks = []
+
+        await service._check_uuid_in_db(
+            "SECOND", "5448503", lambda n, p, m, d: checks.append((n, p))
+        )
+
+        assert checks == [("uuid_in_db", True)]
+
+    @pytest.mark.asyncio
+    async def test_other_uuid_in_db_fails(self):
+        repo = _make_device_repo(uuid_device_id="SECOND", uuid="1111111")
+        service = WizardService(device_repo=repo)
+        checks = []
+
+        await service._check_uuid_in_db(
+            "SECOND", "5448503", lambda n, p, m, d: checks.append((n, p))
+        )
+
+        assert checks == [("uuid_in_db", False)]

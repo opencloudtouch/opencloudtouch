@@ -139,10 +139,15 @@ class TestStreamingFullAccount:
     async def test_unmatched_caller_gets_503_without_body(self, host, caplog):
         """Unknown IP or account: empty <devices/> would wipe the speaker (T35)."""
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value=None)
+        mock_marge.resolve_device_id_for_account = AsyncMock(
+            return_value=None if host else "AABB"
+        )
         request = _request(host) if host else MagicMock(client=None)
 
         result = await streaming_full_account("9999999", request, mock_marge)
+
+        if not host:
+            mock_marge.resolve_device_id_for_account.assert_not_awaited()
 
         assert result.status_code == 503
         assert result.body == b""

@@ -33,6 +33,9 @@ async def ctx(tmp_path):
     device_repo.get_by_account_uuid = AsyncMock(
         side_effect=lambda a: device if a == "acc1" else None
     )
+    device_repo.get_all_by_account_uuid = AsyncMock(
+        side_effect=lambda a: [device] if a == "acc1" else []
+    )
     device_repo.get_by_device_id = AsyncMock(return_value=None)
     client = AsyncMock()
     factory = MagicMock(return_value=client)
@@ -45,7 +48,7 @@ async def ctx(tmp_path):
             client_factory=factory,
         )
         app.dependency_overrides[get_marge_service] = lambda: service
-        yield TestClient(app), client, source_repo, factory
+        yield TestClient(app, client=(device.ip, 50000)), client, source_repo, factory
     finally:
         app.dependency_overrides.pop(get_marge_service, None)
         await source_repo.close()
@@ -182,4 +185,44 @@ async def test_get_sources_catalogue_id_on_version_one(ctx):
     finally:
         app.dependency_overrides.pop(_migration_service, None)
     assert root.find("source").findtext("sourceproviderid") == "7"
+    migrations.status.assert_awaited_once_with("DEV1")
+
+
+@pytest.mark.asyncio
+async def test_push_notifies_every_device_of_the_account(ctx):
+    http, client, _, factory = ctx
+    second = MagicMock(device_id="DEV2", ip="192.0.2.51")
+    service = app.dependency_overrides[get_marge_service]()
+    first = (await service._device_repo.get_all_by_account_uuid("acc1"))[0]
+    service._device_repo.get_all_by_account_uuid = AsyncMock(
+        return_value=[first, second]
+    )
+    _post(http)
+    assert [c.args for c in client.notify_sources_updated.await_args_list] == [
+        ("DEV1",),
+        ("DEV2",),
+    ]
+    assert factory.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_get_sources_matches_caller_on_shared_account(ctx):
+    from opencloudtouch.marge.routes import _migration_service
+
+    http, _, _, _ = ctx
+    _post(http)
+    service = app.dependency_overrides[get_marge_service]()
+    first = (await service._device_repo.get_all_by_account_uuid("acc1"))[0]
+    other = MagicMock(device_id="DEV2", ip="192.0.2.51")
+    service._device_repo.get_all_by_account_uuid = AsyncMock(
+        return_value=[other, first]
+    )
+    service._device_repo.get_by_account_uuid = AsyncMock(return_value=other)
+    migrations = AsyncMock()
+    migrations.status.return_value = (1, None)
+    app.dependency_overrides[_migration_service] = lambda: migrations
+    try:
+        http.get(f"{BASE}/sources")
+    finally:
+        app.dependency_overrides.pop(_migration_service, None)
     migrations.status.assert_awaited_once_with("DEV1")
