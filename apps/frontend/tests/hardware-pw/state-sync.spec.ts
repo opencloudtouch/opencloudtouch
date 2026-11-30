@@ -156,14 +156,7 @@ test("pages follow the speaker and each other; the power button acts like the po
     await setVolume(1); // right after the start: a woken speaker restores its power-on volume
     await waitForSpeaker("volume 1 read back", async () => (await volume()) === 1, 5000);
     console.log(`speaker started preset ${slot} after ${startMs} ms`);
-    // Soft: a miss is reported at the end, the remaining checks still run.
-    await bothShow(
-      "speaker select -> on",
-      pages,
-      `${card} .rp-power--on`,
-      undefined,
-      selectedAt
-    ).catch((e: Error) => expect.soft(e.message, "speaker select -> on").toBe(""));
+    await bothShow("speaker select -> on", pages, `${card} .rp-power--on`, undefined, selectedAt);
     const playMs = await waitForSpeaker(
       "PLAY_STATE",
       async () => (await nowPlaying()).state === "PLAY_STATE",
