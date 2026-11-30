@@ -60,3 +60,10 @@ abschließen" and expects the line with OCT's shared household account (`CYPRESS
 expected account id). Writes the speaker's account file only when it differs. With
 `CYPRESS_HW_REBOOT=1` it also clicks "Gerät jetzt neu starten" and waits until the speaker's own
 `/info` reports the household account with the same number of presets as before (reboots the speaker).
+`household-media-server.spec.ts` needs two speakers of the same household account
+(`CYPRESS_HW_DEVICE_ID`, `CYPRESS_HW_OTHER_DEVICE_ID`) and `CYPRESS_HW_DLNA_SERVER`, a media server
+set up on neither speaker and used by no preset. It clicks "Einrichten" for the server on the first
+speaker and expects the second one to list it READY in its own `/sources` (live, logs the time) or
+to show the "Für alle Lautsprecher eingerichtet" text in its list. It then removes the server on
+the first speaker (OCT API; the list offers no remove for a ready server) and expects both speakers
+to drop it with unchanged presets.
