@@ -1186,6 +1186,7 @@
       "removeFailed": "Le serveur n'a pas pu être retiré. Réessaie."
     },
     "browser": {
+      "unplayable": "Illisible sur l'enceinte",
       "breadcrumb": "Chemin du dossier",
       "up": "Remonter",
       "loading": "Chargement du dossier",
@@ -1245,7 +1246,7 @@
     "save": {
       "noAudioFirst": "Le premier élément de ce dossier n'est pas un titre (par exemple une pochette). L'enceinte risque de ne pas pouvoir le lire. Enregistrer quand même ?",
       "subfolderFirst": "Le premier élément de ce dossier est un sous-dossier, pas un titre. L'enceinte risque de ne pas pouvoir lire le dossier. Enregistrer quand même ?",
-      "unsupportedFlac": "L'enceinte ne lit le FLAC qu'en 16 bits stéréo. Ce titre ne l'est pas ; convertissez-le en 16 bits stéréo sur le serveur multimédia.",
+      "unsupportedFlac": "L'enceinte ne lit le FLAC qu'en 16 bits stéréo jusqu'à 48 kHz. Ce titre ne l'est pas et ne peut donc pas être enregistré ; convertissez-le sur le serveur multimédia ou choisissez un autre titre.",
       "saveAnyway": "Enregistrer quand même",
       "chooseAnother": "Choisir autre chose",
       "saving": "Enregistrement sur le préréglage {{number}} …"

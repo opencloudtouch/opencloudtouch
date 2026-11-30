@@ -1186,6 +1186,7 @@
       "removeFailed": "Não foi possível remover o servidor. Tente novamente."
     },
     "browser": {
+      "unplayable": "Não pode ser reproduzido no alto-falante",
       "breadcrumb": "Caminho da pasta",
       "up": "Subir",
       "loading": "Carregando pasta",
@@ -1245,7 +1246,7 @@
     "save": {
       "noAudioFirst": "O primeiro item desta pasta não é uma música (por exemplo, uma imagem de capa). O alto-falante pode não conseguir reproduzi-lo. Salvar mesmo assim?",
       "subfolderFirst": "O primeiro item desta pasta é uma subpasta, não uma música. O alto-falante pode não conseguir reproduzir a pasta. Salvar mesmo assim?",
-      "unsupportedFlac": "O alto-falante reproduz FLAC apenas em 16 bits estéreo. Esta faixa não é; converta-a para 16 bits estéreo no servidor de mídia.",
+      "unsupportedFlac": "O alto-falante reproduz FLAC apenas em 16 bits estéreo até 48 kHz. Esta faixa não é, então não pode ser salva; converta-a no servidor de mídia ou escolha outra faixa.",
       "saveAnyway": "Salvar mesmo assim",
       "chooseAnother": "Escolher outra coisa",
       "saving": "Salvando no preset {{number}} …"

@@ -161,7 +161,7 @@ describe("DlnaPane", () => {
     );
   });
 
-  // T31 (SoundTouch 10): only 16-bit stereo FLAC plays, at any sample rate.
+  // T31 (SoundTouch 10) + T43 (SoundTouch 20): only 16-bit stereo FLAC up to 48 kHz plays.
   const flac = (format: Partial<api.DlnaItem>, mime = "audio/flac"): api.DlnaItem => ({
     ...item("t1", "Song", false),
     protocol_info: `http-get:*:${mime}:DLNA.ORG_PN=FLAC`,
@@ -172,24 +172,26 @@ describe("DlnaPane", () => {
     ["24 bit/44.1 kHz stereo", { bits_per_sample: 24, sample_frequency: 44100, audio_channels: 2 }],
     ["16 bit mono", { bits_per_sample: 16, audio_channels: 1 }],
     ["24 bit audio/x-flac", { bits_per_sample: 24 }, "audio/x-flac"],
+    ["16 bit/96 kHz stereo", { bits_per_sample: 16, sample_frequency: 96000, audio_channels: 2 }],
   ] as const)(
-    "unsupported FLAC track (%s) warns first and saves without confirm",
+    "unsupported FLAC track (%s) is marked and refused without a save option",
     async (_label, format, mime?: string) => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([flac(format, mime)]));
       const onSave = setup();
       await openAndSelect("Song");
+      expect(screen.getByText("Not playable on the speaker")).toBeInTheDocument();
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "The speaker plays FLAC only as 16-bit stereo."
+        "The speaker plays FLAC only as 16-bit stereo up to 48 kHz."
       );
+      expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Choose something else" })).toHaveFocus();
       expect(onSave).not.toHaveBeenCalled();
-      await userEvent.click(screen.getByRole("button", { name: "Save anyway" }));
-      expect(onSave).toHaveBeenCalledWith(expect.not.objectContaining({ confirm: true }));
     }
   );
 
   it.each([
     ["16 bit/44.1 kHz stereo", { bits_per_sample: 16, sample_frequency: 44100, audio_channels: 2 }],
-    ["16 bit/96 kHz stereo", { bits_per_sample: 16, sample_frequency: 96000, audio_channels: 2 }],
+    ["16 bit/48 kHz stereo", { bits_per_sample: 16, sample_frequency: 48000, audio_channels: 2 }],
     ["without format attributes", {}],
   ] as const)("FLAC track (%s) saves directly", async (_label, format) => {
     vi.mocked(api.browseDlna).mockResolvedValue(page([flac(format)]));
@@ -197,6 +199,7 @@ describe("DlnaPane", () => {
     await openAndSelect("Song");
     expect(onSave).toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not playable on the speaker")).not.toBeInTheDocument();
   });
 
   it("editing a dlna preset opens the dlna tab at the parent folder with the row focused", async () => {

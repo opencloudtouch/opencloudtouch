@@ -1186,6 +1186,7 @@
       "removeFailed": "Servern kunde inte tas bort. Försök igen."
     },
     "browser": {
+      "unplayable": "Kan inte spelas upp på högtalaren",
       "breadcrumb": "Mappsökväg",
       "up": "Upp",
       "loading": "Läser in mapp",
@@ -1245,7 +1246,7 @@
     "save": {
       "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spara ändå?",
       "subfolderFirst": "Det första objektet i den här mappen är en undermapp, ingen låt. Högtalaren kanske inte kan spela upp mappen. Spara ändå?",
-      "unsupportedFlac": "Högtalaren spelar bara upp FLAC i 16 bitar stereo. Det här spåret är inte det; konvertera det till 16 bitar stereo på mediaservern.",
+      "unsupportedFlac": "Högtalaren spelar bara upp FLAC i 16 bitar stereo upp till 48 kHz. Det här spåret är inte det och kan därför inte sparas; konvertera det på mediaservern eller välj ett annat spår.",
       "saveAnyway": "Spara ändå",
       "chooseAnother": "Välj något annat",
       "saving": "Sparar på förinställning {{number}} …"

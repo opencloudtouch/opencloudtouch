@@ -12,6 +12,7 @@ import {
   useDlnaSearch,
 } from "../../hooks/useDlna";
 import AlbumViewButton from "./AlbumViewButton";
+import { isUnsupportedFlac } from "./unsupportedFlac";
 import "./DlnaBrowser.css";
 
 interface Props {
@@ -473,6 +474,11 @@ export default function DlnaBrowser({
                         {item.is_container && Icon.Folder(18)} {item.title}
                       </span>
                       {where && <small className="dlb-line dlb-artist">{where}</small>}
+                      {isUnsupportedFlac(item) && (
+                        <small className="dlb-line dlb-artist">
+                          {t("dlna.browser.unplayable")}
+                        </small>
+                      )}
                     </span>
                     <button
                       type="button"
@@ -587,6 +593,11 @@ export default function DlnaBrowser({
                     <span className="dlb-title">
                       <span className="dlb-line">{item.title}</span>
                       {item.artist && <small className="dlb-line dlb-artist">{item.artist}</small>}
+                      {isUnsupportedFlac(item) && (
+                        <small className="dlb-line dlb-artist">
+                          {t("dlna.browser.unplayable")}
+                        </small>
+                      )}
                     </span>
                   )}
                   <button

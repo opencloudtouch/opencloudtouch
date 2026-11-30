@@ -8,6 +8,7 @@ import type { Preset } from "../PresetRow";
 import DlnaBrowser from "./DlnaBrowser";
 import DlnaServerList from "./DlnaServerList";
 import { resolveDlnaPrefill, type DlnaPrefill } from "./resolveDlnaPrefill";
+import { isUnsupportedFlac } from "./unsupportedFlac";
 import "./DlnaPane.css";
 
 interface Props {
@@ -29,15 +30,6 @@ interface Selection {
 interface Warning extends Selection {
   reason: "noAudioFirst" | "subfolderFirst" | "unsupportedFlac";
 }
-
-/** Measured on a SoundTouch 10 (T31): only 16-bit stereo FLAC plays, at any sample rate.
- *  A missing DIDL-Lite attribute counts as supported. */
-const isUnsupportedFlac = (item: DlnaItem) =>
-  // MiniDLNA/ReadyMedia report audio/x-flac, Gerbera audio/flac.
-  ["audio/flac", "audio/x-flac"].includes(
-    (item.protocol_info?.split(":")[2] ?? "").toLowerCase()
-  ) &&
-  ((item.bits_per_sample ?? 0) > 16 || (item.audio_channels ?? 2) !== 2);
 
 /** DLNA tab of the preset dialog: server list -> browser -> hand the selected item to the page. */
 export default function DlnaPane({
@@ -159,15 +151,23 @@ export default function DlnaPane({
           <div className="wz-status-body">
             <p className="wz-status-text">{t(`dlna.save.${warn.reason}`)}</p>
           </div>
+          {/* The speaker cannot decode such a FLAC: refused, no save option. */}
+          {warn.reason !== "unsupportedFlac" && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              ref={revealWarning}
+              onClick={() => save(warn, true)}
+            >
+              {t("dlna.save.saveAnyway")}
+            </button>
+          )}
           <button
             type="button"
-            className="btn btn-primary"
-            ref={revealWarning}
-            onClick={() => save(warn, warn.reason !== "unsupportedFlac")}
+            className="btn btn-secondary"
+            ref={warn.reason === "unsupportedFlac" ? revealWarning : undefined}
+            onClick={() => setWarn(null)}
           >
-            {t("dlna.save.saveAnyway")}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setWarn(null)}>
             {t("dlna.save.chooseAnother")}
           </button>
         </div>

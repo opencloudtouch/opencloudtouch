@@ -558,7 +558,7 @@ describe("DLNA in the preset dialog", () => {
 
   describe("save flow", () => {
     const SAVE_URL = "**/api/presets/dlna";
-    const FLAC_WARNING = "The speaker plays FLAC only as 16-bit stereo.";
+    const FLAC_WARNING = "The speaker plays FLAC only as 16-bit stereo up to 48 kHz.";
     const openManyTracks = (slot: number) => {
       openDialog(slot);
       openServer();
@@ -566,25 +566,29 @@ describe("DLNA in the preset dialog", () => {
       cy.get('button[aria-label="Select Song 001"]').should("exist");
     };
 
-    it("warns before saving a FLAC the speaker cannot play, by bit depth and channels", () => {
+    it("refuses a FLAC the speaker cannot play, by bit depth, channels and sample rate", () => {
       cy.intercept("POST", SAVE_URL).as("save");
       openManyTracks(1);
-      // Mock FLAC: Hi-Res = 24 bit stereo (flac, x-flac), Mono = 16 bit mono: all fail on a ST10.
+      // Mock FLAC: Hi-Res = 24 bit/96 kHz stereo (flac, x-flac), Mono = 16 bit mono:
+      // all fail on the ST10 (T31) and ST20 (T43).
       ["Hi-Res FLAC", "Hi-Res X-FLAC", "Mono FLAC"].forEach((title) => {
+        cy.contains(".dlb-row", title).should("contain.text", "Not playable on the speaker");
         select(title);
         cy.get('.dlp [role="alert"]').should("contain.text", FLAC_WARNING);
+        cy.get(".dlp").contains("button", "Save anyway").should("not.exist");
         cy.contains("button", "Choose something else").click();
         cy.get('.dlp [role="alert"]').should("not.exist");
         cy.get(".dlb-list").should("be.visible");
       });
       cy.get("@save.all").should("have.length", 0);
-      // 16 bit stereo plays at any sample rate: saved without a warning.
+      // 16 bit stereo at 44.1 kHz plays: no mark, saved without a warning.
+      cy.contains(".dlb-row", "CD FLAC").should("not.contain.text", "Not playable");
       select("CD FLAC");
       cy.wait("@save").its("request.body.object_id").should("eq", "cd-flac");
       cy.get('[data-testid="preset-1"]', { timeout: 15000 }).should("contain.text", "CD FLAC");
     });
 
-    it("shows the pre-save warning in view below a long list and focuses its save button", () => {
+    it("shows the pre-save refusal in view below a long list and focuses its only button", () => {
       openManyTracks(1);
       // The first row of 50: the warning follows the whole list, far below the visible part.
       select("Hi-Res FLAC");
@@ -593,7 +597,7 @@ describe("DLNA in the preset dialog", () => {
         expect(box.top, "warning top").to.be.at.least(0);
         expect(box.bottom, "warning bottom").to.be.at.most(Cypress.config("viewportHeight"));
       });
-      cy.focused().should("have.text", "Save anyway");
+      cy.focused().should("have.text", "Choose something else");
     });
 
     it("closes the dialog at once and shows the saving row until the answer", () => {

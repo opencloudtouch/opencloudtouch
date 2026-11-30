@@ -1186,6 +1186,7 @@
       "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie."
     },
     "browser": {
+      "unplayable": "Nie do odtworzenia na głośniku",
       "breadcrumb": "Ścieżka folderu",
       "up": "W górę",
       "loading": "Wczytywanie folderu",
@@ -1245,7 +1246,7 @@
     "save": {
       "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Zapisać mimo to?",
       "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Zapisać mimo to?",
-      "unsupportedFlac": "Głośnik odtwarza pliki FLAC tylko jako 16 bitów stereo. Ten utwór taki nie jest; przekonwertuj go na serwerze multimediów do 16 bitów stereo.",
+      "unsupportedFlac": "Głośnik odtwarza pliki FLAC tylko jako 16 bitów stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go zapisać; przekonwertuj go na serwerze multimediów lub wybierz inny utwór.",
       "saveAnyway": "Zapisz mimo to",
       "chooseAnother": "Wybierz coś innego",
       "saving": "Zapisywanie w presecie {{number}} …"
