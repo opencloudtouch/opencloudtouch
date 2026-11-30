@@ -14,6 +14,9 @@ from opencloudtouch.marge.source_repository import MediaServerSource
 logger = logging.getLogger(__name__)
 
 
+_ORION_PATH = "/svc-bmx-adapter-orion/prod/orion/station?data="
+
+
 def build_orion_location(station_url: str, station_name: str, image_url: str) -> str:
     """Build Orion adapter location URL for LOCAL_INTERNET_RADIO presets.
 
@@ -28,7 +31,7 @@ def build_orion_location(station_url: str, station_name: str, image_url: str) ->
         "imageUrl": image_url,
     }
     b64 = base64.urlsafe_b64encode(json.dumps(stream_data).encode()).decode()
-    return f"{oct_base}/core02/svc-bmx-adapter-orion/prod/orion/station?data={b64}"
+    return f"{oct_base}/core02{_ORION_PATH}{b64}"
 
 
 def build_preset_xml(preset: Any) -> ET.Element:
@@ -81,6 +84,9 @@ def build_preset_xml(preset: Any) -> ET.Element:
                     preset_id,
                     location[:80],
                 )
+        elif _ORION_PATH in preset.station_url:
+            # Imported preset without stream URL kept its Orion location: no second wrap.
+            location = preset.station_url
         else:
             location = build_orion_location(preset.station_url, name, image_url)
 

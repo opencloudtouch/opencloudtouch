@@ -8,6 +8,7 @@ import pytest
 from opencloudtouch.marge.xml_builder import (
     build_devices_xml,
     build_full_account_xml,
+    build_orion_location,
     build_preset_xml,
     build_presets_xml,
     build_recents_xml,
@@ -393,3 +394,10 @@ class TestNativeDlnaPreset:
         assert ElementTree.tostring(
             plain.find("./devices/device/presets/preset")
         ) == ElementTree.tostring(with_stored.find("./devices/device/presets/preset"))
+
+
+def test_orion_location_is_not_wrapped_twice():
+    """An imported preset without stream URL stores the Orion location (SLAM!)."""
+    orion = build_orion_location("http://stream.example.com/radio", "SLAM!", "")
+    elem = build_preset_xml(_radiobrowser_preset(station_url=orion))
+    assert elem.find("ContentItem").get("location") == orion
