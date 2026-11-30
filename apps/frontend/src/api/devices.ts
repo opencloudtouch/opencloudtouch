@@ -276,6 +276,20 @@ export async function playRecent(deviceId: string): Promise<components["schemas"
   return response.json();
 }
 
+/** Plays a station or DLNA item at once, without storing it in a preset. */
+export async function playItem(
+  deviceId: string,
+  item: components["schemas"]["RadioPlayRequest"] | components["schemas"]["DlnaPlayRequest"]
+): Promise<components["schemas"]["PlayResponse"]> {
+  const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/play`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(item),
+  });
+  await throwIfNotOk(response, "Failed to play the item");
+  return response.json();
+}
+
 /** Shuffle/repeat keys are answered with the settings read back from the speaker. */
 export async function sendKey(
   deviceId: string,

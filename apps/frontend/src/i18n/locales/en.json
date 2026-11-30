@@ -131,7 +131,10 @@
     "removeDeviceOffline": "\"{{name}}\" is offline. It is removed from OpenCloudTouch, its saved presets are kept. Once it is back on the network, the next scan can add it again.",
     "removeDeviceConfirm": "Remove",
     "deviceRemoved": "\"{{name}}\" was removed.",
-    "removeDeviceFailed": "\"{{name}}\" could not be removed. Please try again."
+    "removeDeviceFailed": "\"{{name}}\" could not be removed. Please try again.",
+    "browse": "Browse",
+    "browseTitle": "Play on {{device}}",
+    "browseSub": "Does not change any preset."
   },
   "settings": {
     "title": "Settings",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Choose something else",
       "saving": "Saving to preset {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Play",
+    "starting": "Starting on {{device}} …",
+    "nowPlayingOn": "Playing on {{device}}",
+    "failedTitle": "Playback failed",
+    "failedText": "The speaker could not play this.",
+    "idleHint": "Playing does not change any preset."
   }
 }

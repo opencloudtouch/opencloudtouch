@@ -446,3 +446,59 @@
 .ls-clear:hover .ls-clear-dot { background: rgba(255, 255, 255, 0.26); color: #fff; }
 .ls-clear:active .ls-clear-dot { background: rgba(255, 255, 255, 0.36); }
 .ls-clear:focus-visible { outline-offset: -3px; }
+
+/* ---- play mode (play now, design addendum): mode tile next to the title, fixed status dock ---- */
+.rs-head-main {
+  grid-area: title;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.rs-mode {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+  border-radius: var(--border-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-accent);
+  color: #fff;
+}
+.dlg-sub {
+  margin: 2px 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+/* the dock holds idle hint, starting, playing and failure in one place: the content never moves */
+.rs-dock {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 88px;
+  padding: 12px var(--space-md) var(--space-md) 20px;
+  border-top: 1px solid var(--border-color);
+}
+.rs-dock-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch-target-min);
+}
+.rs-dock-line .ui-small {
+  flex: 1;
+  min-width: 0;
+}
+.rs-dock-info {
+  display: inline-flex;
+  color: var(--color-text-secondary);
+}
+.rs-dock-title {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}

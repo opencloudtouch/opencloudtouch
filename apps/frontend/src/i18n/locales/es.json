@@ -131,7 +131,10 @@
     "removeDeviceOffline": "«{{name}}» está sin conexión. Se quita de OpenCloudTouch y sus presets guardados se conservan. Cuando vuelva a estar en la red, la próxima búsqueda podrá añadirlo de nuevo.",
     "removeDeviceConfirm": "Quitar",
     "deviceRemoved": "«{{name}}» se ha quitado.",
-    "removeDeviceFailed": "No se pudo quitar «{{name}}». Inténtalo de nuevo."
+    "removeDeviceFailed": "No se pudo quitar «{{name}}». Inténtalo de nuevo.",
+    "browse": "Explorar",
+    "browseTitle": "Reproducir en {{device}}",
+    "browseSub": "No cambia ningún preset."
   },
   "settings": {
     "title": "Ajustes",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Elegir otra cosa",
       "saving": "Guardando en el preset {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Reproducir",
+    "starting": "Iniciando en {{device}} …",
+    "nowPlayingOn": "Reproduciendo en {{device}}",
+    "failedTitle": "No se puede reproducir",
+    "failedText": "El altavoz no pudo reproducir esto.",
+    "idleHint": "Reproducir no cambia ningún preset."
   }
 }

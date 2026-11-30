@@ -131,7 +131,10 @@
     "removeDeviceOffline": "«{{name}}» è offline. Viene rimosso da OpenCloudTouch, i suoi preset salvati vengono conservati. Quando sarà di nuovo in rete, la prossima ricerca potrà aggiungerlo di nuovo.",
     "removeDeviceConfirm": "Rimuovi",
     "deviceRemoved": "«{{name}}» è stato rimosso.",
-    "removeDeviceFailed": "Impossibile rimuovere «{{name}}». Riprova."
+    "removeDeviceFailed": "Impossibile rimuovere «{{name}}». Riprova.",
+    "browse": "Sfoglia",
+    "browseTitle": "Riproduci su {{device}}",
+    "browseSub": "Non modifica alcun preset."
   },
   "settings": {
     "title": "Impostazioni",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Scegli altro",
       "saving": "Salvataggio sul preset {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Riproduci",
+    "starting": "Avvio su {{device}} …",
+    "nowPlayingOn": "In riproduzione su {{device}}",
+    "failedTitle": "Riproduzione non riuscita",
+    "failedText": "L'altoparlante non è riuscito a riprodurlo.",
+    "idleHint": "La riproduzione non modifica alcun preset."
   }
 }

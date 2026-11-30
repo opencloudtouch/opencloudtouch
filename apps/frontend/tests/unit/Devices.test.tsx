@@ -230,10 +230,12 @@ vi.mock("../../src/components/RadioSearch", () => ({
     hasExistingPreset,
     presetNumber,
     onDlnaSave,
+    playOn,
   }: {
     isOpen: boolean;
     onClose: () => void;
     presetNumber?: number | null;
+    playOn?: string | null;
     onDlnaSave?: (request: {
       device_id: string;
       preset_number: number;
@@ -255,6 +257,7 @@ vi.mock("../../src/components/RadioSearch", () => ({
     if (!isOpen) return null;
     return (
       <div data-testid="radio-search-modal">
+        <span data-testid="search-mode">{playOn ? `play:${playOn}` : "assign"}</span>
         <button onClick={onClose} data-testid="search-close">
           Close
         </button>
@@ -480,6 +483,28 @@ describe("Devices Page", () => {
       });
 
       // Note: Modal remains open (component behavior - user must close manually)
+    });
+
+    it("opens the dialog in play mode for this speaker from the browse entry", async () => {
+      await act(async () => {
+        render(<Devices devices={mockDevices} />);
+      });
+      await presetsLoaded();
+
+      fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.browse") }));
+
+      expect(screen.getByTestId("search-mode")).toHaveTextContent("play:Living Room");
+    });
+
+    it("keeps the assign mode when a preset row opens the dialog", async () => {
+      await act(async () => {
+        render(<Devices devices={mockDevices} />);
+      });
+      await presetsLoaded();
+
+      fireEvent.click(screen.getByTestId("preset-1-assign"));
+
+      expect(screen.getByTestId("search-mode")).toHaveTextContent("assign");
     });
 
     it("should close search modal when clicking close button", async () => {

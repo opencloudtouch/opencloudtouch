@@ -131,7 +131,10 @@
     "removeDeviceOffline": "\"{{name}}\" is offline. Het wordt uit OpenCloudTouch verwijderd, de opgeslagen presets blijven behouden. Zodra het weer in het netwerk zit, kan de volgende zoekopdracht het opnieuw toevoegen.",
     "removeDeviceConfirm": "Verwijderen",
     "deviceRemoved": "\"{{name}}\" is verwijderd.",
-    "removeDeviceFailed": "„{{name}}” kon niet worden verwijderd. Probeer het opnieuw."
+    "removeDeviceFailed": "„{{name}}” kon niet worden verwijderd. Probeer het opnieuw.",
+    "browse": "Bladeren",
+    "browseTitle": "Afspelen op {{device}}",
+    "browseSub": "Wijzigt geen presets."
   },
   "settings": {
     "title": "Instellingen",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Iets anders kiezen",
       "saving": "Opslaan op preset {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Afspelen",
+    "starting": "Starten op {{device}} …",
+    "nowPlayingOn": "Speelt op {{device}}",
+    "failedTitle": "Afspelen niet mogelijk",
+    "failedText": "De speaker kon dit niet afspelen.",
+    "idleHint": "Afspelen wijzigt geen presets."
   }
 }

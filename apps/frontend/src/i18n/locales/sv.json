@@ -131,7 +131,10 @@
     "removeDeviceOffline": "\"{{name}}\" är offline. Den tas bort från OpenCloudTouch, de sparade förvalen behålls. När den är tillbaka på nätverket kan nästa sökning lägga till den igen.",
     "removeDeviceConfirm": "Ta bort",
     "deviceRemoved": "\"{{name}}\" har tagits bort.",
-    "removeDeviceFailed": "”{{name}}” kunde inte tas bort. Försök igen."
+    "removeDeviceFailed": "”{{name}}” kunde inte tas bort. Försök igen.",
+    "browse": "Bläddra",
+    "browseTitle": "Spela på {{device}}",
+    "browseSub": "Ändrar inga förval."
   },
   "settings": {
     "title": "Inställningar",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Välj något annat",
       "saving": "Sparar på förinställning {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Spela",
+    "starting": "Startar på {{device}} …",
+    "nowPlayingOn": "Spelar på {{device}}",
+    "failedTitle": "Uppspelningen misslyckades",
+    "failedText": "Högtalaren kunde inte spela upp detta.",
+    "idleHint": "Uppspelning ändrar inga förval."
   }
 }

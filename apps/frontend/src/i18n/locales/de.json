@@ -131,7 +131,10 @@
     "removeDeviceOffline": "„{{name}}“ ist offline. Es wird aus OpenCloudTouch entfernt, die gespeicherten Presets bleiben erhalten. Sobald es wieder im Netzwerk ist, kann es bei der nächsten Suche erneut hinzugefügt werden.",
     "removeDeviceConfirm": "Entfernen",
     "deviceRemoved": "„{{name}}“ wurde entfernt.",
-    "removeDeviceFailed": "„{{name}}“ konnte nicht entfernt werden. Bitte versuche es erneut."
+    "removeDeviceFailed": "„{{name}}“ konnte nicht entfernt werden. Bitte versuche es erneut.",
+    "browse": "Durchsuchen",
+    "browseTitle": "Auf {{device}} abspielen",
+    "browseSub": "Ändert keine Presets."
   },
   "settings": {
     "title": "Einstellungen",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Etwas anderes wählen",
       "saving": "Wird auf Preset {{number}} gespeichert …"
     }
+  },
+  "browse": {
+    "play": "Abspielen",
+    "starting": "Wird auf {{device}} gestartet …",
+    "nowPlayingOn": "Spielt auf {{device}}",
+    "failedTitle": "Wiedergabe nicht möglich",
+    "failedText": "Der Lautsprecher konnte das nicht abspielen.",
+    "idleHint": "Abspielen ändert keine Presets."
   }
 }

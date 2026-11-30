@@ -86,6 +86,8 @@ export default function Devices({
     return Math.max(target ? devices.indexOf(target) : 0, 0);
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  // The dialog opened from "Durchsuchen" plays at once instead of filling a slot
+  const [browsing, setBrowsing] = useState(false);
   const [assigningPreset, setAssigningPreset] = useState<number | null>(null);
 
   const currentDevice = devices[currentDeviceIndex];
@@ -309,6 +311,7 @@ export default function Devices({
   };
 
   const handleAssignClick = (presetNumber: number) => {
+    setBrowsing(false);
     setAssigningPreset(presetNumber);
     setSearchOpen(true);
   };
@@ -711,22 +714,36 @@ export default function Devices({
                       <h2 id="dv-presets-title" className="ui-h3">
                         {t("presets.savedStations")}
                       </h2>
-                      <button
-                        className="btn btn-ghost rp-sync"
-                        onClick={handleSyncPresets}
-                        disabled={syncing || loading}
-                        aria-busy={syncing}
-                        title={t("presets.syncFromDeviceTitle")}
-                      >
-                        <span className={syncing ? "ui-spin" : undefined}>
-                          {Icon.RefreshCw(18)}
-                        </span>
-                        <span>
-                          {syncing
-                            ? t("presets.syncFromDeviceSyncing")
-                            : t("presets.syncFromDevice")}
-                        </span>
-                      </button>
+                      <span className="dv-sec-acts">
+                        <button
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            setAssigningPreset(null);
+                            setBrowsing(true);
+                            setSearchOpen(true);
+                          }}
+                          disabled={isZoneMember}
+                        >
+                          {Icon.Library(18)}
+                          {t("presets.browse")}
+                        </button>
+                        <button
+                          className="btn btn-ghost rp-sync"
+                          onClick={handleSyncPresets}
+                          disabled={syncing || loading}
+                          aria-busy={syncing}
+                          title={t("presets.syncFromDeviceTitle")}
+                        >
+                          <span className={syncing ? "ui-spin" : undefined}>
+                            {Icon.RefreshCw(18)}
+                          </span>
+                          <span>
+                            {syncing
+                              ? t("presets.syncFromDeviceSyncing")
+                              : t("presets.syncFromDevice")}
+                          </span>
+                        </button>
+                      </span>
                     </div>
 
                     {/* Error Message */}
@@ -843,6 +860,7 @@ export default function Devices({
         isOpen={searchOpen}
         onClose={() => {
           setSearchOpen(false);
+          setBrowsing(false);
           setAssigningPreset(null);
         }}
         onStationSelect={handleStationSelect}
@@ -852,6 +870,7 @@ export default function Devices({
         existingPreset={assigningPreset !== null ? presets[assigningPreset] : null}
         deviceId={deviceId}
         onDlnaSave={(request) => void handleDlnaSave(request)}
+        playOn={browsing ? currentDevice?.name : null}
       />
 
       {/* Confirm Clear Dialog */}

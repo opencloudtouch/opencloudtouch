@@ -131,7 +131,10 @@
     "removeDeviceOffline": "„{{name}}” jest offline. Zostanie usunięte z OpenCloudTouch, zapisane presety zostają zachowane. Gdy wróci do sieci, następne wyszukiwanie może je dodać ponownie.",
     "removeDeviceConfirm": "Usuń",
     "deviceRemoved": "Usunięto „{{name}}”.",
-    "removeDeviceFailed": "Nie udało się usunąć „{{name}}”. Spróbuj ponownie."
+    "removeDeviceFailed": "Nie udało się usunąć „{{name}}”. Spróbuj ponownie.",
+    "browse": "Przeglądaj",
+    "browseTitle": "Odtwórz na {{device}}",
+    "browseSub": "Nie zmienia żadnego presetu."
   },
   "settings": {
     "title": "Ustawienia",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Wybierz coś innego",
       "saving": "Zapisywanie w presecie {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Odtwórz",
+    "starting": "Uruchamianie na {{device}} …",
+    "nowPlayingOn": "Odtwarzanie na {{device}}",
+    "failedTitle": "Odtwarzanie nie powiodło się",
+    "failedText": "Głośnik nie mógł tego odtworzyć.",
+    "idleHint": "Odtwarzanie nie zmienia żadnego presetu."
   }
 }

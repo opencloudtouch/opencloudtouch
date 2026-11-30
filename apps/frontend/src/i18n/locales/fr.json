@@ -131,7 +131,10 @@
     "removeDeviceOffline": "« {{name}} » est hors ligne. Il est retiré d'OpenCloudTouch, ses préréglages enregistrés sont conservés. Dès qu'il est de nouveau sur le réseau, la prochaine recherche pourra l'ajouter.",
     "removeDeviceConfirm": "Supprimer",
     "deviceRemoved": "« {{name}} » a été supprimé.",
-    "removeDeviceFailed": "« {{name}} » n'a pas pu être supprimé. Réessayez."
+    "removeDeviceFailed": "« {{name}} » n'a pas pu être supprimé. Réessayez.",
+    "browse": "Parcourir",
+    "browseTitle": "Lire sur {{device}}",
+    "browseSub": "Ne modifie aucun préréglage."
   },
   "settings": {
     "title": "Paramètres",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "Choisir autre chose",
       "saving": "Enregistrement sur le préréglage {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Lire",
+    "starting": "Démarrage sur {{device}} …",
+    "nowPlayingOn": "Lecture sur {{device}}",
+    "failedTitle": "Lecture impossible",
+    "failedText": "L'enceinte n'a pas pu lire ceci.",
+    "idleHint": "La lecture ne modifie aucun préréglage."
   }
 }

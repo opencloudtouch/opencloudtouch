@@ -374,3 +374,9 @@
     box-shadow: none;
   }
 }
+/* browse (play now) + sync from device: one group right of the presets title */
+.dv-sec-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

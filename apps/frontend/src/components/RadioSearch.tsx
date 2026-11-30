@@ -14,6 +14,8 @@ import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { userErrorMessage } from "../utils/errorMessages";
+import { playItem } from "../api/devices";
+import { getDeviceActionError } from "../utils/apiErrors";
 
 export interface RadioStation {
   stationuuid: string;
@@ -56,7 +58,14 @@ interface RadioSearchProps {
   /** Enables the DLNA tab; onDlnaSave gets the selection and the dialog closes (the page saves). */
   deviceId?: string;
   onDlnaSave?: (request: DlnaSaveRequest) => void;
+  /** Name of the speaker to play on: opens the play mode, which plays at once and writes no preset. */
+  playOn?: string | null;
 }
+
+type PlayStatus =
+  | { state: "starting" }
+  | { state: "playing"; name: string }
+  | { state: "failed"; message: string };
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
@@ -457,6 +466,54 @@ function SearchResults({
   );
 }
 
+/** Fixed status area of the play mode: the content above never moves when the state changes. */
+function PlayDock({ device, play }: Readonly<{ device: string; play: PlayStatus | null }>) {
+  const { t } = useTranslation();
+  if (play?.state === "failed") {
+    return (
+      <div className="rs-dock">
+        <div className="wz-status wz-status--error" role="alert">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.CircleX(22)}
+          </span>
+          <div className="wz-status-body">
+            <span className="wz-status-title">{t("browse.failedTitle")}</span>
+            <span className="wz-status-text">{play.message}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="rs-dock" role="status" aria-live="polite">
+      {play?.state === "playing" ? (
+        <div className="wz-status wz-status--success">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Check(22)}
+          </span>
+          <div className="wz-status-body">
+            <span className="wz-status-title">{t("browse.nowPlayingOn", { device })}</span>
+            <span className="wz-status-text">{play.name}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="rs-dock-line">
+          {play ? (
+            <span className="wz-spinner" aria-hidden="true" />
+          ) : (
+            <span className="rs-dock-info" aria-hidden="true">
+              {Icon.Info(20)}
+            </span>
+          )}
+          <span className={play ? "rs-dock-title" : "ui-small"}>
+            {play ? t("browse.starting", { device }) : t("browse.idleHint")}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Loads the quick media server list while the dialog is open, so the DLNA tab shows it at once. */
 function PrefetchDlnaServers({ deviceId }: Readonly<{ deviceId: string }>) {
   const queryClient = useQueryClient();
@@ -476,6 +533,7 @@ export default function RadioSearch({
   existingPreset: livePreset,
   deviceId,
   onDlnaSave,
+  playOn,
 }: Readonly<RadioSearchProps>) {
   const { t } = useTranslation();
   // The preset as it was when the dialog opened: a refetched or pushed preset list hands in a
@@ -508,6 +566,7 @@ export default function RadioSearch({
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [play, setPlay] = useState<PlayStatus | null>(null);
   // Head slot the DLNA browser renders its folder navigation into.
   const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
   const debounceRef = useRef<number | null>(null);
@@ -526,9 +585,11 @@ export default function RadioSearch({
     setOffset(0);
     setHasMore(false);
     setPageError(null);
+    setPlay(null);
 
     let mode: SearchMode = "provider";
-    if (isStreamPreset(existingPreset)) mode = "manual";
+    // shortcut: the play mode offers only the stream URL; the other sources follow in later slices
+    if (playOn || isStreamPreset(existingPreset)) mode = "manual";
     else if (existingPreset?.dlna) mode = "dlna";
     setSearchMode(mode);
     setManualUrl(manualFields?.url ?? "");
@@ -552,7 +613,7 @@ export default function RadioSearch({
       }
     );
     return () => controller.abort();
-  }, [isOpen, existingPreset]);
+  }, [isOpen, existingPreset, playOn]);
 
   const handleSearch = (
     searchQuery: string,
@@ -659,6 +720,22 @@ export default function RadioSearch({
     }
   };
 
+  const handlePlay = async () => {
+    if (!deviceId) return;
+    const url = manualUrl.trim();
+    setPlay({ state: "starting" });
+    try {
+      const item = await playItem(deviceId, {
+        kind: "radio",
+        name: new URL(url).hostname,
+        stream_url: url,
+      });
+      setPlay({ state: "playing", name: item.name });
+    } catch (err) {
+      setPlay({ state: "failed", message: getDeviceActionError(t, err, "browse.failedText") });
+    }
+  };
+
   const urlInvalid = isInvalidUrlInput(manualUrl);
   const faviconInvalid = isInvalidUrlInput(manualFavicon);
   const manualFormIncomplete = !manualName.trim() || !isValidHttpUrl(manualUrl) || faviconInvalid;
@@ -720,9 +797,23 @@ export default function RadioSearch({
       ) : (
         <>
           <div className="rs-head">
-            <h2 id="rs-title" className="dlg-title">
-              {title}
-            </h2>
+            {playOn ? (
+              <div className="rs-head-main">
+                <span className="rs-mode" aria-hidden="true">
+                  {Icon.Play(16)}
+                </span>
+                <div>
+                  <h2 id="rs-title" className="dlg-title">
+                    {t("presets.browseTitle", { device: playOn })}
+                  </h2>
+                  <p className="dlg-sub">{t("presets.browseSub")}</p>
+                </div>
+              </div>
+            ) : (
+              <h2 id="rs-title" className="dlg-title">
+                {title}
+              </h2>
+            )}
             <button
               className="btn btn-ghost btn-icon dlg-close rs-close"
               onClick={onClose}
@@ -734,29 +825,31 @@ export default function RadioSearch({
           </div>
 
           <div className="rs-bar">
-            <SourceSwitch
-              query={query}
-              searchType={searchType}
-              searchMode={searchMode}
-              radioProvider={radioProvider}
-              onSearch={handleSearch}
-              onModeChange={setSearchMode}
-              onProviderChange={setRadioProvider}
-              onManualMode={() => {
-                // Keep the query and its results: switching back to a provider shows them again
-                setSearchMode("manual");
-                setError(null);
-                setDetailUuid(null);
-              }}
-              onDlnaMode={
-                deviceId && _presetNumber
-                  ? () => {
-                      setSearchMode("dlna");
-                      setError(null);
-                    }
-                  : undefined
-              }
-            />
+            {!playOn && (
+              <SourceSwitch
+                query={query}
+                searchType={searchType}
+                searchMode={searchMode}
+                radioProvider={radioProvider}
+                onSearch={handleSearch}
+                onModeChange={setSearchMode}
+                onProviderChange={setRadioProvider}
+                onManualMode={() => {
+                  // Keep the query and its results: switching back to a provider shows them again
+                  setSearchMode("manual");
+                  setError(null);
+                  setDetailUuid(null);
+                }}
+                onDlnaMode={
+                  deviceId && _presetNumber
+                    ? () => {
+                        setSearchMode("dlna");
+                        setError(null);
+                      }
+                    : undefined
+                }
+              />
+            )}
             {searchMode === "provider" && (
               <div className="rs-ctx">
                 <SearchTypeTabs
@@ -847,7 +940,24 @@ export default function RadioSearch({
             </section>
           ) : null}
 
-          {searchMode === "manual" && (
+          {playOn && (
+            <>
+              <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
+                <button
+                  className="btn btn-primary btn-block-phone rs-submit"
+                  disabled={!isValidHttpUrl(manualUrl) || play?.state === "starting"}
+                  aria-busy={play?.state === "starting"}
+                  onClick={() => void handlePlay()}
+                >
+                  {Icon.Play(18)}
+                  {t("browse.play")}
+                </button>
+              </section>
+              <PlayDock device={playOn} play={play} />
+            </>
+          )}
+
+          {searchMode === "manual" && !playOn && (
             <section
               className="rs-manual rs-scroll"
               tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)

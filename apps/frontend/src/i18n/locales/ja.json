@@ -131,7 +131,10 @@
     "removeDeviceOffline": "「{{name}}」はオフラインです。OpenCloudTouch から削除されますが、保存されたプリセットは残ります。ネットワークに戻れば、次回の検索で再び追加できます。",
     "removeDeviceConfirm": "削除",
     "deviceRemoved": "「{{name}}」を削除しました。",
-    "removeDeviceFailed": "「{{name}}」を削除できませんでした。もう一度お試しください。"
+    "removeDeviceFailed": "「{{name}}」を削除できませんでした。もう一度お試しください。",
+    "browse": "参照",
+    "browseTitle": "{{device}} で再生",
+    "browseSub": "プリセットは変更されません。"
   },
   "settings": {
     "title": "設定",
@@ -1251,5 +1254,13 @@
       "chooseAnother": "別のものを選ぶ",
       "saving": "プリセット {{number}} に保存中 …"
     }
+  },
+  "browse": {
+    "play": "再生",
+    "starting": "{{device}} で開始しています…",
+    "nowPlayingOn": "{{device}} で再生中",
+    "failedTitle": "再生できません",
+    "failedText": "スピーカーで再生できませんでした。",
+    "idleHint": "再生してもプリセットは変更されません。"
   }
 }
