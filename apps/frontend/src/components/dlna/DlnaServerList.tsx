@@ -16,6 +16,7 @@ const STATE_KEY = {
   ready: "ready",
   not_enabled: "notEnabled",
   unavailable: "unavailable",
+  pending: "pendingRestart",
 } as const;
 
 /** Media servers of one speaker with their live state, enable and remove. */
@@ -144,7 +145,8 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
               <span className="dsl-state ui-small">
                 {pending ? t("dlna.servers.stillSearching") : t(`dlna.servers.${STATE_KEY[state]}`)}
               </span>
-              {state === "not_enabled" && (
+              {/* pending: stored for the household, setting it up here makes it live now. */}
+              {(state === "not_enabled" || state === "pending") && (
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"

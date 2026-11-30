@@ -1162,6 +1162,7 @@
       "ready": "Gereed",
       "notEnabled": "Niet ingesteld",
       "unavailable": "Niet beschikbaar",
+      "pendingRestart": "Ingesteld voor alle speakers. Beschikbaar op deze speaker na een herstart, of stel het hier nu in.",
       "enable": "Instellen",
       "enableLabel": "{{name}} instellen",
       "openLabel": "{{name}} openen",

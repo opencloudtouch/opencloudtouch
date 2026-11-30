@@ -202,6 +202,27 @@ describe("DlnaServerList", () => {
     expect(screen.getByRole("button", { name: "Open Beta" })).toHaveTextContent("Open");
   });
 
+  it("a household server not yet on this speaker says so and can be set up here now", async () => {
+    let enabled = false;
+    vi.mocked(api.getNativeServers).mockImplementation(async () =>
+      list([native("b", "Beta", enabled ? "ready" : "pending")])
+    );
+    vi.mocked(api.enableNativeServer).mockImplementation(async () => {
+      enabled = true;
+      return native("b", "Beta", "ready");
+    });
+    setup();
+    expect(
+      await screen.findByText(
+        "Set up for all speakers. Available on this speaker after a restart, or set it up here now."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Beta" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Set up Beta" }));
+    expect(api.enableNativeServer).toHaveBeenCalledWith("dev1", "b");
+    expect(await screen.findByText("Ready")).toBeInTheDocument();
+  });
+
   it("enable that ends unavailable shows the not-available hint", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(list([native("b", "Beta", "not_enabled")]));
     vi.mocked(api.enableNativeServer).mockResolvedValue(native("b", "Beta", "unavailable"));

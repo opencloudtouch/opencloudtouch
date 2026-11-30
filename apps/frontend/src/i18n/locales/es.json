@@ -1162,6 +1162,7 @@
       "ready": "Listo",
       "notEnabled": "Sin configurar",
       "unavailable": "No disponible",
+      "pendingRestart": "Configurado para todos los altavoces. Disponible en este altavoz tras un reinicio, o configúralo aquí ahora.",
       "enable": "Configurar",
       "enableLabel": "Configurar {{name}}",
       "openLabel": "Abrir {{name}}",

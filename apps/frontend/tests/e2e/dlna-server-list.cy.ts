@@ -81,6 +81,30 @@ describe("DLNA media server list", () => {
     row(MOCK).find(`button[aria-label="Open ${MOCK}"]`).should("not.exist");
   });
 
+  it("shows a household server not yet on this speaker and sets it up here", () => {
+    setUpMockServer();
+    let setUpHere = false;
+    // Mock speakers have no shared account: rewrite the state another speaker's setup leaves.
+    rewriteLists((list) =>
+      list.servers.forEach((s) => {
+        if (s.name === MOCK && !setUpHere) s.state = "pending";
+      })
+    );
+    cy.intercept("PUT", "**/api/dlna/native/*/servers/*", (request) => {
+      setUpHere = true;
+      request.continue();
+    }).as("setUp");
+    openDialog(2);
+    row(MOCK)
+      .should("have.attr", "data-state", "pending")
+      .and("contain.text", "Available on this speaker after a restart");
+    row(MOCK).find(`button[aria-label="Remove ${MOCK}"]`).should("not.exist");
+    row(MOCK).find(`button[aria-label="Set up ${MOCK}"]`).click();
+    cy.wait("@setUp");
+    row(MOCK).should("have.attr", "data-state", "ready");
+    cy.get(`button[aria-label="Open ${MOCK}"]`, { timeout: 15000 }).should("exist");
+  });
+
   it("keeps the quick list with a retry row when the full search fails", () => {
     setUpMockServer();
     let fail = true;
