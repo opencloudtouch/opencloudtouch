@@ -199,7 +199,7 @@ class DeviceRepository(BaseRepository):
                     WHEN excluded.marge_account_uuid IS NULL
                         THEN devices.marge_account_uuid
                     WHEN devices.marge_account_uuid IS NOT NULL
-                      AND devices.uuid_source IN ('derived', 'collision_fallback')
+                      AND devices.uuid_source IN ('derived', 'collision_fallback', 'household')
                       AND excluded.marge_account_uuid != devices.marge_account_uuid
                         THEN devices.marge_account_uuid
                     ELSE excluded.marge_account_uuid
@@ -208,7 +208,7 @@ class DeviceRepository(BaseRepository):
                     WHEN excluded.marge_account_uuid IS NULL
                         THEN devices.uuid_source
                     WHEN devices.marge_account_uuid IS NOT NULL
-                      AND devices.uuid_source IN ('derived', 'collision_fallback')
+                      AND devices.uuid_source IN ('derived', 'collision_fallback', 'household')
                       AND excluded.marge_account_uuid != devices.marge_account_uuid
                         THEN devices.uuid_source
                     WHEN excluded.marge_account_uuid != devices.marge_account_uuid
@@ -364,6 +364,22 @@ class DeviceRepository(BaseRepository):
         """All devices sharing one marge_account_uuid."""
         return [d for d in await self.get_all() if d.marge_account_uuid == account_uuid]
 
+    async def get_household_account_uuid(self) -> Optional[str]:
+        """The one Marge account the wizard puts every speaker into.
+
+        The account marked "household" wins; otherwise the oldest account a wizard of
+        an older version assigned (any source but "unknown") becomes the household one.
+        """
+        db = self._ensure_initialized()
+        cursor = await db.execute("""
+            SELECT marge_account_uuid FROM devices
+            WHERE marge_account_uuid IS NOT NULL AND uuid_source != 'unknown'
+            ORDER BY uuid_source = 'household' DESC, id
+            LIMIT 1
+        """)
+        row = await cursor.fetchone()
+        return row[0] if row else None
+
     async def update_marge_account_uuid(
         self, device_id: str, marge_account_uuid: str, uuid_source: str | None = None
     ) -> None:
@@ -373,6 +389,7 @@ class DeviceRepository(BaseRepository):
             "existing",
             "derived",
             "collision_fallback",
+            "household",
             "unknown",
         }:
             raise ValueError("Invalid UUID source")
@@ -382,7 +399,8 @@ class DeviceRepository(BaseRepository):
             UPDATE devices
             SET marge_account_uuid = ?,
                 uuid_source = CASE
-                    WHEN ? IS NOT NULL AND uuid_source != 'unknown'
+                    WHEN ? IS NOT NULL AND ? != 'household'
+                         AND uuid_source != 'unknown'
                          AND marge_account_uuid = ? THEN uuid_source
                     WHEN ? IS NOT NULL THEN ?
                     WHEN marge_account_uuid != ? THEN 'unknown'
@@ -393,6 +411,7 @@ class DeviceRepository(BaseRepository):
             """,
             (
                 marge_account_uuid,
+                uuid_source,
                 uuid_source,
                 marge_account_uuid,
                 uuid_source,

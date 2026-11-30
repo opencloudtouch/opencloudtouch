@@ -996,3 +996,67 @@ async def test_uuid_source_existing_migration_unknown_and_invalid_source(repo):
         await repo.update_marge_account_uuid(
             device.device_id, "1234567", uuid_source="untrusted"
         )
+
+
+def _speaker(device_id: str, ip: str) -> Device:
+    return Device(
+        device_id=device_id,
+        ip=ip,
+        name=f"Speaker {device_id[-2:]}",
+        model="SoundTouch 10",
+        mac_address=device_id,
+        firmware_version="27.0.6",
+    )
+
+
+@pytest.mark.asyncio
+async def test_household_account_prefers_marked_then_oldest_wizard_account(repo):
+    """The household account is the marked one, else the oldest wizard-assigned one."""
+    await repo.upsert(_speaker("AABBCCDDEEFF", "192.168.1.10"))
+    await repo.upsert(_speaker("112233445566", "192.168.1.11"))
+    assert await repo.get_household_account_uuid() is None
+
+    # Discovery-only accounts ("unknown") never become the household account.
+    await repo.update_marge_account_uuid("AABBCCDDEEFF", "1111111")
+    assert await repo.get_household_account_uuid() is None
+
+    await repo.update_marge_account_uuid(
+        "AABBCCDDEEFF", "1234567", uuid_source="derived"
+    )
+    await repo.update_marge_account_uuid(
+        "112233445566", "7654321", uuid_source="existing"
+    )
+    assert await repo.get_household_account_uuid() == "1234567"
+
+    await repo.update_marge_account_uuid(
+        "112233445566", "7654321", uuid_source="household"
+    )
+    assert await repo.get_household_account_uuid() == "7654321"
+
+
+@pytest.mark.asyncio
+async def test_household_marker_replaces_older_source_for_same_account(repo):
+    await repo.upsert(_speaker("AABBCCDDEEFF", "192.168.1.10"))
+    await repo.update_marge_account_uuid(
+        "AABBCCDDEEFF", "1234567", uuid_source="derived"
+    )
+    await repo.update_marge_account_uuid(
+        "AABBCCDDEEFF", "1234567", uuid_source="household"
+    )
+    assert (await repo.get_by_device_id("AABBCCDDEEFF")).uuid_source == "household"
+
+
+@pytest.mark.asyncio
+async def test_household_account_survives_stale_info_before_reboot(repo):
+    """Until the speaker reboots, /info reports its old id; OCT keeps the household one."""
+    speaker = _speaker("AABBCCDDEEFF", "192.168.1.10")
+    await repo.upsert(speaker)
+    await repo.update_marge_account_uuid(
+        speaker.device_id, "1234567", uuid_source="household"
+    )
+    speaker.marge_account_uuid = "7654321"
+    await repo.upsert(speaker)
+
+    stored = await repo.get_by_device_id(speaker.device_id)
+    assert stored.marge_account_uuid == "1234567"
+    assert stored.uuid_source == "household"
