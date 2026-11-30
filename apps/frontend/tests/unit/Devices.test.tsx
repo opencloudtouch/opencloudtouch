@@ -1795,9 +1795,56 @@ describe("Devices Page", () => {
       await renderDevices();
 
       expect(screen.getByText("Device on standby. Switch it on to listen.")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
+      for (const name of ["Previous track", "Next track", "Shuffle"]) {
+        expect(screen.getByRole("button", { name })).toBeDisabled();
+      }
+      expect(screen.getByRole("button", { name: /Repeat/ })).toBeDisabled();
       expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-disabled", "true");
       expect(document.querySelector("[inert]")).not.toBeNull();
+    });
+
+    it("Play in standby starts the most recent item", async () => {
+      vi.mocked(devicesApi.playRecent).mockResolvedValueOnce({
+        device_id: "AABBCC123456",
+        source: "TUNEIN",
+        location: "/v1/playback/station/s1",
+        name: "Radio Eins",
+      });
+      mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+      await renderDevices();
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledWith("AABBCC123456");
+      expect(devicesApi.togglePlayPause).not.toHaveBeenCalled();
+      expect(mockRefreshNowPlaying).toHaveBeenCalled();
+    });
+
+    it("Play in standby without a recent item falls back to the last preset", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playPreset).toHaveBeenCalledWith("AABBCC123456", 2);
+    });
+
+    it("a preset row in standby starts that preset", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("preset-2-play"));
+      });
+      expect(devicesApi.playPreset).toHaveBeenCalledWith("AABBCC123456", 2);
     });
 
     it("keeps the presets editable in standby (assigning a station only touches the database)", async () => {

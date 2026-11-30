@@ -679,7 +679,8 @@ export default function Devices({
                     canNext={hasSource && !!npState?.skip_enabled}
                     canPlay={hasSource || playFallback !== null || nothingToPlay !== deviceId}
                     noControl={source === "AUX"}
-                    disabled={controlsLocked || switching !== null}
+                    // Standby locks prev/next/modes through canPrev/canNext/showModes; Play stays usable
+                    disabled={isZoneMember || switching !== null}
                     busyKey={keyBusy}
                     onKey={handleKey}
                     shuffle={shuffle}

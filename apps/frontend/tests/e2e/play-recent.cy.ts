@@ -1,7 +1,7 @@
 /**
- * E2E: the Play key of a speaker that is on but has no source (INVALID_SOURCE; in STANDBY the
- * keys are locked) starts the most recent item, falls back to the last preset, or explains that
- * there is nothing to play.
+ * E2E: the Play key of a speaker that is on but has no source (INVALID_SOURCE) or in STANDBY
+ * starts the most recent item, falls back to the last preset, or explains that there is nothing
+ * to play. In STANDBY a preset row starts its preset as well; the other transport keys stay locked.
  *
  * Runs against the mock backend (OCT_MOCK_MODE=true). The recent is seeded through the Marge
  * recents POST a speaker sends and really played through POST /play-recent. The mock answers
@@ -134,6 +134,60 @@ describe("Play key without a source", () => {
     cy.get(`${card} ${PLAY}`).should("be.disabled");
     cy.get('[data-test="dv-play-hint"]').should("contain", "Noch nichts zuletzt gespielt");
     cy.contains('[role="status"]', "Noch nichts zuletzt gespielt");
+  });
+
+  describe("in standby", () => {
+    const stubStandby = () =>
+      cy.intercept("GET", "/api/devices/*/now-playing", {
+        statusCode: 200,
+        body: { source: "STANDBY", state: "STOP_STATE" },
+      });
+
+    it("keeps Play usable and the other keys locked, and explains when there is nothing to play", () => {
+      stubStandby();
+      stubPlayRecent(404, "no_recent_item");
+      visitNoSourceDevice();
+
+      cy.get(`${card} .rp-power--off`).should("exist");
+      cy.get(`${card} ${PLAY}`).should("be.enabled");
+      cy.get(`${card} [data-test="dv-PREV_TRACK"]`).should("be.disabled");
+      cy.get(`${card} [data-test="dv-NEXT_TRACK"]`).should("be.disabled");
+      cy.get(`${card} ${PLAY}`).click();
+      cy.wait("@playRecent");
+      cy.get(`${card} ${PLAY}`).should("be.disabled");
+      cy.get('[data-test="dv-play-hint"]').should("contain", "Noch nichts zuletzt gespielt");
+    });
+
+    it("sends play-recent when Play is pressed", () => {
+      stubStandby();
+      cy.intercept("POST", "**/api/devices/*/play-recent", {
+        statusCode: 202,
+        body: { device_id: DEVICE, source: "TUNEIN", location: "/x", name: RECENT_NAME },
+      }).as("playRecent");
+      visitNoSourceDevice();
+
+      cy.get(`${card} ${PLAY}`).should("be.enabled").click();
+      cy.wait("@playRecent");
+      cy.contains('[role="status"]', `${RECENT_NAME} spielt`);
+    });
+
+    it("starts the preset of a clicked row", () => {
+      cy.request("POST", `${apiUrl}/presets/set`, {
+        device_id: DEVICE,
+        preset_number: 2,
+        station_uuid: "e2e-preset",
+        station_name: "E2E Preset",
+        station_url: "http://stream.example/preset.mp3",
+        source_tab: "radiobrowser",
+      });
+      stubStandby();
+      cy.intercept("POST", "**/api/devices/*/key*").as("key");
+      visitNoSourceDevice();
+
+      cy.get('[data-testid="preset-2"]').should("contain", "E2E Preset");
+      cy.get('[data-testid="preset-play-2"]').click();
+      cy.wait("@key").its("request.url").should("include", "key=PRESET_2");
+    });
   });
 
   [
