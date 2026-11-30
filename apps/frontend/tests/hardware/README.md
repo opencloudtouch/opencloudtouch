@@ -26,6 +26,7 @@ npm run test:hw
 | `preset-load.cy.ts`         | OCT URL, device (with at least one preset)                  | none (read-only)                                                                 |
 | `play-key.cy.ts`            | OCT URL, device with at least one recent item               | volume 1, wakes the speaker, plays the most recent item, standby                 |
 | `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station    | overwrites the preset slot                                                       |
+| `play-now.cy.ts`            | OCT URL, device; stations and/or DLNA server + paths        | volume 1, plays each item from "Durchsuchen", standby; presets must not change   |
 
 Multi-user latency (second browser follows a change): `node scripts/state-sync-latency.mjs`, usage at the top of the script; writes volume, playback, power and a preset name.
 
