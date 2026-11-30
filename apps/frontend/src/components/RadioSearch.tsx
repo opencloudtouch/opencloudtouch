@@ -154,8 +154,10 @@ type PlayRequest = Parameters<typeof playItem>[1];
 
 type PlayStatus =
   /** `key` names the started row. `name` is set once the speaker accepted the item: the name it
-   * reports while playing it; a DLNA item is matched by its `location` instead, like preset rows. */
-  | { state: "starting"; key: string; name?: string; location?: string }
+   * reports while playing it; a DLNA item is matched by its `location` instead, like preset rows.
+   * `stale`: the speaker already played that item when the start was accepted, so its PLAY_STATE
+   * only counts after it left the item (BUFFERING) once. */
+  | { state: "starting"; key: string; name?: string; location?: string; stale?: boolean }
   | { state: "playing"; key: string; name: string }
   | { state: "failed"; key: string; message: string };
 
@@ -754,8 +756,11 @@ export default function RadioSearch({
     null
   );
   // Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item.
-  if (play?.state === "starting" && play.name && speakerPlays(play, nowPlaying)) {
-    setPlay({ state: "playing", key: play.key, name: play.name });
+  if (play?.state === "starting" && play.name) {
+    const match = speakerPlays(play, nowPlaying);
+    const stale = play.stale === undefined ? match : play.stale && match;
+    if (match && !stale) setPlay({ state: "playing", key: play.key, name: play.name });
+    else if (stale !== play.stale) setPlay({ ...play, stale });
   }
   const playStarting = play?.state === "starting";
   useEffect(() => {

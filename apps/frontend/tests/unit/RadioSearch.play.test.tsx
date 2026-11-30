@@ -184,6 +184,21 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("radio.example");
   });
 
+  it("keeps starting while the speaker still plays an old item of the same name", async () => {
+    const { rerender } = render(view(playingReport("radio.example")));
+    toStreamUrl();
+    fireEvent.change(urlInput(), { target: { value: STREAM } });
+    fireEvent.click(playButton());
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(playingReport("radio.example")));
+    expect(screen.getByText(starting())).toBeInTheDocument();
+    rerender(view({ ...playingReport("radio.example"), state: "BUFFERING_STATE" }));
+    expect(screen.getByText(starting())).toBeInTheDocument();
+    rerender(view(playingReport("radio.example")));
+    expect(screen.getByText(playingOn())).toBeInTheDocument();
+  });
+
   it("shows the failure when the speaker reports a source error during the start", async () => {
     const earlier = { code: 1005 };
     const { rerender } = render(view(null, earlier));

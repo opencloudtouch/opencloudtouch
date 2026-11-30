@@ -210,6 +210,43 @@ ${queue.splice(0).join("")}`,
     cy.request(`${apiUrl}/presets/${DEVICE}`).its("body").should("have.length", 0);
   });
 
+  it("keeps starting while the speaker still plays an old station of the same name", () => {
+    cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
+    cy.then(() =>
+      push("now_playing", {
+        source: "LOCAL_INTERNET_RADIO",
+        state: "PLAY_STATE",
+        station_name: "BBC Radio 1",
+      })
+    );
+    openBrowse();
+    cy.get("dialog.dlg").within(() => {
+      cy.contains(".rs-src button", "RadioBrowser").click();
+      cy.get('input[type="search"]').type("BBC");
+      cy.get('button[aria-label="BBC Radio 1 abspielen"]', { timeout: 10000 }).click();
+    });
+    cy.wait("@play");
+    cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+    cy.get('dialog.dlg [role="status"]').should("not.contain.text", "Spielt auf");
+    cy.then(() =>
+      push("now_playing", {
+        source: "LOCAL_INTERNET_RADIO",
+        state: "BUFFERING_STATE",
+        station_name: "BBC Radio 1",
+      })
+    );
+    // The stream reconnects every 500 ms: let the dock see BUFFERING before PLAY follows
+    cy.wait(1500);
+    cy.then(() =>
+      push("now_playing", {
+        source: "LOCAL_INTERNET_RADIO",
+        state: "PLAY_STATE",
+        station_name: "BBC Radio 1",
+      })
+    );
+    cy.get('dialog.dlg [role="status"]').should("contain.text", "Spielt auf");
+  });
+
   it("plays a DLNA track and a whole folder without a preset and marks the row the speaker plays", () => {
     const SERVER_ID = "4d696e69-0000-0000-0000-00000000c0de";
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
