@@ -38,3 +38,9 @@ Retries are off: a hardware run happens once.
 and checks that a preset rename made afterwards appears without a reload (needs a radio preset in
 `CYPRESS_HW_PRESET`; renames it and restores the name, no playback). Cypress proxies the page's
 traffic and keeps the dropped event stream hanging, so the same check is red there for a tool reason.
+`state-sync.spec.ts` opens two pages and checks within 3 s: a preset selected and a volume (1/2)
+set on the speaker's own API (port 8090, address from OCT's device list) show in both pages; the
+speaker's own power key puts both pages in standby; OCT's power button in page A wakes the speaker
+into its last source (checked on the speaker's now playing) and puts it back in standby, page B
+follows. Needs a radio preset in `CYPRESS_HW_PRESET` and the speaker in standby and idle; sets the
+volume to 1 before playback and after every wake, ends in standby with volume 1.
