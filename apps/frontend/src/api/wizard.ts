@@ -271,8 +271,8 @@ export interface FinalizeResponse {
   uuid: string;
   had_uuid: boolean;
   uuid_was_collision: boolean;
-  /** "existing" = kept from the device, "derived" = newly set, "collision_fallback" = replaced */
-  uuid_source?: "existing" | "derived" | "collision_fallback" | "unknown";
+  /** "household" = the shared OCT account every speaker set up by OCT uses */
+  uuid_source?: "household" | "unknown";
   sources_written: boolean;
   sources_backup_path: string;
   system_config_written: boolean;

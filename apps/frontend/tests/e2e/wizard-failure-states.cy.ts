@@ -109,15 +109,17 @@ describe("Wizard verification step", () => {
     cy.get(".verification-start button").first().click();
   }
 
-  it("shows the replaced-UUID message when the device UUID was a duplicate", () => {
+  it("shows the shared household account after finalize", () => {
     mockSetupWizardApi();
     cy.intercept("POST", "/api/setup/wizard/finalize", {
       statusCode: 200,
-      body: { ...FINALIZE_OK, uuid_was_collision: true, uuid_source: "collision_fallback" },
+      body: { ...FINALIZE_OK, had_uuid: true, uuid_source: "household" },
     });
     visitDe(`/setup-wizard?deviceId=${DEVICE!.device_id}&step=8`);
     cy.get(".finalize-section .btn-primary").click();
-    cy.get(".verify-checklist").should("contain.text", FINALIZE_OK.uuid);
+    cy.get(".verify-checklist .check-message")
+      .first()
+      .should("have.text", `Lautsprecher nutzt das gemeinsame OCT-Konto: ${FINALIZE_OK.uuid}`);
     cy.get(".verify-checklist .check-message").first().should("not.contain.text", "undefined");
     assertNoOverflow();
   });
