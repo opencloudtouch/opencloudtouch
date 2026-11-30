@@ -314,3 +314,13 @@ def test_delete_force_param(deps):
 
     assert response.status_code == 204
     native.remove.assert_awaited_once_with("device-a", UDN, True)
+
+
+def test_list_tells_a_household_server_not_yet_on_this_speaker(deps):
+    """Stored for the account, not picked up by this speaker yet (14.C)."""
+    client, native, *_ = deps
+    native.read_states.return_value = {UDN.lower(): NativeState.PENDING}
+
+    body = client.get("/api/dlna/native", params={"device_id": "device-a"}).json()
+
+    assert [(s["server_id"], s["state"]) for s in body["servers"]] == [(UDN, "pending")]

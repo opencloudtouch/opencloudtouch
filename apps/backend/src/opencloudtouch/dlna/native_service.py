@@ -29,6 +29,8 @@ class NativeState(str, Enum):
     NOT_ENABLED = "not_enabled"
     READY = "ready"
     UNAVAILABLE = "unavailable"
+    # Stored for the household account, not on this speaker yet (14.C).
+    PENDING = "pending"
 
 
 def _default_client(device: Device) -> DeviceClient:
@@ -130,7 +132,9 @@ class DlnaNativeService:
                 waited += self._poll_interval
         finally:
             await client.close()
-        return await self.read_state(device_id, udn)
+        state = await self.read_state(device_id, udn)
+        # Registered here but not picked up: this speaker failed, a restart will not help.
+        return NativeState.UNAVAILABLE if state is NativeState.PENDING else state
 
     async def remove(self, device_id: str, server_id: str, force: bool = False) -> None:
         """Remove a server from the speaker; presets are never rewritten (decision 29)."""
@@ -162,10 +166,23 @@ class DlnaNativeService:
                     await self._source_repo.delete(row.account_id, row.source_id)
                 ):
                     deleted = True
-            if deleted:  # no callback (1047): the speaker only syncs on a push (T21)
-                await client.notify_sources_updated(device.device_id)
         finally:
             await client.close()
+        if (
+            deleted
+        ):  # no callback (1047): speakers only sync on a push (T21), all of them
+            await self._push_sources_updated(account)
+
+    async def _push_sources_updated(self, account: str | None) -> None:
+        """Tell every speaker of the account to re-read its sources; never raises."""
+        for device in await self._device_repo.get_all_by_account_uuid(account or ""):
+            client = self._client_factory(device)
+            try:
+                await client.notify_sources_updated(device.device_id)
+            except DeviceConnectionError:
+                logger.warning("sourcesUpdated push to %s failed", device.device_id)
+            finally:
+                await client.close()
 
     async def _slots(self, device: Device, server_id: str) -> list[int]:
         account = f"{server_id}/0".lower()
@@ -230,10 +247,14 @@ class DlnaNativeService:
         if sources is None:
             return {udn: NativeState.UNAVAILABLE for udn in udns.values()}
         ready = {s.account[:-2].lower() for s in sources if s.status.upper() == "READY"}
+        on_speaker = {s.account[:-2].lower() for s in sources}
         listed: set[str] | None = None
         listed_read = False
         result = {}
         for key, udn in udns.items():
+            if key not in on_speaker:
+                result[udn] = NativeState.PENDING
+                continue
             if key not in ready:
                 result[udn] = NativeState.UNAVAILABLE
                 continue

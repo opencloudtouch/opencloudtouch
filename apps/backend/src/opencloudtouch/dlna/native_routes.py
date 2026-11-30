@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/dlna/native", tags=["dlna"])
 class NativeServer(BaseModel):
     server_id: str
     name: str
-    state: Literal["not_enabled", "ready", "unavailable"]
+    state: Literal["not_enabled", "ready", "unavailable", "pending"]
     discovered: bool
     # Two servers on one host hide each other in the speaker (decision 22).
     host: str | None

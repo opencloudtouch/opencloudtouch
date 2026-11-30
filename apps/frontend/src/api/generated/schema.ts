@@ -3988,7 +3988,7 @@ export interface components {
        * State
        * @enum {string}
        */
-      state: "not_enabled" | "ready" | "unavailable";
+      state: "not_enabled" | "ready" | "unavailable" | "pending";
       /** Discovered */
       discovered: boolean;
       /** Host */

@@ -84,8 +84,16 @@ async def test_unavailable_when_source_not_ready():
     assert await service.read_state("device-a", UDN) is NativeState.UNAVAILABLE
 
 
-async def test_row_without_source_is_unavailable():
+async def test_row_without_speaker_entry_is_pending():
+    """Stored for the household account, not picked up by this speaker yet (14.C)."""
     service, _ = _service(_client(), rows=[_row()])
+    assert await service.read_state("device-a", UDN) is NativeState.PENDING
+
+
+async def test_row_with_speaker_entry_not_ready_stays_unavailable():
+    service, _ = _service(
+        _client(sources=[_source(status="UNAVAILABLE")]), rows=[_row()]
+    )
     assert await service.read_state("device-a", UDN) is NativeState.UNAVAILABLE
 
 
@@ -191,6 +199,7 @@ def _native(client, rows=(), migration_error=None, presets=PRESETS_XML):
     source_repo.list_for_account.return_value = list(rows)
     device_repo = AsyncMock()
     device_repo.get_by_device_id.return_value = _device()
+    device_repo.get_all_by_account_uuid.return_value = [_device()]
     migrations = AsyncMock()
     migrations.status.return_value = (0, migration_error)
     presets_xml = AsyncMock(return_value=presets)
@@ -324,6 +333,7 @@ async def test_remove_already_removed_1047_deletes_oct_row():
     client.close = AsyncMock()
     notify = respx.post("http://192.0.2.10:8090/notification").respond(200)
     service, source_repo, *_ = _native(client, rows=[_row()], presets=b"<presets/>")
+    service._device_repo.get_all_by_account_uuid.return_value = [_device()]
 
     await service.remove("device-a", UDN)
 
@@ -411,3 +421,24 @@ async def test_display_names_are_empty_when_the_speaker_fails():
     service, _ = _service(client)
     assert await service.display_names("device-a") == {}
     client.close.assert_awaited()
+
+
+async def test_remove_fallback_pushes_every_speaker_of_the_household():
+    """No DELETE callback: every speaker of the account must drop the source (14.C)."""
+    other = _device()
+    other.device_id, other.ip = "device-b", "192.0.2.11"
+    clients = {"device-a": _client(sources=[_source()]), "device-b": _client()}
+    clients["device-b"].notify_sources_updated.side_effect = DeviceConnectionError(
+        "192.0.2.11", "x"
+    )
+    service, source_repo, *_ = _native(clients["device-a"], rows=[_row()])
+    service._client_factory = lambda d: clients[d.device_id]
+    service._device_repo.get_all_by_account_uuid.return_value = [_device(), other]
+
+    await service.remove("device-a", UDN, force=True)
+
+    source_repo.delete.assert_awaited_once_with(ACCOUNT, 20000000)
+    service._device_repo.get_all_by_account_uuid.assert_awaited_once_with(ACCOUNT)
+    clients["device-a"].notify_sources_updated.assert_awaited_once_with("device-a")
+    clients["device-b"].notify_sources_updated.assert_awaited_once_with("device-b")
+    clients["device-b"].close.assert_awaited()

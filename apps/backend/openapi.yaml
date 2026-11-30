@@ -5496,6 +5496,7 @@ components:
           - not_enabled
           - ready
           - unavailable
+          - pending
           title: State
         discovered:
           type: boolean
