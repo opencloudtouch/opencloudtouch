@@ -3,7 +3,9 @@
  * on that speaker without writing a preset, and the dock reports starting, playing and failure.
  *
  * Runs against the mock backend (OCT_MOCK_MODE=true): POST /play really reaches the mock client,
- * which accepts the content-item select. The 502 answer is stubbed.
+ * which accepts the content-item select. The 502 answer is stubbed. The mock answers now-playing from
+ * a cache no speaker event updates, so now-playing and the device event stream are stubbed: pushed
+ * events are served on the next reconnect of the EventSource (every 500 ms).
  */
 const DEVICE = "112233445566";
 const STREAM = "http://stream.example/live.mp3";
@@ -11,6 +13,17 @@ const card = '[data-test="device-card"]';
 
 describe("Play now from the browse entry", () => {
   let apiUrl: string;
+  let queue: string[];
+  let nowPlaying: Record<string, unknown>;
+
+  /** The speaker's report: what GET now-playing answers and a stream event. */
+  const push = (type: string, data: Record<string, unknown>) => {
+    if (type === "now_playing") nowPlaying = { ...data };
+    queue.push(`event: ${type}
+data: ${JSON.stringify({ device_id: DEVICE, ...data })}
+
+`);
+  };
 
   before(() => {
     apiUrl = (Cypress.expose("apiUrl") as string) ?? "http://localhost:7778/api";
@@ -18,6 +31,19 @@ describe("Play now from the browse entry", () => {
 
   beforeEach(() => {
     cy.viewport(390, 844);
+    queue = [];
+    nowPlaying = { source: "STANDBY", state: "STOP_STATE" };
+    cy.intercept("GET", "**/api/devices/*/now-playing", (req) =>
+      req.reply({ statusCode: 200, body: nowPlaying })
+    );
+    cy.intercept("GET", "**/api/events/device-stream*", (req) =>
+      req.reply({
+        headers: { "Content-Type": "text/event-stream" },
+        body: `retry: 500
+
+${queue.splice(0).join("")}`,
+      })
+    ).as("stream");
     cy.intercept("POST", "/api/presets/*/sync", { statusCode: 200, body: { message: "Synced 0" } });
     cy.request("DELETE", `${apiUrl}/devices`);
     cy.visit("/welcome");
@@ -62,11 +88,43 @@ describe("Play now from the browse entry", () => {
       });
       expect(response?.statusCode).to.eq(202);
     });
+    // Accepted is not audible: starting holds while the speaker buffers
+    cy.then(() =>
+      push("now_playing", {
+        source: "LOCAL_INTERNET_RADIO",
+        state: "BUFFERING_STATE",
+        station_name: "stream.example",
+      })
+    );
+    cy.wait(["@stream", "@stream"]);
+    cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+
+    cy.then(() =>
+      push("now_playing", {
+        source: "LOCAL_INTERNET_RADIO",
+        state: "PLAY_STATE",
+        station_name: "stream.example",
+      })
+    );
     cy.get('dialog.dlg [role="status"]')
       .should("contain.text", "Spielt auf")
       .and("contain.text", "stream.example");
 
     cy.request(`${apiUrl}/presets/${DEVICE}`).its("body").should("have.length", 0);
+  });
+
+  it("shows the alert when the speaker reports a source error instead of playing", () => {
+    cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
+    openBrowse();
+    cy.get("dialog.dlg").within(() => {
+      cy.get('[data-test="manual-stream-url"]').type(STREAM);
+      cy.contains("button", /^Abspielen$/).click();
+    });
+    cy.wait("@play");
+    cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+
+    cy.then(() => push("source_error", { code: 0 }));
+    cy.get('dialog.dlg [role="alert"]').should("contain.text", "Wiedergabe nicht möglich");
   });
 
   it("shows an alert when the speaker refuses the stream", () => {

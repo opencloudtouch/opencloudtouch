@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import RadioSearch from "../../src/components/RadioSearch";
+import type { NowPlayingState } from "../../src/api/devices";
+import { START_TIMEOUT_MS } from "../../src/hooks/useSettledPresetState";
 import { i18next } from "../../src/i18n";
 
 const DEVICE = "AABBCC123456";
@@ -15,6 +17,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   beforeEach(() => {
     onStationSelect.mockClear();
     onClose.mockClear();
+    onPlayStarted.mockClear();
     playAnswer = async () =>
       ({
         ok: true,
@@ -38,16 +41,27 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     vi.unstubAllGlobals();
   });
 
-  const renderPlay = () =>
-    render(
-      <RadioSearch
-        isOpen
-        onClose={onClose}
-        onStationSelect={onStationSelect}
-        deviceId={DEVICE}
-        playOn="Living Room"
-      />
-    );
+  const onPlayStarted = vi.fn();
+  const view = (nowPlaying: NowPlayingState | null = null, sourceError: unknown = null) => (
+    <RadioSearch
+      isOpen
+      onClose={onClose}
+      onStationSelect={onStationSelect}
+      deviceId={DEVICE}
+      playOn="Living Room"
+      nowPlaying={nowPlaying}
+      sourceError={sourceError}
+      onPlayStarted={onPlayStarted}
+    />
+  );
+  const renderPlay = () => render(view());
+  const playingReport = (station_name: string): NowPlayingState => ({
+    source: "LOCAL_INTERNET_RADIO",
+    state: "PLAY_STATE",
+    station_name,
+  });
+  const starting = () => i18next.t("browse.starting", { device: "Living Room" });
+  const playingOn = () => i18next.t("browse.nowPlayingOn", { device: "Living Room" });
 
   const urlInput = () =>
     screen.getByRole("textbox", { name: i18next.t("presets.manualStreamUrlPlaceholder") });
@@ -103,12 +117,58 @@ describe("RadioSearch play mode (play now without a preset)", () => {
       json: async () => ({ device_id: DEVICE, source: "S", location: "x", name: "radio.example" }),
     } as Response);
 
-    expect(
-      await screen.findByText(i18next.t("browse.nowPlayingOn", { device: "Living Room" }))
-    ).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("radio.example");
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
     expect(onStationSelect).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("shows playing only once the speaker reports PLAY_STATE for the requested item", async () => {
+    const { rerender } = renderPlay();
+    fireEvent.change(urlInput(), { target: { value: STREAM } });
+    fireEvent.click(playButton());
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    // Accepted (202) is not audible: the dock still says starting
+    expect(screen.getByText(starting())).toBeInTheDocument();
+    rerender(view(playingReport("Some other station")));
+    expect(screen.getByText(starting())).toBeInTheDocument();
+    rerender(view({ ...playingReport("radio.example"), state: "BUFFERING_STATE" }));
+    expect(screen.getByText(starting())).toBeInTheDocument();
+
+    rerender(view(playingReport("radio.example")));
+    expect(screen.getByText(playingOn())).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("radio.example");
+  });
+
+  it("shows the failure when the speaker reports a source error during the start", async () => {
+    const earlier = { code: 1005 };
+    const { rerender } = render(view(null, earlier));
+    fireEvent.change(urlInput(), { target: { value: STREAM } });
+    fireEvent.click(playButton());
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    // An error shown before the click does not end the start
+    expect(screen.getByText(starting())).toBeInTheDocument();
+
+    rerender(view(null, { code: 0 }));
+    expect(screen.getByRole("alert")).toHaveTextContent(i18next.t("browse.failedTitle"));
+    expect(playButton()).toBeEnabled();
+  });
+
+  it("shows the failure when the speaker never plays the item", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderPlay();
+      fireEvent.change(urlInput(), { target: { value: STREAM } });
+      fireEvent.click(playButton());
+      await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+      act(() => {
+        vi.advanceTimersByTime(START_TIMEOUT_MS);
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent(i18next.t("browse.failedTitle"));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows an alert when the speaker cannot play the stream", async () => {

@@ -14,7 +14,8 @@ import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { userErrorMessage } from "../utils/errorMessages";
-import { playItem } from "../api/devices";
+import { playItem, type NowPlayingState } from "../api/devices";
+import { START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
 import { getDeviceActionError } from "../utils/apiErrors";
 
 export interface RadioStation {
@@ -60,10 +61,17 @@ interface RadioSearchProps {
   onDlnaSave?: (request: DlnaSaveRequest) => void;
   /** Name of the speaker to play on: opens the play mode, which plays at once and writes no preset. */
   playOn?: string | null;
+  /** The speaker's live report: a play start shows "playing" only once the speaker plays the item. */
+  nowPlaying?: NowPlayingState | null;
+  /** The speaker's latest source error; a new one ends a play start as failed. */
+  sourceError?: unknown;
+  /** Called when the speaker accepted a play request, to read its state at once. */
+  onPlayStarted?: () => void;
 }
 
 type PlayStatus =
-  | { state: "starting" }
+  /** `name` is set once the speaker accepted the item: the name it reports while playing it. */
+  | { state: "starting"; name?: string }
   | { state: "playing"; name: string }
   | { state: "failed"; message: string };
 
@@ -534,6 +542,9 @@ export default function RadioSearch({
   deviceId,
   onDlnaSave,
   playOn,
+  nowPlaying,
+  sourceError,
+  onPlayStarted,
 }: Readonly<RadioSearchProps>) {
   const { t } = useTranslation();
   // The preset as it was when the dialog opened: a refetched or pushed preset list hands in a
@@ -567,6 +578,31 @@ export default function RadioSearch({
   const [loadingMore, setLoadingMore] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
   const [play, setPlay] = useState<PlayStatus | null>(null);
+  // Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item.
+  if (
+    play?.state === "starting" &&
+    play.name &&
+    nowPlaying?.state === "PLAY_STATE" &&
+    nowPlaying.station_name === play.name
+  ) {
+    setPlay({ state: "playing", name: play.name });
+  }
+  const playStarting = play?.state === "starting";
+  useEffect(() => {
+    if (!playStarting) return;
+    const timer = setTimeout(
+      () => setPlay({ state: "failed", message: t("browse.failedText") }),
+      START_TIMEOUT_MS
+    );
+    return () => clearTimeout(timer);
+  }, [playStarting, t]);
+  // Only a new source error ends a start; one already shown before the click does not.
+  useEffect(() => {
+    if (!sourceError) return;
+    setPlay((p) =>
+      p?.state === "starting" ? { state: "failed", message: t("browse.failedText") } : p
+    );
+  }, [sourceError, t]);
   // Head slot the DLNA browser renders its folder navigation into.
   const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
   const debounceRef = useRef<number | null>(null);
@@ -730,7 +766,8 @@ export default function RadioSearch({
         name: new URL(url).hostname,
         stream_url: url,
       });
-      setPlay({ state: "playing", name: item.name });
+      setPlay((p) => (p?.state === "starting" ? { state: "starting", name: item.name } : p));
+      onPlayStarted?.();
     } catch (err) {
       setPlay({ state: "failed", message: getDeviceActionError(t, err, "browse.failedText") });
     }

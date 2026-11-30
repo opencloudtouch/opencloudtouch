@@ -871,6 +871,9 @@ export default function Devices({
         deviceId={deviceId}
         onDlnaSave={(request) => void handleDlnaSave(request)}
         playOn={browsing ? currentDevice?.name : null}
+        nowPlaying={npState}
+        sourceError={sourceError}
+        onPlayStarted={() => void refreshNowPlaying()}
       />
 
       {/* Confirm Clear Dialog */}
