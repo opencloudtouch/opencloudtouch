@@ -1,14 +1,17 @@
 /**
  * Real hardware: "Durchsuchen" on the device card plays a station, a DLNA track and a whole DLNA
  * folder at once without changing a preset. The dock may say "Spielt auf" only once the speaker
- * itself (its own API on port 8090) reports PLAY_STATE for that item; the speaker's preset list
- * must be the same before and after.
+ * itself (its own API on port 8090) reports PLAY_STATE for that item (a DLNA item: the location
+ * OCT sent); the speaker's preset list must be the same before and after. Starting the station
+ * that already plays again (from the other provider, then from the same row) must run through
+ * "Wird gestartet" to "Spielt auf", never to the failure.
  *
  * Local only (cypress.hardware.config.ts, npm run test:hw); skips without CYPRESS_OCT_URL and
  * CYPRESS_HW_DEVICE_ID. Stations: CYPRESS_HW_TUNEIN_STATION and/or CYPRESS_HW_RADIOBROWSER_STATION
  * (search term = result name). DLNA: CYPRESS_HW_DLNA_SERVER, CYPRESS_HW_DLNA_TRACK and/or
  * CYPRESS_HW_DLNA_FOLDER, on a server already registered on the speaker; each folder of the path
  * must be on the first page of its parent (no scrolling, no search on the media server).
+ * The restart case needs both station variables set to the same station name.
  * Needs the speaker idle; volume 1 before playback and after every start, standby at the end.
  * Writes no preset ("Als Preset speichern" is not exercised).
  */
@@ -32,6 +35,8 @@ const tag = (xml: string, name: string) =>
 
 let speaker = "";
 let presetsBefore = "";
+let sent: Record<string, unknown> = {};
+let stationLocation = "";
 const report: Record<string, number> = {};
 
 /** The speaker's own now playing (not OCT's view of it). */
@@ -45,6 +50,7 @@ const speakerNowPlaying = () =>
       item: tag(xml, "itemName"),
       track: tag(xml, "track"),
       album: tag(xml, "album"),
+      location: xml.match(/<ContentItem[^>]*location="([^"]*)"/)?.[1] ?? "",
     };
   });
 
@@ -70,12 +76,16 @@ const playAndExpect = (
       clickedAt = Date.now();
       cy.wrap($b).click();
     });
-  cy.wait("@play", { timeout: 30000 }).then(({ response }) => {
+  // Accepted is not playing yet: the dock starts in "Wird gestartet".
+  cy.get(dock).should("contain.text", "gestartet");
+  cy.wait("@play", { timeout: 30000 }).then(({ request, response }) => {
     expect(response?.statusCode, `play: ${JSON.stringify(response?.body)}`).to.eq(202);
+    sent = request.body;
   });
   // A speaker woken from standby may restore its power-on volume: hold it at 1.
   cy.request("PUT", api("/volume"), { level: 1 });
   cy.get(dock, { timeout: 60000 }).should("contain.text", "Spielt auf");
+  cy.get('dialog.dlg [role="alert"]').should("not.exist");
   cy.then(() => {
     report[key] = Date.now() - clickedAt;
   });
@@ -85,16 +95,21 @@ const playAndExpect = (
   });
 };
 
-const playStation = (provider: "TuneIn" | "RadioBrowser", name: string) => {
-  openBrowse();
+const playStation = (provider: "TuneIn" | "RadioBrowser", name: string, open = true) => {
+  if (open) openBrowse();
   cy.get("dialog.dlg").within(() => {
     cy.contains(".rs-src button", provider).click();
     cy.get('input[type="search"]').clear().type(name);
   });
   playAndExpect(
     `${name} abspielen`,
-    (np) => expect(np.station || np.item, "station name on the speaker").to.eq(name),
-    provider
+    (np) => {
+      expect(np.station || np.item, "station name on the speaker").to.eq(name);
+      // Both providers play as LOCAL_INTERNET_RADIO: the stream location tells them apart.
+      if (!open) expect(np.location, "the other provider's stream").not.to.eq(stationLocation);
+      stationLocation = np.location;
+    },
+    open ? provider : `${provider}Restart`
   );
   cy.get(dock).should("contain.text", name);
 };
@@ -168,6 +183,20 @@ const openDlna = (folders: string[]) => {
     playStation("RadioBrowser", radiobrowser);
   });
 
+  (tunein && tunein === radiobrowser ? it : it.skip)(
+    "starts the station that already plays again, from the other provider and the same row",
+    () => {
+      playStation("TuneIn", tunein);
+      playStation("RadioBrowser", radiobrowser, false);
+      // Same row again: the speaker plays exactly this item already.
+      playAndExpect(
+        `${radiobrowser} abspielen`,
+        (np) => expect(np.location, "same stream").to.eq(stationLocation),
+        "sameRowRestart"
+      );
+    }
+  );
+
   (server && trackPath ? it : it.skip)("plays a DLNA track from its row", () => {
     const parts = segments(trackPath);
     const title = parts.at(-1) ?? "";
@@ -176,7 +205,8 @@ const openDlna = (folders: string[]) => {
       `${title} abspielen`,
       (np) => {
         expect(np.source).to.eq("STORED_MUSIC");
-        expect(np.track, "track on the speaker").to.eq(title);
+        expect(np.track.trim(), "track on the speaker").to.eq(title);
+        expect(np.location, "location on the speaker").to.eq(`${sent.object_id} TRACK`);
       },
       "dlnaTrack"
     );
@@ -194,6 +224,7 @@ const openDlna = (folders: string[]) => {
       (np) => {
         expect(np.source).to.eq("STORED_MUSIC");
         expect(np.album, "album on the speaker").to.eq(title);
+        expect(np.location, "location on the speaker").to.eq(sent.object_id);
       },
       "dlnaFolder"
     );

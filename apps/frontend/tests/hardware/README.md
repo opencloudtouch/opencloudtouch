@@ -28,6 +28,9 @@ npm run test:hw
 | `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station    | overwrites the preset slot                                                       |
 | `play-now.cy.ts`            | OCT URL, device; stations and/or DLNA server + paths        | volume 1, plays each item from "Durchsuchen", standby; presets must not change   |
 
+`play-now.cy.ts` also starts the playing station again (other provider, then the same row) when
+both station variables name the same station; the dock must reach "Spielt auf", not the failure.
+
 Multi-user latency (second browser follows a change): `node scripts/state-sync-latency.mjs`, usage at the top of the script; writes volume, playback, power and a preset name.
 
 Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
