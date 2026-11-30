@@ -67,3 +67,14 @@ speaker and expects the second one to list it READY in its own `/sources` (live,
 to show the "Für alle Lautsprecher eingerichtet" text in its list. It then removes the server on
 the first speaker (OCT API; the list offers no remove for a ready server) and expects both speakers
 to drop it with unchanged presets.
+`marge-token.spec.ts` checks that the speaker's Marge token identifies it on `/full` (needs
+`CYPRESS_HW_REBOOT=1` and `CYPRESS_HW_DOCKER`, a command prefix that runs docker on the TEST OCT's
+host, e.g. `ssh <user>@<host> docker`; `CYPRESS_HW_CONTAINER` defaults to `opencloudtouch-test`).
+Skips when the speaker plays. It reboots the speaker with the wizard header's "Gerät neu starten"
+and expects the same account, presets and sources and, in the container log since the reboot,
+"resolved by token" for the device, no "Handing token" and no clear-text token (read from the test
+DB). It then sends `setMargeAccount` with the same account to the speaker (AddDevice 201 with
+`Credentials`, still resolved by token), sets the device's IP in the test DB to `192.0.2.1` (one
+UPDATE), reboots through OCT's wizard reboot endpoint and expects resolution by token with the
+same presets; the IP is restored in any case. Ends in standby with volume 1. Reboots the speaker
+twice; writes the test DB row's IP (restored).
