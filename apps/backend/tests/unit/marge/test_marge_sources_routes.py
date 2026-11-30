@@ -37,6 +37,8 @@ async def ctx(tmp_path):
         side_effect=lambda a: [device] if a == "acc1" else []
     )
     device_repo.get_by_device_id = AsyncMock(return_value=None)
+    device_repo.get_by_marge_token = AsyncMock(return_value=None)
+    device_repo.ensure_marge_token = AsyncMock(return_value="tok")
     client = AsyncMock()
     factory = MagicMock(return_value=client)
     try:

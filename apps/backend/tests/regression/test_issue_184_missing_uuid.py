@@ -14,7 +14,7 @@ from opencloudtouch.marge.service import MargeService
 from opencloudtouch.presets.repository import PresetRepository
 from opencloudtouch.recents.repository import RecentsRepository
 
-_REQ = MagicMock(client=MagicMock(host="192.0.2.10"))
+_REQ = MagicMock(client=MagicMock(host="192.0.2.10"), headers={})
 
 
 class TestBug184HardcodedDeviceIdInStreamingRoute:
@@ -32,21 +32,17 @@ class TestBug184HardcodedDeviceIdInStreamingRoute:
         mock_preset.created_at.timestamp.return_value = 1234567890
         mock_preset.updated_at.timestamp.return_value = 1234567890
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(
-            return_value="F4E11EA01FE6"
-        )
+        mock_marge.resolve_caller = AsyncMock(return_value=("F4E11EA01FE6", None))
         mock_marge.get_full_account = AsyncMock(return_value=([mock_preset], []))
         await streaming_full_account("3784726", _REQ, mock_marge)
-        mock_marge.resolve_device_id_for_account.assert_called_once_with(
-            "3784726", "192.0.2.10"
-        )
+        mock_marge.resolve_caller.assert_called_once_with("3784726", "192.0.2.10", None)
         mock_marge.get_full_account.assert_called_once_with("F4E11EA01FE6")
 
     @pytest.mark.asyncio
     async def test_streaming_route_returns_empty_when_no_device_mapped(self):
         """Verify streaming endpoint returns empty presets when no mapping."""
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value=None)
+        mock_marge.resolve_caller = AsyncMock(return_value=(None, None))
         result = await streaming_full_account("9999999", _REQ, mock_marge)
         assert result.status_code == 503
         mock_marge.get_full_account.assert_not_called()

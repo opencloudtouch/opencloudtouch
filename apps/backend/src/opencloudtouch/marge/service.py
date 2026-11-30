@@ -5,6 +5,7 @@ account sync protocol. Keeps route handlers thin.
 """
 
 import base64
+import hashlib
 import json
 import logging
 from typing import Callable, Optional
@@ -52,6 +53,11 @@ def _station_from_location(source: str, location: str, name: str) -> tuple[str, 
     return location, ""
 
 
+def token_tag(token: str) -> str:
+    """Short fingerprint for logs; the token itself is never logged."""
+    return hashlib.sha256(token.encode()).hexdigest()[:8]
+
+
 class MargeService:
     """Orchestrates account data assembly for Bose device sync."""
 
@@ -68,6 +74,46 @@ class MargeService:
         self._device_repo = device_repo
         self._source_repo = source_repo
         self._client_factory = client_factory
+
+    async def resolve_caller(
+        self, account_id: str, client_ip: str | None, authorization: str | None
+    ) -> tuple[str | None, str | None]:
+        """Find the calling device of an account and the token to hand it.
+
+        The speaker's ``Authorization`` token wins; an empty, ``null`` or unknown
+        one falls back to the client IP. Returns ``(device_id, refresh_token)``;
+        the token is only set when the speaker did not present the stored one.
+        """
+        if not self._device_repo:
+            return None, None
+        presented = (authorization or "").strip()
+        device = None
+        if presented and presented != "null":
+            device = await self._device_repo.get_by_marge_token(presented)
+            if device and device.marge_account_uuid != account_id:
+                device = None
+        if device is None and client_ip:
+            shared = await self._device_repo.get_all_by_account_uuid(account_id)
+            device = next((d for d in shared if d.ip == client_ip), None)
+        if device is None:
+            return None, None
+        token = await self._device_repo.ensure_marge_token(device.device_id)
+        if token != presented:
+            logger.info(
+                "[MARGE] Handing token %s to device %s",
+                token_tag(token),
+                device.device_id,
+            )
+            return device.device_id, token
+        return device.device_id, None
+
+    async def issue_token(self, device_id: str) -> str | None:
+        """Token for ``device_id`` (AddDevice answer); None if the device is unknown."""
+        if not self._device_repo or not await self._device_repo.get_by_device_id(
+            device_id
+        ):
+            return None
+        return await self._device_repo.ensure_marge_token(device_id)
 
     async def resolve_device_id_for_account(
         self, account_id: str, client_ip: str | None = None

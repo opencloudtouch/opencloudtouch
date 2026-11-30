@@ -460,19 +460,17 @@ class TestBugfix188HardcodedDeviceIdInStreamingAccount:
         from opencloudtouch.marge.service import MargeService
 
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(
-            return_value="10CEA9A6FA71"
-        )
+        mock_marge.resolve_caller = AsyncMock(return_value=("10CEA9A6FA71", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         await streaming_full_account(
-            "5522049", MagicMock(client=MagicMock(host="192.0.2.10")), mock_marge
+            "5522049",
+            MagicMock(client=MagicMock(host="192.0.2.10"), headers={}),
+            mock_marge,
         )
 
         # Must have looked up by account UUID, not used hardcoded ID
-        mock_marge.resolve_device_id_for_account.assert_called_once_with(
-            "5522049", "192.0.2.10"
-        )
+        mock_marge.resolve_caller.assert_called_once_with("5522049", "192.0.2.10", None)
         # Must have loaded full account for the RESOLVED device
         mock_marge.get_full_account.assert_called_once_with("10CEA9A6FA71")
 
@@ -484,10 +482,12 @@ class TestBugfix188HardcodedDeviceIdInStreamingAccount:
         from opencloudtouch.marge.service import MargeService
 
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value=None)
+        mock_marge.resolve_caller = AsyncMock(return_value=(None, None))
 
         result = await streaming_full_account(
-            "UNKNOWN", MagicMock(client=MagicMock(host="192.0.2.10")), mock_marge
+            "UNKNOWN",
+            MagicMock(client=MagicMock(host="192.0.2.10"), headers={}),
+            mock_marge,
         )
 
         assert result.status_code == 503

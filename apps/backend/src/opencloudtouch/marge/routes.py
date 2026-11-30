@@ -276,6 +276,14 @@ async def streaming_sourceproviders() -> Response:
     return _xml_response(root, _MEDIA_STREAMING_XML)
 
 
+def _set_token_header(response: Response, name: str, token: str) -> None:
+    """The speaker looks the header up case-sensitively, so keep the exact name.
+
+    Needs uvicorn ``http="h11"``; the httptools protocol lowercases header names.
+    """
+    response.raw_headers.append((name.encode("latin-1"), token.encode("latin-1")))
+
+
 def _migration_service(request: Request) -> SpeakerMigrationService | None:
     return getattr(request.app.state, "speaker_migration_service", None)
 
@@ -304,10 +312,8 @@ async def streaming_full_account(
         clip_for_log(account_id, 64),
     )
 
-    device_id = (
-        await marge.resolve_device_id_for_account(account_id, client_ip)
-        if client_ip
-        else None
+    device_id, refresh = await marge.resolve_caller(
+        account_id, client_ip, request.headers.get("authorization")
     )
     if not device_id:
         logger.warning(
@@ -331,12 +337,15 @@ async def streaming_full_account(
         clip_for_log(account_id, 64),
         version,
     )
-    return _xml_response(
+    response = _xml_response(
         build_streaming_account_xml(
             account_id, device_id, presets, recents, stored, version >= 1
         ),
         _MEDIA_STREAMING_XML,
     )
+    if refresh:
+        _set_token_header(response, "Refresh", refresh)
+    return response
 
 
 @router.post("/v1/scmudc/{device_id}")
@@ -476,6 +485,27 @@ def _group_error(code: str, message: str) -> Response:
 
 
 MargeServiceDep = Annotated[MargeService, Depends(get_marge_service)]
+
+
+@router.post("/streaming/account/{account_id}/device/", include_in_schema=False)
+async def add_device(
+    account_id: str, request: Request, marge: MargeServiceDep
+) -> Response:
+    """Speaker registers itself; the 201 carries its Marge token as ``Credentials``."""
+    try:
+        root = parse_xml_string(await request.body())
+    except (ParseError, ValueError):
+        return Response(status_code=400)
+    device_id = root.get("deviceid")
+    if root.tag != "device" or not device_id:
+        return Response(status_code=400)
+    token = await marge.issue_token(device_id)
+    if not token:
+        return Response(status_code=404)
+    logger.info("[MARGE/DEVICE] AddDevice %s in account %s", device_id, account_id)
+    response = Response(status_code=201)
+    _set_token_header(response, "Credentials", token)
+    return response
 
 
 @router.put(
@@ -802,10 +832,8 @@ async def list_account_sources(
     calling device's migration version, so an unmatched caller gets version 0.
     """
     client_ip = request.client.host if request.client else None
-    device_id = (
-        await marge.resolve_device_id_for_account(account_id, client_ip)
-        if client_ip
-        else None
+    device_id, _ = await marge.resolve_caller(
+        account_id, client_ip, request.headers.get("authorization")
     )
     version = (await migrations.status(device_id))[0] if migrations and device_id else 0
     root = ET.Element("sources")

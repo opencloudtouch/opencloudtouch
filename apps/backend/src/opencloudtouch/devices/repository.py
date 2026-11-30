@@ -5,6 +5,7 @@ Uses aiosqlite for async SQLite operations
 
 import json
 import logging
+import secrets
 import unicodedata
 from datetime import UTC, datetime
 from typing import Any, List, Optional
@@ -158,7 +159,17 @@ class DeviceRepository(BaseRepository):
             sql="ALTER TABLE devices ADD COLUMN uuid_source TEXT NOT NULL DEFAULT 'unknown'",
         )
 
+        await self._apply_migration(
+            version=106,
+            description="Add per-device marge_token column to devices",
+            sql="ALTER TABLE devices ADD COLUMN marge_token TEXT",
+        )
+
         # Indexes
+        await self._conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_marge_token "
+            "ON devices(marge_token)"
+        )
         await self._conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_devices_device_id ON devices(device_id)
         """)
@@ -359,6 +370,32 @@ class DeviceRepository(BaseRepository):
         if not row:
             return None
         return self._row_to_device(row)
+
+    async def get_by_marge_token(self, token: str) -> Optional[Device]:
+        """The device that holds this Marge token, if any."""
+        db = self._ensure_initialized()
+        cursor = await db.execute(
+            "SELECT device_id FROM devices WHERE marge_token = ?", (token,)
+        )
+        row = await cursor.fetchone()
+        return await self.get_by_device_id(row[0]) if row else None
+
+    async def ensure_marge_token(self, device_id: str) -> str:
+        """The device's Marge token; created on first use, never rotated."""
+        db = self._ensure_initialized()
+        await db.execute(
+            "UPDATE devices SET marge_token = ? "
+            "WHERE device_id = ? AND marge_token IS NULL",
+            (secrets.token_urlsafe(24), device_id),
+        )
+        await db.commit()
+        cursor = await db.execute(
+            "SELECT marge_token FROM devices WHERE device_id = ?", (device_id,)
+        )
+        row = await cursor.fetchone()
+        if not row or not row[0]:
+            raise ValueError(f"Device not found: {device_id}")
+        return str(row[0])
 
     async def get_all_by_account_uuid(self, account_uuid: str) -> List[Device]:
         """All devices sharing one marge_account_uuid."""

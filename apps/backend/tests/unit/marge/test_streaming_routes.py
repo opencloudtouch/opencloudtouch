@@ -21,8 +21,9 @@ from opencloudtouch.marge.service import MargeService
 from opencloudtouch.marge.source_repository import MediaServerSource
 
 
-def _request(host="192.0.2.10"):
-    return MagicMock(client=MagicMock(host=host))
+def _request(host="192.0.2.10", authorization=None):
+    headers = {"authorization": authorization} if authorization else {}
+    return MagicMock(client=MagicMock(host=host), headers=headers)
 
 
 class TestPowerOnEndpoint:
@@ -129,6 +130,7 @@ class TestStreamingFullAccount:
     @pytest.mark.asyncio
     async def test_returns_200_with_empty_presets(self):
         mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -139,15 +141,10 @@ class TestStreamingFullAccount:
     async def test_unmatched_caller_gets_503_without_body(self, host, caplog):
         """Unknown IP or account: empty <devices/> would wipe the speaker (T35)."""
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(
-            return_value=None if host else "AABB"
-        )
-        request = _request(host) if host else MagicMock(client=None)
+        mock_marge.resolve_caller = AsyncMock(return_value=(None, None))
+        request = _request(host) if host else MagicMock(client=None, headers={})
 
         result = await streaming_full_account("9999999", request, mock_marge)
-
-        if not host:
-            mock_marge.resolve_device_id_for_account.assert_not_awaited()
 
         assert result.status_code == 503
         assert result.body == b""
@@ -156,22 +153,44 @@ class TestStreamingFullAccount:
     @pytest.mark.asyncio
     async def test_matches_device_by_client_ip(self):
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("acc", _request("192.0.2.7"), mock_marge)
 
-        mock_marge.resolve_device_id_for_account.assert_awaited_once_with(
-            "acc", "192.0.2.7"
-        )
+        mock_marge.resolve_caller.assert_awaited_once_with("acc", "192.0.2.7", None)
         devices = ElementTree.fromstring(result.body.decode()).findall(
             "./devices/device"
         )
         assert [d.get("deviceid") for d in devices] == ["AABB"]
 
     @pytest.mark.asyncio
+    async def test_authorization_is_passed_on_and_refresh_header_sent(self):
+        mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", "new-token"))
+        mock_marge.get_full_account = AsyncMock(return_value=([], []))
+
+        result = await streaming_full_account(
+            "acc", _request(authorization="null"), mock_marge
+        )
+
+        mock_marge.resolve_caller.assert_awaited_once_with("acc", "192.0.2.10", "null")
+        assert (b"Refresh", b"new-token") in result.raw_headers
+
+    @pytest.mark.asyncio
+    async def test_no_refresh_header_when_speaker_holds_the_token(self):
+        mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.get_full_account = AsyncMock(return_value=([], []))
+
+        result = await streaming_full_account("acc", _request(), mock_marge)
+
+        assert b"refresh" not in {k.lower() for k, _ in result.raw_headers}
+
+    @pytest.mark.asyncio
     async def test_media_type_is_bose_streaming(self):
         mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -180,7 +199,7 @@ class TestStreamingFullAccount:
     @pytest.mark.asyncio
     async def test_returns_bose_account_xml(self):
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -200,7 +219,7 @@ class TestStreamingFullAccount:
         mock_preset.updated_at.timestamp.return_value = 1234567890
 
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([mock_preset], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -219,7 +238,7 @@ class TestStreamingFullAccount:
         mock_recent.source_account = None
 
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], [mock_recent]))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -479,7 +498,7 @@ class TestStreamingFullAccountSources:
     @staticmethod
     def _marge(stored):
         marge = AsyncMock(spec=MargeService)
-        marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         marge.get_full_account = AsyncMock(return_value=([], []))
         marge.list_sources = AsyncMock(return_value=stored)
         return marge
