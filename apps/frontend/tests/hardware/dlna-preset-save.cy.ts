@@ -4,21 +4,42 @@
  * "Load from device", which replaces OCT's list by the speaker's.
  *
  * Local only (cypress.hardware.config.ts, npm run test:hw); skips without CYPRESS_OCT_URL,
- * CYPRESS_HW_DEVICE_ID, CYPRESS_HW_PRESET, CYPRESS_HW_DLNA_SERVER and the folder or track path.
- * Overwrites that preset slot; plays nothing.
+ * CYPRESS_HW_DEVICE_ID, CYPRESS_HW_DLNA_PRESET, CYPRESS_HW_DLNA_SERVER and the folder or track
+ * path. The slot must be empty and the folder/track must not be on another slot: the speaker
+ * keeps each content on one slot only and silently removes it from the other. The run checks
+ * that every other slot is unchanged and empties its slot again at the end; plays nothing.
  */
 export {};
 
 const deviceId = String(Cypress.expose("deviceId") ?? "");
-const preset = Number(Cypress.expose("preset"));
+const octUrl = String(Cypress.expose("octUrl") ?? "").replace(/\/$/, "");
+// Own slot, not CYPRESS_HW_PRESET: other specs need a radio preset there.
+const preset = Number(Cypress.expose("dlnaPreset"));
 const server = String(Cypress.expose("dlnaServer") ?? "");
 const folderPath = String(Cypress.expose("dlnaFolder") ?? "");
 const trackPath = String(Cypress.expose("dlnaTrack") ?? "");
-const configured =
-  !!Cypress.expose("octUrl") && !!deviceId && preset >= 1 && preset <= 6 && !!server;
+const configured = !!octUrl && !!deviceId && preset >= 1 && preset <= 6 && !!server;
 
 const segments = (path: string) => path.split(">").map((s) => s.trim());
 const row = `[data-testid="preset-${preset}"]`;
+const presetsApi = `${octUrl}/api/presets/${encodeURIComponent(deviceId)}`;
+
+interface PresetRecord {
+  preset_number: number;
+  station_url: string;
+}
+/** The other slots as "number=location", read from OCT after a sync with the speaker. */
+const otherSlots = () =>
+  cy
+    .request("POST", `${presetsApi}/sync`)
+    .then(() => cy.request<PresetRecord[]>(presetsApi))
+    .then(({ body }) =>
+      body
+        .filter((p) => p.preset_number !== preset)
+        .map((p) => `${p.preset_number}=${p.station_url}`)
+        .sort()
+    );
+let othersBefore: string[] = [];
 
 /** Opens the slot's dialog at the server root, whatever the slot holds now. */
 const openServerRoot = () => {
@@ -31,7 +52,7 @@ const openServerRoot = () => {
   // A DLNA slot reopens at its saved folder (the server list may show first, then gives way):
   // OCT's own record says which view to wait for.
   cy.request({
-    url: `${String(Cypress.expose("octUrl")).replace(/\/$/, "")}/api/presets/${deviceId}/${preset}`,
+    url: `${presetsApi}/${preset}`,
     failOnStatusCode: false,
   }).then(({ body }) => {
     cy.get(body?.dlna ? ".dlb-crumbs" : ".dsl-row", { timeout: 30000 }).should("exist");
@@ -77,9 +98,31 @@ const expectOnSpeaker = (title: string) => {
   cy.contains("button", "Load from device").click();
   cy.wait("@sync", { timeout: 30000 }).its("response.statusCode").should("eq", 200);
   cy.get(row, { timeout: 30000 }).should("contain.text", title);
+  otherSlots().then((others) => {
+    expect(others, "other slots (the content must not be on another slot)").to.deep.eq(
+      othersBefore
+    );
+  });
 };
 
 (configured ? describe : describe.skip)("DLNA preset save on real hardware", () => {
+  before(() => {
+    cy.request({ url: `${presetsApi}/${preset}`, failOnStatusCode: false }).then(({ status }) => {
+      if (status !== 404) throw new Error(`Slot ${preset} is not empty: choose an empty slot.`);
+    });
+    otherSlots().then((others) => {
+      othersBefore = others;
+    });
+  });
+
+  after(() => {
+    // Leave the slot empty again, on the speaker (DELETE removes it there) and in OCT.
+    cy.request({ method: "DELETE", url: `${presetsApi}/${preset}`, failOnStatusCode: false });
+    cy.request({ url: `${presetsApi}/${preset}`, failOnStatusCode: false })
+      .its("status")
+      .should("eq", 404);
+  });
+
   beforeEach(() => {
     // Selectors use English labels; the browser locale must not decide the UI language.
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));

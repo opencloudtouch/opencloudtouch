@@ -9,7 +9,7 @@ when their environment is missing. Run them on a test OCT and a test speaker onl
 cd apps/frontend
 CYPRESS_OCT_URL=http://<test-oct>:<port> \
 CYPRESS_HW_DEVICE_ID=<device id> \
-CYPRESS_HW_PRESET=<1-6> \
+CYPRESS_HW_PRESET=<1-6> CYPRESS_HW_DLNA_PRESET=<empty slot 1-6> \
 CYPRESS_HW_DLNA_SERVER="<media server name>" \
 CYPRESS_HW_DLNA_FOLDER="Audio > Albums > <album>" \
 CYPRESS_HW_DLNA_TRACK="Audio > Albums > <album> > <track>" \
@@ -21,7 +21,7 @@ npm run test:hw
 | --------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `preset-start-steady.cy.ts` | OCT URL, device, preset                                     | volume 1, plays the preset, pauses                                               |
 | `preset-kinds.cy.ts`        | OCT URL, device, `CYPRESS_HW_PRESET_KINDS` (kind:slot list) | volume 1, plays each kind, pause/resume, standby; JSON latency report in `.out/` |
-| `dlna-preset-save.cy.ts`    | OCT URL, device, preset, DLNA server and folder/track path  | overwrites the preset slot                                                       |
+| `dlna-preset-save.cy.ts`    | OCT URL, device, DLNA preset, DLNA server and folder/track  | writes the empty DLNA preset slot, empties it again at the end                   |
 | `radio-now-playing.cy.ts`   | OCT URL, device, preset, TuneIn (and RadioBrowser) station  | overwrites the preset slot, volume 1, plays the station, standby                 |
 | `preset-load.cy.ts`         | OCT URL, device (with at least one preset)                  | none (read-only)                                                                 |
 | `play-key.cy.ts`            | OCT URL, device with at least one recent item               | volume 1, wakes the speaker, plays the most recent item, standby                 |
@@ -32,6 +32,13 @@ npm run test:hw
 both station variables name the same station; the dock must reach "Spielt auf", not the failure.
 
 Multi-user latency (second browser follows a change): `node scripts/state-sync-latency.mjs`, usage at the top of the script; writes volume, playback, power and a preset name.
+
+Choosing the slots: the speaker keeps each content on one slot only; storing it on a second slot
+silently removes it from the first. `CYPRESS_HW_DLNA_PRESET` must therefore be an empty slot that
+no other spec uses (not `CYPRESS_HW_PRESET`, not a slot in `CYPRESS_HW_PRESET_KINDS`), and
+`CYPRESS_HW_DLNA_FOLDER`/`CYPRESS_HW_DLNA_TRACK` must name content that is on no other slot (for
+example another album, or a single track instead of the `dlna-folder` album). The spec refuses a
+non-empty slot, fails when another slot changed, and empties its slot at the end.
 
 Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
 Retries are off: a hardware run happens once.
