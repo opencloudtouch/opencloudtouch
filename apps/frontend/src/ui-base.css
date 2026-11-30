@@ -664,3 +664,33 @@ fieldset.ui-chips {
     outline-color: Highlight;
   }
 }
+
+/* ===== 2. Switch (new primitive, role="switch") ===== */
+.ui-switch {
+  display: inline-flex; align-items: center; gap: 12px;
+  min-height: var(--touch-target-min); padding: 0;
+  color: var(--text-primary); font-size: var(--fs-md); font-weight: var(--font-weight-medium);
+}
+.ui-switch-val { min-width: 2.2em; text-align: right; }
+.ui-switch-track {
+  position: relative; flex: none; width: 44px; height: 24px; box-sizing: border-box;
+  border: 1px solid var(--ui-control-border); border-radius: 999px; background: transparent;
+  transition: background var(--motion-base), border-color var(--motion-base);
+}
+.ui-switch-track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--color-text-secondary);
+  transition: transform var(--motion-base), background var(--motion-base);
+}
+.ui-switch[aria-checked="true"] .ui-switch-track { background: var(--primary-color); border-color: var(--primary-color); }
+.ui-switch[aria-checked="true"] .ui-switch-track::after { background: #fff; transform: translateX(20px); }
+.ui-switch:hover:not(:disabled) .ui-switch-track { border-color: var(--color-text-secondary); }
+.ui-switch[aria-checked="true"]:hover:not(:disabled) .ui-switch-track { border-color: var(--primary-color); filter: brightness(1.12); }
+@media (prefers-reduced-motion: reduce) { .ui-switch-track, .ui-switch-track::after { transition: none; } }
+@media (forced-colors: active) {
+  .ui-switch-track { border-color: CanvasText; }
+  .ui-switch[aria-checked="true"] .ui-switch-track { background: Highlight; border-color: Highlight; }
+  .ui-switch-track::after { background: CanvasText; }
+  .ui-switch[aria-checked="true"] .ui-switch-track::after { background: HighlightText; }
+}
+

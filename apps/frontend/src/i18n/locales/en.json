@@ -33,7 +33,9 @@
     "noStation": "No station",
     "powerButton": "Power on/off",
     "playbackTitle": "Playback",
-    "shuffle": { "label": "Shuffle" },
+    "shuffle": {
+      "label": "Shuffle"
+    },
     "repeat": {
       "label": "Repeat: {{mode}}",
       "REPEAT_OFF": "off",
@@ -177,6 +179,76 @@
       "downloadFailedNetwork": "Logs could not be downloaded: the server could not be reached. Check your connection and try again.",
       "downloadFailedHttp": "Logs could not be downloaded: the server responded with status {{status}}.",
       "downloadFailedUnknown": "Logs could not be downloaded: an unexpected error occurred."
+    },
+    "dlnaServers": {
+      "title": "Media servers (DLNA)",
+      "description": "Library search asks the media server itself. If the server does not answer in time during the test, OpenCloudTouch switches it off. The folder filter always works.",
+      "searchLabel": "Library search",
+      "switchLabel": "Library search for {{name}}",
+      "on": "On",
+      "off": "Off",
+      "status": {
+        "ok": {
+          "title": "Library search is on",
+          "detail": "Test passed on {{date}}."
+        },
+        "autoSlow": {
+          "title": "Switched off automatically",
+          "detail": "No answer within {{seconds}} seconds when tested on {{date}}."
+        },
+        "autoError": {
+          "title": "Switched off automatically",
+          "detail": "The server reported an error when tested on {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Switched off by you",
+          "detail": "In the preset dialog the search field only filters the open folder."
+        },
+        "userOnFailed": {
+          "title": "On, although the test failed",
+          "detail": "Searching the whole library can take a long time. The test on {{date}} got no answer within {{seconds}} seconds."
+        },
+        "untested": {
+          "title": "Not tested yet",
+          "detail": "Search is on. \"Test again\" lets OpenCloudTouch test the server."
+        },
+        "unsupported": {
+          "title": "No search available",
+          "detail": "This server does not offer a search. The search field only filters the open folder."
+        },
+        "testing": {
+          "title": "Testing",
+          "detail": "Three small searches in a row, at most {{seconds}} seconds each."
+        },
+        "runtime": {
+          "title": "Switched off automatically",
+          "detail": "The last search did not answer."
+        }
+      },
+      "retest": "Test again",
+      "retestLabel": "Test library search of {{name}} again",
+      "testing": "Testing …",
+      "steps": {
+        "label": "Test steps",
+        "title": "Title",
+        "album": "Album",
+        "artist": "Artist"
+      },
+      "result": {
+        "passed": "Tested again: the title search answered in {{seconds}} s.",
+        "passedOn": "Library search is on again.",
+        "slow": "Tested again: no answer within {{seconds}} seconds.",
+        "error": "Tested again: the server reported an error ({{code}}).",
+        "kept": "Your setting is unchanged.",
+        "failed": "The test failed. Try again."
+      },
+      "toggleFailed": "The setting could not be saved. Try again.",
+      "empty": {
+        "title": "No media servers known yet",
+        "text": "Media servers appear here once OpenCloudTouch has found them on the network.",
+        "action": "Find media servers"
+      },
+      "loadError": "Media servers could not be loaded"
     }
   },
   "manualIpModal": {
@@ -1146,9 +1218,18 @@
       "results": "Results: {{count}}",
       "noResults": "No results.",
       "error": "The search failed.",
-      "unsupported": "This server cannot search its library: the field only filters the open folder.",
+      "unsupported": "This server does not offer a search. The field filters the open folder.",
       "moreHits": "More hits available – refine your search.",
-      "partial": "Not every field answered in time."
+      "partial": "Not every field answered in time.",
+      "off": {
+        "title": "Library search is switched off",
+        "autoSlow": "No answer within {{seconds}} seconds when tested on {{date}}. The field filters the open folder.",
+        "autoError": "The server reported an error when tested on {{date}}. The field filters the open folder.",
+        "runtime": "The last search did not answer. The field filters the open folder.",
+        "user": "You switched it off in Settings. The field filters the open folder.",
+        "link": "Change in Settings"
+      },
+      "unsupportedTitle": "No search available"
     },
     "album": {
       "open": "Open album view"

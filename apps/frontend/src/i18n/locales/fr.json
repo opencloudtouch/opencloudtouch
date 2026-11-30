@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "Impossible de télécharger les journaux : le serveur est injoignable. Vérifiez la connexion et réessayez.",
       "downloadFailedHttp": "Impossible de télécharger les journaux : le serveur a répondu avec le statut {{status}}.",
       "downloadFailedUnknown": "Impossible de télécharger les journaux : une erreur inattendue s'est produite."
+    },
+    "dlnaServers": {
+      "title": "Serveurs multimédias (DLNA)",
+      "description": "La recherche dans la bibliothèque interroge le serveur multimédia lui-même. S'il ne répond pas à temps lors du test, OpenCloudTouch la désactive. Le filtre de dossier fonctionne toujours.",
+      "searchLabel": "Recherche dans la bibliothèque",
+      "switchLabel": "Recherche dans la bibliothèque de {{name}}",
+      "on": "Oui",
+      "off": "Non",
+      "status": {
+        "ok": {
+          "title": "La recherche dans la bibliothèque est activée",
+          "detail": "Test réussi le {{date}}."
+        },
+        "autoSlow": {
+          "title": "Désactivée automatiquement",
+          "detail": "Aucune réponse en {{seconds}} secondes lors du test du {{date}}."
+        },
+        "autoError": {
+          "title": "Désactivée automatiquement",
+          "detail": "Le serveur a signalé une erreur lors du test du {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Désactivée par vous",
+          "detail": "Dans la boîte de dialogue des préréglages, le champ de recherche filtre seulement le dossier ouvert."
+        },
+        "userOnFailed": {
+          "title": "Activée malgré l'échec du test",
+          "detail": "Chercher dans toute la bibliothèque peut être long. Lors du test du {{date}}, aucune réponse en {{seconds}} secondes."
+        },
+        "untested": {
+          "title": "Pas encore testé",
+          "detail": "La recherche est activée. Avec « Tester à nouveau », OpenCloudTouch teste le serveur."
+        },
+        "unsupported": {
+          "title": "Aucune recherche disponible",
+          "detail": "Ce serveur ne propose pas de recherche. Le champ de recherche filtre seulement le dossier ouvert."
+        },
+        "testing": {
+          "title": "Test en cours",
+          "detail": "Trois petites recherches à la suite, {{seconds}} secondes au maximum chacune."
+        },
+        "runtime": {
+          "title": "Désactivée automatiquement",
+          "detail": "La dernière recherche n'a pas répondu."
+        }
+      },
+      "retest": "Tester à nouveau",
+      "retestLabel": "Tester à nouveau la recherche de {{name}}",
+      "testing": "Test en cours …",
+      "steps": {
+        "label": "Étapes du test",
+        "title": "Titre",
+        "album": "Album",
+        "artist": "Artiste"
+      },
+      "result": {
+        "passed": "Nouveau test : la recherche par titre a répondu en {{seconds}} s.",
+        "passedOn": "La recherche dans la bibliothèque est de nouveau activée.",
+        "slow": "Nouveau test : aucune réponse en {{seconds}} secondes.",
+        "error": "Nouveau test : le serveur a signalé une erreur ({{code}}).",
+        "kept": "Votre réglage reste inchangé.",
+        "failed": "Le test a échoué. Réessayez."
+      },
+      "toggleFailed": "Le réglage n'a pas pu être enregistré. Réessayez.",
+      "empty": {
+        "title": "Aucun serveur multimédia connu pour l'instant",
+        "text": "Les serveurs multimédias apparaissent ici dès qu'OpenCloudTouch les a trouvés sur le réseau.",
+        "action": "Rechercher des serveurs multimédias"
+      },
+      "loadError": "Les serveurs multimédias n'ont pas pu être chargés"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Résultats : {{count}}",
       "noResults": "Aucun résultat.",
       "error": "La recherche a échoué.",
-      "unsupported": "Ce serveur ne peut pas rechercher dans sa bibliothèque : le champ filtre seulement le dossier ouvert.",
+      "unsupported": "Ce serveur ne propose pas de recherche. Le champ filtre le dossier ouvert.",
       "moreHits": "Il y a d'autres résultats – affinez la recherche.",
-      "partial": "Tous les champs n'ont pas répondu à temps."
+      "partial": "Tous les champs n'ont pas répondu à temps.",
+      "off": {
+        "title": "La recherche dans la bibliothèque est désactivée",
+        "autoSlow": "Aucune réponse en {{seconds}} secondes lors du test du {{date}}. Le champ filtre le dossier ouvert.",
+        "autoError": "Le serveur a signalé une erreur lors du test du {{date}}. Le champ filtre le dossier ouvert.",
+        "runtime": "La dernière recherche n'a pas répondu. Le champ filtre le dossier ouvert.",
+        "user": "Vous l'avez désactivée dans les Réglages. Le champ filtre le dossier ouvert.",
+        "link": "Modifier dans les Réglages"
+      },
+      "unsupportedTitle": "Aucune recherche disponible"
     },
     "album": {
       "open": "Ouvrir la vue album"

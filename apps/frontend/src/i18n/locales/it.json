@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "Impossibile scaricare i log: il server non è raggiungibile. Controlla la connessione e riprova.",
       "downloadFailedHttp": "Impossibile scaricare i log: il server ha risposto con lo stato {{status}}.",
       "downloadFailedUnknown": "Impossibile scaricare i log: si è verificato un errore imprevisto."
+    },
+    "dlnaServers": {
+      "title": "Server multimediali (DLNA)",
+      "description": "La ricerca nella libreria interroga il server multimediale stesso. Se durante il test non risponde in tempo, OpenCloudTouch la disattiva. Il filtro cartella funziona sempre.",
+      "searchLabel": "Ricerca nella libreria",
+      "switchLabel": "Ricerca nella libreria di {{name}}",
+      "on": "Sì",
+      "off": "No",
+      "status": {
+        "ok": {
+          "title": "La ricerca nella libreria è attiva",
+          "detail": "Test superato il {{date}}."
+        },
+        "autoSlow": {
+          "title": "Disattivata automaticamente",
+          "detail": "Nessuna risposta entro {{seconds}} secondi nel test del {{date}}."
+        },
+        "autoError": {
+          "title": "Disattivata automaticamente",
+          "detail": "Il server ha segnalato un errore nel test del {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Disattivata da te",
+          "detail": "Nella finestra dei preset il campo di ricerca filtra solo la cartella aperta."
+        },
+        "userOnFailed": {
+          "title": "Attiva, anche se il test è fallito",
+          "detail": "Cercare in tutta la libreria può richiedere molto tempo. Nel test del {{date}} non è arrivata risposta entro {{seconds}} secondi."
+        },
+        "untested": {
+          "title": "Non ancora testato",
+          "detail": "La ricerca è attiva. Con «Testa di nuovo» OpenCloudTouch testa il server."
+        },
+        "unsupported": {
+          "title": "Nessuna ricerca disponibile",
+          "detail": "Questo server non offre una ricerca. Il campo di ricerca filtra solo la cartella aperta."
+        },
+        "testing": {
+          "title": "Test in corso",
+          "detail": "Tre piccole ricerche di seguito, al massimo {{seconds}} secondi ciascuna."
+        },
+        "runtime": {
+          "title": "Disattivata automaticamente",
+          "detail": "L'ultima ricerca non ha risposto."
+        }
+      },
+      "retest": "Testa di nuovo",
+      "retestLabel": "Testa di nuovo la ricerca di {{name}}",
+      "testing": "Test in corso …",
+      "steps": {
+        "label": "Passaggi del test",
+        "title": "Titolo",
+        "album": "Album",
+        "artist": "Artista"
+      },
+      "result": {
+        "passed": "Testato di nuovo: la ricerca per titolo ha risposto in {{seconds}} s.",
+        "passedOn": "La ricerca nella libreria è di nuovo attiva.",
+        "slow": "Testato di nuovo: nessuna risposta entro {{seconds}} secondi.",
+        "error": "Testato di nuovo: il server ha segnalato un errore ({{code}}).",
+        "kept": "La tua impostazione resta invariata.",
+        "failed": "Il test non è riuscito. Riprova."
+      },
+      "toggleFailed": "Impossibile salvare l'impostazione. Riprova.",
+      "empty": {
+        "title": "Nessun server multimediale noto finora",
+        "text": "I server multimediali compaiono qui non appena OpenCloudTouch li trova nella rete.",
+        "action": "Cerca server multimediali"
+      },
+      "loadError": "Impossibile caricare i server multimediali"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Risultati: {{count}}",
       "noResults": "Nessun risultato.",
       "error": "La ricerca non è riuscita.",
-      "unsupported": "Questo server non può cercare nella sua libreria: il campo filtra solo la cartella aperta.",
+      "unsupported": "Questo server non offre una ricerca. Il campo filtra la cartella aperta.",
       "moreHits": "Ci sono altri risultati – affina la ricerca.",
-      "partial": "Non tutti i campi hanno risposto in tempo."
+      "partial": "Non tutti i campi hanno risposto in tempo.",
+      "off": {
+        "title": "La ricerca nella libreria è disattivata",
+        "autoSlow": "Nessuna risposta entro {{seconds}} secondi nel test del {{date}}. Il campo filtra la cartella aperta.",
+        "autoError": "Il server ha segnalato un errore nel test del {{date}}. Il campo filtra la cartella aperta.",
+        "runtime": "L'ultima ricerca non ha risposto. Il campo filtra la cartella aperta.",
+        "user": "L'hai disattivata nelle Impostazioni. Il campo filtra la cartella aperta.",
+        "link": "Modifica nelle Impostazioni"
+      },
+      "unsupportedTitle": "Nessuna ricerca disponibile"
     },
     "album": {
       "open": "Apri vista album"

@@ -225,7 +225,7 @@ describe("DLNA in the preset dialog", () => {
     openServer();
     cy.contains("button", "Whole library").click();
     cy.get(".dlb-filter input").type("single");
-    cy.contains("This server cannot search its library").should("be.visible");
+    cy.get(".ls-note").should("contain.text", "The last search did not answer.");
     cy.get('input[aria-label="Filter this folder"]').should("exist");
     cy.get('button[aria-label="Select Single Track"]').should("exist");
     cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
@@ -753,8 +753,8 @@ describe("DLNA in the preset dialog", () => {
       openDialog(6);
       openServer("Mock Slow Search Server");
       // Known from the stored probe: the library scope is never offered, not even before typing.
-      cy.contains("This server cannot search its library").should("be.visible");
-      cy.contains("button", "Whole library").should("not.exist");
+      cy.get(".ls-note").should("contain.text", "Library search is switched off");
+      cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
       cy.get('input[aria-label="Filter this folder"]').type("single");
       cy.get('button[aria-label="Select Single Track"]').should("exist");
       cy.get("@search.all").should("have.length", 0);
@@ -782,8 +782,8 @@ describe("DLNA in the preset dialog", () => {
       cy.visit("/");
       cy.get('[data-testid="preset-change-6"]', { timeout: 15000 }).click();
       cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
-      cy.contains("This server cannot search its library").should("be.visible");
-      cy.contains("button", "Whole library").should("not.exist");
+      cy.get(".ls-note").should("contain.text", "Library search is switched off");
+      cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
       cy.get('input[aria-label="Filter this folder"]').should("exist");
     });
 
@@ -794,7 +794,7 @@ describe("DLNA in the preset dialog", () => {
       cy.get(SEARCH).type("single");
       cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
       cy.contains("Not every field answered in time.").should("not.exist");
-      cy.contains("This server cannot search its library").should("not.exist");
+      cy.get(".ls-note").should("not.exist");
     });
 
     it("falls back to the folder filter for the session after a search timeout", () => {
@@ -805,19 +805,12 @@ describe("DLNA in the preset dialog", () => {
       searchLibrary(6);
       cy.get(SEARCH).type("single");
       cy.wait("@search");
-      cy.contains("This server cannot search its library").should("be.visible");
+      cy.get(".ls-note").should("contain.text", "The last search did not answer.");
+      cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
       cy.get('button[aria-label="Select Single Track"]').should("exist");
       cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
 
-      // Reopen without a page reload: the verdict is kept for this server.
-      cy.get(".dlg-close").filter(":visible").first().click();
-      cy.get('[data-testid="preset-empty-6"]').click();
-      cy.get('[data-test="dlna-mode"]').click();
-      openServer();
-      cy.contains("This server cannot search its library").should("be.visible");
-      cy.contains("button", "Whole library").should("not.exist");
-      cy.get('input[aria-label="Filter this folder"]').type("single");
-      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      // The backend stores the verdict itself (unit-tested there); this stubbed search never reached it.
       cy.get("@search.all").should("have.length", 1);
     });
   });

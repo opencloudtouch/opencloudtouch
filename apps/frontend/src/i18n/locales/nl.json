@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "Logs konden niet worden gedownload: de server is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.",
       "downloadFailedHttp": "Logs konden niet worden gedownload: de server antwoordde met status {{status}}.",
       "downloadFailedUnknown": "Logs konden niet worden gedownload: er is een onverwachte fout opgetreden."
+    },
+    "dlnaServers": {
+      "title": "Mediaservers (DLNA)",
+      "description": "Bibliotheek zoeken vraagt de mediaserver zelf. Antwoordt die tijdens de test niet op tijd, dan zet OpenCloudTouch het uit. Het mapfilter werkt altijd.",
+      "searchLabel": "Bibliotheek zoeken",
+      "switchLabel": "Bibliotheek zoeken voor {{name}}",
+      "on": "Aan",
+      "off": "Uit",
+      "status": {
+        "ok": {
+          "title": "Bibliotheek zoeken staat aan",
+          "detail": "Test geslaagd op {{date}}."
+        },
+        "autoSlow": {
+          "title": "Automatisch uitgezet",
+          "detail": "Geen antwoord binnen {{seconds}} seconden bij de test van {{date}}."
+        },
+        "autoError": {
+          "title": "Automatisch uitgezet",
+          "detail": "De server meldde een fout bij de test van {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Door jou uitgezet",
+          "detail": "In het presetdialoogvenster filtert het zoekveld alleen de geopende map."
+        },
+        "userOnFailed": {
+          "title": "Aan, hoewel de test mislukte",
+          "detail": "Zoeken in de hele bibliotheek kan lang duren. Bij de test van {{date}} kwam geen antwoord binnen {{seconds}} seconden."
+        },
+        "untested": {
+          "title": "Nog niet getest",
+          "detail": "Zoeken staat aan. Met ‘Opnieuw testen’ test OpenCloudTouch de server."
+        },
+        "unsupported": {
+          "title": "Geen zoekfunctie beschikbaar",
+          "detail": "Deze server biedt geen zoekfunctie. Het zoekveld filtert alleen de geopende map."
+        },
+        "testing": {
+          "title": "Test bezig",
+          "detail": "Drie kleine zoekopdrachten achter elkaar, maximaal {{seconds}} seconden per zoekopdracht."
+        },
+        "runtime": {
+          "title": "Automatisch uitgezet",
+          "detail": "De laatste zoekopdracht kreeg geen antwoord."
+        }
+      },
+      "retest": "Opnieuw testen",
+      "retestLabel": "Bibliotheek zoeken van {{name}} opnieuw testen",
+      "testing": "Bezig met testen …",
+      "steps": {
+        "label": "Teststappen",
+        "title": "Titel",
+        "album": "Album",
+        "artist": "Artiest"
+      },
+      "result": {
+        "passed": "Opnieuw getest: de titelzoekopdracht antwoordde in {{seconds}} s.",
+        "passedOn": "Bibliotheek zoeken staat weer aan.",
+        "slow": "Opnieuw getest: geen antwoord binnen {{seconds}} seconden.",
+        "error": "Opnieuw getest: de server meldde een fout ({{code}}).",
+        "kept": "Je instelling blijft ongewijzigd.",
+        "failed": "De test is mislukt. Probeer het opnieuw."
+      },
+      "toggleFailed": "De instelling kon niet worden opgeslagen. Probeer het opnieuw.",
+      "empty": {
+        "title": "Nog geen mediaservers bekend",
+        "text": "Mediaservers verschijnen hier zodra OpenCloudTouch ze in het netwerk heeft gevonden.",
+        "action": "Mediaservers zoeken"
+      },
+      "loadError": "Mediaservers konden niet worden geladen"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Resultaten: {{count}}",
       "noResults": "Geen resultaten.",
       "error": "Het zoeken is mislukt.",
-      "unsupported": "Deze server kan zijn bibliotheek niet doorzoeken: het veld filtert alleen de geopende map.",
+      "unsupported": "Deze server biedt geen zoekfunctie. Het veld filtert de geopende map.",
       "moreHits": "Er zijn meer treffers – verfijn je zoekopdracht.",
-      "partial": "Niet elk veld antwoordde op tijd."
+      "partial": "Niet elk veld antwoordde op tijd.",
+      "off": {
+        "title": "Bibliotheek zoeken staat uit",
+        "autoSlow": "Geen antwoord binnen {{seconds}} seconden bij de test van {{date}}. Het veld filtert de geopende map.",
+        "autoError": "De server meldde een fout bij de test van {{date}}. Het veld filtert de geopende map.",
+        "runtime": "De laatste zoekopdracht kreeg geen antwoord. Het veld filtert de geopende map.",
+        "user": "Je hebt het uitgezet in Instellingen. Het veld filtert de geopende map.",
+        "link": "Wijzigen in Instellingen"
+      },
+      "unsupportedTitle": "Geen zoekfunctie beschikbaar"
     },
     "album": {
       "open": "Albumweergave openen"

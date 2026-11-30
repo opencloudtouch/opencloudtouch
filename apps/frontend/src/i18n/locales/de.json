@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "Logs konnten nicht heruntergeladen werden: Der Server ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
       "downloadFailedHttp": "Logs konnten nicht heruntergeladen werden: Der Server hat mit Status {{status}} geantwortet.",
       "downloadFailedUnknown": "Logs konnten nicht heruntergeladen werden: Es ist ein unerwarteter Fehler aufgetreten."
+    },
+    "dlnaServers": {
+      "title": "Medienserver (DLNA)",
+      "description": "Die Bibliothekssuche fragt den Medienserver selbst. Antwortet er beim Test nicht rechtzeitig, schaltet OpenCloudTouch sie aus. Der Ordnerfilter funktioniert immer.",
+      "searchLabel": "Bibliothekssuche",
+      "switchLabel": "Bibliothekssuche für {{name}}",
+      "on": "An",
+      "off": "Aus",
+      "status": {
+        "ok": {
+          "title": "Bibliothekssuche ist an",
+          "detail": "Test bestanden am {{date}}."
+        },
+        "autoSlow": {
+          "title": "Automatisch ausgeschaltet",
+          "detail": "Keine Antwort innerhalb von {{seconds}} Sekunden beim Test am {{date}}."
+        },
+        "autoError": {
+          "title": "Automatisch ausgeschaltet",
+          "detail": "Der Server hat beim Test am {{date}} einen Fehler gemeldet ({{code}})."
+        },
+        "userOff": {
+          "title": "Von dir ausgeschaltet",
+          "detail": "Im Preset-Dialog filtert das Suchfeld nur den offenen Ordner."
+        },
+        "userOnFailed": {
+          "title": "Eingeschaltet, obwohl der Test fehlschlug",
+          "detail": "Suchen in der ganzen Bibliothek können lange dauern. Beim Test am {{date}} kam keine Antwort innerhalb von {{seconds}} Sekunden."
+        },
+        "untested": {
+          "title": "Noch nicht geprüft",
+          "detail": "Die Suche ist an. Mit „Erneut prüfen“ testet OpenCloudTouch den Server."
+        },
+        "unsupported": {
+          "title": "Keine Suche verfügbar",
+          "detail": "Dieser Server bietet keine Suche an. Das Suchfeld filtert nur den offenen Ordner."
+        },
+        "testing": {
+          "title": "Prüfung läuft",
+          "detail": "Drei kleine Suchen nacheinander, höchstens {{seconds}} Sekunden je Suche."
+        },
+        "runtime": {
+          "title": "Automatisch ausgeschaltet",
+          "detail": "Die letzte Suche hat nicht geantwortet."
+        }
+      },
+      "retest": "Erneut prüfen",
+      "retestLabel": "Bibliothekssuche von {{name}} erneut prüfen",
+      "testing": "Wird geprüft …",
+      "steps": {
+        "label": "Prüfschritte",
+        "title": "Titel",
+        "album": "Album",
+        "artist": "Künstler"
+      },
+      "result": {
+        "passed": "Erneut geprüft: Titelsuche antwortete in {{seconds}} s.",
+        "passedOn": "Die Bibliothekssuche ist wieder an.",
+        "slow": "Erneut geprüft: keine Antwort innerhalb von {{seconds}} Sekunden.",
+        "error": "Erneut geprüft: Der Server hat einen Fehler gemeldet ({{code}}).",
+        "kept": "Deine Einstellung bleibt unverändert.",
+        "failed": "Die Prüfung ist fehlgeschlagen. Versuche es erneut."
+      },
+      "toggleFailed": "Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+      "empty": {
+        "title": "Noch keine Medienserver bekannt",
+        "text": "Medienserver erscheinen hier, sobald OpenCloudTouch sie im Netzwerk gefunden hat.",
+        "action": "Medienserver suchen"
+      },
+      "loadError": "Medienserver konnten nicht geladen werden"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Treffer: {{count}}",
       "noResults": "Keine Treffer.",
       "error": "Die Suche ist fehlgeschlagen.",
-      "unsupported": "Dieser Server kann seine Bibliothek nicht durchsuchen: Das Feld filtert nur den offenen Ordner.",
+      "unsupported": "Dieser Server bietet keine Suche an. Das Feld filtert den offenen Ordner.",
       "moreHits": "Mehr Treffer vorhanden – Suche verfeinern.",
-      "partial": "Nicht alle Felder haben rechtzeitig geantwortet."
+      "partial": "Nicht alle Felder haben rechtzeitig geantwortet.",
+      "off": {
+        "title": "Bibliothekssuche ist ausgeschaltet",
+        "autoSlow": "Keine Antwort innerhalb von {{seconds}} Sekunden beim Test am {{date}}. Das Feld filtert den offenen Ordner.",
+        "autoError": "Der Server hat beim Test am {{date}} einen Fehler gemeldet. Das Feld filtert den offenen Ordner.",
+        "runtime": "Die letzte Suche hat nicht geantwortet. Das Feld filtert den offenen Ordner.",
+        "user": "Du hast sie in den Einstellungen ausgeschaltet. Das Feld filtert den offenen Ordner.",
+        "link": "In den Einstellungen ändern"
+      },
+      "unsupportedTitle": "Keine Suche verfügbar"
     },
     "album": {
       "open": "Albumansicht öffnen"

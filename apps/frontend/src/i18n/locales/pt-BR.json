@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "Não foi possível baixar os logs: o servidor não pôde ser alcançado. Verifique a conexão e tente novamente.",
       "downloadFailedHttp": "Não foi possível baixar os logs: o servidor respondeu com o status {{status}}.",
       "downloadFailedUnknown": "Não foi possível baixar os logs: ocorreu um erro inesperado."
+    },
+    "dlnaServers": {
+      "title": "Servidores de mídia (DLNA)",
+      "description": "A busca na biblioteca consulta o próprio servidor de mídia. Se ele não responder a tempo durante o teste, o OpenCloudTouch a desativa. O filtro de pasta sempre funciona.",
+      "searchLabel": "Busca na biblioteca",
+      "switchLabel": "Busca na biblioteca de {{name}}",
+      "on": "Ligada",
+      "off": "Desligada",
+      "status": {
+        "ok": {
+          "title": "A busca na biblioteca está ligada",
+          "detail": "Teste aprovado em {{date}}."
+        },
+        "autoSlow": {
+          "title": "Desativada automaticamente",
+          "detail": "Sem resposta em {{seconds}} segundos no teste de {{date}}."
+        },
+        "autoError": {
+          "title": "Desativada automaticamente",
+          "detail": "O servidor informou um erro no teste de {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Desativada por você",
+          "detail": "No diálogo de presets, o campo de busca filtra apenas a pasta aberta."
+        },
+        "userOnFailed": {
+          "title": "Ligada, embora o teste tenha falhado",
+          "detail": "Buscar em toda a biblioteca pode demorar. No teste de {{date}}, não houve resposta em {{seconds}} segundos."
+        },
+        "untested": {
+          "title": "Ainda não testada",
+          "detail": "A busca está ligada. Com “Testar novamente”, o OpenCloudTouch testa o servidor."
+        },
+        "unsupported": {
+          "title": "Busca indisponível",
+          "detail": "Este servidor não oferece busca. O campo de busca filtra apenas a pasta aberta."
+        },
+        "testing": {
+          "title": "Teste em andamento",
+          "detail": "Três pequenas buscas em sequência, no máximo {{seconds}} segundos cada."
+        },
+        "runtime": {
+          "title": "Desativada automaticamente",
+          "detail": "A última busca não respondeu."
+        }
+      },
+      "retest": "Testar novamente",
+      "retestLabel": "Testar novamente a busca na biblioteca de {{name}}",
+      "testing": "Testando …",
+      "steps": {
+        "label": "Etapas do teste",
+        "title": "Título",
+        "album": "Álbum",
+        "artist": "Artista"
+      },
+      "result": {
+        "passed": "Testado novamente: a busca por título respondeu em {{seconds}} s.",
+        "passedOn": "A busca na biblioteca está ligada novamente.",
+        "slow": "Testado novamente: sem resposta em {{seconds}} segundos.",
+        "error": "Testado novamente: o servidor informou um erro ({{code}}).",
+        "kept": "Sua configuração permanece inalterada.",
+        "failed": "O teste falhou. Tente novamente."
+      },
+      "toggleFailed": "Não foi possível salvar a configuração. Tente novamente.",
+      "empty": {
+        "title": "Nenhum servidor de mídia conhecido ainda",
+        "text": "Os servidores de mídia aparecem aqui assim que o OpenCloudTouch os encontra na rede.",
+        "action": "Procurar servidores de mídia"
+      },
+      "loadError": "Não foi possível carregar os servidores de mídia"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Resultados: {{count}}",
       "noResults": "Nenhum resultado.",
       "error": "A pesquisa falhou.",
-      "unsupported": "Este servidor não pode pesquisar na biblioteca: o campo só filtra a pasta aberta.",
+      "unsupported": "Este servidor não oferece busca. O campo filtra a pasta aberta.",
       "moreHits": "Há mais resultados – refine a pesquisa.",
-      "partial": "Nem todos os campos responderam a tempo."
+      "partial": "Nem todos os campos responderam a tempo.",
+      "off": {
+        "title": "A busca na biblioteca está desligada",
+        "autoSlow": "Sem resposta em {{seconds}} segundos no teste de {{date}}. O campo filtra a pasta aberta.",
+        "autoError": "O servidor informou um erro no teste de {{date}}. O campo filtra a pasta aberta.",
+        "runtime": "A última busca não respondeu. O campo filtra a pasta aberta.",
+        "user": "Você a desligou nas Configurações. O campo filtra a pasta aberta.",
+        "link": "Alterar nas Configurações"
+      },
+      "unsupportedTitle": "Busca indisponível"
     },
     "album": {
       "open": "Abrir visualização do álbum"

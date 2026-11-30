@@ -292,7 +292,7 @@ describe("DlnaBrowser", () => {
     expect(top).toBe(300);
   });
 
-  const NOTE = "This server cannot search its library: the field only filters the open folder.";
+  const NOTE = "The last search did not answer. The field filters the open folder.";
 
   describe("filter (this folder, the default scope)", () => {
     const filterBox = () => screen.getByRole("searchbox");
@@ -782,7 +782,10 @@ describe("DlnaBrowser", () => {
       expect(filter).toHaveValue("hit");
       expect(screen.getByText("Hit me")).toBeInTheDocument();
       expect(screen.queryByText("Ballad")).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Whole library" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Whole library" })).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
       expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
       const calls = vi.mocked(api.searchDlna).mock.calls.length;
       await userEvent.type(filter, "x");
@@ -815,7 +818,9 @@ describe("DlnaBrowser", () => {
 
       again.rerender(view("s2"));
       await screen.findByText("Song");
-      expect(screen.getByRole("button", { name: "Whole library" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Whole library" })).not.toHaveAttribute(
+        "aria-disabled"
+      );
     });
   });
 
@@ -825,5 +830,73 @@ describe("DlnaBrowser", () => {
     const button = await screen.findByRole("button", { name: "Select Song" });
     expect(button.querySelector("svg")).toBeInTheDocument();
     expect(button).toHaveTextContent("Select");
+  });
+
+  describe("library search off (stored status)", () => {
+    const status = (state: string, extra: Record<string, unknown> = {}) => ({
+      state,
+      enabled: state === "ok",
+      user_choice: null,
+      probed_at: "2026-11-29T10:00:00Z",
+      error_code: null,
+      failed_at: "2026-11-29T10:00:00Z",
+      timeout_seconds: 3,
+      ...extra,
+    });
+    const setupWith = (st: ReturnType<typeof status>) => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+      const client = new QueryClient();
+      client.setQueryData(["dlna", "searchStatus", "s1"], st);
+      render(
+        <QueryClientProvider client={client}>
+          <DlnaBrowser serverId="s1" serverName="Nas" onSelect={vi.fn()} />
+        </QueryClientProvider>
+      );
+    };
+
+    it.each([
+      ["autoSlow", "No answer within 3 seconds when tested on"],
+      ["autoError", "The server reported an error when tested on"],
+      ["runtime", "The last search did not answer."],
+      ["userOff", "You switched it off in Settings."],
+    ])("keeps a disabled library scope and explains %s", async (state, reason) => {
+      setupWith(status(state));
+      await screen.findByText("Song");
+      const library = screen.getByRole("button", { name: "Whole library" });
+      const folder = screen.getByRole("button", { name: "This folder" });
+      expect(library).toHaveAttribute("aria-disabled", "true");
+      expect(library).not.toBeDisabled();
+      expect(folder).toHaveAttribute("aria-pressed", "true");
+      await userEvent.click(library);
+      expect(library).toHaveAttribute("aria-pressed", "false");
+      expect(folder).toHaveAttribute("aria-pressed", "true");
+      const note = screen.getByRole("note");
+      expect(library).toHaveAttribute("aria-describedby", note.id);
+      expect(note).toHaveTextContent("Library search is switched off");
+      expect(note).toHaveTextContent(reason);
+      expect(within(note).getByRole("link", { name: "Change in Settings" })).toHaveAttribute(
+        "href",
+        "/settings#st-dlna-s1"
+      );
+    });
+
+    it("shows a plain note without scope group or link on a server without search", async () => {
+      setupWith(status("unsupported"));
+      await screen.findByText("Song");
+      expect(screen.queryByRole("button", { name: "Whole library" })).not.toBeInTheDocument();
+      const note = screen.getByRole("note");
+      expect(note).toHaveTextContent("No search available");
+      expect(note).toHaveTextContent("This server does not offer a search.");
+      expect(within(note).queryByRole("link")).toBeNull();
+    });
+
+    it("shows no note while the library search is on", async () => {
+      setupWith(status("ok"));
+      await screen.findByText("Song");
+      expect(screen.queryByRole("note")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Whole library" })).not.toHaveAttribute(
+        "aria-disabled"
+      );
+    });
   });
 });

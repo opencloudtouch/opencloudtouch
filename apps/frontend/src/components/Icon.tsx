@@ -58,6 +58,14 @@ export const Icon = {
         <path d="M12 8h.01" />
       </>
     ),
+  Ban: (s = 18) =>
+    svg(
+      s,
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <path d="m4.9 4.9 14.2 14.2" />
+      </>
+    ),
   Alert: (s = 22) =>
     svg(
       s,

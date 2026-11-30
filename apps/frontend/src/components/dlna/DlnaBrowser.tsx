@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../Icon";
 import { isApiErrorInstance } from "../../api/types";
 import type { DlnaItem } from "../../api/dlna";
+import { formatDay } from "../../utils/formatDay";
 import {
   useDlnaFolder,
   useDlnaNoSearch,
@@ -73,7 +74,7 @@ export default function DlnaBrowser({
   onAllServers,
   navTarget,
 }: Readonly<Props>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Opens at startObjectId (editing a saved preset), else at the root.
   const [start, setStart] = useState(startObjectId ?? "0");
   // null = the start folder's ancestors are still being resolved
@@ -102,9 +103,12 @@ export default function DlnaBrowser({
   const [filter, setFilter] = useState("");
   const [scope, setScope] = useState<(typeof SCOPES)[number]>("folder");
   // Learnt from a failed search (NO_SEARCH_CODES): the field then only filters the open folder.
-  const { noSearch, markNoSearch } = useDlnaNoSearch(serverId);
+  const { noSearch, status, markNoSearch } = useDlnaNoSearch(serverId);
   const [failed, setFailed] = useState(false);
   const unsupported = noSearch || failed;
+  // A server without any search has no scope group; one with its search off keeps it, disabled.
+  const cannotSearch = status?.state === "unsupported";
+  const noteId = useId();
   const term = filter.trim();
   // Only the whole library is searched on the server; "this folder" filters the loaded folder.
   const filtering = unsupported || scope === "folder";
@@ -258,6 +262,20 @@ export default function DlnaBrowser({
     current && current.object_id === objectId && !stale && !needle
       ? list.find((it) => !it.is_container)
       : undefined;
+  // Why the library search is off: the stored state, or "runtime" for a search that just failed.
+  const offReason = () => {
+    const state = status && !status.enabled ? status.state : "runtime";
+    const key =
+      state === "userOff"
+        ? "user"
+        : state === "autoSlow" || state === "autoError"
+          ? state
+          : "runtime";
+    return t(`dlna.search.off.${key}`, {
+      seconds: status?.timeout_seconds,
+      date: formatDay(status?.failed_at ?? status?.probed_at, i18n.language),
+    });
+  };
   const contentsId = useId();
   const scopeId = useId();
   const allServers = onAllServers && t("dlna.pane.allServers");
@@ -368,28 +386,45 @@ export default function DlnaBrowser({
               </button>
             )}
           </div>
-          {unsupported ? (
-            <p className="ui-small">
-              <output>{t("dlna.search.unsupported")}</output>
-            </p>
-          ) : (
+          {!cannotSearch && (
             <div className="rs-sub">
               <span id={scopeId} className="rs-sub-label">
                 {t("dlna.search.scopeLabel")}
               </span>
               <fieldset className="rs-sub-seg" aria-labelledby={scopeId}>
-                {SCOPES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={scope === s}
-                    onClick={() => setScope(s)}
-                  >
-                    {t(`dlna.search.scope.${s}`)}
-                  </button>
-                ))}
+                {SCOPES.map((s) => {
+                  // Stays focusable and read out (aria-disabled, not disabled); the click does nothing.
+                  const off = unsupported && s === "library";
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={unsupported ? s === "folder" : scope === s}
+                      aria-disabled={off || undefined}
+                      aria-describedby={off ? noteId : undefined}
+                      onClick={off ? undefined : () => setScope(s)}
+                    >
+                      {off && Icon.Ban(16)}
+                      {t(`dlna.search.scope.${s}`)}
+                    </button>
+                  );
+                })}
               </fieldset>
             </div>
+          )}
+        </div>
+      )}
+      {list.length > 0 && unsupported && (
+        <div className={`ls-note${cannotSearch ? " ls-note--plain" : ""}`} id={noteId} role="note">
+          {Icon.Info(20)}
+          <p className="ls-note-t">
+            {t(cannotSearch ? "dlna.search.unsupportedTitle" : "dlna.search.off.title")}
+          </p>
+          <p className="ls-note-d">{cannotSearch ? t("dlna.search.unsupported") : offReason()}</p>
+          {!cannotSearch && (
+            <a className="ls-note-link" href={`/settings#st-dlna-${encodeURIComponent(serverId)}`}>
+              {t("dlna.search.off.link")}
+            </a>
           )}
         </div>
       )}

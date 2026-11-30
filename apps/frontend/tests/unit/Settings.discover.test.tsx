@@ -75,7 +75,12 @@ let mockStartDiscovery: Mock;
 
 beforeEach(async () => {
   mockFetch = vi.fn();
-  vi.stubGlobal("fetch", mockFetch);
+  // The media server section loads its own list; it is not what these tests count.
+  vi.stubGlobal("fetch", (url: string, ...rest: unknown[]) =>
+    url.startsWith("/api/dlna/search-settings")
+      ? Promise.resolve({ ok: true, json: async () => [] })
+      : mockFetch(url, ...rest)
+  );
   mockStartDiscovery = vi.fn();
 
   const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");

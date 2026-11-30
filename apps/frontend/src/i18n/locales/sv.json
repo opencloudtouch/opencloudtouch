@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "Loggarna kunde inte laddas ned: servern kunde inte nås. Kontrollera anslutningen och försök igen.",
       "downloadFailedHttp": "Loggarna kunde inte laddas ned: servern svarade med status {{status}}.",
       "downloadFailedUnknown": "Loggarna kunde inte laddas ned: ett oväntat fel inträffade."
+    },
+    "dlnaServers": {
+      "title": "Mediaservrar (DLNA)",
+      "description": "Biblioteksökningen frågar själva mediaservern. Svarar den inte i tid vid testet stänger OpenCloudTouch av den. Mappfiltret fungerar alltid.",
+      "searchLabel": "Biblioteksökning",
+      "switchLabel": "Biblioteksökning för {{name}}",
+      "on": "På",
+      "off": "Av",
+      "status": {
+        "ok": {
+          "title": "Biblioteksökningen är på",
+          "detail": "Testet godkändes {{date}}."
+        },
+        "autoSlow": {
+          "title": "Avstängd automatiskt",
+          "detail": "Inget svar inom {{seconds}} sekunder vid testet {{date}}."
+        },
+        "autoError": {
+          "title": "Avstängd automatiskt",
+          "detail": "Servern rapporterade ett fel vid testet {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Avstängd av dig",
+          "detail": "I dialogrutan för förinställningar filtrerar sökfältet bara den öppna mappen."
+        },
+        "userOnFailed": {
+          "title": "På, trots att testet misslyckades",
+          "detail": "Att söka i hela biblioteket kan ta lång tid. Vid testet {{date}} kom inget svar inom {{seconds}} sekunder."
+        },
+        "untested": {
+          "title": "Inte testad än",
+          "detail": "Sökningen är på. Med ”Testa igen” testar OpenCloudTouch servern."
+        },
+        "unsupported": {
+          "title": "Ingen sökning tillgänglig",
+          "detail": "Den här servern erbjuder ingen sökning. Sökfältet filtrerar bara den öppna mappen."
+        },
+        "testing": {
+          "title": "Testar",
+          "detail": "Tre små sökningar efter varandra, högst {{seconds}} sekunder var."
+        },
+        "runtime": {
+          "title": "Avstängd automatiskt",
+          "detail": "Den senaste sökningen svarade inte."
+        }
+      },
+      "retest": "Testa igen",
+      "retestLabel": "Testa biblioteksökningen för {{name}} igen",
+      "testing": "Testar …",
+      "steps": {
+        "label": "Teststeg",
+        "title": "Titel",
+        "album": "Album",
+        "artist": "Artist"
+      },
+      "result": {
+        "passed": "Testad igen: titelsökningen svarade på {{seconds}} s.",
+        "passedOn": "Biblioteksökningen är på igen.",
+        "slow": "Testad igen: inget svar inom {{seconds}} sekunder.",
+        "error": "Testad igen: servern rapporterade ett fel ({{code}}).",
+        "kept": "Din inställning ändras inte.",
+        "failed": "Testet misslyckades. Försök igen."
+      },
+      "toggleFailed": "Inställningen kunde inte sparas. Försök igen.",
+      "empty": {
+        "title": "Inga mediaservrar är kända än",
+        "text": "Mediaservrar visas här när OpenCloudTouch har hittat dem i nätverket.",
+        "action": "Sök efter mediaservrar"
+      },
+      "loadError": "Mediaservrarna kunde inte läsas in"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Resultat: {{count}}",
       "noResults": "Inga resultat.",
       "error": "Sökningen misslyckades.",
-      "unsupported": "Den här servern kan inte söka i sitt bibliotek: fältet filtrerar bara den öppna mappen.",
+      "unsupported": "Den här servern erbjuder ingen sökning. Fältet filtrerar den öppna mappen.",
       "moreHits": "Det finns fler träffar – förfina sökningen.",
-      "partial": "Alla fält svarade inte i tid."
+      "partial": "Alla fält svarade inte i tid.",
+      "off": {
+        "title": "Biblioteksökningen är avstängd",
+        "autoSlow": "Inget svar inom {{seconds}} sekunder vid testet {{date}}. Fältet filtrerar den öppna mappen.",
+        "autoError": "Servern rapporterade ett fel vid testet {{date}}. Fältet filtrerar den öppna mappen.",
+        "runtime": "Den senaste sökningen svarade inte. Fältet filtrerar den öppna mappen.",
+        "user": "Du stängde av den i Inställningar. Fältet filtrerar den öppna mappen.",
+        "link": "Ändra i Inställningar"
+      },
+      "unsupportedTitle": "Ingen sökning tillgänglig"
     },
     "album": {
       "open": "Öppna albumvy"

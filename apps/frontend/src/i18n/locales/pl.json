@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "Nie udało się pobrać logów: serwer jest nieosiągalny. Sprawdź połączenie i spróbuj ponownie.",
       "downloadFailedHttp": "Nie udało się pobrać logów: serwer odpowiedział statusem {{status}}.",
       "downloadFailedUnknown": "Nie udało się pobrać logów: wystąpił nieoczekiwany błąd."
+    },
+    "dlnaServers": {
+      "title": "Serwery multimediów (DLNA)",
+      "description": "Wyszukiwanie w bibliotece odpytuje sam serwer multimediów. Jeśli nie odpowie na czas podczas testu, OpenCloudTouch je wyłącza. Filtr folderu działa zawsze.",
+      "searchLabel": "Wyszukiwanie w bibliotece",
+      "switchLabel": "Wyszukiwanie w bibliotece serwera {{name}}",
+      "on": "Wł.",
+      "off": "Wył.",
+      "status": {
+        "ok": {
+          "title": "Wyszukiwanie w bibliotece jest włączone",
+          "detail": "Test zaliczony {{date}}."
+        },
+        "autoSlow": {
+          "title": "Wyłączone automatycznie",
+          "detail": "Brak odpowiedzi w ciągu {{seconds}} s podczas testu z {{date}}."
+        },
+        "autoError": {
+          "title": "Wyłączone automatycznie",
+          "detail": "Serwer zgłosił błąd podczas testu z {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Wyłączone przez Ciebie",
+          "detail": "W oknie presetów pole wyszukiwania filtruje tylko otwarty folder."
+        },
+        "userOnFailed": {
+          "title": "Włączone, mimo że test się nie powiódł",
+          "detail": "Przeszukiwanie całej biblioteki może trwać długo. Podczas testu z {{date}} nie było odpowiedzi w ciągu {{seconds}} s."
+        },
+        "untested": {
+          "title": "Jeszcze nie testowano",
+          "detail": "Wyszukiwanie jest włączone. Przyciskiem „Testuj ponownie” OpenCloudTouch przetestuje serwer."
+        },
+        "unsupported": {
+          "title": "Wyszukiwanie niedostępne",
+          "detail": "Ten serwer nie oferuje wyszukiwania. Pole wyszukiwania filtruje tylko otwarty folder."
+        },
+        "testing": {
+          "title": "Trwa test",
+          "detail": "Trzy małe wyszukiwania jedno po drugim, każde najwyżej {{seconds}} s."
+        },
+        "runtime": {
+          "title": "Wyłączone automatycznie",
+          "detail": "Ostatnie wyszukiwanie nie otrzymało odpowiedzi."
+        }
+      },
+      "retest": "Testuj ponownie",
+      "retestLabel": "Przetestuj ponownie wyszukiwanie w bibliotece serwera {{name}}",
+      "testing": "Testowanie …",
+      "steps": {
+        "label": "Kroki testu",
+        "title": "Tytuł",
+        "album": "Album",
+        "artist": "Wykonawca"
+      },
+      "result": {
+        "passed": "Ponowny test: wyszukiwanie po tytule odpowiedziało w {{seconds}} s.",
+        "passedOn": "Wyszukiwanie w bibliotece jest znowu włączone.",
+        "slow": "Ponowny test: brak odpowiedzi w ciągu {{seconds}} s.",
+        "error": "Ponowny test: serwer zgłosił błąd ({{code}}).",
+        "kept": "Twoje ustawienie pozostaje bez zmian.",
+        "failed": "Test się nie powiódł. Spróbuj ponownie."
+      },
+      "toggleFailed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
+      "empty": {
+        "title": "Nie znamy jeszcze żadnych serwerów multimediów",
+        "text": "Serwery multimediów pojawią się tutaj, gdy OpenCloudTouch znajdzie je w sieci.",
+        "action": "Szukaj serwerów multimediów"
+      },
+      "loadError": "Nie udało się wczytać serwerów multimediów"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Wyniki: {{count}}",
       "noResults": "Brak wyników.",
       "error": "Wyszukiwanie nie powiodło się.",
-      "unsupported": "Ten serwer nie może przeszukiwać swojej biblioteki: pole filtruje tylko otwarty folder.",
+      "unsupported": "Ten serwer nie oferuje wyszukiwania. Pole filtruje otwarty folder.",
       "moreHits": "Jest więcej wyników – zawęź wyszukiwanie.",
-      "partial": "Nie wszystkie pola odpowiedziały na czas."
+      "partial": "Nie wszystkie pola odpowiedziały na czas.",
+      "off": {
+        "title": "Wyszukiwanie w bibliotece jest wyłączone",
+        "autoSlow": "Brak odpowiedzi w ciągu {{seconds}} s podczas testu z {{date}}. Pole filtruje otwarty folder.",
+        "autoError": "Serwer zgłosił błąd podczas testu z {{date}}. Pole filtruje otwarty folder.",
+        "runtime": "Ostatnie wyszukiwanie nie otrzymało odpowiedzi. Pole filtruje otwarty folder.",
+        "user": "Wyłączono je w Ustawieniach. Pole filtruje otwarty folder.",
+        "link": "Zmień w Ustawieniach"
+      },
+      "unsupportedTitle": "Wyszukiwanie niedostępne"
     },
     "album": {
       "open": "Otwórz widok albumu"

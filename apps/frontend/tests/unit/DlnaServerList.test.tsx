@@ -107,6 +107,26 @@ describe("DlnaServerList", () => {
     expect(client.getQueryData(["dlna", "noSearch", "b"])).toBeUndefined();
   });
 
+  it("stores the search status of a list and lets it replace an earlier runtime verdict", async () => {
+    const search_status = {
+      state: "ok" as const,
+      enabled: true,
+      user_choice: null,
+      probed_at: null,
+      error_code: null,
+      failed_at: null,
+      timeout_seconds: 3,
+    };
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([{ ...native("a", "Alpha", "ready"), search: true, search_status }])
+    );
+    const client = new QueryClient();
+    client.setQueryData(["dlna", "noSearch", "a"], true);
+    await client.prefetchQuery(nativeServersQuery("dev1", false));
+    expect(client.getQueryData(["dlna", "searchStatus", "a"])).toEqual(search_status);
+    expect(client.getQueryData(["dlna", "noSearch", "a"])).toBe(false);
+  });
+
   it("registered but undiscovered server is listed as not available and removable", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(
       list([native("uuid:x", "uuid:x", "unavailable", null, false)])

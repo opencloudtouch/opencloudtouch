@@ -179,6 +179,76 @@
       "downloadFailedNetwork": "No se pudieron descargar los registros: no se pudo conectar con el servidor. Comprueba la conexión e inténtalo de nuevo.",
       "downloadFailedHttp": "No se pudieron descargar los registros: el servidor respondió con el estado {{status}}.",
       "downloadFailedUnknown": "No se pudieron descargar los registros: se produjo un error inesperado."
+    },
+    "dlnaServers": {
+      "title": "Servidores multimedia (DLNA)",
+      "description": "La búsqueda en la biblioteca consulta al propio servidor multimedia. Si no responde a tiempo durante la prueba, OpenCloudTouch la desactiva. El filtro de carpetas siempre funciona.",
+      "searchLabel": "Búsqueda en la biblioteca",
+      "switchLabel": "Búsqueda en la biblioteca de {{name}}",
+      "on": "Sí",
+      "off": "No",
+      "status": {
+        "ok": {
+          "title": "La búsqueda en la biblioteca está activada",
+          "detail": "Prueba superada el {{date}}."
+        },
+        "autoSlow": {
+          "title": "Desactivada automáticamente",
+          "detail": "Sin respuesta en {{seconds}} segundos en la prueba del {{date}}."
+        },
+        "autoError": {
+          "title": "Desactivada automáticamente",
+          "detail": "El servidor notificó un error en la prueba del {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Desactivada por ti",
+          "detail": "En el diálogo de presets, el campo de búsqueda solo filtra la carpeta abierta."
+        },
+        "userOnFailed": {
+          "title": "Activada, aunque la prueba falló",
+          "detail": "Buscar en toda la biblioteca puede tardar mucho. En la prueba del {{date}} no hubo respuesta en {{seconds}} segundos."
+        },
+        "untested": {
+          "title": "Aún sin probar",
+          "detail": "La búsqueda está activada. Con «Volver a probar», OpenCloudTouch prueba el servidor."
+        },
+        "unsupported": {
+          "title": "Búsqueda no disponible",
+          "detail": "Este servidor no ofrece búsqueda. El campo de búsqueda solo filtra la carpeta abierta."
+        },
+        "testing": {
+          "title": "Prueba en curso",
+          "detail": "Tres búsquedas pequeñas seguidas, como máximo {{seconds}} segundos cada una."
+        },
+        "runtime": {
+          "title": "Desactivada automáticamente",
+          "detail": "La última búsqueda no respondió."
+        }
+      },
+      "retest": "Volver a probar",
+      "retestLabel": "Volver a probar la búsqueda en la biblioteca de {{name}}",
+      "testing": "Probando …",
+      "steps": {
+        "label": "Pasos de la prueba",
+        "title": "Título",
+        "album": "Álbum",
+        "artist": "Artista"
+      },
+      "result": {
+        "passed": "Probado de nuevo: la búsqueda por título respondió en {{seconds}} s.",
+        "passedOn": "La búsqueda en la biblioteca vuelve a estar activada.",
+        "slow": "Probado de nuevo: sin respuesta en {{seconds}} segundos.",
+        "error": "Probado de nuevo: el servidor notificó un error ({{code}}).",
+        "kept": "Tu ajuste no cambia.",
+        "failed": "La prueba falló. Inténtalo de nuevo."
+      },
+      "toggleFailed": "No se pudo guardar el ajuste. Inténtalo de nuevo.",
+      "empty": {
+        "title": "Aún no se conoce ningún servidor multimedia",
+        "text": "Los servidores multimedia aparecen aquí cuando OpenCloudTouch los encuentra en la red.",
+        "action": "Buscar servidores multimedia"
+      },
+      "loadError": "No se pudieron cargar los servidores multimedia"
     }
   },
   "manualIpModal": {
@@ -1148,9 +1218,18 @@
       "results": "Resultados: {{count}}",
       "noResults": "Sin resultados.",
       "error": "La búsqueda ha fallado.",
-      "unsupported": "Este servidor no puede buscar en su biblioteca: el campo solo filtra la carpeta abierta.",
+      "unsupported": "Este servidor no ofrece búsqueda. El campo filtra la carpeta abierta.",
       "moreHits": "Hay más resultados – afina la búsqueda.",
-      "partial": "No todos los campos respondieron a tiempo."
+      "partial": "No todos los campos respondieron a tiempo.",
+      "off": {
+        "title": "La búsqueda en la biblioteca está desactivada",
+        "autoSlow": "Sin respuesta en {{seconds}} segundos en la prueba del {{date}}. El campo filtra la carpeta abierta.",
+        "autoError": "El servidor notificó un error en la prueba del {{date}}. El campo filtra la carpeta abierta.",
+        "runtime": "La última búsqueda no respondió. El campo filtra la carpeta abierta.",
+        "user": "La desactivaste en Ajustes. El campo filtra la carpeta abierta.",
+        "link": "Cambiar en Ajustes"
+      },
+      "unsupportedTitle": "Búsqueda no disponible"
     },
     "album": {
       "open": "Abrir vista de álbum"
