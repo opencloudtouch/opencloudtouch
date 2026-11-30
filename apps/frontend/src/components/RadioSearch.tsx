@@ -491,6 +491,7 @@ export default function RadioSearch({
     : t("presets.searchTitle");
   const [searchMode, setSearchMode] = useState<SearchMode>("provider");
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [manualUrl, setManualUrl] = useState("");
   const [manualName, setManualName] = useState("");
   const [manualFavicon, setManualFavicon] = useState("");
@@ -765,15 +766,31 @@ export default function RadioSearch({
                     if (query.trim().length >= 2) handleSearch(query, radioProvider, type);
                   }}
                 />
-                <input
-                  type="search"
-                  className="ui-input rs-search"
-                  placeholder={t(`presets.searchPlaceholder.${searchType}`)}
-                  aria-label={t("presets.searchTitle")}
-                  value={query}
-                  onChange={(e) => handleSearch(e.target.value)}
-                  data-autofocus
-                />
+                <div className="ls-field">
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    className="ui-input rs-search"
+                    placeholder={t(`presets.searchPlaceholder.${searchType}`)}
+                    aria-label={t("presets.searchTitle")}
+                    value={query}
+                    onChange={(e) => handleSearch(e.target.value)}
+                    data-autofocus
+                  />
+                  {query !== "" && (
+                    <button
+                      type="button"
+                      className="ls-clear"
+                      aria-label={t("dlna.search.clear")}
+                      onClick={() => {
+                        handleSearch("");
+                        searchInputRef.current?.focus();
+                      }}
+                    >
+                      <span className="ls-clear-dot">{Icon.X(18)}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
             {searchMode === "manual" && (

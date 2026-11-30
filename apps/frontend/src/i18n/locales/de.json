@@ -1136,6 +1136,7 @@
       "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt."
     },
     "search": {
+      "clear": "Suchfeld leeren",
       "label": "Bibliothek durchsuchen",
       "scopeLabel": "Suchen in",
       "scope": {

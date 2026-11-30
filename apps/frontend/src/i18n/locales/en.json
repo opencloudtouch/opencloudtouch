@@ -1134,6 +1134,7 @@
       "objectGone": "That folder no longer exists. Showing the top level."
     },
     "search": {
+      "clear": "Clear search field",
       "label": "Search the library",
       "scopeLabel": "Search in",
       "scope": {

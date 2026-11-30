@@ -403,4 +403,23 @@ describe("Radio Search Robustness", () => {
       });
     });
   });
+
+  describe("Clear button", () => {
+    it("is a 44x44 target, visible only with text, and clears the search at 375 px", () => {
+      cy.viewport(375, 667);
+      cy.get(".ls-clear").should("not.exist");
+      cy.get(".rs-search").type("jazz");
+      cy.get(".ls-clear")
+        .should("be.visible")
+        .and("have.attr", "aria-label", "Suchfeld leeren")
+        .then(($b) => {
+          const r = $b[0].getBoundingClientRect();
+          expect(r.width, "width").to.equal(44);
+          expect(r.height, "height").to.equal(44);
+        })
+        .click();
+      cy.get(".rs-search").should("have.value", "").and("be.focused");
+      cy.get(".ls-clear").should("not.exist");
+    });
+  });
 });

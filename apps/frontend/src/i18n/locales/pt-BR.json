@@ -1136,6 +1136,7 @@
       "objectGone": "Essa pasta não existe mais. Mostrando o nível superior."
     },
     "search": {
+      "clear": "Limpar campo de busca",
       "label": "Pesquisar na biblioteca",
       "scopeLabel": "Pesquisar em",
       "scope": {

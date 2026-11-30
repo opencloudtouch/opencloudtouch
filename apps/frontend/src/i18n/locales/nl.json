@@ -1136,6 +1136,7 @@
       "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond."
     },
     "search": {
+      "clear": "Zoekveld wissen",
       "label": "Bibliotheek doorzoeken",
       "scopeLabel": "Zoeken in",
       "scope": {

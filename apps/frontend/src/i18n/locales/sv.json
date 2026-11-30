@@ -1136,6 +1136,7 @@
       "objectGone": "Den mappen finns inte längre. Den översta nivån visas."
     },
     "search": {
+      "clear": "Rensa sökfältet",
       "label": "Sök i biblioteket",
       "scopeLabel": "Sök i",
       "scope": {

@@ -1136,6 +1136,7 @@
       "objectGone": "Ce dossier n'existe plus. Affichage du niveau supérieur."
     },
     "search": {
+      "clear": "Effacer le champ de recherche",
       "label": "Rechercher dans la bibliothèque",
       "scopeLabel": "Rechercher dans",
       "scope": {

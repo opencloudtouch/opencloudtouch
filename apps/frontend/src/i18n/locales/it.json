@@ -1136,6 +1136,7 @@
       "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore."
     },
     "search": {
+      "clear": "Svuota il campo di ricerca",
       "label": "Cerca nella libreria",
       "scopeLabel": "Cerca in",
       "scope": {

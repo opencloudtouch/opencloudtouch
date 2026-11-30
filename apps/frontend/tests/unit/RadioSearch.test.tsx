@@ -120,7 +120,7 @@ describe("RadioSearch Component", () => {
     expect(bar.firstElementChild).toHaveClass("rs-src");
     const ctx = bar.querySelector(".rs-ctx")!;
     expect(ctx.firstElementChild).toHaveClass("rs-sub");
-    expect(ctx.lastElementChild).toHaveClass("rs-search");
+    expect(ctx.lastElementChild).toHaveClass("ls-field");
     fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
     expect(bar.firstElementChild).toHaveClass("rs-src");
     expect(bar.querySelector(".rs-ctx [data-test='manual-stream-url']")).not.toBeNull();
@@ -1224,5 +1224,20 @@ describe("RadioSearch Component", () => {
         )
       );
     });
+  });
+
+  it("shows the clear button only with text; click clears and focuses the field", () => {
+    render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+    );
+    const input = screen.getByRole("searchbox");
+    expect(screen.queryByRole("button", { name: "Clear search field" })).toBeNull();
+    fireEvent.change(input, { target: { value: "BBC" } });
+    const clear = screen.getByRole("button", { name: "Clear search field" });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Clear search field" })).toBeNull();
   });
 });

@@ -326,6 +326,22 @@ describe("DlnaBrowser", () => {
       expect(screen.queryByRole("list")).not.toBeInTheDocument();
     });
 
+    it("shows the clear button only with text; click clears the filter and focuses the field", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(
+        page([track("t1", "Song"), track("t2", "Ballad")])
+      );
+      setup();
+      await screen.findByText("Ballad");
+      expect(screen.queryByRole("button", { name: "Clear search field" })).not.toBeInTheDocument();
+      await userEvent.type(filterBox(), "song");
+      expect(screen.queryByText("Ballad")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Clear search field" }));
+      expect(filterBox()).toHaveValue("");
+      expect(filterBox()).toHaveFocus();
+      expect(screen.getByText("Ballad")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Clear search field" })).not.toBeInTheDocument();
+    });
+
     it("shows the artist on its own line under the title", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(
         page([{ ...track("t1", "Song"), artist: "The Band" }])

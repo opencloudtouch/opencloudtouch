@@ -422,3 +422,27 @@
     flex: none;
   }
 }
+
+/* Visible clear button ("X") in every search field (design round 3) */
+.ls-field { position: relative; }
+.ls-field .ui-input { padding-right: calc(var(--touch-target-min) + 4px); }
+.ls-field input[type="search"]::-webkit-search-cancel-button,
+.ls-field input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.ls-clear {
+  position: absolute; top: 0; right: 0;
+  width: var(--touch-target-min); height: var(--touch-target-min);
+  min-width: 0; min-height: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--border-radius-sm);
+  color: var(--text-primary);
+}
+.ls-clear-dot {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background var(--motion-base), color var(--motion-base);
+}
+.ls-clear:hover .ls-clear-dot { background: rgba(255, 255, 255, 0.26); color: #fff; }
+.ls-clear:active .ls-clear-dot { background: rgba(255, 255, 255, 0.36); }
+.ls-clear:focus-visible { outline-offset: -3px; }

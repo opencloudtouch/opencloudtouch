@@ -170,6 +170,7 @@ export default function DlnaBrowser({
   }, [canObserve, hasNextPage, isFetchingNextPage, pageFailed, fetchNextPage]);
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const filterInputRef = useRef<HTMLInputElement>(null);
   // Going down starts the next folder at the top, once its first page replaces the dimmed list.
   const toTopRef = useRef(false);
   useLayoutEffect(() => {
@@ -343,14 +344,30 @@ export default function DlnaBrowser({
       )}
       {list.length > 0 && (
         <div className="dlb-filter">
-          <input
-            type="search"
-            className="ui-input"
-            placeholder={t(filtering ? "dlna.browser.filterLabel" : "dlna.search.label")}
-            aria-label={t(filtering ? "dlna.browser.filterLabel" : "dlna.search.label")}
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          />
+          <div className="ls-field">
+            <input
+              ref={filterInputRef}
+              type="search"
+              className="ui-input"
+              placeholder={t(filtering ? "dlna.browser.filterLabel" : "dlna.search.label")}
+              aria-label={t(filtering ? "dlna.browser.filterLabel" : "dlna.search.label")}
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            {filter !== "" && (
+              <button
+                type="button"
+                className="ls-clear"
+                aria-label={t("dlna.search.clear")}
+                onClick={() => {
+                  setFilter("");
+                  filterInputRef.current?.focus();
+                }}
+              >
+                <span className="ls-clear-dot">{Icon.X(18)}</span>
+              </button>
+            )}
+          </div>
           {unsupported ? (
             <p className="ui-small">
               <output>{t("dlna.search.unsupported")}</output>

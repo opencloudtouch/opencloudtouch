@@ -358,6 +358,25 @@ describe("DLNA in the preset dialog", () => {
       cy.get(".dlb-list").should("not.exist");
     });
 
+    it("clears the library filter with a 44x44 clear button on a phone", () => {
+      cy.viewport(375, 667);
+      openDialog(1);
+      openServer();
+      cy.get(".ls-clear").should("not.exist");
+      cy.get(FILTER).type("zzzz");
+      cy.get(".ls-clear")
+        .should("be.visible")
+        .and("have.attr", "aria-label", "Clear search field")
+        .then(($b) => {
+          const r = $b[0].getBoundingClientRect();
+          expect(r.width, "width").to.equal(44);
+          expect(r.height, "height").to.equal(44);
+        })
+        .click();
+      cy.get(FILTER).should("have.value", "").and("be.focused");
+      cy.get(".ls-clear").should("not.exist");
+    });
+
     it("shows the select button as a named check icon on a phone", () => {
       cy.viewport(375, 667);
       openDialog(1);

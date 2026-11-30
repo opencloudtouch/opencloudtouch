@@ -1136,6 +1136,7 @@
       "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom."
     },
     "search": {
+      "clear": "Wyczyść pole wyszukiwania",
       "label": "Przeszukaj bibliotekę",
       "scopeLabel": "Szukaj w",
       "scope": {
