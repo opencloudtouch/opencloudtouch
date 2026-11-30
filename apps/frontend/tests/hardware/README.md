@@ -48,3 +48,8 @@ speaker's own power key puts both pages in standby; OCT's power button in page A
 into its last source (checked on the speaker's now playing) and puts it back in standby, page B
 follows. Needs a radio preset in `CYPRESS_HW_PRESET` and the speaker in standby and idle; sets the
 volume to 1 before playback and after every wake, ends in standby with volume 1.
+`wizard-household.spec.ts` opens the setup wizard at step 8 for the device, clicks "Geräte-Setup
+abschließen" and expects the line with OCT's shared household account (`CYPRESS_HW_HOUSEHOLD`, the
+expected account id). Writes the speaker's account file only when it differs. With
+`CYPRESS_HW_REBOOT=1` it also clicks "Gerät jetzt neu starten" and waits until the speaker's own
+`/info` reports the household account with the same number of presets as before (reboots the speaker).
