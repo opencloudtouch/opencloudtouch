@@ -31,3 +31,10 @@ Multi-user latency (second browser follows a change): `node scripts/state-sync-l
 
 Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
 Retries are off: a hardware run happens once.
+
+`tests/hardware-pw/` holds the checks Cypress cannot do, run with Playwright
+(`npm run test:hw:pw`, config `playwright.hardware.config.ts`, same environment):
+`sse-reconnect.spec.ts` restarts the TEST OCT with `CYPRESS_HW_RESTART_CMD` while the page is open
+and checks that a preset rename made afterwards appears without a reload (needs a radio preset in
+`CYPRESS_HW_PRESET`; renames it and restores the name, no playback). Cypress proxies the page's
+traffic and keeps the dropped event stream hanging, so the same check is red there for a tool reason.
