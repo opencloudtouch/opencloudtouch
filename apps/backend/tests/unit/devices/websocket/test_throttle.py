@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -146,20 +147,32 @@ class TestEventThrottle:
         assert publish_mock.await_count == 2
 
     async def test_stop_cancels_pending(
-        self, throttle: EventThrottle, publish_mock: AsyncMock
+        self,
+        throttle: EventThrottle,
+        publish_mock: AsyncMock,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """stop() cancels pending delayed tasks."""
+        # Frozen clock: e2 always lands inside the cooldown, however slow the host is.
+        monkeypatch.setattr(
+            "opencloudtouch.devices.websocket.throttle.time",
+            SimpleNamespace(monotonic=lambda: 1000.0),
+        )
         e1 = _make_event(event_type=EventType.VOLUME)
         e2 = _make_event(event_type=EventType.VOLUME)
 
         await throttle.submit(e1)
         await throttle.submit(e2)  # pending
+        pending_tasks = list(throttle._tasks.values())
+        assert len(pending_tasks) == 1
 
         throttle.stop()
-        await asyncio.sleep(THROTTLE_INTERVALS[EventType.VOLUME] + 0.05)
+        await asyncio.gather(*pending_tasks, return_exceptions=True)
 
+        assert pending_tasks[0].cancelled()
         # Only the first event should have been published
         assert publish_mock.await_count == 1
+        publish_mock.assert_awaited_once_with(e1)
 
     async def test_zone_events_not_throttled(
         self, throttle: EventThrottle, publish_mock: AsyncMock
