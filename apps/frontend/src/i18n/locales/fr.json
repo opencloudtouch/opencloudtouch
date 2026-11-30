@@ -1250,7 +1250,7 @@
     "save": {
       "noAudioFirst": "Le premier élément de ce dossier n'est pas un titre (par exemple une pochette). L'enceinte risque de ne pas pouvoir le lire. Enregistrer quand même ?",
       "subfolderFirst": "Le premier élément de ce dossier est un sous-dossier, pas un titre. L'enceinte risque de ne pas pouvoir lire le dossier. Enregistrer quand même ?",
-      "unsupportedFlac": "L'enceinte ne lit le FLAC qu'en 16 bits stéréo jusqu'à 48 kHz. Ce titre ne l'est pas et ne peut donc pas être enregistré ; convertissez-le sur le serveur multimédia ou choisissez un autre titre.",
+      "unsupportedFlac": "L'enceinte ne lit le FLAC qu'en 8 ou 16 bits stéréo jusqu'à 48 kHz. Ce titre ne l'est pas et ne peut donc pas être enregistré ; convertissez-le sur le serveur multimédia ou choisissez un autre titre.",
       "saveAnyway": "Enregistrer quand même",
       "chooseAnother": "Choisir autre chose",
       "saving": "Enregistrement sur le préréglage {{number}} …"
@@ -1272,7 +1272,7 @@
     "playAnyway": "Lire quand même",
     "noAudioFirst": "Le premier élément de ce dossier n'est pas un morceau (par exemple une pochette). L'enceinte ne pourra peut-être pas le lire. Lire quand même ?",
     "subfolderFirst": "Le premier élément de ce dossier est un sous-dossier, pas un morceau. L'enceinte ne pourra peut-être pas lire le dossier. Lire quand même ?",
-    "unsupportedFlac": "L'enceinte lit le FLAC uniquement en stéréo 16 bits jusqu'à 48 kHz. Ce morceau ne l'est pas et ne peut donc pas être lu ; convertis-le sur le serveur multimédia ou choisis un autre morceau.",
+    "unsupportedFlac": "L'enceinte lit le FLAC uniquement en stéréo 8 ou 16 bits jusqu'à 48 kHz. Ce morceau ne l'est pas et ne peut donc pas être lu ; convertis-le sur le serveur multimédia ou choisis un autre morceau.",
     "saveAsPreset": "Enregistrer comme préréglage",
     "saveLabel": "Enregistrer {{title}} comme préréglage",
     "pickSlot": "Choisir un préréglage",

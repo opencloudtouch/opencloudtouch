@@ -1250,7 +1250,7 @@
     "save": {
       "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Save anyway?",
       "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Save anyway?",
-      "unsupportedFlac": "The speaker plays FLAC only as 16-bit stereo up to 48 kHz. This track is not, so it cannot be saved; convert it on the media server or choose another track.",
+      "unsupportedFlac": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. This track is not, so it cannot be saved; convert it on the media server or choose another track.",
       "saveAnyway": "Save anyway",
       "chooseAnother": "Choose something else",
       "saving": "Saving to preset {{number}} …"
@@ -1272,7 +1272,7 @@
     "playAnyway": "Play anyway",
     "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Play anyway?",
     "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Play anyway?",
-    "unsupportedFlac": "The speaker plays FLAC only as 16-bit stereo up to 48 kHz. This track is not, so it cannot be played; convert it on the media server or choose another track.",
+    "unsupportedFlac": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. This track is not, so it cannot be played; convert it on the media server or choose another track.",
     "saveAsPreset": "Save as preset",
     "saveLabel": "Save {{title}} as preset",
     "pickSlot": "Choose a preset",

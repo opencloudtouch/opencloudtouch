@@ -558,7 +558,7 @@ describe("DLNA in the preset dialog", () => {
 
   describe("save flow", () => {
     const SAVE_URL = "**/api/presets/dlna";
-    const FLAC_WARNING = "The speaker plays FLAC only as 16-bit stereo up to 48 kHz.";
+    const FLAC_WARNING = "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz.";
     const openManyTracks = (slot: number) => {
       openDialog(slot);
       openServer();

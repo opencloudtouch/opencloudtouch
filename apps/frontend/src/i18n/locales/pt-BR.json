@@ -1250,7 +1250,7 @@
     "save": {
       "noAudioFirst": "O primeiro item desta pasta não é uma música (por exemplo, uma imagem de capa). O alto-falante pode não conseguir reproduzi-lo. Salvar mesmo assim?",
       "subfolderFirst": "O primeiro item desta pasta é uma subpasta, não uma música. O alto-falante pode não conseguir reproduzir a pasta. Salvar mesmo assim?",
-      "unsupportedFlac": "O alto-falante reproduz FLAC apenas em 16 bits estéreo até 48 kHz. Esta faixa não é, então não pode ser salva; converta-a no servidor de mídia ou escolha outra faixa.",
+      "unsupportedFlac": "O alto-falante reproduz FLAC apenas em 8 ou 16 bits estéreo até 48 kHz. Esta faixa não é, então não pode ser salva; converta-a no servidor de mídia ou escolha outra faixa.",
       "saveAnyway": "Salvar mesmo assim",
       "chooseAnother": "Escolher outra coisa",
       "saving": "Salvando no preset {{number}} …"
@@ -1272,7 +1272,7 @@
     "playAnyway": "Tocar mesmo assim",
     "noAudioFirst": "O primeiro item desta pasta não é uma música (por exemplo, uma imagem de capa). O alto-falante pode não conseguir tocá-lo. Tocar mesmo assim?",
     "subfolderFirst": "O primeiro item desta pasta é uma subpasta, não uma música. O alto-falante pode não conseguir tocar a pasta. Tocar mesmo assim?",
-    "unsupportedFlac": "O alto-falante toca FLAC apenas em estéreo de 16 bits até 48 kHz. Esta faixa não é assim, então não pode ser tocada; converta-a no servidor de mídia ou escolha outra faixa.",
+    "unsupportedFlac": "O alto-falante toca FLAC apenas em estéreo de 8 ou 16 bits até 48 kHz. Esta faixa não é assim, então não pode ser tocada; converta-a no servidor de mídia ou escolha outra faixa.",
     "saveAsPreset": "Salvar como preset",
     "saveLabel": "Salvar {{title}} como preset",
     "pickSlot": "Escolher um preset",

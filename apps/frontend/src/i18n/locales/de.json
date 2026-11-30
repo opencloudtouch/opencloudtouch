@@ -1250,7 +1250,7 @@
     "save": {
       "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem speichern?",
       "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem speichern?",
-      "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht gespeichert werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
+      "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht gespeichert werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
       "saveAnyway": "Trotzdem speichern",
       "chooseAnother": "Etwas anderes wählen",
       "saving": "Wird auf Preset {{number}} gespeichert …"
@@ -1272,7 +1272,7 @@
     "playAnyway": "Trotzdem abspielen",
     "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem abspielen?",
     "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem abspielen?",
-    "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht abgespielt werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
+    "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht abgespielt werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
     "saveAsPreset": "Als Preset speichern",
     "saveLabel": "{{title}} als Preset speichern",
     "pickSlot": "Preset wählen",

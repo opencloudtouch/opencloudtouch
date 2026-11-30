@@ -1250,7 +1250,7 @@
     "save": {
       "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Salvare comunque?",
       "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Salvare comunque?",
-      "unsupportedFlac": "Il diffusore riproduce i FLAC solo a 16 bit stereo fino a 48 kHz. Questo brano non lo è e quindi non può essere salvato; convertilo sul media server o scegli un altro brano.",
+      "unsupportedFlac": "Il diffusore riproduce i FLAC solo a 8 o 16 bit stereo fino a 48 kHz. Questo brano non lo è e quindi non può essere salvato; convertilo sul media server o scegli un altro brano.",
       "saveAnyway": "Salva comunque",
       "chooseAnother": "Scegli altro",
       "saving": "Salvataggio sul preset {{number}} …"
@@ -1272,7 +1272,7 @@
     "playAnyway": "Riproduci comunque",
     "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Riprodurre comunque?",
     "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Riprodurre comunque?",
-    "unsupportedFlac": "L'altoparlante riproduce FLAC solo in stereo a 16 bit fino a 48 kHz. Questo brano non lo è, quindi non può essere riprodotto; convertilo sul server multimediale o scegli un altro brano.",
+    "unsupportedFlac": "L'altoparlante riproduce FLAC solo in stereo a 8 o 16 bit fino a 48 kHz. Questo brano non lo è, quindi non può essere riprodotto; convertilo sul server multimediale o scegli un altro brano.",
     "saveAsPreset": "Salva come preset",
     "saveLabel": "Salva {{title}} come preset",
     "pickSlot": "Scegli un preset",
