@@ -92,12 +92,25 @@ class MargeService:
             device = await self._device_repo.get_by_marge_token(presented)
             if device and device.marge_account_uuid != account_id:
                 device = None
+        path = "token"
         if device is None and client_ip:
+            path = "ip"
             shared = await self._device_repo.get_all_by_account_uuid(account_id)
             device = next((d for d in shared if d.ip == client_ip), None)
         if device is None:
+            logger.info(
+                "[MARGE] Caller of account %s resolved by none: answering 503",
+                account_id,
+            )
             return None, None
         token = await self._device_repo.ensure_marge_token(device.device_id)
+        logger.info(
+            "[MARGE] Caller of account %s resolved by %s: device %s, token %s",
+            account_id,
+            path,
+            device.device_id,
+            token_tag(token),
+        )
         if token != presented:
             logger.info(
                 "[MARGE] Handing token %s to device %s",

@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from opencloudtouch.db import Device, DeviceRepository
-from opencloudtouch.marge.service import MargeService
+from opencloudtouch.marge.service import MargeService, token_tag
 
 
 def _device(device_id: str, ip: str, account: str = "acc") -> Device:
@@ -101,3 +101,21 @@ class TestResolveCaller:
         assert "Handing token" in ours
         assert token not in ours
         assert refresh not in ours
+
+    async def test_each_resolution_logs_its_path(self, marge, repo, caplog):
+        caplog.set_level(logging.INFO, logger="opencloudtouch.marge.service")
+        token = await repo.ensure_marge_token("BB")
+        await marge.resolve_caller("acc", "192.0.2.1", token)
+        await marge.resolve_caller("acc", "192.0.2.1", "null")
+        await marge.resolve_caller("acc", "192.0.2.99", "null")
+        lines = [
+            r.getMessage() for r in caplog.records if "resolved by" in r.getMessage()
+        ]
+        aa = await repo.ensure_marge_token("AA")
+        tt, ta = token_tag(token), token_tag(aa)
+        assert lines == [
+            f"[MARGE] Caller of account acc resolved by token: device BB, token {tt}",
+            f"[MARGE] Caller of account acc resolved by ip: device AA, token {ta}",
+            "[MARGE] Caller of account acc resolved by none: answering 503",
+        ]
+        assert token not in " ".join(lines) and aa not in " ".join(lines)
