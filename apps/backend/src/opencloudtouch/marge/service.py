@@ -217,7 +217,7 @@ class MargeService:
                 station_homepage=existing.station_homepage if existing else None,
                 station_favicon=art or (existing.station_favicon if existing else None),
                 source=source,
-                source_tab=existing.source_tab if same_station else None,
+                source_tab=existing.source_tab if existing and same_station else None,
             )
         )
 
