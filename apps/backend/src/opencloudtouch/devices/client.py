@@ -51,6 +51,11 @@ class NowPlayingInfo:
         """The one now-playing DLNA rule for REST and SSE: source is STORED_MUSIC."""
         return self.source == "STORED_MUSIC"
 
+    @property
+    def dlna_location(self) -> Optional[str]:
+        """Location of a playing DLNA item; radio ones may carry stream URLs."""
+        return self.location if self.is_dlna else None
+
 
 # Keys whose result the speaker reports back as shuffle/repeat setting
 SHUFFLE_REPEAT_KEYS = (

@@ -1704,7 +1704,7 @@ export interface paths {
     };
     /**
      * Streaming Full Account
-     * @description Account sync of the speaker (every 60 s), answered in the ``<account>`` shape.
+     * @description Account sync the speaker requests at boot, answered in the ``<account>`` shape.
      *
      *     The device is resolved from the account id (margeAccountUUID stored during
      *     discovery); an unknown account gets an account without devices.
@@ -4025,6 +4025,11 @@ export interface components {
       dlna: boolean;
       /** Preset Number */
       preset_number: number | null;
+      /**
+       * Location
+       * @description Location of a playing DLNA item; null for other sources.
+       */
+      location?: string | null;
       /** Shuffle Setting */
       shuffle_setting: string | null;
       /** Repeat Setting */

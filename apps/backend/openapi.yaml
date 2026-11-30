@@ -2342,7 +2342,7 @@ paths:
       tags:
       - marge
       summary: Streaming Full Account
-      description: 'Account sync of the speaker (every 60 s), answered in the ``<account>``
+      description: 'Account sync the speaker requests at boot, answered in the ``<account>``
         shape.
 
 
@@ -5574,6 +5574,12 @@ components:
           - type: integer
           - type: 'null'
           title: Preset Number
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
+          description: Location of a playing DLNA item; null for other sources.
         shuffle_setting:
           anyOf:
           - type: string

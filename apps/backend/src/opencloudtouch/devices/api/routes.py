@@ -561,6 +561,7 @@ def _now_playing_to_dict(info: NowPlayingInfo, *, online: bool) -> dict[str, obj
         "online": online,
         "dlna": info.is_dlna,
         "preset_number": None,
+        "location": info.dlna_location,
         "shuffle_setting": info.shuffle_setting,
         "repeat_setting": info.repeat_setting,
         "skip_enabled": info.skip_enabled,
@@ -609,6 +610,10 @@ class NowPlayingResponse(BaseModel):
     online: bool
     dlna: bool
     preset_number: int | None
+    location: str | None = Field(
+        default=None,
+        description="Location of a playing DLNA item; null for other sources.",
+    )
     shuffle_setting: str | None
     repeat_setting: str | None
     skip_enabled: bool
