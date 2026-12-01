@@ -578,7 +578,7 @@
         "btnRetryFinalize": "Opnieuw proberen",
         "finalizeUuid": "Apparaat-UUID ingesteld: {{uuid}}",
         "finalizeHouseholdAccount": "Luidspreker gebruikt het gedeelde OCT-account: {{uuid}}",
-        "finalizeSources": "Sources.xml geschreven",
+        "finalizeSources": "Sources.xml aanwezig",
         "finalizeSystemConfig": "SystemConfigurationDB.xml aanwezig",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuratie",

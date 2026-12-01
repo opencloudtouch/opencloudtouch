@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Group changes on a speaker (`groupUpdated`) are parsed and forwarded as a `group` event on the device event stream; the pair list refreshes on it
 
 ### Fixed
+- The setup wizard no longer overwrites an existing `Sources.xml` on the speaker, which erased the music-service credentials (and replaced the only backup on a second run); the file is only created on a factory-new speaker, and the speaker rebuilds its source list from OCT's account document. The wizard now reports "Sources.xml present"
 - The setup wizard can no longer leave a speaker in a reboot loop through its config override: `/mnt/nv/OverrideSdkPrivateCfg.xml` is validated before every write (parsable XML, non-empty http(s) `margeServerUrl`/`statsServerUrl`/`swUpdateUrl`/`bmxRegistryUrl`, stock keys kept) and replaced atomically on the same filesystem; restoring the backup uses the same safe path, and the unused `/mnt/nv/SoundTouchSdkPrivateCfg.xml` copy is no longer written
 - Renaming a stereo pair works: the speaker answers `PUT /updateGroup` with 405, so the rename is sent as `POST /updateGroup` with the whole group
 - Every action sent to a speaker (rename, volume, mute, source, key, bass, reboot, preset save/delete, preset load) answers HTTP 503 with code `device_unreachable` and a fixed, readable text (no IP address, no client library text; the details go to the log) when the speaker is offline and changes nothing in OCT; saving a preset no longer succeeds in OCT alone

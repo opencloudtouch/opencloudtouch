@@ -578,7 +578,7 @@
         "btnRetryFinalize": "Réessayer",
         "finalizeUuid": "UUID de l'appareil défini : {{uuid}}",
         "finalizeHouseholdAccount": "L'enceinte utilise le compte OCT partagé : {{uuid}}",
-        "finalizeSources": "Sources.xml écrit",
+        "finalizeSources": "Sources.xml présent",
         "finalizeSystemConfig": "SystemConfigurationDB.xml présent",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuration",

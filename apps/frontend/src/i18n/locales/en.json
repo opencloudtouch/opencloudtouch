@@ -579,7 +579,7 @@
         "btnRetryFinalize": "Retry",
         "finalizeUuid": "Device UUID set: {{uuid}}",
         "finalizeHouseholdAccount": "Speaker uses the shared OCT account: {{uuid}}",
-        "finalizeSources": "Sources.xml written",
+        "finalizeSources": "Sources.xml present",
         "finalizeSystemConfig": "SystemConfigurationDB.xml present",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuration",

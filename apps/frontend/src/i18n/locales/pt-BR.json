@@ -578,7 +578,7 @@
         "btnRetryFinalize": "Tentar novamente",
         "finalizeUuid": "UUID do dispositivo definido: {{uuid}}",
         "finalizeHouseholdAccount": "O alto-falante usa a conta OCT compartilhada: {{uuid}}",
-        "finalizeSources": "Sources.xml gravado",
+        "finalizeSources": "Sources.xml presente",
         "finalizeSystemConfig": "SystemConfigurationDB.xml presente",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuração",

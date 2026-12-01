@@ -46,7 +46,7 @@ from opencloudtouch.setup.persistence_service import (
     _file_exists,
     _write_file_atomic,
     build_system_config_xml,
-    force_write_sources_xml,
+    ensure_sources_xml,
 )
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 from opencloudtouch.setup.wizard.base import _ERR_DEVICE_REPO_UNAVAILABLE
@@ -186,11 +186,8 @@ class Step8FinalizeVerifyMixin:
             # 3. SSH operations: Sources.xml + SystemConfigurationDB.xml
             async with ssh_operation(device_ip, "finalize", write=True) as ssh:
                 try:
-                    # Force-write Sources.xml (backup existing, hardware-tailored)
-                    sources_result = await force_write_sources_xml(
-                        ssh,
-                        backup=True,
-                    )
+                    # Sources.xml: created on a factory-new speaker only, never replaced (GAP-02)
+                    sources_result = await ensure_sources_xml(ssh)
 
                     # Create SystemConfigurationDB.xml if missing
                     sys_config_path = f"{_PERSISTENCE_DIR}/SystemConfigurationDB.xml"

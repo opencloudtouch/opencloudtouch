@@ -578,7 +578,7 @@
         "btnRetryFinalize": "Spróbuj ponownie",
         "finalizeUuid": "UUID urządzenia ustawiony: {{uuid}}",
         "finalizeHouseholdAccount": "Głośnik używa wspólnego konta OCT: {{uuid}}",
-        "finalizeSources": "Sources.xml zapisany",
+        "finalizeSources": "Sources.xml obecny",
         "finalizeSystemConfig": "SystemConfigurationDB.xml obecny",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguracja",

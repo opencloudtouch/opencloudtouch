@@ -185,7 +185,7 @@ describe("Step8Verification", () => {
 
     await waitFor(() => {
       expect(document.body.textContent).toContain("Device UUID set: 5522049");
-      expect(document.body.textContent).toContain("Sources.xml written");
+      expect(document.body.textContent).toContain("Sources.xml present");
       expect(document.body.textContent).toContain("SystemConfigurationDB.xml present");
       const buttons = screen.getAllByRole("button");
       const rebootBtn = buttons.find((b) =>

@@ -10,7 +10,7 @@ from opencloudtouch.setup.persistence_service import (
     build_sources_xml,
     build_system_config_xml,
     ensure_persistence_files,
-    force_write_sources_xml,
+    ensure_sources_xml,
 )
 from opencloudtouch.setup.ssh_client import CommandResult
 
@@ -227,39 +227,48 @@ class TestEnsurePersistenceFiles:
         assert "Kitchen" in decoded
 
 
-# —— force_write_sources_xml ———————————————————————————
+# —— ensure_sources_xml (GAP-02) ——————————————————————————
 
 
-class TestForceWriteSourcesXml:
-    """Tests for force-write Sources.xml (always overwrite, backup existing)."""
+class TestEnsureSourcesXml:
+    """GAP-02: an existing Sources.xml holds music-service secrets that the Bose cloud can
+    no longer restore; BoseApp owns the file and rebuilds it from /full. OCT only creates
+    it on a factory-new speaker and never replaces it."""
 
     @pytest.mark.asyncio
-    async def test_writes_sources_no_existing(self):
+    async def test_creates_sources_on_a_factory_new_speaker(self):
         ssh = _mock_ssh({})
-        result = await force_write_sources_xml(ssh)
+        result = await ensure_sources_xml(ssh)
 
         assert result.success is True
         assert result.had_existing is False
         assert result.backup_path == ""
         assert result.written_path == f"{_PERSISTENCE_DIR}/Sources.xml"
+        cmds = [c.args[0] for c in ssh.execute.call_args_list]
+        assert len([c for c in cmds if "base64 -d" in c]) == 1
 
     @pytest.mark.asyncio
-    async def test_writes_sources_with_backup(self):
+    async def test_never_touches_an_existing_sources_xml(self):
         ssh = _mock_ssh({f"{_PERSISTENCE_DIR}/Sources.xml": True})
-        result = await force_write_sources_xml(ssh, backup=True)
+        result = await ensure_sources_xml(ssh)
 
         assert result.success is True
         assert result.had_existing is True
-        assert result.backup_path == f"{_PERSISTENCE_DIR}/Sources.xml.bak"
-
-    @pytest.mark.asyncio
-    async def test_writes_sources_skip_backup(self):
-        ssh = _mock_ssh({f"{_PERSISTENCE_DIR}/Sources.xml": True})
-        result = await force_write_sources_xml(ssh, backup=False)
-
-        assert result.success is True
-        assert result.had_existing is True
+        assert result.written_path == ""
         assert result.backup_path == ""
+        for cmd in (c.args[0] for c in ssh.execute.call_args_list):
+            assert "base64" not in cmd and "cp " not in cmd and "mv " not in cmd, cmd
+
+    @pytest.mark.asyncio
+    async def test_write_stays_on_the_persistence_filesystem(self):
+        """Same GAP-01 rule: tmpfs -> UBIFS mv is copy + unlink, not atomic."""
+        ssh = _mock_ssh({})
+        await ensure_sources_xml(ssh)
+
+        path = f"{_PERSISTENCE_DIR}/Sources.xml"
+        write = next(c.args[0] for c in ssh.execute.call_args_list if "base64" in c.args[0])
+        assert "/tmp/" not in write
+        assert f"> {path}.oct-new && sync && mv {path}.oct-new {path}" in write
 
     @pytest.mark.asyncio
     async def test_returns_error_on_write_failure(self):
@@ -277,7 +286,7 @@ class TestForceWriteSourcesXml:
             return CommandResult(success=True, output="", exit_code=0)
 
         ssh.execute = AsyncMock(side_effect=failing_execute)
-        result = await force_write_sources_xml(ssh)
+        result = await ensure_sources_xml(ssh)
 
         assert result.success is False
         assert result.error is not None

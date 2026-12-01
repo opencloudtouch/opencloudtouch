@@ -40,6 +40,21 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   write replaces it. `restore_service` backup restore extracts the config tar in place: evaluate
   with GAP-04. Follow-up for the Diagnostics redesign: drop the meaningless identical-config check
   together with its frontend/i18n keys.
-- Next: task 4 / GAP-02 (Sources.xml secrets), then GAP-03, GAP-04, GAP-07; then task 5, task 3.
+- [x] Task 4 / GAP-02 (Sources.xml secrets), software side:
+  `persistence_service.force_write_sources_xml` replaced by `ensure_sources_xml`: an existing
+  `Sources.xml` is never touched (no cp/mv/write); only a factory-new speaker (file missing) gets
+  the default file. Backup logic dropped: nothing is replaced, so nothing can be lost.
+  `_write_file_atomic` now writes `<path>.oct-new` + sync + same-filesystem mv (same root cause as
+  GAP-01; also makes `account_pairing_service`'s SystemConfigurationDB write atomic). Wizard label
+  `finalizeSources` changed from "written" to "present" in all 10 locales (the old text would be
+  false for a kept file). API contract unchanged (`sources_written` = file in place,
+  `sources_backup_path` now always empty).
+  Verification: `pytest tests/unit/setup` 672 passed; vitest Step8Verification + i18n 84 passed;
+  ruff E/F/W clean; bandit clean.
+  Open: hardware verification (Sources.xml md5/tag compare before/after finalize) is a separate
+  named gate. `ensure_persistence_files` has no callers (dead) and embeds GAP-03 values: handle in
+  GAP-03. Later greenfield onboarding slice can drop `sources_backup_path`.
+- Next: task 4 / GAP-03 (account via setMargeAccount, firmware reboot), GAP-04, GAP-07; then task
+  5, task 3.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.

@@ -578,7 +578,7 @@
         "btnRetryFinalize": "Riprova",
         "finalizeUuid": "UUID del dispositivo impostato: {{uuid}}",
         "finalizeHouseholdAccount": "Il diffusore usa l'account OCT condiviso: {{uuid}}",
-        "finalizeSources": "Sources.xml scritto",
+        "finalizeSources": "Sources.xml presente",
         "finalizeSystemConfig": "SystemConfigurationDB.xml presente",
         "groupSources": "Sources.xml",
         "groupConfig": "Configurazione",

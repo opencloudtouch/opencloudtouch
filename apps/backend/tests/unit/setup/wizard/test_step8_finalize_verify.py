@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from opencloudtouch.setup.account_pairing_service import AccountPairingResult
-from opencloudtouch.setup.persistence_service import ForceWriteResult
+from opencloudtouch.setup.persistence_service import SourcesXmlResult
 from opencloudtouch.setup.ssh_client import CommandResult
 from opencloudtouch.setup.wizard import WizardService
 
@@ -58,9 +58,9 @@ class TestFinalizeDeviceNoUUID:
                 ),
             ) as pairing,
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_sources_xml",
                 new_callable=AsyncMock,
-                return_value=ForceWriteResult(
+                return_value=SourcesXmlResult(
                     success=True,
                     written_path="/mnt/nv/BoseApp-Persistence/1/Sources.xml",
                 ),
@@ -132,9 +132,9 @@ class TestFinalizeDeviceExistingUUID:
                 ),
             ),
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_sources_xml",
                 new_callable=AsyncMock,
-                return_value=ForceWriteResult(
+                return_value=SourcesXmlResult(
                     success=True,
                     written_path="/mnt/nv/BoseApp-Persistence/1/Sources.xml",
                     had_existing=True,
@@ -254,7 +254,7 @@ class TestFinalizeDeviceMissingDatabaseRow:
                 ),
             ) as uuid_setup,
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_sources_xml",
                 new_callable=AsyncMock,
             ) as write_sources,
         ):
@@ -279,7 +279,7 @@ class TestFinalizeDeviceMissingDatabaseRow:
                 side_effect=ValueError("Device not found: AABBCCDDEEFF"),
             ) as uuid_setup,
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_sources_xml",
                 new_callable=AsyncMock,
             ) as write_sources,
         ):
@@ -323,9 +323,9 @@ class TestFinalizeSystemConfig:
                 ),
             ),
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_sources_xml",
                 new_callable=AsyncMock,
-                return_value=ForceWriteResult(success=True),
+                return_value=SourcesXmlResult(success=True),
             ),
             patch(
                 "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
@@ -382,9 +382,9 @@ class TestFinalizeSystemConfig:
                 ),
             ),
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_sources_xml",
                 new_callable=AsyncMock,
-                return_value=ForceWriteResult(success=True),
+                return_value=SourcesXmlResult(success=True),
             ),
             patch(
                 "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
@@ -448,9 +448,9 @@ class TestFinalizeIdempotent:
                 ),
             ),
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_sources_xml",
                 new_callable=AsyncMock,
-                return_value=ForceWriteResult(success=True, had_existing=True),
+                return_value=SourcesXmlResult(success=True, had_existing=True),
             ),
             patch(
                 "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",

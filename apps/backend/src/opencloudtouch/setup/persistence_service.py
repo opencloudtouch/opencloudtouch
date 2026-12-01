@@ -88,8 +88,8 @@ REQUIRED_SOURCE_TYPES = {src.source_type for src in BASE_SOURCES}
 
 
 @dataclass
-class ForceWriteResult:
-    """Result of a force-write operation."""
+class SourcesXmlResult:
+    """Result of ensure_sources_xml. ``backup_path`` stays empty: nothing is ever replaced."""
 
     success: bool
     backup_path: str = ""
@@ -99,61 +99,37 @@ class ForceWriteResult:
     error: Optional[str] = None
 
 
-async def force_write_sources_xml(
-    ssh: SoundTouchSSHClient,
-    backup: bool = True,
-) -> ForceWriteResult:
-    """Force-write Sources.xml with hardware-tailored content.
+async def ensure_sources_xml(ssh: SoundTouchSSHClient) -> SourcesXmlResult:
+    """Create Sources.xml on a factory-new speaker only; never replace an existing one.
 
-    Unlike ensure_persistence_files() which skips existing files, this
-    function ALWAYS overwrites -- needed when existing Sources.xml is
-    incomplete (e.g. only has AUX, missing TUNEIN).
-
-    Args:
-        ssh: Connected SSH client (filesystem must be mounted rw)
-        backup: If True, back up existing file to Sources.xml.bak
-
-    Returns:
-        ForceWriteResult with backup path and written path
+    GAP-02: the file holds the music-service secrets, which the Bose cloud can no longer
+    restore. BoseApp owns it and rebuilds the source list from the Marge ``/full`` document,
+    which OCT serves with all BASE_SOURCES, so an incomplete list is repaired by the speaker.
     """
     path = f"{_PERSISTENCE_DIR}/Sources.xml"
-    backup_path = f"{path}.bak"
     had_existing = False
 
     try:
         await ssh.execute(f"mkdir -p {_PERSISTENCE_DIR}")
         had_existing = await _file_exists(ssh, path)
+        if had_existing:
+            logger.info("Sources.xml exists; left to the speaker (never overwritten)")
+            return SourcesXmlResult(
+                success=True,
+                had_existing=True,
+                message="Sources.xml kept; the speaker manages it",
+            )
 
-        if had_existing and backup:
-            result = await ssh.execute(f"cp {path} {backup_path}")
-            if not result.success:
-                logger.warning("Failed to backup Sources.xml: %s", result.error)
-
-        content = build_sources_xml()
-        await _write_file_atomic(ssh, path, content)
-        logger.info(
-            "Force-wrote Sources.xml (backup=%s, had_existing=%s)",
-            backup,
-            had_existing,
-        )
-
-        return ForceWriteResult(
+        await _write_file_atomic(ssh, path, build_sources_xml())
+        logger.info("Created Sources.xml on a factory-new speaker")
+        return SourcesXmlResult(
             success=True,
-            backup_path=backup_path if had_existing and backup else "",
             written_path=path,
-            had_existing=had_existing,
-            message=(
-                f"Sources.xml written to {path}"
-                + (f" (backup: {backup_path})" if had_existing else "")
-            ),
+            message=f"Sources.xml created at {path}",
         )
     except Exception as e:
-        logger.exception("Failed to force-write Sources.xml")
-        return ForceWriteResult(
-            success=False,
-            had_existing=had_existing,
-            error=str(e),
-        )
+        logger.exception("Failed to create Sources.xml")
+        return SourcesXmlResult(success=False, had_existing=had_existing, error=str(e))
 
 
 async def _file_exists(ssh: SoundTouchSSHClient, path: str) -> bool:
@@ -163,11 +139,13 @@ async def _file_exists(ssh: SoundTouchSSHClient, path: str) -> bool:
 
 
 async def _write_file_atomic(ssh: SoundTouchSSHClient, path: str, content: str) -> None:
-    """Write content to device atomically via base64 piping."""
+    """Write content atomically: temp file next to the target, sync, same-filesystem rename.
+
+    A /tmp (tmpfs) -> /mnt/nv (UBIFS) ``mv`` is copy + unlink and not atomic (GAP-01/02).
+    """
     b64 = base64.b64encode(content.encode()).decode()
-    write_cmd = (
-        f"echo '{b64}' | base64 -d > /tmp/persist.new && mv /tmp/persist.new {path}"
-    )
+    tmp = f"{path}.oct-new"
+    write_cmd = f"echo '{b64}' | base64 -d > {tmp} && sync && mv {tmp} {path} && sync"
     result = await ssh.execute(write_cmd)
     if not result.success:
         raise RuntimeError(f"Failed to write {path}: {result.error or result.output}")

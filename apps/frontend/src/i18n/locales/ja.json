@@ -578,7 +578,7 @@
         "btnRetryFinalize": "再試行",
         "finalizeUuid": "デバイスUUID設定済み: {{uuid}}",
         "finalizeHouseholdAccount": "スピーカーは共有OCTアカウントを使用しています: {{uuid}}",
-        "finalizeSources": "Sources.xml 書き込み済み",
+        "finalizeSources": "Sources.xml が存在します",
         "finalizeSystemConfig": "SystemConfigurationDB.xml 存在",
         "groupSources": "Sources.xml",
         "groupConfig": "設定",

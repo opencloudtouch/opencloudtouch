@@ -579,7 +579,7 @@
         "btnRetryFinalize": "Erneut versuchen",
         "finalizeUuid": "Geräte-UUID gesetzt: {{uuid}}",
         "finalizeHouseholdAccount": "Lautsprecher nutzt das gemeinsame OCT-Konto: {{uuid}}",
-        "finalizeSources": "Sources.xml geschrieben",
+        "finalizeSources": "Sources.xml vorhanden",
         "finalizeSystemConfig": "SystemConfigurationDB.xml vorhanden",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguration",

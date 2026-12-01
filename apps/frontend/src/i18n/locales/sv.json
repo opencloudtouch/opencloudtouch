@@ -578,7 +578,7 @@
         "btnRetryFinalize": "Försök igen",
         "finalizeUuid": "Enhets-UUID inställt: {{uuid}}",
         "finalizeHouseholdAccount": "Högtalaren använder det delade OCT-kontot: {{uuid}}",
-        "finalizeSources": "Sources.xml skriven",
+        "finalizeSources": "Sources.xml finns",
         "finalizeSystemConfig": "SystemConfigurationDB.xml finns",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguration",
