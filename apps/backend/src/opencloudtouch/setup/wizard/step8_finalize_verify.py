@@ -488,42 +488,15 @@ class Step8FinalizeVerifyMixin:
         return missing_configs
 
     async def _check_config_files_identical(self, ssh, missing_configs, _add):
-        """Check 5: All /mnt/nv/ config files have identical content (md5sum)."""
-        config_paths = SoundTouchConfigService.CONFIG_CANDIDATES
-        # Only compare files that exist
-        present = [p for p in config_paths if p not in missing_configs]
-        if len(present) < 2:
-            _add(
-                "config_files_identical",
-                True,
-                "Only one config file present, no comparison needed",
-                {},
-            )
-            return
-        r = await ssh.execute(f"md5sum {' '.join(present)} 2>/dev/null")
-        if not (r.success and r.output):
-            _add(
-                "config_files_identical",
-                False,
-                "Could not read config files for comparison",
-                {},
-            )
-            return
-        hashes = []
-        for line in r.output.strip().splitlines():
-            parts = line.split()
-            if parts:
-                hashes.append(parts[0])
-        all_same = len(set(hashes)) <= 1
+        """Check 5: kept for the frontend contract; there is nothing to compare.
+
+        The firmware reads a single override (GAP-01), so OCT writes exactly one config file.
+        """
         _add(
             "config_files_identical",
-            all_same,
-            (
-                "All config files have identical content"
-                if all_same
-                else "Config files differ. Device may use wrong BMX URL after reboot."
-            ),
-            {"hashes": hashes},
+            True,
+            "Only one config file present, no comparison needed",
+            {},
         )
 
     async def _check_bmx_url(self, ssh, _add):

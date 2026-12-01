@@ -21,6 +21,7 @@ from opencloudtouch.setup.config_service import (
     ConfigDiff,
     SoundTouchConfigService,
     _validate_oct_ip,
+    validate_override_config,
 )
 from opencloudtouch.setup.ssh_client import CommandResult
 
@@ -93,12 +94,9 @@ class TestConfigPath:
     def test_first_candidate_is_override(self):
         assert SoundTouchConfigService.CONFIG_CANDIDATES[0] == OVERRIDE_PATH
 
-    def test_two_candidates(self):
-        """Both /mnt/nv/ config paths must be in CONFIG_CANDIDATES."""
-        candidates = SoundTouchConfigService.CONFIG_CANDIDATES
-        assert len(candidates) == 2
-        assert OVERRIDE_PATH in candidates
-        assert "/mnt/nv/SoundTouchSdkPrivateCfg.xml" in candidates
+    def test_only_the_firmware_override_is_a_candidate(self):
+        """GAP-01: the firmware chain never reads /mnt/nv/SoundTouchSdkPrivateCfg.xml."""
+        assert SoundTouchConfigService.CONFIG_CANDIDATES == [OVERRIDE_PATH]
 
     def test_backup_dir_is_on_persistent_volume(self):
         """Backups must be on persistent volume so they survive reboots."""
@@ -366,7 +364,7 @@ class TestModifyBmxUrl:
 
     @pytest.mark.asyncio
     async def test_writes_config_atomically(self, service, mock_ssh):
-        """Config must be written via /tmp then mv (BusyBox atomic write)."""
+        """GAP-01: temp file on the same filesystem, sync, then rename (atomic on UBIFS)."""
         mock_ssh.execute.side_effect = [
             _ok(SAMPLE_CONFIG_XML),  # read config
             _ok("exists"),  # backup exists
@@ -381,8 +379,9 @@ class TestModifyBmxUrl:
         # Find the write command (index 2: read, backup_check, write)
         write_cmd = mock_ssh.execute.call_args_list[2][0][0]
         assert "base64 -d" in write_cmd
-        assert "/tmp/config.new" in write_cmd
-        assert "mv /tmp/config.new" in write_cmd
+        assert "/tmp/" not in write_cmd  # tmpfs -> UBIFS mv is copy+unlink, not atomic
+        assert f"> {OVERRIDE_PATH}.oct-new" in write_cmd
+        assert f"sync && mv {OVERRIDE_PATH}.oct-new {OVERRIDE_PATH}" in write_cmd
 
     @pytest.mark.asyncio
     async def test_verifies_config_after_write(self, service, mock_ssh):
@@ -511,10 +510,11 @@ class TestModifyBmxUrl:
 class TestRestoreConfig:
     @pytest.mark.asyncio
     async def test_restore_success(self, service, mock_ssh):
-        """Happy path: backup exists → cp → verify → success."""
+        """Happy path: backup exists → read + validate → atomic write → verify."""
         mock_ssh.execute.side_effect = [
             _ok("exists"),  # backup check
-            _ok(),  # cp restore
+            _ok(SAMPLE_CONFIG_XML),  # read backup
+            _ok(),  # atomic write
             _ok(SAMPLE_CONFIG_XML),  # verify
         ]
 
@@ -524,6 +524,21 @@ class TestRestoreConfig:
 
         assert result.success is True
         assert result.error is None
+        write_cmd = mock_ssh.execute.call_args_list[2][0][0]
+        assert f"mv {OVERRIDE_PATH}.oct-new {OVERRIDE_PATH}" in write_cmd
+
+    @pytest.mark.asyncio
+    async def test_restore_refuses_an_invalid_backup(self, service, mock_ssh):
+        """GAP-01: a backup that would boot-loop the speaker is never written."""
+        mock_ssh.execute.side_effect = [
+            _ok("exists"),  # backup check
+            _ok("<SoundTouchSdkPrivateCfg></SoundTouchSdkPrivateCfg>"),  # no URLs
+        ]
+
+        result = await service.restore_config("/mnt/nv/backup.xml")
+
+        assert result.success is False
+        assert mock_ssh.execute.call_count == 2  # nothing written
 
     @pytest.mark.asyncio
     async def test_restore_backup_not_found(self, service, mock_ssh):
@@ -539,10 +554,11 @@ class TestRestoreConfig:
 
     @pytest.mark.asyncio
     async def test_restore_copy_failure(self, service, mock_ssh):
-        """cp fails → fail result."""
+        """Atomic write fails → fail result."""
         mock_ssh.execute.side_effect = [
             _ok("exists"),  # backup check
-            _fail("permission denied"),  # cp fails
+            _ok(SAMPLE_CONFIG_XML),  # read backup
+            _fail("permission denied"),  # write fails
         ]
 
         result = await service.restore_config("/mnt/nv/backup.xml")
@@ -555,8 +571,9 @@ class TestRestoreConfig:
         """Verification after copy fails → error result."""
         mock_ssh.execute.side_effect = [
             _ok("exists"),  # backup check
-            _ok(),  # cp
-            _ok("garbage"),  # verify → missing XML tag
+            _ok(SAMPLE_CONFIG_XML),  # read backup
+            _ok(),  # atomic write
+            _ok("garbage"),  # verify → not parsable
         ]
 
         result = await service.restore_config("/mnt/nv/backup.xml")
@@ -796,21 +813,17 @@ class TestModifyAlwaysUsesOverride:
 
 
 # ---------------------------------------------------------------------------
-# Config file sync (never delete, always sync ALL existing paths)
-#
-# We don't know which config file firmware reads on a given device model.
-# After modifying the primary config, we sync ALL other config candidate
-# paths with the same content. Override files are created if missing to
-# ensure persistence across reboots. Never delete.
+# GAP-01: the override config must never be left in a boot-looping state.
+# An empty or unreadable margeServerUrl makes BoseApp exit(1) and shepherd
+# reboots the speaker every ~43 s (pkg-12, statically + device evidenced).
 # ---------------------------------------------------------------------------
 
+_VALID = SAMPLE_CONFIG_ALREADY_MODIFIED
+_MARGE = "<margeServerUrl>http://content.api.bose.io:7777</margeServerUrl>"
 
-class TestSyncAllConfigFiles:
-    """Tests: /mnt/nv/ config files synced, never deleted."""
 
-    @pytest.fixture
-    def fresh_service(self, mock_ssh):
-        return SoundTouchConfigService(mock_ssh)
+class TestOverrideWriteSafety:
+    """GAP-01: validate before writing, write atomically, verify after."""
 
     def test_no_rm_command_in_service(self):
         """The service must NEVER use 'rm' on any config file."""
@@ -822,123 +835,87 @@ class TestSyncAllConfigFiles:
             "config files must NEVER be deleted"
         )
 
-    @pytest.mark.asyncio
-    async def test_sync_writes_to_existing_mnt_nv_paths(self, fresh_service, mock_ssh):
-        """Sync writes modified content to existing /mnt/nv/ candidate."""
-        fresh_service.config_path = OVERRIDE_PATH
-        check_output = "/mnt/nv/SoundTouchSdkPrivateCfg.xml:found"
-        mock_ssh.execute.side_effect = [
-            _ok(check_output),  # batch existence check
-            _ok(),  # write to /mnt/nv/SoundTouch
-        ]
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            "",
+            "garbage",
+            _VALID.replace("SoundTouchSdkPrivateCfg", "OtherRoot"),
+            _VALID.replace(_MARGE, "<margeServerUrl></margeServerUrl>"),
+            _VALID.replace(_MARGE, "<margeServerUrl>   </margeServerUrl>"),
+            _VALID.replace(_MARGE, "<margeServerUrl>ftp://host</margeServerUrl>"),
+            _VALID.replace(_MARGE, ""),
+            _VALID.replace("<isZeroconfEnabled>true</isZeroconfEnabled>", ""),
+            '<!DOCTYPE x [<!ENTITY a "boom">]>'
+            "<SoundTouchSdkPrivateCfg>&a;</SoundTouchSdkPrivateCfg>",
+        ],
+        ids=[
+            "empty",
+            "unparsable",
+            "wrong-root",
+            "empty-marge",
+            "blank-marge",
+            "non-http-marge",
+            "missing-marge",
+            "missing-stock-key",
+            "entity-expansion",
+        ],
+    )
+    def test_validate_rejects_configs_that_could_boot_loop(self, bad):
+        with pytest.raises(ValueError):
+            validate_override_config(bad)
 
-        await fresh_service._sync_all_config_files(SAMPLE_CONFIG_ALREADY_MODIFIED)
-
-        assert mock_ssh.execute.call_count == 2
-        write1 = mock_ssh.execute.call_args_list[1][0][0]
-        assert "base64" in write1
-        assert "/mnt/nv/SoundTouchSdkPrivateCfg.xml" in write1
-        assert "rm" not in write1
-
-    @pytest.mark.asyncio
-    async def test_sync_skips_missing_files(self, fresh_service, mock_ssh):
-        """Missing /mnt/nv/ files are NOT created by sync."""
-        fresh_service.config_path = OVERRIDE_PATH
-        check_output = "/mnt/nv/SoundTouchSdkPrivateCfg.xml:missing"
-        mock_ssh.execute.side_effect = [
-            _ok(check_output),  # batch check — missing
-        ]
-
-        await fresh_service._sync_all_config_files(SAMPLE_CONFIG_ALREADY_MODIFIED)
-
-        # Only the batch check, no writes
-        assert mock_ssh.execute.call_count == 1
-
-    @pytest.mark.asyncio
-    async def test_sync_skips_primary_path(self, fresh_service, mock_ssh):
-        """The primary path (already written) must NOT be synced again."""
-        fresh_service.config_path = OVERRIDE_PATH
-        check_output = "/mnt/nv/SoundTouchSdkPrivateCfg.xml:found"
-        mock_ssh.execute.side_effect = [
-            _ok(check_output),  # batch check
-            _ok(),  # write to /mnt/nv/SoundTouch
-        ]
-
-        await fresh_service._sync_all_config_files(SAMPLE_CONFIG_ALREADY_MODIFIED)
-
-        # batch check + 1 write (Override is primary → skipped)
-        assert mock_ssh.execute.call_count == 2
-        write1 = mock_ssh.execute.call_args_list[1][0][0]
-        assert "/mnt/nv/SoundTouchSdkPrivateCfg.xml" in write1
+    def test_validate_accepts_stock_and_oct_configs(self):
+        for config in (SAMPLE_CONFIG_XML, _VALID, SAMPLE_OPT_BOSE_CONFIG):
+            validate_override_config(config)
 
     @pytest.mark.asyncio
-    async def test_sync_failure_does_not_raise(self, fresh_service, mock_ssh):
-        """Sync is best-effort -- failure must not abort the main flow."""
-        fresh_service.config_path = OVERRIDE_PATH
-        check_output = "/mnt/nv/SoundTouchSdkPrivateCfg.xml:found"
-        mock_ssh.execute.side_effect = [
-            _ok(check_output),  # batch check
-            _fail("permission denied"),  # write fails
-        ]
+    async def test_modify_refuses_to_write_without_a_marge_url(self, service, mock_ssh):
+        """A missing tag is not replaced (old code wrote anyway); nothing is written."""
+        no_marge = SAMPLE_CONFIG_XML.replace(
+            "<margeServerUrl>https://streaming.bose.com</margeServerUrl>", ""
+        )
+        mock_ssh.execute.side_effect = [_ok(no_marge), _ok("exists")]
 
-        # Must not raise
-        await fresh_service._sync_all_config_files(SAMPLE_CONFIG_ALREADY_MODIFIED)
+        result = await service.modify_bmx_url("192.168.1.50")
+
+        assert result.success is False
+        assert "margeServerUrl" in result.error
+        cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]
+        assert not any("base64" in c for c in cmds)
 
     @pytest.mark.asyncio
-    async def test_modify_syncs_after_write(self, fresh_service, mock_ssh):
-        """Full modify flow syncs /mnt/nv/ variants after writing primary."""
+    async def test_modify_writes_only_the_override(self, service, mock_ssh):
+        """No second config file is written: the firmware reads only the override."""
         mock_ssh.execute.side_effect = [
-            _ok("found"),  # ensure override: exists
-            _ok(SAMPLE_OPT_BOSE_CONFIG),  # read config
-            _ok("missing"),  # backup check
-            _ok(),  # cp backup
-            _ok(),  # write config to primary
-            _ok(SAMPLE_CONFIG_ALREADY_MODIFIED),  # verify
-            _ok("/mnt/nv/SoundTouchSdkPrivateCfg.xml:found"),  # sync: batch check
-            _ok(),  # sync: write /mnt/nv/SoundTouch
+            _ok(SAMPLE_CONFIG_XML),  # read
+            _ok("exists"),  # backup exists
+            _ok(),  # atomic write
+            _ok(_VALID),  # verify
         ]
 
-        result = await fresh_service.modify_bmx_url("192.168.1.50")
+        result = await service.modify_bmx_url("192.168.1.50")
+
         assert result.success is True
-
-        all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]
-        rm_cmds = [c for c in all_cmds if "rm " in c]
-        assert len(rm_cmds) == 0, f"Found rm commands: {rm_cmds}"
-        base64_cmds = [c for c in all_cmds if "base64" in c]
-        assert len(base64_cmds) == 2  # primary + 1 sync
+        cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]
+        assert len([c for c in cmds if "base64" in c]) == 1
+        assert not any("/mnt/nv/SoundTouchSdkPrivateCfg.xml" in c for c in cmds)
 
     @pytest.mark.asyncio
-    async def test_modify_succeeds_even_when_sync_fails(self, fresh_service, mock_ssh):
-        """Full flow works fine even when sync writes fail (best-effort)."""
+    async def test_verify_rejects_a_readback_with_an_empty_marge_url(
+        self, service, mock_ssh
+    ):
         mock_ssh.execute.side_effect = [
-            _ok("found"),  # ensure override: exists
-            _ok(SAMPLE_OPT_BOSE_CONFIG),  # read config
-            _ok("missing"),  # backup check
-            _ok(),  # cp backup
-            _ok(),  # write config
-            _ok(SAMPLE_CONFIG_ALREADY_MODIFIED),  # verify
-            _ok("/mnt/nv/SoundTouchSdkPrivateCfg.xml:found"),  # sync
-            _fail("permission denied"),  # sync write fails
+            _ok(SAMPLE_CONFIG_XML),
+            _ok("exists"),
+            _ok(),
+            _ok(_VALID.replace(_MARGE, "<margeServerUrl></margeServerUrl>")),
         ]
 
-        result = await fresh_service.modify_bmx_url("192.168.1.50")
-        assert result.success is True
+        result = await service.modify_bmx_url("192.168.1.50")
 
-    @pytest.mark.asyncio
-    async def test_sync_never_writes_opt_bose(self, fresh_service, mock_ssh):
-        """Sync must NEVER write to /opt/Bose/etc/."""
-        fresh_service.config_path = OVERRIDE_PATH
-        check_output = "/mnt/nv/SoundTouchSdkPrivateCfg.xml:found"
-        mock_ssh.execute.side_effect = [
-            _ok(check_output),
-            _ok(),  # write
-        ]
-
-        await fresh_service._sync_all_config_files(SAMPLE_CONFIG_ALREADY_MODIFIED)
-
-        all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]
-        for cmd in all_cmds:
-            assert "/opt/Bose/etc/" not in cmd, f"Sync wrote to /opt/Bose/etc/: {cmd}"
+        assert result.success is False
+        assert "verification failed" in result.error.lower()
 
 
 class TestRestoreWithOverridePath:
@@ -946,10 +923,11 @@ class TestRestoreWithOverridePath:
 
     @pytest.mark.asyncio
     async def test_restore_targets_override_path(self, service, mock_ssh):
-        """Restore must copy to OVERRIDE_PATH."""
+        """Restore reads the backup and writes it atomically to OVERRIDE_PATH."""
         mock_ssh.execute.side_effect = [
             _ok("exists"),  # backup check
-            _ok(),  # cp backup → OVERRIDE_PATH
+            _ok(SAMPLE_OPT_BOSE_CONFIG),  # read backup
+            _ok(),  # atomic write → OVERRIDE_PATH
             _ok(SAMPLE_OPT_BOSE_CONFIG),  # verify
         ]
 
@@ -958,9 +936,10 @@ class TestRestoreWithOverridePath:
         )
         assert result.success is True
 
-        cp_cmd = mock_ssh.execute.call_args_list[1][0][0]
-        assert OVERRIDE_PATH in cp_cmd
-        assert "oct-backup" in cp_cmd
+        read_cmd = mock_ssh.execute.call_args_list[1][0][0]
+        assert "oct-backup" in read_cmd
+        write_cmd = mock_ssh.execute.call_args_list[2][0][0]
+        assert f"mv {OVERRIDE_PATH}.oct-new {OVERRIDE_PATH}" in write_cmd
 
 
 class TestEnsureOverrideFullFlow:
@@ -1035,11 +1014,11 @@ class TestEnsureOverrideFullFlow:
 class TestAllConfigPathsHandled:
     """Tests: override path is primary, /mnt/nv/ variants synced."""
 
-    def test_config_candidates_contains_mnt_nv_paths(self):
-        """Both /mnt/nv/ paths must be in CONFIG_CANDIDATES."""
+    def test_config_candidates_follow_the_firmware_chain(self):
+        """GAP-01: only the override; the firmware never reads the other /mnt/nv/ file."""
         candidates = SoundTouchConfigService.CONFIG_CANDIDATES
         assert OVERRIDE_PATH in candidates
-        assert "/mnt/nv/SoundTouchSdkPrivateCfg.xml" in candidates
+        assert "/mnt/nv/SoundTouchSdkPrivateCfg.xml" not in candidates
 
     def test_config_candidates_starts_with_override(self):
         """Primary config path must be OVERRIDE_PATH."""
@@ -1090,14 +1069,14 @@ class TestAllConfigPathsHandled:
         fresh_service.config_path = OVERRIDE_PATH
         mock_ssh.execute.return_value = _ok()
 
-        await fresh_service._write_config("<SoundTouchSdkPrivateCfg/>")
+        await fresh_service._write_config(SAMPLE_CONFIG_ALREADY_MODIFIED)
 
         write_cmd = mock_ssh.execute.call_args_list[0][0][0]
         assert OVERRIDE_PATH in write_cmd
 
     @pytest.mark.asyncio
-    async def test_modify_syncs_mnt_nv_variant(self, fresh_service, mock_ssh):
-        """After writing primary, /mnt/nv/SoundTouch variant is synced."""
+    async def test_modify_does_not_write_an_unread_variant(self, fresh_service, mock_ssh):
+        """GAP-01: the unread /mnt/nv/SoundTouch variant is no longer written."""
         mock_ssh.execute.side_effect = [
             _ok("found"),  # ensure override: exists
             _ok(SAMPLE_OPT_BOSE_CONFIG),  # read config
@@ -1114,9 +1093,9 @@ class TestAllConfigPathsHandled:
 
         all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]
         rm_cmds = [c for c in all_cmds if "rm" in c and "Override" in c]
-        assert len(rm_cmds) == 0, "Override must be synced, not deleted"
+        assert len(rm_cmds) == 0, "Override must never be deleted"
         base64_cmds = [c for c in all_cmds if "base64" in c]
-        assert len(base64_cmds) == 2  # primary + 1 sync
+        assert len(base64_cmds) == 1  # only the override
 
     @pytest.mark.asyncio
     async def test_full_flow_primary_is_override(self, fresh_service, mock_ssh):
@@ -1137,7 +1116,7 @@ class TestAllConfigPathsHandled:
         write_cmds = [
             c[0][0] for c in mock_ssh.execute.call_args_list if "base64" in c[0][0]
         ]
-        assert len(write_cmds) == 2
+        assert len(write_cmds) == 1
         assert OVERRIDE_PATH in write_cmds[0]
 
 

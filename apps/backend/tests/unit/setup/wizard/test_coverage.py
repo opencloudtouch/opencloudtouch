@@ -273,15 +273,15 @@ class TestCheckHelperErrorBranches:
         assert "no comparison" in checks[0]["message"].lower()
 
     @pytest.mark.asyncio
-    async def test_config_files_identical_unreadable(self):
+    async def test_config_files_identical_needs_no_device_read(self):
+        """GAP-01: one firmware config file, so the check never reads the device."""
         service = WizardService()
         ssh = _mock_ssh()
-        ssh.execute = AsyncMock(
-            return_value=CommandResult(success=False, output="", exit_code=1)
-        )
+        ssh.execute = AsyncMock()
         checks: list[dict] = []
         await service._check_config_files_identical(ssh, [], _make_add(checks))
-        assert checks[0]["passed"] is False
+        assert checks[0]["passed"] is True
+        ssh.execute.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_bmx_url_not_readable(self):
