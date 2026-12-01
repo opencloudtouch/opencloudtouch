@@ -4,15 +4,28 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   Chip,
   ChipGroup,
+  Code,
+  Disclosure,
+  Divider,
   Field,
   Heading,
   Icon,
+  IconButton,
+  Link,
   ProgressBar,
+  RadioGroup,
   Select,
   Skeleton,
+  Slider,
   Spinner,
+  Stack,
+  StateBox,
+  Switch,
+  Table,
+  Tabs,
   Text,
   TextArea,
   TextInput,
@@ -65,6 +78,11 @@ function Row({ children }: Readonly<{ children: ReactNode }>) {
 export function CatalogPage() {
   const [source, setSource] = useState("radio");
   const [name, setName] = useState("");
+  const [night, setNight] = useState(false);
+  const [backup, setBackup] = useState(true);
+  const [mode, setMode] = useState("a");
+  const [level, setLevel] = useState(40);
+  const [tab, setTab] = useState("presets");
   return (
     <main
       style={{
@@ -209,6 +227,122 @@ export function CatalogPage() {
         </div>
       </Section>
 
+      <Section title="Choices">
+        <Stack direction="row" gap="xl" wrap align="flex-start">
+          <Stack gap="sm">
+            <Checkbox
+              label="Create a backup"
+              hint="Needs a USB stick"
+              checked={backup}
+              onChange={(e) => setBackup(e.target.checked)}
+            />
+            <Checkbox label="Disabled option" disabled />
+            <Switch
+              label="Night mode"
+              checked={night}
+              onChange={(e) => setNight(e.target.checked)}
+            />
+          </Stack>
+          <RadioGroup
+            legend="Mode"
+            name="mode"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "a", label: "Automatic" },
+              { value: "b", label: "Manual", hint: "You choose the speaker" },
+            ]}
+          />
+          <div style={{ width: 280 }}>
+            <Slider label="Volume" value={level} onChange={setLevel} />
+          </div>
+        </Stack>
+      </Section>
+
+      <Section title="Navigation and disclosure">
+        <Tabs
+          label="Sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            {
+              id: "presets",
+              label: "Presets",
+              panel: <Text>Six preset buttons per speaker.</Text>,
+            },
+            { id: "zones", label: "Zones", panel: <Text>Group speakers into one zone.</Text> },
+            {
+              id: "settings",
+              label: "Settings",
+              panel: <Text>Language, clock and power saving.</Text>,
+            },
+          ]}
+        />
+        <Disclosure summary="No devices found?">
+          Check that the speakers are on the same network.
+        </Disclosure>
+        <Text>
+          Read the <Link href="#catalog">guide</Link> or the{" "}
+          <Link href="https://example.com" external externalLabel="opens in a new tab">
+            project site
+          </Link>
+          . Address: <Code>192.168.1.20</Code>
+        </Text>
+        <Divider />
+        <Stack direction="row" gap="sm">
+          <IconButton label="Play" variant="outline" icon={Icon.Play(18)} />
+          <IconButton label="Pause" icon={Icon.Pause(18)} />
+          <IconButton label="Delete" variant="danger-outline" icon={Icon.Trash(18)} />
+        </Stack>
+      </Section>
+
+      <Section title="Table and states">
+        <Table caption="Speakers">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Model</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Kitchen</td>
+              <td>SoundTouch 10</td>
+              <td>
+                <Badge variant="success" icon={Icon.CircleCheck(14)}>
+                  Configured
+                </Badge>
+              </td>
+            </tr>
+            <tr>
+              <td>Living room</td>
+              <td>SoundTouch 30</td>
+              <td>
+                <Badge variant="warning" icon={Icon.Alert(14)}>
+                  Outdated
+                </Badge>
+              </td>
+            </tr>
+          </tbody>
+        </Table>
+        <StateBox
+          title="No speakers yet"
+          icon={Icon.Speaker(28)}
+          actions={<Button icon={Icon.Search(18)}>Search now</Button>}
+        >
+          Turn on your speakers and search the network.
+        </StateBox>
+        <StateBox
+          variant="error"
+          title="Search failed"
+          icon={Icon.WifiOff(28)}
+          actions={<Button variant="secondary">Try again</Button>}
+        >
+          The network did not answer.
+        </StateBox>
+      </Section>
+
       <Section title="Feedback">
         <Row>
           <Spinner size="sm" label="Loading small" />
@@ -223,7 +357,7 @@ export function CatalogPage() {
       <Section title="Typography">
         <Heading level={1}>Heading 1 (26)</Heading>
         <Heading level={2}>Heading 2 (20)</Heading>
-        <Heading level={3}>Heading 3 (17)</Heading>
+        <Heading level={3}>Heading 3 (18)</Heading>
         <Text>Body text with a secondary hint below.</Text>
         <Text look="small">Small secondary text.</Text>
         <Text look="mono">192.168.1.20</Text>

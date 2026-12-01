@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Component catalog: reusable React components in `apps/frontend/src/ui` (Button, Alert, Badge, Chip, Field with inputs, ProgressBar, Spinner, Card, Heading, Text) with tests and a development-only reference page (`/catalog.html`); see `docs/COMPONENT_CATALOG.md`
+- Component catalog: reusable React components in `apps/frontend/src/ui` (Button, IconButton, Alert, Badge, Chip, Field with inputs, Checkbox, Switch, RadioGroup, Slider, Tabs, Disclosure, Link, Table, StateBox, ProgressBar, Spinner, Card, Heading, Text, Stack) with tests and a development-only reference page (`/catalog.html`); see `docs/COMPONENT_CATALOG.md`
 
 ### Changed
 - All colours of the web UI come from one token file (`apps/frontend/src/tokens.css`); the separate wizard token names are gone and the colour literals in stylesheets and components are replaced by tokens (a test fails on new literals). Small shade changes: tertiary text is lighter, one success green and one warning amber everywhere, white instead of light grey text in wizard boxes. Text uses six sizes (a few labels grow by 1 px), spacing and radius use tokens, and every animated stylesheet respects reduced motion. Duplicate button, status-box and progress styles were removed from the wizard stylesheet. See `docs/DESIGN_TOKENS.md`
