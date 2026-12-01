@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "../components/Icon";
+import { Icon } from "./Icon";
 import { cx } from "./cx";
 
 export type AlertVariant = "info" | "success" | "warning" | "error";

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "../components/Icon";
+import { Icon } from "./Icon";
 import { Button, type ButtonProps } from "./Button";
 import { cx } from "./cx";
 

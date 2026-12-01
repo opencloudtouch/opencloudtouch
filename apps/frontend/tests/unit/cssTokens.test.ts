@@ -99,7 +99,7 @@ describe("font sizes come from the token scale", () => {
 describe("every font-size token that is used is defined", () => {
   it("each var(--fs-*) in a stylesheet has a definition in tokens.css", () => {
     const defined = new Set(
-      [...read("tokens.css").matchAll(/(--fs-[a-z0-9-]+)\s*:\s*\d+px/g)].map((m) => m[1])
+      [...read("ui/tokens.css").matchAll(/(--fs-[a-z0-9-]+)\s*:\s*\d+px/g)].map((m) => m[1])
     );
     const used = new Set<string>();
     const walk = (dir: string) => {
@@ -129,7 +129,7 @@ describe("colour literals live in tokens.css only", () => {
   };
   const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   // brand colours of generated station avatars are data, not theme colours
-  const ALLOW = new Set([join(root, "tokens.css"), join(root, "utils/stationAvatar.ts")]);
+  const ALLOW = new Set([join(root, "ui/tokens.css"), join(root, "utils/stationAvatar.ts")]);
 
   it("no #hex, rgb(), rgba(), hsl() literal in any stylesheet except tokens.css (rgba(var(--token), a) is fine)", () => {
     const offenders: string[] = [];
@@ -196,12 +196,27 @@ describe("spacing, radius and motion come from tokens", () => {
   });
 
   it("the text scale has at most six distinct sizes", () => {
-    const tokens = readFileSync(resolve(root, "tokens.css"), "utf-8");
+    const tokens = readFileSync(resolve(root, "ui/tokens.css"), "utf-8");
     const sizes = new Set(
       [...tokens.matchAll(/--fs-(?:xs|small|md|body|lg|h3|xl|h2|2xl|h1):\s*(\d+)px/g)].map(
         (m) => m[1]
       )
     );
     expect(sizes.size).toBe(6);
+  });
+});
+
+describe("the ui module is self-contained", () => {
+  const dir = resolve(__dirname, "../../src/ui");
+  it("no file in src/ui imports from outside src/ui (so it can move into its own package)", () => {
+    const offenders: string[] = [];
+    for (const name of readdirSync(dir)) {
+      if (!/\.(tsx?|css)$/.test(name)) continue;
+      const code = readFileSync(join(dir, name), "utf-8");
+      if (/(?:from\s+|import\s+|@import\s+)["']\.\.\//.test(code)) offenders.push(name);
+      if (/from\s+["'](?:react-i18next|react-router|@tanstack\/react-query)/.test(code))
+        offenders.push(`${name} (app dependency)`);
+    }
+    expect(offenders).toEqual([]);
   });
 });

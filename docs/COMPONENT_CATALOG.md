@@ -2,7 +2,7 @@
 
 Every UI pattern of OpenCloudTouch exists once, as a React component in [`apps/frontend/src/ui`](../apps/frontend/src/ui). Import from the
 module (`import { Button, Alert } from "../ui"`); do not write a second button, status box or input. Styles live in
-[`ui-base.css`](../apps/frontend/src/ui-base.css), every colour and size comes from [`tokens.css`](../apps/frontend/src/tokens.css)
+[`ui/base.css`](../apps/frontend/src/ui/base.css), every colour and size comes from [`tokens.css`](../apps/frontend/src/ui/tokens.css)
 (see [DESIGN_TOKENS.md](DESIGN_TOKENS.md)).
 
 > Related: [UI quality checklist](UI_QUALITY_CHECKLIST.md) · [Definition of Done](DEFINITION_OF_DONE.md)

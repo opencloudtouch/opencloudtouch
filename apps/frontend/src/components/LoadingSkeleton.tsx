@@ -3,35 +3,9 @@
  * Visual placeholders for content that is loading
  */
 import "./LoadingSkeleton.css";
+import { Skeleton } from "../ui/Skeleton";
 
-interface SkeletonProps {
-  width?: string;
-  height?: string;
-  borderRadius?: string;
-  className?: string;
-}
-
-/**
- * Generic skeleton placeholder
- */
-export function Skeleton({
-  width = "100%",
-  height = "20px",
-  borderRadius = "4px",
-  className = "",
-}: SkeletonProps) {
-  return (
-    <div
-      className={`ui-skeleton ${className}`}
-      style={{
-        width,
-        height,
-        borderRadius,
-      }}
-      aria-hidden="true"
-    />
-  );
-}
+export { Skeleton };
 
 /**
  * Device card skeleton for device list loading state

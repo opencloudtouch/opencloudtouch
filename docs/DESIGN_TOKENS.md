@@ -1,7 +1,7 @@
 # Design tokens
 
 All colours, type sizes, spacing, radii, elevation and motion of the web UI are defined once in
-[`apps/frontend/src/tokens.css`](../apps/frontend/src/tokens.css). Stylesheets and components use `var(--token)`; colour literals
+[`apps/frontend/src/ui/tokens.css`](../apps/frontend/src/ui/tokens.css). Stylesheets and components use `var(--token)`; colour literals
 (`#hex`, `rgb()`, `hsl()`) are only allowed in that file. `tests/unit/cssTokens.test.ts` fails the build on a new literal, and
 `tests/unit/tokenContrast.test.ts` checks the contrast of every pair below against the real token values.
 

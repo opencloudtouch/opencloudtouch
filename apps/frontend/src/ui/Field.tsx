@@ -1,6 +1,6 @@
 import { createContext, use, useId, type ReactNode } from "react";
 import type { InputHTMLAttributes, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
-import { Icon } from "../components/Icon";
+import { Icon } from "./Icon";
 import { cx } from "./cx";
 
 interface FieldContextValue {

@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes } from "react";
-import { Icon } from "../components/Icon";
+import { Icon } from "./Icon";
 import { cx } from "./cx";
 
 export interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {

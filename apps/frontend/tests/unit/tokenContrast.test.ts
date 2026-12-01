@@ -1,12 +1,12 @@
 /**
  * Contrast of the documented token pairs (WCAG 2.2): text >= 4.5:1, UI components, focus and borders of controls >= 3:1.
- * Reads the real values from src/tokens.css, so a token change that breaks a pair fails here.
+ * Reads the real values from src/ui/tokens.css, so a token change that breaks a pair fails here.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const css = readFileSync(resolve(__dirname, "../../src/tokens.css"), "utf-8").replace(
+const css = readFileSync(resolve(__dirname, "../../src/ui/tokens.css"), "utf-8").replace(
   /\/\*[\s\S]*?\*\//g,
   ""
 );

@@ -1,6 +1,6 @@
-import "../tokens.css";
+import "../ui/tokens.css";
 import "../index.css";
-import "../ui-base.css";
+import "../ui/styles.css";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { CatalogPage } from "./CatalogPage";

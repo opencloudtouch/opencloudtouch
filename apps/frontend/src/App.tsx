@@ -19,7 +19,7 @@ import SetupWizard from "./pages/SetupWizard";
 import NotFound from "./pages/NotFound";
 import { Device } from "./api/devices";
 import { useDevices } from "./hooks/useDevices";
-import "./ui-base.css";
+import "./ui/styles.css";
 import "./app-shell.css";
 
 /**
