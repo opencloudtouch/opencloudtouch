@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { SetupStatus } from "../api/setup";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
+import { Badge, type BadgeProps } from "../ui/Badge";
 
 interface StatusBadgeProps {
   status: SetupStatus;
@@ -16,7 +17,11 @@ interface StatusBadgeProps {
 
 const STATUS_CONFIG: Record<
   SetupStatus,
-  { icon: (size: number) => ReactElement; labelKey: string; variant: string }
+  {
+    icon: (size: number) => ReactElement;
+    labelKey: string;
+    variant: NonNullable<BadgeProps["variant"]>;
+  }
 > = {
   unconfigured: { icon: Icon.Alert, labelKey: "statusBadge.unconfigured", variant: "warning" },
   pending: { icon: Icon.Hourglass, labelKey: "statusBadge.pending", variant: "info" },
@@ -39,21 +44,12 @@ export default function StatusBadge({
   const label = t(config.labelKey);
 
   return (
-    <div
-      className={`ui-badge ui-badge--${config.variant} ui-badge--${size}${showLabel ? "" : " ui-badge--icon"}`}
-    >
-      {showLabel ? (
-        <>
-          <span className="ui-badge-icon" aria-hidden="true">
-            {config.icon(ICON_SIZE[size])}
-          </span>
-          <span>{label}</span>
-        </>
-      ) : (
-        <span className="ui-badge-icon" role="img" aria-label={label}>
-          {config.icon(ICON_SIZE[size])}
-        </span>
-      )}
-    </div>
+    <Badge
+      variant={config.variant}
+      size={size}
+      icon={config.icon(ICON_SIZE[size])}
+      iconOnly={!showLabel}
+      label={label}
+    />
   );
 }
