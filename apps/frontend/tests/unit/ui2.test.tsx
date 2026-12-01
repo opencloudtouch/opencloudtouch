@@ -62,7 +62,15 @@ describe("RadioGroup", () => {
   ];
 
   it("is a named radio group with one selected option", () => {
-    render(<RadioGroup legend="Mode" name="mode" value="a" options={options} onChange={() => undefined} />);
+    render(
+      <RadioGroup
+        legend="Mode"
+        name="mode"
+        value="a"
+        options={options}
+        onChange={() => undefined}
+      />
+    );
     expect(screen.getByRole("radiogroup", { name: "Mode" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Option A" })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Option B/ })).not.toBeChecked();
@@ -71,7 +79,9 @@ describe("RadioGroup", () => {
 
   it("calls onChange with the new value", () => {
     const onChange = vi.fn();
-    render(<RadioGroup legend="Mode" name="mode" value="a" options={options} onChange={onChange} />);
+    render(
+      <RadioGroup legend="Mode" name="mode" value="a" options={options} onChange={onChange} />
+    );
     fireEvent.click(screen.getByRole("radio", { name: /Option B/ }));
     expect(onChange).toHaveBeenCalledWith("b");
   });
@@ -152,7 +162,12 @@ describe("Layout helpers", () => {
       </Stack>
     );
     const s = screen.getByTestId("s");
-    expect(s).toHaveStyle({ display: "flex", flexDirection: "row", flexWrap: "wrap", gap: "var(--space-md)" });
+    expect(s).toHaveStyle({
+      display: "flex",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: "var(--space-md)",
+    });
   });
 
   it("Divider is a separator", () => {
