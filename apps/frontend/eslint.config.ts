@@ -8,6 +8,8 @@ export default [
     ignores: [
       "**/node_modules/**",
       "**/dist/**",
+      "**/.catalog-preview/**",
+      "tools/**", // standalone preview build script and its static demo files
       "**/coverage/**",
       "**/tests/e2e/**",      // Keep e2e tests ignored (Cypress)
       "**/tests/real/**",     // Keep real hardware tests ignored

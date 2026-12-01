@@ -25,6 +25,7 @@
     "audit:a11y:run": "cypress run --config-file cypress.audit.config.ts --browser chrome",
     "audit:a11y:headed": "npm run build && start-server-and-test preview http://localhost:4173 \"cypress run --config-file cypress.audit.config.ts --browser chrome --headed\"",
     "lint": "eslint .",
+    "catalog:preview": "node tools/catalog-preview/build.mjs",
     "clean": "rimraf node_modules dist .vite coverage cypress/screenshots cypress/videos"
   },
   "dependencies": {

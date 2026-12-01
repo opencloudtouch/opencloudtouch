@@ -1,0 +1,314 @@
+<!--DEMO:buttons-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Buttons</h1><p class="ui-small">Alle Varianten sind mindestens 44 px hoch. Klick auf „Speichern“ zeigt den Ladezustand (aria-busy).</p></section>
+<section class="d-sec"><span class="d-cap">Varianten</span>
+<div class="d-row">
+<button class="btn btn-primary">Primary</button>
+<button class="btn btn-secondary">Secondary</button>
+<button class="btn btn-outline">Outline</button>
+<button class="btn btn-ghost">Ghost</button>
+<button class="btn btn-danger">Danger</button>
+<button class="btn btn-danger-outline">Danger outline</button>
+</div></section>
+<section class="d-sec"><span class="d-cap">Größen</span>
+<div class="d-row">
+<button class="btn btn-primary btn-sm">Klein</button>
+<button class="btn btn-primary">Standard</button>
+<button class="btn btn-primary btn-lg">Groß (Hauptaktion)</button>
+</div></section>
+<section class="d-sec"><span class="d-cap">Mit Icon · nur Icon · deaktiviert</span>
+<div class="d-row">
+<button class="btn btn-primary"><i data-icon="plus"></i>Gerät hinzufügen</button>
+<button class="btn btn-outline"><i data-icon="refresh"></i>Neu suchen</button>
+<button class="btn btn-ghost btn-icon" aria-label="Löschen"><i data-icon="trash" data-s="20"></i></button>
+<button class="btn btn-secondary btn-icon" aria-label="Lautstärke"><i data-icon="volume" data-s="20"></i></button>
+<button class="btn btn-primary" disabled>Deaktiviert</button>
+<button class="btn btn-secondary" disabled>Deaktiviert</button>
+</div></section>
+<section class="d-sec"><span class="d-cap">Ladezustand</span>
+<div class="d-row"><button class="btn btn-primary" data-loading data-done="saved1"><i data-icon="save"></i>Speichern</button>
+<span id="saved1" class="ui-badge ui-badge--success" hidden>Gespeichert</span></div></section>
+<section class="d-sec"><span class="d-cap">Volle Breite: btn-block, und nur auf Phones (≤ 600 px): btn-block-phone</span>
+<button class="btn btn-primary btn-lg btn-block">Weiter (btn-block, btn-lg)</button>
+<div class="d-row"><button class="btn btn-secondary btn-block-phone">Zurück</button><button class="btn btn-primary btn-block-phone">Weiter</button></div>
+</section>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:forms-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Formularfelder</h1><p class="ui-small">Label, Hinweis und Fehler hängen per aria-describedby am Feld. Tippe eine ungültige IP, um die Fehlermeldung zu sehen.</p></section>
+<div class="d-grid">
+<div class="ui-field"><label class="ui-label" for="f1">IP-Adresse des Geräts</label>
+<input class="ui-input" id="f1" data-validate="ip" value="192.168.1.5" inputmode="decimal" autocomplete="off" aria-describedby="f1h f1e">
+<span id="f1h" class="ui-field-hint">Beispiel: 192.168.1.20</span>
+<span id="f1e" class="ui-field-error" hidden><i data-icon="alert" data-s="14"></i><span>Das ist keine gültige IPv4-Adresse.</span></span></div>
+
+<div class="ui-field"><label class="ui-label" for="f2">Gerätename</label>
+<input class="ui-input" id="f2" placeholder="z. B. Wohnzimmer"><span class="ui-field-hint">Erscheint in der App und im Netzwerk.</span></div>
+
+<div class="ui-field"><label class="ui-label" for="f3">Mit Fehler</label>
+<input class="ui-input" id="f3" value="abc" aria-invalid="true" aria-describedby="f3e">
+<span id="f3e" class="ui-field-error"><i data-icon="alert" data-s="14"></i><span>Bitte nur Ziffern eingeben.</span></span></div>
+
+<div class="ui-field"><label class="ui-label" for="f4">Deaktiviert</label>
+<input class="ui-input" id="f4" value="Nur lesbar" disabled></div>
+
+<div class="ui-field"><label class="ui-label" for="f5">Quelle</label>
+<select class="ui-select" id="f5"><option>Bluetooth</option><option>Internetradio</option><option>AUX</option><option>AirPlay</option></select></div>
+
+<div class="ui-field"><label class="ui-label" for="f6">Notizen</label>
+<textarea class="ui-textarea" id="f6" placeholder="Freitext, Monospace"></textarea></div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:choices-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Auswahl und Schalter</h1><p class="ui-small">Native Inputs in 44-px-Zeilen. Chips zeigen den aktiven Zustand mit Haken, nicht nur mit Farbe.</p></section>
+<div class="d-grid">
+<section class="ui-card d-sec"><h2 class="ui-h3">Checkboxen</h2>
+<label class="ui-check" for="c1"><input type="checkbox" id="c1" checked><span class="ui-check-text"><span>Stick ist FAT32 formatiert</span></span></label>
+<label class="ui-check" for="c2"><input type="checkbox" id="c2" aria-describedby="c2h"><span class="ui-check-text"><span>Gerät ist ausgeschaltet</span><span id="c2h" class="ui-check-hint">Netzstecker ziehen und wieder einstecken</span></span></label>
+<label class="ui-check" for="c3"><input type="checkbox" id="c3" disabled><span class="ui-check-text"><span>Deaktiviert</span></span></label></section>
+
+<section class="ui-card d-sec"><h2 class="ui-h3">Radiogruppe</h2>
+<fieldset class="ui-radiogroup" role="radiogroup" aria-label="Netzwerk"><legend>Netzwerk</legend>
+<label class="ui-check" for="r1"><input type="radio" name="net" id="r1" checked data-echo="rout" data-label="WLAN"><span class="ui-check-text"><span>WLAN</span></span></label>
+<label class="ui-check" for="r2"><input type="radio" name="net" id="r2" data-echo="rout" data-label="LAN-Kabel"><span class="ui-check-text"><span>LAN-Kabel</span><span class="ui-check-hint">Stabiler bei Multiroom</span></span></label>
+</fieldset><p class="ui-small">Auswahl: <strong id="rout">WLAN</strong></p></section>
+
+<section class="ui-card d-sec"><h2 class="ui-h3">Switch</h2>
+<label class="ui-switch"><input class="ui-switch-input" type="checkbox" role="switch" data-echo="sout" checked><span class="ui-switch-track" aria-hidden="true"></span><span>Automatisch einschalten</span></label>
+<label class="ui-switch"><input class="ui-switch-input" type="checkbox" role="switch" disabled><span class="ui-switch-track" aria-hidden="true"></span><span>Deaktiviert</span></label>
+<p class="ui-small">Status: <strong id="sout">an</strong></p></section>
+
+<section class="ui-card d-sec"><h2 class="ui-h3">Slider</h2>
+<div class="ui-slider"><div class="ui-slider-head"><label for="s1">Lautstärke</label><span class="ui-slider-value" aria-hidden="true">35</span></div>
+<input id="s1" class="ui-slider-input" type="range" min="0" max="100" value="35"></div></section>
+</div>
+
+<section class="d-sec"><h2 class="ui-h3">Chips</h2>
+<span class="d-cap">Mehrfachauswahl</span>
+<fieldset class="ui-chips" aria-label="Sprachen" data-echo="chout"><button type="button" class="ui-chip" aria-pressed="true">Deutsch</button><button type="button" class="ui-chip" aria-pressed="false">English</button><button type="button" class="ui-chip" aria-pressed="false">Français</button><button type="button" class="ui-chip" aria-pressed="false">Nederlands</button></fieldset>
+<p class="ui-small">Auswahl: <strong id="chout">Deutsch</strong></p>
+<span class="d-cap">Einzelauswahl (Segmente)</span>
+<fieldset class="ui-chips" aria-label="Anzeige" data-mode="single"><button type="button" class="ui-chip" aria-pressed="true">Liste</button><button type="button" class="ui-chip" aria-pressed="false">Kacheln</button></fieldset>
+</section>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:feedback-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Rückmeldungen</h1><p class="ui-small">Fehler werden sofort angesagt (role=alert), der Rest höflich (role=status). Schließe einen Hinweis mit dem X.</p></section>
+<section class="d-sec"><div class="d-row"><span class="d-cap">Hinweise</span><button class="btn btn-ghost btn-sm" data-restore><i data-icon="refresh" data-s="16"></i>Alle wieder zeigen</button></div>
+<div class="wz-status" role="status" data-closable><span class="wz-icon" aria-hidden="true"><i data-icon="info" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Geräte werden gesucht</span><div class="wz-status-text">Das dauert bis zu 30 Sekunden.</div></div><button class="ui-alert-close btn btn-ghost btn-icon" aria-label="Hinweis schließen"><i data-icon="x"></i></button></div>
+<div class="wz-status wz-status--success" role="status" data-closable><span class="wz-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Gerät verbunden</span><div class="wz-status-text">„Wohnzimmer“ ist bereit.</div></div><button class="ui-alert-close btn btn-ghost btn-icon" aria-label="Hinweis schließen"><i data-icon="x"></i></button></div>
+<div class="wz-status wz-status--warning" role="status" data-closable><span class="wz-icon" aria-hidden="true"><i data-icon="alert" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Schwaches Signal</span><div class="wz-status-text">Stelle das Gerät näher an den Router.</div></div><button class="ui-alert-close btn btn-ghost btn-icon" aria-label="Hinweis schließen"><i data-icon="x"></i></button></div>
+<div class="wz-status wz-status--error" role="alert" data-closable><span class="wz-icon" aria-hidden="true"><i data-icon="circle-x" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Verbindung fehlgeschlagen</span><div class="wz-status-text">Das Gerät antwortet nicht unter 192.168.1.20. Prüfe die Adresse und versuche es erneut.</div></div><button class="ui-alert-close btn btn-ghost btn-icon" aria-label="Hinweis schließen"><i data-icon="x"></i></button></div>
+</section>
+
+<section class="d-sec"><span class="d-cap">Badges</span>
+<div class="d-row"><span class="ui-badge">Neutral</span><span class="ui-badge ui-badge--success"><span class="ui-badge-icon"><i data-icon="check" data-s="14"></i></span>Online</span><span class="ui-badge ui-badge--warning">Update</span><span class="ui-badge ui-badge--danger">Offline</span><span class="ui-badge ui-badge--info">Neu</span></div>
+<div class="d-row"><span class="ui-badge ui-badge--small ui-badge--info">klein</span><span class="ui-badge ui-badge--info">mittel</span><span class="ui-badge ui-badge--large ui-badge--info">groß</span>
+<span class="ui-source" title="Bluetooth"><i data-icon="bluetooth" data-s="18"></i></span><span class="ui-source" title="Radio"><i data-icon="radio" data-s="18"></i></span><span class="ui-source" title="AUX"><i data-icon="speaker" data-s="18"></i></span></div></section>
+
+<section class="d-sec"><span class="d-cap">Fortschritt und Spinner</span>
+<div class="d-row"><button class="btn btn-outline btn-sm" data-progress-start="pbar" data-out="pout">Update starten</button><span class="ui-small" id="pout">Bereit</span></div>
+<span class="wz-progress" role="progressbar" aria-label="Firmware-Update" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="wz-progress-bar" id="pbar" style="width:0%"></span></span>
+<span class="wz-progress wz-progress--indeterminate" role="progressbar" aria-label="Suche läuft"><span class="wz-progress-bar"></span></span>
+<div class="d-row"><span class="spinner" role="status" aria-label="Lädt"></span><span class="wz-spinner" role="status" aria-label="Lädt"></span><span class="ui-small">Spinner groß · mittel</span></div></section>
+
+<section class="d-sec"><div class="d-row"><span class="d-cap">Skeleton</span><button class="btn btn-ghost btn-sm" data-skel-toggle="skel">Geladen zeigen</button></div>
+<div class="ui-card" id="skel"><div class="skel-a d-sec"><span class="ui-skeleton" style="height:20px;width:55%;border-radius:6px"></span><span class="ui-skeleton" style="height:14px;width:90%;border-radius:6px"></span><span class="ui-skeleton" style="height:14px;width:70%;border-radius:6px"></span></div>
+<div class="skel-b d-sec" hidden><h2 class="ui-h3">Wohnzimmer</h2><p class="ui-small">SoundTouch 20 · 192.168.1.20 · Firmware 27.0.6</p><p class="ui-small">Spielt: Radio Paradise</p></div></div></section>
+
+<section class="d-sec"><span class="d-cap">Leer- und Fehlerzustand</span>
+<div class="ui-state"><span class="ui-state-icon" aria-hidden="true"><i data-icon="search" data-s="28"></i></span><h2>Noch keine Geräte</h2><p>Schalte dein SoundTouch-Gerät ein und starte die Suche. Beide Geräte müssen im selben Netzwerk sein.</p><button class="btn btn-primary"><i data-icon="refresh"></i>Geräte suchen</button></div>
+<div class="ui-state ui-state--error" role="alert"><span class="ui-state-icon" aria-hidden="true"><i data-icon="circle-x" data-s="28"></i></span><h2>Server nicht erreichbar</h2><p>Die Verbindung zum Backend ist abgebrochen.</p><button class="btn btn-outline">Erneut versuchen</button></div></section>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:navigation-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Navigation und Inhalt</h1><p class="ui-small">Tabs mit Pfeiltasten (Links/Rechts, Pos1/Ende). Disclosure ist natives details.</p></section>
+<section class="d-sec"><h2 class="ui-h3">Tabs</h2>
+<div><div role="tablist" aria-label="Einstellungen" class="ui-tabs-list">
+<button class="ui-tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">Geräte</button>
+<button class="ui-tab" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Netzwerk</button>
+<button class="ui-tab" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Presets</button>
+<button class="ui-tab" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Über</button></div>
+<div class="ui-tabpanel" role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0"><p>Hier verwaltest du alle gefundenen Geräte.</p></div>
+<div class="ui-tabpanel" role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden><p>WLAN, IP-Adresse und DNS.</p></div>
+<div class="ui-tabpanel" role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden><p>Sechs Preset-Tasten pro Gerät.</p></div>
+<div class="ui-tabpanel" role="tabpanel" id="p4" aria-labelledby="t4" tabindex="0" hidden><p>Version, Lizenzen, Unterstützer.</p></div></div></section>
+
+<section class="d-sec"><h2 class="ui-h3">Disclosure</h2>
+<details class="ui-disclosure"><summary><span>Wie funktioniert die Einrichtung?</span><span class="ui-disclosure-chevron" aria-hidden="true"><i data-icon="down"></i></span></summary><div class="ui-disclosure-body">Der Assistent verbindet dein Gerät, bereitet einen USB-Stick vor und stellt die Cloud-Dienste um. Das dauert etwa fünf Minuten.</div></details>
+<details class="ui-disclosure" open><summary><span>Was passiert mit meinen Presets?</span><span class="ui-disclosure-chevron" aria-hidden="true"><i data-icon="down"></i></span></summary><div class="ui-disclosure-body">Presets bleiben erhalten und werden lokal gespeichert.</div></details></section>
+
+<section class="d-sec"><h2 class="ui-h3">Links, Code, Trenner</h2>
+<p>Siehe die <a class="ui-link" href="#" onclick="return false">Dokumentation</a> oder <a class="ui-link" href="#" onclick="return false">GitHub<i data-icon="ext" data-s="14"></i></a>. Das Gerät erreichst du unter <code class="ui-code">http://192.168.1.20:8090</code>.</p>
+<hr class="ui-divider"></section>
+
+<section class="d-sec"><h2 class="ui-h3">Tabelle (scrollt auf Phones seitlich)</h2>
+<div class="ui-table-wrap" role="region" aria-label="Geräteliste" tabindex="0"><table class="ui-table" aria-label="Geräteliste"><thead><tr><th scope="col">Name</th><th scope="col">Modell</th><th scope="col">IP-Adresse</th><th scope="col">Firmware</th><th scope="col">Status</th></tr></thead><tbody>
+<tr><td>Wohnzimmer</td><td>SoundTouch 30</td><td>192.168.1.20</td><td>27.0.6</td><td><span class="ui-badge ui-badge--small ui-badge--success">Online</span></td></tr>
+<tr><td>Küche</td><td>SoundTouch 10</td><td>192.168.1.21</td><td>27.0.6</td><td><span class="ui-badge ui-badge--small ui-badge--success">Online</span></td></tr>
+<tr><td>Büro</td><td>SoundTouch 20</td><td>192.168.1.22</td><td>26.0.3</td><td><span class="ui-badge ui-badge--small ui-badge--danger">Offline</span></td></tr></tbody></table></div></section>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:typography-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Typografie und Karten</h1></section>
+<section class="ui-card d-sec"><h1 class="ui-h1">Überschrift h1 · 26 px</h1><h2 class="ui-h2">Überschrift h2 · 20 px</h2><h3 class="ui-h3">Überschrift h3 · 18 px</h3><p>Fließtext in 16 px mit Zeilenhöhe 1,5. Die Zeilenlänge bleibt dank begrenzter Containerbreite lesbar.</p><p class="ui-small">Sekundärer Hinweis · 14 px</p><p class="ui-mono">192.168.1.20 · 3C:2A:F4:12:9B:7E</p></section>
+<section class="d-grid">
+<article class="ui-card d-sec"><h2 class="ui-h3">Karte A</h2><p class="ui-small">Padding 16 px bis 600 px, darüber 20 px.</p></article>
+<article class="ui-card d-sec"><h2 class="ui-h3">Karte B</h2><p class="ui-small">Gleiche Oberfläche, gleiche Ränder.</p></article>
+<article class="ui-card d-sec"><h2 class="ui-h3">Karte C</h2><p class="ui-small">Gitter bricht automatisch um.</p></article></section>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:overlay-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Dialoge</h1><p class="ui-small">Natives dialog-Element: Fokusfalle, Esc, Klick auf den Hintergrund. Die große Variante wird auf Phones (≤ 600 px) zum Vollbild-Sheet. Wechsle die Breite, um den Unterschied zu sehen.</p></section>
+<div class="d-row"><button class="btn btn-danger-outline" data-open="dlgA">Bestätigung (sm)</button><button class="btn btn-outline" data-open="dlgB">Formular (md)</button><button class="btn btn-outline" data-open="dlgC">Sheet (lg)</button></div>
+<div id="dlgDone" class="wz-status wz-status--success" role="status" hidden><span class="wz-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Erledigt</span><div class="wz-status-text">Aktion bestätigt (Demo).</div></div></div>
+
+<dialog class="dlg dlg--sm" id="dlgA" role="alertdialog" aria-labelledby="dAt" aria-describedby="dAd"><div class="dlg-overlay"><div class="dlg-panel">
+<div class="dlg-head"><h2 class="dlg-title" id="dAt">Gerät zurücksetzen?</h2><button class="btn btn-ghost btn-icon dlg-close" aria-label="Schließen" data-close><i data-icon="x"></i></button></div>
+<div class="dlg-body"><p class="dlg-text" id="dAd">Alle Einstellungen von „Wohnzimmer“ werden gelöscht. Das lässt sich nicht rückgängig machen.</p></div>
+<div class="dlg-actions"><button class="btn btn-secondary" data-close data-autofocus>Abbrechen</button><button class="btn btn-danger" data-close data-then="dlgDone">Zurücksetzen</button></div></div></div></dialog>
+
+<dialog class="dlg dlg--md" id="dlgB" aria-labelledby="dBt"><div class="dlg-overlay"><div class="dlg-panel">
+<div class="dlg-head"><h2 class="dlg-title" id="dBt">Gerät manuell hinzufügen</h2><button class="btn btn-ghost btn-icon dlg-close" aria-label="Schließen" data-close><i data-icon="x"></i></button></div>
+<form class="dlg-body"><div class="ui-field"><label class="ui-label" for="m1">IP-Adresse</label><input class="ui-input" id="m1" data-validate="ip" placeholder="192.168.1.20" data-autofocus aria-describedby="m1e"><span id="m1e" class="ui-field-error" hidden><i data-icon="alert" data-s="14"></i><span>Das ist keine gültige IPv4-Adresse.</span></span></div></form>
+<div class="dlg-actions"><button class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" data-close data-then="dlgDone">Hinzufügen</button></div></div></div></dialog>
+
+<dialog class="dlg dlg--lg" id="dlgC" aria-labelledby="dCt"><div class="dlg-overlay"><div class="dlg-panel">
+<div class="dlg-head"><h2 class="dlg-title" id="dCt">Radiosender suchen</h2><button class="btn btn-ghost btn-icon dlg-close" aria-label="Schließen" data-close><i data-icon="x"></i></button></div>
+<div class="dlg-body"><div class="ui-field"><label class="ui-label" for="m2">Sendername</label><input class="ui-input" id="m2" placeholder="z. B. Radio Paradise"></div>
+<div class="ui-table-wrap" tabindex="0" role="region" aria-label="Ergebnisse"><table class="ui-table" aria-label="Ergebnisse"><tbody><tr><td>Radio Paradise</td><td><span class="ui-small">Rock · 320 kbps</span></td></tr><tr><td>SWR3</td><td><span class="ui-small">Pop · 128 kbps</span></td></tr><tr><td>Deutschlandfunk</td><td><span class="ui-small">Info · 128 kbps</span></td></tr><tr><td>FM4</td><td><span class="ui-small">Alternative · 192 kbps</span></td></tr><tr><td>Jazz Radio</td><td><span class="ui-small">Jazz · 128 kbps</span></td></tr></tbody></table></div></div>
+<div class="dlg-actions"><button class="btn btn-secondary" data-close>Schließen</button></div></div></div></dialog>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:tokens-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Design-Tokens</h1><p class="ui-small">Werte werden live aus tokens.css gelesen. Das Kontrastverhältnis gilt gegen die Kartenfläche.</p></section>
+<section class="d-sec"><h2 class="ui-h3">Flächen</h2><div class="d-grid sw-grid">
+<div class="sw" data-var="--color-bg-darker"><span class="sw-chip" style="background:var(--color-bg-darker)"></span><b>bg-darker</b><span class="sw-val"></span></div>
+<div class="sw" data-var="--color-bg-dark"><span class="sw-chip" style="background:var(--color-bg-dark)"></span><b>bg-dark</b><span class="sw-val"></span></div>
+<div class="sw" data-var="--color-bg-card"><span class="sw-chip" style="background:var(--color-bg-card)"></span><b>bg-card</b><span class="sw-val"></span></div>
+<div class="sw" data-var="--color-surface-2"><span class="sw-chip" style="background:var(--color-surface-2)"></span><b>surface-2</b><span class="sw-val"></span></div>
+<div class="sw" data-var="--color-surface-3"><span class="sw-chip" style="background:var(--color-surface-3)"></span><b>surface-3</b><span class="sw-val"></span></div>
+<div class="sw" data-var="--color-control-border"><span class="sw-chip" style="background:var(--color-control-border)"></span><b>control-border</b><span class="sw-val"></span></div></div></section>
+<section class="d-sec"><h2 class="ui-h3">Text und Akzent</h2><div class="d-grid sw-grid">
+<div class="sw" data-var="--color-text-primary" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-text-primary)"></span><b>text-primary</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-text-secondary" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-text-secondary)"></span><b>text-secondary</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-text-tertiary" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-text-tertiary)"></span><b>text-tertiary</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-primary-text" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-primary-text)"></span><b>primary-text</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-primary" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-primary)"></span><b>primary</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-accent" data-on="--color-on-accent"><span class="sw-chip" style="background:var(--color-accent)"></span><b>accent (Button)</b><span class="sw-val"></span><span class="sw-ratio"></span></div></div></section>
+<section class="d-sec"><h2 class="ui-h3">Status</h2><div class="d-grid sw-grid">
+<div class="sw" data-var="--color-success" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-success)"></span><b>success</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-warning" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-warning)"></span><b>warning</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-danger" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-danger)"></span><b>danger</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-danger-text" data-on="--color-bg-card"><span class="sw-chip" style="background:var(--color-danger-text)"></span><b>danger-text</b><span class="sw-val"></span><span class="sw-ratio"></span></div>
+<div class="sw" data-var="--color-danger-fill" data-on="--color-on-accent"><span class="sw-chip" style="background:var(--color-danger-fill)"></span><b>danger-fill</b><span class="sw-val"></span><span class="sw-ratio"></span></div></div></section>
+<section class="d-sec"><h2 class="ui-h3">Schriftgrößen</h2>
+<div class="ui-card d-sec">
+<div class="ts"><span style="font-size:var(--fs-xs)">Nebentext</span><code>--fs-xs · 12</code></div>
+<div class="ts"><span style="font-size:var(--fs-small)">Hinweis, Label</span><code>--fs-small · 14</code></div>
+<div class="ts"><span style="font-size:var(--fs-body)">Fließtext und Buttons</span><code>--fs-body · 16</code></div>
+<div class="ts"><span style="font-size:var(--fs-h3)">Überschrift 3</span><code>--fs-h3 · 18</code></div>
+<div class="ts"><span style="font-size:var(--fs-h2)">Überschrift 2</span><code>--fs-h2 · 20</code></div>
+<div class="ts"><span style="font-size:var(--fs-h1);font-weight:700">Überschrift 1</span><code>--fs-h1 · 26</code></div></div></section>
+<section class="d-sec"><h2 class="ui-h3">Abstände und Radien</h2>
+<div class="ui-card d-sec">
+<div class="d-row" style="align-items:flex-end"><div class="sp"><i style="width:var(--space-xs)"></i>4</div><div class="sp"><i style="width:var(--space-sm)"></i>8</div><div class="sp"><i style="width:var(--space-12)"></i>12</div><div class="sp"><i style="width:var(--space-md)"></i>16</div><div class="sp"><i style="width:var(--space-lg)"></i>24</div><div class="sp"><i style="width:var(--space-xl)"></i>32</div><div class="sp"><i style="width:var(--space-2xl)"></i>48</div></div>
+<div class="d-row"><div class="rd" style="border-radius:var(--border-radius-xs)">xs 4</div><div class="rd" style="border-radius:var(--border-radius-sm)">sm 8</div><div class="rd" style="border-radius:var(--border-radius-md)">md 12</div><div class="rd" style="border-radius:var(--border-radius-lg)">lg 16</div><div class="rd" style="border-radius:var(--border-radius-pill)">pill</div></div></div></section>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:m-wizard-->
+<div class="m-app">
+<header class="m-head"><span class="m-logo">OpenCloudTouch</span><span class="ui-small">Einrichtung</span></header>
+<main class="m-main m-narrow">
+<div class="d-sec"><p class="ui-small">Schritt 2 von 4</p>
+<span class="wz-progress" role="progressbar" aria-label="Einrichtungsfortschritt" aria-valuemin="0" aria-valuemax="4" aria-valuenow="2"><span class="wz-progress-bar" style="width:50%"></span></span></div>
+<h1 class="ui-h1">USB-Stick vorbereiten</h1>
+<p>Mit dem Stick liest dein Gerät beim Start die neue Konfiguration ein. Hake jeden Punkt ab, sobald er erledigt ist.</p>
+<section class="ui-card d-sec" data-gate="gateBtn" data-count="gateCnt">
+<div class="d-row" style="justify-content:space-between"><h2 class="ui-h3">Checkliste</h2><span class="ui-badge ui-badge--info" id="gateCnt">0 von 4 erledigt</span></div>
+<label class="ui-check" for="w1"><input type="checkbox" id="w1"><span class="ui-check-text"><span>Stick mit FAT32 formatiert</span><span class="ui-check-hint">Unter Windows: Rechtsklick, Formatieren</span></span></label>
+<label class="ui-check" for="w2"><input type="checkbox" id="w2"><span class="ui-check-text"><span>Datei <code class="ui-code">remote_services</code> auf den Stick kopiert</span></span></label>
+<label class="ui-check" for="w3"><input type="checkbox" id="w3"><span class="ui-check-text"><span>Stick in den USB-Port am Gerät gesteckt</span></span></label>
+<label class="ui-check" for="w4"><input type="checkbox" id="w4"><span class="ui-check-text"><span>Gerät aus- und wieder eingeschaltet</span></span></label>
+</section>
+<div class="wz-status wz-status--warning" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="alert" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Zieh den Stick nicht zu früh ab</span><div class="wz-status-text">Warte, bis die LED am Gerät dauerhaft leuchtet.</div></div></div>
+<div id="wDone" class="wz-status wz-status--success" role="status" hidden><span class="wz-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Weiter zu Schritt 3</span><div class="wz-status-text">In der echten App geht es jetzt mit der Verbindung weiter.</div></div></div>
+<div class="m-actions"><button class="btn btn-secondary btn-lg">Zurück</button><button class="btn btn-primary btn-lg" id="gateBtn" data-gate-btn="wDone" disabled>Weiter</button></div>
+</main></div>
+<!--/DEMO-->
+
+<!--DEMO:m-settings-->
+<div class="m-app">
+<header class="m-head"><span class="m-logo">OpenCloudTouch</span><nav class="m-nav" aria-label="Hauptnavigation"><a class="m-link" href="#" onclick="return false">Zonen</a><a class="m-link is-on" href="#" onclick="return false" aria-current="page">Einstellungen</a></nav></header>
+<main class="m-main">
+<h1 class="ui-h1">Einstellungen</h1>
+<div><div role="tablist" aria-label="Einstellungsbereiche" class="ui-tabs-list">
+<button class="ui-tab" role="tab" id="st1" aria-controls="sp1" aria-selected="true">Gerät</button>
+<button class="ui-tab" role="tab" id="st2" aria-controls="sp2" aria-selected="false" tabindex="-1">Wiedergabe</button>
+<button class="ui-tab" role="tab" id="st3" aria-controls="sp3" aria-selected="false" tabindex="-1">Gefahrenzone</button></div>
+
+<div class="ui-tabpanel" role="tabpanel" id="sp1" aria-labelledby="st1" tabindex="0">
+<form class="ui-card d-sec m-form">
+<div class="ui-field"><label class="ui-label" for="sf1">Gerätename</label><input class="ui-input" id="sf1" value="Wohnzimmer"></div>
+<div class="ui-field"><label class="ui-label" for="sf2">IP-Adresse</label><input class="ui-input" id="sf2" value="192.168.1.20" data-validate="ip" aria-describedby="sf2h sf2e"><span id="sf2h" class="ui-field-hint">Ändere nur, wenn dein Router eine feste Adresse vergibt.</span><span id="sf2e" class="ui-field-error" hidden><i data-icon="alert" data-s="14"></i><span>Das ist keine gültige IPv4-Adresse.</span></span></div>
+<div class="ui-field"><label class="ui-label" for="sf3">Standard-Quelle</label><select class="ui-select" id="sf3"><option>Zuletzt genutzte</option><option>Internetradio</option><option>Bluetooth</option></select></div>
+<div class="m-actions"><button class="btn btn-primary" data-loading data-done="sSaved"><i data-icon="save"></i>Speichern</button><span id="sSaved" class="ui-badge ui-badge--success" hidden>Gespeichert</span></div>
+</form></div>
+
+<div class="ui-tabpanel" role="tabpanel" id="sp2" aria-labelledby="st2" tabindex="0" hidden>
+<div class="ui-card d-sec">
+<label class="ui-switch"><input class="ui-switch-input" type="checkbox" role="switch" checked><span class="ui-switch-track" aria-hidden="true"></span><span>Beim Einschalten zuletzt gespielte Quelle starten</span></label>
+<label class="ui-switch"><input class="ui-switch-input" type="checkbox" role="switch"><span class="ui-switch-track" aria-hidden="true"></span><span>Nachtmodus: Lautstärke nach 22 Uhr begrenzen</span></label>
+<div class="ui-slider"><div class="ui-slider-head"><label for="ss1">Maximale Lautstärke</label><span class="ui-slider-value" aria-hidden="true">80%</span></div><input id="ss1" class="ui-slider-input" type="range" min="10" max="100" value="80" data-unit="%"></div>
+</div></div>
+
+<div class="ui-tabpanel" role="tabpanel" id="sp3" aria-labelledby="st3" tabindex="0" hidden>
+<div class="ui-card d-sec"><h2 class="ui-h3">Gerät zurücksetzen</h2><p class="ui-small">Löscht Presets und Netzwerkeinstellungen auf dem Gerät.</p>
+<div id="sReset" class="wz-status wz-status--success" role="status" hidden><span class="wz-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Zurückgesetzt</span><div class="wz-status-text">Das Gerät startet neu (Demo).</div></div></div>
+<div><button class="btn btn-danger-outline btn-block-phone" data-open="sDlg"><i data-icon="trash"></i>Gerät zurücksetzen</button></div></div></div>
+</div>
+</main>
+<dialog class="dlg dlg--sm" id="sDlg" role="alertdialog" aria-labelledby="sDt" aria-describedby="sDd"><div class="dlg-overlay"><div class="dlg-panel">
+<div class="dlg-head"><h2 class="dlg-title" id="sDt">Gerät zurücksetzen?</h2><button class="btn btn-ghost btn-icon dlg-close" aria-label="Schließen" data-close><i data-icon="x"></i></button></div>
+<div class="dlg-body"><p class="dlg-text" id="sDd">Alle Presets von „Wohnzimmer“ gehen verloren.</p></div>
+<div class="dlg-actions"><button class="btn btn-secondary" data-close data-autofocus>Abbrechen</button><button class="btn btn-danger" data-close data-then="sReset">Zurücksetzen</button></div></div></div></dialog>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:m-zones-->
+<div class="m-app">
+<header class="m-head"><span class="m-logo">OpenCloudTouch</span><nav class="m-nav" aria-label="Hauptnavigation"><a class="m-link is-on" href="#" onclick="return false" aria-current="page">Zonen</a><a class="m-link" href="#" onclick="return false">Einstellungen</a></nav></header>
+<main class="m-main">
+<div class="d-row" style="justify-content:space-between"><h1 class="ui-h1">Zonen</h1><button class="btn btn-outline"><i data-icon="refresh"></i>Neu suchen</button></div>
+<section class="d-sec"><h2 class="ui-h3">Gemeinsam abspielen</h2>
+<fieldset class="ui-chips" aria-label="Geräte in der Zone" data-echo="zout"><button type="button" class="ui-chip" aria-pressed="true">Wohnzimmer</button><button type="button" class="ui-chip" aria-pressed="true">Küche</button><button type="button" class="ui-chip" aria-pressed="false">Büro</button></fieldset>
+<div class="wz-status" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="info" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Aktive Zone</span><div class="wz-status-text" id="zout">Wohnzimmer + Küche</div></div></div></section>
+<section class="d-grid m-spk">
+<article class="ui-card d-sec spk" data-name="Wohnzimmer"><div class="d-row" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><h2 class="ui-h3">Wohnzimmer</h2><p class="ui-small">SoundTouch 30</p></div><span class="ui-badge ui-badge--small ui-badge--success spk-state">Spielt</span></div>
+<div class="d-row"><span class="ui-source" title="Radio"><i data-icon="radio" data-s="18"></i></span><span class="ui-small">Radio Paradise</span></div>
+<div class="d-row" style="flex-wrap:nowrap"><button class="btn btn-primary btn-icon" data-play aria-pressed="true" aria-label="Pause: Wohnzimmer"><i data-icon="pause" data-s="20"></i></button><div class="ui-slider" style="flex:1;min-width:0"><div class="ui-slider-head"><label for="z1">Lautstärke</label><span class="ui-slider-value" aria-hidden="true">35</span></div><input id="z1" class="ui-slider-input" type="range" value="35"></div></div></article>
+<article class="ui-card d-sec spk" data-name="Küche"><div class="d-row" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><h2 class="ui-h3">Küche</h2><p class="ui-small">SoundTouch 10</p></div><span class="ui-badge ui-badge--small ui-badge--success spk-state">Spielt</span></div>
+<div class="d-row"><span class="ui-source" title="Bluetooth"><i data-icon="bluetooth" data-s="18"></i></span><span class="ui-small">Bluetooth · Pixel 8</span></div>
+<div class="d-row" style="flex-wrap:nowrap"><button class="btn btn-primary btn-icon" data-play aria-pressed="true" aria-label="Pause: Küche"><i data-icon="pause" data-s="20"></i></button><div class="ui-slider" style="flex:1;min-width:0"><div class="ui-slider-head"><label for="z2">Lautstärke</label><span class="ui-slider-value" aria-hidden="true">20</span></div><input id="z2" class="ui-slider-input" type="range" value="20"></div></div></article>
+<article class="ui-card d-sec spk" data-name="Büro"><div class="d-row" style="justify-content:space-between;flex-wrap:nowrap"><div style="min-width:0"><h2 class="ui-h3">Büro</h2><p class="ui-small">SoundTouch 20</p></div><span class="ui-badge ui-badge--small spk-state">Bereit</span></div>
+<div class="d-row"><span class="ui-source" title="AUX"><i data-icon="speaker" data-s="18"></i></span><span class="ui-small">AUX</span></div>
+<div class="d-row" style="flex-wrap:nowrap"><button class="btn btn-secondary btn-icon" data-play aria-pressed="false" aria-label="Wiedergabe starten: Büro"><i data-icon="play" data-s="20"></i></button><div class="ui-slider" style="flex:1;min-width:0"><div class="ui-slider-head"><label for="z3">Lautstärke</label><span class="ui-slider-value" aria-hidden="true">50</span></div><input id="z3" class="ui-slider-input" type="range" value="50"></div></div></article>
+</section>
+</main></div>
+<!--/DEMO-->

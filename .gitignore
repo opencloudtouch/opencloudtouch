@@ -108,3 +108,6 @@ memories
 
 # Playwright MCP browser snapshots
 .playwright-mcp/
+
+# component library preview build output
+**/.catalog-preview/
