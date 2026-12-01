@@ -55,7 +55,7 @@
     "@vitest/ui": "^5.0.4",
     "axe-core": "^4.11.1",
     "colorette": "^2.0.20",
-    "cypress": "^16.1.1",
+    "cypress": "^16.3.0",
     "cypress-axe": "^1.7.0",
     "eslint": "^10.2.1",
     "globals": "^17.6.0",
