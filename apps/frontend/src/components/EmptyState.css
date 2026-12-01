@@ -60,7 +60,7 @@
   min-width: 0;
   padding: var(--space-md);
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .es-step-num {
@@ -72,8 +72,8 @@
   align-items: center;
   justify-content: center;
   font-weight: var(--font-weight-bold);
-  background: rgba(var(--primary-rgb), 0.15);
-  color: var(--primary-text);
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
 }
 .es-step-body {
   min-width: 0;
@@ -113,17 +113,17 @@
 .es-cta--primary:hover:not(:disabled) {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--color-white);
 }
 .es-cta--primary:hover:not(:disabled) .spinner-small {
-  border-top-color: #fff;
+  border-top-color: var(--color-white);
 }
 .es-cta--secondary:hover:not(:disabled) {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .es-cta .spinner-small {
-  border-color: rgba(var(--primary-rgb), 0.35);
-  border-top-color: var(--primary-text);
+  border-color: rgba(var(--color-primary-rgb), 0.35);
+  border-top-color: var(--color-primary-text);
 }
 
 .es-progress {
@@ -135,7 +135,7 @@
   padding: var(--space-md);
   text-align: left;
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .es-progress-stats {
@@ -162,7 +162,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(76, 175, 80, 0.15);
+  background: rgba(var(--color-success-rgb), 0.15);
   color: var(--color-success);
 }
 .es-found-info {
@@ -194,13 +194,13 @@
 .es-note svg {
   flex: none;
   margin-top: 3px;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 
 .es-help {
   width: 100%;
   text-align: left;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   background: var(--color-bg-card);
 }
@@ -215,7 +215,7 @@
   cursor: pointer;
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .es-help summary::-webkit-details-marker {
   display: none;

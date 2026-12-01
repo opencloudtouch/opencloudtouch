@@ -5,7 +5,7 @@
   flex-direction: column;
   margin-top: var(--space-xs);
   padding-top: var(--space-md);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
 }
 .dm-remove {
   width: 100%;
@@ -13,14 +13,14 @@
   gap: 8px;
 }
 .btn.dm-quiet {
-  color: var(--danger-text);
+  color: var(--color-danger-text);
 }
 .btn.dm-quiet:hover:not(:disabled) {
-  color: var(--danger-text);
-  background: rgba(244, 67, 54, 0.12);
+  color: var(--color-danger-text);
+  background: rgba(var(--color-danger-rgb), 0.12);
 }
 .btn.dm-quiet:active:not(:disabled) {
-  background: rgba(244, 67, 54, 0.2);
+  background: rgba(var(--color-danger-rgb), 0.2);
 }
 /* confirm dialog: who is being removed */
 .dm-who {
@@ -29,8 +29,8 @@
   gap: 10px;
   margin: 0 0 12px;
   padding: 10px 12px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   min-width: 0;
 }

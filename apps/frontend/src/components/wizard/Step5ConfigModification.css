@@ -42,10 +42,10 @@
 .config-label {
   font-size: var(--fs-md);
   font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .config-input:focus {
-  border-color: var(--primary-color);
+  border-color: var(--color-primary);
 }
 .config-input[aria-invalid="true"] {
   border-color: var(--color-danger);
@@ -64,16 +64,16 @@
   align-items: flex-start;
 }
 .config-validation-error .error-icon {
-  color: var(--warning-color);
+  color: var(--color-warning);
 }
 .config-validation-error .error-content strong,
 .config-dns-warning .warning-content strong {
-  color: var(--warning-color);
+  color: var(--color-warning);
 }
 .config-validation-error .error-details {
   margin: 0;
   font: 14px/1.6 inherit;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -106,7 +106,7 @@
 .config-change-preview {
   padding: var(--space-md);
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .config-preview-title {
@@ -128,12 +128,12 @@
   border-radius: var(--border-radius-sm);
 }
 .config-change-from {
-  background: rgba(239, 83, 80, 0.12);
-  border: 1px solid #ef5350;
+  background: rgba(var(--color-danger-rgb), 0.12);
+  border: 1px solid var(--color-danger);
 }
 .config-change-to {
-  background: rgba(76, 175, 80, 0.12);
-  border: 1px solid #4caf50;
+  background: rgba(var(--color-success-rgb), 0.12);
+  border: 1px solid var(--color-success);
 }
 .config-change-label {
   display: block;
@@ -194,7 +194,7 @@
   gap: 12px;
   padding: var(--space-md);
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .config-detail-item {
@@ -211,21 +211,21 @@
 .config-detail-item span {
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .config-detail-item code {
   display: block;
   padding: 6px 8px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
   font:
     13px/1.5 ui-monospace,
     Menlo,
     Consolas,
     monospace;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 
@@ -247,7 +247,7 @@
   padding: 12px var(--space-md);
   overflow: auto;
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   font:
     13px/1.6 ui-monospace,

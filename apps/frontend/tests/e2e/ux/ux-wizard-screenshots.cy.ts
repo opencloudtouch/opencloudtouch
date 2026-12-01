@@ -105,9 +105,9 @@ function injectLightMode(): void {
         --color-text-secondary: #6c757d !important;
         --color-border:         #dee2e6 !important;
         --color-accent:         #0055aa !important;
-        --text-primary:         #212529 !important;
-        --surface-color:        #ffffff !important;
-        --border-color:         #dee2e6 !important;
+        --color-text-primary:         #212529 !important;
+        --color-surface-2:        #ffffff !important;
+        --color-border:         #dee2e6 !important;
       }
       body, html, .app, .app-main, #root {
         background: #f8f9fa !important;

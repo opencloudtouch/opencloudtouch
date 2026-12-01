@@ -23,8 +23,8 @@
   gap: 12px;
   min-width: 0;
   padding: var(--space-md);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .power-cycle-step-number {
@@ -35,8 +35,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--primary-rgb), 0.15);
-  color: var(--primary-text);
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
   font-weight: var(--font-weight-bold);
 }
 .power-cycle-step-content {
@@ -63,8 +63,8 @@
   flex-direction: column;
   gap: var(--space-md);
   padding: var(--space-md);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   min-width: 0;
 }
@@ -72,7 +72,7 @@
   align-items: center;
 }
 .power-cycle-status.checking {
-  --c: var(--primary-color);
+  --c: var(--color-primary);
 }
 .status-icon {
   flex: none;
@@ -86,8 +86,8 @@
   width: 22px;
   height: 22px;
   border-width: 3px;
-  border-color: rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
+  border-color: rgba(var(--color-primary-rgb), 0.3);
+  border-top-color: var(--color-primary);
 }
 .status-content {
   flex: 1;
@@ -105,7 +105,7 @@
   margin-top: 2px;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .power-cycle-check-btn {
@@ -118,7 +118,7 @@
   flex-direction: column;
   gap: var(--space-md);
   padding-top: var(--space-md);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
   min-width: 0;
 }
 .risk-title {
@@ -132,7 +132,7 @@
 }
 .risk-title svg {
   flex: none;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 /* decision cards: two distinct icons (open padlock / open door) */
 .risk-decision-buttons {
@@ -150,8 +150,8 @@
   font-weight: var(--font-weight-medium);
 }
 .risk-card:hover {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.06);
+  border-color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.06);
 }
 .risk-card-icon {
   flex: none;
@@ -167,14 +167,14 @@
   flex: none;
   display: flex;
   margin-left: auto;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .risk-card--permanent.selected .risk-card-icon {
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .risk-card--temporary.selected {
-  border-color: #4caf50;
-  background: rgba(76, 175, 80, 0.1);
+  border-color: var(--color-success);
+  background: rgba(var(--color-success-rgb), 0.1);
 }
 .risk-card--temporary.selected .risk-card-icon,
 .risk-card--temporary.selected .risk-card-check {
@@ -183,9 +183,9 @@
 
 /* manual SSH test (native <details>): reserves its own space, nothing overlaps Back/Next */
 .ssh-manual-test-collapsible {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
-  background: var(--surface-color);
+  background: var(--color-surface-2);
 }
 .ssh-manual-test-summary {
   list-style: none;
@@ -225,7 +225,7 @@
 }
 .ssh-manual-test-collapsible[open] > .ssh-manual-test-summary {
   color: var(--color-text-primary);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--color-border);
   border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
 }
 .ssh-manual-test-collapsible[open] > .ssh-manual-test-summary::after {
@@ -233,7 +233,7 @@
 }
 .ssh-manual-test-summary:hover {
   color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--rgb-white), 0.04);
 }
 .power-cycle-ssh-hint {
   max-width: 100%;
@@ -247,7 +247,7 @@
 .ssh-manual-test-hint {
   margin: 0;
   padding: 12px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   background: var(--color-bg-darker);
   font-size: var(--fs-md);
@@ -280,11 +280,11 @@
 }
 .ssh-client-tab:hover {
   color: var(--color-text-primary);
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .ssh-client-tab.active {
-  background: rgba(var(--primary-rgb), 0.2);
-  border-color: var(--primary-color);
+  background: rgba(var(--color-primary-rgb), 0.2);
+  border-color: var(--color-primary);
   color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
 }
@@ -299,7 +299,7 @@
   gap: 12px;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .putty-step > span:last-child {
@@ -314,8 +314,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--primary-rgb), 0.18);
-  color: var(--primary-text);
+  background: rgba(var(--color-primary-rgb), 0.18);
+  color: var(--color-primary-text);
   font-size: var(--fs-small);
   font-weight: var(--font-weight-bold);
 }
@@ -345,7 +345,7 @@
   padding-left: 16px;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .troubleshooting-list li::before {
@@ -356,5 +356,5 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--warning-color);
+  background: var(--color-warning);
 }

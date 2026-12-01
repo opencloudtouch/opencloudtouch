@@ -60,22 +60,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--ui-control-border);
+  border: 1px solid var(--color-control-border);
   color: var(--color-text-secondary);
   transition:
     background var(--motion-base),
     color var(--motion-base);
 }
 .rp-power--on {
-  background: rgba(76, 175, 80, 0.14);
-  border-color: rgba(76, 175, 80, 0.7);
+  background: rgba(var(--color-success-rgb), 0.14);
+  border-color: rgba(var(--color-success-rgb), 0.7);
   color: var(--color-success);
 }
 .rp-power--on:hover:not(:disabled) {
-  background: rgba(76, 175, 80, 0.24);
+  background: rgba(var(--color-success-rgb), 0.24);
 }
 .rp-power--off:hover:not(:disabled) {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
   color: var(--color-text-primary);
 }
 
@@ -92,8 +92,8 @@
   color: var(--color-text-secondary);
 }
 .rp-loading-spinner {
-  border-color: rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
+  border-color: rgba(var(--color-primary-rgb), 0.3);
+  border-top-color: var(--color-primary);
 }
 
 /* info box */
@@ -101,7 +101,7 @@
   align-items: flex-start;
 }
 .rp-info .wz-icon {
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .rp-info-title {
   margin: 0;
@@ -121,7 +121,7 @@
   padding-left: 16px;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .rp-info-list li::before {
@@ -132,7 +132,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--primary-text);
+  background: var(--color-primary-text);
 }
 @media (prefers-reduced-motion: reduce) {
   .rp-power {

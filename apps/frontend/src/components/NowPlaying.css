@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--ui-control-border);
+  border: 1px dashed var(--color-control-border);
   background: transparent;
   color: var(--color-text-secondary);
 }
@@ -61,7 +61,7 @@
   aspect-ratio: 1;
   border-radius: var(--border-radius-md);
   overflow: hidden;
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .np-art img {
   width: 100%;
@@ -128,8 +128,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   color: var(--color-text-secondary);
 }
 @media (forced-colors: active) {

@@ -9,7 +9,7 @@
   min-width: 0;
   padding: 12px;
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .sk-device {

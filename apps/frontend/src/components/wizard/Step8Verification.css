@@ -11,11 +11,11 @@
 
 /* the step 7 banner is a recommendation, not a warning: blue instead of amber */
 .wizard-step:has(.verification) .wizard-warning {
-  background: rgba(var(--primary-rgb), 0.08); /* the info box of .wz-status */
-  border-color: rgba(var(--primary-rgb), 0.45);
+  background: rgba(var(--color-primary-rgb), 0.08); /* the info box of .wz-status */
+  border-color: rgba(var(--color-primary-rgb), 0.45);
 }
 .wizard-step:has(.verification) .wizard-warning-icon {
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 
 /* phase indicator: fixed height, 3 equal columns */
@@ -35,7 +35,7 @@
   min-width: 0;
   min-height: 64px;
   padding: 8px 4px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   text-align: center;
   font-size: var(--fs-xs);
@@ -60,18 +60,18 @@
   overflow-wrap: anywhere;
 }
 .verify-phase--active {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.1);
+  border-color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.1);
   color: var(--color-text-primary);
 }
 .verify-phase--active .verify-phase-num {
   background: var(--color-accent);
-  border-color: var(--primary-color);
-  color: #fff;
+  border-color: var(--color-primary);
+  color: var(--color-white);
 }
 .verify-phase--done .verify-phase-num {
-  background: #4caf50;
-  border-color: #4caf50;
+  background: var(--color-success);
+  border-color: var(--color-success);
   color: var(--color-bg-darker);
 }
 .verify-phase--done {
@@ -110,7 +110,7 @@
   margin: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .verification .setup-error .btn {
@@ -121,8 +121,8 @@
 .verification .verify-checklist,
 .verification .verification-summary-list {
   padding: var(--space-md);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .verification .verify-checklist h3 {
@@ -164,8 +164,8 @@
   flex-direction: column;
   gap: 12px;
   padding: var(--space-md);
-  background: rgba(255, 152, 0, 0.08);
-  border: 1px solid #ff9800;
+  background: rgba(var(--color-warning-rgb), 0.08);
+  border: 1px solid var(--color-warning);
   border-radius: var(--border-radius-md);
 }
 .reboot-header {
@@ -180,19 +180,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffb74d;
+  color: var(--color-warning);
 }
 .reboot-header strong {
   display: block;
   margin-bottom: 2px;
   font-size: var(--fs-lg);
-  color: #ffb74d;
+  color: var(--color-warning);
 }
 .reboot-hint {
   margin: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .reboot-action .reboot-btn {
   width: 100%;
@@ -205,12 +205,12 @@
   min-height: 64px;
   box-sizing: border-box;
   padding: 12px 14px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--border-color);
+  background: rgba(var(--rgb-black), 0.25);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .reboot-status-text {
   flex: 1 1 0;
@@ -220,14 +220,14 @@
 .reboot-status--progress .spinner-small,
 .verify-status .spinner-small,
 .finalize-status .spinner-small {
-  border-color: rgba(var(--primary-rgb), 0.35);
-  border-top-color: var(--primary-color);
+  border-color: rgba(var(--color-primary-rgb), 0.35);
+  border-top-color: var(--color-primary);
 }
 .reboot-status--waiting {
-  border-color: #ffd54f;
+  border-color: var(--color-warning);
 }
 .reboot-status--done {
-  border-color: #4caf50;
+  border-color: var(--color-success);
 }
 .reboot-status--done .wz-icon {
   color: var(--color-success);
@@ -245,20 +245,20 @@
   line-height: 1.2;
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
-  color: #ffd54f;
+  color: var(--color-warning);
   text-align: left;
 }
 .reboot-progress {
   flex: 1 1 100%;
   height: 6px;
   border-radius: 3px;
-  background: var(--border-color);
+  background: var(--color-border);
   overflow: hidden;
 }
 .reboot-progress-bar {
   display: block;
   height: 100%;
-  background: #ffd54f;
+  background: var(--color-warning);
   transition: width 1s linear;
 }
 .reboot-retry {
@@ -285,8 +285,8 @@
   align-items: flex-start;
   gap: 12px;
   padding: var(--space-md);
-  background: rgba(var(--primary-rgb), 0.08);
-  border: 1px solid rgba(var(--primary-rgb), 0.45);
+  background: rgba(var(--color-primary-rgb), 0.08);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.45);
   border-radius: var(--border-radius-md);
 }
 .verification-info .info-icon {
@@ -296,7 +296,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .verification-info .info-content {
   flex: 1;
@@ -320,7 +320,7 @@
   padding-left: 16px;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .verification-info .info-content li::before {
@@ -331,7 +331,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--primary-color);
+  background: var(--color-primary);
 }
 .verification-test-btn {
   width: 100%;

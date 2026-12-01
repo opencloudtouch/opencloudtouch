@@ -14,7 +14,7 @@
   height: 32px;
   border-radius: 4px;
   object-fit: cover;
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .dnp-icon {
   width: 32px;

@@ -10,17 +10,17 @@
   gap: 6px;
   min-height: var(--touch-target-min);
   padding: 0 10px;
-  border: 1px solid var(--ui-control-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--border-radius-sm);
   color: var(--color-text-primary);
   font-size: var(--fs-md);
   font-weight: var(--font-weight-medium);
 }
 .lang-selector:hover {
-  background: var(--surface-color);
+  background: var(--color-surface-2);
 }
 .lang-selector[aria-expanded="true"] {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .lang-flag,
 .lang-option-flag {
@@ -45,7 +45,7 @@
   overflow-y: auto;
   padding: 4px;
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   box-shadow: var(--elev-modal);
 }
@@ -56,17 +56,17 @@
   min-height: var(--touch-target-min);
   padding: 0 12px;
   border-radius: var(--border-radius-sm);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   cursor: pointer;
 }
 .lang-option:hover {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .lang-option:focus-visible {
   outline-offset: -2px;
 }
 .lang-option--active {
-  background: rgba(var(--primary-rgb), 0.15);
+  background: rgba(var(--color-primary-rgb), 0.15);
   color: var(--color-text-primary);
 }
 .lang-option-name {
@@ -86,7 +86,7 @@
   flex: none;
   width: 18px;
   height: 18px;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 @media (forced-colors: active) {
   .lang-option--active {

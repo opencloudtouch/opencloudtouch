@@ -9,12 +9,12 @@
   padding-right: 8px;
   font-size: var(--fs-lg);
   font-weight: var(--font-weight-medium);
-  color: var(--primary-text);
+  color: var(--color-primary-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .pg-back:hover {
-  color: #fff;
+  color: var(--color-white);
 }
 .pg-back > span:first-child {
   display: flex;

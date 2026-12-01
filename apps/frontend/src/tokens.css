@@ -1,0 +1,100 @@
+/* OpenCloudTouch design tokens: the ONE place where colours, type, spacing, radius, elevation and motion are defined.
+   Rule: every other stylesheet and every component uses var(--token); colour literals (#hex, rgb(), hsl()) are only allowed in this file
+   (guarded by tests/unit/cssTokens.test.ts). Contrast of every documented pair is checked by tests/unit/tokenContrast.test.ts.
+   Documentation and the list of deviations from the previously most used values: docs/DESIGN_TOKENS.md. */
+
+:root {
+  /* ---- Surfaces (dark theme) ---- */
+  --color-bg-darker: #0d0d0d; /* sunken areas, code blocks */
+  --color-bg-dark: #1a1a1a; /* page background, inputs */
+  --color-bg-card: #242424; /* cards, header */
+  --color-surface-2: #2a2a2a; /* inner cards, tinted blocks */
+  --color-surface-3: #323232; /* hover, tracks, the lightest surface */
+  --color-border: #3a3a3a; /* decorative borders and dividers (not a control boundary) */
+  --color-control-border: #7a7a7a; /* input, chip and toggle outlines: >= 3:1 on the page background and cards */
+  --color-disabled: #4d4d4d;
+
+  /* ---- Text ---- */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #b3b3b3;
+  --color-text-tertiary: #a0a0a0; /* was #949494: 4.23:1 on --color-surface-3, now 4.90:1 */
+  --color-on-accent: #ffffff; /* text on --color-accent and --color-danger-fill */
+
+  /* ---- Accent: three roles, never mixed ---- */
+  --color-accent: #0066cc; /* button FILL behind white text only (5.57:1); never as text, border or focus colour */
+  --color-accent-hover: #0052a3;
+  --color-primary: #4a90d9; /* borders, icons, progress and focus fills: not for text on --color-surface-2 or lighter */
+  --color-primary-rgb: 74, 144, 217;
+  --color-primary-text: #8ab8f0; /* text and links on every dark surface */
+  --color-focus: #8ab8f0; /* focus ring */
+
+  /* ---- Status: one value per role ---- */
+  --color-success: #81c784;
+  --color-success-rgb: 129, 199, 132;
+  --color-warning: #ffc107;
+  --color-warning-rgb: 255, 193, 7;
+  --color-danger: #ef5350; /* icons, borders, fills behind dark text (>= 3:1) */
+  --color-danger-rgb: 239, 83, 80;
+  --color-danger-text: #ff8a80; /* red text on dark and tinted surfaces (>= 4.5:1) */
+  --color-danger-fill: #c62828; /* solid destructive button, white text 5.62:1 */
+  --color-danger-fill-hover: #b71c1c;
+  --color-info: var(--color-primary);
+  --color-info-text: var(--color-primary-text);
+
+  /* ---- Neutral overlays: use as rgba(var(--rgb-white), 0.08) ---- */
+  --rgb-white: 255, 255, 255;
+  --rgb-black: 0, 0, 0;
+  --color-white: #ffffff;
+
+  /* ---- Decorative (supporter highlight on the About page only) ---- */
+  --color-gold: #f5c542;
+  --color-gold-dark: #e8a92b;
+
+  /* ---- Typography ---- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --fs-h1: 26px;
+  --fs-2xl: 24px;
+  --fs-h2: 20px;
+  --fs-xl: 18px;
+  --fs-h3: 17px;
+  --fs-lg: 16px;
+  --fs-body: 15px;
+  --fs-md: 14px;
+  --fs-small: 13px;
+  --fs-xs: 12px;
+
+  /* ---- Spacing (8px grid) ---- */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* ---- Radius ---- */
+  --border-radius-sm: 8px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 20px;
+
+  /* ---- Elevation ---- */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --elev-card: none;
+  --elev-modal: var(--shadow-lg);
+  --elev-toast: var(--shadow-md);
+
+  /* ---- Motion ---- */
+  --motion-base: 0.2s;
+  --motion-slow: 0.3s;
+
+  /* ---- Layout ---- */
+  --touch-target-min: 44px;
+  --header-h: 64px;
+  --page-max: 1200px;
+}

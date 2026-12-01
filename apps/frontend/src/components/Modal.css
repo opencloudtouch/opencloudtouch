@@ -23,7 +23,7 @@ body.dlg-scroll-lock .app-main {
   display: none;
 }
 .dlg::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(var(--rgb-black), 0.72);
 }
 .dlg-overlay {
   position: absolute;
@@ -46,7 +46,7 @@ body.dlg-scroll-lock .app-main {
   max-height: 100%;
   margin: auto;
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-lg);
   box-shadow: var(--elev-modal);
   animation: dlg-in var(--motion-slow) ease-out; /* transform only: text never sits on a half-transparent layer */
@@ -120,7 +120,7 @@ body.dlg-scroll-lock .app-main {
 }
 .dlg-close:hover {
   color: var(--color-text-primary);
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .dlg-body {
   min-width: 0;
@@ -135,7 +135,7 @@ body.dlg-scroll-lock .app-main {
   margin: 0;
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }

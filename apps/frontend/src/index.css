@@ -1,61 +1,4 @@
 /* Design System Variables - Bose Dark Theme with Swipe Enhancements */
-:root {
-  /* Colors */
-  --color-bg-dark: #1a1a1a;
-  --color-bg-darker: #0d0d0d;
-  --color-bg-card: #242424;
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #b3b3b3;
-  --color-text-tertiary: #949494;
-  --color-border: #333333;
-  --color-accent: #0066cc;
-  --color-accent-hover: #0052a3;
-  --color-disabled: #4d4d4d;
-
-  /* ─── Wizard component variable aliases ───────────────────────────────────
-     Wizard CSS files use a separate naming convention. Bridge them here so
-     all wizard steps render correctly without hardcoded fallbacks.
-     ──────────────────────────────────────────────────────────────────────── */
-  --text-primary: #e0e0e0;
-  --text-secondary: #b3b3b3;
-  --surface-color: #2a2a2a;
-  --bg-tertiary: #323232;
-  --border-color: #3a3a3a;
-  --primary-color: #4a90d9;
-  --primary-rgb: 74, 144, 217;
-  --primary-text: #8ab8f0; /* use for text/icons on dark surfaces (contrast >= 4.5:1) */
-  --color-success: #81c784;
-  --color-danger: #ef5350;
-
-  /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-bold: 700;
-
-  /* Spacing (8px grid) */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-
-  /* Borders & Radius */
-  --border-radius-sm: 8px;
-  --border-radius-md: 12px;
-  --border-radius-lg: 16px;
-  --border-radius-xl: 20px;
-
-  /* Shadows */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
-
-  /* Touch Targets */
-  --touch-target-min: 44px;
-}
-
 /* Global Resets */
 * {
   margin: 0;
@@ -83,7 +26,7 @@ body {
 
 /* Focus Visible (Accessibility) */
 *:focus-visible {
-  outline: 2px solid var(--focus-ring, #8ab8f0); /* light blue: #0066cc has only 2.8:1 on the dark surfaces */
+  outline: 2px solid var(--color-focus); /* light blue: the fill blue has only 2.8:1 on the dark surfaces */
   outline-offset: 2px;
 }
 

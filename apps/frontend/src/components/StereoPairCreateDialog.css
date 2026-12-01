@@ -24,10 +24,10 @@
 .sp-stepline-seg {
   height: 4px;
   border-radius: 2px;
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .sp-stepline-seg--on {
-  background: var(--primary-color);
+  background: var(--color-primary);
 }
 .sp-body {
   flex: 1 1 auto;
@@ -59,7 +59,7 @@
   margin: 0;
   font-size: var(--fs-body);
   line-height: 1.4;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .sp-wizard-link {
   grid-column: 2 / -1;
@@ -67,7 +67,7 @@
   justify-self: start;
   margin: 0 0 0 -12px;
   min-height: var(--touch-target-min);
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .mr-dev:has(.sp-wizard-link) {
   grid-template-rows: auto auto;
@@ -98,7 +98,7 @@
   gap: 6px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   background: var(--color-bg-card);
 }
@@ -173,10 +173,10 @@
   gap: 12px;
   min-height: 52px;
   padding: 6px 0;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
 }
 .sp-op:last-child {
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--color-border);
 }
 .sp-op-icon {
   display: flex;
@@ -193,7 +193,7 @@
   box-sizing: border-box;
   width: 16px;
   height: 16px;
-  border: 2px dashed var(--ui-control-border);
+  border: 2px dashed var(--color-control-border);
   border-radius: 50%;
 }
 .sp-op-label {
@@ -210,7 +210,7 @@
 }
 .sp-op--failed .sp-op-icon,
 .sp-op--failed .sp-op-state {
-  color: var(--danger-text);
+  color: var(--color-danger-text);
 }
 .sp-op--running .sp-op-label {
   font-weight: var(--font-weight-bold);

@@ -29,7 +29,7 @@ describe("design tokens in component CSS", () => {
     const banner = base.slice(base.indexOf(".wizard-warning {"), base.indexOf(".wizard-warning-text"));
     expect(banner).toMatch(/padding: 14px var\(--space-md\)/);
     expect(banner).toMatch(/border-radius: var\(--border-radius-md\)/);
-    expect(banner).toMatch(/color: var\(--warning-color\)/);
+    expect(banner).toMatch(/color: var\(--color-warning\)/);
     expect(banner).not.toMatch(/#ffc107/i);
     const step8 = read("components/wizard/Step8Verification.css");
     expect(step8).not.toMatch(/33, 150, 243|#64b5f6/i); // Material blue is not part of the palette
@@ -43,12 +43,12 @@ describe("design tokens in component CSS", () => {
   });
 
   it("every focused element gets the light-blue focus ring token, not the old #0066cc accent (found by the state measurement)", () => {
-    expect(read("index.css")).toMatch(/\*:focus-visible \{[^}]*outline: 2px solid var\(--focus-ring/);
+    expect(read("index.css")).toMatch(/\*:focus-visible \{[^}]*outline: 2px solid var\(--color-focus/);
   });
 
   it("wizard inputs share the focus border and use the danger token for invalid values", () => {
     const base = read("components/wizard/wizard-base.css");
-    expect(base).toMatch(/\.hosts-input:focus,\s*\.ntp-input:focus \{[^}]*border-color: var\(--primary-color\)/);
+    expect(base).toMatch(/\.hosts-input:focus,\s*\.ntp-input:focus \{[^}]*border-color: var\(--color-primary\)/);
     expect(base).not.toMatch(/#f44336/i);
     expect(read("components/wizard/Step5ConfigModification.css")).not.toMatch(/#f44336/i);
   });
@@ -86,8 +86,8 @@ describe("font sizes come from the token scale", () => {
 });
 
 describe("every font-size token that is used is defined", () => {
-  it("each var(--fs-*) in a stylesheet has a definition in ui-base.css", () => {
-    const defined = new Set([...read("ui-base.css").matchAll(/(--fs-[a-z0-9]+)\s*:\s*\d+px/g)].map((m) => m[1]));
+  it("each var(--fs-*) in a stylesheet has a definition in tokens.css", () => {
+    const defined = new Set([...read("tokens.css").matchAll(/(--fs-[a-z0-9]+)\s*:\s*\d+px/g)].map((m) => m[1]));
     const used = new Set<string>();
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
@@ -98,5 +98,49 @@ describe("every font-size token that is used is defined", () => {
     };
     walk(resolve(__dirname, "../../src"));
     expect([...used].filter((token) => !defined.has(token))).toEqual([]);
+  });
+});
+
+describe("colour literals live in tokens.css only", () => {
+  const root = resolve(__dirname, "../../src");
+  const listFiles = (dir: string, ext: RegExp, out: string[] = []): string[] => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) {
+        if (name !== "generated" && name !== "__mocks__") listFiles(full, ext, out);
+      } else if (ext.test(name) && !/\.test\./.test(name)) out.push(full);
+    }
+    return out;
+  };
+  const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  // brand colours of generated station avatars are data, not theme colours
+  const ALLOW = new Set([join(root, "tokens.css"), join(root, "utils/stationAvatar.ts")]);
+
+  it("no #hex, rgb(), rgba(), hsl() literal in any stylesheet except tokens.css (rgba(var(--token), a) is fine)", () => {
+    const offenders: string[] = [];
+    for (const f of listFiles(root, /\.css$/).filter((x) => !ALLOW.has(x))) {
+      const code = strip(readFileSync(f, "utf-8"));
+      const hits = code.match(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(\s*\d/g) ?? [];
+      if (hits.length) offenders.push(`${f.slice(root.length + 1)}: ${hits.slice(0, 3).join(" ")}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("no hard-coded colour string in a component or hook (use var(--token))", () => {
+    const offenders: string[] = [];
+    for (const f of listFiles(root, /\.(tsx?|jsx?)$/).filter((x) => !ALLOW.has(x))) {
+      const code = strip(readFileSync(f, "utf-8"));
+      const hits = code.match(/["'`]#[0-9a-fA-F]{3,8}["'`]|["'`](?:rgba?|hsla?)\(\s*\d/g) ?? [];
+      if (hits.length) offenders.push(`${f.slice(root.length + 1)}: ${hits.slice(0, 3).join(" ")}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the old wizard alias tokens are gone", () => {
+    const alias = /(?<![\w-])--(?:text-primary|text-secondary|surface-color|bg-tertiary|border-color|primary-color|primary-rgb|primary-text|danger-text|warning-color|focus-ring|ui-control-border)(?![\w-])/;
+    const offenders = [...listFiles(root, /\.(css|tsx?)$/)]
+      .filter((f) => alias.test(readFileSync(f, "utf-8")))
+      .map((f) => f.slice(root.length + 1));
+    expect(offenders).toEqual([]);
   });
 });

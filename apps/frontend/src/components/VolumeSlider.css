@@ -16,10 +16,10 @@
   color: var(--color-text-primary);
 }
 .vs-mute:hover {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .vs-mute.muted {
-  color: var(--danger-text);
+  color: var(--color-danger-text);
 }
 .vs-track {
   position: relative;
@@ -47,7 +47,7 @@
   height: 6px;
   margin-top: -3px;
   border-radius: 3px;
-  background: var(--primary-text); /* #8ab8f0, same blue as active chips and links */
+  background: var(--color-primary-text); /* #8ab8f0, same blue as active chips and links */
 }
 .vs-thumb {
   position: absolute;
@@ -57,11 +57,11 @@
   margin: -10px 0 0 -10px;
   border-radius: 50%;
   background: var(--color-text-primary);
-  border: 2px solid var(--primary-color);
+  border: 2px solid var(--color-primary);
   box-shadow: var(--shadow-sm);
 }
 .vs-track:focus-visible .vs-thumb {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .vs-track:focus-visible {

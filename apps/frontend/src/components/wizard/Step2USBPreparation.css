@@ -13,16 +13,16 @@
   gap: 12px;
   align-items: start;
   padding: var(--space-md);
-  background: rgba(var(--primary-rgb), 0.08);
-  border: 1px solid rgba(var(--primary-rgb), 0.45);
+  background: rgba(var(--color-primary-rgb), 0.08);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.45);
   border-radius: var(--border-radius-md);
 }
 .usb-icon {
   width: 44px;
   height: 44px;
   border-radius: var(--border-radius-sm);
-  background: var(--bg-tertiary);
-  color: var(--primary-text);
+  background: var(--color-surface-3);
+  color: var(--color-primary-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -34,7 +34,7 @@
   gap: 6px;
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .usb-device-needs {
   overflow-wrap: anywhere;
@@ -57,10 +57,10 @@
   padding: 12px;
   border-radius: var(--border-radius-sm);
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .usb-dual-hint {
   display: flex;
@@ -71,7 +71,7 @@
 .usb-adapter-text svg {
   flex: none;
   margin-top: 2px;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .usb-adapter-text {
   display: flex;
@@ -96,7 +96,7 @@
   align-items: center;
   gap: 6px;
   min-height: var(--touch-target-min);
-  color: var(--primary-text);
+  color: var(--color-primary-text);
   text-decoration: underline;
   text-underline-offset: 2px;
   overflow-wrap: anywhere;
@@ -139,7 +139,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-white);
   font-size: var(--fs-lg);
   font-weight: var(--font-weight-bold);
 }
@@ -152,12 +152,12 @@
 }
 .usb-section-description code,
 .usb-section-description strong {
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .usb-section-description code {
   padding: 2px 6px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
   font:
     0.9em ui-monospace,
@@ -186,18 +186,18 @@
   min-height: var(--touch-target-min);
   padding: 0 12px;
   background: var(--color-bg-dark);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   border: 1px solid var(--color-disabled);
   border-radius: var(--border-radius-sm);
   font: 16px inherit;
   cursor: pointer;
 }
 .usb-platform-select:hover {
-  border-color: var(--primary-color);
+  border-color: var(--color-primary);
 }
 .usb-platform-select option {
   background: var(--color-bg-dark);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 @media (min-width: 601px) {
   .usb-section-header {
@@ -221,12 +221,12 @@
   display: flex;
   align-items: center;
   padding: 10px 12px 10px 52px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .usb-instruction-item::before {
@@ -241,8 +241,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--primary-rgb), 0.18);
-  color: var(--primary-text);
+  background: rgba(var(--color-primary-rgb), 0.18);
+  color: var(--color-primary-text);
   font-size: var(--fs-small);
   font-weight: var(--font-weight-bold);
 }
@@ -259,8 +259,8 @@
   gap: 12px;
   min-height: var(--touch-target-min);
   padding: 10px 12px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   font-size: var(--fs-body);
   line-height: 1.4;
@@ -268,7 +268,7 @@
   overflow-wrap: anywhere;
 }
 .usb-checklist-item:hover {
-  border-color: var(--primary-color);
+  border-color: var(--color-primary);
 }
 .usb-checklist-item input[type="checkbox"] {
   flex: none;
@@ -279,8 +279,8 @@
   cursor: pointer;
 }
 .usb-checklist-item:has(input:checked) {
-  background: rgba(76, 175, 80, 0.1);
-  border-color: #4caf50;
+  background: rgba(var(--color-success-rgb), 0.1);
+  border-color: var(--color-success);
 }
 .usb-checklist-item:has(input:focus-visible) {
   outline: 2px solid var(--color-accent);

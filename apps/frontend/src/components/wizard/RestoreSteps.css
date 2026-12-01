@@ -25,8 +25,8 @@
   flex-direction: column;
   gap: 12px;
   padding: var(--space-md);
-  background: rgba(76, 175, 80, 0.08);
-  border: 1px solid rgba(76, 175, 80, 0.5);
+  background: rgba(var(--color-success-rgb), 0.08);
+  border: 1px solid rgba(var(--color-success-rgb), 0.5);
   border-radius: var(--border-radius-md);
 }
 .backup-scan__result h3 {
@@ -56,18 +56,18 @@
   gap: 6px;
   min-width: 0;
   padding: 12px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
 }
 .backup-scan__result li:has(.backup-scan__mismatch) {
-  border-color: rgba(255, 193, 7, 0.6);
+  border-color: rgba(var(--color-warning-rgb), 0.6);
 }
 .backup-scan__result li strong {
   padding: 2px 8px;
   border-radius: 4px;
-  background: rgba(var(--primary-rgb), 0.18);
-  color: var(--primary-text);
+  background: rgba(var(--color-primary-rgb), 0.18);
+  color: var(--color-primary-text);
   font-size: var(--fs-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -79,7 +79,7 @@
     Menlo,
     Consolas,
     monospace;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .backup-scan__mismatch {
@@ -89,11 +89,11 @@
   max-width: 100%;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: #ffd54f;
+  color: var(--color-warning);
   overflow-wrap: anywhere;
 }
 .backup-scan__mismatch--invalid {
-  color: var(--danger-text);
+  color: var(--color-danger-text);
 }
 .backup-scan__result li:has(.backup-scan__mismatch--invalid) {
   border-color: var(--color-danger);
@@ -134,7 +134,7 @@
 }
 .restore-execution__error .restore-execution__hint {
   margin-top: 6px;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 /* result list */
@@ -167,7 +167,7 @@
   align-items: flex-start;
   padding: 16px var(--space-md);
   border-width: 2px;
-  background: rgba(244, 67, 54, 0.16);
+  background: rgba(var(--color-danger-rgb), 0.16);
 }
 .restore-execution__failed .wz-status-title {
   font-size: var(--fs-h3);
@@ -182,8 +182,8 @@
   align-items: start;
   min-width: 0;
   padding: 12px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
 }
 .restore-execution__icon {
@@ -224,7 +224,7 @@
   min-width: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 /* Phones: label and duration in one row left only ~120px for the label ("Konfigurationsdateien" broke mid-word);
@@ -252,7 +252,7 @@
   color: var(--color-text-secondary);
 }
 .restore-execution__step--failed {
-  background: rgba(244, 67, 54, 0.12);
+  background: rgba(var(--color-danger-rgb), 0.12);
   border-color: var(--color-danger);
   border-width: 2px;
   padding: 11px;
@@ -261,11 +261,11 @@
   color: var(--color-danger);
 }
 .restore-execution__step--in_progress {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.08);
+  border-color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.08);
 }
 .restore-execution__step--in_progress .restore-execution__icon {
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .restore-execution__step--in_progress .restore-execution__icon svg {
   animation: spin 1.2s linear infinite;
@@ -322,8 +322,8 @@
 .restore-completion__section {
   min-width: 0;
   padding: var(--space-md);
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .restore-completion__section h4 {
@@ -349,7 +349,7 @@
   min-width: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .restore-completion__section li > .wz-icon {
   width: 20px;
@@ -361,8 +361,8 @@
   overflow-wrap: anywhere;
 }
 .restore-completion__section--restored {
-  background: rgba(76, 175, 80, 0.08);
-  border-color: rgba(76, 175, 80, 0.5);
+  background: rgba(var(--color-success-rgb), 0.08);
+  border-color: rgba(var(--color-success-rgb), 0.5);
 }
 .restore-completion__section--restored h4 .wz-icon,
 .restore-completion__section--restored li > .wz-icon {
@@ -373,7 +373,7 @@
   color: var(--color-text-secondary);
 }
 .restore-completion__section--failed {
-  background: rgba(244, 67, 54, 0.12);
+  background: rgba(var(--color-danger-rgb), 0.12);
   border: 2px solid var(--color-danger);
   padding: 15px;
 }
@@ -389,7 +389,7 @@
 }
 .restore-completion__note > span:last-child {
   min-width: 0;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 

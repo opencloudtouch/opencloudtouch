@@ -54,15 +54,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-color);
-  border: 1px solid var(--ui-control-border);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-control-border);
   color: var(--color-text-primary);
   transition:
     background var(--motion-base),
     border-color var(--motion-base);
 }
 .ds-arrow:hover:not(:disabled) {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .ds-arrow--prev {
   grid-area: prev;
@@ -73,19 +73,19 @@
 /* swipe cue 1: while dragging, the arrow of the target side lights up; it gets the fill when releasing now would switch */
 .ds[data-pull="next"] .ds-arrow--next,
 .ds[data-pull="prev"] .ds-arrow--prev {
-  border-color: var(--primary-text);
+  border-color: var(--color-primary-text);
 }
 .ds[data-armed] .ds-arrow--next,
 .ds[data-armed] .ds-arrow--prev {
-  background: rgba(var(--primary-rgb), 0.22);
+  background: rgba(var(--color-primary-rgb), 0.22);
 }
 .ds[data-pull="next"]:not([data-armed]) .ds-arrow--prev,
 .ds[data-pull="prev"]:not([data-armed]) .ds-arrow--next {
-  border-color: var(--ui-control-border);
+  border-color: var(--color-control-border);
 }
 .ds[data-armed][data-pull="next"] .ds-arrow--prev,
 .ds[data-armed][data-pull="prev"] .ds-arrow--next {
-  background: var(--surface-color);
+  background: var(--color-surface-2);
 }
 
 .ds-dots {
@@ -118,7 +118,7 @@
   height: var(--ds-dot, 12px);
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: #8c8c8c;
+  background: var(--color-control-border);
   pointer-events: none;
   transition:
     width var(--motion-base),
@@ -126,12 +126,12 @@
     background var(--motion-base);
 }
 .ds-dot:hover::before {
-  background: #fff;
+  background: var(--color-white);
 }
 .ds-dot--active::before {
   width: calc(var(--ds-dot, 12px) * 2);
   border-radius: 999px;
-  background: var(--primary-text);
+  background: var(--color-primary-text);
 } /* wider pill: the active dot differs in shape, not only in colour */
 .ds-dots--dense,
 .ds-dots--window {
@@ -165,7 +165,7 @@
     width: calc(var(--space-md) - 8px);
     box-sizing: border-box;
     background: var(--color-bg-card);
-    border: 1px solid var(--ui-control-border);
+    border: 1px solid var(--color-control-border);
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--motion-base);

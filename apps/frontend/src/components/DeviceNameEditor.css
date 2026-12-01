@@ -37,7 +37,7 @@
   transition: background var(--motion-base);
 }
 .dne-btn:hover {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .dne-text-wrap {
   flex: 0 1 auto;
@@ -69,7 +69,7 @@
 .dne-icon {
   flex: none;
   display: flex;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 
 .dne-field {
@@ -89,7 +89,7 @@
   right: 12px;
   top: 50%;
   margin-top: -9px;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .dne-error {
   justify-content: center;

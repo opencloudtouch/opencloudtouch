@@ -42,14 +42,14 @@
 }
 .nav-link:hover {
   color: var(--color-text-primary);
-  background: var(--surface-color);
+  background: var(--color-surface-2);
 }
 .nav-icon {
   display: flex;
 }
 .nav-link[aria-current="page"] {
   color: var(--color-text-primary);
-  background: rgba(var(--primary-rgb), 0.15);
+  background: rgba(var(--color-primary-rgb), 0.15);
 }
 .nav-link[aria-current="page"]::after {
   content: "";
@@ -59,7 +59,7 @@
   bottom: 2px;
   height: 2px;
   border-radius: 1px;
-  background: var(--primary-color);
+  background: var(--color-primary);
 }
 @media (min-width: 601px) {
   .nav-link {

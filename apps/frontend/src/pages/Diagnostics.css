@@ -57,7 +57,7 @@
   align-items: center;
   gap: 4px 16px;
   padding: 10px 0;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
   min-height: 44px;
 }
 .dg-row:first-child {
@@ -73,7 +73,7 @@
   min-width: 0;
   font-size: var(--fs-body);
   line-height: 1.4;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .dg-row dd.ui-mono {

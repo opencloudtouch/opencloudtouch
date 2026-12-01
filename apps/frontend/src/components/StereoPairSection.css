@@ -21,7 +21,7 @@
   max-width: 70ch;
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   text-wrap: pretty;
 }
 .sp-list {

@@ -34,7 +34,7 @@
 .st-h2-icon {
   display: flex;
   flex: none;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
 }
 .st-card {
   display: flex;
@@ -50,7 +50,7 @@
 }
 .st-method + .st-method {
   padding-top: var(--space-lg);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
 }
 .st-method > .ui-h3,
 .st-card > .st-text {
@@ -134,7 +134,7 @@
   align-items: flex-start;
   gap: 12px;
   padding-top: var(--space-lg);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
 }
 .st-download-btn {
   min-width: 200px;

@@ -13,7 +13,7 @@
   z-index: 20;
   height: var(--header-h);
   background: var(--color-bg-card);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--color-border);
 }
 .app-main {
   flex: 1;
@@ -41,7 +41,7 @@
   padding: 0 var(--space-md);
   border-radius: var(--border-radius-sm);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-white);
   font-weight: var(--font-weight-medium);
 }
 .skip-link:focus {
@@ -61,14 +61,14 @@
   padding: 40px var(--space-lg);
   text-align: center;
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-lg);
 }
 .app-state-icon {
   width: 64px;
   height: 64px;
   border-radius: var(--border-radius-lg);
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
   color: var(--color-danger);
   display: flex;
   align-items: center;
@@ -85,7 +85,7 @@
   margin: 0;
   font-size: var(--fs-h3);
   line-height: 1.4;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .app-state-hint {

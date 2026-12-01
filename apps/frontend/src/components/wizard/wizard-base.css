@@ -66,7 +66,7 @@
 }
 .btn-primary {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-white);
   border-color: var(--color-accent);
 }
 .btn-primary:hover:not(:disabled) {
@@ -75,27 +75,27 @@
 }
 .btn-secondary {
   background: transparent;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   border-color: var(--color-disabled);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .btn-outline {
   background: transparent;
-  color: var(--primary-text);
-  border-color: var(--primary-color);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary);
 }
 .btn-outline:hover:not(:disabled) {
-  background: rgba(var(--primary-rgb), 0.12);
+  background: rgba(var(--color-primary-rgb), 0.12);
 }
 .btn-ghost {
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 .btn-ghost:hover:not(:disabled) {
   color: var(--color-text-primary);
-  background: var(--surface-color);
+  background: var(--color-surface-2);
 }
 .btn svg,
 .wz-icon svg {
@@ -109,15 +109,15 @@
   animation: spin 0.8s linear infinite;
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border: 2px solid rgba(var(--rgb-white), 0.35);
+  border-top-color: var(--color-white);
 }
 .spinner {
   width: 40px;
   height: 40px;
   border-width: 4px;
-  border-color: var(--border-color);
-  border-top-color: var(--primary-color);
+  border-color: var(--color-border);
+  border-top-color: var(--color-primary);
 }
 @keyframes spin {
   to {
@@ -131,8 +131,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   padding: var(--space-md);
 }
@@ -148,8 +148,8 @@
   width: 44px;
   height: 44px;
   border-radius: var(--border-radius-sm);
-  background: var(--bg-tertiary);
-  color: var(--primary-text);
+  background: var(--color-surface-3);
+  color: var(--color-primary-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -193,23 +193,23 @@
   border-radius: var(--border-radius-sm);
   border: 1px solid var(--color-disabled);
   background: transparent;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
   text-align: center;
 }
 .device-reboot-btn:hover:not(:disabled) {
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .device-reboot-btn--sent {
-  border-color: #4caf50;
-  background: rgba(76, 175, 80, 0.12);
+  border-color: var(--color-success);
+  background: rgba(var(--color-success-rgb), 0.12);
   color: var(--color-success);
   cursor: default;
 }
 .device-reboot-btn--error {
   border-color: var(--color-danger);
-  background: rgba(244, 67, 54, 0.12);
+  background: rgba(var(--color-danger-rgb), 0.12);
   color: var(--color-danger);
 }
 @media (min-width: 601px) {
@@ -293,20 +293,20 @@
 }
 .progress-step.active .step-circle {
   background: var(--color-accent);
-  color: #fff;
-  border-color: var(--primary-color);
+  color: var(--color-white);
+  border-color: var(--color-primary);
   transform: scale(1.1);
 }
 .progress-step.in-progress .step-circle {
   background: var(--color-accent);
-  color: #fff;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.35);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px rgba(var(--color-primary-rgb), 0.35);
 }
 .progress-step.completed .step-circle {
-  background: #4caf50;
+  background: var(--color-success);
   color: var(--color-bg-darker);
-  border-color: #4caf50;
+  border-color: var(--color-success);
 }
 .progress-step.error .step-circle {
   background: var(--color-danger);
@@ -338,7 +338,7 @@
      so every rendered connector is wanted, including the one before the last step */
   /* a connector is done (green) once the step before it is completed */
   .progress-step.completed + .progress-step .step-connector {
-    background: #4caf50;
+    background: var(--color-success);
   }
 }
 @media (min-width: 601px) {
@@ -381,7 +381,7 @@
   flex-direction: column;
   gap: 20px;
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-lg);
   padding: 20px var(--space-md);
   max-width: none;
@@ -402,8 +402,8 @@
   border-radius: 999px;
   font-size: var(--fs-small);
   font-weight: var(--font-weight-bold);
-  color: var(--primary-text);
-  background: rgba(var(--primary-rgb), 0.15);
+  color: var(--color-primary-text);
+  background: rgba(var(--color-primary-rgb), 0.15);
 }
 .wizard-step-title:focus {
   outline: none;
@@ -427,8 +427,8 @@
   gap: 12px;
   margin: 0;
   padding: 14px var(--space-md); /* same box as .wz-status */
-  background: rgba(255, 193, 7, 0.1);
-  border: 1px solid rgba(255, 193, 7, 0.5);
+  background: rgba(var(--color-warning-rgb), 0.1);
+  border: 1px solid rgba(var(--color-warning-rgb), 0.5);
   border-radius: var(--border-radius-md);
 }
 .wizard-warning-icon {
@@ -438,12 +438,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--warning-color);
+  color: var(--color-warning);
   font-size: 1rem;
 }
 .wizard-warning-text {
   min-width: 0;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
   line-height: 1.5;
@@ -470,7 +470,7 @@
   flex-direction: column-reverse;
   gap: 12px;
   padding-top: var(--space-md);
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
 }
 .wizard-actions-right {
   display: flex;
@@ -543,8 +543,8 @@
 /* ---------- 4.5 Cards, status boxes ---------- */
 .wz-card {
   min-width: 0;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   padding: var(--space-md);
 }
@@ -554,9 +554,9 @@
   }
 }
 .wz-status {
-  --c: var(--primary-color);
-  --bg: rgba(var(--primary-rgb), 0.08);
-  --bd: rgba(var(--primary-rgb), 0.45);
+  --c: var(--color-primary);
+  --bg: rgba(var(--color-primary-rgb), 0.08);
+  --bd: rgba(var(--color-primary-rgb), 0.45);
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -569,18 +569,18 @@
 }
 .wz-status--success {
   --c: var(--color-success);
-  --bg: rgba(76, 175, 80, 0.1);
-  --bd: rgba(76, 175, 80, 0.5);
+  --bg: rgba(var(--color-success-rgb), 0.1);
+  --bd: rgba(var(--color-success-rgb), 0.5);
 }
 .wz-status--warning {
-  --c: var(--warning-color);
-  --bg: rgba(255, 193, 7, 0.1);
-  --bd: rgba(255, 193, 7, 0.5);
+  --c: var(--color-warning);
+  --bg: rgba(var(--color-warning-rgb), 0.1);
+  --bd: rgba(var(--color-warning-rgb), 0.5);
 }
 .wz-status--error {
   --c: var(--color-danger);
-  --bg: rgba(244, 67, 54, 0.1);
-  --bd: rgba(244, 67, 54, 0.55);
+  --bg: rgba(var(--color-danger-rgb), 0.1);
+  --bd: rgba(var(--color-danger-rgb), 0.55);
 }
 .wz-icon {
   flex: none;
@@ -604,7 +604,7 @@
 .wz-status-text {
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 
@@ -620,7 +620,7 @@
   min-width: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .verify-check-item .wz-icon {
@@ -646,7 +646,7 @@
   align-items: stretch;
   min-width: 0;
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
 }
 .ssh-hint-command,
@@ -660,7 +660,7 @@
     Menlo,
     Consolas,
     monospace;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .ssh-hint-command,
 .wz-code pre {
@@ -670,7 +670,7 @@
 .ssh-copy-btn {
   flex: none;
   width: var(--touch-target-min);
-  border-left: 1px solid var(--border-color);
+  border-left: 1px solid var(--color-border);
   border-radius: 0;
   color: var(--color-text-secondary);
   display: flex;
@@ -685,7 +685,7 @@
 .wz-diff {
   padding: 12px var(--space-md);
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   font-size: var(--fs-small);
   line-height: 1.6;
@@ -727,20 +727,20 @@
   padding: var(--space-lg);
   background: var(--color-bg-card);
   color: var(--color-text-primary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-lg);
   cursor: pointer;
   transition: border-color 0.2s;
 }
 .wizard-choice__card:hover {
-  border-color: var(--primary-color);
+  border-color: var(--color-primary);
 }
 .wizard-choice__icon {
   width: 48px;
   height: 48px;
   border-radius: var(--border-radius-md);
-  background: rgba(var(--primary-rgb), 0.15);
-  color: var(--primary-text);
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -763,15 +763,15 @@
   gap: var(--space-sm);
   border-width: 2px;
   border-radius: var(--border-radius-md);
-  background: var(--surface-color);
+  background: var(--color-surface-2);
 }
 .risk-card.selected {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.1);
+  border-color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.1);
 }
 .risk-card.selected.danger {
   border-color: var(--color-danger);
-  background: rgba(244, 67, 54, 0.08);
+  background: rgba(var(--color-danger-rgb), 0.08);
 }
 @media (min-width: 601px) {
   .wizard-choice__title {
@@ -789,7 +789,7 @@
 .wz-label {
   font-size: var(--fs-md);
   font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .config-input,
 .hosts-input,
@@ -800,7 +800,7 @@
   min-height: var(--touch-target-min);
   padding: 0 12px;
   background: var(--color-bg-dark);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   border: 1px solid var(--color-disabled);
   border-radius: var(--border-radius-sm);
   font:
@@ -812,7 +812,7 @@
 .config-input[aria-invalid="true"],
 .hosts-input:focus,
 .ntp-input:focus {
-  border-color: var(--primary-color); /* same as the config input */
+  border-color: var(--color-primary); /* same as the config input */
 }
 .hosts-input[aria-invalid="true"],
 .ntp-input[aria-invalid="true"] {
@@ -840,7 +840,7 @@
   gap: var(--space-md);
   text-align: center;
   background: var(--color-bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-lg);
   padding: 40px var(--space-lg);
 }
@@ -851,7 +851,7 @@
 .loading-message {
   margin: 0;
   font-size: var(--fs-h3);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .wizard-empty-state .empty-icon {
   width: 64px;
@@ -859,7 +859,7 @@
   margin: 0;
   opacity: 1;
   border-radius: var(--border-radius-lg);
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
   color: var(--color-text-secondary);
   display: flex;
   align-items: center;
@@ -888,7 +888,7 @@
   padding: 0;
   background: none;
   border: 0;
-  color: var(--primary-text);
+  color: var(--color-primary-text);
   font: inherit;
   text-decoration: underline;
   text-align: center;
@@ -931,7 +931,7 @@
   color: var(--color-danger);
 }
 .warning-icon {
-  color: var(--warning-color);
+  color: var(--color-warning);
 }
 .success-icon {
   color: var(--color-success);
@@ -953,7 +953,7 @@
   margin: 0;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .success-title {
@@ -968,7 +968,7 @@
   margin: 0;
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 /* result card: icon + title on one row, all other children full width */
@@ -979,8 +979,8 @@
   min-width: 0;
   padding: var(--space-md);
   border-radius: var(--border-radius-md);
-  background: rgba(76, 175, 80, 0.1);
-  border: 1px solid rgba(76, 175, 80, 0.5);
+  background: rgba(var(--color-success-rgb), 0.1);
+  border: 1px solid rgba(var(--color-success-rgb), 0.5);
 }
 .wz-result > * {
   grid-column: 1 / -1;
@@ -1017,7 +1017,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--warning-color);
+  color: var(--color-warning);
   line-height: 1;
 }
 .failed-title {
@@ -1026,17 +1026,17 @@
   font-size: var(--fs-xl);
   line-height: 1.3;
   font-weight: var(--font-weight-bold);
-  color: var(--warning-color);
+  color: var(--color-warning);
 }
 .failed-message {
   margin: 0;
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .wz-result--warning {
-  background: rgba(255, 193, 7, 0.1);
-  border-color: rgba(255, 193, 7, 0.5);
+  background: rgba(var(--color-warning-rgb), 0.1);
+  border-color: rgba(var(--color-warning-rgb), 0.5);
 }
 .wz-result > .failed-icon {
   grid-column: 1;
@@ -1054,11 +1054,11 @@
 .progress-step.skipped .step-circle {
   background: transparent;
   color: var(--color-success);
-  border: 2px dashed #4caf50;
+  border: 2px dashed var(--color-success);
 }
 @media (min-width: 401px) {
   .progress-step.skipped + .progress-step .step-connector {
-    background: #4caf50;
+    background: var(--color-success);
   }
 }
 @media (min-width: 601px) {
@@ -1075,8 +1075,8 @@
   height: 24px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 3px solid rgba(var(--primary-rgb), 0.3);
-  border-top-color: var(--primary-color);
+  border: 3px solid rgba(var(--color-primary-rgb), 0.3);
+  border-top-color: var(--color-primary);
   animation: spin 0.8s linear infinite;
 }
 
@@ -1086,13 +1086,13 @@
   width: 100%;
   height: 6px;
   border-radius: 3px;
-  background: var(--border-color);
+  background: var(--color-border);
   overflow: hidden;
 }
 .wz-progress-bar {
   display: block;
   height: 100%;
-  background: var(--primary-color);
+  background: var(--color-primary);
   transition: width 1s linear;
 }
 .wz-progress--indeterminate .wz-progress-bar {
@@ -1124,7 +1124,7 @@
   margin: 0;
   font-size: var(--fs-body);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .wz-status-actions {
@@ -1156,7 +1156,7 @@ a.device-icon {
   transition: background var(--motion-base);
 }
 a.device-icon:hover {
-  background: var(--border-color);
+  background: var(--color-border);
 }
 
 /* Full-width wizard (Stage 14) */

@@ -4,7 +4,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
   margin-top: 12px;
 }
 .sd-loading {
@@ -15,7 +15,7 @@
   justify-content: center;
   gap: var(--space-md);
   padding: 40px var(--space-md);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   font-size: var(--fs-h3);
 }
 .sd-body {
@@ -42,7 +42,7 @@
   height: 64px;
   border-radius: var(--border-radius-sm);
   object-fit: contain;
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .sd-title {
   min-width: 0;
@@ -76,8 +76,8 @@
   gap: 12px;
   min-width: 0;
   padding: 10px 12px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
 }
 .sd-label {
@@ -98,7 +98,7 @@
   align-items: center;
   gap: 6px;
   min-height: var(--touch-target-min);
-  color: var(--primary-text);
+  color: var(--color-primary-text);
   text-decoration: underline;
 }
 .sd-link:hover {
@@ -118,7 +118,7 @@
   flex-direction: column-reverse;
   gap: 12px;
   padding: var(--space-md) var(--space-md) var(--space-md) 20px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--color-border);
 }
 @media (min-width: 601px) {
   .sd-actions {

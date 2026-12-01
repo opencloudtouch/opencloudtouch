@@ -49,16 +49,16 @@
   padding: 10px 12px;
   min-width: 0;
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   cursor: pointer;
 }
 .hosts-domain-item:hover:not(.required) {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.08);
+  border-color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.08);
 }
 .hosts-domain-item:has(input:checked:not(:disabled)) {
-  border-color: var(--primary-color);
+  border-color: var(--color-primary);
 }
 .hosts-domain-item:has(input:focus-visible) {
   outline: 2px solid var(--color-accent);
@@ -66,7 +66,7 @@
 }
 .hosts-domain-item.required {
   cursor: default;
-  background: var(--bg-tertiary);
+  background: var(--color-surface-3);
 }
 .hosts-domain-item input[type="checkbox"] {
   width: 22px;
@@ -85,7 +85,7 @@
     Menlo,
     Consolas,
     monospace;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
 .hosts-domain-badge {
@@ -93,8 +93,8 @@
   justify-self: start;
   padding: 3px 8px;
   border-radius: 4px;
-  background: var(--warning-color);
-  color: #1a1a1a;
+  background: var(--color-warning);
+  color: var(--color-bg-dark);
   font-size: var(--fs-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.03em;
@@ -127,7 +127,7 @@
   gap: 12px;
   padding: var(--space-md);
   background: var(--color-bg-darker);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
 .hosts-detail-item {
@@ -146,15 +146,15 @@
   display: block;
   min-width: 0;
   padding: 8px 10px;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
   font:
     13px/1.6 ui-monospace,
     Menlo,
     Consolas,
     monospace;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 .hosts-detail-value {
   white-space: pre-wrap;
