@@ -92,7 +92,7 @@ export default function Step4Backup({
             <p className="backup-info">{t("setup.wizard.step4.backupInfo")}</p>
 
             <button
-              className="btn btn-primary backup-create-btn"
+              className="btn btn-primary btn-lg btn-block backup-create-btn"
               onClick={handleCreateBackup}
               disabled={creating}
             >

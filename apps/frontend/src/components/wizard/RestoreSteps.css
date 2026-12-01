@@ -23,7 +23,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   padding: var(--space-md);
   background: rgba(var(--color-success-rgb), 0.08);
   border: 1px solid rgba(var(--color-success-rgb), 0.5);
@@ -45,7 +45,7 @@
 .backup-scan__result ul {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
 }
@@ -55,7 +55,7 @@
   align-items: flex-start;
   gap: 6px;
   min-width: 0;
-  padding: 12px;
+  padding: var(--space-12);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
@@ -64,8 +64,8 @@
   border-color: rgba(var(--color-warning-rgb), 0.6);
 }
 .backup-scan__result li strong {
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 2px var(--space-sm);
+  border-radius: var(--border-radius-xs);
   background: rgba(var(--color-primary-rgb), 0.18);
   color: var(--color-primary-text);
   font-size: var(--fs-xs);
@@ -85,7 +85,7 @@
 .backup-scan__mismatch {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-sm);
   max-width: 100%;
   font-size: var(--fs-md);
   line-height: 1.5;
@@ -109,13 +109,13 @@
 .restore-execution__progress {
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: var(--space-12);
   padding: var(--space-md);
 }
 .restore-execution__progress-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .restore-execution__progress-head p {
@@ -141,14 +141,14 @@
 .restore-execution__steps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 /* the summary box (success or failure) sits above the list so it is seen without scrolling */
 .restore-execution__steps > .restore-execution__success,
 .restore-execution__steps > .restore-execution__failed {
   order: -1;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-xs);
 }
 .restore-execution__success {
   align-items: center;
@@ -165,7 +165,7 @@
 }
 .restore-execution__failed {
   align-items: flex-start;
-  padding: 16px var(--space-md);
+  padding: var(--space-md) var(--space-md);
   border-width: 2px;
   background: rgba(var(--color-danger-rgb), 0.16);
 }
@@ -177,11 +177,11 @@
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto;
   grid-template-areas: "icon label duration" ". message message" ". detail detail";
-  column-gap: 12px;
-  row-gap: 4px;
+  column-gap: var(--space-12);
+  row-gap: var(--space-xs);
   align-items: start;
   min-width: 0;
-  padding: 12px;
+  padding: var(--space-12);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
@@ -330,7 +330,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-12);
   font-size: var(--fs-lg);
   line-height: 1.3;
   color: var(--color-text-primary);
@@ -439,11 +439,17 @@
   }
 }
 .restore-execution__warning {
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   font-weight: 600;
   color: var(--color-text-primary, inherit);
 }
 .device-reboot-btn:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restore-execution__step--in_progress .restore-execution__icon svg {
+    animation-duration: 2.4s;
+  } /* a slow spin stays a recognisable loading cue */
 }

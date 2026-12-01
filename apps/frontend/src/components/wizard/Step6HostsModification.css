@@ -16,7 +16,7 @@
 .hosts-domains-section {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-20);
 }
 .hosts-title {
   margin: 0;
@@ -27,7 +27,7 @@
 .hosts-domains-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .hosts-domains-subtitle {
@@ -44,9 +44,9 @@
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--space-xs) var(--space-12);
   min-height: var(--touch-target-min);
-  padding: 10px 12px;
+  padding: 10px var(--space-12);
   min-width: 0;
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);
@@ -91,8 +91,8 @@
 .hosts-domain-badge {
   grid-column: 2;
   justify-self: start;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px var(--space-sm);
+  border-radius: var(--border-radius-xs);
   background: var(--color-warning);
   color: var(--color-bg-dark);
   font-size: var(--fs-xs);
@@ -103,7 +103,7 @@
 @media (min-width: 601px) {
   .hosts-domain-item {
     grid-template-columns: 22px minmax(0, 1fr) auto;
-    gap: 12px;
+    gap: var(--space-12);
   }
   .hosts-domain-item:not(.required) {
     grid-template-columns: 22px minmax(0, 1fr);
@@ -114,17 +114,11 @@
   }
 }
 
-.hosts-modify-btn {
-  width: 100%;
-  min-height: 52px;
-  font-size: var(--fs-h3);
-}
-
 /* result details: values scroll or wrap inside, never widen the card */
 .hosts-details {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   padding: var(--space-md);
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);
@@ -133,7 +127,7 @@
 .hosts-detail-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .hosts-detail-item strong {
@@ -145,10 +139,10 @@
 .hosts-detail-item code {
   display: block;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--space-sm) 10px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
   font:
     13px/1.6 ui-monospace,
     Menlo,
@@ -170,7 +164,7 @@
 .hosts-diff-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .hosts-diff-toggle {

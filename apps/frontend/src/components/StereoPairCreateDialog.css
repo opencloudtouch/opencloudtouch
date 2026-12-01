@@ -3,8 +3,8 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 20px 0;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-20) 0;
 }
 .sp-stepline-text {
   margin: 0;
@@ -19,7 +19,7 @@
 .sp-stepline-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .sp-stepline-seg {
   height: 4px;
@@ -37,7 +37,7 @@
 .sp-pick {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -53,7 +53,7 @@
 .sp-pick-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 12px;
+  gap: var(--space-12);
 }
 .sp-count {
   margin: 0;
@@ -77,7 +77,7 @@
 .sp-sides {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .sp-sides .ui-h3 {
   margin: 0;
@@ -86,7 +86,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas: "left swap right";
-  gap: 12px;
+  gap: var(--space-12);
   align-items: stretch;
 }
 .sp-slot {
@@ -97,7 +97,7 @@
   align-items: flex-start;
   gap: 6px;
   min-width: 0;
-  padding: 12px;
+  padding: var(--space-12);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   background: var(--color-bg-card);
@@ -147,13 +147,13 @@
 .sp-run {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-md);
   min-width: 0;
 }
 .sp-run-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-height: 72px;
 }
 .sp-run-head .ui-h3 {
@@ -170,7 +170,7 @@
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-height: 52px;
   padding: 6px 0;
   border-top: 1px solid var(--color-border);

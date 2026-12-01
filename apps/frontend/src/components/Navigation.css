@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   height: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
@@ -16,7 +16,7 @@
 .nav-container {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .nav-link {
@@ -29,7 +29,7 @@
   gap: 2px;
   min-width: var(--touch-target-min);
   min-height: 52px;
-  padding: 4px 12px;
+  padding: var(--space-xs) var(--space-12);
   border-radius: var(--border-radius-sm);
   color: var(--color-text-secondary);
   font-size: var(--fs-xs);
@@ -63,11 +63,11 @@
 }
 @media (min-width: 601px) {
   .nav-link {
-    padding-inline: 16px;
+    padding-inline: var(--space-md);
     font-size: var(--fs-small);
   }
   .nav-container {
-    gap: 8px;
+    gap: var(--space-sm);
   }
 }
 @media (min-width: 769px) {
@@ -78,14 +78,14 @@
 }
 @media (max-width: 360px) {
   .nav-inner {
-    padding-inline: 8px;
-    gap: 4px;
+    padding-inline: var(--space-sm);
+    gap: var(--space-xs);
   }
   .nav-container {
     gap: 2px;
   }
   .nav-link {
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
   }
   .nav-link[aria-current="page"]::after {
     left: 8px;

@@ -171,7 +171,7 @@ export default function Step6HostsModification({
             </div>
 
             <button
-              className="btn btn-primary hosts-modify-btn"
+              className="btn btn-primary btn-lg btn-block hosts-modify-btn"
               onClick={handleModifyHosts}
               disabled={modifying || !customIp || selectedDomains.length === 0}
             >

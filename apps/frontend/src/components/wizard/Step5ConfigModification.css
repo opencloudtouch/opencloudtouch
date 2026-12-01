@@ -80,7 +80,7 @@
 .config-dns-warning .warning-content {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .config-dns-warning .warning-content strong {
   margin: 0;
@@ -88,7 +88,7 @@
 .dns-warning-actions {
   display: flex;
   flex-direction: column;
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 .dns-warning-actions .btn {
   width: 100%;
@@ -110,21 +110,21 @@
   border-radius: var(--border-radius-md);
 }
 .config-preview-title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-12);
   font-size: var(--fs-body);
   color: var(--color-text-primary);
 }
 .config-change-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-sm);
   justify-items: stretch;
   align-items: center;
 }
 .config-change-from,
 .config-change-to {
   min-width: 0;
-  padding: 10px 12px;
+  padding: 10px var(--space-12);
   border-radius: var(--border-radius-sm);
 }
 .config-change-from {
@@ -169,18 +169,12 @@
 @media (min-width: 601px) {
   .config-change-item {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-12);
   }
   .config-change-arrow {
     transform: none;
   }
 }
-.config-modify-btn {
-  width: 100%;
-  min-height: 52px;
-  font-size: var(--fs-h3);
-}
-
 /* result cards: details */
 .config-proxy-hint {
   margin: 0;
@@ -191,7 +185,7 @@
 .config-details {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   padding: var(--space-md);
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);
@@ -200,7 +194,7 @@
 .config-detail-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .config-detail-item strong {
@@ -216,10 +210,10 @@
 }
 .config-detail-item code {
   display: block;
-  padding: 6px 8px;
+  padding: 6px var(--space-sm);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
   font:
     13px/1.5 ui-monospace,
     Menlo,
@@ -233,7 +227,7 @@
 .config-diff-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .config-diff-toggle {
@@ -244,7 +238,7 @@
 .config-diff {
   max-height: 360px;
   margin: 0;
-  padding: 12px var(--space-md);
+  padding: var(--space-12) var(--space-md);
   overflow: auto;
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);

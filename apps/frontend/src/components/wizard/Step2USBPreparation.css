@@ -10,7 +10,7 @@
 .usb-device-info {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--space-12);
   align-items: start;
   padding: var(--space-md);
   background: rgba(var(--color-primary-rgb), 0.08);
@@ -54,7 +54,7 @@
 .usb-dual-hint,
 .usb-adapter-hint {
   margin-top: 6px;
-  padding: 12px;
+  padding: var(--space-12);
   border-radius: var(--border-radius-sm);
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);
@@ -64,7 +64,7 @@
 }
 .usb-dual-hint {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: flex-start;
 }
 .usb-dual-hint svg,
@@ -75,9 +75,9 @@
 }
 .usb-adapter-text {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: flex-start;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-xs);
 }
 .usb-adapter-links {
   display: flex;
@@ -89,7 +89,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--space-sm);
 }
 .usb-adapter-links a {
   display: inline-flex;
@@ -113,13 +113,13 @@
 .usb-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .usb-section-title {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-12);
   margin: 0;
   font-size: var(--fs-xl);
   line-height: 1.3;
@@ -127,7 +127,7 @@
 }
 .usb-section-title-text {
   min-width: 0;
-  padding-top: 4px;
+  padding-top: var(--space-xs);
   overflow-wrap: anywhere;
 }
 .usb-section-number {
@@ -158,7 +158,7 @@
   padding: 2px 6px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
   font:
     0.9em ui-monospace,
     Menlo,
@@ -170,7 +170,7 @@
 .usb-section-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: var(--space-sm) var(--space-12);
   align-items: center;
 }
 .usb-platform-label {
@@ -184,7 +184,7 @@
   max-width: 100%;
   min-width: 0;
   min-height: var(--touch-target-min);
-  padding: 0 12px;
+  padding: 0 var(--space-12);
   background: var(--color-bg-dark);
   color: var(--color-text-primary);
   border: 1px solid var(--color-disabled);
@@ -220,7 +220,7 @@
   min-height: var(--touch-target-min);
   display: flex;
   align-items: center;
-  padding: 10px 12px 10px 52px;
+  padding: 10px var(--space-12) 10px 52px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
@@ -251,14 +251,14 @@
 .usb-checklist {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .usb-checklist-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-height: var(--touch-target-min);
-  padding: 10px 12px;
+  padding: 10px var(--space-12);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);

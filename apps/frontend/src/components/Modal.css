@@ -97,8 +97,8 @@ body.dlg-scroll-lock .app-main {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: var(--space-md) var(--space-md) 0 20px;
+  gap: var(--space-12);
+  padding: var(--space-md) var(--space-md) 0 var(--space-20);
 }
 .dlg-title {
   margin: 0;
@@ -128,7 +128,7 @@ body.dlg-scroll-lock .app-main {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding: var(--space-md) 20px 20px;
+  padding: var(--space-md) var(--space-20) var(--space-20);
   overflow-y: auto;
 }
 .dlg-text {
@@ -144,8 +144,8 @@ body.dlg-scroll-lock .app-main {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 0 20px 20px;
+  gap: var(--space-12);
+  padding: 0 var(--space-20) var(--space-20);
 }
 .dlg-actions > .btn {
   flex: 1 1 140px;

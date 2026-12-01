@@ -33,12 +33,12 @@
 .mr-loading {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   font-size: var(--fs-body);
   color: var(--color-text-primary);
 }
 .zn--skeleton {
-  gap: 12px;
+  gap: var(--space-12);
 }
 .zn-sk-icon {
   flex: none;
@@ -50,7 +50,7 @@
   flex: 1;
   max-width: 220px;
   height: 22px;
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
 }
 .zn-sk-block {
   height: 72px;
@@ -72,7 +72,7 @@
 .zn-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .zn-icon {
@@ -97,10 +97,10 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   max-width: 100%;
   min-height: var(--touch-target-min);
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   margin-left: -8px;
   border-radius: var(--border-radius-sm);
   color: var(--color-text-primary);
@@ -131,9 +131,9 @@
 .zn-np--standby {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: var(--touch-target-min);
-  padding: 0 12px;
+  padding: 0 var(--space-12);
   border: 1px dashed var(--color-control-border);
   border-radius: var(--border-radius-md);
   font-size: var(--fs-body);
@@ -144,8 +144,8 @@
   display: grid;
   grid-template-columns: var(--np-art) minmax(0, 1fr);
   grid-template-areas: "art header" "art info";
-  column-gap: 12px;
-  row-gap: 4px;
+  column-gap: var(--space-12);
+  row-gap: var(--space-xs);
   align-items: center;
 }
 .zn-np .np-header {
@@ -168,14 +168,14 @@
 .zn-members {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .zn-member {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 8px 12px 0;
+  padding: var(--space-sm) var(--space-12) 0;
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
@@ -185,9 +185,9 @@
 .zn-member-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
-  padding-top: 4px;
+  padding-top: var(--space-xs);
 }
 .zn-member-head .ui-badge {
   flex: none;
@@ -206,7 +206,7 @@
 .zn-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .zn-actions > .btn {
   flex: 1 1 140px;
@@ -221,7 +221,7 @@
 .mr-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 12px;
+  gap: var(--space-12);
 }
 fieldset.mr-grid {
   /* <fieldset> reset: semantic group only, no visible box */
@@ -235,10 +235,10 @@ fieldset.mr-grid {
   box-sizing: border-box;
   display: grid;
   grid-template-columns: var(--touch-target-min) minmax(0, 1fr) auto;
-  column-gap: 4px;
+  column-gap: var(--space-xs);
   align-items: start;
   min-width: 0;
-  padding: 4px 4px 12px;
+  padding: var(--space-xs) var(--space-xs) var(--space-12);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
@@ -265,7 +265,7 @@ fieldset.mr-grid {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 11px 4px 0 0;
+  padding: 11px var(--space-xs) 0 0;
 }
 .mr-dev-name {
   font-size: var(--fs-lg);
@@ -375,8 +375,8 @@ fieldset.mr-grid {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px var(--space-md);
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-md);
   background: var(--color-bg-card);
   border: 1px solid var(--color-primary);
   border-radius: var(--border-radius-lg);
@@ -393,7 +393,7 @@ fieldset.mr-grid {
 .mr-bar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 @media (max-width: 600px) {
   .mr-bar-actions {
@@ -426,7 +426,7 @@ fieldset.mr-grid {
 }
 .mr-info-list li {
   position: relative;
-  padding-left: 16px;
+  padding-left: var(--space-md);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--color-text-primary);

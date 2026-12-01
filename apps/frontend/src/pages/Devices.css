@@ -4,7 +4,7 @@
   grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min); /* equal side columns: the name is centred on the CARD */
   grid-template-areas: "power name setup" ". model ." ". ip .";
   align-items: start;
-  column-gap: 8px;
+  column-gap: var(--space-sm);
   row-gap: 2px;
 }
 .rp-device-info {
@@ -87,7 +87,7 @@
 .rp-loading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   font-size: var(--fs-md);
   color: var(--color-text-secondary);
 }
@@ -118,7 +118,7 @@
 }
 .rp-info-list li {
   position: relative;
-  padding-left: 16px;
+  padding-left: var(--space-md);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--color-text-primary);

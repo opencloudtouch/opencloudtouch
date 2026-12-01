@@ -12,13 +12,15 @@ export type ButtonVariant =
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
-  size?: "md" | "sm";
+  size?: "md" | "sm" | "lg";
   /** shows a spinner, sets aria-busy and blocks clicks */
   loading?: boolean;
   /** leading icon (decorative: hidden from assistive tech) */
   icon?: ReactNode;
   /** square icon button: pass aria-label, there is no visible text */
   iconOnly?: boolean;
+  /** full width at every size */
+  block?: boolean;
   /** full width on phones (<= 600px) */
   blockOnPhone?: boolean;
   ref?: Ref<HTMLButtonElement>;
@@ -31,6 +33,7 @@ export function Button({
   loading = false,
   icon,
   iconOnly = false,
+  block = false,
   blockOnPhone = false,
   type = "button",
   className,
@@ -48,6 +51,8 @@ export function Button({
         "btn",
         `btn-${variant}`,
         size === "sm" && "btn-sm",
+        size === "lg" && "btn-lg",
+        block && "btn-block",
         iconOnly && "btn-icon",
         blockOnPhone && "btn-block-phone",
         className

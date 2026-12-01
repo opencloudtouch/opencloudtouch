@@ -56,30 +56,36 @@
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 700;
-  --fs-h1: 26px;
-  --fs-2xl: 24px;
-  --fs-h2: 20px;
-  --fs-xl: 18px;
-  --fs-h3: 17px;
-  --fs-lg: 16px;
-  --fs-body: 15px;
-  --fs-md: 14px;
-  --fs-small: 13px;
+  /* six text sizes: 12, 14, 16, 18, 20, 26 (the older token names are kept and share these values) */
   --fs-xs: 12px;
+  --fs-small: 14px;
+  --fs-md: 14px;
+  --fs-body: 16px;
+  --fs-lg: 16px;
+  --fs-h3: 18px;
+  --fs-xl: 18px;
+  --fs-h2: 20px;
+  --fs-2xl: 26px;
+  --fs-h1: 26px;
+  --fs-display-sm: 30px; /* page heroes */
 
   /* ---- Spacing (8px grid) ---- */
   --space-xs: 4px;
   --space-sm: 8px;
+  --space-12: 12px;
   --space-md: 16px;
+  --space-20: 20px;
   --space-lg: 24px;
   --space-xl: 32px;
   --space-2xl: 48px;
 
   /* ---- Radius ---- */
+  --border-radius-xs: 4px;
   --border-radius-sm: 8px;
   --border-radius-md: 12px;
   --border-radius-lg: 16px;
   --border-radius-xl: 20px;
+  --border-radius-pill: 999px;
 
   /* ---- Elevation ---- */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);

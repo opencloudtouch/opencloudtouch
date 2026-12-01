@@ -13,8 +13,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
+  gap: var(--space-12);
+  padding: var(--space-sm) 0;
   text-align: center;
 }
 .completion-icon {
@@ -64,22 +64,22 @@
   border-radius: var(--border-radius-md);
 }
 .completion .summary-title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-12);
   font-size: var(--fs-h3);
   color: var(--color-success);
 }
 .completion .summary-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
 }
 .completion .summary-item {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--space-12);
+  padding: 10px var(--space-12);
   background: var(--color-bg-card);
   border-radius: var(--border-radius-sm);
 }
@@ -105,7 +105,7 @@
 .completion-backup-info {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-12);
   padding: var(--space-md);
   border-radius: var(--border-radius-md);
   border: 1px solid;
@@ -137,7 +137,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .completion-backup-info .backup-info-content strong {
   color: var(--color-text-primary);
@@ -145,12 +145,12 @@
 .completion-backup-info .backup-info-path {
   display: block;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--space-sm) 10px;
   overflow-x: auto;
   white-space: nowrap;
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
   font:
     13px/1.5 ui-monospace,
     Menlo,
@@ -175,21 +175,21 @@
   border-radius: var(--border-radius-md);
 }
 .completion .next-steps-title {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-12);
   font-size: var(--fs-h3);
   color: var(--color-text-primary);
 }
 .completion .next-steps-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .completion .next-step-item {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
-  padding: 12px;
+  padding: var(--space-12);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
@@ -230,8 +230,6 @@
   justify-content: center;
 }
 .completion-btn-done {
-  min-height: 52px;
-  font-size: var(--fs-h3);
   font-weight: var(--font-weight-bold);
 }
 @media (min-width: 601px) {
@@ -239,7 +237,7 @@
     min-width: 240px;
   }
   .completion-title {
-    font-size: 30px;
+    font-size: var(--fs-display-sm);
   }
 }
 

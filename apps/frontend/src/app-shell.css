@@ -76,7 +76,7 @@
 }
 .app-state-title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--fs-h2);
   line-height: 1.25;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);

@@ -6,7 +6,7 @@
   gap: 6px;
   min-height: var(--touch-target-min);
   margin-block: -8px -4px;
-  padding-right: 8px;
+  padding-right: var(--space-sm);
   font-size: var(--fs-lg);
   font-weight: var(--font-weight-medium);
   color: var(--color-primary-text);

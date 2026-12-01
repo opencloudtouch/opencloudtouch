@@ -16,11 +16,11 @@
 .power-cycle-steps {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .power-cycle-step {
   display: flex;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
   padding: var(--space-md);
   background: var(--color-surface-2);
@@ -108,10 +108,6 @@
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
-.power-cycle-check-btn {
-  width: 100%;
-}
-
 /* risk assessment: a section of the status card (divider, not a card in a card) */
 .ssh-risk-assessment {
   display: flex;
@@ -124,7 +120,7 @@
 .risk-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   font-size: var(--fs-h3);
   line-height: 1.3;
@@ -143,9 +139,9 @@
 .risk-card {
   flex-direction: row;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-height: 60px;
-  padding: 12px var(--space-md);
+  padding: var(--space-12) var(--space-md);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
 }
@@ -217,7 +213,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  margin-right: 4px;
+  margin-right: var(--space-xs);
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg);
@@ -240,13 +236,13 @@
   overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   padding: var(--space-md);
   min-width: 0;
 }
 .ssh-manual-test-hint {
   margin: 0;
-  padding: 12px;
+  padding: var(--space-12);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
   background: var(--color-bg-darker);
@@ -266,11 +262,11 @@
 .ssh-client-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .ssh-client-tab {
   min-height: var(--touch-target-min);
-  padding: 8px 12px;
+  padding: var(--space-sm) var(--space-12);
   border: 1px solid var(--color-disabled);
   border-radius: var(--border-radius-sm);
   background: transparent;
@@ -291,12 +287,12 @@
 .putty-instructions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .putty-step {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-12);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--color-text-primary);
@@ -329,7 +325,7 @@
   align-items: flex-start;
 }
 .troubleshooting-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-body);
   color: var(--color-text-primary);
 }
@@ -342,7 +338,7 @@
 }
 .troubleshooting-list li {
   position: relative;
-  padding-left: 16px;
+  padding-left: var(--space-md);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--color-text-primary);
@@ -357,4 +353,10 @@
   height: 5px;
   border-radius: 50%;
   background: var(--color-warning);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssh-manual-test-summary::after {
+    transition: none;
+  }
 }

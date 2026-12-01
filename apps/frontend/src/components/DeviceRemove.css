@@ -10,7 +10,7 @@
 .dm-remove {
   width: 100%;
   min-height: var(--touch-target-min);
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .btn.dm-quiet {
   color: var(--color-danger-text);
@@ -27,8 +27,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
+  margin: 0 0 var(--space-12);
+  padding: 10px var(--space-12);
   background: var(--color-surface-3);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);

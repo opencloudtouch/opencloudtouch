@@ -16,11 +16,8 @@
   overflow-wrap: anywhere;
 }
 .ntp-input-group {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .ntp-patch-btn {
-  width: 100%;
-  min-height: 52px;
-  margin-top: 8px;
-  font-size: var(--fs-h3);
+  margin-top: var(--space-sm);
 }

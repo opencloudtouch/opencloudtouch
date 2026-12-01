@@ -504,7 +504,7 @@ export default function Step8Verification({
             </div>
 
             <button
-              className="btn btn-primary verification-test-btn"
+              className="btn btn-primary btn-lg btn-block verification-test-btn"
               onClick={handleFullVerification}
             >
               {Icon.Rocket(20)} {t("setup.wizard.step8.btnRunFullVerify", "Run Full Verification")}
@@ -611,7 +611,7 @@ export default function Step8Verification({
                 <h3 className="failed-title">{t("setup.wizard.step8.someFailedTitle")}</h3>
                 <p className="failed-message">{t("setup.wizard.step8.someFailedMessage")}</p>
                 <button
-                  className="btn btn-secondary verification-retry-btn"
+                  className="btn btn-secondary btn-block verification-retry-btn"
                   onClick={handleFullVerification}
                 >
                   {Icon.Rotate()}{" "}

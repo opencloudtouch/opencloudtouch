@@ -420,7 +420,7 @@ export default function Step5ConfigModification({
             </div>
 
             <button
-              className="btn btn-primary config-modify-btn"
+              className="btn btn-primary btn-lg btn-block config-modify-btn"
               onClick={() => handleModifyConfig()}
               disabled={modifying || !customUrl}
             >

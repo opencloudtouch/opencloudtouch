@@ -22,8 +22,8 @@
   width: 18px;
   height: 18px;
   border-width: 1px;
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: var(--border-radius-xs);
+  font-size: var(--fs-xs);
   background: transparent;
 }
 .sp-role .sp-side--LEFT {
@@ -42,7 +42,7 @@
 .sp-card-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .sp-chips {
@@ -53,7 +53,7 @@
 .sp-members {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -63,10 +63,10 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-xs) var(--space-12);
   min-width: 0;
   min-height: var(--touch-target-min);
-  padding: 10px 12px;
+  padding: 10px var(--space-12);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
 }
@@ -127,7 +127,7 @@
   background: var(--color-primary);
 }
 .sp-degraded .mr-info-title {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-xs);
 }
 .sp-card .zn-name:disabled {
   cursor: default;

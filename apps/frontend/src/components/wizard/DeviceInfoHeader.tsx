@@ -51,7 +51,7 @@ export default function DeviceInfoHeader({ device, rebootLocked = false }: Devic
         </div>
       </div>
       <button
-        className={`device-reboot-btn device-reboot-btn--${rebootState}`}
+        className={`btn btn-secondary device-reboot-btn device-reboot-btn--${rebootState}`}
         onClick={() => setConfirmOpen(true)}
         disabled={rebootState === "sent" || rebootLocked}
         title={rebootLocked ? t("deviceHeader.rebootLocked") : t("deviceHeader.reboot")}

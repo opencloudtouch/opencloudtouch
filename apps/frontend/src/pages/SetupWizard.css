@@ -52,7 +52,7 @@
 }
 
 .wizard-empty-state h2 {
-  font-size: 28px;
+  font-size: var(--fs-display-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   margin-bottom: var(--space-md);
@@ -106,7 +106,7 @@
   }
 
   .wizard-empty-state h2 {
-    font-size: 22px;
+    font-size: var(--fs-h2);
   }
 }
 

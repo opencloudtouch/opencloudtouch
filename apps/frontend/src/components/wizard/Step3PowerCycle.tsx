@@ -186,7 +186,7 @@ export default function Step3PowerCycle({
           )}
 
           <button
-            className="btn btn-primary power-cycle-check-btn"
+            className="btn btn-primary btn-block power-cycle-check-btn"
             onClick={handleCheckPorts}
             disabled={checking}
           >

@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .sp-head .ui-h2 {
   flex: 1 1 auto;
@@ -31,12 +31,12 @@
   align-items: start;
 }
 .sp-skeleton {
-  gap: 12px;
+  gap: var(--space-12);
 }
 .sp-sk-line {
   width: min(100%, 220px);
   height: 22px;
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
 }
 .sp-sk-block {
   height: 72px;
@@ -47,5 +47,5 @@
 }
 .sp-wizard,
 .sp-retry {
-  margin-top: 12px;
+  margin-top: var(--space-12);
 }

@@ -59,6 +59,21 @@ Tinted backgrounds use the channel tokens, for example `rgba(var(--color-success
 | Blue literals | `#64b5f6`, `rgba(33, 150, 243, a)` | primary tokens | Material blue is not part of the palette |
 | Gold highlight (About) | two literals | `--color-gold`, `--color-gold-dark` | decorative, named once |
 
-## Not yet part of the token set
+## Type, spacing, radius and motion
 
-The type scale (ten sizes), spacing literals and the motion rules are tracked in the spec for the design system foundation (parts C and D).
+| Group | Tokens | Rule |
+|---|---|---|
+| Text sizes | `--fs-xs` 12, `--fs-small` and `--fs-md` 14, `--fs-body` and `--fs-lg` 16, `--fs-h3` and `--fs-xl` 18, `--fs-h2` 20, `--fs-2xl` and `--fs-h1` 26, `--fs-display-sm` 30 | six text sizes; the older names stay and share these values. Display sizes above 30 px (404 and wizard hero glyphs) are the only literal sizes left |
+| Spacing | `--space-xs` 4, `-sm` 8, `-12` 12, `-md` 16, `-20` 20, `-lg` 24, `-xl` 32, `-2xl` 48 | a px value that has a token is never written as a literal; odd optical values (1, 2, 3, 6, 10, 14, 40 px) remain literals |
+| Radius | `--border-radius-xs` 4, `-sm` 8, `-md` 12, `-lg` 16, `-xl` 20, `-pill` 999 | `50%` stays for circles |
+| Motion | `--motion-base`, `--motion-slow` | every stylesheet with a transition or animation handles `prefers-reduced-motion`; loading spinners keep a slow spin as a cue |
+
+Shade changes of the text sizes: 13 to 14, 15 to 16, 17 to 18, 24 to 26, 22 to 20, 11 to 12, 28 and 34 to 30 px.
+
+## Focus
+
+The global ring is `--color-focus`. `outline: none` is only used where another visible indicator exists: `.app-main` and `.wizard-step-title` (programmatic focus targets), `.vs-track` (the slider container shows the ring) and `.lic-name` (the whole row shows the ring).
+
+## Component exceptions
+
+Buttons that are not plain `.btn` variants on purpose: `dne-btn` (inline name editor trigger), `ssh-copy-btn` (icon segment inside a command box), `toast-action` (inherits the toast colour), `verification-skip-btn` (wrapping ghost button), `inline-link-button` (text link that is a button). Layout hooks such as `.hosts-modify-btn` stay as selectors for tests, but carry no styling that `.btn-lg` and `.btn-block` already provide.

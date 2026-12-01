@@ -22,7 +22,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: var(--space-12) var(--space-md);
 }
 .dg-download-btn {
   min-width: min(100%, 19rem);
@@ -39,14 +39,14 @@
 .dg-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .dg-kv {
   margin: 0;
   display: flex;
   flex-direction: column;
-  padding-block: 4px;
+  padding-block: var(--space-xs);
 }
 .dg-kv--compact {
   padding: 0;
@@ -55,7 +55,7 @@
   display: grid;
   grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
   align-items: center;
-  gap: 4px 16px;
+  gap: var(--space-xs) var(--space-md);
   padding: 10px 0;
   border-top: 1px solid var(--color-border);
   min-height: 44px;
@@ -83,27 +83,27 @@
   .dg-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
-    padding: 8px 0;
+    padding: var(--space-sm) 0;
   }
 }
 
 .dg-devices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 12px;
+  gap: var(--space-12);
   align-items: start;
 }
 .dg-device {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .dg-device-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--space-sm) var(--space-12);
 }
 .dg-device-title {
   display: flex;
@@ -122,7 +122,7 @@
 .dg-empty {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   margin: 0;
   font-size: var(--fs-body);
   color: var(--color-text-secondary);
@@ -159,7 +159,7 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .dg-download-btn {
   min-width: 0;

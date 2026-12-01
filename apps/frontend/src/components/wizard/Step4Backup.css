@@ -8,7 +8,7 @@
 .backup-selection {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .backup-title {
   margin: 0;
@@ -22,23 +22,17 @@
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
-.backup-create-btn {
-  width: 100%;
-  min-height: 52px;
-  font-size: var(--fs-h3);
-}
-
 /* running */
 .backup-progress {
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   padding: 28px var(--space-md);
   text-align: center;
 }
 .progress-icon {
   display: flex;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-xs);
 }
 .spinner-large {
   width: 48px;
@@ -63,7 +57,7 @@
 /* error: deliberately loud, because Next stays enabled after a failure */
 .backup-error {
   gap: 14px;
-  padding: 20px var(--space-md);
+  padding: var(--space-20) var(--space-md);
   border-width: 2px;
   background: rgba(var(--color-danger-rgb), 0.16);
 }
@@ -83,7 +77,7 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 12px var(--space-md);
+  padding: var(--space-12) var(--space-md);
   background: rgba(var(--color-warning-rgb), 0.12);
   border: 1px solid var(--color-warning);
   border-radius: var(--border-radius-sm);
@@ -115,9 +109,9 @@
 /* success */
 .backup-location-hint {
   display: flex;
-  gap: 12px;
+  gap: var(--space-12);
   align-items: flex-start;
-  padding: 12px var(--space-md);
+  padding: var(--space-12) var(--space-md);
   background: var(--color-bg-darker);
   border: 1px solid rgba(var(--color-primary-rgb), 0.45);
   border-radius: var(--border-radius-sm);
@@ -134,7 +128,7 @@
 .backup-files {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   padding: var(--space-md);
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);
@@ -148,9 +142,9 @@
 .backup-file-item {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
-  gap: 4px 12px;
+  gap: var(--space-xs) var(--space-12);
   align-items: center;
-  padding: 12px;
+  padding: var(--space-12);
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-sm);
@@ -177,12 +171,12 @@
   grid-column: 1 / -1;
   display: block;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 6px var(--space-sm);
   overflow-x: auto;
   white-space: nowrap;
   background: var(--color-bg-darker);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--border-radius-xs);
   font:
     13px ui-monospace,
     Menlo,
@@ -203,5 +197,11 @@
   }
   .backup-file-path {
     grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner-large {
+    animation-duration: 2.4s;
   }
 }

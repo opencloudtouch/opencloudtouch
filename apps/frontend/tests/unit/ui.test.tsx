@@ -49,6 +49,15 @@ describe("Button", () => {
     expect(screen.getByRole("button")).toHaveClass("btn-sm", "btn-block-phone");
   });
 
+  it("large size and block add their modifiers", () => {
+    render(
+      <Button size="lg" block>
+        x
+      </Button>
+    );
+    expect(screen.getByRole("button")).toHaveClass("btn-lg", "btn-block");
+  });
+
   it("loading sets aria-busy, disables the button and shows a spinner", () => {
     const onClick = vi.fn();
     render(

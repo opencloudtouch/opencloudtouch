@@ -79,7 +79,7 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Step7Pro
             <small className="ntp-hint wz-hint">{t("setup.wizard.step7.serverHint")}</small>
 
             <button
-              className="btn btn-primary ntp-patch-btn"
+              className="btn btn-primary btn-lg btn-block ntp-patch-btn"
               onClick={handlePatch}
               disabled={patching || !ntpServer.trim()}
             >

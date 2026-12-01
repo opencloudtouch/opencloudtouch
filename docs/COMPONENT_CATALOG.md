@@ -14,7 +14,7 @@ variants and states. It is a separate development entry and is not part of the p
 
 | Component | Use it for | Key props | Accessibility built in |
 |---|---|---|---|
-| `Button` | every action | `variant` primary, secondary, outline, ghost, danger, danger-outline; `size` md, sm; `loading`; `icon`; `iconOnly`; `blockOnPhone` | real `<button type="button">`, 44 px, `aria-busy` while loading and blocked clicks, icon hidden from assistive tech; an icon-only button needs `aria-label` |
+| `Button` | every action | `variant` primary, secondary, outline, ghost, danger, danger-outline; `size` md, sm, lg; `block`; `loading`; `icon`; `iconOnly`; `blockOnPhone` | real `<button type="button">`, 44 px, `aria-busy` while loading and blocked clicks, icon hidden from assistive tech; an icon-only button needs `aria-label` |
 | `Spinner` | loading cue | `size` sm, md, lg; `label` | hidden unless it has a `label` (then `role="status"`) |
 | `Alert` | info, success, warning, error messages | `variant`, `title`, `onClose` + `closeLabel` | errors are `role="alert"`, the rest `role="status"`; the icon is decoration, the title carries the meaning |
 | `Badge` | status pill or tag | `variant` neutral, success, warning, danger, info; `size`; `icon`; `iconOnly` + `label` | an icon-only badge is `role="img"` with its label |

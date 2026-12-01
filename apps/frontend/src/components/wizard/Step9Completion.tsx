@@ -135,7 +135,7 @@ export default function Step9Completion({
         {/* Actions */}
         <div className="completion-actions">
           <button
-            className="btn btn-primary wizard-btn-next completion-btn-done"
+            className="btn btn-primary btn-lg wizard-btn-next completion-btn-done"
             onClick={handleGoHome}
           >
             {t("setup.wizard.step9.btnDone")}

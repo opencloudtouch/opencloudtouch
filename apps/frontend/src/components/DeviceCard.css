@@ -46,12 +46,12 @@
 }
 @media (min-width: 601px) {
   .dv-card {
-    padding: 20px;
+    padding: var(--space-20);
   }
 }
 @media (min-width: 1024px) {
   .dv-card {
-    padding: 24px;
+    padding: var(--space-lg);
     gap: var(--space-lg);
   }
 }
@@ -59,7 +59,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   margin-top: -4px;
 }
 .dv-zone-hint {
@@ -118,7 +118,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: var(--space-20);
   min-width: 0;
 }
 .lc-key {
@@ -193,7 +193,7 @@
   gap: 6px;
   min-height: var(--touch-target-min);
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--border-radius-pill);
   border: 1px solid rgba(var(--color-primary-rgb), 0.5);
   background: rgba(var(--color-primary-rgb), 0.12);
   color: var(--color-primary-text);
@@ -217,7 +217,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   padding: var(--space-md);
   text-align: center;
   font-size: var(--fs-body);
@@ -231,7 +231,7 @@
 .dv-sec {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
 }
 .dv-sec-head {
@@ -239,7 +239,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--space-sm) var(--space-12);
 }
 .dv-sec-head .ui-h3 {
   margin: 0;

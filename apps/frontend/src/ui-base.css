@@ -20,7 +20,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  padding: 0 20px;
+  padding: 0 var(--space-20);
   border-radius: var(--border-radius-sm);
   border: 1px solid transparent;
   font-size: var(--fs-lg);
@@ -114,6 +114,13 @@
   padding: 0 14px;
   font-size: var(--fs-md);
 } /* height stays >= 44px */
+.btn-lg {
+  min-height: 52px;
+  font-size: var(--fs-h3);
+} /* primary action of a screen or wizard step */
+.btn-block {
+  width: 100%;
+}
 .btn-icon {
   width: var(--touch-target-min);
   padding: 0;
@@ -143,7 +150,7 @@
 }
 @media (min-width: 601px) {
   .ui-card {
-    padding: 20px;
+    padding: var(--space-20);
   }
 }
 .ui-h1 {
@@ -185,7 +192,7 @@
   --bd: rgba(var(--color-primary-rgb), 0.45);
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-12);
   min-width: 0;
   padding: 14px var(--space-md);
   background: var(--bg);
@@ -313,7 +320,7 @@
   width: 100%;
   min-width: 0;
   min-height: var(--touch-target-min);
-  padding: 0 12px;
+  padding: 0 var(--space-12);
   background: var(--color-bg-dark);
   color: var(--color-text-primary);
   border: 1px solid var(--color-control-border);
@@ -322,7 +329,7 @@
 }
 .ui-textarea {
   min-height: 120px;
-  padding: 10px 12px;
+  padding: 10px var(--space-12);
   resize: vertical;
   line-height: 1.5;
   font-family: var(--font-mono);
@@ -372,7 +379,7 @@
 .ui-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 fieldset.ui-chips {
@@ -389,8 +396,8 @@ fieldset.ui-chips {
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 0 16px;
-  border-radius: 999px;
+  padding: 0 var(--space-md);
+  border-radius: var(--border-radius-pill);
   border: 1px solid var(--color-control-border);
   background: transparent;
   color: var(--color-text-primary);
@@ -434,7 +441,7 @@ fieldset.ui-chips {
   min-height: 24px;
   max-width: 100%;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--border-radius-pill);
   border: 1px solid var(--bd);
   background: var(--bg);
   color: var(--c);
@@ -469,12 +476,12 @@ fieldset.ui-chips {
 }
 .ui-badge--small {
   min-height: 20px;
-  padding: 1px 8px;
+  padding: 1px var(--space-sm);
   font-size: var(--fs-xs);
 }
 .ui-badge--large {
   min-height: 32px;
-  padding: 4px 14px;
+  padding: var(--space-xs) 14px;
   font-size: var(--fs-body);
 }
 .ui-badge--icon {
@@ -551,7 +558,7 @@ fieldset.ui-chips {
 .ui-state h1,
 .ui-state h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--fs-h2);
   line-height: 1.25;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);

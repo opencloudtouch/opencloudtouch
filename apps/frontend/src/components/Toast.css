@@ -8,12 +8,12 @@
   box-sizing: border-box;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-12);
   top: calc(var(--header-h) + 8px + env(safe-area-inset-top));
   right: max(var(--space-md), env(safe-area-inset-right));
   width: 400px;
   max-width: calc(100vw - 2 * var(--space-md));
-  padding: 12px 4px 12px 14px;
+  padding: var(--space-12) var(--space-xs) var(--space-12) 14px;
   background: var(--color-surface-2);
   border: 1px solid var(--bd);
   border-radius: var(--border-radius-md);
@@ -65,7 +65,7 @@
   flex: none;
   min-height: 44px;
   margin: -6px 0;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   background: transparent;
   border: 0;
   color: inherit;
@@ -74,7 +74,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
 }
 .toast--act .toast-action:hover {
   background: rgba(var(--rgb-white), 0.25);
