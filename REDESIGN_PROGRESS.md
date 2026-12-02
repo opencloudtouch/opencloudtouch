@@ -187,5 +187,29 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   field and event timestamps; connection (offline/stale) state in the snapshot (today only live
   `connection` events); OpenAPI description of the SSE payloads for generated frontend types.
 - Task 3 status: 3a, 3b, 3c done. Milestone 1 software scope complete except GAP-03 (blocked).
+
+## Milestone 1 boundary (2026-12-02)
+
+- Fresh consolidated verification after the last commit: backend `pytest tests/unit` 3204
+  passed; `test_api_contract` 27 passed (OCT_PORT unset); vitest 1569/1569 passed;
+  `tsc --noEmit` clean; ruff E/F/W over all of apps/backend clean. bandit over all of
+  apps/backend/src: one MEDIUM B608 in `dlna/repository.py:123`, a file not changed on this
+  branch (pre-existing). mypy NOT run (Windows application-control policy blocks its DLL).
+- Plan status: tasks 1, 2, 3, 5 done; task 4 done for GAP-01/02/04/07, open for GAP-03.
+- Needs the maintainer (not covered by the grant):
+  1. GAP-03 decision: reorder onboarding (finalize -> firmware reboot -> setMargeAccount ->
+     verify) in the greenfield onboarding slice, plus a hardware gate.
+  2. Named hardware gates (Testgerät, read-only where possible): GAP-01 override write + reboot,
+     GAP-02 Sources.xml before/after finalize, GAP-04 atomic hosts/ntp + `mount` ro check (also
+     decides "fail loudly on remount,ro"), GAP-07 swUpdateCheck with logread, GAP-16/17 recents
+     count after reboot, GAP-19 PUT outage + reboot and the /full-before-reconnect race,
+     ST300/Portable source keys.
+  3. Pre-existing findings outside scope: `tests/regression/test_bugfixes.py::
+     TestNoDeviceCountLimit` sends real HTTP (times out on this LAN); bandit B608 in
+     `dlna/repository.py:123`.
+  4. Publication: push/PR are excluded from the grant.
+- Proposed Milestone 2 (needs its own approval): versioned SSE envelope (event id, schema
+  version, timestamp), connection/offline state in the snapshot, SSE payload schemas and the
+  capabilities response typed in OpenAPI, greenfield onboarding with GAP-03, then Diagnostics.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.
