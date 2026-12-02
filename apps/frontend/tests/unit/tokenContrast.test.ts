@@ -2,7 +2,7 @@
  * Contrast of the documented token pairs (WCAG 2.2): text >= 4.5:1, UI components, focus and borders of controls >= 3:1.
  * Reads the real values from src/ui/tokens.css, so a token change that breaks a pair fails here.
  */
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -10,11 +10,19 @@ const css = readFileSync(resolve(__dirname, "../../src/ui/tokens.css"), "utf-8")
   /\/\*[\s\S]*?\*\//g,
   ""
 );
-const tokens = new Map<string, string>(
-  [...css.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map(
-    (m) => [m[1], m[2].trim()] as [string, string]
-  )
-);
+const LIGHT_MARKER = ':root[data-theme="light"]';
+const lightAt = css.indexOf(LIGHT_MARKER);
+if (lightAt < 0) throw new Error("tokens.css has no light theme block");
+
+function parse(block: string, into: Map<string, string>) {
+  for (const m of block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) into.set(m[1], m[2].trim());
+  return into;
+}
+/** dark values are the :root block, light values are the dark set overridden by the light block */
+const DARK = parse(css.slice(0, lightAt), new Map());
+const LIGHT = parse(css.slice(lightAt), new Map(DARK));
+
+let tokens = DARK;
 
 function value(name: string): string {
   const raw = tokens.get(name);
@@ -51,7 +59,14 @@ const SURFACES = [
 /** every token is a plain #rrggbb here, except the documented references */
 const hex = (token: string) => value(token);
 
-describe("token contrast (dark theme)", () => {
+describe.each([
+  ["dark", DARK],
+  ["light", LIGHT],
+] as const)("token contrast (%s theme)", (_theme, set) => {
+  beforeEach(() => {
+    tokens = set;
+  });
+
   it("defines every token the pairs below use as #rrggbb", () => {
     for (const t of [
       ...SURFACES,
@@ -111,7 +126,21 @@ describe("token contrast (dark theme)", () => {
     }
   });
 
-  it("the fill blue is not usable as text: documented limit (below 3:1 on cards)", () => {
-    expect(contrast(hex("--color-accent"), hex("--color-bg-card"))).toBeLessThan(3);
+  it("the fill blue is not usable as text on dark cards: documented limit (below 3:1)", () => {
+    if (_theme === "dark")
+      expect(contrast(hex("--color-accent"), hex("--color-bg-card"))).toBeLessThan(3);
+  });
+
+  it("status tints under the status text keep 4.5:1 for the primary text", () => {
+    // worst case: 10 % tint of the status colour over the page background
+    const over = (c: string, a: number, bg: string) =>
+      "#" +
+      rgb(c)
+        .map((x, i) => Math.round(x * a + rgb(bg)[i] * (1 - a)).toString(16).padStart(2, "0"))
+        .join("");
+    for (const status of ["--color-success", "--color-warning", "--color-danger", "--color-primary"]) {
+      const tint = over(hex(status), 0.12, hex("--color-bg-dark"));
+      expect(contrast(hex("--color-text-primary"), tint), status).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -39,6 +39,35 @@ deviation is listed below.
 
 Tinted backgrounds use the channel tokens, for example `rgba(var(--color-success-rgb), 0.1)`.
 
+## Colour tokens (light theme)
+
+Same token names and roles, defined under `:root[data-theme="light"]` in `tokens.css`. The theme switch itself is a later ticket; the values are fixed now and checked for both themes by `tokenContrast.test.ts`. The accent and danger fills (`#0066cc`, `#c62828`, with their hover values) and `--color-on-accent` are shared, because white text passes on them in both themes.
+
+| Token | Dark | Light | Contrast (light) |
+|---|---|---|---|
+| `--color-bg-dark` (page) | `#1a1a1a` | `#f4f5f7` | n/a |
+| `--color-bg-card` | `#242424` | `#ffffff` | n/a |
+| `--color-surface-2` / `-3` | `#2a2a2a` / `#323232` | `#f0f2f5` / `#e3e7ed` | n/a |
+| `--color-bg-darker` (sunken) | `#0d0d0d` | `#e9ecf1` | n/a |
+| `--color-border` | `#3a3a3a` | `#d3d8e0` | decorative |
+| `--color-control-border` | `#7a7a7a` | `#707887` | 3.6 to 4.4 : 1 on all surfaces |
+| `--color-text-primary` | `#ffffff` | `#14181f` | 14.3 to 17.8 : 1 |
+| `--color-text-secondary` | `#b3b3b3` | `#46505e` | 6.6 to 8.2 : 1 |
+| `--color-text-tertiary` | `#a0a0a0` | `#566070` | 5.1 to 6.4 : 1 |
+| `--color-primary` (lines, icons, fills) | `#4a90d9` | `#2b78d4` | 3.6 to 4.4 : 1 |
+| `--color-primary-text`, `--color-focus` | `#8ab8f0` | `#0a58b8` | 5.5 to 6.8 : 1 |
+| `--color-success` | `#81c784` | `#1b6e2f` | 5.1 to 6.3 : 1 |
+| `--color-warning` | `#ffc107` | `#8a5300` | 5.1 to 6.3 : 1 |
+| `--color-danger` (icons, borders) | `#ef5350` | `#c9302c` | 4.3 to 5.3 : 1 |
+| `--color-danger-text` | `#ff8a80` | `#b3261e` | 5.3 to 6.5 : 1 |
+
+Rules that differ from a plain inversion:
+
+- Status colours must work as text and as icon on every light surface, so they are dark shades in light mode. A pale green or amber would fail 4.5:1 on white.
+- Overlays use `rgba(var(--rgb-ink), a)`: white in dark, near-black in light. `--rgb-white` and `--rgb-black` stay literal (scrims, text on fills).
+- Cards get `--elev-card` (a light shadow) in light mode, because the white card on a light page needs a second cue besides the border.
+- Native controls (`color-scheme`) follow the theme from `:root`; components do not set `color-scheme` themselves.
+
 ## Usage rules
 
 - Text is `--color-text-*`, `--color-primary-text`, `--color-success`, `--color-warning` or `--color-danger-text`. Never `--color-primary` or `--color-accent` as text.

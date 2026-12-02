@@ -17,7 +17,6 @@
   height: 24px;
   margin: 0;
   accent-color: var(--color-primary);
-  color-scheme: dark;
   cursor: inherit;
 }
 .ui-check input:disabled,
@@ -127,7 +126,6 @@ fieldset.ui-radiogroup {
   min-height: var(--touch-target-min);
   margin: 0;
   accent-color: var(--color-primary);
-  color-scheme: dark;
 }
 
 /* ---------- Tabs ---------- */

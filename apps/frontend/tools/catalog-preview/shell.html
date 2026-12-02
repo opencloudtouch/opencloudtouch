@@ -69,6 +69,7 @@ nav.side button[aria-current="true"]{background:var(--accent-soft);color:var(--a
     <div class="bar">
       <select class="sel" id="sel" aria-label="Bereich wählen"></select>
       <div class="seg" role="group" aria-label="Breite" id="seg"></div>
+      <div class="seg" role="group" aria-label="Theme der Vorschau" id="themeseg"><button type="button" data-t="dark" aria-pressed="true">Dunkel</button><button type="button" data-t="light" aria-pressed="false">Hell</button></div>
       <label class="range" for="w"><span class="readout">Breite</span><input id="w" type="range" min="280" max="1440" step="1" value="390"></label>
       <span class="readout" id="read"></span>
     </div>
@@ -135,7 +136,7 @@ body{margin:0;background:var(--color-bg-dark);color:var(--color-text-primary);fo
   ];
   var FLAT=[];SECTIONS.forEach(function(g){g[1].forEach(function(s){FLAT.push(s)})});
   var PRESETS=[[320,'Phone S'],[390,'Phone'],[768,'Tablet'],[1280,'Desktop']];
-  var state={id:'buttons',w:390,fluid:false};
+  var state={id:'buttons',w:390,fluid:false,theme:'dark'};
   var side=$('side'),sel=$('sel'),seg=$('seg'),wr=$('w'),read=$('read'),stage=$('stage'),wrap=$('wrap'),frame=$('frame'),tag=$('tag');
 
   /* navigation */
@@ -152,11 +153,18 @@ body{margin:0;background:var(--color-bg-dark);color:var(--color-text-primary);fo
   /* width controls */
   PRESETS.forEach(function(p){var b=document.createElement('button');b.type='button';b.dataset.w=p[0];b.innerHTML=p[0]+'<small>'+p[1]+'</small>';b.setAttribute('aria-pressed','false');b.onclick=function(){state.fluid=false;state.w=p[0];layout()};seg.appendChild(b)});
   var fb=document.createElement('button');fb.type='button';fb.dataset.w='fit';fb.innerHTML='Fit<small>Bühne</small>';fb.setAttribute('aria-pressed','false');fb.onclick=function(){state.fluid=true;layout()};seg.appendChild(fb);
+  function setTheme(t){
+    state.theme=t;
+    document.querySelectorAll('#themeseg button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.t===t))});
+    frame.style.background=t==='light'?'#f4f5f7':'#1a1a1a';
+    try{frame.contentDocument.documentElement.setAttribute('data-theme',t)}catch(e){}
+  }
+  document.querySelectorAll('#themeseg button').forEach(function(b){b.onclick=function(){setTheme(b.dataset.t)}});
   wr.oninput=function(){state.fluid=false;state.w=+wr.value;layout()};
 
   function srcdoc(id){
     var el=document.querySelector('script[data-demo="'+id+'"]');
-    return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+LIB+'</style><style>'+DC+'</style></head><body>'+el.textContent+'<script>'+RT+'<\/script></body></html>';
+    return '<!doctype html><html lang="de" data-theme="'+state.theme+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+LIB+'</style><style>'+DC+'</style></head><body>'+el.textContent+'<script>'+RT+'<\/script></body></html>';
   }
   function go(id){
     if(!document.querySelector('script[data-demo="'+id+'"]'))id='buttons';
