@@ -62,6 +62,10 @@ vi.mock("../../src/components/NowPlaying", () => ({
 vi.mock("../../src/hooks/useZones", () => ({
   useZones: () => ({ zones: [], isLoading: false, error: null }),
 }));
+vi.mock("../../src/hooks/useDevices", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/hooks/useDevices")>()),
+  useDeviceCapabilities: () => ({ data: undefined }),
+}));
 
 vi.mock("../../src/components/PresetRow", () => ({
   default: () => <div data-testid="preset-button" />,

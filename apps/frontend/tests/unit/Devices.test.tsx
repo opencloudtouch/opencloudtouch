@@ -59,6 +59,13 @@ vi.mock("../../src/api/devices", async (importOriginal) => {
   };
 });
 
+// Source keys follow the device's capabilities; undefined = not detected (every key shown)
+let mockCapabilities: unknown = undefined;
+vi.mock("../../src/hooks/useDevices", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/hooks/useDevices")>();
+  return { ...actual, useDeviceCapabilities: () => ({ data: mockCapabilities }) };
+});
+
 // Mock device hooks
 const mockSetDeviceVolume = vi.fn();
 const mockToggleMute = vi.fn();
@@ -333,6 +340,7 @@ describe("Devices Page", () => {
     vi.clearAllMocks();
     mockNowPlayingState = null;
     mockSourceError = null;
+    mockCapabilities = undefined;
     mockZones = [];
     window.localStorage.clear();
 
@@ -1276,6 +1284,15 @@ describe("Devices Page", () => {
         "aria-pressed",
         "false"
       );
+    });
+
+    it("offers no AUX key on a device that lists no AUX source (ST300)", async () => {
+      mockCapabilities = { listed_sources: ["BLUETOOTH", "PRODUCT", "TUNEIN"] };
+      mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
+      await renderDevices();
+
+      expect(screen.queryByRole("button", { name: "AUX" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Bluetooth" })).toBeInTheDocument();
     });
 
     it("switches to AUX through the backend and refreshes now playing", async () => {

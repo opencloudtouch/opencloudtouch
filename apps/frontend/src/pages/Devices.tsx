@@ -5,7 +5,10 @@ import { useTranslation } from "react-i18next";
 import DeviceSwiper, { Device } from "../components/DeviceSwiper";
 import NowPlaying from "../components/NowPlaying";
 import PresetRow, { type PresetRowState } from "../components/PresetRow";
-import SourceSwitch, { type DeviceSource } from "../components/SourceSwitch";
+import SourceSwitch, {
+  sourcesFromCapabilities,
+  type DeviceSource,
+} from "../components/SourceSwitch";
 import TransportKeys, { type TransportKey } from "../components/TransportKeys";
 import SetupBadge from "../components/SetupBadge";
 import DeviceOfflineBanner from "../components/DeviceOfflineBanner";
@@ -26,6 +29,7 @@ import {
 } from "../api/devices";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { usePresets } from "../hooks/usePresets";
+import { useDeviceCapabilities } from "../hooks/useDevices";
 import { useVolume } from "../hooks/useVolume";
 import { useNowPlaying } from "../hooks/useNowPlaying";
 import { useSourceError } from "../hooks/useSourceError";
@@ -92,6 +96,9 @@ export default function Devices({
 
   const currentDevice = devices[currentDeviceIndex];
   const deviceId = currentDevice?.device_id;
+  // Only the sources this device has get a key; unknown until detected (keys all shown)
+  const { data: capabilities } = useDeviceCapabilities(deviceId ?? null);
+  const availableSources = sourcesFromCapabilities(capabilities);
   // Remember the device so that every way back to this page lands on it
   // and put it into the URL when it has none, so links, reloads and the navigation bar all carry the same device
   useEffect(() => {
@@ -563,6 +570,7 @@ export default function Devices({
       failed={switchFailed}
       disabled={switchDisabled}
       describedBy={isZoneMember ? "dv-slave-hint" : undefined}
+      available={availableSources}
       onSelect={handleSelectSource}
     />
   );

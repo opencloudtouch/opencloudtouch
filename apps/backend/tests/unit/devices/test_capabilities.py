@@ -414,3 +414,34 @@ def test_merge_bass_capabilities_preserves_existing_fields():
         "maximum": 0,
         "default": 0,
     }
+
+
+# ---------------------------------------------------------------------------
+# Honest source capabilities (live fleet captures 2026-12-01): every model lists
+# the sources it has in /sources, whatever their status. The Portable lists no
+# BLUETOOTH and the ST300 no AUX. An unpaired BLUETOOTH is UNAVAILABLE yet
+# selectable (selecting it makes the speaker discoverable), so presence is
+# "listed", not "READY". None means not detected (unknown), not "none".
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_listed_sources_include_sources_that_are_not_ready(mock_client_st30):
+    caps = await get_device_capabilities(mock_client_st30)
+
+    assert "SPOTIFY" in caps.listed_sources
+    assert "SPOTIFY" not in caps.supported_sources  # READY-only list unchanged
+
+
+@pytest.mark.asyncio
+async def test_a_soundbar_without_aux_does_not_list_aux(mock_client_st300):
+    flags = get_feature_flags_for_ui(await get_device_capabilities(mock_client_st300))
+
+    assert "AUX" not in flags["listed_sources"]
+    assert "BLUETOOTH" in flags["listed_sources"]
+
+
+def test_undetected_sources_are_unknown_not_empty():
+    flags = get_feature_flags_for_ui(DeviceCapabilities("AABBCC112233", "SoundTouch 10"))
+
+    assert flags["listed_sources"] is None

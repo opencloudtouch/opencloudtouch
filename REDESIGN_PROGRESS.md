@@ -148,5 +148,25 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   `mac_address` comes from /info), so this closes naming + validation only. `DiscoveredDevice`
   does not carry the id (YAGNI: sync reconciles identity via /info deviceID).
   Verification: devices + oct_core + dlna 1223 passed; ruff E/F/W clean.
+- [x] Task 3b (honest capabilities, full stack): evidence first. The capability model was
+  already evidence-based (/capabilities flags, supportedURLs) and the UI renders no
+  bass/tone/HDMI controls, so nothing there looked functional without being so. The real defect:
+  `SourceSwitch` showed fixed Presets/Bluetooth/AUX keys on every device, while the live fleet
+  captures (`device-capture/fleet-capability-2026-12-01/*/sources.xml`) show the ST300 lists no
+  AUX and the Portable no BLUETOOTH. Rule from pkg-05: presence = listed in /sources whatever the
+  status (AUX always READY; BLUETOOTH UNAVAILABLE while unpaired but selectable).
+  Backend: `DeviceCapabilities.listed_sources` (None = not detected) -> flags `listed_sources`;
+  READY-only `sources` unchanged. Frontend: `sourcesFromCapabilities()` + `SourceSwitch`
+  `available` prop (unknown shows every key; the playing source always stays; keyboard nav over
+  visible keys only), wired in `Devices` via the existing `useDeviceCapabilities` hook.
+  Backward compatible: capabilities stored before this change have no `listed_sources` ->
+  unknown -> all keys, until the next discovery sync stores them. Mock mode -> unknown (unchanged).
+  Verification: backend `pytest tests/unit` 3203 passed; `test_api_contract` 27 passed
+  (openapi.yaml unchanged: the endpoint's response schema is untyped `{}`); vitest full suite
+  1569 passed; tsc --noEmit clean; eslint clean on touched files; ruff E/F/W clean.
+  Follow-up (not in scope): type the capabilities response in OpenAPI (today `schema: {}`), so
+  the frontend gets generated types instead of `Record<string, unknown>`.
+  Open: hardware check on an ST300 and a Portable (read-only: card shows no AUX resp. no
+  Bluetooth key) is a separate gate.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.
