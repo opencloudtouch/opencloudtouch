@@ -173,9 +173,14 @@ async def _stream_events(
                 logger.debug("SSE client disconnected (request closed)")
                 break
             try:
-                event: DeviceEvent = await asyncio.wait_for(
+                event: DeviceEvent | None = await asyncio.wait_for(
                     queue.get(), timeout=_KEEPALIVE_INTERVAL
                 )
+                if event is None:
+                    # This client fell behind (publish() overflow): end the response so
+                    # EventSource reconnects and gets a fresh snapshot instead of a gap.
+                    logger.info("SSE client fell behind: ending stream for a resync")
+                    break
                 slot = await _preset_number(
                     event.device_id, event.now_playing, preset_service
                 )

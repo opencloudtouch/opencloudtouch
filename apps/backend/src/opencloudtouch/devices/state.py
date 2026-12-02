@@ -59,7 +59,7 @@ class DeviceStateManager:
 
     def __init__(self) -> None:
         self._states: dict[str, DeviceState] = {}
-        self._subscribers: list[asyncio.Queue[DeviceEvent]] = []
+        self._subscribers: list[asyncio.Queue[DeviceEvent | None]] = []
         self._icy_worker: IcyWorker | None = None
         self._icy_poll_task: asyncio.Task | None = None
         self._background_tasks: set[asyncio.Task[None]] = set()
@@ -197,7 +197,7 @@ class DeviceStateManager:
 
     # -- Pub/Sub -------------------------------------------------------------
 
-    def subscribe(self) -> asyncio.Queue[DeviceEvent]:
+    def subscribe(self) -> asyncio.Queue[DeviceEvent | None]:
         """Subscribe to device events.
 
         Returns a queue that will receive ``DeviceEvent`` objects.
@@ -211,7 +211,7 @@ class DeviceStateManager:
             )
             self._subscribers.clear()
 
-        queue: asyncio.Queue[DeviceEvent] = asyncio.Queue(maxsize=200)
+        queue: asyncio.Queue[DeviceEvent | None] = asyncio.Queue(maxsize=200)
         self._subscribers.append(queue)
         logger.debug(
             "Client subscribed to device events (total: %d)",
@@ -219,7 +219,7 @@ class DeviceStateManager:
         )
         return queue
 
-    def unsubscribe(self, queue: asyncio.Queue[DeviceEvent]) -> None:
+    def unsubscribe(self, queue: asyncio.Queue[DeviceEvent | None]) -> None:
         """Remove *queue* from subscribers."""
         if queue in self._subscribers:
             self._subscribers.remove(queue)
@@ -254,10 +254,16 @@ class DeviceStateManager:
             try:
                 queue.put_nowait(event)
             except asyncio.QueueFull:
+                # A browser that fell behind must not silently keep a stale view: end its
+                # stream (None marker); EventSource reconnects and resyncs from a snapshot.
                 logger.warning(
-                    "SSE subscriber queue full, dropping event for %s",
+                    "SSE subscriber fell behind on %s: ending its stream for a resync",
                     event.device_id,
                 )
+                self._subscribers.remove(queue)
+                while not queue.empty():
+                    queue.get_nowait()
+                queue.put_nowait(None)
             except Exception:
                 logger.exception("Failed to publish event to subscriber")
                 self._subscribers.remove(queue)

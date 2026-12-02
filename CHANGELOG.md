@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Group changes on a speaker (`groupUpdated`) are parsed and forwarded as a `group` event on the device event stream; the pair list refreshes on it
 
 ### Fixed
+- A browser page that falls behind the live device updates (200 queued events) no longer silently keeps an outdated view: OCT ends that page's event stream, the page reconnects at once and receives the current state of every speaker
 - The source keys on a device card show only the sources the speaker has: a SoundTouch 300 gets no AUX key and a SoundTouch Portable no Bluetooth key (live captures of both models list no such source), so no key looks usable and then fails. A source counts when the speaker lists it at all: an unpaired Bluetooth is "unavailable" but still selectable to pair. Until a speaker's sources are detected every key stays. The device capabilities carry the new `listed_sources` (`null` = not detected)
 - SSDP discovery identifies a speaker by its validated deviceID (the UPnP `serialNumber`), which is not the speaker's network MAC; a description whose serial is not a deviceID is no longer taken for a SoundTouch
 - A preset stored on the speaker while OCT was offline (press-and-hold, another app) is no longer overwritten by OCT's older list at the speaker's next restart: whenever OCT connects or reconnects to a speaker it reads the speaker's presets and takes them over (the speaker wins), then pushes the list to open pages

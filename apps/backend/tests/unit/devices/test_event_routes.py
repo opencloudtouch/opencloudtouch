@@ -172,6 +172,21 @@ def mock_request():
 
 class TestSSEEndpoint:
     @pytest.mark.asyncio
+    async def test_a_subscriber_that_fell_behind_has_its_stream_ended(
+        self, state_manager, mock_request
+    ):
+        """The publisher puts a None end-of-stream marker into an overflowed queue; the
+        response then ends, so EventSource reconnects and resyncs from a snapshot."""
+        state_manager.update_volume("D1", VolumeInfo(25, 25, False))
+        ended: asyncio.Queue = asyncio.Queue()
+        ended.put_nowait(None)
+        state_manager.subscribe = lambda: ended  # the queue publish() overflowed
+
+        messages = [msg async for msg in _stream_events(mock_request, state_manager)]
+
+        assert len(messages) == 1 and "event: volume" in messages[0]  # snapshot only
+
+    @pytest.mark.asyncio
     async def test_initial_snapshot_pushed(self, state_manager, mock_request):
         """On connect, existing device states should be pushed as SSE."""
         state_manager.update_volume("D1", VolumeInfo(25, 25, False))

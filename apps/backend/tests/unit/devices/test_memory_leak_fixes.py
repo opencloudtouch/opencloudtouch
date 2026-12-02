@@ -148,23 +148,20 @@ class TestSSEQueueBackpressure:
         assert queue.maxsize == 200
 
     @pytest.mark.asyncio
-    async def test_publish_drops_event_on_full_queue(self):
-        """publish() should drop events when a subscriber queue is full."""
+    async def test_a_full_queue_ends_the_stream_for_a_resync(self):
+        """A browser that fell behind must not silently keep a stale view: its stream
+        ends (None marker), EventSource reconnects and gets a fresh snapshot."""
         manager = DeviceStateManager()
         queue = manager.subscribe()
 
-        # Fill queue to capacity
         event = DeviceEvent(device_id="test", event_type=EventType.VOLUME)
         for _ in range(200):
             queue.put_nowait(event)
 
-        assert queue.full()
+        await manager.publish(event)  # must not block
 
-        # Publishing should not block; event is dropped
-        await manager.publish(event)
-
-        # Queue size unchanged — event was dropped, not added
-        assert queue.qsize() == 200
+        assert queue not in manager._subscribers
+        assert queue.qsize() == 1 and queue.get_nowait() is None
 
 
 class TestMetadataCacheExpiredEviction:
@@ -509,24 +506,20 @@ class TestStateManagerQueueFull:
     """Tests for QueueFull handling during publish (#366)."""
 
     @pytest.mark.asyncio
-    async def test_publish_logs_warning_on_full_queue(self):
-        """publish() should log warning and not remove subscriber on QueueFull."""
+    async def test_publish_logs_warning_on_full_queue(self, caplog):
+        """publish() logs the overflow and ends that subscriber, without raising."""
         mgr = DeviceStateManager()
         queue = mgr.subscribe()
 
-        # Fill queue to capacity
         event = DeviceEvent(device_id="dev1", event_type=EventType.VOLUME)
         for _ in range(200):
             queue.put_nowait(event)
 
-        assert queue.full()
+        with caplog.at_level("WARNING"):
+            await mgr.publish(event)
 
-        # Publish one more — should drop, not raise, not remove subscriber
-        await mgr.publish(event)
-
-        # Queue still there (not pruned), still full
-        assert queue in mgr._subscribers
-        assert queue.qsize() == 200
+        assert "resync" in caplog.text
+        assert queue not in mgr._subscribers
 
     @pytest.mark.asyncio
     async def test_publish_delivers_to_non_full_queues(self):
@@ -544,9 +537,9 @@ class TestStateManagerQueueFull:
         new_event = DeviceEvent(device_id="new", event_type=EventType.NOW_PLAYING)
         await mgr.publish(new_event)
 
-        # Empty queue got the event, full queue didn't
+        # Empty queue got the event; the full one only holds the end-of-stream marker
         assert empty_queue.qsize() == 1
-        assert full_queue.qsize() == 200
+        assert full_queue.qsize() == 1 and full_queue.get_nowait() is None
 
 
 class TestIcyPollLoopCleanup:

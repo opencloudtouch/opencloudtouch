@@ -168,5 +168,24 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   the frontend gets generated types instead of `Record<string, unknown>`.
   Open: hardware check on an ST300 and a Portable (read-only: card shows no AUX resp. no
   Bluetooth key) is a separate gate.
+- [x] Task 3c (reactive browser state, SSE): reviewed against the mission's reactive-state
+  list. Already correct: subscribe BEFORE the snapshot (no snapshot/event gap; duplicates are
+  harmless because events replace state), a full snapshot on every (re)connect = resync,
+  15 s keepalive, bounded per-client queue (200), bounded subscriber count, raw device frames
+  never proxied (typed SSE events). Defect fixed: on a full client queue `publish()` dropped the
+  event silently, so a slow page kept a stale view without knowing. Now the overflowed client
+  is unsubscribed and gets a None end-of-stream marker; `_stream_events` ends the response, and
+  the frontend (`useDeviceEvents`: native EventSource retry, explicit reconnect when CLOSED)
+  reconnects and receives a fresh snapshot. Discovery uses a separate bus (unaffected).
+  Verification: event routes + memory-leak tests 46 passed (three tests that pinned the silent
+  drop now pin the resync); full `pytest tests/unit` 3204 passed; ruff E/F/W clean; bandit
+  clean (one pre-existing nosec note in devices/repository.py).
+  Low-risk read-back control: satisfied by the existing volume path (state keeps `target` and
+  the speaker-reported `actual` separately and the SSE `volume` event carries both), so no new
+  control was added.
+  Not done in Milestone 1 (bounded, follow-ups for Milestone 2): SSE event ids / schema version
+  field and event timestamps; connection (offline/stale) state in the snapshot (today only live
+  `connection` events); OpenAPI description of the SSE payloads for generated frontend types.
+- Task 3 status: 3a, 3b, 3c done. Milestone 1 software scope complete except GAP-03 (blocked).
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.
