@@ -594,9 +594,16 @@ class TestWizardRebootDevice:
         mock_ssh.execute = AsyncMock(return_value=mock_exec)
         mock_ssh.close = AsyncMock()
 
-        with patch(
-            "opencloudtouch.setup.wizard.step8_finalize_verify.SoundTouchSSHClient",
-            return_value=mock_ssh,
+        with (
+            patch(
+                "opencloudtouch.setup.wizard.step8_finalize_verify.SoundTouchSSHClient",
+                return_value=mock_ssh,
+            ),
+            patch("opencloudtouch.setup.wizard.step8_finalize_verify._FLUSH_WAIT_SECONDS", 0),
+            patch(
+                "opencloudtouch.setup.wizard.step8_finalize_verify.sys_reboot",
+                new_callable=AsyncMock,
+            ) as reboot,
         ):
             response = client.post(
                 "/api/setup/wizard/reboot-device",
@@ -604,7 +611,8 @@ class TestWizardRebootDevice:
             )
         assert response.status_code == 200
         assert response.json()["success"] is True
-        mock_ssh.execute.assert_called_once_with("reboot", timeout=5.0)
+        mock_ssh.execute.assert_called_once_with("sync", timeout=15.0)
+        reboot.assert_awaited_once_with("192.168.1.100")
 
     def test_reboot_fails_when_ssh_unavailable(self, client):
         mock_conn = MagicMock(success=False, error="Connection refused")
@@ -1520,6 +1528,37 @@ class TestWizardServerInfo:
 
 
 # ── wizard/finalize ──────────────────────────────────────────────────────────
+
+
+class TestWizardPairAccount:
+    """POST /api/setup/wizard/pair-account (GAP-03)."""
+
+    def test_returns_pairing_result(self, client):
+        with patch(
+            "opencloudtouch.setup.wizard.service.WizardService.pair_account",
+            new_callable=AsyncMock,
+            return_value={
+                "success": False,
+                "uuid": "",
+                "had_uuid": True,
+                "message": "",
+                "error": "setMargeAccount answered HTTP 500",
+            },
+        ) as pair:
+            response = client.post(
+                "/api/setup/wizard/pair-account",
+                json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+            )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "success": False,
+            "uuid": "",
+            "had_uuid": True,
+            "message": "",
+            "error": "setMargeAccount answered HTTP 500",
+        }
+        pair.assert_awaited_once_with("192.168.1.100", "AABBCCDDEEFF")
 
 
 class TestWizardFinalize:

@@ -442,6 +442,16 @@ class FinalizeResponse(BaseModel):
     error: Optional[str] = None
 
 
+class PairAccountResponse(BaseModel):
+    """Result of pairing the speaker with the household account (setMargeAccount)."""
+
+    success: bool
+    uuid: str = ""
+    had_uuid: bool = False
+    message: str = ""
+    error: Optional[str] = None
+
+
 class VerifyCheck(BaseModel):
     """Single verification check result."""
 

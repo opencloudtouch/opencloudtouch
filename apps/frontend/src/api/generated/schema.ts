@@ -2352,7 +2352,7 @@ export interface paths {
     put?: never;
     /**
      * Wizard Reboot Device
-     * @description Reboot SoundTouch device via SSH (Wizard Step 8).
+     * @description Reboot the speaker with the firmware's ``sys reboot`` after a sync (Wizard Step 8).
      */
     post: operations["wizard_reboot_device_api_setup_wizard_reboot_device_post"];
     delete?: never;
@@ -2392,14 +2392,37 @@ export interface paths {
     put?: never;
     /**
      * Wizard Finalize
-     * @description Finalize device setup: set UUID + write Sources.xml (Issue #184).
+     * @description Prepare the speaker before the setup reboot (Issue #184).
      *
-     *     Atomic operation that puts the device into the shared household Marge
-     *     account and writes a complete Sources.xml. Re-running it moves a speaker
-     *     with an older per-device account into the household account. Safe to call
-     *     multiple times (idempotent).
+     *     Ensures Sources.xml exists (an existing one is never replaced) and names the
+     *     household account; the speaker is paired with it after the reboot
+     *     (POST /wizard/pair-account). Safe to call multiple times (idempotent).
      */
     post: operations["wizard_finalize_api_setup_wizard_finalize_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/setup/wizard/pair-account": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Wizard Pair Account
+     * @description Pair the speaker with OCT's household account after the setup reboot (GAP-03).
+     *
+     *     Calls the speaker's own setMargeAccount; the speaker then registers at OCT
+     *     and keeps its account state itself. Idempotent: a speaker that already uses
+     *     the household account is left alone.
+     */
+    post: operations["wizard_pair_account_api_setup_wizard_pair_account_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2498,10 +2521,12 @@ export interface paths {
     };
     /**
      * Firmware Index
-     * @description Return firmware INDEX.XML for SoundTouch devices.
+     * @description Return firmware INDEX.XML with every download pointing back at OCT (GAP-07).
      *
-     *     Serves the original Bose worldwide.bose.com index so devices recognise
-     *     their current firmware as up-to-date and don't attempt downloads.
+     *     The update check accepts any image whose CRC32 matches; there is no signature (pkg-10).
+     *     The original index names downloads.bose.com, so a speaker on older firmware could pull
+     *     and flash a real image. Each HTTPHOST is rewritten to the address the speaker used to
+     *     reach OCT, whose download routes refuse every image: no firmware byte reaches it.
      */
     get: operations["firmware_index_updates_soundtouch_get"];
     put?: never;
@@ -4119,6 +4144,31 @@ export interface components {
        * @description waiting, running, done or failed
        */
       state: string;
+    };
+    /**
+     * PairAccountResponse
+     * @description Result of pairing the speaker with the household account (setMargeAccount).
+     */
+    PairAccountResponse: {
+      /** Success */
+      success: boolean;
+      /**
+       * Uuid
+       * @default
+       */
+      uuid: string;
+      /**
+       * Had Uuid
+       * @default false
+       */
+      had_uuid: boolean;
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /** Error */
+      error?: string | null;
     };
     /**
      * PlayResponse
@@ -8224,6 +8274,39 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  wizard_pair_account_api_setup_wizard_pair_account_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FinalizeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PairAccountResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };

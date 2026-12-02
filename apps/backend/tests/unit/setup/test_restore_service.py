@@ -659,24 +659,37 @@ class TestRebootDevice:
         return RestoreService()
 
     @pytest.mark.asyncio
-    async def test_reboot_success(self, service):
+    async def test_reboot_syncs_then_uses_firmware_reboot(self, service):
+        """GAP-03: sync, then the firmware's ``sys reboot``; never a raw ``reboot``."""
         mock_ssh = AsyncMock()
+        mock_ssh.host = "192.168.1.100"
         mock_ssh.execute.return_value = MagicMock(output="", exit_code=0)
 
-        step = await service._reboot_device(mock_ssh)
+        with patch(
+            "opencloudtouch.setup.restore_service.sys_reboot", new_callable=AsyncMock
+        ) as reboot:
+            step = await service._reboot_device(mock_ssh)
+
         assert step.status == StepStatus.COMPLETED
         assert step.name == RestoreStepName.REBOOT
-        mock_ssh.execute.assert_called_once_with("reboot")
+        assert "Reboot command sent" in step.message
+        mock_ssh.execute.assert_called_once_with("sync")
+        reboot.assert_awaited_once_with("192.168.1.100")
 
     @pytest.mark.asyncio
-    async def test_reboot_ssh_disconnect_expected(self, service):
-        """SSH disconnect on reboot is normal — should still complete."""
+    async def test_unreachable_cli_fails_the_step(self, service):
         mock_ssh = AsyncMock()
-        mock_ssh.execute.side_effect = ConnectionResetError("Connection lost")
+        mock_ssh.host = "192.168.1.100"
+        mock_ssh.execute.return_value = MagicMock(output="", exit_code=0)
 
-        step = await service._reboot_device(mock_ssh)
-        assert step.status == StepStatus.COMPLETED
-        assert "Reboot command sent" in step.message
+        with patch(
+            "opencloudtouch.setup.restore_service.sys_reboot",
+            new_callable=AsyncMock,
+            side_effect=ConnectionRefusedError("CLI down"),
+        ):
+            step = await service._reboot_device(mock_ssh)
+
+        assert step.status == StepStatus.FAILED
 
 
 class TestExecuteRestoreOrchestration:
@@ -1086,7 +1099,10 @@ class TestStepMessageCodes:
 
     @pytest.mark.asyncio
     async def test_reboot_sent_has_code(self, service):
-        step = await service._reboot_device(AsyncMock())
+        with patch(
+            "opencloudtouch.setup.restore_service.sys_reboot", new_callable=AsyncMock
+        ):
+            step = await service._reboot_device(AsyncMock())
         assert step.message_code == "reboot_sent"
 
 

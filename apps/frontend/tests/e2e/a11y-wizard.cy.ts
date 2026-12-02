@@ -203,10 +203,8 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
     ] as const) {
       it(`verification step (${label}) @ ${width}px`, () => {
         mockSetupWizardApi();
-        cy.intercept("POST", "/api/setup/wizard/verify-setup", {
-          statusCode: 200,
-          body: verifyBody,
-        });
+        cy.intercept("POST", "/api/setup/wizard/pair-account", { statusCode: 200, body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null } });
+        cy.intercept("POST", "/api/setup/wizard/verify-setup", { statusCode: 200, body: verifyBody });
         cy.clock(Date.now(), ["setInterval", "clearInterval"]);
         cy.viewport(width, 800);
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&step=8`);

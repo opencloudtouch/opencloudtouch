@@ -612,9 +612,7 @@ class TestWizardRebootDevice:
     async def test_reboot_success(self, client, monkeypatch):
         """Test successful reboot command delivery.
 
-        The SSH connection drops immediately on reboot (expected).
-        A successful or error result from execute() both indicate
-        the command was accepted — we return success=True regardless.
+        SSH only flushes (sync); the reboot itself goes through the firmware CLI.
         """
         mock_ssh_client = AsyncMock()
         mock_ssh_client.connect = AsyncMock(
@@ -632,6 +630,9 @@ class TestWizardRebootDevice:
         monkeypatch.setattr(
             routes, "SoundTouchSSHClient", lambda host, port: mock_ssh_client
         )
+        monkeypatch.setattr(routes, "_FLUSH_WAIT_SECONDS", 0)
+        reboot = AsyncMock()
+        monkeypatch.setattr(routes, "sys_reboot", reboot)
 
         response = client.post(self.ENDPOINT, json={"ip": "192.168.1.79"})
 
@@ -639,7 +640,9 @@ class TestWizardRebootDevice:
         data = response.json()
         assert data["success"] is True
         assert "Neustart" in data["message"]
-        mock_ssh_client.execute.assert_awaited_once_with("reboot", timeout=5.0)
+        # GAP-03: sync over SSH, then the firmware's own reboot, never a raw ``reboot``.
+        mock_ssh_client.execute.assert_awaited_once_with("sync", timeout=15.0)
+        reboot.assert_awaited_once_with("192.168.1.79")
         mock_ssh_client.close.assert_awaited_once()
 
     @pytest.mark.asyncio

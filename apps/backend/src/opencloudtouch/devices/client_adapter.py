@@ -35,6 +35,7 @@ from opencloudtouch.devices.client import (
     VolumeInfo,
 )
 from opencloudtouch.devices.models import SELECTABLE_SOURCES
+from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.zones.models import ZoneMemberInfo, ZoneStatus
 
 logger = logging.getLogger(__name__)
@@ -742,15 +743,7 @@ class BoseDeviceClientAdapter(DeviceClient):
     async def reboot(self) -> None:
         """Reboot the device via TCP telnet interface (port 17000)."""
         try:
-            _, writer = await asyncio.wait_for(
-                asyncio.open_connection(self.ip, 17000), timeout=5.0
-            )
-            try:
-                writer.write(b"sys reboot\n")
-                await writer.drain()
-            finally:
-                writer.close()
-                await writer.wait_closed()
+            await sys_reboot(self.ip)
             logger.info("Reboot command sent to %s", self.ip)
         except Exception as e:
             logger.exception("Failed to reboot device at %s", self.ip)

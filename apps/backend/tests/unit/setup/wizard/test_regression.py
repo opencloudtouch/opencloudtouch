@@ -1,8 +1,6 @@
 """Regression tests guarding against previously-fixed stale-mock and dead-code bugs.
 
-Covers build_system_config_xml's acctMode/DeviceName/AccountUUID encoding
-(root cause of the Phase 1 / 010-websocket-push incident, where several tests
-kept mocking WizardService methods that had since been inlined or removed),
+Covers the absence of any SystemConfigurationDB.xml writer (GAP-03),
 confirmation that WizardService/opencloudtouch.setup.wizard no longer expose
 _apply_existing_config, _fetch_device_metadata, _read_file_content, or the
 removed legacy list_backups/ensure_account_pairing methods, and an edge case
@@ -13,31 +11,27 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from opencloudtouch.setup.persistence_service import build_system_config_xml
 from opencloudtouch.setup.ssh_client import CommandResult
 from opencloudtouch.setup.wizard import WizardService
 
 
-class TestBuildSystemConfigXmlAcctMode:
-    """Regression: acctMode must be 'global' (not 'local')."""
+class TestNoSystemConfigWriter:
+    """Regression (GAP-03): SystemConfigurationDB.xml belongs to the firmware.
 
-    def test_acct_mode_is_global(self):
-        xml = build_system_config_xml("TestDevice", "1234567")
-        assert "<acctMode>local</acctMode>" in xml
+    OCT pairs with setMargeAccount; it must not regain an SSH writer for that file.
+    """
 
-    def test_device_name_embedded(self):
-        xml = build_system_config_xml("Kitchen", "9999999")
-        assert "<DeviceName>Kitchen</DeviceName>" in xml
+    def test_persistence_service_has_no_system_config_builder(self):
+        from opencloudtouch.setup import persistence_service
 
-    def test_uuid_embedded(self):
-        xml = build_system_config_xml("Kitchen", "1234567")
-        assert "<AccountUUID>1234567</AccountUUID>" in xml
+        assert not hasattr(persistence_service, "build_system_config_xml")
+        assert not hasattr(persistence_service, "ensure_persistence_files")
 
-    def test_xml_escapes_device_name(self):
-        xml = build_system_config_xml("Büro & <Küche>", "1234567")
-        assert "&amp;" in xml
-        assert "&lt;" in xml
-        assert "&gt;" in xml
+    def test_pairing_service_has_no_ssh_writer(self):
+        from opencloudtouch.setup import account_pairing_service
+
+        assert not hasattr(account_pairing_service, "set_account_uuid_via_ssh")
+        assert not hasattr(account_pairing_service, "ensure_account_uuid")
 
 
 class TestWizardServiceRemovedMethods:

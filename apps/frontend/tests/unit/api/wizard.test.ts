@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   finalizeDevice,
+  pairAccount,
   verifySetup,
   validateHostname,
   detectStrategy,
@@ -23,6 +24,42 @@ describe("Wizard API Client — Finalize & Verify", () => {
   beforeEach(() => {
     mockFetch.mockClear();
     vi.stubGlobal("fetch", mockFetch);
+  });
+
+  describe("pairAccount", () => {
+    it("sends POST to /api/setup/wizard/pair-account with the device", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({ success: true, uuid: "1234567", had_uuid: true, message: "", error: null }),
+      });
+
+      const result = await pairAccount({ device_ip: "192.168.1.100", device_id: "AABBCCDDEEFF" });
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        "/api/setup/wizard/pair-account",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ device_ip: "192.168.1.100", device_id: "AABBCCDDEEFF" }),
+        })
+      );
+      expect(result.uuid).toBe("1234567");
+    });
+
+    it("throws on an HTTP error", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        statusText: "Internal Server Error",
+        json: () => Promise.resolve({ detail: "boom" }),
+        text: () => Promise.resolve("boom"),
+        headers: new Headers(),
+      });
+
+      await expect(
+        pairAccount({ device_ip: "192.168.1.100", device_id: "AABBCCDDEEFF" })
+      ).rejects.toThrow();
+    });
   });
 
   describe("finalizeDevice", () => {

@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.setup.hosts_service import require_localhost_entry
 from opencloudtouch.setup.ntp_service import SoundTouchNtpService
 from opencloudtouch.setup.persistence_service import (
@@ -627,17 +628,13 @@ class RestoreService:
             file_info.validation_params = {"expected": expected}
 
     async def _reboot_device(self, ssh) -> RestoreStep:
-        """Reboot the device via SSH."""
+        """Flush to flash, then reboot through the firmware's ``sys reboot`` (GAP-03)."""
         step = RestoreStep(name=RestoreStepName.REBOOT)
         start = time.time()
 
         try:
-            # Send reboot command (may disconnect SSH)
-            try:
-                await ssh.execute("reboot")
-            except Exception:
-                # SSH disconnect on reboot is expected
-                pass
+            await ssh.execute("sync")
+            await sys_reboot(ssh.host)
 
             step.status = StepStatus.COMPLETED
             step.set_message("reboot_sent", "Reboot command sent")

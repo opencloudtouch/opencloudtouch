@@ -3164,7 +3164,8 @@ paths:
       tags:
       - Setup Wizard
       summary: Wizard Reboot Device
-      description: Reboot SoundTouch device via SSH (Wizard Step 8).
+      description: Reboot the speaker with the firmware's ``sys reboot`` after a sync
+        (Wizard Step 8).
       operationId: wizard_reboot_device_api_setup_wizard_reboot_device_post
       requestBody:
         content:
@@ -3220,16 +3221,14 @@ paths:
       tags:
       - Setup Wizard
       summary: Wizard Finalize
-      description: 'Finalize device setup: set UUID + write Sources.xml (Issue #184).
+      description: 'Prepare the speaker before the setup reboot (Issue #184).
 
 
-        Atomic operation that puts the device into the shared household Marge
+        Ensures Sources.xml exists (an existing one is never replaced) and names the
 
-        account and writes a complete Sources.xml. Re-running it moves a speaker
+        household account; the speaker is paired with it after the reboot
 
-        with an older per-device account into the household account. Safe to call
-
-        multiple times (idempotent).'
+        (POST /wizard/pair-account). Safe to call multiple times (idempotent).'
       operationId: wizard_finalize_api_setup_wizard_finalize_post
       requestBody:
         content:
@@ -3246,6 +3245,40 @@ paths:
                 $ref: '#/components/schemas/FinalizeResponse'
         '500':
           description: Finalization failed
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/setup/wizard/pair-account:
+    post:
+      tags:
+      - Setup Wizard
+      summary: Wizard Pair Account
+      description: 'Pair the speaker with OCT''s household account after the setup
+        reboot (GAP-03).
+
+
+        Calls the speaker''s own setMargeAccount; the speaker then registers at OCT
+
+        and keeps its account state itself. Idempotent: a speaker that already uses
+
+        the household account is left alone.'
+      operationId: wizard_pair_account_api_setup_wizard_pair_account_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalizeRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairAccountResponse'
         '422':
           description: Validation Error
           content:
@@ -3372,12 +3405,21 @@ paths:
       tags:
       - swupdate
       summary: Firmware Index
-      description: 'Return firmware INDEX.XML for SoundTouch devices.
+      description: 'Return firmware INDEX.XML with every download pointing back at
+        OCT (GAP-07).
 
 
-        Serves the original Bose worldwide.bose.com index so devices recognise
+        The update check accepts any image whose CRC32 matches; there is no signature
+        (pkg-10).
 
-        their current firmware as up-to-date and don''t attempt downloads.'
+        The original index names downloads.bose.com, so a speaker on older firmware
+        could pull
+
+        and flash a real image. Each HTTPHOST is rewritten to the address the speaker
+        used to
+
+        reach OCT, whose download routes refuse every image: no firmware byte reaches
+        it.'
       operationId: firmware_index_updates_soundtouch_get
       responses:
         '200':
@@ -5737,6 +5779,33 @@ components:
       - key
       - state
       title: OperationStep
+    PairAccountResponse:
+      properties:
+        success:
+          type: boolean
+          title: Success
+        uuid:
+          type: string
+          title: Uuid
+          default: ''
+        had_uuid:
+          type: boolean
+          title: Had Uuid
+          default: false
+        message:
+          type: string
+          title: Message
+          default: ''
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - success
+      title: PairAccountResponse
+      description: Result of pairing the speaker with the household account (setMargeAccount).
     PlayResponse:
       properties:
         device_id:

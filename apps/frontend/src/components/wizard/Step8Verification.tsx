@@ -1,7 +1,7 @@
 /**
  * Step 8: Verification & Test (tracker step 7, "Prüfung")
  *
- * Flow: Finalize → Reboot (mandatory) → Post-reboot full verification
+ * Flow: Finalize → Reboot (mandatory) → Pair account (setMargeAccount) → Post-reboot full verification
  * Props, state machine, API calls, 100 s countdown, check mapping and t() keys unchanged.
  * Markup/classNames/icons only, plus:
  *  - a three-segment phase indicator at the top (fixed height, never changes size),
@@ -10,7 +10,13 @@
  */
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { verifyRedirect, rebootDevice, finalizeDevice, verifySetup } from "../../api/wizard";
+import {
+  verifyRedirect,
+  rebootDevice,
+  finalizeDevice,
+  pairAccount,
+  verifySetup,
+} from "../../api/wizard";
 import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
@@ -193,7 +199,7 @@ export default function Step8Verification({
     setVerifyChecks([]);
 
     try {
-      // Phase 1: Finalize (UUID + Sources.xml + SystemConfigurationDB.xml)
+      // Phase 1: Finalize (Sources.xml; the account is paired after the reboot)
       const finResult = await finalizeDevice({
         device_ip: deviceIp,
         device_id: deviceId,
@@ -247,7 +253,16 @@ export default function Step8Verification({
     setSetupError("");
 
     try {
-      // Phase 1: Run verify_setup (11 comprehensive checks)
+      // The OCT override is active now: pair the speaker through its own
+      // setMargeAccount so it registers at OCT and keeps its account itself (GAP-03).
+      const pairResult = await pairAccount({ device_ip: deviceIp, device_id: deviceId });
+      if (!pairResult.success) {
+        setSetupError(pairResult.error || t("errors.unknown"));
+        setSetupPhase("error");
+        return;
+      }
+
+      // Run verify_setup (comprehensive checks)
       const verResult = await verifySetup({
         device_ip: deviceIp,
         device_id: deviceId,
