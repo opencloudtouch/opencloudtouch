@@ -19,6 +19,7 @@ import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
 from opencloudtouch.discovery import SOUNDTOUCH_WEBSERVER_PORT
+from opencloudtouch.oct_core.identity import DeviceIdentity
 
 logger = logging.getLogger(__name__)
 
@@ -55,11 +56,11 @@ class SSDPDiscovery:
         Discover Bose SoundTouch devices on the network via SSDP.
 
         Returns:
-            Dict mapping device MAC addresses to device info:
+            Dict mapping deviceIDs (not network MACs) to device info:
             {
-                "MAC_ADDRESS": {
+                "DEVICE_ID": {
                     "ip": "192.168.1.100",
-                    "mac": "MAC_ADDRESS",
+                    "device_id": "DEVICE_ID",
                     "name": "Living Room",
                     "model": "SoundTouch 20"
                 }
@@ -229,9 +230,7 @@ class SSDPDiscovery:
 
             for result in results:
                 if isinstance(result, dict) and result:
-                    mac = result.get("mac")
-                    if mac:
-                        devices[mac] = result
+                    devices[result["device_id"]] = result
 
         return devices
 
@@ -272,9 +271,12 @@ class SSDPDiscovery:
             if not ip:
                 return None
 
-            # Use serial as MAC (Bose uses serial/MAC interchangeably)
-            # Format: AA:BB:CC:DD:EE:FF or AABBCCDDEEFF
-            mac = serial.upper()
+            # serialNumber is the deviceID, not the Wi-Fi MAC: never use it for ARP/WoL (GAP-24)
+            try:
+                identity = DeviceIdentity.parse(serial)
+            except ValueError:
+                logger.debug("Not a SoundTouch deviceID at %s", location)
+                return None
 
             logger.info(
                 "Found Bose device: %s (%s) at %s", friendly_name, model_name, ip
@@ -282,7 +284,7 @@ class SSDPDiscovery:
 
             return {
                 "ip": ip,
-                "mac": mac,
+                "device_id": identity.device_id,
                 "name": friendly_name,
                 "model": model_name,
             }

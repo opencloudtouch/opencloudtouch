@@ -743,3 +743,43 @@ def test_ssdp_msearch_serializes_concurrent_searches(monkeypatch):
     assert len(results) == 2
     assert max_active == 1
     assert active == 0
+
+
+# ---------------------------------------------------------------------------
+# GAP-24: the UPnP serialNumber is the deviceID (pkg-02, 15 of 15 speakers),
+# not the Wi-Fi MAC. It is parsed with the validated OCT Core identity.
+# ---------------------------------------------------------------------------
+
+
+def _description(serial: str) -> MagicMock:
+    response = MagicMock()
+    response.text = f"""<?xml version="1.0"?>
+    <root xmlns="urn:schemas-upnp-org:device-1-0"><device>
+        <friendlyName>Kitchen</friendlyName><manufacturer>Bose Corporation</manufacturer>
+        <modelName>SoundTouch 10</modelName><serialNumber>{serial}</serialNumber>
+    </device></root>"""
+    response.raise_for_status = MagicMock()
+    return response
+
+
+LOCATION = "http://192.0.2.78:8091/XD/BO5EBO5E-F00D-F00D-FEED-B92C7D383488.xml"
+
+
+@pytest.mark.asyncio
+async def test_description_yields_the_device_id_not_a_mac():
+    client = AsyncMock()
+    client.get.return_value = _description("b92c7d383488")
+
+    device = await SSDPDiscovery()._fetch_and_parse_device(client, LOCATION)
+
+    assert device["device_id"] == "B92C7D383488"
+    assert "mac" not in device
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("serial", ["", "not-an-id", "B92C7D3834", "B92C7D383488FF"])
+async def test_a_serial_that_is_no_device_id_is_not_a_soundtouch(serial):
+    client = AsyncMock()
+    client.get.return_value = _description(serial)
+
+    assert await SSDPDiscovery()._fetch_and_parse_device(client, LOCATION) is None

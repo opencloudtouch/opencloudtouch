@@ -47,7 +47,7 @@ class BoseDeviceDiscoveryAdapter(DeviceDiscovery):
 
             discovered: List[DiscoveredDevice] = []
 
-            for mac, device_info in devices_dict.items():
+            for device_id, device_info in devices_dict.items():
                 ip = device_info.get("ip", "")
                 name = device_info.get("name", "Unknown Device")
 

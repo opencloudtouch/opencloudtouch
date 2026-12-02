@@ -138,5 +138,15 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   migrations (delays the WS listen loop by one /presets read).
 - Task 5 done (software). Next: task 3 (first vertical slice: discover -> identify -> honest
   capabilities -> reactive SSE).
+- Task 3 approach (implementation detail within the grant, ADR-010 points 4/5): no parallel
+  discovery/SSE stack (that would be two sources of truth); the existing modules adopt the new
+  OCT Core primitives slice by slice (strangler migration) until the old parts are empty.
+- [x] Task 3a (identity in discovery, GAP-24): `devices/discovery/ssdp.py` derives the identity
+  with `oct_core.DeviceIdentity.parse(serialNumber)`; result key/field renamed `mac` ->
+  `device_id`; a serial that is no deviceID means "not a SoundTouch" (skipped). Evidence check:
+  the harmful GAP-24 case (deviceID fed to ARP/WoL) does not exist in the code (no ARP/WoL; DB
+  `mac_address` comes from /info), so this closes naming + validation only. `DiscoveredDevice`
+  does not carry the id (YAGNI: sync reconciles identity via /info deviceID).
+  Verification: devices + oct_core + dlna 1223 passed; ruff E/F/W clean.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.
