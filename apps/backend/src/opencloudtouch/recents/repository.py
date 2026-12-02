@@ -9,8 +9,9 @@ from opencloudtouch.recents.models import RecentPlay
 
 logger = logging.getLogger(__name__)
 
-# Maximum number of recent items per device
-MAX_RECENTS_PER_DEVICE = 20
+# The firmware keeps up to 50 recents and replaces its list with the Marge list at every
+# /full (pkg-06, CRecentsTO 0x3b1724); a smaller limit shrinks the speaker's list (GAP-16).
+MAX_RECENTS_PER_DEVICE = 50
 
 
 class RecentsRepository(BaseRepository):
@@ -76,9 +77,10 @@ class RecentsRepository(BaseRepository):
     async def add_recent(self, recent: RecentPlay) -> RecentPlay:
         """Add a recently played item.
 
-        If the same account and location already exist for the device, updates
-        that row instead of creating a duplicate.
-        Enforces MAX_RECENTS_PER_DEVICE per device by pruning oldest entries.
+        An item equal to an existing one updates that row. Equality follows the firmware
+        (``ContentItem_EqualsSourceTypeLocationAccount``): source + type + location +
+        account (GAP-17). A row stored before types were recorded (NULL type) is the same
+        item and gets the type. Enforces MAX_RECENTS_PER_DEVICE per device.
 
         Args:
             recent: RecentPlay to save
@@ -88,13 +90,20 @@ class RecentsRepository(BaseRepository):
         """
         db = self._ensure_initialized()
 
-        # Upsert key: two servers may use the same object id as location
         cursor = await db.execute(
             """
             SELECT id FROM recents
-            WHERE device_id = ? AND source_account IS ? AND location = ?
+            WHERE device_id = ? AND source = ? AND location = ?
+                AND source_account IS ? AND (item_type IS ? OR item_type IS NULL)
+            ORDER BY item_type IS NULL
             """,
-            (recent.device_id, recent.source_account, recent.location),
+            (
+                recent.device_id,
+                recent.source,
+                recent.location,
+                recent.source_account,
+                recent.item_type,
+            ),
         )
         existing = await cursor.fetchone()
 

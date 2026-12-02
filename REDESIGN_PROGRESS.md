@@ -103,6 +103,19 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   GAP-10 (missing Marge endpoints, class B).
 - Task 4 status: GAP-01, 02, 04, 07 done (software); GAP-03 BLOCKED (decision + hardware gate).
   Task 4 checkbox stays open until GAP-03 is resolved.
-- Next: task 5 (confirmed data-loss safeguards GAP-16/17/19), then task 3.
+- [x] Task 5 / GAP-16 + GAP-17 (recents), software side: `recents/repository.py`
+  `MAX_RECENTS_PER_DEVICE` 20 -> 50 (firmware CRecentsTO limit); upsert key now firmware equality
+  source + item_type + location + source_account; a legacy row without type (pre-migration 701)
+  still matches and gets the type (no duplicate), exact type match preferred.
+  Verification: recents + marge 191 passed, repository coverage 100 %; full `pytest tests/unit`
+  green.
+  Open: hardware gate (fill > 20 recents, reboot, compare `GET :8090/recents` count).
+- FINDING (pre-existing, not in scope, not fixed): `tests/regression/test_bugfixes.py::
+  TestNoDeviceCountLimit` (3 tests) time out on this LAN: the sync reaches the non-mock branch of
+  `sync_service._fetch_device_capabilities` -> `capabilities.get_capabilities_for_ip` and sends
+  real HTTP to 192.168.1.10x. None of the involved files changed on this branch (verified with
+  `git diff 35e97dd0..HEAD`). Non-deterministic test (violates "no real network in tests");
+  needs a mock of the capabilities fetch. Reported for maintainer decision.
+- Next: task 5 / GAP-19 (presets: never replace from a stale 200), then task 3.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.
