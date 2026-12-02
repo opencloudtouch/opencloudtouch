@@ -639,3 +639,42 @@ async def test_lifespan_runs_shutdown_when_the_app_body_raises():
 
     shutdown.assert_awaited_once()
     executor_shutdown.assert_called_once_with(wait=True)
+
+async def test_ws_state_hook_runs_migrations_then_reconciles_presets():
+    """GAP-19: a (re)connected speaker may hold preset changes OCT missed."""
+    from fastapi import FastAPI
+
+    from opencloudtouch.devices.websocket.connection import ConnectionState
+    from opencloudtouch.main import _ws_state_hook
+
+    app = FastAPI()
+    calls = []
+    app.state.speaker_migration_service = MagicMock(
+        on_connection_state=AsyncMock(side_effect=lambda *a: calls.append("migrate"))
+    )
+    app.state.preset_service = MagicMock(
+        on_connection_state=AsyncMock(side_effect=lambda *a: calls.append("presets"))
+    )
+
+    await _ws_state_hook(app)("DEV1", ConnectionState.CONNECTED)
+
+    assert calls == ["migrate", "presets"]
+
+
+@pytest.mark.asyncio
+async def test_ws_state_hook_reconciles_presets_even_if_a_migration_fails():
+    from fastapi import FastAPI
+
+    from opencloudtouch.devices.websocket.connection import ConnectionState
+    from opencloudtouch.main import _ws_state_hook
+
+    app = FastAPI()
+    app.state.speaker_migration_service = MagicMock(
+        on_connection_state=AsyncMock(side_effect=RuntimeError("boom"))
+    )
+    app.state.preset_service = MagicMock(on_connection_state=AsyncMock())
+
+    with pytest.raises(RuntimeError):
+        await _ws_state_hook(app)("DEV1", ConnectionState.CONNECTED)
+
+    app.state.preset_service.on_connection_state.assert_awaited_once()

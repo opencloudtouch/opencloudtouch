@@ -116,6 +116,27 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   real HTTP to 192.168.1.10x. None of the involved files changed on this branch (verified with
   `git diff 35e97dd0..HEAD`). Non-deterministic test (violates "no real network in tests");
   needs a mock of the capabilities fetch. Reported for maintainer decision.
-- Next: task 5 / GAP-19 (presets: never replace from a stale 200), then task 3.
+- [x] Task 5 / GAP-19 (presets replaced from a stale /full), software side:
+  Evidence check first: the "PUT rejected with 400 on empty location" path is unreachable for
+  real speakers, since `ContentItem_IsPresetable` requires a non-empty location (AUX refused
+  with 1048, verified in pkg-06), so that route was left as is (`<preset/>` stays 400). The
+  503-safe path for unresolved callers already exists (verified live 2026-12-01), unchanged.
+  The real loss mechanism: OCT already imports `presetsUpdated` events while connected, but
+  after being disconnected it never re-read the speaker, so a change made meanwhile was lost
+  at the next boot. New `PresetService.on_connection_state`: on every transition to CONNECTED,
+  `sync_presets_from_device` (speaker wins, OCT metadata kept for same items, unreadable
+  speaker keeps OCT rows, list published to browsers). `main._ws_state_hook` composes it with
+  the speaker migrations (presets reconcile also when a migration fails).
+  Verification: presets + main + migrations 294 passed; full `pytest tests/unit` 3195 passed;
+  `test_api_contract` 27 passed; ruff E/F/W clean; bandit clean.
+  Residual risk (documented, hardware-gated): if the speaker boots and requests /full before
+  OCT has (re)connected and reconciled (e.g. both power up together), the old list is still
+  served. Closing that needs a freshness decision at /full time (read the speaker's presets or
+  answer 503), which depends on unverified boot timing (is :8090 answering during the boot
+  sync?). Hardware test from OCT_GAPS GAP-19 (PUT answered 503 for 60 s, then reboot) remains
+  a separate gate. The reconcile runs inline in the connection-state callback like the
+  migrations (delays the WS listen loop by one /presets read).
+- Task 5 done (software). Next: task 3 (first vertical slice: discover -> identify -> honest
+  capabilities -> reactive SSE).
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.

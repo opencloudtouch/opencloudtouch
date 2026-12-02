@@ -358,6 +358,22 @@ def _make_preset_lookup(
     return _lookup
 
 
+def _ws_state_hook(app: FastAPI):
+    """Speaker WebSocket state hook: a (re)connected speaker runs its pending migrations
+    (decision 19) and has its presets reconciled, since OCT may have missed changes while
+    disconnected (GAP-19). The reconcile runs even when a migration fails."""
+
+    async def on_state(device_id: str, state) -> None:
+        try:
+            await app.state.speaker_migration_service.on_connection_state(
+                device_id, state
+            )
+        finally:
+            await app.state.preset_service.on_connection_state(device_id, state)
+
+    return on_state
+
+
 async def _init_websocket_pipeline(
     app: FastAPI, cfg, device_repo, logger: logging.Logger
 ) -> None:
@@ -404,8 +420,7 @@ async def _init_websocket_pipeline(
 
     ws_manager = WebSocketManager(
         on_event=app.state.device_state_manager.on_event,
-        # A speaker that (re)connects runs its pending migrations (decision 19)
-        on_state_change=app.state.speaker_migration_service.on_connection_state,
+        on_state_change=_ws_state_hook(app),
     )
     app.state.ws_manager = ws_manager
 

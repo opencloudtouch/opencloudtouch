@@ -27,6 +27,7 @@ from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.client import StoredMusicItem
 from opencloudtouch.devices.marge_url import fetch_device_marge_url, points_at_this_oct
 from opencloudtouch.devices.repository import DeviceRepository
+from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.presets.models import Preset, SourceTab
 from opencloudtouch.presets.parser import (
@@ -539,6 +540,24 @@ class PresetService:
         logger.info("Cleared %d presets for device %s", count, device_id)  # NOSONAR
         await self._publish_all(device_id)
         return count
+
+    async def on_connection_state(self, device_id: str, state: ConnectionState) -> None:
+        """WebSocket hook: take the speaker's presets over whenever OCT (re)connects (GAP-19).
+
+        While disconnected OCT misses the speaker's preset PUT and presetsUpdated event,
+        and the next /full would replace the user's preset with OCT's older list. The
+        speaker wins; an unreadable speaker keeps OCT's rows and is only logged.
+        """
+        if state != ConnectionState.CONNECTED:
+            return
+        try:
+            await self.sync_presets_from_device(device_id)
+        except Exception as exc:  # best effort: a reconnect must never fail on this
+            logger.warning(
+                "Preset reconcile after connect failed for %s: %s",
+                device_id,
+                type(exc).__name__,
+            )
 
     async def sync_presets_from_device(self, device_id: str) -> int | None:
         """Sync presets from the speaker (see ``_sync_from_device``) and publish them."""
