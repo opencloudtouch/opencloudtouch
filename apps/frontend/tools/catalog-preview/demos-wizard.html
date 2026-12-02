@@ -1,0 +1,897 @@
+<!--DEMO:c-stepper|Neue Komponenten C|Stepper-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Stepper</h1>
+<p class="ui-small">Zeigt, wo der Nutzer im Ablauf steht: 8 Schritte der Einrichtung, 5 Schritte der Wiederherstellung. Eine nummerierte Liste, kein Bild: Status steht als Symbol und als versteckter Text da. Unter 601 px ersetzt „Schritt 3 von 8 · Backup“ die Beschriftungen. Alle Namen und Daten sind Beispiele.</p>
+</div>
+
+<div class="d-sec" data-stepper-demo>
+<p class="d-cap">Einrichtung · 8 Schritte · interaktiv</p>
+<div class="ui-card d-sec">
+<nav class="ui-stepper-wrap" aria-label="Fortschritt der Einrichtung" id="stp1" data-stepper data-stepper-total="8" data-stepper-init="completed,skipped,current,pending,pending,pending,pending,pending">
+<p class="ui-stepper-compact" data-stepper-compact></p>
+<ol class="ui-stepper" style="--ui-stepper-surface:var(--color-bg-card)">
+<li class="ui-stepper-item" data-stepper-label="USB"></li>
+<li class="ui-stepper-item" data-stepper-label="Neustart"></li>
+<li class="ui-stepper-item" data-stepper-label="Backup"></li>
+<li class="ui-stepper-item" data-stepper-label="Verbindung"></li>
+<li class="ui-stepper-item" data-stepper-label="DNS"></li>
+<li class="ui-stepper-item" data-stepper-label="NTP"></li>
+<li class="ui-stepper-item" data-stepper-label="Prüfung"></li>
+<li class="ui-stepper-item" data-stepper-label="Fertig"></li>
+</ol>
+</nav>
+<div class="d-row">
+<button type="button" class="btn btn-secondary btn-sm" data-stepper-act="prev" data-stepper-for="stp1">Zurück</button>
+<button type="button" class="btn btn-primary btn-sm" data-stepper-act="next" data-stepper-for="stp1">Weiter</button>
+<button type="button" class="btn btn-ghost btn-sm" data-stepper-act="skip" data-stepper-for="stp1">Überspringen</button>
+<button type="button" class="btn btn-danger-outline btn-sm" data-stepper-act="error" data-stepper-for="stp1">Fehler zeigen</button>
+<button type="button" class="btn btn-ghost btn-sm" data-stepper-act="reset" data-stepper-for="stp1">Zurücksetzen</button>
+</div>
+<p class="ui-small" id="stp1-out" role="status">Start: Schritt 3 ist aktuell, Schritt 2 wurde übersprungen.</p>
+</div>
+<p class="d-cap">Tastatur: im Normalfall kein Tab-Stopp (reine Anzeige). Anklickbare Schritte: Tab, Enter oder Leertaste.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Wiederherstellung · 5 Schritte · Schritt 2 übersprungen (Clean Restore)</p>
+<div class="ui-card">
+<nav class="ui-stepper-wrap" aria-label="Fortschritt der Wiederherstellung" data-stepper data-stepper-total="5" data-stepper-static>
+<p class="ui-stepper-compact" data-stepper-compact></p>
+<ol class="ui-stepper" style="--ui-stepper-surface:var(--color-bg-card)">
+<li class="ui-stepper-item" data-stepper-label="Auswahl" data-stepper-status="completed"></li>
+<li class="ui-stepper-item" data-stepper-label="Backup" data-stepper-status="skipped"></li>
+<li class="ui-stepper-item" data-stepper-label="Wiederherstellen" data-stepper-status="current"></li>
+<li class="ui-stepper-item" data-stepper-label="Prüfen" data-stepper-status="pending"></li>
+<li class="ui-stepper-item" data-stepper-label="Fertig" data-stepper-status="pending"></li>
+</ol>
+</nav>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustandsmatrix · alle fünf Status nebeneinander</p>
+<div class="ui-card">
+<nav class="ui-stepper-wrap" aria-label="Alle Zustände" data-stepper data-stepper-total="5" data-stepper-static>
+<p class="ui-stepper-compact" data-stepper-compact></p>
+<ol class="ui-stepper" style="--ui-stepper-surface:var(--color-bg-card)">
+<li class="ui-stepper-item" data-stepper-label="Erledigt" data-stepper-status="completed"></li>
+<li class="ui-stepper-item" data-stepper-label="Übersprungen" data-stepper-status="skipped"></li>
+<li class="ui-stepper-item" data-stepper-label="Fehler" data-stepper-status="error"></li>
+<li class="ui-stepper-item" data-stepper-label="Aktuell" data-stepper-status="current"></li>
+<li class="ui-stepper-item" data-stepper-label="Offen" data-stepper-status="pending"></li>
+</ol>
+</nav>
+</div>
+<ul class="ui-small" style="margin:0;padding-left:1.2em">
+<li>Erledigt: grüner Kreis mit Haken, Verbinder grün</li>
+<li>Übersprungen: gestrichelter Kreis mit Strich, Verbinder grün</li>
+<li>Fehler: roter Kreis mit Kreuz, Beschriftung fett</li>
+<li>Aktuell: blauer Kreis mit Nummer und Ring, Beschriftung fett, <code class="ui-code">aria-current="step"</code></li>
+<li>Offen: Umriss mit Nummer</li>
+</ul>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Anklickbare abgeschlossene Schritte (ab 601 px; darunter nur Anzeige)</p>
+<div class="ui-card d-sec">
+<nav class="ui-stepper-wrap" aria-label="Fortschritt, Schritte anklickbar" id="stp2" data-stepper data-stepper-total="8" data-stepper-clickable>
+<p class="ui-stepper-compact" data-stepper-compact></p>
+<ol class="ui-stepper" style="--ui-stepper-surface:var(--color-bg-card)">
+<li class="ui-stepper-item" data-stepper-label="USB" data-stepper-status="completed"></li>
+<li class="ui-stepper-item" data-stepper-label="Neustart" data-stepper-status="completed"></li>
+<li class="ui-stepper-item" data-stepper-label="Backup" data-stepper-status="completed"></li>
+<li class="ui-stepper-item" data-stepper-label="Verbindung" data-stepper-status="current"></li>
+<li class="ui-stepper-item" data-stepper-label="DNS" data-stepper-status="pending"></li>
+<li class="ui-stepper-item" data-stepper-label="NTP" data-stepper-status="pending"></li>
+<li class="ui-stepper-item" data-stepper-label="Prüfung" data-stepper-status="pending"></li>
+<li class="ui-stepper-item" data-stepper-label="Fertig" data-stepper-status="pending"></li>
+</ol>
+</nav>
+<p class="ui-small" id="stp2-out" role="status">Klick auf einen erledigten Schritt springt zurück.</p>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Lange deutsche Beschriftungen (brechen um, Bindestrich-Trennung)</p>
+<div class="ui-card">
+<nav class="ui-stepper-wrap" aria-label="Lange Beschriftungen" data-stepper data-stepper-total="5" data-stepper-static>
+<p class="ui-stepper-compact" data-stepper-compact></p>
+<ol class="ui-stepper" style="--ui-stepper-surface:var(--color-bg-card)">
+<li class="ui-stepper-item" data-stepper-label="Konfigurationsdatei ändern" data-stepper-status="completed"></li>
+<li class="ui-stepper-item" data-stepper-label="Hosts-Datei anpassen" data-stepper-status="completed"></li>
+<li class="ui-stepper-item" data-stepper-label="Systemverifizierung" data-stepper-status="current"></li>
+<li class="ui-stepper-item" data-stepper-label="Abschlusszusammenfassung" data-stepper-status="pending"></li>
+<li class="ui-stepper-item" data-stepper-label="Fertig" data-stepper-status="pending"></li>
+</ol>
+</nav>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-stepframe|Neue Komponenten C|StepFrame-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">StepFrame</h1>
+<p class="ui-small">Rahmen für genau einen Schritt: Schrittplakette, Titel (bekommt beim Öffnen den Fokus), Beschreibung, Hinweis, Inhalt und eine festgeklebte Aktionsleiste mit Zurück, Überspringen und Weiter. Ist „Weiter“ gesperrt, steht der Grund sichtbar darüber. Pro Schritt nur eine große Hauptaktion.</p>
+</div>
+
+<div class="d-sec" data-frame>
+<p class="d-cap">Interaktiv · Weiter ist gesperrt, bis der Haken gesetzt ist</p>
+<div class="ui-card">
+<section class="ui-stepframe ui-stepframe--inline" style="--ui-stepframe-surface:var(--color-bg-card)" aria-labelledby="sf1-t">
+<header class="ui-stepframe-head">
+<span class="ui-stepframe-badge">Schritt 1 von 8</span>
+<h2 class="ui-stepframe-title" id="sf1-t" tabindex="-1">USB-Stick vorbereiten</h2>
+<p class="ui-stepframe-desc">Der Stick muss mit FAT32 formatiert sein und die leere Datei <code class="ui-code">remote_services</code> im Hauptverzeichnis enthalten.</p>
+</header>
+<div class="ui-stepframe-notice">
+<div class="wz-status wz-status--warning" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="alert" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Der Stick wird komplett gelöscht</span><p>Sichere vorher alle Daten, die du behalten willst.</p></div></div>
+</div>
+<div class="ui-stepframe-body">
+<label class="ui-check" for="sf1-c"><input type="checkbox" id="sf1-c" data-frame-check><span class="ui-check-text"><span>Der Stick ist bereit zum Einstecken</span><span class="ui-check-hint">FAT32, Name SOUNDTOUCH, Datei remote_services im Hauptverzeichnis</span></span></label>
+</div>
+<footer class="ui-stepframe-actions">
+<p class="ui-stepframe-reason" id="sf1-r" data-frame-reason data-text-blocked="Bitte bestätige oben, dass der Stick bereit ist." data-text-ready="Alles erledigt, du kannst fortfahren."><span class="ui-stepframe-reason-icon" aria-hidden="true"><i data-icon="info" data-s="16"></i></span><span data-frame-reason-text>Bitte bestätige oben, dass der Stick bereit ist.</span></p>
+<div class="ui-stepframe-buttons">
+<button type="button" class="btn btn-secondary" data-frame-back><i data-icon="arrow-left" data-s="18"></i>Zurück</button>
+<button type="button" class="btn btn-primary btn-lg" aria-disabled="true" aria-describedby="sf1-r" data-frame-next>Weiter<i data-icon="arrow-right" data-s="20"></i></button>
+</div>
+</footer>
+</section>
+</div>
+<p class="ui-small" role="status" data-frame-out>Klicke auf das gesperrte „Weiter“: nichts passiert, der Grund bleibt sichtbar.</p>
+<p class="d-cap">Tastatur: Tab in DOM-Reihenfolge Zurück, Weiter. Das gesperrte Weiter bleibt fokussierbar (aria-disabled), der Grund wird vorgelesen.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustandsmatrix</p>
+<div class="d-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+
+<div class="d-sec"><p class="d-cap">1 · Gesperrt mit Grund, Überspringen möglich (NTP, optional)</p>
+<div class="ui-card"><section class="ui-stepframe ui-stepframe--inline" style="--ui-stepframe-surface:var(--color-bg-card)" aria-labelledby="sf2-t">
+<header class="ui-stepframe-head"><span class="ui-stepframe-badge">Schritt 6 von 8</span><h2 class="ui-stepframe-title" id="sf2-t">NTP-Server setzen</h2></header>
+<div class="ui-stepframe-notice"><div class="wz-status" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="info" data-s="20"></i></span><div class="wz-status-body"><p>Dieser Schritt ist optional. Das Gerät behält sonst seine bisherige Zeitquelle.</p></div></div></div>
+<footer class="ui-stepframe-actions"><p class="ui-stepframe-reason" id="sf2-r"><span class="ui-stepframe-reason-icon" aria-hidden="true"><i data-icon="info" data-s="16"></i></span><span>Weiter geht es nach „NTP-Server übernehmen“. Oder überspringe den Schritt.</span></p>
+<div class="ui-stepframe-buttons"><button type="button" class="btn btn-secondary"><i data-icon="arrow-left" data-s="18"></i>Zurück</button><button type="button" class="btn btn-ghost">Überspringen</button><button type="button" class="btn btn-primary btn-lg" aria-disabled="true" aria-describedby="sf2-r">Weiter<i data-icon="arrow-right" data-s="20"></i></button></div></footer>
+</section></div></div>
+
+<div class="d-sec"><p class="d-cap">2 · Bereit (Grund wechselt auf Bestätigung, Höhe bleibt)</p>
+<div class="ui-card"><section class="ui-stepframe ui-stepframe--inline" style="--ui-stepframe-surface:var(--color-bg-card)" aria-labelledby="sf3-t">
+<header class="ui-stepframe-head"><span class="ui-stepframe-badge">Schritt 2 von 8</span><h2 class="ui-stepframe-title" id="sf3-t">Gerät neu starten</h2></header>
+<footer class="ui-stepframe-actions"><p class="ui-stepframe-reason ui-stepframe-reason--ready" id="sf3-r"><span class="ui-stepframe-reason-icon" aria-hidden="true"><i data-icon="circle-check" data-s="16"></i></span><span>SSH ist erreichbar, du kannst fortfahren.</span></p>
+<div class="ui-stepframe-buttons"><button type="button" class="btn btn-secondary"><i data-icon="arrow-left" data-s="18"></i>Zurück</button><button type="button" class="btn btn-primary btn-lg" aria-describedby="sf3-r">Weiter<i data-icon="arrow-right" data-s="20"></i></button></div></footer>
+</section></div></div>
+
+<div class="d-sec"><p class="d-cap">3 · Beschäftigt (Weiter zeigt Spinner, ohne Breitenänderung)</p>
+<div class="ui-card"><section class="ui-stepframe ui-stepframe--inline" style="--ui-stepframe-surface:var(--color-bg-card)" aria-labelledby="sf4-t">
+<header class="ui-stepframe-head"><span class="ui-stepframe-badge">Schritt 5 von 8</span><h2 class="ui-stepframe-title" id="sf4-t">Hosts-Datei anpassen</h2></header>
+<footer class="ui-stepframe-actions"><p class="ui-stepframe-reason" id="sf4-r"><span class="ui-stepframe-reason-icon" aria-hidden="true"><i data-icon="info" data-s="16"></i></span><span>Die Datei <code class="ui-code">/etc/hosts</code> wird gerade geschrieben.</span></p>
+<div class="ui-stepframe-buttons"><button type="button" class="btn btn-secondary" disabled><i data-icon="arrow-left" data-s="18"></i>Zurück</button><button type="button" class="btn btn-primary btn-lg" aria-busy="true" aria-describedby="sf4-r"><span class="spinner-small" aria-hidden="true"></span>Wird geschrieben …</button></div></footer>
+</section></div></div>
+
+<div class="d-sec"><p class="d-cap">4 · Letzter Schritt: nur „Fertig“, kein Zurück</p>
+<div class="ui-card"><section class="ui-stepframe ui-stepframe--inline" style="--ui-stepframe-surface:var(--color-bg-card)" aria-labelledby="sf5-t">
+<header class="ui-stepframe-head"><span class="ui-stepframe-badge">Schritt 8 von 8</span><h2 class="ui-stepframe-title" id="sf5-t">Einrichtung abgeschlossen</h2><p class="ui-stepframe-desc">Wohnzimmer SoundTouch 10 ist jetzt für OpenCloudTouch eingerichtet.</p></header>
+<footer class="ui-stepframe-actions"><p class="ui-stepframe-reason ui-stepframe-reason--ready"><span class="ui-stepframe-reason-icon" aria-hidden="true"><i data-icon="circle-check" data-s="16"></i></span><span>Alle Prüfungen bestanden.</span></p>
+<div class="ui-stepframe-buttons"><button type="button" class="btn btn-primary btn-lg">Fertig</button></div></footer>
+</section></div></div>
+
+<div class="d-sec" style="grid-column:1/-1"><p class="d-cap">5 · Langer Titel und lange Beschreibung (bricht um, nichts läuft über)</p>
+<div class="ui-card"><section class="ui-stepframe ui-stepframe--inline" style="--ui-stepframe-surface:var(--color-bg-card)" aria-labelledby="sf6-t">
+<header class="ui-stepframe-head"><span class="ui-stepframe-badge">Schritt 4 von 8</span><h2 class="ui-stepframe-title" id="sf6-t">Konfigurationsdatei OverrideSdkPrivateCfg.xml für die Umleitung des bmxRegistryUrl-Eintrags anpassen</h2><p class="ui-stepframe-desc">Der Eintrag <code class="ui-code">bmxRegistryUrl</code> in der Datei <code class="ui-code">/opt/Bose/etc/OverrideSdkPrivateCfg.xml</code> wird auf deinen OpenCloudTouch-Server umgebogen, damit Radioanfragen nicht mehr bei Bose landen.</p></header>
+<footer class="ui-stepframe-actions"><p class="ui-stepframe-reason" id="sf6-r"><span class="ui-stepframe-reason-icon" aria-hidden="true"><i data-icon="info" data-s="16"></i></span><span>Trage zuerst die Adresse deines Servers ein, zum Beispiel http://192.168.1.100:7777.</span></p>
+<div class="ui-stepframe-buttons"><button type="button" class="btn btn-secondary"><i data-icon="arrow-left" data-s="18"></i>Zurück</button><button type="button" class="btn btn-primary btn-lg" aria-disabled="true" aria-describedby="sf6-r">Weiter<i data-icon="arrow-right" data-s="20"></i></button></div></footer>
+</section></div></div>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Sticky-Leiste: im echten Einsatz klebt <code>.ui-stepframe-actions</code> am unteren Rand der Seite (ohne <code>--inline</code>). Unter 601 px stehen die Knöpfe untereinander, Weiter oben.</p>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-wizard-header|Neue Komponenten C|Geräte-Kopfzeile-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Geräte-Kopfzeile</h1>
+<p class="ui-small">Zeigt in jedem Wizard-Schritt, an welchem Gerät gearbeitet wird: Name, Modell, IP, Status und die Aktion „Gerät neu starten“. Der Name ist keine Überschrift; die Schrittüberschrift bleibt die einzige h2. Beispieldaten.</p>
+</div>
+
+<div class="d-sec" data-devhead>
+<p class="d-cap">Interaktiv · Neustart-Knopf mit Rückmeldung (5 s) und Ansage</p>
+<div class="ui-devhead">
+<span class="ui-devhead-icon" aria-hidden="true"><i data-icon="speaker" data-s="22"></i></span>
+<div class="ui-devhead-main">
+<p class="ui-devhead-name">Wohnzimmer</p>
+<p class="ui-devhead-meta"><span>SoundTouch 10</span><span aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.1.42</span><span class="ui-badge ui-badge--success ui-badge--small"><span class="ui-badge-icon" aria-hidden="true"><i data-icon="circle-check" data-s="14"></i></span>Online</span></p>
+</div>
+<div class="ui-devhead-action">
+<button type="button" class="btn btn-secondary ui-devhead-reboot" data-devhead-reboot><i data-icon="refresh" data-s="18"></i><span>Gerät neu starten</span></button>
+</div>
+<p class="visually-hidden" role="status" data-devhead-live></p>
+</div>
+<label class="ui-check" for="dh-fail"><input type="checkbox" id="dh-fail" data-devhead-fail><span class="ui-check-text"><span>Fehler beim nächsten Neustart simulieren</span></span></label>
+<p class="d-cap">Tastatur: Tab, Enter oder Leertaste. Der Knopf ist beim Senden gesperrt (aria-busy).</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustandsmatrix des Neustart-Knopfs</p>
+<div class="d-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+<div class="d-sec"><p class="d-cap">Bereit</p>
+<div class="ui-devhead"><span class="ui-devhead-icon" aria-hidden="true"><i data-icon="speaker" data-s="22"></i></span><div class="ui-devhead-main"><p class="ui-devhead-name">Küche</p><p class="ui-devhead-meta"><span>SoundTouch 10</span><span aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.1.43</span></p></div>
+<div class="ui-devhead-action"><button type="button" class="btn btn-secondary ui-devhead-reboot"><i data-icon="refresh" data-s="18"></i><span>Gerät neu starten</span></button></div></div></div>
+
+<div class="d-sec"><p class="d-cap">Sendet …</p>
+<div class="ui-devhead"><span class="ui-devhead-icon" aria-hidden="true"><i data-icon="speaker" data-s="22"></i></span><div class="ui-devhead-main"><p class="ui-devhead-name">Küche</p><p class="ui-devhead-meta"><span>SoundTouch 10</span><span aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.1.43</span></p></div>
+<div class="ui-devhead-action"><button type="button" class="btn btn-secondary ui-devhead-reboot" aria-busy="true"><span class="spinner-small" aria-hidden="true" style="border-color:rgba(var(--rgb-ink),.3);border-top-color:var(--color-text-primary)"></span><span>Wird gesendet …</span></button></div></div></div>
+
+<div class="d-sec"><p class="d-cap">Gesendet (Haken + Text, grün)</p>
+<div class="ui-devhead"><span class="ui-devhead-icon" aria-hidden="true"><i data-icon="speaker" data-s="22"></i></span><div class="ui-devhead-main"><p class="ui-devhead-name">Küche</p><p class="ui-devhead-meta"><span>SoundTouch 10</span><span aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.1.43</span><span class="ui-badge ui-badge--warning ui-badge--small"><span class="ui-badge-icon" aria-hidden="true"><i data-icon="clock" data-s="14"></i></span>Startet neu</span></p></div>
+<div class="ui-devhead-action"><button type="button" class="btn btn-secondary ui-devhead-reboot ui-devhead-reboot--sent" disabled><i data-icon="check" data-s="18"></i><span>Befehl gesendet</span></button></div></div></div>
+
+<div class="d-sec"><p class="d-cap">Fehler (Kreuz + Text, rot, Klartext darunter)</p>
+<div class="ui-devhead"><span class="ui-devhead-icon" aria-hidden="true"><i data-icon="speaker" data-s="22"></i></span><div class="ui-devhead-main"><p class="ui-devhead-name">Küche</p><p class="ui-devhead-meta"><span>SoundTouch 10</span><span aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.1.43</span></p></div>
+<div class="ui-devhead-action"><button type="button" class="btn btn-secondary ui-devhead-reboot ui-devhead-reboot--error"><i data-icon="x" data-s="18"></i><span>Fehlgeschlagen, erneut senden</span></button></div></div></div>
+
+<div class="d-sec"><p class="d-cap">Gesperrt mit sichtbarem Grund (Wiederherstellung läuft)</p>
+<div class="ui-devhead"><span class="ui-devhead-icon" aria-hidden="true"><i data-icon="speaker" data-s="22"></i></span><div class="ui-devhead-main"><p class="ui-devhead-name">Küche</p><p class="ui-devhead-meta"><span>SoundTouch 10</span><span aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.1.43</span></p></div>
+<div class="ui-devhead-action"><button type="button" class="btn btn-secondary ui-devhead-reboot" disabled><i data-icon="refresh" data-s="18"></i><span>Gerät neu starten</span></button><p class="ui-devhead-reason">Nicht möglich, solange die Wiederherstellung läuft.</p></div></div></div>
+
+<div class="d-sec"><p class="d-cap">Gerät offline, sehr langer Name</p>
+<div class="ui-devhead"><span class="ui-devhead-icon" aria-hidden="true"><i data-icon="speaker" data-s="22"></i></span><div class="ui-devhead-main"><p class="ui-devhead-name">Schlafzimmer Obergeschoss links neben dem Bücherregal</p><p class="ui-devhead-meta"><span>SoundTouch 300</span><span aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.178.100</span><span class="ui-badge ui-badge--danger ui-badge--small"><span class="ui-badge-icon" aria-hidden="true"><i data-icon="circle-x" data-s="14"></i></span>Offline</span></p></div>
+<div class="ui-devhead-action"><button type="button" class="btn btn-secondary ui-devhead-reboot" disabled><i data-icon="refresh" data-s="18"></i><span>Gerät neu starten</span></button><p class="ui-devhead-reason">Das Gerät ist nicht erreichbar.</p></div></div></div>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-checklist|Neue Komponenten C|Checkliste-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Checkliste</h1>
+<p class="ui-small">Zwei Aufgaben, eine Optik: Eingabelisten mit echten Kontrollkästchen (zählen für „Weiter“ oder nicht, gesperrte Pflichtzeilen mit Begründung) und Ergebnislisten (bestanden, fehlgeschlagen, Warnung, offen) mit Statuswort. Beispieldaten.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Eingabeliste · alle drei Punkte zählen · interaktiv</p>
+<div class="ui-card d-sec" data-checklist-gate="cl1-btn" data-checklist-reason="cl1-r">
+<fieldset class="ui-checklist">
+<legend class="ui-checklist-legend">USB-Stick vorbereiten</legend>
+<p class="ui-checklist-progress" role="status" data-checklist-count>0 von 3 erledigt</p>
+<label class="ui-check ui-checklist-item" for="cl1-a"><input type="checkbox" id="cl1-a" data-gating><span class="ui-check-text"><span>Der Stick ist mit FAT32 formatiert</span><span class="ui-check-hint">Name SOUNDTOUCH, zum Beispiel <code>mkfs.vfat -F 32 -n SOUNDTOUCH /dev/sdX1</code></span></span><span class="ui-badge ui-badge--small ui-badge--warning">Pflicht</span></label>
+<label class="ui-check ui-checklist-item" for="cl1-b"><input type="checkbox" id="cl1-b" data-gating><span class="ui-check-text"><span>Die leere Datei <code>remote_services</code> liegt im Hauptverzeichnis</span></span><span class="ui-badge ui-badge--small ui-badge--warning">Pflicht</span></label>
+<label class="ui-check ui-checklist-item" for="cl1-c"><input type="checkbox" id="cl1-c" data-gating><span class="ui-check-text"><span>Der Stick ist bereit zum Einstecken ins Gerät</span></span><span class="ui-badge ui-badge--small ui-badge--warning">Pflicht</span></label>
+<label class="ui-check ui-checklist-item" for="cl1-d"><input type="checkbox" id="cl1-d"><span class="ui-check-text"><span>Ich habe ein Foto der Rückseite gemacht</span><span class="ui-check-hint">Nur für dich, zählt nicht für „Weiter“.</span></span><span class="ui-badge ui-badge--small">Optional</span></label>
+</fieldset>
+<p class="ui-small" id="cl1-r" role="status">Bitte hake alle drei Pflichtpunkte ab.</p>
+<div class="d-row"><button type="button" class="btn btn-primary btn-lg" id="cl1-btn" aria-disabled="true" aria-describedby="cl1-r">Weiter</button></div>
+</div>
+<p class="d-cap">Tastatur: Tab zu jedem Kästchen, Leertaste setzt oder löscht den Haken. Pflicht und Optional stehen als Text da, nicht nur als Farbe.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Eingabeliste mit gesperrten Pflichtzeilen und Gruppen (Hosts-Domains)</p>
+<div class="ui-card">
+<fieldset class="ui-checklist">
+<legend class="ui-checklist-legend">Domains umleiten</legend>
+<p class="ui-checklist-heading">Pflicht (für Internetradio)</p>
+<label class="ui-check ui-checklist-item ui-checklist-item--locked"><input type="checkbox" checked disabled><span class="ui-check-text"><span><code>bose.vtuner.com</code></span><span class="ui-check-hint">Wird immer umgeleitet, sonst läuft kein Internetradio.</span></span><span class="ui-badge ui-badge--small ui-badge--warning"><span class="ui-badge-icon" aria-hidden="true"><i data-icon="lock" data-s="12"></i></span>Pflicht</span></label>
+<label class="ui-check ui-checklist-item ui-checklist-item--locked"><input type="checkbox" checked disabled><span class="ui-check-text"><span><code>streaming.bose.com</code></span><span class="ui-check-hint">Wird immer umgeleitet, sonst läuft kein Internetradio.</span></span><span class="ui-badge ui-badge--small ui-badge--warning"><span class="ui-badge-icon" aria-hidden="true"><i data-icon="lock" data-s="12"></i></span>Pflicht</span></label>
+<label class="ui-check ui-checklist-item ui-checklist-item--locked"><input type="checkbox" checked disabled><span class="ui-check-text"><span><code>api.bosesoundtouch.com</code></span><span class="ui-check-hint">Wird immer umgeleitet, sonst läuft kein Internetradio.</span></span><span class="ui-badge ui-badge--small ui-badge--warning"><span class="ui-badge-icon" aria-hidden="true"><i data-icon="lock" data-s="12"></i></span>Pflicht</span></label>
+<p class="ui-checklist-heading">Optional (für den vollen Funktionsumfang)</p>
+<label class="ui-check ui-checklist-item"><input type="checkbox" checked><span class="ui-check-text"><span><code>update.bose.com</code></span><span class="ui-check-hint">Blockiert Firmware-Updates von Bose.</span></span><span class="ui-badge ui-badge--small">Optional</span></label>
+<label class="ui-check ui-checklist-item"><input type="checkbox"><span class="ui-check-text"><span><code>analytics.bose.com</code></span></span><span class="ui-badge ui-badge--small">Optional</span></label>
+<label class="ui-check ui-checklist-item"><input type="checkbox"><span class="ui-check-text"><span><code>telemetry.bose.com</code></span></span><span class="ui-badge ui-badge--small">Optional</span></label>
+</fieldset>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustände einer Eingabezeile (Hover und Fokus sind echt)</p>
+<div class="d-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+<fieldset class="ui-checklist"><legend class="visually-hidden">Zustände</legend>
+<label class="ui-check ui-checklist-item"><input type="checkbox"><span class="ui-check-text"><span>Offen</span></span></label>
+<label class="ui-check ui-checklist-item"><input type="checkbox" checked><span class="ui-check-text"><span>Abgehakt</span></span></label>
+<label class="ui-check ui-checklist-item"><input type="checkbox" disabled><span class="ui-check-text"><span>Gesperrt, nicht gesetzt</span><span class="ui-check-hint">Grund: erst Schritt 2 abschließen.</span></span></label>
+</fieldset>
+<fieldset class="ui-checklist"><legend class="visually-hidden">Lange Texte</legend>
+<label class="ui-check ui-checklist-item"><input type="checkbox"><span class="ui-check-text"><span>Das Kommando <code>sudo mkfs.vfat -F 32 -n SOUNDTOUCH /dev/sdX1</code> wurde ausgeführt, und zwar nicht auf dem falschen Laufwerk</span><span class="ui-check-hint">Prüfe das Gerät vorher mit lsblk, sonst gehen Daten verloren.</span></span><span class="ui-badge ui-badge--small ui-badge--warning">Pflicht</span></label>
+</fieldset>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Ergebnisliste · Prüfung nach dem Neustart, mit Gruppen</p>
+<div class="d-sec">
+<h2 class="ui-h3" id="cl-res-h">Einrichtung prüfen</h2>
+<p class="ui-small" role="status">Ergebnis: 5 bestanden, 1 Warnung, 1 fehlgeschlagen, 1 offen</p>
+<div class="ui-checklist-group d-sec">
+<h3 class="ui-checklist-heading" style="margin:0"><code>Sources.xml</code></h3>
+<ul class="ui-checklist-results" role="list" aria-labelledby="cl-res-h">
+<li class="ui-checklist-result ui-checklist-result--pass"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">Alle benötigten Quellen sind vorhanden</span></span><span class="ui-checklist-result-status">Bestanden</span></li>
+<li class="ui-checklist-result ui-checklist-result--fail"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="circle-x" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">Quellen fehlen: TUNEIN, AUX</span><span class="ui-checklist-result-detail">Voreinstellungen mit diesen Quellen spielen eventuell nicht ab.</span></span><span class="ui-checklist-result-status">Fehlgeschlagen</span></li>
+</ul>
+<h3 class="ui-checklist-heading" style="margin:0"><code>/etc/hosts</code></h3>
+<ul class="ui-checklist-results" role="list">
+<li class="ui-checklist-result ui-checklist-result--pass"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">OCT-Block ist in der Datei vorhanden</span></span><span class="ui-checklist-result-status">Bestanden</span></li>
+<li class="ui-checklist-result ui-checklist-result--pass"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">Alle Domains zeigen auf 192.168.1.100</span></span><span class="ui-checklist-result-status">Bestanden</span></li>
+<li class="ui-checklist-result ui-checklist-result--warn"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="alert" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">Optionale Domain <code class="ui-code">telemetry.bose.com</code> ist nicht umgeleitet</span><span class="ui-checklist-result-detail">Kein Problem für den Betrieb, nur zur Information.</span></span><span class="ui-checklist-result-status">Warnung</span></li>
+</ul>
+<h3 class="ui-checklist-heading" style="margin:0"><code>SystemConfigurationDB.xml</code></h3>
+<ul class="ui-checklist-results" role="list">
+<li class="ui-checklist-result ui-checklist-result--pass"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">UUID stimmt mit dem Gerät überein</span></span><span class="ui-checklist-result-status">Bestanden</span></li>
+<li class="ui-checklist-result ui-checklist-result--pass"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">NTP-Server ist auf pool.ntp.org gesetzt</span></span><span class="ui-checklist-result-status">Bestanden</span></li>
+<li class="ui-checklist-result ui-checklist-result--pending"><span class="ui-checklist-result-icon" aria-hidden="true"><i data-icon="clock" data-s="20"></i></span><span class="ui-checklist-result-body"><span class="ui-checklist-result-text">Namensauflösung der Domains wird noch geprüft</span></span><span class="ui-checklist-result-status">Offen</span></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-choice-card|Neue Komponenten C|Auswahlkarte-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Auswahlkarte</h1>
+<p class="ui-small">Große Karte für eine wichtige Entscheidung: als Aktionskarte (Knopf, führt weiter, zum Beispiel Einrichtung oder Wiederherstellung) und als Optionskarte (echte Radiobuttons, zum Beispiel die SSH-Entscheidung). Kurzer Name, Beschreibung getrennt verknüpft, Auswahl immer mit Häkchen.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Aktionskarten · Moduswahl · interaktiv</p>
+<h2 class="ui-h3">Was möchtest du tun?</h2>
+<div class="ui-choicegrid">
+<button type="button" class="ui-choice" aria-labelledby="ch1-n" aria-describedby="ch1-d" data-choice-echo="ch-out" data-choice-text="Einrichtung gewählt (Demo)">
+<span class="ui-choice-icon" aria-hidden="true"><i data-icon="settings" data-s="24"></i></span>
+<span class="ui-choice-body"><span class="ui-choice-name" id="ch1-n">Einrichtung</span><span class="ui-choice-desc" id="ch1-d">Gerät für OpenCloudTouch vorbereiten</span></span>
+<span class="ui-choice-go" aria-hidden="true"><i data-icon="arrow-right" data-s="20"></i></span>
+</button>
+<button type="button" class="ui-choice" aria-labelledby="ch2-n" aria-describedby="ch2-d" data-choice-echo="ch-out" data-choice-text="Wiederherstellung gewählt (Demo)">
+<span class="ui-choice-icon" aria-hidden="true"><i data-icon="refresh" data-s="24"></i></span>
+<span class="ui-choice-body"><span class="ui-choice-name" id="ch2-n">Wiederherstellung</span><span class="ui-choice-desc" id="ch2-d">Alle Änderungen rückgängig machen und den Werkszustand herstellen</span></span>
+<span class="ui-choice-go" aria-hidden="true"><i data-icon="arrow-right" data-s="20"></i></span>
+</button>
+</div>
+<p class="ui-small" id="ch-out" role="status">Noch nichts gewählt.</p>
+<p class="d-cap">Tastatur: Tab, Enter oder Leertaste. Der Knopfname ist nur der kurze Titel (aria-labelledby), die Beschreibung kommt über aria-describedby.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Aktionskarten mit Warnton · Art der Wiederherstellung</p>
+<div class="ui-choicegrid">
+<button type="button" class="ui-choice ui-choice--danger" aria-labelledby="ch3-n" aria-describedby="ch3-d ch3-f" data-choice-echo="ch-out2" data-choice-text="Clean Restore gewählt (Demo)">
+<span class="ui-choice-icon" aria-hidden="true"><i data-icon="trash" data-s="24"></i></span>
+<span class="ui-choice-body"><span class="ui-choice-name" id="ch3-n">Clean Restore</span><span class="ui-choice-desc" id="ch3-d">Entfernt alle OCT-Änderungen. Kein Backup nötig.</span><span class="ui-choice-consequence" id="ch3-f"><i data-icon="alert" data-s="16"></i><span>Alle Änderungen am Gerät werden gelöscht. Das lässt sich nicht rückgängig machen.</span></span></span>
+<span class="ui-choice-go" aria-hidden="true"><i data-icon="arrow-right" data-s="20"></i></span>
+</button>
+<button type="button" class="ui-choice" aria-labelledby="ch4-n" aria-describedby="ch4-d" data-choice-echo="ch-out2" data-choice-text="Aus Backup gewählt (Demo)">
+<span class="ui-choice-icon" aria-hidden="true"><i data-icon="save" data-s="24"></i></span>
+<span class="ui-choice-body"><span class="ui-choice-name" id="ch4-n">Aus Backup wiederherstellen</span><span class="ui-choice-desc" id="ch4-d">Stellt die Originaldateien vom USB-Stick wieder her.</span></span>
+<span class="ui-choice-go" aria-hidden="true"><i data-icon="arrow-right" data-s="20"></i></span>
+</button>
+</div>
+<p class="ui-small" id="ch-out2" role="status">Noch nichts gewählt.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Optionskarten (Radiogruppe) · SSH-Entscheidung · keine Vorauswahl</p>
+<fieldset class="ui-choicegroup" data-choice-radios="ch-out3">
+<legend>SSH dauerhaft aktivieren?</legend>
+<div class="ui-choicegrid">
+<label class="ui-choice ui-choice--radio">
+<input class="ui-choice-input" type="radio" name="ssh" value="permanent" data-label="SSH dauerhaft aktiv">
+<span class="ui-choice-icon" aria-hidden="true"><i data-icon="lock" data-s="24"></i></span>
+<span class="ui-choice-body"><span class="ui-choice-name">SSH dauerhaft aktivieren</span><span class="ui-choice-desc">Du kannst dich später jederzeit per SSH anmelden, auch nach einem Neustart.</span><span class="ui-choice-consequence"><i data-icon="info" data-s="16"></i><span>Der Port 22 bleibt im lokalen Netz offen.</span></span></span>
+<span class="ui-choice-mark" aria-hidden="true"><i data-icon="check" data-s="16"></i></span>
+</label>
+<label class="ui-choice ui-choice--radio">
+<input class="ui-choice-input" type="radio" name="ssh" value="temporary" data-label="SSH nur bis zum Neustart">
+<span class="ui-choice-icon" aria-hidden="true"><i data-icon="power" data-s="24"></i></span>
+<span class="ui-choice-body"><span class="ui-choice-name">Nicht dauerhaft</span><span class="ui-choice-desc">SSH bleibt nur bis zum nächsten Neustart aktiv.</span><span class="ui-choice-consequence"><i data-icon="info" data-s="16"></i><span>Für spätere Änderungen musst du den USB-Stick erneut einstecken.</span></span></span>
+<span class="ui-choice-mark" aria-hidden="true"><i data-icon="check" data-s="16"></i></span>
+</label>
+</div>
+</fieldset>
+<p class="ui-small" id="ch-out3" role="status">Keine Auswahl getroffen.</p>
+<p class="d-cap">Tastatur: Tab erreicht die Gruppe, Pfeiltasten wählen die Option und setzen sie, Leertaste wählt. Auswahl = Rand, Tönung und gefülltes Häkchen.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustandsmatrix der Optionskarte</p>
+<div class="ui-choicegrid">
+<fieldset class="ui-choicegroup"><legend class="visually-hidden">Zustand Normal</legend>
+<label class="ui-choice ui-choice--radio"><input class="ui-choice-input" type="radio" name="st1"><span class="ui-choice-icon" aria-hidden="true"><i data-icon="radio" data-s="24"></i></span><span class="ui-choice-body"><span class="ui-choice-name">Normal</span><span class="ui-choice-desc">Hover und Fokus ausprobieren.</span></span><span class="ui-choice-mark" aria-hidden="true"><i data-icon="check" data-s="16"></i></span></label></fieldset>
+<fieldset class="ui-choicegroup"><legend class="visually-hidden">Zustand Gewählt</legend>
+<label class="ui-choice ui-choice--radio"><input class="ui-choice-input" type="radio" name="st2" checked><span class="ui-choice-icon" aria-hidden="true"><i data-icon="radio" data-s="24"></i></span><span class="ui-choice-body"><span class="ui-choice-name">Gewählt</span><span class="ui-choice-desc">Rand, Tönung und Häkchen.</span></span><span class="ui-choice-mark" aria-hidden="true"><i data-icon="check" data-s="16"></i></span></label></fieldset>
+<fieldset class="ui-choicegroup"><legend class="visually-hidden">Zustand Warnton gewählt</legend>
+<label class="ui-choice ui-choice--radio ui-choice--danger"><input class="ui-choice-input" type="radio" name="st3" checked><span class="ui-choice-icon" aria-hidden="true"><i data-icon="trash" data-s="24"></i></span><span class="ui-choice-body"><span class="ui-choice-name">Warnton, gewählt</span><span class="ui-choice-desc">Für unumkehrbare Aktionen.</span><span class="ui-choice-consequence"><i data-icon="alert" data-s="16"></i><span>Folge steht als Text da.</span></span></span><span class="ui-choice-mark" aria-hidden="true"><i data-icon="check" data-s="16"></i></span></label></fieldset>
+<fieldset class="ui-choicegroup"><legend class="visually-hidden">Zustand Gesperrt</legend>
+<label class="ui-choice ui-choice--radio ui-choice--disabled"><input class="ui-choice-input" type="radio" name="st4" disabled><span class="ui-choice-icon" aria-hidden="true"><i data-icon="lock" data-s="24"></i></span><span class="ui-choice-body"><span class="ui-choice-name">Gesperrt</span><span class="ui-choice-desc">Grund: Dafür fehlt ein USB-Stick mit Backup.</span></span><span class="ui-choice-mark" aria-hidden="true"><i data-icon="check" data-s="16"></i></span></label></fieldset>
+<button type="button" class="ui-choice" aria-busy="true" aria-labelledby="ch5-n"><span class="ui-choice-icon" aria-hidden="true"><i data-icon="settings" data-s="24"></i></span><span class="ui-choice-body"><span class="ui-choice-name" id="ch5-n">Wird geöffnet …</span><span class="ui-choice-desc">Aktionskarte, beschäftigt</span></span><span class="ui-choice-go" aria-hidden="true"><span class="spinner-small" style="border-color:rgba(var(--rgb-ink),.3);border-top-color:var(--color-text-primary)"></span></span></button>
+<button type="button" class="ui-choice ui-choice--disabled" disabled aria-labelledby="ch6-n" aria-describedby="ch6-d"><span class="ui-choice-icon" aria-hidden="true"><i data-icon="refresh" data-s="24"></i></span><span class="ui-choice-body"><span class="ui-choice-name" id="ch6-n">Wiederherstellung</span><span class="ui-choice-desc" id="ch6-d">Gesperrt, solange das Gerät nicht erreichbar ist.</span></span></button>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Langer Text</p>
+<div class="ui-choicegrid">
+<button type="button" class="ui-choice" aria-labelledby="ch7-n" aria-describedby="ch7-d"><span class="ui-choice-icon" aria-hidden="true"><i data-icon="save" data-s="24"></i></span><span class="ui-choice-body"><span class="ui-choice-name" id="ch7-n">Konfigurationsdateien aus dem Sicherungsverzeichnis wiederherstellen</span><span class="ui-choice-desc" id="ch7-d">Verwendet /media/sda1/oct-backup/2026-11-30_rootfs_persistent_update.tar.gz und stellt alle Dateien einzeln wieder her.</span></span><span class="ui-choice-go" aria-hidden="true"><i data-icon="arrow-right" data-s="20"></i></span></button>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-copyable-code|Neue Komponenten C|Kopierbarer Code-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Kopierbarer Code</h1>
+<p class="ui-small">Befehl oder Pfad in einer eigenen Box mit Kopierknopf. Lange Zeilen scrollen in der Box (per Tastatur erreichbar), das Ergebnis wird sichtbar und als höfliche Ansage gemeldet, auch bei einem Fehler.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Mehrzeiliger SSH-Befehl mit Prompt · interaktiv</p>
+<div class="ui-copycode" data-copycode>
+<div class="ui-copycode-head">
+<span class="ui-copycode-label" id="cc1-l">Terminal (Linux / macOS)</span>
+<span class="ui-copycode-status" role="status" data-copycode-status></span>
+<button type="button" class="btn btn-secondary btn-sm ui-copycode-btn" data-copycode-btn data-copy-state="idle"><i data-icon="copy" data-s="18"></i><span>Kopieren</span></button>
+</div>
+<pre class="ui-copycode-pre" tabindex="0" role="region" aria-labelledby="cc1-l"><code><span class="ui-copycode-prompt" aria-hidden="true">$ </span>ssh \
+  -o HostKeyAlgorithms=ssh-rsa \
+  -o PubkeyAcceptedKeyTypes=ssh-rsa \
+  -o KexAlgorithms=diffie-hellman-group1-sha1 \
+  -o Ciphers=aes128-cbc \
+  root@192.168.1.42</code></pre>
+</div>
+<label class="ui-check" for="cc-fail"><input type="checkbox" id="cc-fail" data-copycode-fail><span class="ui-check-text"><span>Kopierfehler simulieren</span><span class="ui-check-hint">Zeigt, was passiert, wenn die Zwischenablage gesperrt ist.</span></span></label>
+<p class="d-cap">Tastatur: Tab zur Codebox (Pfeiltasten scrollen), Tab zum Kopierknopf, Enter oder Leertaste kopiert. Das Ergebnis erscheint im Kopf und wird höflich angesagt.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Einzeiliger Befehl</p>
+<div class="ui-copycode" data-copycode>
+<div class="ui-copycode-head">
+<span class="ui-copycode-label" id="cc2-l">USB-Stick formatieren (Linux)</span>
+<span class="ui-copycode-status" role="status" data-copycode-status></span>
+<button type="button" class="btn btn-secondary btn-sm ui-copycode-btn" data-copycode-btn data-copy-state="idle"><i data-icon="copy" data-s="18"></i><span>Kopieren</span></button>
+</div>
+<pre class="ui-copycode-pre" tabindex="0" role="region" aria-labelledby="cc2-l"><code><span class="ui-copycode-prompt" aria-hidden="true">$ </span>sudo mkfs.vfat -F 32 -n SOUNDTOUCH /dev/sdX1</code></pre>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Kompakt für Pfade (ohne Kopf) · Sicherungspfad</p>
+<div class="ui-copycode ui-copycode--compact" data-copycode>
+<pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Sicherungspfad"><code>/media/sda1/oct-backup/2026-11-30_wohnzimmer_rootfs.tar.gz</code></pre>
+<button type="button" class="btn btn-ghost btn-icon ui-copycode-btn" aria-label="Pfad kopieren" data-copycode-btn data-copy-state="idle"><i data-icon="copy" data-s="18"></i></button>
+<span class="ui-copycode-status visually-hidden" role="status" data-copycode-status></span>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustandsmatrix des Kopierknopfs (fest dargestellt)</p>
+<div class="d-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+<div class="ui-copycode"><div class="ui-copycode-head"><span class="ui-copycode-label">Bereit</span><button type="button" class="btn btn-secondary btn-sm ui-copycode-btn" data-copy-state="idle"><i data-icon="copy" data-s="18"></i><span>Kopieren</span></button></div><pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Beispiel bereit"><code>remote_services</code></pre></div>
+<div class="ui-copycode"><div class="ui-copycode-head"><span class="ui-copycode-label">Kopiert</span><span class="ui-copycode-status" data-tone="success"><i data-icon="circle-check" data-s="16"></i>In die Zwischenablage kopiert</span><button type="button" class="btn btn-secondary btn-sm ui-copycode-btn" data-copy-state="copied"><i data-icon="check" data-s="18"></i><span>Kopiert</span></button></div><pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Beispiel kopiert"><code>remote_services</code></pre></div>
+<div class="ui-copycode"><div class="ui-copycode-head"><span class="ui-copycode-label">Fehler</span><span class="ui-copycode-status" data-tone="error"><i data-icon="circle-x" data-s="16"></i>Nicht kopiert. Text markiert, bitte mit Strg+C kopieren.</span><button type="button" class="btn btn-secondary btn-sm ui-copycode-btn" data-copy-state="failed"><i data-icon="refresh" data-s="18"></i><span>Nochmal</span></button></div><pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Beispiel Fehler"><code>remote_services</code></pre></div>
+<div class="ui-copycode"><div class="ui-copycode-head"><span class="ui-copycode-label">Lange Zeile scrollt in der Box</span><button type="button" class="btn btn-secondary btn-sm ui-copycode-btn" data-copy-state="idle"><i data-icon="copy" data-s="18"></i><span>Kopieren</span></button></div><pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Langer Befehl"><code><span class="ui-copycode-prompt" aria-hidden="true">$ </span>scp -o HostKeyAlgorithms=ssh-rsa -o PubkeyAcceptedKeyTypes=ssh-rsa -o KexAlgorithms=diffie-hellman-group1-sha1 -o Ciphers=aes128-cbc root@192.168.1.42:/opt/Bose/etc/OverrideSdkPrivateCfg.xml ./OverrideSdkPrivateCfg.xml.bak</code></pre></div>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-countdown|Neue Komponenten C|Countdown und Wartezeit-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Countdown und Wartezeit</h1>
+<p class="ui-small">Für alles, was dauert: Neustart (100 s), „Warten auf das Gerät“ (120 s, Abfrage alle 5 s). Die Zeit wird aus einem Zeitstempel berechnet, nicht aus Intervallen. Sprecher hören nur alle 15 s und in den letzten 10 s eine Ansage. Bei Zeitüberschreitung gibt es „Erneut versuchen“ und eine manuelle Bestätigung.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Neustart abwarten · 100 s · Pause und „Jetzt prüfen“</p>
+<div class="ui-countdown" role="group" aria-labelledby="cd1-t" data-countdown data-countdown-seconds="100" data-countdown-kind="reboot" data-countdown-log="cd1-log">
+<div class="ui-countdown-head">
+<span class="ui-countdown-icon" aria-hidden="true" data-countdown-icon><i data-icon="power" data-s="22"></i></span>
+<div class="ui-countdown-text"><p class="ui-countdown-title" id="cd1-t" data-countdown-title>Gerät startet neu</p><p class="ui-countdown-desc" data-countdown-desc>Bitte Strom nicht trennen. Wir prüfen danach automatisch.</p></div>
+<span class="ui-countdown-time" role="timer" aria-live="off" data-countdown-time>1:40</span>
+</div>
+<span class="wz-progress" role="progressbar" aria-label="Wartezeit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-countdown-bar><span class="wz-progress-bar" style="width:0%"></span></span>
+<div class="ui-countdown-actions">
+<button type="button" class="btn btn-secondary" data-countdown-act="toggle"><i data-icon="pause" data-s="18"></i><span>Pausieren</span></button>
+<button type="button" class="btn btn-outline" data-countdown-act="check">Jetzt prüfen</button>
+<button type="button" class="btn btn-ghost" data-countdown-act="shorten">Demo: auf 8 s verkürzen</button>
+</div>
+<p class="visually-hidden" role="status" aria-live="polite" data-countdown-live></p>
+</div>
+<p class="d-cap" id="cd1-log">Letzte Ansage für Screenreader: noch keine</p>
+<p class="d-cap">Tastatur: Tab, Enter oder Leertaste auf den Knöpfen. Die Zeit tickt sichtbar jede Sekunde (role=timer, nicht live), Ansagen kommen getrennt. Versteckter Tab: kein Zeichnen, beim Zurückkehren wird neu berechnet.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Warten auf das Gerät · 120 s · Abfrage alle 5 s (3. Abfrage klappt) · mit Zeitüberschreitung</p>
+<div class="ui-countdown" role="group" aria-labelledby="cd2-t" data-countdown data-countdown-seconds="120" data-countdown-kind="device" data-countdown-poll="5" data-countdown-succeed="3" data-countdown-log="cd2-log">
+<div class="ui-countdown-head">
+<span class="ui-countdown-icon" aria-hidden="true" data-countdown-icon><i data-icon="hourglass" data-s="22"></i></span>
+<div class="ui-countdown-text"><p class="ui-countdown-title" id="cd2-t" data-countdown-title>Warte auf Wohnzimmer SoundTouch 10</p><p class="ui-countdown-desc" data-countdown-desc>Nächste Abfrage in 5 s. Das Gerät braucht nach der Wiederherstellung etwas Zeit.</p></div>
+<span class="ui-countdown-time" role="timer" aria-live="off" data-countdown-time>2:00</span>
+</div>
+<span class="wz-progress" role="progressbar" aria-label="Wartezeit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-countdown-bar><span class="wz-progress-bar" style="width:0%"></span></span>
+<div class="ui-countdown-actions" data-countdown-actions>
+<button type="button" class="btn btn-secondary" data-countdown-act="toggle"><i data-icon="pause" data-s="18"></i><span>Pausieren</span></button>
+<button type="button" class="btn btn-outline" data-countdown-act="check">Jetzt prüfen</button>
+<button type="button" class="btn btn-ghost" data-countdown-act="shorten">Demo: auf 8 s verkürzen</button>
+<button type="button" class="btn btn-secondary" data-countdown-act="retry" hidden><i data-icon="refresh" data-s="18"></i>Erneut versuchen</button>
+<button type="button" class="btn btn-primary" data-countdown-act="override" hidden>Gerät ist wieder da, weiter</button>
+</div>
+<p class="visually-hidden" role="status" aria-live="polite" data-countdown-live></p>
+</div>
+<p class="d-cap" id="cd2-log">Letzte Ansage für Screenreader: noch keine</p>
+<p class="ui-small">Tipp: Mit „Demo: auf 8 s verkürzen“ erreichst du die Zeitüberschreitung schnell. Dann erscheinen „Erneut versuchen“ und „Gerät ist wieder da, weiter“.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustandsmatrix (fest dargestellt)</p>
+<div class="d-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+<div class="ui-countdown ui-countdown--paused" role="group" aria-labelledby="cm1-t"><div class="ui-countdown-head"><span class="ui-countdown-icon" aria-hidden="true"><i data-icon="pause" data-s="22"></i></span><div class="ui-countdown-text"><p class="ui-countdown-title" id="cm1-t">Pausiert</p><p class="ui-countdown-desc">Die Wartezeit läuft nicht weiter, bis du fortsetzt.</p></div><span class="ui-countdown-time">0:58</span></div><span class="wz-progress" role="progressbar" aria-label="Wartezeit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"><span class="wz-progress-bar" style="width:42%"></span></span><div class="ui-countdown-actions"><button type="button" class="btn btn-secondary"><i data-icon="play" data-s="18"></i>Fortsetzen</button><button type="button" class="btn btn-outline">Jetzt prüfen</button></div></div>
+<div class="ui-countdown ui-countdown--checking" role="group" aria-labelledby="cm2-t"><div class="ui-countdown-head"><span class="ui-countdown-icon" aria-hidden="true"><span class="wz-spinner"></span></span><div class="ui-countdown-text"><p class="ui-countdown-title" id="cm2-t">Prüfe, ob das Gerät antwortet …</p><p class="ui-countdown-desc">Abfrage 2 von mehreren. Das dauert nur einen Moment.</p></div><span class="ui-countdown-time">1:25</span></div><span class="wz-progress" role="progressbar" aria-label="Wartezeit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="29"><span class="wz-progress-bar" style="width:29%"></span></span><div class="ui-countdown-actions"><button type="button" class="btn btn-secondary" disabled><i data-icon="pause" data-s="18"></i>Pausieren</button><button type="button" class="btn btn-outline" aria-busy="true"><span class="spinner-small" aria-hidden="true" style="border-color:rgba(var(--color-primary-rgb),.3);border-top-color:var(--color-primary-text)"></span>Prüfe …</button></div></div>
+<div class="ui-countdown ui-countdown--timeout" role="group" aria-labelledby="cm3-t"><div class="ui-countdown-head"><span class="ui-countdown-icon" aria-hidden="true"><i data-icon="alert" data-s="22"></i></span><div class="ui-countdown-text"><p class="ui-countdown-title" id="cm3-t">Gerät nach 120 s nicht erkannt</p><p class="ui-countdown-desc">Es hat nach dem Neustart eventuell per DHCP eine neue IP-Adresse bekommen.</p></div><span class="ui-countdown-time">0:00</span></div><span class="wz-progress" role="progressbar" aria-label="Wartezeit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="wz-progress-bar" style="width:100%"></span></span><div class="ui-countdown-actions"><button type="button" class="btn btn-secondary"><i data-icon="refresh" data-s="18"></i>Erneut versuchen</button><button type="button" class="btn btn-primary">Gerät ist wieder da, weiter</button></div></div>
+<div class="ui-countdown ui-countdown--done" role="group" aria-labelledby="cm4-t"><div class="ui-countdown-head"><span class="ui-countdown-icon" aria-hidden="true"><i data-icon="circle-check" data-s="22"></i></span><div class="ui-countdown-text"><p class="ui-countdown-title" id="cm4-t">Gerät ist wieder online</p><p class="ui-countdown-desc">Wohnzimmer SoundTouch 10 antwortet unter 192.168.1.42.</p></div><span class="ui-countdown-time">0:35</span></div><span class="wz-progress" role="progressbar" aria-label="Wartezeit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="wz-progress-bar" style="width:71%"></span></span></div>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-statuslist|Neue Komponenten C|Statusliste-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Statusliste</h1>
+<p class="ui-small">Eine Abfolge von Schritten eines Vorgangs: wartet, läuft, fertig, übersprungen, fehlgeschlagen. Jede Zeile hat Symbol und Statuswort, optional Meldung, Dauer und ein Detail zum Scrollen. Für die Wiederherstellung und das Abschließen der Einrichtung.</p>
+</div>
+
+<div class="d-sec" data-statuslist-demo>
+<p class="d-cap">Wiederherstellung läuft Schritt für Schritt · interaktiv</p>
+<label class="ui-check" for="sl-fail"><input type="checkbox" id="sl-fail" data-statuslist-fail><span class="ui-check-text"><span>Fehler im vierten Schritt simulieren</span></span></label>
+<div class="d-row"><button type="button" class="btn btn-primary" data-statuslist-run="sl1"><i data-icon="play" data-s="18"></i>Wiederherstellung starten</button><button type="button" class="btn btn-ghost" data-statuslist-reset="sl1">Zurücksetzen</button></div>
+<ol class="ui-statuslist" role="list" aria-label="Schritte der Wiederherstellung" id="sl1" data-statuslist data-step-ms="1000">
+<li class="ui-statuslist-item ui-statuslist-item--pending" data-label="Sicherung vor der Wiederherstellung" data-msg="Snapshot nach /media/sda1/oct-restore-snapshot angelegt" data-dur="3,1 s"></li>
+<li class="ui-statuslist-item ui-statuslist-item--pending" data-label="Konfigurationsdateien" data-msg="OverrideSdkPrivateCfg.xml und Sources.xml zurückgesetzt" data-dur="1,2 s"></li>
+<li class="ui-statuslist-item ui-statuslist-item--pending" data-label="Presets" data-msg="6 Voreinstellungen wiederhergestellt" data-dur="0,8 s"></li>
+<li class="ui-statuslist-item ui-statuslist-item--pending" data-label="/etc/hosts" data-msg="OCT-Block entfernt" data-dur="0,4 s"></li>
+<li class="ui-statuslist-item ui-statuslist-item--pending" data-label="/etc/ntpservers.txt" data-msg="Nicht verändert, nichts zu tun" data-dur="0,1 s" data-outcome="skipped"></li>
+<li class="ui-statuslist-item ui-statuslist-item--pending" data-label="SSH dauerhaft" data-msg="Dauerhafter Zugang entfernt" data-dur="0,6 s"></li>
+<li class="ui-statuslist-item ui-statuslist-item--pending" data-label="Neustart" data-msg="Neustart ausgelöst, Gerät braucht etwa 100 s" data-dur="2,2 s"></li>
+</ol>
+<p class="visually-hidden" role="status" data-statuslist-live></p>
+<p class="ui-small" data-statuslist-sum>Noch nicht gestartet.</p>
+<p class="d-cap">Keine Tastaturbedienung nötig. Das Detail-Feld (falls vorhanden) ist ein Tab-Stopp und scrollt mit den Pfeiltasten. Die Liste meldet nur die Änderung der gerade aktiven Zeile höflich an Screenreader.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Zustandsmatrix · alle Status, mit Fehler und langem Detail</p>
+<ol class="ui-statuslist" role="list" aria-label="Alle Zustände">
+<li class="ui-statuslist-item ui-statuslist-item--done"><span class="ui-statuslist-icon" aria-hidden="true"><i data-icon="circle-check" data-s="22"></i></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">Konfigurationsdateien</span><span class="ui-statuslist-msg">OverrideSdkPrivateCfg.xml zurückgesetzt</span></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Fertig</span><span class="ui-statuslist-time">1,2 s</span></div></li>
+<li class="ui-statuslist-item ui-statuslist-item--running" aria-current="step"><span class="ui-statuslist-icon" aria-hidden="true"><span class="wz-spinner"></span></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">Presets</span><span class="ui-statuslist-msg">Voreinstellungen werden zurückgeschrieben …</span></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Läuft</span><span class="ui-statuslist-time">0:03</span></div></li>
+<li class="ui-statuslist-item ui-statuslist-item--pending"><span class="ui-statuslist-icon" aria-hidden="true"><span class="ui-statuslist-ring"></span></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">/etc/hosts</span></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Wartet</span></div></li>
+<li class="ui-statuslist-item ui-statuslist-item--skipped"><span class="ui-statuslist-icon" aria-hidden="true"><i data-icon="skip" data-s="20"></i></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">/etc/ntpservers.txt</span><span class="ui-statuslist-msg">Nicht verändert, nichts zu tun</span></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Übersprungen</span></div></li>
+<li class="ui-statuslist-item ui-statuslist-item--failed"><span class="ui-statuslist-icon" aria-hidden="true"><i data-icon="circle-x" data-s="22"></i></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">SSH dauerhaft entfernen</span><span class="ui-statuslist-msg">Die Datei konnte nicht gelöscht werden.</span><code class="ui-statuslist-detail" tabindex="0">rm: cannot remove '/mnt/nv/remote_services': Read-only file system (Beispielausgabe)</code></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Fehlgeschlagen</span><span class="ui-statuslist-time">0,4 s</span></div></li>
+</ol>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Abschluss der Einrichtung (Finalize), alle Schritte fertig</p>
+<ol class="ui-statuslist" role="list" aria-label="Abschluss der Einrichtung">
+<li class="ui-statuslist-item ui-statuslist-item--done"><span class="ui-statuslist-icon" aria-hidden="true"><i data-icon="circle-check" data-s="22"></i></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">Geräte-UUID gesetzt</span><span class="ui-statuslist-msg">A81B6A536A98 (Beispiel)</span></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Fertig</span></div></li>
+<li class="ui-statuslist-item ui-statuslist-item--done"><span class="ui-statuslist-icon" aria-hidden="true"><i data-icon="circle-check" data-s="22"></i></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">Sources.xml geschrieben</span></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Fertig</span></div></li>
+<li class="ui-statuslist-item ui-statuslist-item--done"><span class="ui-statuslist-icon" aria-hidden="true"><i data-icon="circle-check" data-s="22"></i></span><div class="ui-statuslist-main"><span class="ui-statuslist-label">SystemConfigurationDB.xml vorhanden</span><code class="ui-statuslist-detail" tabindex="0">/opt/Bose/etc/SystemConfigurationDB.xml (Beispielpfad, sehr lang, damit das Detailfeld scrollen muss und nicht umbricht)</code></div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">Fertig</span></div></li>
+</ol>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-numbered-steps|Neue Komponenten C|Nummerierte Schritte-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Nummerierte Schritte</h1>
+<p class="ui-small">Ein einziger Stil für alle Anleitungen: USB-Stick formatieren, Neustart in fünf Schritten, PuTTY einrichten, nächste Schritte nach dem Abschluss. Eine echte nummerierte Liste mit Titel und optionaler Beschreibung; beliebige Inhalte (zum Beispiel ein Befehl) dürfen darunter stehen.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Titel und Beschreibung · Neustart des Geräts (mit Verbindungslinie)</p>
+<div class="ui-card">
+<ol class="ui-numsteps ui-numsteps--line" role="list" aria-label="Gerät neu starten">
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">USB-Stick einstecken</span><span class="ui-numsteps-desc">Stecke den vorbereiteten Stick in den Micro-USB-Anschluss auf der Rückseite.</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Strom trennen</span><span class="ui-numsteps-desc">Ziehe das Netzteil aus der Steckdose.</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">10 Sekunden warten</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Strom wieder anschließen</span><span class="ui-numsteps-desc">Das Gerät startet und liest den Stick ein.</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Etwa 100 Sekunden warten</span><span class="ui-numsteps-desc">Entferne den Stick nicht während des Neustarts.</span></li>
+</ol>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Nur Titel · Windows, USB-Stick formatieren</p>
+<div class="ui-card">
+<ol class="ui-numsteps" role="list" aria-label="USB-Stick unter Windows formatieren">
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Rechtsklick auf das USB-Laufwerk im Explorer, dann „Formatieren“</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Dateisystem: FAT32 auswählen</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Volumenbezeichnung: SOUNDTOUCH</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Schnellformatierung aktiviert lassen</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Auf „Starten“ klicken</span></li>
+</ol>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Mit Inhalt im Schritt · Linux (Befehl zum Kopieren)</p>
+<div class="ui-card">
+<ol class="ui-numsteps ui-numsteps--line" role="list" aria-label="USB-Stick unter Linux formatieren">
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Laufwerk finden</span><span class="ui-numsteps-desc">Zeige alle Laufwerke an und merke dir den Namen deines Sticks, zum Beispiel sdb.</span>
+<div class="ui-copycode ui-copycode--compact"><pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Befehl lsblk"><code><span class="ui-copycode-prompt" aria-hidden="true">$ </span>lsblk</code></pre></div></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Stick formatieren</span><span class="ui-numsteps-desc">Ersetze /dev/sdX1 durch deine Partition. Alle Daten auf dem Stick gehen verloren.</span>
+<div class="ui-copycode ui-copycode--compact"><pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Befehl mkfs"><code><span class="ui-copycode-prompt" aria-hidden="true">$ </span>sudo mkfs.vfat -F 32 -n SOUNDTOUCH /dev/sdX1</code></pre></div></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Leere Datei remote_services anlegen</span></li>
+</ol>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Langer deutscher Text</p>
+<div class="ui-card">
+<ol class="ui-numsteps" role="list" aria-label="Nächste Schritte">
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">USB-Stick sicher entfernen und an einem geschützten Ort mit den Sicherungsdateien aufbewahren</span><span class="ui-numsteps-desc">Der Stick enthält deine Wiederherstellungsdateien im Verzeichnis /media/sda1/oct-backup und sollte nicht überschrieben werden.</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Internetradio nutzen</span><span class="ui-numsteps-desc">Öffne die Radiosuche und speichere deinen ersten Sender auf eine Voreinstellungstaste.</span></li>
+<li class="ui-numsteps-item"><span class="ui-numsteps-title">Weitere Geräte einrichten</span></li>
+</ol>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-diffview|Neue Komponenten C|Diff-Ansicht-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Diff-Ansicht</h1>
+<p class="ui-small">Zeigt, welche Zeilen einer Datei sich geändert haben. Hinzugefügt und entfernt unterscheiden sich durch ein <b>+</b> oder <b>-</b> in der Randspalte und durch eine zarte Tönung, nie nur durch Farbe. Die Box scrollt in sich und ist per Tastatur erreichbar. Für die Vorher-Nachher-Karte siehe „Vorher / Nachher“.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Hosts-Datei · offen</p>
+<div class="ui-diff">
+<p class="ui-diff-summary">3 Zeilen hinzugefügt, 1 entfernt</p>
+<pre class="ui-diff-pre" tabindex="0" role="region" aria-label="Änderungen an /etc/hosts"><code><span class="ui-diff-line"><span class="ui-diff-mark" aria-hidden="true"> </span>127.0.0.1       localhost</span><del class="ui-diff-line ui-diff-line--remove"><span class="ui-diff-mark" aria-hidden="true">-</span>192.168.1.7     bose.vtuner.com</del><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span># OpenCloudTouch begin</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100   bose.vtuner.com streaming.bose.com bmx.bose.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span># OpenCloudTouch end</ins><span class="ui-diff-line"><span class="ui-diff-mark" aria-hidden="true"> </span>::1             localhost ip6-localhost</span></code></pre>
+</div>
+<p class="d-cap">Tastatur: Tab fokussiert die Box, Pfeiltasten und Bild-Tasten scrollen.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Eingeklappt in einer Aufklappliste (Standard nach erfolgreicher Änderung)</p>
+<details class="ui-disclosure">
+<summary><span>Änderungen anzeigen (OverrideSdkPrivateCfg.xml, 2 Zeilen)</span><span class="ui-disclosure-chevron" aria-hidden="true"><i data-icon="down" data-s="20"></i></span></summary>
+<div class="ui-disclosure-body">
+<div class="ui-diff">
+<p class="ui-diff-summary">1 Zeile hinzugefügt, 1 entfernt</p>
+<pre class="ui-diff-pre" tabindex="0" role="region" aria-label="Änderungen an OverrideSdkPrivateCfg.xml"><code><span class="ui-diff-line"><span class="ui-diff-mark" aria-hidden="true"> </span>&lt;SdkPrivateCfg&gt;</span><del class="ui-diff-line ui-diff-line--remove"><span class="ui-diff-mark" aria-hidden="true">-</span>  &lt;bmxRegistryUrl&gt;https://streaming.bose.com/bmx/registry/v1/services&lt;/bmxRegistryUrl&gt;</del><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>  &lt;bmxRegistryUrl&gt;http://192.168.1.100:7777/bmx/registry/v1/services&lt;/bmxRegistryUrl&gt;</ins><span class="ui-diff-line"><span class="ui-diff-mark" aria-hidden="true"> </span>&lt;/SdkPrivateCfg&gt;</span></code></pre>
+</div>
+</div>
+</details>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Nur Hinzufügungen, mit vielen Zeilen (scrollt senkrecht nach 18 rem)</p>
+<div class="ui-diff">
+<p class="ui-diff-summary">14 Zeilen hinzugefügt</p>
+<pre class="ui-diff-pre" tabindex="0" role="region" aria-label="Änderungen an /etc/hosts, lange Liste"><code><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 bose.vtuner.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 bose2.vtuner.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 primary5.vtuner.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 primary6.vtuner.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 streaming.bose.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 bmx.bose.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 api.bosesoundtouch.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 update.bose.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 analytics.bose.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 telemetry.bose.com</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 oct.local</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 radio.oct.local</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 presets.oct.local</ins><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>192.168.1.100 backup.oct.local</ins></code></pre>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Sehr lange Zeile (scrollt waagerecht in der Box)</p>
+<div class="ui-diff">
+<p class="ui-diff-summary">1 Zeile entfernt, 1 hinzugefügt</p>
+<pre class="ui-diff-pre" tabindex="0" role="region" aria-label="Änderung einer langen Zeile"><code><del class="ui-diff-line ui-diff-line--remove"><span class="ui-diff-mark" aria-hidden="true">-</span>ssh -o HostKeyAlgorithms=ssh-rsa -o PubkeyAcceptedKeyTypes=ssh-rsa -o KexAlgorithms=diffie-hellman-group1-sha1 -o Ciphers=aes128-cbc root@192.168.1.7</del><ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>ssh -o HostKeyAlgorithms=ssh-rsa -o PubkeyAcceptedKeyTypes=ssh-rsa -o KexAlgorithms=diffie-hellman-group1-sha1 -o Ciphers=aes128-cbc root@192.168.1.42</ins></code></pre>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-before-after|Neue Komponenten C|Vorher / Nachher-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Vorher / Nachher</h1>
+<p class="ui-small">Vorschau einer Änderung, bevor sie angewendet wird: links der alte Wert, rechts der neue. Beschriftung und Symbol (Minus, Plus) tragen die Bedeutung, die Farbe unterstützt nur. Auf dem Telefon stehen beide Karten untereinander, der Pfeil zeigt nach unten.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Konfiguration umleiten · bmxRegistryUrl</p>
+<h2 class="ui-h3" id="ba1-h">Das wird geändert</h2>
+<div class="ui-beforeafter" role="group" aria-labelledby="ba1-h">
+<div class="ui-beforeafter-side ui-beforeafter-side--from"><p class="ui-beforeafter-label"><i data-icon="minus" data-s="16"></i>Vorher</p><code class="ui-beforeafter-value" tabindex="0">https://streaming.bose.com/bmx/registry/v1/services</code></div>
+<span class="ui-beforeafter-arrow" aria-hidden="true"><i data-icon="arrow-right" data-s="22"></i></span>
+<div class="ui-beforeafter-side ui-beforeafter-side--to"><p class="ui-beforeafter-label"><i data-icon="plus" data-s="16"></i>Nachher</p><code class="ui-beforeafter-value" tabindex="0">http://192.168.1.100:7777/bmx/registry/v1/services</code></div>
+</div>
+<p class="d-cap">Tastatur: Tab auf einen Wert, Pfeiltasten scrollen lange Werte.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Mit Datei als Kontext</p>
+<div class="ui-card d-sec">
+<p class="ui-small">Datei: <code class="ui-code">/opt/Bose/etc/OverrideSdkPrivateCfg.xml</code></p>
+<div class="ui-beforeafter" role="group" aria-label="Änderung am Eintrag bmxRegistryUrl">
+<div class="ui-beforeafter-side ui-beforeafter-side--from"><p class="ui-beforeafter-label"><i data-icon="minus" data-s="16"></i>Vorher</p><code class="ui-beforeafter-value" tabindex="0">bmxRegistryUrl = https://streaming.bose.com/…</code></div>
+<span class="ui-beforeafter-arrow" aria-hidden="true"><i data-icon="arrow-right" data-s="22"></i></span>
+<div class="ui-beforeafter-side ui-beforeafter-side--to"><p class="ui-beforeafter-label"><i data-icon="plus" data-s="16"></i>Nachher</p><code class="ui-beforeafter-value" tabindex="0">bmxRegistryUrl = http://oct.local:7777/…</code></div>
+</div>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Sehr lange Werte (scrollen in der eigenen Box)</p>
+<div class="ui-beforeafter" role="group" aria-label="Änderung eines langen Pfads">
+<div class="ui-beforeafter-side ui-beforeafter-side--from"><p class="ui-beforeafter-label"><i data-icon="minus" data-s="16"></i>Vorher</p><code class="ui-beforeafter-value" tabindex="0">/media/sda1/oct-backup/2026-11-30_wohnzimmer_rootfs_persistent_update.tar.gz</code></div>
+<span class="ui-beforeafter-arrow" aria-hidden="true"><i data-icon="arrow-right" data-s="22"></i></span>
+<div class="ui-beforeafter-side ui-beforeafter-side--to"><p class="ui-beforeafter-label"><i data-icon="plus" data-s="16"></i>Nachher</p><code class="ui-beforeafter-value" tabindex="0">/media/sdb1/oct-backup/2026-12-02_wohnzimmer_rootfs_persistent_update.tar.gz</code></div>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-result|Neue Komponenten C|Ergebniskarte-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Ergebniskarte</h1>
+<p class="ui-small">Das Ergebnis eines Schritts oder des ganzen Ablaufs: Symbol, Titel, Meldung, optional Schlüssel-Wert-Zeilen und Aktionen. Erfolg, Warnung, Fehler und Info; als Hero für den Abschluss. Ersetzt die Erfolgsboxen der einzelnen Schritte.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Erfolg mit Schlüssel-Wert-Zeilen (Konfiguration angewendet)</p>
+<section class="ui-result ui-result--success" role="status" aria-labelledby="rs1-t">
+<div class="ui-result-head"><span class="ui-result-icon" aria-hidden="true"><i data-icon="circle-check" data-s="26"></i></span><div class="ui-result-text"><h3 class="ui-result-title" id="rs1-t">Konfiguration angewendet</h3><p class="ui-result-message">Die Datei wurde geändert. Das Gerät übernimmt die Änderung nach dem Neustart.</p></div></div>
+<div class="ui-result-body"><dl class="ui-kv">
+<div class="ui-kv-row"><dt>Alter Wert</dt><dd><code class="ui-kv-code" tabindex="0">https://streaming.bose.com/bmx/registry/v1/services</code></dd></div>
+<div class="ui-kv-row"><dt>Neuer Wert</dt><dd><code class="ui-kv-code" tabindex="0">http://192.168.1.100:7777/bmx/registry/v1/services</code></dd></div>
+<div class="ui-kv-row"><dt>Sicherung</dt><dd><code class="ui-kv-code" tabindex="0">/media/sda1/oct-backup/OverrideSdkPrivateCfg.xml.bak</code></dd></div>
+</dl></div>
+</section>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Info (Reverse-Proxy erkannt, keine Aktion nötig)</p>
+<section class="ui-result ui-result--info" role="status" aria-labelledby="rs2-t">
+<div class="ui-result-head"><span class="ui-result-icon" aria-hidden="true"><i data-icon="info" data-s="26"></i></span><div class="ui-result-text"><h3 class="ui-result-title" id="rs2-t">HTTPS-Reverse-Proxy erkannt</h3><p class="ui-result-message">Auf Port 443 läuft ein Reverse-Proxy. Die Adresse bmxRegistryUrl muss nicht geändert werden.</p></div></div>
+<div class="ui-result-body"><dl class="ui-kv">
+<div class="ui-kv-row"><dt>Strategie</dt><dd>Reverse-Proxy</dd></div>
+<div class="ui-kv-row"><dt>BMX-Adresse</dt><dd><code class="ui-kv-code" tabindex="0">https://oct.local/bmx/registry/v1/services</code></dd></div>
+</dl></div>
+</section>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Warnung mit Aktionen (Prüfung teilweise fehlgeschlagen)</p>
+<section class="ui-result ui-result--warning" role="status" aria-labelledby="rs3-t">
+<div class="ui-result-head"><span class="ui-result-icon" aria-hidden="true"><i data-icon="alert" data-s="26"></i></span><div class="ui-result-text"><h3 class="ui-result-title" id="rs3-t">Einige Prüfungen sind fehlgeschlagen</h3><p class="ui-result-message">Prüfe die Liste und versuche es noch einmal. Voreinstellungen mit TUNEIN oder AUX spielen eventuell nicht ab.</p></div></div>
+<div class="ui-result-actions"><button type="button" class="btn btn-secondary"><i data-icon="refresh" data-s="18"></i>Prüfung wiederholen</button><button type="button" class="btn btn-ghost">Trotzdem fortfahren, Gerät wird nicht als eingerichtet markiert</button></div>
+</section>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Fehler</p>
+<section class="ui-result ui-result--error" role="alert" aria-labelledby="rs4-t">
+<div class="ui-result-head"><span class="ui-result-icon" aria-hidden="true"><i data-icon="circle-x" data-s="26"></i></span><div class="ui-result-text"><h3 class="ui-result-title" id="rs4-t">Backup fehlgeschlagen</h3><p class="ui-result-message">Auf dem USB-Stick ist nicht genug Platz für die Sicherung von RootFS (etwa 141 MB).</p></div></div>
+<div class="ui-result-actions"><button type="button" class="btn btn-primary"><i data-icon="refresh" data-s="18"></i>Erneut versuchen</button></div>
+</section>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Hero · Abschluss der Einrichtung</p>
+<section class="ui-result ui-result--success ui-result--hero" role="status" aria-labelledby="rs5-t">
+<div class="ui-result-head"><span class="ui-result-icon" aria-hidden="true"><i data-icon="circle-check" data-s="40"></i></span><div class="ui-result-text"><h3 class="ui-result-title" id="rs5-t">Einrichtung abgeschlossen</h3><p class="ui-result-message">Wohnzimmer SoundTouch 10 ist für OpenCloudTouch eingerichtet.</p></div></div>
+<div class="ui-result-body"><dl class="ui-kv">
+<div class="ui-kv-row"><dt>Was gemacht wurde</dt><dd>USB-Stick vorbereitet, Backup erstellt, bmxRegistryUrl geändert, Hosts-Datei angepasst, NTP-Server pool.ntp.org gesetzt</dd></div>
+<div class="ui-kv-row"><dt>Sicherung</dt><dd><code class="ui-kv-code" tabindex="0">/media/sda1/oct-backup</code></dd></div>
+</dl></div>
+<div class="ui-result-actions"><button type="button" class="btn btn-primary btn-lg">Fertig</button></div>
+</section>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Langer Titel und Text</p>
+<section class="ui-result ui-result--error" role="status" aria-labelledby="rs6-t">
+<div class="ui-result-head"><span class="ui-result-icon" aria-hidden="true"><i data-icon="circle-x" data-s="26"></i></span><div class="ui-result-text"><h3 class="ui-result-title" id="rs6-t">Die Konfiguration von OverrideSdkPrivateCfg.xml konnte nicht angewendet werden</h3><p class="ui-result-message">SSH-Verbindung zu 192.168.1.42 unterbrochen: Connection reset by peer während des Schreibens der Datei /opt/Bose/etc/OverrideSdkPrivateCfg.xml.</p></div></div>
+</section>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-progress|Neue Komponenten C|Fortschrittsbalken-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Fortschrittsbalken</h1>
+<p class="ui-small">Einsatzmuster für den vorhandenen Balken: bestimmt mit Beschriftung und Prozent, unbestimmt mit vergangener Zeit (für Backup und Wiederherstellung), Warnton und Zielfarben. Zahlen mit festen Ziffernbreiten, damit nichts springt.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Bestimmt · interaktiv</p>
+<div class="ui-card d-sec">
+<div class="ui-progress" data-wprog="pg1">
+<div class="ui-progress-head"><span class="ui-progress-label" id="pg1-l">Dateien kopieren</span><span class="ui-progress-value" data-wprog-val>0 %</span></div>
+<span class="wz-progress" role="progressbar" aria-labelledby="pg1-l" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 Prozent"><span class="wz-progress-bar" style="width:0%" data-wprog-bar></span></span>
+<p class="ui-progress-hint" data-wprog-hint>Bereit.</p>
+</div>
+<div class="d-row"><button type="button" class="btn btn-secondary btn-sm" data-wprog-run="pg1">Fortschritt abspielen</button></div>
+</div>
+<p class="d-cap">Keine Tastaturbedienung, reine Anzeige (role=progressbar mit aria-valuenow und aria-valuetext).</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Unbestimmt mit vergangener Zeit · Backup, bis zu 10 Minuten</p>
+<div class="ui-card">
+<div class="ui-progress">
+<div class="ui-progress-head"><span class="ui-progress-label" id="pg2-l">Backup für Wohnzimmer wird erstellt</span><span class="ui-progress-value" data-wprog-elapsed>0:00</span></div>
+<span class="wz-progress wz-progress--indeterminate" role="progressbar" aria-labelledby="pg2-l" aria-valuetext="Läuft, Dauer bis zu 10 Minuten"><span class="wz-progress-bar"></span></span>
+<p class="ui-progress-hint">Das kann bis zu 10 Minuten dauern. Lass die Seite offen und trenne das Gerät nicht vom Strom.</p>
+</div>
+</div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Töne und Werte · jeder Wert steht auch als Text da</p>
+<div class="ui-card d-sec">
+<div class="ui-progress"><div class="ui-progress-head"><span class="ui-progress-label" id="pg3-l">Wartezeit Neustart</span><span class="ui-progress-value">1:04 übrig</span></div><span class="wz-progress" role="progressbar" aria-labelledby="pg3-l" aria-valuemin="0" aria-valuemax="100" aria-valuenow="36" aria-valuetext="36 Prozent"><span class="wz-progress-bar" style="width:36%"></span></span></div>
+<div class="ui-progress ui-progress--warning"><div class="ui-progress-head"><span class="ui-progress-label" id="pg4-l">Speicher auf dem USB-Stick</span><span class="ui-progress-value">92 % belegt</span></div><span class="wz-progress" role="progressbar" aria-labelledby="pg4-l" aria-valuemin="0" aria-valuemax="100" aria-valuenow="92" aria-valuetext="92 Prozent belegt"><span class="wz-progress-bar" style="width:92%"></span></span><p class="ui-progress-hint">Wenig Platz. Das Backup von RootFS braucht etwa 141 MB.</p></div>
+<div class="ui-progress ui-progress--success"><div class="ui-progress-head"><span class="ui-progress-label" id="pg5-l">Sicherung abgeschlossen</span><span class="ui-progress-value">100 %</span></div><span class="wz-progress" role="progressbar" aria-labelledby="pg5-l" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 Prozent"><span class="wz-progress-bar" style="width:100%"></span></span></div>
+<div class="ui-progress ui-progress--danger"><div class="ui-progress-head"><span class="ui-progress-label" id="pg6-l">Wiederherstellung abgebrochen</span><span class="ui-progress-value">Schritt 3 von 7</span></div><span class="wz-progress" role="progressbar" aria-labelledby="pg6-l" aria-valuemin="0" aria-valuemax="7" aria-valuenow="3" aria-valuetext="Schritt 3 von 7"><span class="wz-progress-bar" style="width:43%"></span></span></div>
+<div class="ui-progress"><div class="ui-progress-head"><span class="ui-progress-label" id="pg7-l">Bezeichnung des laufenden Vorgangs mit sehr langem Text für die Prüfung des Umbruchs in schmalen Fenstern</span><span class="ui-progress-value">1 234 / 5 678 KB</span></div><span class="wz-progress" role="progressbar" aria-labelledby="pg7-l" aria-valuemin="0" aria-valuemax="100" aria-valuenow="22" aria-valuetext="22 Prozent"><span class="wz-progress-bar" style="width:22%"></span></span></div>
+</div>
+</div>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-alert-actions|Neue Komponenten C|Hinweise mit Aktionen-->
+<div class="d-page">
+<div class="d-sec">
+<h1 class="ui-h2">Hinweise mit Aktionen</h1>
+<p class="ui-small">Die Statusbox des Wizards (<code class="ui-code">wz-status</code>) mit zwei Betonungen und Aktionsbereich. <b>Ruhig</b> für Hinweise und Empfehlungen, <b>laut</b> nur für Risiken und Fehler, bei denen der Nutzer handeln muss. Fehler in einem einzelnen Feld gehören nicht hierher, sondern ins Feld.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Ruhig · Information und Empfehlung (role=status)</p>
+<div class="wz-status" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="info" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Dieser Schritt ist optional</span><p>Das Gerät behält seine bisherige NTP-Konfiguration, wenn du ihn überspringst.</p></div></div>
+<div class="wz-status wz-status--warning" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="alert" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Wir empfehlen, dass alle Prüfungen bestehen</span><p>Du kannst trotzdem fortfahren, das Gerät wird dann aber nicht als eingerichtet markiert.</p></div></div>
+<div class="wz-status wz-status--success" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">SSH ist erreichbar</span><p>Das Gerät ist bereit für die Konfiguration.</p></div></div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Laut · Risiko, bevor etwas passiert (role=alert nur beim Erscheinen)</p>
+<div class="wz-status wz-status--warning wz-status--loud" role="alert"><span class="wz-icon" aria-hidden="true"><i data-icon="alert" data-s="26"></i></span><div class="wz-status-body"><span class="wz-status-title">Ohne Backup lässt sich das Gerät nicht wiederherstellen</span><p>Wenn du jetzt fortfährst, geschieht das auf eigenes Risiko.</p><div class="wz-status-actions"><button type="button" class="btn btn-primary">Backup jetzt erstellen</button><button type="button" class="btn btn-secondary">Ohne Backup fortfahren</button></div></div></div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Schwerer Fehler mit Aktion · interaktiv (Erneut versuchen)</p>
+<div class="wz-status wz-status--error wz-status--loud" role="alert" id="aa1"><span class="wz-icon" aria-hidden="true"><i data-icon="circle-x" data-s="26"></i></span><div class="wz-status-body"><span class="wz-status-title">Backup fehlgeschlagen</span><p>Die Sicherung von RootFS konnte nicht auf den USB-Stick geschrieben werden.</p><code class="wz-status-code" tabindex="0">tar: /media/sda1/oct-backup/rootfs.tar.gz: Wrote only 4096 of 10240 bytes (Beispielausgabe)</code><div class="wz-status-actions"><button type="button" class="btn btn-primary" data-loading data-busy="Versuche es erneut …" data-done="aa1-ok"><i data-icon="refresh" data-s="18"></i>Erneut versuchen</button></div></div></div>
+<div class="wz-status wz-status--success" role="status" id="aa1-ok" hidden><span class="wz-icon" aria-hidden="true"><i data-icon="circle-check" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Backup erstellt</span><p>Beim zweiten Versuch hat es geklappt (Demo).</p></div></div>
+<p class="d-cap">Tastatur: Tab zu den Aktionen, Enter oder Leertaste löst aus.</p>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Warnung mit „Trotzdem fortfahren“ · DNS-Hinweis</p>
+<div class="wz-status wz-status--warning" role="alert"><span class="wz-icon" aria-hidden="true"><i data-icon="alert" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Server nicht erreichbar</span><p>Der Hostname oct.local zeigt auf 192.168.1.7, erwartet war 192.168.1.100. Dadurch kann es Verbindungsprobleme geben.</p><div class="wz-status-actions"><button type="button" class="btn btn-secondary">Trotzdem fortfahren</button></div></div></div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Mit Liste · Fehlersuche nach dem ersten fehlgeschlagenen Versuch</p>
+<div class="wz-status wz-status--warning" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="alert" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Fehlersuche</span><ul class="wz-status-list"><li>Steckt der Stick fest im Micro-USB-Anschluss?</li><li>Ist der Stick mit FAT32 formatiert und heißt SOUNDTOUCH?</li><li>Liegt die leere Datei <code class="ui-code">remote_services</code> im Hauptverzeichnis?</li><li>Hast du nach dem Einstecken etwa 100 Sekunden gewartet?</li></ul><div class="wz-status-actions"><button type="button" class="btn btn-secondary"><i data-icon="refresh" data-s="18"></i>Erneut prüfen</button></div></div></div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Eingabefehler gehört ins Feld (kein Alert) · Beispiel</p>
+<div class="ui-field"><label class="ui-label" for="aa-url">Serveradresse</label><input class="ui-input" id="aa-url" value="oct server" aria-invalid="true" aria-describedby="aa-url-e aa-url-h"><span class="ui-field-hint" id="aa-url-h">Beispiele: http://192.168.1.100:7777, oct.local</span><span class="ui-field-error" id="aa-url-e"><i data-icon="circle-x" data-s="16"></i>Ungültiges Format. Erwartet: Hostname oder IP, optional mit http:// und Port.</span></div>
+</div>
+
+<div class="d-sec">
+<p class="d-cap">Schließbar (ruhig) und lange Texte</p>
+<div class="wz-status" role="status"><span class="wz-icon" aria-hidden="true"><i data-icon="info" data-s="20"></i></span><div class="wz-status-body"><span class="wz-status-title">Hinweis zu OverrideSdkPrivateCfg.xml und dem Eintrag bmxRegistryUrl für Geräte mit sehr alter Firmware</span><p>Bei Geräten, die lange nicht aktualisiert wurden, liegt die Datei unter einem anderen Pfad, zum Beispiel /opt/Bose/etc/OverrideSdkPrivateCfg.xml.bak.2019-07-15T10:22:31Z und wird dann nicht automatisch gefunden.</p></div><button type="button" class="ui-alert-close btn btn-ghost btn-icon" aria-label="Hinweis schließen"><i data-icon="x" data-s="18"></i></button></div>
+</div>
+</div>
+<!--/DEMO-->

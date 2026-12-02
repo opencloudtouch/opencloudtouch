@@ -1,1 +1,1493 @@
-/* patterns-feedback: new standard components, group A (page, state, toast, menu, search, navigation, links, dialog footer). Tokens only. */
+/* patterns-feedback: new standard components, group A. Tokens only (colours, spacing, radius, type, motion come from tokens.css).
+   Loaded after base.css and ui.css, so it extends their classes (btn*, ui-card, ui-badge, wz-status, ui-chip, ui-field, ui-state, dlg-*)
+   instead of duplicating them. Contents, in order:
+     c-spinner, c-button-loading, c-page, c-statebox, c-banner, c-toast, c-menu-listbox, c-searchfield, c-result-list,
+     c-navigation, c-links, c-keyvalue, c-dialog-actions, reduced motion, forced colors.
+   Breakpoints used: 480, 600, 768 (min-width 769), 1024. */
+
+/* ==========================================================================================================================
+   c-spinner: ONE spinner. Replaces .spinner, .spinner-small, .wz-spinner and .ui-spin (those stay until the migration is done).
+   Class API:  .ui-spinner  (24px, md)   modifiers: --sm (16px, inline in a button), --lg (40px, centred loading area),
+                                                      --current (takes the colour of the surrounding text)
+   Colour: --color-primary (>= 3:1 on every surface); inside .btn it inherits the label colour, so it works on every button variant.
+   ARIA: decorative next to a text or inside a busy control: aria-hidden="true". Stand-alone: role="status" aria-label="Lädt …".
+   Reduced motion: keeps turning, but slowly (a still ring would not read as "loading").
+   ========================================================================================================================== */
+.ui-spinner {
+  --sp: 24px;
+  --sw: 3px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--sp);
+  height: var(--sp);
+  border-radius: 50%;
+  border: var(--sw) solid transparent;
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  color: var(--color-primary);
+  animation: ui-spinner-turn 0.8s linear infinite;
+}
+.ui-spinner::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--sw) * -1);
+  border: var(--sw) solid currentColor;
+  border-radius: 50%;
+  opacity: 0.25;
+}
+.ui-spinner--sm {
+  --sp: 16px;
+  --sw: 2px;
+}
+.ui-spinner--lg {
+  --sp: 40px;
+  --sw: 4px;
+}
+.ui-spinner--current,
+.btn .ui-spinner {
+  color: inherit;
+}
+@keyframes ui-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================================================================
+   c-button-loading: busy state of every .btn variant. The width never changes, the label stays, the colours do not jump.
+   Class API:  .btn[aria-busy="true"]   parts: .ui-btn-slot (18px icon slot; the spinner takes the icon's place, so the width is identical)
+                                          .ui-btn--edge (text-only button that can become busy: reserves 12px more padding per side and
+                                          the spinner sits in the left padding via .ui-btn-slot--edge)
+   Rules:  keep the button focusable (aria-busy, never disabled while busy), ignore clicks while busy, keep the same label,
+           announce the result in a role="status" region. Hover and active do not change the look while busy.
+   ========================================================================================================================== */
+.ui-btn-slot {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+.ui-btn-slot .ui-spinner {
+  display: none;
+}
+.btn[aria-busy="true"] .ui-btn-slot > :not(.ui-spinner) {
+  display: none;
+}
+.btn[aria-busy="true"] .ui-btn-slot .ui-spinner {
+  display: block;
+}
+.ui-btn--edge {
+  position: relative;
+  padding-inline: var(--space-xl);
+}
+.ui-btn--edge.btn-sm {
+  padding-inline: 28px;
+}
+.ui-btn-slot--edge {
+  position: absolute;
+  inset-inline-start: var(--space-12);
+  top: 50%;
+  margin-top: -9px;
+}
+.btn[aria-busy="true"] {
+  cursor: progress;
+}
+.btn-primary[aria-busy="true"]:hover:not(:disabled) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.btn-danger[aria-busy="true"]:hover:not(:disabled) {
+  background: var(--color-danger-fill);
+  border-color: var(--color-danger-fill);
+}
+.btn-secondary[aria-busy="true"]:hover:not(:disabled),
+.btn-outline[aria-busy="true"]:hover:not(:disabled),
+.btn-danger-outline[aria-busy="true"]:hover:not(:disabled),
+.btn-ghost[aria-busy="true"]:hover:not(:disabled) {
+  background: transparent;
+  color: inherit;
+}
+.btn-ghost[aria-busy="true"]:hover:not(:disabled) {
+  color: var(--color-text-secondary);
+}
+.btn-outline[aria-busy="true"]:hover:not(:disabled) {
+  color: var(--color-primary-text);
+}
+.btn-danger-outline[aria-busy="true"]:hover:not(:disabled) {
+  color: var(--color-danger-text);
+}
+.btn-secondary[aria-busy="true"]:hover:not(:disabled) {
+  color: var(--color-text-primary);
+}
+
+/* ==========================================================================================================================
+   c-page: Page container + PageHeader. Replaces the six near-identical page containers (.dv .mr .st .dg .ab .lic .nf).
+   Class API:  .ui-page            modifiers: --narrow (640px: forms, wizard, detail pages)
+               .ui-page-header     parts: .ui-page-header-main (back link, title, subtitle), .ui-page-title (the h1),
+                                          .ui-page-sub, .ui-page-actions (buttons; wrap, full width on phones)
+   Markup:  <main class="ui-page" id="main-content" tabindex="-1">
+              <header class="ui-page-header"><div class="ui-page-header-main"><a class="ui-backlink">..</a><h1 class="ui-page-title">..</h1></div>
+              <div class="ui-page-actions">..buttons..</div></header> ...sections... </main>
+   One h1 per page; gap between sections 24px; padding 16px (24px from 769px); max width --page-max.
+   ========================================================================================================================== */
+.ui-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-md) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+@media (min-width: 769px) {
+  .ui-page {
+    padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+  }
+}
+.ui-page--narrow {
+  max-width: 640px;
+}
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-md);
+  min-width: 0;
+}
+.ui-page-header-main {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.ui-page-title {
+  margin: 0;
+  font-size: var(--fs-h1);
+  line-height: 1.2;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ui-page-sub {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .ui-page-actions {
+    flex: 1 1 100%;
+  }
+  .ui-page-actions > .btn:not(.btn-icon) {
+    flex: 1 1 140px;
+  }
+}
+
+/* ==========================================================================================================================
+   c-statebox: StateBox. Extends the existing .ui-state (same look as today: card, 64px icon tile, centred text).
+   Replaces app-state, nf-card, eb-card and the wizard empty states.
+   Class API:  .ui-state            modifiers: --loading, --empty (default look), --error, --success, --warning,
+                                               --inline (no card: for use inside a card or list), --compact (smaller padding and tile)
+               parts: .ui-state-icon (tile), .ui-state-title, .ui-state-text, .ui-state-detail (technical detail, mono), .ui-state-actions
+   ARIA: loading  -> role="status" aria-busy="true" (the title is the announced text); error -> role="alert"; others none or role="status".
+   The title may be any heading level (h1 only when the box is the whole page).
+   ========================================================================================================================== */
+.ui-state-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: 1.25;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ui-state-text {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ui-state-detail {
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-12);
+  width: 100%;
+}
+@media (max-width: 480px) {
+  .ui-state-actions > .btn {
+    flex: 1 1 100%;
+  }
+}
+.ui-state-icon svg {
+  flex: none;
+}
+.ui-state--loading .ui-state-icon {
+  color: var(--color-primary);
+}
+.ui-state--error .ui-state-icon {
+  color: var(--color-danger);
+}
+.ui-state--success .ui-state-icon {
+  color: var(--color-success);
+}
+.ui-state--warning .ui-state-icon {
+  color: var(--color-warning);
+}
+.ui-state--inline {
+  max-width: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-xl) var(--space-md);
+}
+.ui-state--compact {
+  gap: var(--space-12);
+  padding: var(--space-lg) var(--space-md);
+}
+.ui-state--compact .ui-state-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--border-radius-md);
+}
+.ui-state--compact .ui-state-title {
+  font-size: var(--fs-h3);
+}
+
+/* ==========================================================================================================================
+   c-banner: Alert with actions slot, dismiss, sizes and emphasis. Extends .wz-status (info default, --success, --warning, --error).
+   Class API:  .wz-status.ui-banner   modifiers: --calm (neutral card, only the icon carries the colour), --loud (strong tint, 4px leading bar),
+                                                  --sm (single compact line), --bar (full width strip, e.g. offline banner)
+               parts: .wz-icon, .wz-status-body > .wz-status-title / .wz-status-text, .ui-banner-list (ul), .ui-banner-actions (buttons/links),
+                      close: <button class="btn btn-ghost btn-icon ui-alert-close" aria-label="Schließen">
+   ARIA: error -> role="alert"; info, success, warning -> role="status". Icon is decoration (aria-hidden); the TYPE is also in the title
+   or text ("Fehler: ..."), never colour alone. Dismissing returns focus to the element that opened it or to the next heading.
+   ========================================================================================================================== */
+.ui-banner .wz-status-body {
+  flex: 1 1 auto;
+}
+.ui-banner-list {
+  margin: var(--space-xs) 0 0;
+  padding-inline-start: var(--space-20);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-12);
+  margin-top: var(--space-sm);
+}
+.ui-banner > .ui-alert-close {
+  align-self: flex-start;
+}
+.ui-banner--calm {
+  --bg: var(--color-surface-2);
+  --bd: var(--color-border);
+}
+.ui-banner--loud {
+  --bd: var(--c);
+  border-inline-start-width: var(--space-xs);
+}
+.ui-banner--loud .wz-status-title {
+  font-size: var(--fs-h3);
+}
+.wz-status--success.ui-banner--loud {
+  --bg: rgba(var(--color-success-rgb), 0.18);
+}
+.wz-status--warning.ui-banner--loud {
+  --bg: rgba(var(--color-warning-rgb), 0.18);
+}
+.wz-status--error.ui-banner--loud {
+  --bg: rgba(var(--color-danger-rgb), 0.18);
+}
+.wz-status.ui-banner--loud:not(.wz-status--success, .wz-status--warning, .wz-status--error) {
+  --bg: rgba(var(--color-primary-rgb), 0.16);
+}
+.ui-banner--sm {
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-12);
+  align-items: center;
+}
+.ui-banner--sm .wz-icon {
+  width: 20px;
+  height: 20px;
+}
+.ui-banner--sm .wz-status-text,
+.ui-banner--sm .wz-status-title {
+  font-size: var(--fs-small);
+}
+.ui-banner--sm .ui-alert-close {
+  margin-block: -6px;
+}
+.ui-banner .wz-status-title {
+  overflow-wrap: anywhere;
+}
+.ui-banner > .btn {
+  flex: none;
+}
+.ui-banner--bar {
+  flex-wrap: wrap;
+  border-radius: 0;
+  border-width: 0 0 1px;
+  justify-content: center;
+  padding-inline: max(var(--space-md), calc((100% - var(--page-max)) / 2 + var(--space-md)));
+}
+
+/* ==========================================================================================================================
+   c-toast: Toast region (queue). Same four types as the Alert, built on .wz-status.
+   Class API:  .ui-toast-region (fixed container, one per page, at the end of <body>)
+               .wz-status.ui-toast  types: --info (default), --success, --warning, --error (the .wz-status--* classes)
+               parts: .wz-icon, .wz-status-body > .wz-status-title? + .ui-toast-msg, .ui-toast-actions > .ui-linkbtn, .ui-toast-close
+               state: .ui-toast--leaving (exit move)
+   ARIA: region = role="region" aria-label="Benachrichtigungen"; error -> role="alert" (assertive), others role="status" (polite);
+         every toast has a close button with a name; persistent = no timer, needs close or action.
+   Behaviour (runtime): max 3 visible, the rest waits in the queue; timer 5s (info/success), 8s (warning/error), paused while the pointer
+   is over the toast or focus is inside it; Esc closes the focused toast and returns focus to where it was; text never auto-dismisses
+   while paused. Position: top right below the header (desktop), full width at the top (<= 600px). Animation: move only, no opacity.
+   ========================================================================================================================== */
+.ui-toast-region {
+  position: fixed;
+  z-index: 1000;
+  top: calc(var(--header-h) + var(--space-sm));
+  right: var(--space-md);
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 2 * var(--space-md)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.ui-toast-region > * {
+  pointer-events: auto;
+}
+@media (max-width: 600px) {
+  .ui-toast-region {
+    top: max(var(--space-sm), env(safe-area-inset-top));
+    left: var(--space-sm);
+    right: var(--space-sm);
+    width: auto;
+  }
+}
+.ui-toast {
+  background-color: var(--color-bg-card);
+  background-image: linear-gradient(var(--bg), var(--bg));
+  box-shadow: var(--elev-toast);
+  animation: ui-toast-in var(--motion-slow) ease-out;
+  transition: transform var(--motion-base) ease-in;
+}
+.ui-toast--static {
+  animation: none;
+}
+.ui-toast-msg {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ui-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+}
+.ui-toast .ui-linkbtn {
+  color: var(--color-text-primary);
+}
+.ui-toast-close {
+  flex: none;
+  margin: -10px -8px -10px auto;
+  color: var(--color-text-secondary);
+  border-radius: var(--border-radius-sm);
+}
+.ui-toast-close:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: rgba(var(--rgb-ink), 0.08);
+}
+.ui-toast--leaving {
+  transform: translateX(calc(100% + var(--space-md)));
+}
+@media (max-width: 600px) {
+  .ui-toast {
+    animation-name: ui-toast-in-top;
+  }
+  .ui-toast--leaving {
+    transform: translateY(calc(-100% - var(--space-md)));
+  }
+}
+@keyframes ui-toast-in {
+  from {
+    transform: translateX(24px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ui-toast-in-top {
+  from {
+    transform: translateY(-24px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ==========================================================================================================================
+   c-menu-listbox: Menu and Listbox popover. Pattern of the language selector; the same parts serve an overflow menu.
+   Class API:  .ui-menu (wrapper)  >  .ui-menu-trigger (+ --icon)  and  .ui-menu-popover (hidden attribute when closed)
+               popover parts: .ui-menu-item (+ --danger), .ui-menu-lead, .ui-menu-label, .ui-menu-meta, .ui-menu-check, .ui-menu-sep,
+               .ui-menu-heading
+               trigger parts: .ui-menu-trigger-code, .ui-menu-chevron
+   Variant A, Listbox (choose one value): trigger aria-haspopup="listbox" aria-expanded aria-controls; popover role="listbox";
+               item role="option" aria-selected="true|false" tabindex="-1"; the current item shows a check (not colour alone) and a tint.
+   Variant B, Menu (actions):             trigger aria-haspopup="menu"; popover role="menu"; item role="menuitem" (or menuitemradio with
+               aria-checked); disabled item aria-disabled="true" (stays focusable).
+   Keys: trigger Enter/Space/ArrowDown open (focus on current or first item), ArrowUp opens on the last item; in the popover
+         ArrowDown/ArrowUp move (wrap), Home/End jump, type-ahead (letters), Enter/Space choose, Esc closes and returns focus to the trigger,
+         Tab closes, outside click closes. Roving tabindex (one item has tabindex 0, the rest -1).
+   Placement (runtime sets --ui-menu-x/-y/-maxh and data-placed): below the trigger, aligned to its end edge, flipped to the start edge or
+   upwards when it would leave the viewport, always at least 8px from the viewport edge, scrolls inside when too tall.
+   ========================================================================================================================== */
+.ui-menu {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+}
+.ui-menu-trigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  max-width: 100%;
+  padding: 0 var(--space-12);
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--border-radius-sm);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background var(--motion-base);
+}
+.ui-menu-trigger:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+.ui-menu-trigger:active:not(:disabled),
+.ui-menu-trigger[aria-expanded="true"] {
+  background: var(--color-surface-3);
+}
+.ui-menu-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ui-menu-trigger[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-menu-trigger--icon {
+  width: var(--touch-target-min);
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  color: var(--color-text-secondary);
+}
+.ui-menu-trigger--icon:hover:not(:disabled) {
+  color: var(--color-text-primary);
+}
+.ui-menu-trigger-code {
+  font-family: var(--font-mono);
+}
+.ui-menu-chevron {
+  flex: none;
+  display: inline-flex;
+  transition: transform var(--motion-base);
+}
+.ui-menu-trigger[aria-expanded="true"] .ui-menu-chevron {
+  transform: rotate(180deg);
+}
+.ui-menu-popover {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + var(--space-xs));
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  min-width: 220px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 2 * var(--space-sm)));
+  max-height: min(60vh, 420px);
+  margin: 0;
+  padding: var(--space-xs);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-md);
+}
+.ui-menu-popover[data-placed] {
+  position: fixed;
+  top: var(--ui-menu-y, 0);
+  left: var(--ui-menu-x, 0);
+  inset-inline-end: auto;
+  max-height: var(--ui-menu-maxh, 420px);
+}
+.ui-menu-item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-12);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.ui-menu-item:hover {
+  background: rgba(var(--rgb-ink), 0.08);
+}
+.ui-menu-item:focus-visible {
+  outline-offset: -2px;
+  background: rgba(var(--rgb-ink), 0.08);
+}
+.ui-menu-item[aria-selected="true"],
+.ui-menu-item[aria-checked="true"] {
+  background: rgba(var(--color-primary-rgb), 0.15);
+  font-weight: var(--font-weight-medium);
+}
+.ui-menu-item[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ui-menu-item[aria-disabled="true"]:hover {
+  background: transparent;
+}
+.ui-menu-item--danger {
+  color: var(--color-danger-text);
+}
+.ui-menu-lead {
+  flex: none;
+  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui-menu-meta {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-menu-check {
+  flex: none;
+  display: inline-flex;
+  width: 18px;
+  color: var(--color-primary-text);
+}
+.ui-menu-item:not([aria-selected="true"], [aria-checked="true"]) .ui-menu-check {
+  visibility: hidden;
+}
+.ui-menu-sep {
+  height: 0;
+  margin: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+.ui-menu-heading {
+  padding: var(--space-sm) var(--space-12) var(--space-xs);
+  font-size: var(--fs-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================================================================
+   c-searchfield: type=search with leading icon, clear button, busy spinner, min-length hint and live result count.
+   Class API:  .ui-search (role="search" wrapper)  >  .ui-search-box  >  .ui-search-icon (+ .ui-spinner) , input.ui-input.ui-search-input,
+               button.ui-search-clear (btn btn-ghost btn-icon, aria-label "Suche leeren"); below: .ui-field-hint (min length),
+               .ui-field-error (error), .ui-search-count (role="status" aria-live="polite", always one line high, no layout shift)
+   States: .ui-search-box[aria-busy="true"] (magnifier -> spinner, same slot), input[aria-invalid="true"] + error text, input:disabled.
+   Keys: Esc clears the text (first press) and keeps focus; Enter searches immediately (skips the debounce); the clear button returns
+   focus to the input.
+   ========================================================================================================================== */
+.ui-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ui-search-box {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.ui-search-input {
+  padding-inline: var(--touch-target-min);
+}
+.ui-search-input::-webkit-search-cancel-button,
+.ui-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ui-search-icon {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+.ui-search-icon .ui-spinner {
+  display: none;
+}
+.ui-search-box[aria-busy="true"] .ui-search-icon > svg {
+  display: none;
+}
+.ui-search-box[aria-busy="true"] .ui-search-icon .ui-spinner {
+  display: block;
+}
+.ui-search-clear {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+.ui-search-count {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================================================================
+   c-result-list: list rows with avatar slot, two lines, chevron; skeleton, empty, error and load-more states.
+   Class API:  ul.ui-hits > li > (button|a).ui-hit   modifiers: --skeleton (on a div, aria-hidden)
+               parts: .ui-hit-avatar (44px tile: img, initials or icon), .ui-hit-main > .ui-hit-title (2 lines max)
+                      + .ui-hit-sub (1 line, ellipsis), .ui-hit-meta (badge), .ui-hit-chevron (decorative, becomes a spinner
+                      while the row is busy);  li.ui-hits-more > button.btn (load more)
+   States: default, hover, focus-visible (inset ring), active, aria-current="true" (selected / now playing: tint + 3px leading bar),
+           aria-busy="true" (spinner in the chevron slot), aria-disabled="true".
+   List states: loading = ul[aria-busy="true"] with 5 skeleton rows; empty / error = .ui-state.ui-state--inline in place of the list.
+   Keys: roving tabindex; ArrowDown/ArrowUp move, Home/End jump, Enter/Space open the row; Tab leaves the list. Load more is a normal
+   button after the last row; new rows are announced in a role="status" line (not by moving focus).
+   ========================================================================================================================== */
+.ui-hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+}
+.ui-hits > li + li {
+  border-top: 1px solid var(--color-border);
+}
+.ui-hit {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  background: transparent;
+  border: 0;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--motion-base);
+}
+.ui-hit:hover {
+  background: rgba(var(--rgb-ink), 0.06);
+}
+.ui-hit:active {
+  background: rgba(var(--rgb-ink), 0.1);
+}
+.ui-hit:focus-visible {
+  outline-offset: -3px;
+}
+.ui-hit[aria-current="true"] {
+  background: rgba(var(--color-primary-rgb), 0.15);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+.ui-hit[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ui-hit[aria-disabled="true"]:hover {
+  background: transparent;
+}
+.ui-hit[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-hit-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--border-radius-sm);
+  background: var(--color-surface-3);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
+}
+.ui-hit-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ui-hit-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ui-hit-title {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ui-hit-sub {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-hit-meta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.ui-hit-meta .ui-badge {
+  background-color: var(--color-bg-card); /* opaque base: the badge text keeps 4.5:1 on a selected (tinted) row */
+  background-image: linear-gradient(var(--bg), var(--bg));
+}
+.ui-hit-chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+}
+.ui-hit-chevron > svg {
+  transform: rotate(-90deg);
+}
+.ui-hit-chevron .ui-spinner {
+  display: none;
+}
+.ui-hit[aria-busy="true"] .ui-hit-chevron > svg {
+  display: none;
+}
+.ui-hit[aria-busy="true"] .ui-hit-chevron .ui-spinner {
+  display: block;
+}
+.ui-hit--skeleton {
+  cursor: default;
+  pointer-events: none;
+}
+.ui-hit--skeleton .ui-hit-avatar {
+  background: transparent;
+}
+.ui-hit-bar {
+  height: 14px;
+  border-radius: 2px;
+}
+.ui-hits-more {
+  padding: var(--space-12) var(--space-md);
+}
+.ui-hits-more .btn {
+  width: 100%;
+}
+
+/* ==========================================================================================================================
+   c-navigation: AppHeader + main navigation + skip link.
+   Class API:  a.ui-skip (first focusable element of the page)
+               header.ui-appheader   modifiers: --compact (56px, inline icon + label from 769px), --sticky
+                 .ui-appheader-inner > .ui-appheader-brand (a: .ui-appheader-mark + .ui-appheader-name), nav.ui-nav, .ui-appheader-end
+               nav.ui-nav (aria-label="Hauptnavigation")   modifiers: --inline (icon beside label from 769px; stacked below)
+                 ul.ui-nav-list > li > a.ui-nav-link[aria-current="page"] > .ui-nav-icon + .ui-nav-label
+   Layout: <= 480px two rows (brand + language, then the four destinations, labels always visible); 481-768 one row, brand shows the mark only;
+           >= 769 one row, brand with name. Language menu = .ui-menu in .ui-appheader-end.
+   Current page: tint + 2px underline + aria-current (not colour alone). Keys: Tab through the links; the skip link jumps to #main-content.
+   ========================================================================================================================== */
+.ui-skip {
+  position: absolute;
+  z-index: 100;
+  inset-inline-start: var(--space-md);
+  top: var(--space-sm);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-md);
+  background: var(--color-accent);
+  color: var(--color-white);
+  border-radius: var(--border-radius-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+.ui-skip:focus {
+  transform: none;
+}
+.ui-appheader {
+  background: var(--color-bg-card);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+.ui-appheader--sticky {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.ui-appheader-inner {
+  box-sizing: border-box;
+  max-width: var(--page-max);
+  min-height: var(--header-h);
+  margin: 0 auto;
+  padding: var(--space-xs) var(--space-md);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "brand end"
+    "nav nav";
+  align-items: center;
+  column-gap: var(--space-12);
+}
+.ui-appheader--compact .ui-appheader-inner {
+  min-height: 56px;
+}
+.ui-appheader-brand {
+  grid-area: brand;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--touch-target-min);
+  max-width: 100%;
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+.ui-appheader-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--border-radius-sm);
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+.ui-appheader-name {
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .ui-appheader-brand {
+    gap: var(--space-sm);
+    font-size: var(--fs-body);
+  }
+}
+.ui-appheader-end {
+  grid-area: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.ui-nav {
+  grid-area: nav;
+  min-width: 0;
+}
+.ui-nav-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-nav-link {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: var(--touch-target-min);
+  min-height: 52px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background var(--motion-base),
+    color var(--motion-base);
+}
+.ui-nav-link:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-2);
+}
+.ui-nav-link:active {
+  background: var(--color-surface-3);
+}
+.ui-nav-link[aria-current="page"] {
+  color: var(--color-text-primary);
+  background: rgba(var(--color-primary-rgb), 0.15);
+}
+.ui-nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-sm);
+  bottom: 2px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-primary);
+}
+.ui-nav-icon {
+  display: flex;
+}
+.ui-nav-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 481px) {
+  .ui-appheader-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand nav end";
+  }
+  .ui-nav-list {
+    justify-content: flex-start;
+    gap: var(--space-xs);
+  }
+  .ui-nav-link {
+    padding-inline: var(--space-12);
+  }
+}
+@media (min-width: 481px) and (max-width: 768px) {
+  .ui-appheader-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+@media (min-width: 601px) {
+  .ui-nav-link {
+    padding-inline: var(--space-md);
+    font-size: var(--fs-small);
+  }
+  .ui-nav-list {
+    gap: var(--space-sm);
+  }
+}
+@media (min-width: 769px) {
+  .ui-appheader-inner {
+    padding-inline: var(--space-lg);
+    column-gap: var(--space-lg);
+  }
+  .ui-nav--inline .ui-nav-link {
+    flex-direction: row;
+    gap: var(--space-sm);
+    min-height: var(--touch-target-min);
+  }
+  .ui-nav--inline .ui-nav-link[aria-current="page"]::after {
+    bottom: 0;
+  }
+}
+@media (max-width: 360px) {
+  .ui-appheader-brand {
+    font-size: var(--fs-small);
+  }
+  .ui-appheader-inner {
+    padding-inline: var(--space-sm);
+  }
+  .ui-nav-link {
+    padding-inline: var(--space-xs);
+  }
+  .ui-nav-link[aria-current="page"]::after {
+    inset-inline: var(--space-xs);
+  }
+}
+
+/* ==========================================================================================================================
+   c-links: LinkRow, ExternalLink, BackLink, LinkButton.
+   LinkRow      a.ui-linkrow (+ --external) > .ui-linkrow-icon (.ui-source tile) + .ui-linkrow-body (.ui-linkrow-title, .ui-linkrow-text)
+                + .ui-linkrow-end (> svg.ui-linkrow-chevron | svg for external); list: ul.ui-linkrow-list > li
+                states: hover, focus-visible, active, aria-busy="true" (spinner), aria-disabled="true"
+   ExternalLink a.ui-link.ui-extlink (+ --inline for use inside a sentence) target="_blank" rel="noopener noreferrer";
+                the text is followed by <span class="visually-hidden"> (öffnet in neuem Tab)</span> and a decorative icon.
+   BackLink     a.ui-backlink > svg (arrow, aria-hidden) + text that names the target: "Zurück zu Info" (never only "Info").
+   LinkButton   button.ui-linkbtn (+ --inline): looks like a link, acts like a button (type="button"); replaces .inline-link-button.
+                states: hover, focus-visible, active, disabled, aria-busy="true" (spinner after the text, no shift).
+   ========================================================================================================================== */
+.ui-linkrow-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-linkrow {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--space-12) var(--space-md);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-linkrow:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-control-border);
+}
+.ui-linkrow:active {
+  background: var(--color-surface-3);
+}
+.ui-linkrow[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.ui-linkrow[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-linkrow-icon {
+  flex: none;
+}
+.ui-linkrow-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ui-linkrow-title {
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ui-linkrow-text {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-linkrow-end {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+}
+.ui-linkrow-chevron {
+  transform: rotate(-90deg);
+}
+.ui-linkrow-end .ui-spinner {
+  display: none;
+}
+.ui-linkrow[aria-busy="true"] .ui-linkrow-end > svg {
+  display: none;
+}
+.ui-linkrow[aria-busy="true"] .ui-linkrow-end .ui-spinner {
+  display: block;
+}
+
+.ui-extlink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-target-min);
+  text-underline-offset: 3px;
+}
+.ui-extlink svg {
+  flex: none;
+  margin-left: 0;
+  vertical-align: baseline;
+}
+.ui-extlink--inline {
+  display: inline;
+  min-height: 0;
+}
+.ui-extlink--inline svg {
+  display: inline-block;
+  margin-left: var(--space-xs);
+  vertical-align: -2px;
+}
+.ui-extlink:hover {
+  opacity: 1;
+  color: var(--color-text-primary);
+  text-decoration-thickness: 2px;
+}
+
+.ui-backlink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-xs);
+  min-height: var(--touch-target-min);
+  color: var(--color-primary-text);
+  font-size: var(--fs-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: var(--border-radius-xs);
+}
+.ui-backlink svg {
+  flex: none;
+  transform: rotate(90deg);
+}
+.ui-backlink:hover {
+  color: var(--color-text-primary);
+  text-decoration-thickness: 2px;
+}
+
+.ui-linkbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--border-radius-xs);
+  color: var(--color-primary-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ui-linkbtn:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  text-decoration-thickness: 2px;
+}
+.ui-linkbtn:active:not(:disabled) {
+  color: var(--color-text-secondary);
+}
+.ui-linkbtn:disabled {
+  opacity: 0.5;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+.ui-linkbtn[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-linkbtn .ui-spinner {
+  display: none;
+  position: absolute;
+  inset-inline-start: calc(100% + var(--space-sm));
+  top: 50%;
+  margin-top: -8px;
+}
+.ui-linkbtn[aria-busy="true"] .ui-spinner {
+  display: block;
+}
+.ui-linkbtn--inline {
+  display: inline;
+  min-height: 0;
+  vertical-align: baseline;
+}
+
+/* ==========================================================================================================================
+   c-keyvalue: KeyValueList on a real description list.
+   Class API:  dl.ui-dl   modifiers: --compact (tighter rows), --plain (no row dividers)
+               div.ui-dl-row > dt.ui-dl-key + dd.ui-dl-value   (value modifiers: --mono (IP, MAC, IDs), --empty (nothing known: show "—"
+               and keep a visually hidden "nicht verfügbar"))
+   Layout: two columns from 601px (key 36%, min 140px), stacked below; long values wrap anywhere, nothing is cut off.
+   ========================================================================================================================== */
+.ui-dl {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ui-dl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px var(--space-md);
+  padding: var(--space-12) 0;
+  border-top: 1px solid var(--color-border);
+  min-width: 0;
+}
+.ui-dl-row:first-child {
+  border-top: 0;
+}
+.ui-dl-key {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-dl-value {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-dl-value--mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+}
+.ui-dl-value--empty {
+  color: var(--color-text-secondary);
+}
+@media (min-width: 601px) {
+  .ui-dl-row {
+    grid-template-columns: minmax(140px, 36%) minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+.ui-dl--compact .ui-dl-row {
+  padding: var(--space-sm) 0;
+}
+.ui-dl--plain .ui-dl-row {
+  border-top: 0;
+}
+
+/* ==========================================================================================================================
+   c-dialog-actions: dialog header and footer slots, DialogActions, sheet on phones, confirm dialogs. Extends dlg-* of modal.css.
+   Class API (additions):  .dlg--sheet (full-screen sheet at <= 600px for any size sm/md/lg)
+               .dlg-head--divided / .dlg-actions--divided (hairline between scroll area and header/footer; the footer stays visible)
+               .dlg-head-main (icon + title) with .dlg-icon (+ --danger)
+               .dlg-actions--stack (<= 480px: one column, primary action on top, full width), .dlg-actions--split (first child
+               .dlg-actions-start sits at the left edge: the destructive or tertiary action)
+   Order in the footer (DOM order = visual order from 481px): [tertiary / start slot] [Abbrechen btn-secondary] [primary btn-primary | btn-danger].
+   Confirm dialog normal: dlg--sm, initial focus on the primary button. Danger: dlg-icon--danger, btn-danger, initial focus on Abbrechen.
+   While busy: primary aria-busy, Abbrechen and close disabled, Esc ignored.
+   ARIA (unchanged): <dialog class="dlg" aria-labelledby aria-describedby>, title = .dlg-title.
+   ========================================================================================================================== */
+@media (max-width: 600px) {
+  .dlg.dlg--sheet .dlg-overlay {
+    padding: 0;
+  }
+  .dlg.dlg--sheet .dlg-panel {
+    max-width: none;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: dlg-sheet;
+  }
+  .dlg.dlg--sheet .dlg-head {
+    padding-bottom: var(--space-12);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .dlg.dlg--sheet .dlg-actions {
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-border);
+  }
+}
+.dlg-head.dlg-head--divided {
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--color-border);
+}
+.dlg-actions.dlg-actions--divided {
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+.dlg-head-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.dlg-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--border-radius-sm);
+  background: var(--color-surface-3);
+  color: var(--color-text-secondary);
+}
+.dlg-icon--danger {
+  background: rgba(var(--color-danger-rgb), 0.12);
+  color: var(--color-danger);
+}
+.dlg-actions.dlg-actions--split > .dlg-actions-start {
+  margin-inline-end: auto;
+}
+@media (min-width: 601px) {
+  .dlg-actions.dlg-actions--split > .dlg-actions-start {
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 480px) {
+  .dlg-actions.dlg-actions--stack {
+    flex-direction: column-reverse;
+  }
+  .dlg-actions.dlg-actions--stack > .btn {
+    flex: none;
+    width: 100%;
+  }
+  .dlg-actions.dlg-actions--split > .dlg-actions-start {
+    margin-inline-end: 0;
+  }
+}
+
+/* ---------- hidden attribute wins over the display of the components above ---------- */
+.ui-banner[hidden],
+.ui-toast[hidden],
+.ui-menu-popover[hidden],
+.ui-search-clear[hidden],
+.ui-hit[hidden],
+.ui-state[hidden] {
+  display: none;
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner {
+    animation-duration: 2.4s;
+  } /* a slow turn stays recognisable as "loading" */
+  .ui-toast {
+    animation: none;
+    transition: none;
+  }
+  .ui-menu-trigger,
+  .ui-menu-chevron,
+  .ui-hit,
+  .ui-nav-link,
+  .ui-linkrow {
+    transition: none;
+  }
+}
+
+/* ---------- forced colors (Windows high contrast): boundaries and the current item must not rely on tints ---------- */
+@media (forced-colors: active) {
+  .ui-toast,
+  .ui-menu-popover,
+  .ui-menu-trigger,
+  .ui-hits,
+  .ui-linkrow,
+  .ui-appheader {
+    border: 1px solid CanvasText;
+  }
+  .ui-menu-item[aria-selected="true"],
+  .ui-menu-item[aria-checked="true"],
+  .ui-hit[aria-current="true"],
+  .ui-nav-link[aria-current="page"] {
+    border: 1px solid Highlight;
+    forced-color-adjust: none;
+    color: CanvasText;
+    background: Canvas;
+  }
+  .ui-nav-link[aria-current="page"]::after {
+    background: Highlight;
+  }
+  .ui-hit[aria-current="true"] {
+    box-shadow: inset 4px 0 0 Highlight;
+  }
+  .ui-menu-check {
+    color: CanvasText;
+  }
+  .ui-spinner {
+    color: CanvasText;
+  }
+  .ui-skip {
+    border: 1px solid CanvasText;
+  }
+  .ui-banner--calm,
+  .ui-banner {
+    border: 1px solid CanvasText;
+  }
+}

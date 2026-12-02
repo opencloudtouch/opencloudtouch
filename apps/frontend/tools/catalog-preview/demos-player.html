@@ -1,0 +1,585 @@
+<!--DEMO:c-segmented|Neue Komponenten B|SegmentedControl-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">SegmentedControl</h1>
+<p class="ui-small">Wählt genau eine Option aus einer kurzen Liste (Quelle, Suchart). Ersetzt die runden Quellen-Knöpfe und die Such-Chips; die Auswahl sieht überall gleich aus: Tönung, Ring und Haken, nicht nur Farbe.</p></section>
+
+<section class="d-sec"><span class="d-cap">Quelle · nur Icon · Pfeiltasten bewegen nur den Fokus (data-activation="manual")</span>
+<div class="pl-stage">
+<div class="ui-seg ui-seg--icon" role="radiogroup" aria-label="Quelle" data-seg data-activation="manual" data-seg-delay="900" data-seg-out="o1" data-seg-note="n1">
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Radio-Presets</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" data-seg-sim="fail" data-seg-fail="Bluetooth ist nicht erreichbar. Erneut wählen, um es noch einmal zu versuchen." data-seg-ok="Bluetooth · Pixel 8 verbunden."><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Bluetooth</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="headphones" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">AUX</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" aria-disabled="true" aria-describedby="n1"><span class="ui-seg-face"><i data-icon="airplay" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">AirPlay (nicht verfügbar)</span></button>
+</div>
+<p class="ui-seg-note" id="n1" role="status"><span class="pl-note-text"></span></p>
+<p class="pl-out" id="o1">Gewählt: <b>Radio-Presets</b></p>
+</div>
+<p class="ui-small">Tipp: „Bluetooth“ schlägt beim ersten Versuch fehl (rote Umrandung, X, Text), der zweite Versuch klappt. „AirPlay“ ist gesperrt: gestrichelter Rand, bleibt fokussierbar, der Grund steht darunter.</p></section>
+
+<section class="d-sec"><span class="d-cap">Mit sichtbarem Label (mehr Platz, Pfeiltasten wählen sofort)</span>
+<div class="pl-stage">
+<div class="ui-seg ui-seg--icon ui-seg--labels" role="radiogroup" aria-label="Quelle mit Beschriftung" data-seg data-seg-out="o2">
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Radio</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Bluetooth</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="headphones" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">AUX</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="tv" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">TV</span></button>
+</div>
+<p class="pl-out" id="o2">Gewählt: <b>Radio</b></p>
+</div></section>
+
+<section class="d-sec"><span class="d-cap">Textvariante · Suchart (Radiosender suchen)</span>
+<div class="pl-stage">
+<div class="ui-seg ui-seg--text ui-seg--block" role="radiogroup" aria-label="Suchen nach" data-seg data-seg-out="o3">
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0"><span class="ui-seg-face"></span><span class="ui-seg-label">Name</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"></span><span class="ui-seg-label">Land</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"></span><span class="ui-seg-label">Genre</span></button>
+</div>
+<p class="pl-out" id="o3">Gewählt: <b>Name</b> (z. B. „SWR3“)</p>
+</div></section>
+
+<section class="d-sec"><span class="d-cap">Zustandsmatrix (statisch; Hover und Fokus sind echt)</span>
+<div class="pl-matrix">
+<div class="pl-row"><span class="pl-lbl">Icon: Standard · gewählt · beschäftigt · fehlgeschlagen · gesperrt</span>
+<div class="ui-seg ui-seg--icon" role="radiogroup" aria-label="Zustände Icon">
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Standard</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Gewählt</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" aria-busy="true"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Beschäftigt</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" data-state="failed"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Fehlgeschlagen</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" aria-disabled="true"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Gesperrt</span></button>
+</div></div>
+<div class="pl-row"><span class="pl-lbl">Label: dieselben Zustände, Text wird bei Auswahl fett</span>
+<div class="ui-seg ui-seg--icon ui-seg--labels" role="radiogroup" aria-label="Zustände mit Label">
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Bluetooth</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0"><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Bluetooth</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" aria-busy="true"><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Wechselt</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" data-state="failed"><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Fehler</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" aria-disabled="true"><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Gesperrt</span></button>
+</div></div>
+<div class="pl-row"><span class="pl-lbl">Text: Standard · gewählt · beschäftigt | Fehler · gesperrt</span>
+<div class="pl-box" style="display:grid;gap:var(--space-sm)"><div class="ui-seg ui-seg--text ui-seg--block" role="radiogroup" aria-label="Zustände Text">
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"></span><span class="ui-seg-label">Name</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0"><span class="ui-seg-face"></span><span class="ui-seg-label">Land</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" aria-busy="true"><span class="ui-seg-face"></span><span class="ui-seg-label">Genre</span></button>
+</div>
+<div class="ui-seg ui-seg--text ui-seg--block" role="radiogroup" aria-label="Zustände Text 2">
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="0" data-state="failed"><span class="ui-seg-face"></span><span class="ui-seg-label">Fehler</span></button>
+<button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1" aria-disabled="true"><span class="ui-seg-face"></span><span class="ui-seg-label">Gesperrt</span></button>
+</div></div>
+</div></section>
+<p class="pl-keys"><kbd>Tab</kbd> in die Gruppe (ein Stopp) · <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> Option wechseln (manuell: nur Fokus) · <kbd>Home</kbd> <kbd>End</kbd> erste/letzte · <kbd>Leertaste</kbd>/<kbd>Enter</kbd> wählen. role=radiogroup, aria-checked, aria-busy, aria-disabled (fokussierbar) mit Grund per aria-describedby.</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-icon-toggle|Neue Komponenten B|IconToggle-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">IconToggle</h1>
+<p class="ui-small">Ein Knopf für „an/aus“ (Strom, Stumm). Der Name bleibt gleich, der Zustand steht in aria-pressed und zeigt sich durch Icon, Ring, Haken und optional Text, nicht nur durch Farbe.</p></section>
+
+<section class="d-sec"><span class="d-cap">Interaktiv (Klick auf Strom simuliert 0,9 s „beschäftigt“)</span>
+<div class="pl-stage"><div class="pl-sw">
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--mark" aria-pressed="true" aria-label="Stromversorgung Wohnzimmer" data-itoggle data-itoggle-busy="900" data-itoggle-out="o1" data-itoggle-name="Wohnzimmer" data-on-text="eingeschaltet" data-off-text="Standby"><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle" aria-pressed="false" aria-label="Stumm" data-itoggle data-itoggle-out="o2" data-itoggle-name="Ton" data-on-text="stumm" data-off-text="an"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--labelled" aria-pressed="false" data-itoggle data-itoggle-busy="900" data-itoggle-out="o3" data-itoggle-name="Küche" data-on-text="an" data-off-text="aus"><i data-icon="power" data-s="20"></i><span>Küche: <span class="ui-itoggle-text--off">Aus</span><span class="ui-itoggle-text--on">An</span></span></button>
+</div>
+<p class="pl-out" id="o1">Wohnzimmer: <b>eingeschaltet</b></p><p class="pl-out" id="o2">Ton: <b>an</b></p><p class="pl-out" id="o3">Küche: <b>aus</b></p></div></section>
+
+<section class="d-sec"><span class="d-cap">Zustandsmatrix</span>
+<div class="pl-matrix">
+<div class="pl-row"><span class="pl-lbl">Strom: aus · an · beschäftigt · gesperrt</span><div class="pl-sw">
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--mark" aria-pressed="false" aria-label="Stromversorgung Büro, aus"><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--mark" aria-pressed="true" aria-label="Stromversorgung Büro, an"><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--mark" aria-pressed="false" aria-busy="true" aria-label="Stromversorgung Büro, schaltet"><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--mark" aria-pressed="false" aria-disabled="true" aria-describedby="why1" aria-label="Stromversorgung Büro, nicht erreichbar"><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+</div></div>
+<div class="pl-row"><span class="pl-lbl">Stumm: Ton an · stumm · beschäftigt · gesperrt</span><div class="pl-sw">
+<button type="button" class="ui-itoggle" aria-pressed="false" aria-label="Stumm schalten"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle" aria-pressed="true" aria-label="Stumm schalten"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle" aria-pressed="false" aria-busy="true" aria-label="Stumm schalten"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<button type="button" class="ui-itoggle" aria-pressed="false" aria-disabled="true" aria-label="Stumm schalten (Gerät im Standby)"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+</div></div>
+<div class="pl-row"><span class="pl-lbl">Mit Text: aus · an · beschäftigt · gesperrt</span><div class="pl-sw">
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--labelled" aria-pressed="false"><i data-icon="power" data-s="20"></i><span class="ui-itoggle-text--off">Aus</span><span class="ui-itoggle-text--on">An</span></button>
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--labelled" aria-pressed="true"><i data-icon="power" data-s="20"></i><span class="ui-itoggle-text--off">Aus</span><span class="ui-itoggle-text--on">An</span></button>
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--labelled" aria-pressed="false" aria-busy="true"><i data-icon="power" data-s="20"></i><span class="ui-itoggle-text--off">Aus</span><span class="ui-itoggle-text--on">An</span></button>
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--labelled" aria-pressed="false" aria-disabled="true"><i data-icon="power" data-s="20"></i><span class="ui-itoggle-text--off">Aus</span><span class="ui-itoggle-text--on">An</span></button>
+</div></div>
+</div>
+<p class="ui-small" id="why1">Grund für „gesperrt“: Das Gerät ist nicht erreichbar. (Gesperrte Knöpfe bleiben fokussierbar, der Grund hängt per aria-describedby daran.)</p></section>
+<p class="pl-keys"><kbd>Tab</kbd> · <kbd>Leertaste</kbd>/<kbd>Enter</kbd> schaltet. Gesperrt (gestrichelt) = aria-disabled, Fokus bleibt. Ton: Farbe Grün nur für „Gerät an“; Stumm ist neutral.</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-transport|Neue Komponenten B|TransportBar-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">TransportBar</h1>
+<p class="ui-small">Zurück, Abspielen/Pause (Hauptknopf), Weiter, optional Stopp. Die Zeile ist immer 76 px hoch, damit nichts springt, wenn Tasten wegfallen (Radio, AUX).</p></section>
+
+<section class="d-sec"><span class="d-cap">Interaktiv · Standard (Bluetooth: mit Weiter/Zurück) · „Abspielen“ puffert 0,9 s</span>
+<div class="pl-stage">
+<div class="ui-transport" role="group" aria-label="Wiedergabe Wohnzimmer" data-transport data-state="paused" data-transport-out="o1">
+<button type="button" class="ui-transport-key" data-tkey="prev" aria-label="Vorheriger Titel"><i data-icon="skip-back" data-s="24"></i></button>
+<button type="button" class="ui-transport-key ui-transport-key--primary" data-tkey="play" aria-label="Wiedergabe starten"><i data-icon="play" data-s="32"></i></button>
+<button type="button" class="ui-transport-key" data-tkey="next" aria-label="Nächster Titel"><i data-icon="skip-forward" data-s="24"></i></button>
+</div>
+<p class="pl-out" role="status" id="o1"></p></div></section>
+
+<section class="d-sec"><span class="d-cap">Mit Stopp · Radio ohne Springen (Play + Stopp)</span>
+<div class="pl-cols">
+<div class="pl-stage"><div class="ui-transport" role="group" aria-label="Wiedergabe mit Stopp" data-transport data-state="playing">
+<button type="button" class="ui-transport-key" data-tkey="prev" aria-label="Vorheriger Titel"><i data-icon="skip-back" data-s="24"></i></button>
+<button type="button" class="ui-transport-key ui-transport-key--primary" data-tkey="play" aria-label="Pause"><i data-icon="pause" data-s="32"></i></button>
+<button type="button" class="ui-transport-key ui-transport-key--stop" data-tkey="stop" aria-label="Stopp"><i data-icon="stop" data-s="20"></i></button>
+<button type="button" class="ui-transport-key" data-tkey="next" aria-label="Nächster Titel"><i data-icon="skip-forward" data-s="24"></i></button>
+</div></div>
+<div class="pl-stage"><div class="ui-transport" role="group" aria-label="Wiedergabe Radio" data-transport data-state="playing">
+<button type="button" class="ui-transport-key ui-transport-key--primary" data-tkey="play" aria-label="Pause"><i data-icon="pause" data-s="32"></i></button>
+<button type="button" class="ui-transport-key ui-transport-key--stop" data-tkey="stop" aria-label="Stopp"><i data-icon="stop" data-s="20"></i></button>
+</div></div>
+</div></section>
+
+<section class="d-sec"><span class="d-cap">Größen · klein (44/56 px) für Mini-Player und Dialoge</span>
+<div class="pl-stage"><div class="ui-transport ui-transport--sm" role="group" aria-label="Wiedergabe klein" data-transport data-state="playing">
+<button type="button" class="ui-transport-key" data-tkey="prev" aria-label="Vorheriger Titel"><i data-icon="skip-back" data-s="20"></i></button>
+<button type="button" class="ui-transport-key ui-transport-key--primary" data-tkey="play" aria-label="Pause"><i data-icon="pause" data-s="24"></i></button>
+<button type="button" class="ui-transport-key" data-tkey="next" aria-label="Nächster Titel"><i data-icon="skip-forward" data-s="20"></i></button>
+</div></div></section>
+
+<section class="d-sec"><span class="d-cap">Zustandsmatrix</span>
+<div class="pl-matrix">
+<div class="pl-row"><span class="pl-lbl">Spielt (Pause-Icon)</span><div class="ui-transport" role="group" aria-label="Zustand spielt"><button type="button" class="ui-transport-key" aria-label="Vorheriger Titel"><i data-icon="skip-back" data-s="24"></i></button><button type="button" class="ui-transport-key ui-transport-key--primary" aria-label="Pause"><i data-icon="pause" data-s="32"></i></button><button type="button" class="ui-transport-key" aria-label="Nächster Titel"><i data-icon="skip-forward" data-s="24"></i></button></div></div>
+<div class="pl-row"><span class="pl-lbl">Puffert (Hauptknopf dreht, Rest bleibt bedienbar)</span><div class="ui-transport" role="group" aria-label="Zustand puffert"><button type="button" class="ui-transport-key" aria-label="Vorheriger Titel"><i data-icon="skip-back" data-s="24"></i></button><button type="button" class="ui-transport-key ui-transport-key--primary" aria-busy="true" aria-label="Wiedergabe startet"><i data-icon="play" data-s="32"></i></button><button type="button" class="ui-transport-key" aria-label="Nächster Titel"><i data-icon="skip-forward" data-s="24"></i></button></div></div>
+<div class="pl-row"><span class="pl-lbl">Weiter-Taste beschäftigt</span><div class="ui-transport" role="group" aria-label="Zustand Titel wechselt"><button type="button" class="ui-transport-key" aria-label="Vorheriger Titel"><i data-icon="skip-back" data-s="24"></i></button><button type="button" class="ui-transport-key ui-transport-key--primary" aria-label="Pause"><i data-icon="pause" data-s="32"></i></button><button type="button" class="ui-transport-key" aria-busy="true" aria-label="Nächster Titel wird geladen"><i data-icon="skip-forward" data-s="24"></i></button></div></div>
+<div class="pl-row"><span class="pl-lbl">Gesperrt (Standby / Zonenmitglied): gestrichelt</span><div class="ui-transport" role="group" aria-label="Zustand gesperrt"><button type="button" class="ui-transport-key" aria-disabled="true" aria-label="Vorheriger Titel"><i data-icon="skip-back" data-s="24"></i></button><button type="button" class="ui-transport-key ui-transport-key--primary" aria-disabled="true" aria-label="Wiedergabe starten"><i data-icon="play" data-s="32"></i></button><button type="button" class="ui-transport-key" aria-disabled="true" aria-label="Nächster Titel"><i data-icon="skip-forward" data-s="24"></i></button></div></div>
+<div class="pl-row"><span class="pl-lbl">noControl (AUX): Hinweistext, gleiche Höhe</span><div class="ui-transport" role="group" aria-label="Wiedergabe AUX"><p class="ui-transport-note"><i data-icon="info" data-s="18"></i><span>Die Wiedergabe wird am angeschlossenen Gerät gesteuert.</span></p></div></div>
+</div></section>
+<p class="pl-keys"><kbd>Tab</kbd> zu jeder Taste · <kbd>Leertaste</kbd>/<kbd>Enter</kbd>. Abspielen/Pause ist EIN Knopf, dessen Name wechselt („Wiedergabe starten“ / „Pause“), ohne zusätzliches aria-pressed. Gruppe: role=group + aria-label. Gesperrte Tasten bleiben fokussierbar (aria-disabled).</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-volume|Neue Komponenten B|VolumeControl-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">VolumeControl</h1>
+<p class="ui-small">Stumm-Schalter, nativer Schieberegler und Wert. Der Regler ist ein echtes input type=range (Tastatur, Touch, Screenreader gratis). Der Zug am Regler wischt nie das Karussell weiter.</p></section>
+
+<section class="d-sec"><span class="d-cap">Interaktiv · Ziehen, Pfeiltasten oder Stumm-Knopf; Bewegen hebt Stumm auf</span>
+<div class="pl-stage">
+<div class="ui-vol" data-vol data-no-swipe>
+<button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<input type="range" class="ui-vol-input" min="0" max="100" step="1" value="42" aria-label="Lautstärke Wohnzimmer">
+<output class="ui-vol-value" aria-hidden="true">42</output>
+</div></div></section>
+
+<section class="d-sec"><span class="d-cap">Zustandsmatrix</span>
+<div class="pl-matrix">
+<div class="pl-row"><span class="pl-lbl">Normal 70 %</span>
+<div class="ui-vol" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="70" aria-label="Lautstärke Küche"><output class="ui-vol-value" aria-hidden="true">70</output></div></div>
+<div class="pl-row"><span class="pl-lbl">Stumm: Icon, schraffierte Füllung, Text „Stumm“</span>
+<div class="ui-vol ui-vol--muted" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="true" aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="35" aria-label="Lautstärke Büro"><output class="ui-vol-value" aria-hidden="true">Stumm</output></div></div>
+<div class="pl-row"><span class="pl-lbl">Minimum 0 · Maximum 100</span>
+<div class="pl-box" style="display:grid;gap:var(--space-sm)">
+<div class="ui-vol" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="0" aria-label="Lautstärke Schlafzimmer"><output class="ui-vol-value" aria-hidden="true">0</output></div>
+<div class="ui-vol" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="100" aria-label="Lautstärke Terrasse"><output class="ui-vol-value" aria-hidden="true">100</output></div></div></div>
+<div class="pl-row"><span class="pl-lbl">Inert (Standby): sichtbar, nicht bedienbar, gestrichelt</span>
+<div class="ui-vol ui-vol--inert" inert><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-disabled="true" aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="55" disabled aria-label="Lautstärke, Gerät im Standby"><output class="ui-vol-value" aria-hidden="true">–</output></div></div>
+<div class="pl-row"><span class="pl-lbl">Deaktiviert (Zonenmitglied)</span>
+<div class="ui-vol" data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" disabled aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="48" disabled aria-label="Lautstärke, nur am Master"><output class="ui-vol-value" aria-hidden="true">48</output></div></div>
+</div></section>
+<p class="pl-keys"><kbd>Tab</kbd> Stumm-Knopf, dann Regler · <kbd>←</kbd><kbd>↓</kbd> −1 · <kbd>→</kbd><kbd>↑</kbd> +1 · <kbd>Bild↑</kbd><kbd>Bild↓</kbd> größere Schritte · <kbd>Pos1</kbd> 0 · <kbd>Ende</kbd> 100. aria-valuetext „42 Prozent“ bzw. „Stumm, 42 Prozent“. Der Regler hat touch-action: pan-y und der Container data-no-swipe.</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-avatar|Neue Komponenten B|Avatar / MediaArt-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Avatar / MediaArt</h1>
+<p class="ui-small">Eine Kachel für Senderlogo, Cover, Initialen und Quellen-Symbol. Fehlt das Bild oder lädt es nicht, erscheinen die Initialen. Die Farben kommen aus den Tokens (Zustands- und Primärfarben, getönt), nicht aus Hex-Werten.</p></section>
+
+<section class="d-sec"><span class="d-cap">Größen 24 · 32 · 40 · 44 · 64 · Cover (Beispieldaten)</span>
+<div class="pl-stage"><div class="pl-sw" style="align-items:flex-end">
+<span class="ui-avatar ui-avatar--24 ui-avatar--t0" role="img" aria-label="Radio Paradise"><span class="ui-avatar-text" aria-hidden="true">RP</span></span>
+<span class="ui-avatar ui-avatar--32 ui-avatar--t1" role="img" aria-label="SWR3"><span class="ui-avatar-text" aria-hidden="true">SW</span></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--t2" role="img" aria-label="WDR 2"><span class="ui-avatar-text" aria-hidden="true">W2</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t3" role="img" aria-label="NDR 2"><span class="ui-avatar-text" aria-hidden="true">N2</span></span>
+<span class="ui-avatar ui-avatar--64 ui-avatar--t5" role="img" aria-label="Antenne Bayern"><span class="ui-avatar-text" aria-hidden="true">AB</span></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--round ui-avatar--t6" role="img" aria-label="1LIVE (rund)"><span class="ui-avatar-text" aria-hidden="true">1L</span></span>
+</div>
+<div style="margin-top:var(--space-md);max-width:200px"><span class="ui-avatar ui-avatar--cover ui-avatar--t4" role="img" aria-label="Deutschlandfunk"><span class="ui-avatar-text" aria-hidden="true">DE</span></span></div></div></section>
+
+<section class="d-sec"><span class="d-cap">Bild, Bild defekt (Fallback auf Initialen), Quellen-Kacheln</span>
+<div class="pl-stage"><div class="pl-sw">
+<span class="ui-avatar ui-avatar--44 ui-avatar--t0" role="img" aria-label="Radio Paradise (Logo)"><span class="ui-avatar-text" aria-hidden="true">RP</span><img class="ui-avatar-img" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='steelblue'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='white' stroke-width='5'/%3E%3Ccircle cx='50' cy='50' r='7' fill='white'/%3E%3C/svg%3E"></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t1" role="img" aria-label="SWR3 (Logo defekt)" data-failed><span class="ui-avatar-text" aria-hidden="true">SW</span><img class="ui-avatar-img" alt=""></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--source" role="img" aria-label="Radio"><i data-icon="radio" data-s="20"></i></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--source" role="img" aria-label="Bluetooth"><i data-icon="bluetooth" data-s="20"></i></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--source" role="img" aria-label="AUX"><i data-icon="headphones" data-s="20"></i></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--source" role="img" aria-label="AirPlay"><i data-icon="airplay" data-s="20"></i></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--source" role="img" aria-label="TV"><i data-icon="tv" data-s="20"></i></span>
+<span class="ui-avatar ui-avatar--40 ui-avatar--source" role="img" aria-label="Lautsprecher"><i data-icon="speaker" data-s="20"></i></span>
+</div>
+<div class="pl-cols" style="margin-top:var(--space-md)">
+<span class="ui-avatar ui-avatar--cover" role="img" aria-label="Cover (Beispiel)"><img class="ui-avatar-img" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='darkslateblue'/%3E%3Cstop offset='1' stop-color='teal'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='white' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='6' fill='white'/%3E%3C/svg%3E"></span>
+<span class="ui-avatar ui-avatar--cover ui-avatar--source" role="img" aria-label="Bluetooth, kein Cover"><i data-icon="bluetooth" data-s="56"></i></span>
+</div></div></section>
+
+<section class="d-sec"><span class="d-cap">Initialen-Palette · 8 Töne aus Tokens (Text immer --color-text-primary, Kontrast in beiden Themes geprüft)</span>
+<div class="pl-stage"><div class="pl-sw">
+<span class="ui-avatar ui-avatar--44 ui-avatar--t0" role="img" aria-label="Ton 0"><span class="ui-avatar-text" aria-hidden="true">RP</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t1" role="img" aria-label="Ton 1"><span class="ui-avatar-text" aria-hidden="true">SW</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t2" role="img" aria-label="Ton 2"><span class="ui-avatar-text" aria-hidden="true">W2</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t3" role="img" aria-label="Ton 3"><span class="ui-avatar-text" aria-hidden="true">N2</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t4" role="img" aria-label="Ton 4"><span class="ui-avatar-text" aria-hidden="true">DF</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t5" role="img" aria-label="Ton 5"><span class="ui-avatar-text" aria-hidden="true">AB</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t6" role="img" aria-label="Ton 6"><span class="ui-avatar-text" aria-hidden="true">1L</span></span>
+<span class="ui-avatar ui-avatar--44 ui-avatar--t7" role="img" aria-label="Ton 7"><span class="ui-avatar-text" aria-hidden="true">BR</span></span>
+</div></div>
+<p class="ui-small">Der Ton wird aus dem Namen abgeleitet (Hash modulo 8 → Klasse ui-avatar--t0…t7). Initialen: zwei Wörter → Anfangsbuchstaben, sonst die ersten zwei Buchstaben.</p></section>
+<p class="pl-keys">Nicht interaktiv. Mit sichtbarem Namen daneben: aria-hidden bzw. alt=""; allein stehend: role="img" + aria-label.</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-truncated-text|Neue Komponenten B|TruncatedText-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">TruncatedText</h1>
+<p class="ui-small">Lange Namen und Titel: Auslassungspunkte, zwei Zeilen oder Laufschrift. Der volle Text steht immer im DOM; Tooltip und Laufschrift gibt es nur, wenn der Text wirklich überläuft. Die Laufschrift lässt sich anhalten.</p></section>
+
+<section class="d-sec"><span class="d-cap">Breite ändern (Beispieltexte, zum Teil über 40 Zeichen)</span>
+<label class="pl-resize"><span>Breite</span><input type="range" min="120" max="520" value="260" data-trunc-width="tbox" data-trunc-out="tw" aria-label="Breite der Beispielbox"><output id="tw">260 px</output></label>
+<div class="pl-stage pl-box" id="tbox" style="width:260px">
+<div class="pl-matrix">
+<div class="pl-row pl-row--top" style="grid-template-columns:minmax(0,1fr)"><span class="pl-lbl">Eine Zeile mit …</span>
+<span class="ui-trunc-wrap"><span class="ui-trunc"><span class="ui-trunc-inner">Wohnzimmer-Lautsprecher im Erdgeschoss neben dem Kamin</span></span><span class="ui-trunc-tip" role="tooltip">Wohnzimmer-Lautsprecher im Erdgeschoss neben dem Kamin</span></span></div>
+<div class="pl-row pl-row--top" style="grid-template-columns:minmax(0,1fr)"><span class="pl-lbl">Zwei Zeilen</span>
+<span class="ui-trunc-wrap"><span class="ui-trunc ui-trunc--clamp2"><span class="ui-trunc-inner">Radio Paradise – Main Mix (Lossless FLAC, 1411 kbps)</span></span><span class="ui-trunc-tip" role="tooltip">Radio Paradise – Main Mix (Lossless FLAC, 1411 kbps)</span></span></div>
+<div class="pl-row pl-row--top" style="grid-template-columns:minmax(0,1fr)"><span class="pl-lbl">Laufschrift (nur bei Überlauf) mit Pause-Knopf</span>
+<span class="ui-trunc-wrap"><span class="ui-trunc ui-trunc--marquee"><span class="ui-trunc-inner">Antenne Bayern Oldie-Rock Hits der 70er, 80er und 90er</span></span><button type="button" class="ui-trunc-pause" data-trunc-pause aria-pressed="false" aria-label="Laufschrift anhalten" hidden><i data-icon="pause" data-s="16"></i></button><span class="ui-trunc-tip" role="tooltip">Antenne Bayern Oldie-Rock Hits der 70er, 80er und 90er</span></span></div>
+<div class="pl-row pl-row--top" style="grid-template-columns:minmax(0,1fr)"><span class="pl-lbl">Kurzer Text: kein Überlauf, kein Tooltip, nicht fokussierbar</span>
+<span class="ui-trunc-wrap"><span class="ui-trunc"><span class="ui-trunc-inner">SWR3</span></span><span class="ui-trunc-tip" role="tooltip">SWR3</span></span></div>
+</div></div></section>
+
+<section class="d-sec"><span class="d-cap">Wo es im Produkt sitzt</span>
+<div class="pl-cols">
+<div class="pl-stage"><span class="d-cap">Titel · Interpret (Now Playing, schmal)</span>
+<div style="max-width:220px;margin-top:var(--space-sm)">
+<span class="ui-trunc-wrap"><span class="ui-trunc ui-trunc--marquee" style="font-size:var(--fs-h3);font-weight:var(--font-weight-bold)"><span class="ui-trunc-inner">Bohemian Rhapsody (Remastered 2011)</span></span><button type="button" class="ui-trunc-pause" data-trunc-pause aria-pressed="false" aria-label="Laufschrift anhalten" hidden><i data-icon="pause" data-s="16"></i></button><span class="ui-trunc-tip" role="tooltip">Bohemian Rhapsody (Remastered 2011)</span></span></div></div>
+<div class="pl-stage"><span class="d-cap">Gerätename (Karte)</span>
+<div style="max-width:200px;margin-top:var(--space-sm)"><h3 class="ui-h3"><span class="ui-trunc-wrap"><span class="ui-trunc"><span class="ui-trunc-inner">Wohnzimmer links unter dem Fenster</span></span><span class="ui-trunc-tip" role="tooltip">Wohnzimmer links unter dem Fenster</span></span></h3></div></div>
+</div></section>
+<p class="pl-keys"><kbd>Tab</kbd> fokussiert überlaufenden Text (Tooltip erscheint, auch bei Hover) · <kbd>Esc</kbd> blendet den Tooltip aus · Laufschrift stoppt bei Hover/Fokus, per Pause-Knopf (aria-pressed) oder bei prefers-reduced-motion (dann nur Auslassungspunkte, der Knopf entfällt).</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-nowplaying|Neue Komponenten B|NowPlaying-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">NowPlaying</h1>
+<p class="ui-small">Was gerade läuft: Quelle, Cover, Titel, Interpret und eine Zustandszeile. Alle Varianten haben dieselbe Silhouette, damit beim Wechsel nichts springt. Beispieldaten.</p></section>
+
+<section class="d-sec"><span class="d-cap">Varianten (Vollansicht, 300 px Cover)</span>
+<div class="pl-cols">
+<div class="pl-stage"><span class="d-cap">Radio, spielt</span>
+<div class="ui-np" data-state="playing">
+<div class="ui-np-head"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Internetradio"><i data-icon="radio" data-s="20"></i></span><span class="ui-np-station"><span class="ui-trunc"><span class="ui-trunc-inner">Radio Paradise – Main Mix</span></span></span></div>
+<span class="ui-avatar ui-avatar--cover ui-np-art" role="img" aria-label="Cover: Beispiel"><img class="ui-avatar-img" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='darkslateblue'/%3E%3Cstop offset='1' stop-color='teal'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='white' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='6' fill='white'/%3E%3C/svg%3E"></span>
+<div class="ui-np-meta"><span class="ui-np-title"><span class="ui-trunc ui-trunc--marquee"><span class="ui-trunc-inner">Hotel California (Live at the Hollywood Bowl 1994)</span></span></span><span class="ui-np-artist"><span class="ui-trunc"><span class="ui-trunc-inner">Eagles</span></span></span></div>
+<p class="ui-np-state"><i data-icon="volume" data-s="16"></i><span>Spielt</span></p></div></div>
+
+<div class="pl-stage"><span class="d-cap">Bluetooth, kein Cover</span>
+<div class="ui-np" data-state="bluetooth">
+<div class="ui-np-head"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Bluetooth"><i data-icon="bluetooth" data-s="20"></i></span><span class="ui-np-station"><span class="ui-trunc"><span class="ui-trunc-inner">Bluetooth · Pixel 8</span></span></span></div>
+<span class="ui-avatar ui-avatar--cover ui-avatar--source ui-np-art" role="img" aria-label="Kein Cover, Bluetooth"><i data-icon="bluetooth" data-s="56"></i></span>
+<div class="ui-np-meta"><span class="ui-np-title"><span class="ui-trunc"><span class="ui-trunc-inner">Dancing Queen</span></span></span><span class="ui-np-artist"><span class="ui-trunc"><span class="ui-trunc-inner">ABBA</span></span></span></div>
+<p class="ui-np-state"><i data-icon="pause" data-s="16"></i><span>Pausiert</span></p></div></div>
+
+<div class="pl-stage"><span class="d-cap">AUX</span>
+<div class="ui-np" data-state="aux">
+<div class="ui-np-head"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="AUX"><i data-icon="headphones" data-s="20"></i></span><span class="ui-np-station"><span class="ui-trunc"><span class="ui-trunc-inner">AUX</span></span></span></div>
+<span class="ui-avatar ui-avatar--cover ui-avatar--source ui-np-art" role="img" aria-label="AUX-Eingang"><i data-icon="headphones" data-s="56"></i></span>
+<div class="ui-np-meta"><span class="ui-np-title">Eingang AUX</span><span class="ui-np-artist">Steuerung am Zuspieler</span></div>
+<p class="ui-np-state"><i data-icon="volume" data-s="16"></i><span>Aktiv</span></p></div></div>
+
+<div class="pl-stage"><span class="d-cap">Standby</span>
+<div class="ui-np" data-state="standby">
+<div class="ui-np-head"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Standby"><i data-icon="moon" data-s="20"></i></span><span class="ui-np-station">Standby</span></div>
+<div class="ui-np-empty"><i data-icon="power" data-s="28"></i><strong>Standby</strong><small>Gerät im Standby. Einschalten zum Hören.</small></div>
+<div class="ui-np-meta"><span class="ui-np-title"></span><span class="ui-np-artist"></span></div>
+<p class="ui-np-state"><i data-icon="moon" data-s="16"></i><span>Standby</span></p></div></div>
+
+<div class="pl-stage"><span class="d-cap">Keine Wiedergabe</span>
+<div class="ui-np" data-state="none">
+<div class="ui-np-head"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Radio"><i data-icon="radio" data-s="20"></i></span><span class="ui-np-station">Kein Sender gewählt</span></div>
+<div class="ui-np-empty"><i data-icon="music" data-s="28"></i><strong>Keine Wiedergabe</strong><small>Wähle einen Preset-Sender.</small></div>
+<div class="ui-np-meta"><span class="ui-np-title"></span><span class="ui-np-artist"></span></div>
+<p class="ui-np-state"><i data-icon="info" data-s="16"></i><span>Bereit</span></p></div></div>
+
+<div class="pl-stage"><span class="d-cap">Verbindet (Puffern)</span>
+<div class="ui-np" data-state="buffering">
+<div class="ui-np-head"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Internetradio"><i data-icon="radio" data-s="20"></i></span><span class="ui-np-station"><span class="ui-trunc"><span class="ui-trunc-inner">WDR 2 Rheinland</span></span></span></div>
+<span class="ui-avatar ui-avatar--cover ui-avatar--t2 ui-np-art" role="img" aria-label="WDR 2 Rheinland"><span class="ui-avatar-text" aria-hidden="true">W2</span></span>
+<div class="ui-np-meta"><span class="ui-np-title">WDR 2 Rheinland</span><span class="ui-np-artist"></span></div>
+<p class="ui-np-state" role="status"><i data-icon="refresh" data-s="16"></i><span>Verbindet …</span></p></div></div>
+</div></section>
+
+<section class="d-sec"><span class="d-cap">Kompakt (Multiroom-Karte): eine Zeile, 32 px hoch, auch leer reserviert</span>
+<div class="pl-matrix">
+<div class="pl-row"><span class="pl-lbl">spielt</span><div class="ui-np ui-np--compact" data-state="playing"><span class="ui-avatar ui-avatar--32 ui-avatar--t0" role="img" aria-label="Cover"><span class="ui-avatar-text" aria-hidden="true">RP</span></span><div class="ui-np-meta"><span class="ui-np-title"><span class="ui-trunc"><span class="ui-trunc-inner">Hotel California</span></span></span><span class="ui-np-artist"><span class="ui-trunc"><span class="ui-trunc-inner">Eagles</span></span></span></div></div></div>
+<div class="pl-row"><span class="pl-lbl">Bluetooth</span><div class="ui-np ui-np--compact" data-state="bluetooth"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Bluetooth"><i data-icon="bluetooth" data-s="18"></i></span><div class="ui-np-meta"><span class="ui-np-title"><span class="ui-trunc"><span class="ui-trunc-inner">Bluetooth · Pixel 8</span></span></span></div></div></div>
+<div class="pl-row"><span class="pl-lbl">Standby (reserviert)</span><div class="ui-np ui-np--compact" data-state="standby"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Standby"><i data-icon="moon" data-s="18"></i></span><div class="ui-np-meta"><span class="ui-np-line"><span>Standby</span></span></div></div></div>
+</div></section>
+<p class="pl-keys">Nicht interaktiv. Zustandszeile: Icon + Text (Spielt, Pausiert, Verbindet, Standby), optional role=status. Lange Titel: ui-trunc (Laufschrift mit Pause, siehe TruncatedText).</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-preset-tile|Neue Komponenten B|PresetTile / PresetRow-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">PresetTile / PresetRow</h1>
+<p class="ui-small">Eine Taste pro gespeichertem Sender. Der Rahmen zeigt den Zustand (durchgehend = spielt, gestrichelt = pausiert), zusätzlich Icon und Text. Jede Taste ist immer 76 px hoch.</p></section>
+
+<section class="d-sec"><span class="d-cap">Liste (Geräteseite), interaktiv: Klick startet (0,9 s), zweiter Klick pausiert; „NDR 2“ scheitert beim ersten Start</span>
+<ul class="ui-presets" data-preset-list data-preset-out="po1" aria-label="Gespeicherte Sender Wohnzimmer">
+<li class="ui-preset" data-state="idle"><button type="button" class="ui-preset-main" title="Radio Paradise"><span class="ui-preset-num" aria-hidden="true">1</span><span class="ui-avatar ui-avatar--40 ui-avatar--t0 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">RP</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">Radio Paradise</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 1 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="playing"><button type="button" class="ui-preset-main" title="SWR3"><span class="ui-preset-num" aria-hidden="true">2</span><span class="ui-avatar ui-avatar--40 ui-avatar--t1 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">SW</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">SWR3</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 2 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="paused"><button type="button" class="ui-preset-main" title="WDR 2 Rheinland"><span class="ui-preset-num" aria-hidden="true">3</span><span class="ui-avatar ui-avatar--40 ui-avatar--t2 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">W2</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">WDR 2 Rheinland</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 3 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="idle" data-preset-sim="fail"><button type="button" class="ui-preset-main" title="NDR 2 Niedersachsen mit sehr langem Namen für den Test"><span class="ui-preset-num" aria-hidden="true">4</span><span class="ui-avatar ui-avatar--40 ui-avatar--t3 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">N2</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">NDR 2 Niedersachsen mit sehr langem Namen für den Test</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 4 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="empty"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">5</span><span class="ui-preset-body"><span class="ui-preset-name"><i data-icon="plus" data-s="18"></i><span>Preset 5 zuweisen</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button></li>
+<li class="ui-preset" data-state="disabled"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">6</span><span class="ui-avatar ui-avatar--40 ui-avatar--t5 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">AB</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">Antenne Bayern</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 6 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+</ul>
+<p class="pl-out" id="po1" role="status"></p></section>
+
+<section class="d-sec"><span class="d-cap">Raster mit 6 Plätzen (Breite ≥ 480: 2 Spalten, ≥ 1024: 3 Spalten)</span>
+<ul class="ui-presets ui-presets--grid" data-preset-list data-preset-out="po2" aria-label="Gespeicherte Sender Küche">
+<li class="ui-preset" data-state="playing"><button type="button" class="ui-preset-main" title="Radio Paradise"><span class="ui-preset-num" aria-hidden="true">1</span><span class="ui-avatar ui-avatar--40 ui-avatar--t0 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">RP</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">Radio Paradise</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 1 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="idle"><button type="button" class="ui-preset-main" title="SWR3"><span class="ui-preset-num" aria-hidden="true">2</span><span class="ui-avatar ui-avatar--40 ui-avatar--t1 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">SW</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">SWR3</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 2 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="idle"><button type="button" class="ui-preset-main" title="WDR 2"><span class="ui-preset-num" aria-hidden="true">3</span><span class="ui-avatar ui-avatar--40 ui-avatar--t2 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">W2</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">WDR 2</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 3 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="idle"><button type="button" class="ui-preset-main" title="NDR 2"><span class="ui-preset-num" aria-hidden="true">4</span><span class="ui-avatar ui-avatar--40 ui-avatar--t3 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">N2</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">NDR 2</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender für Preset 4 ändern"><i data-icon="pencil" data-s="20"></i></button></li>
+<li class="ui-preset" data-state="empty"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">5</span><span class="ui-preset-body"><span class="ui-preset-name"><i data-icon="plus" data-s="18"></i><span>Preset 5 zuweisen</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button></li>
+<li class="ui-preset" data-state="empty"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">6</span><span class="ui-preset-body"><span class="ui-preset-name"><i data-icon="plus" data-s="18"></i><span>Preset 6 zuweisen</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button></li>
+</ul>
+<p class="pl-out" id="po2" role="status"></p></section>
+
+<section class="d-sec"><span class="d-cap">Zustandsmatrix (statisch)</span>
+<div class="pl-matrix">
+<div class="pl-row"><span class="pl-lbl">idle</span><ul class="ui-presets"><li class="ui-preset" data-state="idle"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">1</span><span class="ui-avatar ui-avatar--40 ui-avatar--t0 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">RP</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">Radio Paradise</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender ändern"><i data-icon="pencil" data-s="20"></i></button></li></ul></div>
+<div class="pl-row"><span class="pl-lbl">playing: durchgehend, Tönung, Icon + „Spielt“</span><ul class="ui-presets"><li class="ui-preset" data-state="playing"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">2</span><span class="ui-avatar ui-avatar--40 ui-avatar--t1 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">SW</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">SWR3</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender ändern"><i data-icon="pencil" data-s="20"></i></button></li></ul></div>
+<div class="pl-row"><span class="pl-lbl">paused: gestrichelt + Pause-Icon</span><ul class="ui-presets"><li class="ui-preset" data-state="paused"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">3</span><span class="ui-avatar ui-avatar--40 ui-avatar--t2 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">W2</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">WDR 2</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender ändern"><i data-icon="pencil" data-s="20"></i></button></li></ul></div>
+<div class="pl-row"><span class="pl-lbl">starting: Ring dreht, „Startet …“, aria-busy</span><ul class="ui-presets"><li class="ui-preset" data-state="starting"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">4</span><span class="ui-avatar ui-avatar--40 ui-avatar--t3 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">N2</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">NDR 2</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender ändern"><i data-icon="pencil" data-s="20"></i></button></li></ul></div>
+<div class="pl-row"><span class="pl-lbl">failed: roter Rahmen + X-Icon + Text</span><ul class="ui-presets"><li class="ui-preset" data-state="failed"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">5</span><span class="ui-avatar ui-avatar--40 ui-avatar--t6 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">1L</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">1LIVE</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender ändern"><i data-icon="pencil" data-s="20"></i></button></li></ul></div>
+<div class="pl-row"><span class="pl-lbl">empty: gestrichelt + Plus + „zuweisen“</span><ul class="ui-presets"><li class="ui-preset" data-state="empty"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">6</span><span class="ui-preset-body"><span class="ui-preset-name"><i data-icon="plus" data-s="18"></i><span>Preset 6 zuweisen</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button></li></ul></div>
+<div class="pl-row"><span class="pl-lbl">disabled (Zonenmitglied): schraffiert + Schloss + Grund; „Ändern“ bleibt</span><ul class="ui-presets"><li class="ui-preset" data-state="disabled"><button type="button" class="ui-preset-main"><span class="ui-preset-num" aria-hidden="true">1</span><span class="ui-avatar ui-avatar--40 ui-avatar--t5 ui-preset-logo" aria-hidden="true"><span class="ui-avatar-text">AB</span></span><span class="ui-preset-body"><span class="ui-trunc ui-preset-name"><span class="ui-trunc-inner">Antenne Bayern</span></span><span class="ui-preset-state"><span class="ui-preset-state-icon"></span><span class="ui-preset-state-text"></span></span></span></button><button type="button" class="ui-preset-edit" aria-label="Sender ändern"><i data-icon="pencil" data-s="20"></i></button></li></ul></div>
+</div></section>
+<p class="pl-keys"><kbd>Tab</kbd> zu jeder Taste und jedem „Ändern“-Knopf (kein Roving, 6 + 6 Stopps) · <kbd>Leertaste</kbd>/<kbd>Enter</kbd> startet/pausiert · Hauptknopf: aria-pressed (= spielt), aria-busy beim Start, aria-disabled bei Sperre. Der Name der Taste ist ihr sichtbarer Inhalt (Nummer, Name, Zustandstext).</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-device-card|Neue Komponenten B|DeviceCard-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">DeviceCard</h1>
+<p class="ui-small">Eine Karte für Gerät und Zone: Kopf mit Strom-Schalter, Name, Modell, IP und Einrichtungs-Status, darunter Platz für Inhalt. Vollversion für die Geräteseite, Listenversion für Multiroom. Beispieldaten.</p></section>
+
+<section class="d-sec"><span class="d-cap">Vollversion · interaktiv: Strom-Schalter wechselt Online ↔ Standby (0,9 s beschäftigt)</span>
+<article class="ui-dev ui-dev--full" data-state="online" data-name="Wohnzimmer" data-dev-np-on="playing" aria-labelledby="dn1">
+<span class="visually-hidden pl-dev-live" role="status"></span>
+<div class="ui-dev-head">
+<button type="button" class="ui-itoggle ui-itoggle--success ui-itoggle--mark ui-dev-power" aria-pressed="true" aria-label="Stromversorgung Wohnzimmer" data-itoggle data-dev-power data-itoggle-busy="900"><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="power" data-s="22" data-cls="ui-itoggle-icon--on"></i></button>
+<div class="ui-dev-title"><h3 class="ui-dev-name" id="dn1"><span class="ui-trunc-wrap"><span class="ui-trunc"><span class="ui-trunc-inner">Wohnzimmer</span></span><span class="ui-trunc-tip" role="tooltip">Wohnzimmer</span></span></h3><p class="ui-dev-model">SoundTouch 30</p><p class="ui-dev-ip">192.168.1.20</p></div>
+<a class="ui-badge ui-badge--success ui-dev-setup" href="#"><span class="ui-badge-icon"><i data-icon="circle-check" data-s="16"></i></span>Eingerichtet</a>
+</div>
+<div class="ui-dev-badges">
+<span class="ui-badge ui-badge--success" data-when="online"><span class="ui-badge-icon"><i data-icon="wifi" data-s="14"></i></span>Online</span>
+<span class="ui-badge" data-when="standby"><span class="ui-badge-icon"><i data-icon="moon" data-s="14"></i></span>Standby</span>
+<span class="ui-badge ui-badge--warning" data-when="offline"><span class="ui-badge-icon"><i data-icon="wifi-off" data-s="14"></i></span>Offline</span>
+<span class="ui-badge ui-badge--info"><span class="ui-badge-icon"><i data-icon="link" data-s="14"></i></span>Zone · Master</span>
+</div>
+<div class="ui-dev-body">
+<div data-when="online">
+<div class="ui-np" data-state="playing"><div class="ui-np-head"><span class="ui-avatar ui-avatar--32 ui-avatar--source" role="img" aria-label="Internetradio"><i data-icon="radio" data-s="20"></i></span><span class="ui-np-station"><span class="ui-trunc"><span class="ui-trunc-inner">Radio Paradise – Main Mix</span></span></span></div>
+<div class="ui-np-meta"><span class="ui-np-title"><span class="ui-trunc"><span class="ui-trunc-inner">Hotel California</span></span></span><span class="ui-np-artist">Eagles</span></div></div>
+<div class="ui-seg ui-seg--icon" role="radiogroup" aria-label="Quelle"><button type="button" class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0"><span class="ui-seg-face"><i data-icon="radio" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Radio</span></button><button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="bluetooth" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">Bluetooth</span></button><button type="button" class="ui-seg-btn" role="radio" aria-checked="false" tabindex="-1"><span class="ui-seg-face"><i data-icon="headphones" data-s="18" data-cls="ui-seg-icon"></i></span><span class="ui-seg-label">AUX</span></button></div>
+<div class="ui-vol" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="42" aria-label="Lautstärke Wohnzimmer"><output class="ui-vol-value" aria-hidden="true">42</output></div>
+</div>
+<div data-when="standby" inert>
+<div class="ui-np" data-state="standby"><div class="ui-np-empty"><i data-icon="power" data-s="28"></i><strong>Standby</strong><small>Gerät im Standby. Einschalten zum Hören.</small></div></div>
+</div>
+<div data-when="offline"><div class="wz-status wz-status--warning" role="alert"><span class="wz-icon"><i data-icon="wifi-off" data-s="22"></i></span><div class="wz-status-body"><span class="wz-status-title">Gerät nicht erreichbar</span><span class="wz-status-text">Prüfe Strom und WLAN. Zuletzt gesehen unter 192.168.1.20.</span></div></div></div>
+</div>
+</article></section>
+
+<section class="d-sec"><span class="d-cap">Listenversion (Multiroom): Zustände</span>
+<div class="d-grid">
+<article class="ui-dev ui-dev--list" data-state="online" aria-labelledby="l1"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l1"><span class="ui-trunc"><span class="ui-trunc-inner">Küche</span></span></h3><p class="ui-dev-model">SoundTouch 10</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge ui-badge--success"><span class="ui-badge-icon"><i data-icon="wifi" data-s="14"></i></span>Online</span></div>
+<div class="ui-np ui-np--compact" data-state="playing"><span class="ui-avatar ui-avatar--32 ui-avatar--t1" aria-hidden="true"><span class="ui-avatar-text">SW</span></span><div class="ui-np-meta"><span class="ui-np-title"><span class="ui-trunc"><span class="ui-trunc-inner">SWR3 Morningshow</span></span></span><span class="ui-np-artist"><span class="ui-trunc"><span class="ui-trunc-inner">SWR3</span></span></span></div></div></article>
+
+<article class="ui-dev ui-dev--list" data-state="standby" aria-labelledby="l2"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l2"><span class="ui-trunc"><span class="ui-trunc-inner">Büro</span></span></h3><p class="ui-dev-model">SoundTouch 20</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge"><span class="ui-badge-icon"><i data-icon="moon" data-s="14"></i></span>Standby</span></div>
+<div class="ui-np ui-np--compact" data-state="standby"><span class="ui-avatar ui-avatar--32 ui-avatar--source" aria-hidden="true"><i data-icon="moon" data-s="18"></i></span><div class="ui-np-meta"><span class="ui-np-line">Standby</span></div></div></article>
+
+<article class="ui-dev ui-dev--list" data-state="offline" aria-labelledby="l3"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l3"><span class="ui-trunc"><span class="ui-trunc-inner">Schlafzimmer</span></span></h3><p class="ui-dev-model">SoundTouch 10</p><p class="ui-dev-ip">192.168.1.27</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge ui-badge--warning"><span class="ui-badge-icon"><i data-icon="wifi-off" data-s="14"></i></span>Offline</span></div>
+<p class="ui-dev-reason"><i data-icon="info" data-s="14"></i>Nicht erreichbar. Prüfe Strom und WLAN.</p></article>
+
+<article class="ui-dev ui-dev--list" data-state="online" data-zone="master" aria-labelledby="l4"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l4"><span class="ui-trunc"><span class="ui-trunc-inner">Wohnzimmer</span></span></h3><p class="ui-dev-model">SoundTouch 30</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge ui-badge--success"><span class="ui-badge-icon"><i data-icon="wifi" data-s="14"></i></span>Online</span><span class="ui-badge ui-badge--info"><span class="ui-badge-icon"><i data-icon="star" data-s="14"></i></span>Zone · Master</span></div></article>
+
+<article class="ui-dev ui-dev--list" data-state="online" data-zone="member" aria-labelledby="l5"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l5"><span class="ui-trunc"><span class="ui-trunc-inner">Terrasse</span></span></h3><p class="ui-dev-model">SoundTouch 20</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge ui-badge--success"><span class="ui-badge-icon"><i data-icon="wifi" data-s="14"></i></span>Online</span><span class="ui-badge ui-badge--info"><span class="ui-badge-icon"><i data-icon="link" data-s="14"></i></span>Zone · Mitglied</span></div></article>
+
+<article class="ui-dev ui-dev--list" data-state="online" data-pair aria-labelledby="l6"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l6"><span class="ui-trunc"><span class="ui-trunc-inner">Stereopaar Regal</span></span></h3><p class="ui-dev-model">Links: Regal L · Rechts: Regal R</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge ui-badge--success"><span class="ui-badge-icon"><i data-icon="wifi" data-s="14"></i></span>Online</span><span class="ui-badge ui-badge--info">L/R Stereo</span></div></article>
+
+<article class="ui-dev ui-dev--list ui-dev--selected" data-state="online" aria-labelledby="l7"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l7"><span class="ui-trunc"><span class="ui-trunc-inner">Gästezimmer</span></span></h3><p class="ui-dev-model">SoundTouch 10</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge ui-badge--success"><span class="ui-badge-icon"><i data-icon="wifi" data-s="14"></i></span>Online</span><span class="ui-badge ui-badge--info ui-dev-selected-flag"><span class="ui-badge-icon"><i data-icon="check" data-s="14"></i></span>Ausgewählt</span></div></article>
+
+<article class="ui-dev ui-dev--list ui-dev--blocked" data-state="online" aria-labelledby="l8"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name" id="l8"><span class="ui-trunc"><span class="ui-trunc-inner">Wohnzimmer-Lautsprecher im Erdgeschoss neben dem Kamin</span></span></h3><p class="ui-dev-model">SoundTouch 300</p></div></div>
+<div class="ui-dev-badges"><span class="ui-badge ui-badge--success"><span class="ui-badge-icon"><i data-icon="wifi" data-s="14"></i></span>Online</span></div>
+<p class="ui-dev-reason"><i data-icon="lock" data-s="14"></i>Nicht wählbar: Das Gerät gehört zu einem Stereopaar.</p></article>
+</div></section>
+
+<section class="d-sec"><span class="d-cap">Einrichtungs-Status (Link zum Assistenten, 44 px hoch, immer mit Text)</span>
+<div class="pl-stage"><div class="pl-sw">
+<a class="ui-badge ui-badge--success ui-dev-setup" href="#"><span class="ui-badge-icon"><i data-icon="circle-check" data-s="16"></i></span>Eingerichtet</a>
+<a class="ui-badge ui-badge--warning ui-dev-setup" href="#"><span class="ui-badge-icon"><i data-icon="settings" data-s="16"></i></span>Einrichtung nötig</a>
+<a class="ui-badge ui-badge--info ui-dev-setup" href="#" aria-busy="true"><span class="ui-badge-icon"><i data-icon="hourglass" data-s="16"></i></span>Läuft …</a>
+<a class="ui-badge ui-badge--danger ui-dev-setup" href="#"><span class="ui-badge-icon"><i data-icon="circle-x" data-s="16"></i></span>Fehlgeschlagen</a>
+<a class="ui-badge ui-badge--warning ui-dev-setup" href="#"><span class="ui-badge-icon"><i data-icon="alert" data-s="16"></i></span>Veraltet</a>
+<a class="ui-badge ui-dev-setup" href="#"><span class="ui-badge-icon"><i data-icon="wifi-off" data-s="16"></i></span>Nicht erreichbar</a>
+</div></div></section>
+<p class="pl-keys"><kbd>Tab</kbd> Strom-Schalter → Einrichtungs-Link → Inhalt · die Karte ist ein article mit dem Namen als Überschrift (aria-labelledby). Zustand immer als Icon + Text; Standby-Inhalt ist inert; Offline/Gesperrt = gestrichelte Karte; Auswahl = Ring + Tönung + „Ausgewählt“.</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-carousel|Neue Komponenten B|Carousel / Pager-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">Carousel / Pager</h1>
+<p class="ui-small">Geräte nacheinander durchblättern. Wischen ist nur eine Abkürzung: Pfeil-Knöpfe, Punkte und Tasten tun dasselbe. Die Ansage „Gerät 2 von 5“ geht an Screenreader. Beispieldaten.</p></section>
+
+<section class="d-sec"><span class="d-cap">Standard · Wischen (Maus ziehen oder Touch), Pfeile, Punkte; der Regler wischt nicht mit</span>
+<section class="ui-carousel" aria-roledescription="Karussell" aria-label="Geräte" data-carousel="1" data-carousel-out="co1">
+<div class="ui-carousel-bar">
+<button type="button" class="ui-carousel-nav ui-carousel-nav--prev" aria-label="Vorheriges Gerät"><i data-icon="chevron-left" data-s="24"></i></button>
+<div class="ui-carousel-center"><span class="ui-carousel-status" role="status" aria-live="polite"></span></div>
+<button type="button" class="ui-carousel-nav ui-carousel-nav--next" aria-label="Nächstes Gerät"><i data-icon="chevron-right" data-s="24"></i></button>
+</div>
+<div class="ui-carousel-dots" role="group" aria-label="Gerät wählen">
+<button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button>
+</div>
+<div class="ui-carousel-viewport"><div class="ui-carousel-track">
+<div class="ui-carousel-slide" data-name="Wohnzimmer"><article class="ui-dev ui-dev--list" data-state="online"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name">Wohnzimmer</h3><p class="ui-dev-model">SoundTouch 30 · 192.168.1.20</p></div></div><div class="ui-vol" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm Wohnzimmer"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="42" aria-label="Lautstärke Wohnzimmer"><output class="ui-vol-value" aria-hidden="true">42</output></div></article></div>
+<div class="ui-carousel-slide" data-name="Küche"><article class="ui-dev ui-dev--list" data-state="online"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name">Küche</h3><p class="ui-dev-model">SoundTouch 10 · 192.168.1.21</p></div></div><div class="ui-vol" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm Küche"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="65" aria-label="Lautstärke Küche"><output class="ui-vol-value" aria-hidden="true">65</output></div></article></div>
+<div class="ui-carousel-slide" data-name="Büro"><article class="ui-dev ui-dev--list" data-state="standby"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name">Büro</h3><p class="ui-dev-model">SoundTouch 20 · 192.168.1.22</p></div></div><div class="ui-vol ui-vol--inert" inert><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-disabled="true" aria-label="Stumm Büro"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="30" disabled aria-label="Lautstärke Büro, Standby"><output class="ui-vol-value" aria-hidden="true">–</output></div></article></div>
+<div class="ui-carousel-slide" data-name="Schlafzimmer"><article class="ui-dev ui-dev--list" data-state="offline"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name">Schlafzimmer</h3><p class="ui-dev-model">SoundTouch 10 · 192.168.1.27</p></div></div><p class="ui-dev-reason"><i data-icon="wifi-off" data-s="14"></i>Offline: Prüfe Strom und WLAN.</p></article></div>
+<div class="ui-carousel-slide" data-name="Terrasse"><article class="ui-dev ui-dev--list" data-state="online"><div class="ui-dev-head ui-dev-head--no-power"><span class="ui-avatar ui-avatar--40 ui-avatar--source" aria-hidden="true"><i data-icon="speaker" data-s="20"></i></span><div class="ui-dev-title"><h3 class="ui-dev-name">Terrasse</h3><p class="ui-dev-model">SoundTouch 20 · 192.168.1.30</p></div></div><div class="ui-vol" data-vol data-no-swipe><button type="button" class="ui-itoggle ui-vol-mute" aria-pressed="false" aria-label="Stumm Terrasse"><i data-icon="volume" data-s="22" data-cls="ui-itoggle-icon--off"></i><i data-icon="mute" data-s="22" data-cls="ui-itoggle-icon--on"></i></button><input type="range" class="ui-vol-input" min="0" max="100" value="50" aria-label="Lautstärke Terrasse"><output class="ui-vol-value" aria-hidden="true">50</output></div></article></div>
+</div></div>
+</section>
+<p class="pl-out" id="co1" role="status"></p></section>
+
+<section class="d-sec"><span class="d-cap">Viele Geräte (12): Fenster aus 5 Punkten, „Gerät n von 12“ trägt die Position</span>
+<section class="ui-carousel" aria-roledescription="Karussell" aria-label="Alle Geräte" data-carousel="5">
+<div class="ui-carousel-bar">
+<button type="button" class="ui-carousel-nav ui-carousel-nav--prev" aria-label="Vorheriges Gerät"><i data-icon="chevron-left" data-s="24"></i></button>
+<div class="ui-carousel-center"><span class="ui-carousel-status" role="status" aria-live="polite"></span></div>
+<button type="button" class="ui-carousel-nav ui-carousel-nav--next" aria-label="Nächstes Gerät"><i data-icon="chevron-right" data-s="24"></i></button>
+</div>
+<div class="ui-carousel-dots" role="group" aria-label="Gerät wählen"><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button></div>
+<div class="ui-carousel-viewport"><div class="ui-carousel-track">
+<div class="ui-carousel-slide" data-name="Gerät 1"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 1 · Wohnzimmer</h3><p class="ui-dev-model">SoundTouch 30</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 2"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 2 · Küche</h3><p class="ui-dev-model">SoundTouch 10</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 3"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 3 · Büro</h3><p class="ui-dev-model">SoundTouch 20</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 4"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 4 · Schlafzimmer</h3><p class="ui-dev-model">SoundTouch 10</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 5"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 5 · Terrasse</h3><p class="ui-dev-model">SoundTouch 20</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 6"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 6 · Gästezimmer</h3><p class="ui-dev-model">SoundTouch 10</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 7"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 7 · Keller</h3><p class="ui-dev-model">SoundTouch 20</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 8"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 8 · Werkstatt</h3><p class="ui-dev-model">SoundTouch 10</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 9"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 9 · Garten</h3><p class="ui-dev-model">SoundTouch 300</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 10"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 10 · Flur</h3><p class="ui-dev-model">SoundTouch 10</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 11"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 11 · Dachboden</h3><p class="ui-dev-model">SoundTouch 20</p></article></div>
+<div class="ui-carousel-slide" data-name="Gerät 12"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Gerät 12 · Sauna</h3><p class="ui-dev-model">SoundTouch 10</p></article></div>
+</div></div>
+</section></section>
+
+<section class="d-sec"><span class="d-cap">Sticky-Minileiste: Name und Position stehen in der Leiste, die beim Scrollen oben bleibt (im Kasten scrollen; die Punkte scrollen weg)</span>
+<div class="pl-tall" style="overflow:auto;border:1px solid var(--color-border);border-radius:var(--border-radius-lg);padding:var(--space-md);background:var(--color-bg-dark)">
+<section class="ui-carousel ui-carousel--sticky" aria-roledescription="Karussell" aria-label="Geräte (Minileiste)" data-carousel="0">
+<div class="ui-carousel-bar">
+<button type="button" class="ui-carousel-nav ui-carousel-nav--prev" aria-label="Vorheriges Gerät"><i data-icon="chevron-left" data-s="24"></i></button>
+<div class="ui-carousel-center"><span class="ui-carousel-name"></span><span class="ui-carousel-status" role="status" aria-live="polite"></span></div>
+<button type="button" class="ui-carousel-nav ui-carousel-nav--next" aria-label="Nächstes Gerät"><i data-icon="chevron-right" data-s="24"></i></button>
+</div>
+<div class="ui-carousel-dots" role="group" aria-label="Gerät wählen"><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button><button type="button" class="ui-carousel-dot"></button></div>
+<div class="ui-carousel-viewport"><div class="ui-carousel-track">
+<div class="ui-carousel-slide" data-name="Wohnzimmer"><div class="ui-stage-tall" style="height:520px"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Wohnzimmer</h3><p class="ui-dev-model">Hier folgt der lange Inhalt der Geräteseite. Zum Scrollen den Kasten ziehen.</p></article></div></div>
+<div class="ui-carousel-slide" data-name="Küche"><div class="ui-stage-tall" style="height:520px"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Küche</h3><p class="ui-dev-model">Zweites Gerät.</p></article></div></div>
+<div class="ui-carousel-slide" data-name="Büro"><div class="ui-stage-tall" style="height:520px"><article class="ui-dev ui-dev--list"><h3 class="ui-dev-name">Büro</h3><p class="ui-dev-model">Drittes Gerät.</p></article></div></div>
+</div></div>
+</section></div></section>
+<p class="pl-keys"><kbd>Tab</kbd> Zurück, Weiter, Punkt · <kbd>←</kbd> <kbd>→</kbd> auf Knöpfen und Punkten wechselt das Gerät · <kbd>Pos1</kbd> <kbd>Ende</kbd> auf Punkten · Wischen: Schwelle min(80 px, 25 % Breite) oder schnelle Bewegung, Achsen-Sperre nach 10 px, Gummiband am Rand. Inaktive Folien: inert + aria-hidden. Reduzierte Bewegung: kein Gleiten.</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-inline-edit|Neue Komponenten B|InlineEdit-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">InlineEdit</h1>
+<p class="ui-small">Name direkt ändern: Anzeige mit Stift, dann Textfeld mit Speichern und Abbrechen. Enter speichert, Esc bricht ab. Hinweis- und Fehlerzeile haben feste Höhe, nichts springt.</p></section>
+
+<section class="d-sec"><span class="d-cap">Interaktiv · Tipp: „Fehler“ speichern simuliert einen Netzwerkfehler, leer lassen zeigt die Pflichtfeld-Meldung</span>
+<div class="pl-stage" style="max-width:480px">
+<div class="ui-edit" data-edit data-mode="display">
+<button type="button" class="ui-edit-display" title="Wohnzimmer"><span class="ui-edit-text">Wohnzimmer</span><span class="visually-hidden"> – Name ändern</span><i data-icon="pencil" data-s="16" data-cls="ui-edit-pencil"></i></button>
+<div class="ui-edit-form" hidden>
+<div class="ui-edit-field"><input class="ui-input ui-edit-input" id="e1" maxlength="30" aria-label="Gerätename" aria-describedby="e1h" autocomplete="off" value="Wohnzimmer"></div>
+<div class="ui-edit-actions"><button type="button" class="btn btn-primary btn-icon" data-edit-save aria-label="Name speichern"><i data-icon="check" data-s="20"></i></button><button type="button" class="btn btn-secondary btn-icon" data-edit-cancel aria-label="Abbrechen"><i data-icon="x" data-s="20"></i></button></div>
+</div>
+<div class="ui-edit-msg"><span class="ui-edit-hint" id="e1h">Enter speichert · Esc bricht ab</span><span class="ui-field-error" id="e1e" hidden><i data-icon="alert" data-s="14"></i><span class="pl-err-text"></span></span><span class="ui-edit-count" aria-hidden="true">10/30</span></div>
+<span class="visually-hidden pl-edit-live" role="status"></span>
+</div></div></section>
+
+<section class="d-sec"><span class="d-cap">Zustandsmatrix (jede Zeile ist selbst bedienbar)</span>
+<div class="pl-matrix">
+<div class="pl-row pl-row--top"><span class="pl-lbl">Anzeige · lang (Auslassung, Titel)</span>
+<div class="ui-edit" data-edit data-mode="display"><button type="button" class="ui-edit-display" title="Wohnzimmer-Lautsprecher im Erdgeschoss"><span class="ui-edit-text">Wohnzimmer-Lautsprecher im Erdgeschoss</span><span class="visually-hidden"> – Name ändern</span><i data-icon="pencil" data-s="16" data-cls="ui-edit-pencil"></i></button><div class="ui-edit-form" hidden><div class="ui-edit-field"><input class="ui-input ui-edit-input" maxlength="30" aria-label="Gerätename" aria-describedby="e2h" autocomplete="off" value=""></div><div class="ui-edit-actions"><button type="button" class="btn btn-primary btn-icon" data-edit-save aria-label="Name speichern"><i data-icon="check" data-s="20"></i></button><button type="button" class="btn btn-secondary btn-icon" data-edit-cancel aria-label="Abbrechen"><i data-icon="x" data-s="20"></i></button></div></div><div class="ui-edit-msg"><span class="ui-edit-hint" id="e2h">Enter speichert · Esc bricht ab</span><span class="ui-field-error" id="e2e" hidden><i data-icon="alert" data-s="14"></i><span class="pl-err-text"></span></span><span class="ui-edit-count" aria-hidden="true">0/30</span></div><span class="visually-hidden pl-edit-live" role="status"></span></div></div>
+<div class="pl-row pl-row--top"><span class="pl-lbl">Bearbeiten (Zähler fast voll)</span>
+<div class="ui-edit" data-edit data-mode="edit"><button type="button" class="ui-edit-display" hidden title="Stereopaar"><span class="ui-edit-text">Stereopaar</span><span class="visually-hidden"> – Name ändern</span><i data-icon="pencil" data-s="16" data-cls="ui-edit-pencil"></i></button><div class="ui-edit-form"><div class="ui-edit-field"><input class="ui-input ui-edit-input" maxlength="30" aria-label="Name des Stereopaars" aria-describedby="e3h" autocomplete="off" value="Wohnzimmer links und rechts"></div><div class="ui-edit-actions"><button type="button" class="btn btn-primary btn-icon" data-edit-save aria-label="Name speichern"><i data-icon="check" data-s="20"></i></button><button type="button" class="btn btn-secondary btn-icon" data-edit-cancel aria-label="Abbrechen"><i data-icon="x" data-s="20"></i></button></div></div><div class="ui-edit-msg"><span class="ui-edit-hint" id="e3h">Enter speichert · Esc bricht ab</span><span class="ui-field-error" id="e3e" hidden><i data-icon="alert" data-s="14"></i><span class="pl-err-text"></span></span><span class="ui-edit-count" aria-hidden="true">26/30</span></div><span class="visually-hidden pl-edit-live" role="status"></span></div></div>
+<div class="pl-row pl-row--top"><span class="pl-lbl">Speichert (Feld gesperrt, aria-busy, Ring)</span>
+<div class="ui-edit" data-edit data-mode="edit" data-edit-saving="1"><button type="button" class="ui-edit-display" hidden title="Küche"><span class="ui-edit-text">Küche</span><i data-icon="pencil" data-s="16" data-cls="ui-edit-pencil"></i></button><div class="ui-edit-form"><div class="ui-edit-field"><input class="ui-input ui-edit-input" maxlength="30" aria-label="Gerätename" aria-describedby="e4h" autocomplete="off" value="Küche unten"></div><div class="ui-edit-actions"><button type="button" class="btn btn-primary btn-icon" data-edit-save aria-label="Name speichern"><i data-icon="check" data-s="20"></i></button><button type="button" class="btn btn-secondary btn-icon" data-edit-cancel aria-label="Abbrechen"><i data-icon="x" data-s="20"></i></button></div></div><div class="ui-edit-msg"><span class="ui-edit-hint" id="e4h">Wird gespeichert …</span><span class="ui-field-error" id="e4e" hidden><i data-icon="alert" data-s="14"></i><span class="pl-err-text"></span></span><span class="ui-edit-count" aria-hidden="true">11/30</span></div><span class="visually-hidden pl-edit-live" role="status"></span></div></div>
+<div class="pl-row pl-row--top"><span class="pl-lbl">Fehler (aria-invalid + aria-describedby)</span>
+<div class="ui-edit" data-edit data-mode="edit" data-edit-error="Der Name darf nicht leer sein."><button type="button" class="ui-edit-display" hidden title="Büro"><span class="ui-edit-text">Büro</span><i data-icon="pencil" data-s="16" data-cls="ui-edit-pencil"></i></button><div class="ui-edit-form"><div class="ui-edit-field"><input class="ui-input ui-edit-input" maxlength="30" aria-label="Gerätename" aria-describedby="e5h" autocomplete="off" value=""></div><div class="ui-edit-actions"><button type="button" class="btn btn-primary btn-icon" data-edit-save aria-label="Name speichern"><i data-icon="check" data-s="20"></i></button><button type="button" class="btn btn-secondary btn-icon" data-edit-cancel aria-label="Abbrechen"><i data-icon="x" data-s="20"></i></button></div></div><div class="ui-edit-msg"><span class="ui-edit-hint" id="e5h">Enter speichert · Esc bricht ab</span><span class="ui-field-error" id="e5e" hidden><i data-icon="alert" data-s="14"></i><span class="pl-err-text"></span></span><span class="ui-edit-count" aria-hidden="true">0/30</span></div><span class="visually-hidden pl-edit-live" role="status"></span></div></div>
+</div></section>
+<p class="pl-keys"><kbd>Tab</kbd> Anzeige-Knopf · <kbd>Enter</kbd>/<kbd>Leertaste</kbd> öffnet · im Feld: <kbd>Enter</kbd> speichert, <kbd>Esc</kbd> bricht ab (Fokus zurück auf die Anzeige) · Speichern/Abbrechen-Knöpfe immer sichtbar (Touch). Verlassen des Felds speichert NICHT. maxlength 30.</p>
+</div>
+<!--/DEMO-->
+
+<!--DEMO:c-selectable-card|Neue Komponenten B|SelectableCard-->
+<div class="d-page">
+<section class="d-sec"><h1 class="ui-h1">SelectableCard</h1>
+<p class="ui-small">Eine ganze Karte als Checkbox oder Radio (Multiroom-Auswahl, Assistenten-Wahl). Die Karte ist das Label eines echten Eingabefelds. Daneben die Aktionskarte: ein einzelner Knopf mit kurzem Namen und längerer Beschreibung.</p></section>
+
+<section class="d-sec"><span class="d-cap">Checkbox-Karten · höchstens 2 wählbar (Stereopaar), dritte Auswahl wird mit Grund gesperrt</span>
+<fieldset class="ui-radiogroup" data-selcard-group data-selcard-max="2" data-selcard-out="so1"><legend>Zwei Lautsprecher für das Paar wählen</legend>
+<div class="d-grid" style="margin-top:var(--space-sm)">
+<label class="ui-selcard"><input type="checkbox" class="ui-selcard-input"><span class="ui-selcard-body"><span class="ui-selcard-name">Wohnzimmer</span><span class="ui-selcard-meta">SoundTouch 10 · 192.168.1.20</span><span class="ui-selcard-badges"><span class="ui-badge ui-badge--success ui-badge--small">Online</span></span><span class="ui-selcard-reason" data-when-full hidden><i data-icon="info" data-s="14"></i>Es sind schon zwei gewählt.</span></span></label>
+<label class="ui-selcard"><input type="checkbox" class="ui-selcard-input" checked><span class="ui-selcard-body"><span class="ui-selcard-name">Küche</span><span class="ui-selcard-meta">SoundTouch 10 · 192.168.1.21</span><span class="ui-selcard-badges"><span class="ui-badge ui-badge--success ui-badge--small">Online</span></span><span class="ui-selcard-reason" data-when-full hidden><i data-icon="info" data-s="14"></i>Es sind schon zwei gewählt.</span></span></label>
+<label class="ui-selcard"><input type="checkbox" class="ui-selcard-input"><span class="ui-selcard-body"><span class="ui-selcard-name">Büro</span><span class="ui-selcard-meta">SoundTouch 10 · 192.168.1.22</span><span class="ui-selcard-badges"><span class="ui-badge ui-badge--success ui-badge--small">Online</span></span><span class="ui-selcard-reason" data-when-full hidden><i data-icon="info" data-s="14"></i>Es sind schon zwei gewählt.</span></span></label>
+<label class="ui-selcard"><input type="checkbox" class="ui-selcard-input" disabled data-blocked><span class="ui-selcard-body"><span class="ui-selcard-name">Schlafzimmer</span><span class="ui-selcard-meta">SoundTouch 10 · 192.168.1.27</span><span class="ui-selcard-badges"><span class="ui-badge ui-badge--warning ui-badge--small"><span class="ui-badge-icon"><i data-icon="wifi-off" data-s="12"></i></span>Offline</span></span><span class="ui-selcard-reason"><i data-icon="lock" data-s="14"></i>Nicht wählbar: Gerät ist nicht erreichbar.</span></span></label>
+<label class="ui-selcard"><input type="checkbox" class="ui-selcard-input" disabled data-blocked><span class="ui-selcard-body"><span class="ui-selcard-name">Wohnzimmer-Lautsprecher im Erdgeschoss neben dem Kamin</span><span class="ui-selcard-meta">SoundTouch 30</span><span class="ui-selcard-badges"><span class="ui-badge ui-badge--info ui-badge--small">In Zone „Erdgeschoss“</span></span><span class="ui-selcard-reason"><i data-icon="lock" data-s="14"></i>Nicht wählbar: Das Gerät spielt schon in einer Zone.</span></span></label>
+<label class="ui-selcard"><input type="checkbox" class="ui-selcard-input" disabled checked data-blocked><span class="ui-selcard-body"><span class="ui-selcard-name">Terrasse</span><span class="ui-selcard-meta">SoundTouch 20 · gewählt und gesperrt</span><span class="ui-selcard-reason"><i data-icon="lock" data-s="14"></i>Bleibt gewählt, bis die Zone aufgelöst wird.</span></span></label>
+</div></fieldset>
+<p class="pl-out" id="so1" role="status"></p></section>
+
+<section class="d-sec"><span class="d-cap">Radio-Karten · große Variante für den Assistenten (Pfeiltasten wählen)</span>
+<fieldset class="ui-radiogroup" data-selcard-group data-selcard-out="so2"><legend>Wie soll es weitergehen?</legend>
+<div class="d-grid" style="margin-top:var(--space-sm)">
+<label class="ui-selcard ui-selcard--lg"><input type="radio" name="wiz" class="ui-selcard-input" data-label="Neu einrichten" checked><span class="ui-selcard-body"><span class="ui-selcard-name">Neu einrichten</span><span class="ui-selcard-meta">Das Gerät wird für OpenCloudTouch vorbereitet. Dauert etwa zehn Minuten.</span></span></label>
+<label class="ui-selcard ui-selcard--lg"><input type="radio" name="wiz" class="ui-selcard-input" data-label="Aus Backup wiederherstellen"><span class="ui-selcard-body"><span class="ui-selcard-name">Aus Backup wiederherstellen</span><span class="ui-selcard-meta">Die ursprüngliche Konfiguration des Geräts wird zurückgespielt.</span></span></label>
+<label class="ui-selcard ui-selcard--lg"><input type="radio" name="wiz" class="ui-selcard-input" data-label="Nur prüfen" disabled><span class="ui-selcard-body"><span class="ui-selcard-name">Nur prüfen</span><span class="ui-selcard-meta">Verbindung testen, ohne etwas zu ändern.</span><span class="ui-selcard-reason"><i data-icon="lock" data-s="14"></i>Nicht verfügbar: kein Gerät im Netzwerk gefunden.</span></span></label>
+</div></fieldset>
+<p class="pl-out" id="so2" role="status">Gewählt: <b>Neu einrichten</b></p></section>
+
+<section class="d-sec"><span class="d-cap">Aktionskarte · ein Knopf, kurzer Name, Beschreibung per aria-describedby (Klick öffnet 0,9 s)</span>
+<div class="d-grid" data-act-group data-act-out="so3">
+<div class="ui-actcard"><button type="button" class="ui-actcard-btn" data-act aria-describedby="ad1">Gerät einrichten</button><p class="ui-actcard-desc" id="ad1">Bereitet einen neuen SoundTouch für OpenCloudTouch vor.</p><span class="ui-actcard-chevron"><i data-icon="chevron-right" data-s="24"></i></span></div>
+<div class="ui-actcard"><button type="button" class="ui-actcard-btn" data-act aria-describedby="ad2">Backup wiederherstellen</button><p class="ui-actcard-desc" id="ad2">Spielt die gesicherte Konfiguration auf ein Gerät zurück.</p><span class="ui-actcard-chevron"><i data-icon="chevron-right" data-s="24"></i></span></div>
+<div class="ui-actcard"><button type="button" class="ui-actcard-btn" aria-disabled="true" aria-describedby="ad3">Stereopaar erstellen</button><p class="ui-actcard-desc" id="ad3"><i data-icon="lock" data-s="14"></i> Du brauchst zwei freie SoundTouch 10.</p><span class="ui-actcard-chevron"><i data-icon="lock" data-s="20"></i></span></div>
+<div class="ui-actcard" aria-busy="true"><button type="button" class="ui-actcard-btn" data-act aria-describedby="ad4">Gerät suchen</button><p class="ui-actcard-desc" id="ad4">Beschäftigt: Suche läuft im Netzwerk 192.168.1.0/24.</p><span class="ui-actcard-chevron"><i data-icon="chevron-right" data-s="24"></i></span></div>
+<div class="ui-actcard" data-current><button type="button" class="ui-actcard-btn" data-act data-act-current aria-describedby="ad5" aria-current="true">Zuletzt gewählt</button><p class="ui-actcard-desc" id="ad5">So sieht eine aktuell gewählte Aktionskarte aus (Ring, Tönung, aria-current).</p><span class="ui-actcard-chevron"><i data-icon="check" data-s="22"></i></span></div>
+</div>
+<p class="pl-out" id="so3" role="status"></p></section>
+<p class="pl-keys"><kbd>Tab</kbd> in die Karte · Checkbox: <kbd>Leertaste</kbd> · Radio: <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> wählt · Aktionskarte: <kbd>Enter</kbd>/<kbd>Leertaste</kbd>. Gesperrt: input disabled bzw. aria-disabled, gestrichelte Karte, Grund sichtbar im Text. Fokus-Ring sitzt auf der ganzen Karte.</p>
+</div>
+<!--/DEMO-->

@@ -1,1 +1,1819 @@
-/* patterns-wizard: new standard components, group C (checklist, stepper, copyable code, countdown, status list, numbered steps, diff, before/after, step frame, result). Tokens only. */
+/* patterns-wizard: new standard components, group C (stepper, step frame, device header, checklist, choice card, copyable code,
+   countdown, status list, numbered steps, diff, before/after, result card, progress, alert actions). Tokens only.
+   Look language = the wizard (dark surfaces, 8-16px radius, blue primary, green success, amber warning, red danger, icon + text status).
+   Shared rules for every component below:
+   - a state is never colour alone: icon shape, text or +/- marker always travel with the colour;
+   - status text uses --color-success / --color-warning / --color-danger-text / --color-primary-text, icons and borders use the status colours;
+   - one mono size (--fs-small), long text breaks or scrolls inside its own box;
+   - decorative motion stops under prefers-reduced-motion, boxes keep their size between states (no layout shift);
+   - icons are inline SVG with aria-hidden="true"; hidden status text uses .visually-hidden (index.css). */
+
+/* ============================================================================================================================
+   ui-stepper (Stepper): progress through the setup (8 steps) or restore (5 steps) flow.
+   Markup:  <nav class="ui-stepper-wrap" aria-label="Fortschritt"><p class="ui-stepper-compact">Schritt 3 von 8 · Backup</p>
+              <ol class="ui-stepper"><li class="ui-stepper-item ui-stepper-item--completed|current|pending|skipped|error" [aria-current="step"]>
+                <span|button class="ui-stepper-main"><span class="ui-stepper-marker" aria-hidden="true">icon|number</span>
+                <span class="ui-stepper-label">USB<span class="visually-hidden">, erledigt</span></span></...></li></ol></nav>
+   Modifiers: ui-stepper-item--completed | --current | --pending | --skipped | --error. Clickable completed steps: .ui-stepper-main is a <button>
+   (only from 601 px up; below, the dots are too small for a 44 px target and the compact text replaces the labels).
+   Aria: ol/li list, aria-current="step" on the current li, status as visually hidden text, no role=img on markers. Not a live region.
+   Custom property: --ui-stepper-surface (background behind the markers, default page background; set it on a card).
+   ============================================================================================================================ */
+.ui-stepper-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-stepper-compact {
+  display: none;
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--color-text-secondary);
+}
+.ui-stepper-compact b {
+  color: var(--color-text-primary);
+}
+.ui-stepper {
+  --ui-stepper-surface: var(--color-bg-dark);
+  --ui-stepper-m: 32px;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-stepper-item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.ui-stepper-item + .ui-stepper-item::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--ui-stepper-m) / 2 - 1px);
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+.ui-stepper-item--completed + .ui-stepper-item::before,
+.ui-stepper-item--skipped + .ui-stepper-item::before {
+  background: var(--color-success);
+}
+.ui-stepper-main {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 2px 6px;
+  background: none;
+  border: 0;
+  border-radius: var(--border-radius-sm);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+button.ui-stepper-main {
+  min-height: var(--touch-target-min);
+  cursor: pointer;
+}
+button.ui-stepper-main:hover .ui-stepper-marker {
+  box-shadow: 0 0 0 4px rgba(var(--color-success-rgb), 0.25);
+}
+button.ui-stepper-main:hover .ui-stepper-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.ui-stepper-main:active .ui-stepper-marker {
+  transform: scale(0.94);
+}
+.ui-stepper-marker {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ui-stepper-m);
+  height: var(--ui-stepper-m);
+  border: 2px solid var(--color-control-border);
+  border-radius: 50%;
+  background: var(--ui-stepper-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ui-stepper-label {
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.ui-stepper-item--current .ui-stepper-marker {
+  background: var(--color-accent);
+  border-color: var(--color-primary);
+  color: var(--color-on-accent);
+  box-shadow: 0 0 0 4px rgba(var(--color-primary-rgb), 0.3);
+}
+.ui-stepper-item--current .ui-stepper-label {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+.ui-stepper-item--completed .ui-stepper-marker {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-bg-darker);
+}
+.ui-stepper-item--completed .ui-stepper-label {
+  color: var(--color-text-primary);
+}
+.ui-stepper-item--skipped .ui-stepper-marker {
+  border-style: dashed;
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+.ui-stepper-item--error .ui-stepper-marker {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-bg-darker);
+}
+.ui-stepper-item--error .ui-stepper-label {
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-bold);
+}
+@media (min-width: 601px) {
+  .ui-stepper {
+    --ui-stepper-m: 36px;
+  }
+}
+@media (max-width: 600px) {
+  .ui-stepper {
+    --ui-stepper-m: 24px;
+  }
+  .ui-stepper-compact {
+    display: block;
+  }
+  .ui-stepper-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .ui-stepper-main {
+    padding-bottom: 0;
+  }
+  button.ui-stepper-main {
+    min-height: 0;
+    pointer-events: none;
+  }
+  .ui-stepper-marker {
+    font-size: var(--fs-xs);
+  }
+  .ui-stepper-item--current .ui-stepper-marker {
+    box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.3);
+  }
+}
+
+/* ============================================================================================================================
+   ui-stepframe (StepFrame, replaces WizardStep): one step = badge, focus-target title, description, optional notice, content,
+   sticky action bar. Exactly one btn-lg btn-primary per step.
+   Markup:  <section class="ui-stepframe" aria-labelledby="t"><header class="ui-stepframe-head"><span class="ui-stepframe-badge">Schritt 3 von 8</span>
+              <h2 class="ui-stepframe-title" id="t" tabindex="-1">…</h2><p class="ui-stepframe-desc">…</p></header>
+              <div class="ui-stepframe-notice">(wz-status)</div><div class="ui-stepframe-body">…</div>
+              <footer class="ui-stepframe-actions"><p class="ui-stepframe-reason [ui-stepframe-reason--ready]" id="r"><span class="ui-stepframe-reason-icon">icon</span><span>Text</span></p>
+                <div class="ui-stepframe-buttons"><button class="btn btn-secondary">Zurück</button><button class="btn btn-ghost">Überspringen</button>
+                <button class="btn btn-primary btn-lg" aria-disabled="true" aria-describedby="r">Weiter</button></div></footer></section>
+   Aria: the title receives focus on mount (tabindex -1). A gated Next uses aria-disabled="true" (stays focusable, the reason is read through aria-describedby);
+   the script ignores clicks while it is set. The reason element is ALWAYS present (switches to --ready) so the bar never changes height. Busy Next: aria-busy="true" + spinner-small.
+   Keys: Tab order Back, Skip, Next (DOM order). Phone (<= 600 px): column-reverse, Next on top, full width.
+   Custom property: --ui-stepframe-surface (bar background, page background by default), --ui-stepframe-gutter (negative margin to reach the page edge).
+   ============================================================================================================================ */
+.ui-stepframe {
+  --ui-stepframe-surface: var(--color-bg-dark);
+  --ui-stepframe-gutter: 0px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+.ui-stepframe-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-stepframe-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px var(--space-12);
+  border-radius: var(--border-radius-pill);
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+}
+.ui-stepframe-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: 1.25;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ui-stepframe-title:focus-visible {
+  outline-offset: 4px;
+  border-radius: var(--border-radius-xs);
+}
+.ui-stepframe-desc {
+  margin: 0;
+  max-width: 68ch;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.ui-stepframe-notice {
+  min-width: 0;
+}
+.ui-stepframe-notice:empty {
+  display: none;
+}
+.ui-stepframe-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.ui-stepframe-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-inline: calc(-1 * var(--ui-stepframe-gutter));
+  padding: var(--space-12) var(--ui-stepframe-gutter) var(--space-md);
+  background: var(--ui-stepframe-surface);
+  border-top: 1px solid var(--color-border);
+}
+.ui-stepframe-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-height: 24px;
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-stepframe-reason-icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--color-primary);
+}
+.ui-stepframe-reason--ready {
+  color: var(--color-success);
+}
+.ui-stepframe-reason--ready .ui-stepframe-reason-icon {
+  color: var(--color-success);
+}
+.ui-stepframe-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+.ui-stepframe-buttons > :first-child:not(:last-child) {
+  margin-right: auto;
+}
+.ui-stepframe-buttons .btn-lg {
+  min-width: 160px;
+}
+/* gated button that stays focusable: same look as a disabled button, hover does nothing */
+.ui-stepframe-buttons .btn[aria-disabled="true"],
+.ui-stepframe-buttons .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ui-stepframe-buttons .btn-primary[aria-disabled="true"]:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.ui-stepframe-buttons .btn[aria-busy="true"] {
+  opacity: 1;
+}
+/* short step inside a dialog or a state matrix: the bar stays in the flow */
+.ui-stepframe--inline .ui-stepframe-actions {
+  position: static;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+@media (min-width: 601px) {
+  .ui-stepframe-title {
+    font-size: var(--fs-2xl);
+  }
+}
+@media (max-width: 600px) {
+  .ui-stepframe-buttons {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .ui-stepframe-buttons > :first-child:not(:last-child) {
+    margin-right: 0;
+  }
+  .ui-stepframe-buttons .btn {
+    width: 100%;
+  }
+}
+
+/* ============================================================================================================================
+   ui-devhead (DeviceInfoHeader): device identity on every wizard step. The name is NOT a heading (the step title is the h2).
+   Markup:  <div class="ui-devhead"><span class="ui-devhead-icon">icon</span><div class="ui-devhead-main"><p class="ui-devhead-name">Wohnzimmer</p>
+              <p class="ui-devhead-meta"><span>SoundTouch 10</span><span class="ui-devhead-sep" aria-hidden="true">•</span><span class="ui-devhead-ip">192.168.1.42</span>
+              <span class="ui-badge ui-badge--success ui-badge--small">…Online</span></p></div>
+              <div class="ui-devhead-action"><button class="btn btn-secondary ui-devhead-reboot [ui-devhead-reboot--sent|--error]">…</button>
+              <p class="ui-devhead-reason">Grund</p></div><p class="visually-hidden" role="status"></p></div>
+   Reboot states: idle, busy (aria-busy), sent, error, locked (disabled + visible reason). Result text is inside the button AND in the live region.
+   ============================================================================================================================ */
+.ui-devhead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12) var(--space-md);
+  padding: var(--space-12) var(--space-md);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--elev-card);
+}
+.ui-devhead-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface-3);
+  color: var(--color-primary-text);
+}
+.ui-devhead-main {
+  min-width: 0;
+}
+.ui-devhead-name {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-devhead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-sm);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-devhead-ip {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+.ui-devhead-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.ui-devhead-reboot {
+  min-width: 220px;
+}
+.ui-devhead-reboot[aria-busy="true"] {
+  opacity: 1;
+}
+.ui-devhead-reboot--sent {
+  color: var(--color-success);
+  border-color: var(--color-success);
+  background: rgba(var(--color-success-rgb), 0.12);
+}
+.ui-devhead-reboot--error {
+  color: var(--color-danger-text);
+  border-color: var(--color-danger);
+  background: rgba(var(--color-danger-rgb), 0.1);
+}
+.ui-devhead-reboot:disabled:not([aria-busy="true"]) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ui-devhead-reason {
+  max-width: 260px;
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .ui-devhead {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ui-devhead-action {
+    grid-column: 1 / -1;
+    align-items: stretch;
+  }
+  .ui-devhead-reboot {
+    width: 100%;
+    min-width: 0;
+  }
+  .ui-devhead-reason {
+    max-width: none;
+    text-align: left;
+  }
+}
+
+/* ============================================================================================================================
+   ui-checklist (Checklist): (1) input rows with native checkboxes, gating or not, locked/required rows; (2) result rows pass/fail/warn/pending.
+   Input list:  <fieldset class="ui-checklist"><legend class="ui-checklist-legend">…</legend><p class="ui-checklist-progress" role="status">2 von 3 erledigt</p>
+                 <p class="ui-checklist-heading">Pflicht</p>
+                 <label class="ui-check ui-checklist-item [ui-checklist-item--locked]"><input type="checkbox" [checked disabled]><span class="ui-check-text">
+                 <span>Text</span><span class="ui-check-hint">Grund</span></span><span class="ui-badge ui-badge--small ui-badge--warning">Pflicht</span></label></fieldset>
+   Result list: <ul class="ui-checklist-results" role="list"><li class="ui-checklist-result ui-checklist-result--pass|fail|warn|pending"><span class="ui-checklist-result-icon" aria-hidden="true">icon</span>
+                 <span class="ui-checklist-result-body"><span class="ui-checklist-result-text">…</span><span class="ui-checklist-result-detail">…</span></span>
+                 <span class="ui-checklist-result-status">Bestanden</span></li></ul>
+                 Groups: <div class="ui-checklist-group"><h4 class="ui-checklist-heading">/etc/hosts</h4><ul class="ui-checklist-results">…
+   Gating: the step button is aria-disabled until all gating checkboxes are ticked; the reason sits in the StepFrame reason line. Keys: Tab, Space.
+   ============================================================================================================================ */
+fieldset.ui-checklist {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ui-checklist-legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+.ui-checklist-progress {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-checklist-heading {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-checklist-heading code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--color-text-primary);
+}
+.ui-checklist-item {
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 52px;
+  margin: 0;
+  padding: var(--space-sm) var(--space-12);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--border-radius-md);
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-checklist-item:hover:not(:has(input:disabled)) {
+  background: var(--color-surface-3);
+}
+.ui-checklist-item:has(input:checked) {
+  background: rgba(var(--color-success-rgb), 0.1);
+  border-color: var(--color-success);
+}
+.ui-checklist-item:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ui-checklist-item .ui-check-text {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.ui-checklist-item > .ui-badge {
+  flex: none;
+  align-self: center;
+}
+/* locked row: text stays at full contrast (it carries the reason), only the box is inert */
+.ui-checklist-item--locked,
+.ui-checklist-item:has(input:disabled) {
+  opacity: 1;
+  cursor: default;
+}
+.ui-checklist-item:has(input:disabled) input {
+  cursor: not-allowed;
+}
+.ui-checklist-item code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.ui-checklist-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+}
+.ui-checklist-result {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-12);
+  min-height: 48px;
+  padding: var(--space-12) var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+.ui-checklist-result:first-child {
+  border-top: 0;
+}
+.ui-checklist-result-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-text-secondary);
+}
+.ui-checklist-result-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.ui-checklist-result-text {
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-checklist-result-detail {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-checklist-result-status {
+  padding-top: var(--space-xs);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.ui-checklist-result--pass .ui-checklist-result-icon,
+.ui-checklist-result--pass .ui-checklist-result-status {
+  color: var(--color-success);
+}
+.ui-checklist-result--fail {
+  background: rgba(var(--color-danger-rgb), 0.08);
+}
+.ui-checklist-result--fail .ui-checklist-result-icon {
+  color: var(--color-danger);
+}
+.ui-checklist-result--fail .ui-checklist-result-status {
+  color: var(--color-danger-text);
+}
+.ui-checklist-result--warn {
+  background: rgba(var(--color-warning-rgb), 0.08);
+}
+.ui-checklist-result--warn .ui-checklist-result-icon,
+.ui-checklist-result--warn .ui-checklist-result-status {
+  color: var(--color-warning);
+}
+.ui-checklist-result--pending .ui-checklist-result-text {
+  color: var(--color-text-secondary);
+}
+@media (max-width: 480px) {
+  .ui-checklist-result {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+  .ui-checklist-result-status {
+    grid-column: 2;
+    padding-top: 0;
+  }
+  .ui-checklist-item {
+    flex-wrap: wrap;
+  }
+  .ui-checklist-item .ui-check-text {
+    flex-basis: calc(100% - 36px);
+  }
+  .ui-checklist-item > .ui-badge {
+    margin-left: 36px;
+  }
+}
+}
+
+/* ============================================================================================================================
+   ui-choice (ChoiceCard): big selectable card. Two jobs, one look.
+   Action card (leads somewhere):  <button class="ui-choice" aria-labelledby="n" aria-describedby="d"><span class="ui-choice-icon">icon</span>
+       <span class="ui-choice-body"><span class="ui-choice-name" id="n">Einrichtung</span><span class="ui-choice-desc" id="d">…</span></span>
+       <span class="ui-choice-go">arrow</span></button>
+   Radio card (decision):  <fieldset class="ui-choicegroup"><legend>…</legend><div class="ui-choicegrid"><label class="ui-choice ui-choice--radio [ui-choice--danger]">
+       <input class="ui-choice-input" type="radio" name="x"><span class="ui-choice-icon">icon</span><span class="ui-choice-body"><span class="ui-choice-name">…</span>
+       <span class="ui-choice-desc">…</span><span class="ui-choice-consequence"><svg/>Folge</span></span><span class="ui-choice-mark">check</span></label></div></fieldset>
+   Modifiers: ui-choice--danger (irreversible action: danger icon tile, consequence in red text, selected border red). Selected = border + tint + filled check mark.
+   Keys: action card Enter/Space; radio card Tab to the group, arrow keys move AND select, Space selects. Native radio sits invisible on top of the card.
+   ============================================================================================================================ */
+.ui-choicegrid {
+  display: grid;
+  gap: var(--space-12);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+fieldset.ui-choicegroup {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.ui-choicegroup > legend {
+  padding: 0;
+  margin-bottom: var(--space-sm);
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+.ui-choice {
+  --ui-choice-c: var(--color-primary);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  width: 100%;
+  min-width: 0;
+  min-height: 72px;
+  margin: 0;
+  padding: var(--space-md);
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-control-border);
+  border-radius: var(--border-radius-lg);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-choice:hover:not(:disabled):not(.ui-choice--disabled) {
+  background: var(--color-surface-2);
+  border-color: var(--ui-choice-c);
+}
+.ui-choice:active:not(:disabled):not(.ui-choice--disabled) {
+  background: var(--color-surface-3);
+}
+.ui-choice:has(.ui-choice-input:focus-visible),
+.ui-choice:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ui-choice-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--border-radius-md);
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
+}
+.ui-choice-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ui-choice-name {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-choice-desc {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-choice-consequence {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: var(--space-xs);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-choice-consequence svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ui-choice-go {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  color: var(--color-primary-text);
+}
+.ui-choice-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ui-choice-mark {
+  flex: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 50%;
+  color: transparent;
+}
+.ui-choice--radio:has(.ui-choice-input:checked) {
+  background: rgba(var(--color-primary-rgb), 0.1);
+  border-color: var(--ui-choice-c);
+}
+.ui-choice--radio:has(.ui-choice-input:checked) .ui-choice-mark {
+  background: var(--ui-choice-c);
+  border-color: var(--ui-choice-c);
+  color: var(--color-on-accent);
+}
+.ui-choice--danger {
+  --ui-choice-c: var(--color-danger);
+}
+.ui-choice--danger .ui-choice-icon {
+  background: rgba(var(--color-danger-rgb), 0.15);
+  color: var(--color-danger-text);
+}
+.ui-choice--danger .ui-choice-consequence {
+  color: var(--color-danger-text);
+}
+.ui-choice--danger.ui-choice--radio:has(.ui-choice-input:checked) {
+  background: rgba(var(--color-danger-rgb), 0.1);
+}
+.ui-choice--danger.ui-choice--radio:has(.ui-choice-input:checked) .ui-choice-mark {
+  color: var(--color-bg-darker);
+}
+.ui-choice[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-choice:disabled,
+.ui-choice--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.ui-choice--disabled .ui-choice-input {
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .ui-choice {
+    gap: var(--space-12);
+    padding: var(--space-12);
+  }
+  .ui-choice-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ============================================================================================================================
+   ui-copycode (CopyableCode): command or path with copy button. One mono size (--fs-small).
+   Block:  <div class="ui-copycode"><div class="ui-copycode-head"><span class="ui-copycode-label" id="l">Terminal (Linux / macOS)</span>
+             <span class="ui-copycode-status" role="status"></span><button class="btn btn-secondary btn-sm ui-copycode-btn" data-copy-state="idle">icon<span>Kopieren</span></button></div>
+           <pre class="ui-copycode-pre" tabindex="0" role="region" aria-labelledby="l"><code><span class="ui-copycode-prompt" aria-hidden="true">$ </span>ssh \ …</code></pre></div>
+   Compact (paths): <div class="ui-copycode ui-copycode--compact"><pre class="ui-copycode-pre" tabindex="0" role="region" aria-label="Sicherungspfad"><code>/media/…</code></pre>
+             <button class="btn btn-ghost btn-icon ui-copycode-btn" aria-label="Pfad kopieren">icon</button><span class="ui-copycode-status visually-hidden" role="status"></span></div>
+   States (data-copy-state on the button): idle, copied (text Kopiert + check, 2 s), failed (status text in red with icon, text gets selected for manual copy).
+   Keys: Tab to the code box (scrolls with arrow keys) and the button, Enter/Space copies. Status is a polite live region.
+   ============================================================================================================================ */
+.ui-copycode {
+  min-width: 0;
+  max-width: 100%;
+  background: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+}
+.ui-copycode-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm) var(--space-12);
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
+  background: var(--color-surface-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.ui-copycode-label {
+  grid-area: 1 / 1;
+  min-width: 0;
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-copycode-head .ui-copycode-status {
+  grid-area: 1 / 1;
+}
+.ui-copycode-head:has(.ui-copycode-status:not(:empty)) .ui-copycode-label {
+  visibility: hidden;
+}
+.ui-copycode-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.ui-copycode-status:empty {
+  display: none;
+}
+.ui-copycode-status[data-tone="success"] {
+  color: var(--color-success);
+}
+.ui-copycode-status[data-tone="error"] {
+  color: var(--color-danger-text);
+}
+.ui-copycode-head .ui-copycode-btn {
+  grid-area: 1 / 2;
+}
+.ui-copycode-btn {
+  min-width: 120px;
+}
+.ui-copycode-btn.btn-icon {
+  min-width: var(--touch-target-min);
+}
+.ui-copycode-btn[data-copy-state="copied"] {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+.ui-copycode-btn[data-copy-state="failed"] {
+  color: var(--color-danger-text);
+  border-color: var(--color-danger);
+}
+.ui-copycode-pre {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-12) var(--space-md);
+  overflow-x: auto;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  tab-size: 2;
+  white-space: pre;
+}
+.ui-copycode-pre code {
+  font: inherit;
+}
+.ui-copycode-pre:focus-visible {
+  outline-offset: -2px;
+}
+.ui-copycode-pre ::selection {
+  background: rgba(var(--color-primary-rgb), 0.45);
+}
+.ui-copycode-prompt {
+  color: var(--color-text-secondary);
+  user-select: none;
+}
+.ui-copycode--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ui-copycode--compact .ui-copycode-status:not(.visually-hidden) {
+  flex: 1 1 100%;
+  padding: var(--space-sm) var(--space-12);
+  border-top: 1px solid var(--color-border);
+}
+.ui-copycode--compact .ui-copycode-pre {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding-block: var(--space-12);
+}
+.ui-copycode--compact .ui-copycode-btn {
+  flex: none;
+  border-radius: 0;
+  border-left: 1px solid var(--color-border);
+  align-self: stretch;
+  height: auto;
+}
+.ui-copycode-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+@media (max-width: 480px) {
+  .ui-copycode-head {
+    padding-left: var(--space-12);
+  }
+}
+
+/* ============================================================================================================================
+   ui-progress (ProgressBar patterns): label + value above the existing .wz-progress bar.
+   Markup:  <div class="ui-progress [ui-progress--warning|--success|--danger]"><div class="ui-progress-head"><span class="ui-progress-label" id="l">Backup</span>
+              <span class="ui-progress-value">62 %</span></div><span class="wz-progress [wz-progress--indeterminate]" role="progressbar" aria-labelledby="l"
+              aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-valuetext="62 Prozent"><span class="wz-progress-bar" style="width:62%"></span></span>
+              <p class="ui-progress-hint">…</p></div>
+   Indeterminate: no aria-valuenow, the value slot shows elapsed time (not a live region; the hint says "dauert bis zu 10 Minuten").
+   Numbers use tabular figures so the value does not jitter. Value text is never colour alone: it is always shown as text.
+   ============================================================================================================================ */
+.ui-progress {
+  --ui-progress-c: var(--color-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+}
+.ui-progress-label {
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-progress-value {
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ui-progress .wz-progress {
+  box-sizing: border-box;
+  height: 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--border-radius-pill);
+  background: var(--color-bg-darker);
+}
+.ui-progress .wz-progress-bar {
+  background: var(--ui-progress-c);
+  border-radius: var(--border-radius-pill);
+}
+.ui-progress-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.ui-progress--warning {
+  --ui-progress-c: var(--color-warning);
+}
+.ui-progress--success {
+  --ui-progress-c: var(--color-success);
+}
+.ui-progress--danger {
+  --ui-progress-c: var(--color-danger);
+}
+
+/* ============================================================================================================================
+   ui-countdown (Countdown / WaitTimer): timestamp-based wait with determinate bar, "jetzt prüfen", timeout with retry and manual override.
+   Markup:  <div class="ui-countdown [ui-countdown--paused|--checking|--timeout|--done]" role="group" aria-labelledby="t" data-countdown-seconds="100">
+              <div class="ui-countdown-head"><span class="ui-countdown-icon" aria-hidden="true">icon</span><div class="ui-countdown-text"><p class="ui-countdown-title" id="t">…</p>
+              <p class="ui-countdown-desc">…</p></div><span class="ui-countdown-time" role="timer" aria-live="off">1:40</span></div>
+              <span class="wz-progress" role="progressbar" …><span class="wz-progress-bar"></span></span>
+              <div class="ui-countdown-actions"><button class="btn btn-secondary">Pausieren</button><button class="btn btn-outline">Jetzt prüfen</button></div>
+              <p class="visually-hidden" role="status" aria-live="polite"></p></div>
+   The visible time ticks every second (timer role, aria-live off). The sr-only status line is updated every 15 s and for the last 10 s; the title always names the state.
+   Timeout/override actions live in .ui-countdown-actions. Keys: Tab, Enter/Space on the buttons.
+   ============================================================================================================================ */
+.ui-countdown {
+  --c: var(--color-primary);
+  --bg: rgba(var(--color-primary-rgb), 0.08);
+  --bd: rgba(var(--color-primary-rgb), 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-md);
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: var(--border-radius-md);
+}
+.ui-countdown--timeout {
+  --c: var(--color-warning);
+  --bg: rgba(var(--color-warning-rgb), 0.1);
+  --bd: rgba(var(--color-warning-rgb), 0.5);
+}
+.ui-countdown--done {
+  --c: var(--color-success);
+  --bg: rgba(var(--color-success-rgb), 0.1);
+  --bd: rgba(var(--color-success-rgb), 0.5);
+}
+.ui-countdown-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.ui-countdown-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--c);
+}
+.ui-countdown-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ui-countdown-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-countdown-desc {
+  margin: 2px 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-countdown-time {
+  flex: none;
+  min-width: 4.5ch;
+  font-size: var(--fs-2xl);
+  line-height: 1.2;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  text-align: right;
+}
+.ui-countdown .wz-progress {
+  box-sizing: border-box;
+  height: 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--border-radius-pill);
+  background: var(--color-bg-darker);
+}
+.ui-countdown .wz-progress-bar {
+  border-radius: var(--border-radius-pill);
+  background: var(--c);
+}
+.ui-countdown-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-12);
+}
+.ui-countdown-actions .btn[aria-busy="true"] {
+  opacity: 1;
+}
+.ui-countdown--paused .ui-countdown-time {
+  color: var(--color-text-secondary);
+}
+@media (max-width: 480px) {
+  .ui-countdown-actions .btn {
+    flex: 1 1 100%;
+  }
+  .ui-countdown-time {
+    font-size: var(--fs-h2);
+  }
+}
+
+/* ============================================================================================================================
+   ui-statuslist (StatusList / Timeline): ordered steps of a process with state, message, duration and detail.
+   Markup:  <ol class="ui-statuslist" role="list" aria-label="Schritte der Wiederherstellung">
+              <li class="ui-statuslist-item ui-statuslist-item--pending|running|done|skipped|failed" [aria-current="step" on running]>
+                <span class="ui-statuslist-icon" aria-hidden="true">icon|wz-spinner</span>
+                <div class="ui-statuslist-main"><span class="ui-statuslist-label">Konfigurationsdateien</span><span class="ui-statuslist-msg">…</span>
+                <code class="ui-statuslist-detail" tabindex="0">…</code></div>
+                <div class="ui-statuslist-meta"><span class="ui-statuslist-state">Fertig</span><span class="ui-statuslist-time">1,2 s</span></div></li></ol>
+   The state word is visible text (icon + word), so assistive tech and colour-blind users read the same thing. Put aria-live="polite" on the list only when
+   rows change while the user is on the page; announcements are the state word of the changed row.
+   ============================================================================================================================ */
+.ui-statuslist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+}
+.ui-statuslist-item {
+  --c: var(--color-text-secondary);
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-areas: "icon main meta";
+  align-items: start;
+  gap: var(--space-12);
+  min-height: 56px;
+  padding: var(--space-12) var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+.ui-statuslist-item:first-child {
+  border-top: 0;
+}
+.ui-statuslist-icon {
+  grid-area: icon;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--c);
+}
+.ui-statuslist-icon .wz-spinner {
+  width: 20px;
+  height: 20px;
+  border-width: 3px;
+}
+.ui-statuslist-ring {
+  box-sizing: border-box;
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 50%;
+}
+.ui-statuslist-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.ui-statuslist-label {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-statuslist-msg {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-statuslist-detail {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: var(--space-xs);
+  padding: var(--space-sm) var(--space-12);
+  overflow-x: auto;
+  background: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  white-space: pre;
+}
+.ui-statuslist-meta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 2px;
+  text-align: right;
+}
+.ui-statuslist-state {
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  color: var(--c);
+  white-space: nowrap;
+}
+.ui-statuslist-time {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ui-statuslist-item--pending .ui-statuslist-label {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-normal);
+}
+.ui-statuslist-item--running {
+  --c: var(--color-primary-text);
+  background: rgba(var(--color-primary-rgb), 0.08);
+}
+.ui-statuslist-item--running .ui-statuslist-icon {
+  color: var(--color-primary);
+}
+.ui-statuslist-item--done {
+  --c: var(--color-success);
+}
+.ui-statuslist-item--skipped {
+  --c: var(--color-text-secondary);
+}
+.ui-statuslist-item--skipped .ui-statuslist-label {
+  color: var(--color-text-secondary);
+}
+.ui-statuslist-item--failed {
+  --c: var(--color-danger-text);
+  background: rgba(var(--color-danger-rgb), 0.1);
+  box-shadow: inset 3px 0 0 var(--color-danger);
+}
+.ui-statuslist-item--failed .ui-statuslist-icon {
+  color: var(--color-danger);
+}
+@media (max-width: 480px) {
+  .ui-statuslist-item {
+    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-areas:
+      "icon main"
+      ". meta";
+    gap: var(--space-xs) var(--space-12);
+  }
+  .ui-statuslist-meta {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: var(--space-sm);
+    padding-top: 0;
+    text-align: left;
+  }
+}
+
+/* ============================================================================================================================
+   ui-numsteps (NumberedSteps): the ONE style for numbered instructions (replaces 5 variants). Real <ol>, number drawn by a CSS counter.
+   Markup:  <ol class="ui-numsteps [ui-numsteps--line]" role="list"><li class="ui-numsteps-item"><span class="ui-numsteps-title">Stick einstecken</span>
+              <span class="ui-numsteps-desc">…</span>[any slot, for example a .ui-copycode]</li></ol>
+   --line draws a connector between the numbers (long sequences such as the 5-step power cycle).
+   ============================================================================================================================ */
+.ui-numsteps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ui-numsteps;
+}
+.ui-numsteps-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding-left: 44px;
+  counter-increment: ui-numsteps;
+}
+.ui-numsteps-item::before {
+  content: counter(ui-numsteps);
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(var(--color-primary-rgb), 0.5);
+  border-radius: 50%;
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.ui-numsteps--line .ui-numsteps-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 36px;
+  bottom: calc(-1 * var(--space-md) + 4px);
+  left: 15px;
+  width: 2px;
+  background: var(--color-border);
+}
+.ui-numsteps-title {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-numsteps-desc {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* ============================================================================================================================
+   ui-diff (DiffView): changed lines of a config file. + and - markers in a gutter, tint as support, scrolls inside its own box.
+   Markup:  <div class="ui-diff"><p class="ui-diff-summary">1 Zeile hinzugefügt, 1 entfernt</p>
+              <pre class="ui-diff-pre" tabindex="0" role="region" aria-label="Änderungen an /etc/hosts"><code>
+              <del class="ui-diff-line ui-diff-line--remove"><span class="ui-diff-mark" aria-hidden="true">-</span>text</del>
+              <ins class="ui-diff-line ui-diff-line--add"><span class="ui-diff-mark" aria-hidden="true">+</span>text</ins>
+              <span class="ui-diff-line"><span class="ui-diff-mark" aria-hidden="true"> </span>context</span></code></pre></div>
+   Collapsible: wrap in <details class="ui-disclosure"> (summary text names the line count). The <ins>/<del> elements carry the meaning for assistive tech.
+   Keys: Tab to the box, arrow keys / Page keys scroll.
+   ============================================================================================================================ */
+.ui-diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-diff-summary {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-diff-pre {
+  box-sizing: border-box;
+  max-height: 18rem;
+  margin: 0;
+  overflow: auto;
+  background: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+.ui-diff-pre:focus-visible {
+  outline-offset: -2px;
+}
+.ui-diff-pre code {
+  display: block;
+  min-width: max-content;
+  font: inherit;
+}
+.ui-diff-line {
+  display: block;
+  padding: 0 var(--space-md) 0 0;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  white-space: pre;
+}
+.ui-diff-mark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 3ch;
+  margin-right: var(--space-sm);
+  padding-right: 1ch;
+  border-right: 1px solid var(--color-border);
+  text-align: right;
+  font-weight: var(--font-weight-bold);
+  user-select: none;
+}
+.ui-diff-line--add {
+  background: rgba(var(--color-success-rgb), 0.12);
+  color: var(--color-text-primary);
+}
+.ui-diff-line--add .ui-diff-mark {
+  color: var(--color-success);
+  border-right-color: var(--color-success);
+}
+.ui-diff-line--remove {
+  background: rgba(var(--color-danger-rgb), 0.12);
+  color: var(--color-text-primary);
+}
+.ui-diff-line--remove .ui-diff-mark {
+  color: var(--color-danger-text);
+  border-right-color: var(--color-danger);
+}
+
+/* ============================================================================================================================
+   ui-beforeafter (BeforeAfter): change preview, from -> to. Labelled sides, stacked on phone, never colour alone (label + sign icon).
+   Markup:  <div class="ui-beforeafter" role="group" aria-label="Änderung an bmxRegistryUrl"><div class="ui-beforeafter-side ui-beforeafter-side--from">
+              <p class="ui-beforeafter-label">icon Vorher</p><code class="ui-beforeafter-value" tabindex="0">https://streaming.bose.com/…</code></div>
+              <span class="ui-beforeafter-arrow" aria-hidden="true">icon</span><div class="ui-beforeafter-side ui-beforeafter-side--to">…Nachher…</div></div>
+   ============================================================================================================================ */
+.ui-beforeafter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.ui-beforeafter-side {
+  --c: var(--color-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-12) var(--space-md);
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: var(--border-radius-md);
+}
+.ui-beforeafter-side--from {
+  --c: var(--color-danger-text);
+  --bg: rgba(var(--color-danger-rgb), 0.1);
+  --bd: rgba(var(--color-danger-rgb), 0.55);
+}
+.ui-beforeafter-side--to {
+  --c: var(--color-success);
+  --bg: rgba(var(--color-success-rgb), 0.1);
+  --bd: rgba(var(--color-success-rgb), 0.5);
+}
+.ui-beforeafter-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  color: var(--c);
+}
+.ui-beforeafter-value {
+  display: block;
+  padding: var(--space-xs) 0;
+  overflow-x: auto;
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  white-space: pre;
+}
+.ui-beforeafter-value:focus-visible {
+  outline-offset: 2px;
+  border-radius: var(--border-radius-xs);
+}
+.ui-beforeafter-arrow {
+  align-self: center;
+  display: inline-flex;
+  color: var(--color-text-secondary);
+}
+@media (max-width: 600px) {
+  .ui-beforeafter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ui-beforeafter-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+}
+
+/* ============================================================================================================================
+   ui-result (ResultCard / SuccessSummary): outcome of a step. Icon, title, message, key-value rows, free slot, actions.
+   Markup:  <section class="ui-result ui-result--success|warning|error|info [ui-result--hero]" role="status" aria-labelledby="t"><div class="ui-result-head">
+              <span class="ui-result-icon" aria-hidden="true">icon</span><div class="ui-result-text"><h3 class="ui-result-title" id="t">…</h3><p class="ui-result-message">…</p></div></div>
+              <div class="ui-result-body"><dl class="ui-kv"><div class="ui-kv-row"><dt>Alt</dt><dd><code class="ui-kv-code" tabindex="0">…</code></dd></div></dl></div>
+              <div class="ui-result-actions">buttons</div></section>
+   Roles: success / info -> role="status"; warning / error -> role="alert" only when it appears after a user action, otherwise role="status".
+   ui-kv (key-value list) is reusable on its own: <dl class="ui-kv"> rows dt/dd, stacked below 481 px.
+   ============================================================================================================================ */
+.ui-result {
+  --c: var(--color-success);
+  --bg: rgba(var(--color-success-rgb), 0.1);
+  --bd: rgba(var(--color-success-rgb), 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+  padding: var(--space-md);
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: var(--border-radius-lg);
+}
+.ui-result--warning {
+  --c: var(--color-warning);
+  --bg: rgba(var(--color-warning-rgb), 0.1);
+  --bd: rgba(var(--color-warning-rgb), 0.5);
+}
+.ui-result--error {
+  --c: var(--color-danger);
+  --bg: rgba(var(--color-danger-rgb), 0.1);
+  --bd: rgba(var(--color-danger-rgb), 0.55);
+}
+.ui-result--info {
+  --c: var(--color-primary);
+  --bg: rgba(var(--color-primary-rgb), 0.08);
+  --bd: rgba(var(--color-primary-rgb), 0.45);
+}
+.ui-result-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.ui-result-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(var(--rgb-ink), 0.08);
+  color: var(--c);
+}
+.ui-result-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding-top: 2px;
+}
+.ui-result-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-result-message {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-result-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.ui-result-body:empty {
+  display: none;
+}
+.ui-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-12);
+}
+.ui-result--hero {
+  align-items: center;
+  padding: var(--space-xl) var(--space-md);
+  text-align: center;
+}
+.ui-result--hero .ui-result-head {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+}
+.ui-result--hero .ui-result-icon {
+  width: 72px;
+  height: 72px;
+}
+.ui-result--hero .ui-result-title {
+  font-size: var(--fs-h1);
+}
+.ui-result--hero .ui-result-body,
+.ui-result--hero .ui-result-actions {
+  width: 100%;
+  text-align: left;
+}
+.ui-result--hero .ui-result-actions {
+  justify-content: center;
+}
+.ui-kv {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+}
+.ui-kv-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid rgba(var(--rgb-ink), 0.14);
+}
+.ui-kv-row:first-child {
+  border-top: 0;
+}
+.ui-kv dt {
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-kv dd {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ui-kv-code {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  white-space: pre;
+}
+@media (max-width: 480px) {
+  .ui-kv-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ui-result-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* ============================================================================================================================
+   wz-status extensions (Alert with actions): the wizard status box stays the base. Extra parts and one emphasis modifier, no new colours.
+   Calm  = default .wz-status (role="status"): hints, advice, optional steps.
+   Loud  = .wz-status--loud: 2 px border, stronger tint, larger title. Only for risks and failures the user must act on. role="alert" only when it appears after an action.
+   Parts: .wz-status-actions (button row, full width buttons on phone), .wz-status-list (bullet list), .wz-status-code (backend message, scrolls in its box).
+   Validation of ONE input is not an alert: use .ui-field-error + aria-invalid (red text, icon). Alerts are for the step.
+   Markup:  <div class="wz-status wz-status--warning wz-status--loud" role="alert"><span class="wz-icon" aria-hidden="true">icon</span><div class="wz-status-body">
+              <span class="wz-status-title">…</span><p>…</p><ul class="wz-status-list"><li>…</li></ul><code class="wz-status-code" tabindex="0">…</code>
+              <div class="wz-status-actions"><button class="btn btn-secondary">…</button></div></div></div>
+   ============================================================================================================================ */
+.wz-status--info {
+  --c: var(--color-primary);
+}
+.wz-status--loud {
+  padding: 13px calc(var(--space-md) - 1px);
+  border-width: 2px;
+}
+.wz-status--loud.wz-status--error {
+  --bg: rgba(var(--color-danger-rgb), 0.16);
+}
+.wz-status--loud.wz-status--warning {
+  --bg: rgba(var(--color-warning-rgb), 0.14);
+}
+.wz-status--loud .wz-icon {
+  width: 28px;
+  height: 28px;
+}
+.wz-status--loud .wz-status-title {
+  font-size: var(--fs-h3);
+}
+.wz-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-12);
+  margin-top: var(--space-sm);
+}
+.wz-status-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-xs) 0 0;
+  padding-left: 1.25em;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+.wz-status-list li {
+  overflow-wrap: anywhere;
+}
+.wz-status-list li::marker {
+  color: var(--c);
+}
+.wz-status-code {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: var(--space-xs);
+  padding: var(--space-sm) var(--space-12);
+  overflow-x: auto;
+  background: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  white-space: pre;
+}
+@media (max-width: 600px) {
+  .wz-status-actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* ============================================================================================================================
+   Reduced motion and forced colours for everything above
+   ============================================================================================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .ui-checklist-item,
+  .ui-choice {
+    transition: none;
+  }
+  button.ui-stepper-main:active .ui-stepper-marker {
+    transform: none;
+  }
+  .ui-progress .wz-progress-bar,
+  .ui-countdown .wz-progress-bar {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .ui-stepper-marker,
+  .ui-devhead,
+  .ui-checklist-item,
+  .ui-choice,
+  .ui-copycode,
+  .ui-countdown,
+  .ui-statuslist,
+  .ui-diff-pre,
+  .ui-beforeafter-side,
+  .ui-result {
+    border-color: CanvasText;
+  }
+  .ui-stepper-item--current .ui-stepper-marker,
+  .ui-choice--radio:has(.ui-choice-input:checked) .ui-choice-mark {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .ui-choice--radio:has(.ui-choice-input:checked) {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .ui-stepper-item--completed .ui-stepper-marker,
+  .ui-stepper-item--error .ui-stepper-marker {
+    background: CanvasText;
+    color: Canvas;
+  }
+  .ui-progress .wz-progress-bar,
+  .ui-countdown .wz-progress-bar {
+    background: Highlight;
+  }
+  .ui-progress .wz-progress,
+  .ui-countdown .wz-progress {
+    border: 1px solid CanvasText;
+  }
+  .ui-diff-line--add,
+  .ui-diff-line--remove {
+    border-left: 3px solid CanvasText;
+  }
+  .ui-statuslist-item--failed {
+    box-shadow: none;
+    border-left: 3px solid CanvasText;
+  }
+}
+.ui-copycode-status svg {
+  flex: none;
+}
