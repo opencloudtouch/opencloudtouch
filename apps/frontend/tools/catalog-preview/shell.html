@@ -78,6 +78,7 @@ nav.side button[aria-current="true"]{background:var(--accent-soft);color:var(--a
 </div>
 
 <script type="text/plain" id="lib-css">/*@@CSS@@*/</script>
+<script type="application/json" id="nav-json">@@NAV@@</script>
 <script type="text/plain" id="runtime-js">/*@@RUNTIME@@*/</script>
 <script type="text/plain" id="demo-css">
 *,*::before,*::after{box-sizing:border-box}
@@ -129,11 +130,9 @@ body{margin:0;background:var(--color-bg-dark);color:var(--color-text-primary);fo
 (function(){
   var $=function(id){return document.getElementById(id)};
   var LIB=$('lib-css').textContent, RT=$('runtime-js').textContent, DC=$('demo-css').textContent;
-  var SECTIONS=[
-    ['Grundlagen',[['tokens','Tokens: Farbe, Schrift, Abstand']]],
-    ['Komponenten',[['buttons','Buttons'],['forms','Formularfelder'],['choices','Auswahl und Schalter'],['feedback','Rückmeldungen'],['navigation','Navigation und Tabellen'],['typography','Typografie und Karten'],['overlay','Dialoge']]],
-    ['Bildschirm-Mockups',[['m-wizard','Wizard: USB-Stick'],['m-settings','Einstellungen'],['m-zones','Zonen und Wiedergabe']]]
-  ];
+  var NAV=JSON.parse($('nav-json').textContent);
+  var SECTIONS=[];
+  NAV.forEach(function(n){var g=SECTIONS.filter(function(x){return x[0]===n.group})[0];if(!g){g=[n.group,[]];SECTIONS.push(g)}g[1].push([n.id,n.label])});
   var FLAT=[];SECTIONS.forEach(function(g){g[1].forEach(function(s){FLAT.push(s)})});
   var PRESETS=[[320,'Phone S'],[390,'Phone'],[768,'Tablet'],[1280,'Desktop']];
   var state={id:'buttons',w:390,fluid:false,theme:'dark'};
