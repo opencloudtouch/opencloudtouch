@@ -259,6 +259,18 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
      "volume 1" test convention needs a volume set after playback starts.
   5. Local Windows runs need `PYTHONIOENCODING=utf-8`, otherwise log lines with non-cp1252
      characters raise logging errors (cosmetic).
-- Not verified on hardware: the wizard UI (steps were driven through the API the UI calls);
-  SSE resync after a client queue overflow (unit-tested only); the backup and restore-wizard
-  steps (unchanged in this branch except `sys reboot`, which the device reboot route covered).
+- Follow-up runs on the same day:
+  - Restore path: `RestoreService._reboot_device` (sync + `sys reboot`) run directly against
+    the Testgerät from this branch: step COMPLETED, uptime reset to 0, speaker back on its
+    previous OCT host afterwards. (The device reboot route is a different code path,
+    `client_adapter.reboot`, and was verified separately above.)
+  - Wizard UI: production build of this branch served by `vite preview`, the setup wizard
+    clicked through in a browser against the Testgerät. Network order observed: finalize ->
+    reboot-device -> pair-account -> verify-setup -> verify-redirect; the UI showed "all
+    checks passed". "Do not keep SSH permanent" left no `remote_services` in `/mnt/nv`. The
+    USB backup step was skipped (no stick in the speaker; the PC backup above covers it).
+    Afterwards the files were restored byte-exact again and the speaker rebooted through the
+    restore path; it is back on its previous OCT host, previous account, volume 1, standby.
+- Not verified on hardware: SSE resync after a client queue overflow (unit-tested only); the
+  USB backup step and the file-restoring part of the restore wizard (not changed in this
+  branch apart from the reboot verified above).
