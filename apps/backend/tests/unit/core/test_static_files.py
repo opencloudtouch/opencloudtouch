@@ -198,3 +198,23 @@ class TestSpa404Handler:
         )
         assert response.headers["pragma"] == "no-cache"
         assert response.headers["expires"] == "0"
+
+
+class TestSpeakerPathsNeverGetTheSpa:
+    """GAP-07/GAP-13: the speaker counts any non-error status as success, so a firmware
+    or update path must never be answered with the SPA's 200 HTML."""
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/ced/soundtouch/downloads_stockholm/Update.stu",
+            "/ced/eup/downloads/rel/x.eup",
+            "/updates/soundtouch",
+            "//ced/soundtouch/downloads_stockholm/Update.stu",
+            "///updates/soundtouch",
+        ],
+    )
+    def test_firmware_paths_are_device_paths(self, path):
+        from opencloudtouch.core.static_files import _is_api_path
+
+        assert _is_api_path(path) is True

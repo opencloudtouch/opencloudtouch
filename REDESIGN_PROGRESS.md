@@ -85,6 +85,24 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   before tightening. Hardware tests from OCT_GAPS GAP-04 remain a separate gate. The config tar
   extract in `restore_service._extract_config_from_backup` still extracts in place (tar), noted
   for the greenfield Recovery area.
-- Next: task 4 / GAP-07 (firmware update index), then task 5, then task 3.
+- [x] Task 4 / GAP-07 (firmware update index), software side: `swupdate/routes.firmware_index`
+  rewrites every `HTTPHOST` (27 `https://downloads.bose.com`, 6 bare `downloads.bose.com`) to the
+  address the speaker used to reach OCT (`http://<netloc>` resp. bare `<netloc>`, escaped), so any
+  image download lands on OCT's blocking routes (404): independent of the firmware's version
+  comparison, no firmware byte can reach a speaker. All 33 releases kept (nothing invented or
+  dropped). Defense in depth: `/ced/` and `/updates/` added to `static_files._API_PREFIXES` and
+  leading slashes collapsed, so `//ced/...` (possible host+path join) never gets the SPA's 200
+  HTML (GAP-13 sub-item). Remaining bose.com links in the index are the controller app's store
+  pages and release notes (no firmware); left as in the original document.
+  Verification: swupdate + static_files tests green; full `pytest tests/unit` 3184 passed;
+  `test_api_contract` 27 passed (OCT_PORT unset); ruff E/F/W clean; bandit clean.
+  Open: hardware gate from OCT_GAPS (read-only `GET :8090/swUpdateCheck` with logread + OCT log:
+  one index request, "no update" or a refused download, no connection to a Bose host). Not done:
+  explicit Marge update-location answer (`/streaming/software/update/account/<id>`): firmware
+  falls back to the default `swUpdateUrl` (= OCT) either way, so it is no safety item; belongs to
+  GAP-10 (missing Marge endpoints, class B).
+- Task 4 status: GAP-01, 02, 04, 07 done (software); GAP-03 BLOCKED (decision + hardware gate).
+  Task 4 checkbox stays open until GAP-03 is resolved.
+- Next: task 5 (confirmed data-loss safeguards GAP-16/17/19), then task 3.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.

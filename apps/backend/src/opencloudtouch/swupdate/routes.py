@@ -10,10 +10,12 @@ Endpoints:
   GET /ced/soundtouch/downloads_stockholm/... → Blocked
 """
 
+import html
 import logging
+import re
 from pathlib import Path
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +24,9 @@ router = APIRouter(tags=["swupdate"])
 _MEDIA_XML = "application/xml"
 _INDEX_XML_PATH = Path(__file__).parent / "firmware_index.xml"
 _INDEX_XML: str | None = None
+# Keeps the index's own form per entry: with scheme ("https://...") becomes "http://<oct>",
+# bare host ("downloads.bose.com") becomes "<oct>". OCT serves plain HTTP only.
+_HTTPHOST = re.compile(r'HTTPHOST="(https?://)?[^"]*"')
 
 
 def _load_index_xml() -> str:
@@ -35,14 +40,20 @@ def _load_index_xml() -> str:
 
 
 @router.get("/updates/soundtouch")
-async def firmware_index():
-    """Return firmware INDEX.XML for SoundTouch devices.
+async def firmware_index(request: Request):
+    """Return firmware INDEX.XML with every download pointing back at OCT (GAP-07).
 
-    Serves the original Bose worldwide.bose.com index so devices recognise
-    their current firmware as up-to-date and don't attempt downloads.
+    The update check accepts any image whose CRC32 matches; there is no signature (pkg-10).
+    The original index names downloads.bose.com, so a speaker on older firmware could pull
+    and flash a real image. Each HTTPHOST is rewritten to the address the speaker used to
+    reach OCT, whose download routes refuse every image: no firmware byte reaches it.
     """
     logger.info("[swupdate] Firmware index requested")
-    xml = _load_index_xml()
+    host = html.escape(request.url.netloc, quote=True)
+    xml = _HTTPHOST.sub(
+        lambda m: f'HTTPHOST="{"http://" if m.group(1) else ""}{host}"',
+        _load_index_xml(),
+    )
     return Response(content=xml, media_type=_MEDIA_XML)
 
 

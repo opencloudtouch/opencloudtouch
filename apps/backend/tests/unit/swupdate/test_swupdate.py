@@ -146,3 +146,53 @@ class TestFirmwareDownloadReal:
             "/ced/soundtouch/downloads_stockholm/stu/r/sm2/Update.stu"
         )
         assert "disabled" in resp.text.lower()
+
+
+# ---------------------------------------------------------------------------
+# GAP-07: update verification is CRC32 only, no signature (pkg-10). An index
+# that names a Bose download host would let an older speaker pull and flash a
+# real image. Every download must point back at OCT, where it is refused.
+# ---------------------------------------------------------------------------
+
+
+def _releases(xml: str):
+    from defusedxml import ElementTree
+
+    return list(ElementTree.fromstring(xml).iter("RELEASE"))
+
+
+class TestNoFirmwareReachesTheSpeaker:
+    @pytest.mark.asyncio
+    async def test_index_names_no_bose_download_host(self, client):
+        resp = await client.get("/updates/soundtouch")
+
+        assert resp.status_code == 200
+        # Images are fetched only via HTTPHOST/URLPATH/FILENAME; the remaining bose.com
+        # links are the controller app's store pages and release notes, not firmware.
+        releases = _releases(resp.text)
+        assert len(releases) == len(_releases(_load_index_xml()))  # nothing dropped
+        assert {r.get("HTTPHOST") for r in releases} <= {"http://test", "test"}
+        for release in releases:
+            for image in release.iter("IMAGE"):
+                assert image.get("URL") is None  # no image bypasses HTTPHOST
+
+    @pytest.mark.asyncio
+    async def test_downloads_point_back_at_the_oct_address_the_speaker_used(self):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(
+            transport=transport, base_url="http://oct.local:7778"
+        ) as c:
+            resp = await c.get("/updates/soundtouch")
+
+        hosts = {r.get("HTTPHOST") for r in _releases(resp.text)}
+        assert hosts == {"http://oct.local:7778", "oct.local:7778"}
+
+    @pytest.mark.asyncio
+    async def test_every_indexed_image_is_refused(self, client):
+        index = (await client.get("/updates/soundtouch")).text
+        for release in _releases(index):
+            urlpath = release.get("URLPATH").strip("/")
+            for image in release.iter("IMAGE"):
+                resp = await client.get(f"/{urlpath}/{image.get('FILENAME')}")
+                assert resp.status_code == 404, image.get("FILENAME")
+                assert "html" not in resp.headers["content-type"]

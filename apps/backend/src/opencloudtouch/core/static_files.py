@@ -35,11 +35,19 @@ _API_PREFIXES = (
     "/device/",
     "/descriptor/",
     "/playlist/",
+    # Firmware index and downloads: never answer these with the SPA's 200 HTML (GAP-07)
+    "/updates/",
+    "/ced/",
 )
 
 
 def _is_api_path(path: str) -> bool:
-    """Return True if *path* belongs to an API route (must not fall through to SPA)."""
+    """Return True if *path* belongs to an API route (must not fall through to SPA).
+
+    Leading slashes are collapsed: a speaker joining a host and a path that both carry a
+    slash requests ``//ced/...``, which must still be refused, not served the SPA.
+    """
+    path = "/" + path.lstrip("/")
     return any(path.startswith(prefix) for prefix in _API_PREFIXES)
 
 
