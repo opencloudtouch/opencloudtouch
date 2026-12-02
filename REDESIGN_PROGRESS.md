@@ -213,3 +213,52 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   capabilities response typed in OpenAPI, greenfield onboarding with GAP-03, then Diagnostics.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.
+
+## Tasks 6 and 7 (2026-12-02)
+
+- [x] Task 6 (GAP-03 in the onboarding flow): commit `fix(setup): pair the speaker via
+  setMargeAccount and reboot via sys reboot (GAP-03)`. Finalize writes only OCT's DB and
+  ensures `Sources.xml`; the SSH writers of `SystemConfigurationDB.xml` are removed. Reboot is
+  `sync` + firmware CLI `sys reboot` (wizard, restore and the device reboot route). New step
+  `POST /api/setup/wizard/pair-account` calls `setMargeAccount` after the reboot and waits for
+  `/info`. Frontend Step 8 pairs before verifying. Backend 3237 passed, vitest 1573 passed,
+  tsc/eslint clean. Cypress e2e specs got the pair-account intercept but were not run.
+- [x] Task 7 (hardware verification, Testgerät SoundTouch 10, firmware 27.0.6, locally started
+  OCT from this branch, own DB). Backup of `/mnt/nv`, `/etc/hosts`, `/etc/ntpservers.txt`
+  with checksums taken first. Note: the speaker had been factory reset shortly before the
+  first write (uptime 4 min, `acctMode=local`, no account, no presets), so the onboarding
+  ran against a fresh speaker. Results:
+  - Discovery/identity (GAP-24): probe stores the device under its validated deviceID.
+  - Capabilities: `listed_sources` equals the speaker's `/sources` key set.
+  - GAP-01: override rewritten atomically, all four URLs point to OCT.
+  - GAP-04: hosts block and NTP written atomically; no `.oct-new` left; rootfs back to `ro`;
+    verify-redirect resolves the Bose domain to OCT.
+  - GAP-02: finalize leaves every persistence file byte-identical (md5 before/after).
+  - GAP-03: reboot via `sys reboot` (uptime reset); pair-account -> speaker sends AddDevice
+    (201) and `/full`, `/info` reports the account; the firmware itself writes
+    `AccountUUID`, `acctMode=global`, `isMultiDeviceAccount=false`. The MAC-derived household
+    account equals the speaker's previous account. verify-setup 11/11 passed.
+  - GAP-07: firmware index served with `HTTPHOST` pointing to OCT (no update triggered).
+  - Control/SSE: volume read-back, preset play, standby; SSE snapshot plus `presets`,
+    `now_playing`, `volume`, `metadata_enriched` events; WebSocket reconnects by itself after
+    a speaker reboot and reconciles presets.
+  - GAP-16/17: the speaker posts its recent to OCT (201).
+  - GAP-19: with OCT stopped a preset was stored on the speaker; the speaker replayed its
+    preset DELETE/PUT after OCT restarted and OCT's presets matched the speaker.
+  - Restore: OCT files restored byte-exact from the backup (md5 match), new
+    `ntpservers_backup` removed, rootfs `ro`, reboot; the speaker is back on its previous OCT
+    host with its previous account, which served its old presets again; volume 1, standby.
+- Findings (not fixed, need a decision):
+  1. modify-config diff shows the Bose originals from `.oct-backup` as "old", not the value
+     that was actually replaced (a previous OCT host). Display only, no data loss.
+  2. verify-setup check `system_config_uuid_match`: `details.passed` is false while the check
+     passes.
+  3. Preset sync takes the name from the station data, not the speaker's `itemName`; a preset
+     renamed on the speaker shows its station name in OCT.
+  4. The firmware raises the volume (1 -> 10) on power-on from standby and on boot; the
+     "volume 1" test convention needs a volume set after playback starts.
+  5. Local Windows runs need `PYTHONIOENCODING=utf-8`, otherwise log lines with non-cp1252
+     characters raise logging errors (cosmetic).
+- Not verified on hardware: the wizard UI (steps were driven through the API the UI calls);
+  SSE resync after a client queue overflow (unit-tested only); the backup and restore-wizard
+  steps (unchanged in this branch except `sys reboot`, which the device reboot route covered).
