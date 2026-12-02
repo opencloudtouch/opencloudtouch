@@ -556,9 +556,8 @@ HOOK["s-w6"] = {
 /* restore: choice (radio cards) */
 HOOK["s-r1"] = {
   state: function (root, st) {
-    if (st === "long") return;
     $$("[data-f2-val]", root).forEach(function (r) {
-      r.checked = r.dataset.f2Val === st;
+      r.checked = st !== "long" && r.dataset.f2Val === st;
     });
   },
   foot: function (root, st, c) {
