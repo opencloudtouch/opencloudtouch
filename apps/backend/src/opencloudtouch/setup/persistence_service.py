@@ -138,6 +138,12 @@ async def _file_exists(ssh: SoundTouchSSHClient, path: str) -> bool:
     return "exists" in (result.output or "")
 
 
+def _atomic_copy_cmd(src: str, path: str) -> str:
+    """Shell command that copies ``src`` over ``path`` atomically (same rule as below)."""
+    tmp = f"{path}.oct-new"
+    return f"cp {src} {tmp} && sync && mv {tmp} {path} && sync"
+
+
 async def _write_file_atomic(ssh: SoundTouchSSHClient, path: str, content: str) -> None:
     """Write content atomically: temp file next to the target, sync, same-filesystem rename.
 

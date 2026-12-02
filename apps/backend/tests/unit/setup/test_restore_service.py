@@ -294,7 +294,10 @@ class TestRestoreHosts:
         # Verify the written content doesn't contain OCT block
         write_call = mock_ssh.execute.call_args_list[1]
         written_cmd = write_call[0][0]  # command string
-        # Extract base64 from "echo '<b64>' | base64 -d > /etc/hosts"
+        # GAP-04: never a truncating write onto the live file
+        assert "> /etc/hosts.oct-new && sync && mv /etc/hosts.oct-new /etc/hosts" in (
+            written_cmd
+        )
         import base64 as b64mod
 
         b64_str = written_cmd.split("'")[1]
@@ -332,8 +335,11 @@ class TestRestoreNtp:
 
         assert step.status == StepStatus.COMPLETED
         cp_call = mock_ssh.execute.call_args_list[1][0][0]
-        assert "cp" in cp_call
-        assert "/etc/ntpservers.txt" in cp_call
+        # GAP-04: copy next to the target, then same-filesystem rename
+        assert (
+            "/etc/ntpservers.txt.oct-new && sync && "
+            "mv /etc/ntpservers.txt.oct-new /etc/ntpservers.txt" in cp_call
+        )
 
     @pytest.mark.asyncio
     async def test_skips_when_no_backup_exists(self, service):
@@ -409,6 +415,10 @@ class TestRestorePresets:
 
         step = await service._restore_presets(mock_ssh, restore_type="clean")
         assert step.status == StepStatus.COMPLETED
+        # Never a truncating write onto BoseApp's live persistence file
+        write_cmd = mock_ssh.execute.call_args_list[1][0][0]
+        path = "/mnt/nv/BoseApp-Persistence/1/Presets.xml"
+        assert f"> {path}.oct-new && sync && mv {path}.oct-new {path}" in write_cmd
 
     @pytest.mark.asyncio
     async def test_skips_if_no_presets_found(self, service):

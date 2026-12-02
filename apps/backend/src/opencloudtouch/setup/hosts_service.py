@@ -4,13 +4,23 @@ Hosts file service for SoundTouch devices.
 Handles modification and restoration of /etc/hosts file.
 """
 
-import base64
 import ipaddress
 import logging
+import re
 from dataclasses import dataclass
 from typing import List
 
+from opencloudtouch.setup.persistence_service import _write_file_atomic
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
+
+# Stock speakers carry "127.0.0.1<TAB>localhost.localdomain<TAB><TAB>localhost" (captures).
+_LOCALHOST_ENTRY = re.compile(r"^[ \t]*127\.0\.0\.1[ \t].*\blocalhost\b", re.MULTILINE)
+
+
+def require_localhost_entry(content: str) -> None:
+    """Raise ValueError for an /etc/hosts without its localhost line (GAP-04)."""
+    if not _LOCALHOST_ENTRY.search(content):
+        raise ValueError("refusing to write /etc/hosts without a 127.0.0.1 localhost entry")
 
 logger = logging.getLogger(__name__)
 
@@ -234,22 +244,15 @@ class SoundTouchHostsService:
         return "\n".join(clean_lines) + "\n\n" + "\n".join(oct_block) + "\n"
 
     async def _write_hosts(self, content: str) -> None:
-        """Write hosts file content atomically via base64 piping."""
-        b64 = base64.b64encode(content.encode()).decode()
-        write_cmd = (
-            f"echo '{b64}' | base64 -d > /tmp/hosts.new && "
-            f"mv /tmp/hosts.new {self.HOSTS_PATH}"
-        )
-        write_result = await self.ssh.execute(write_cmd)
-        if not write_result.success:
-            raise RuntimeError(
-                f"Failed to write hosts file: {write_result.error or write_result.output}"
-            )
+        """Replace /etc/hosts atomically; never without its localhost entry (GAP-04)."""
+        require_localhost_entry(content)
+        await _write_file_atomic(self.ssh, self.HOSTS_PATH, content)
 
     async def restore_hosts(self, backup_path: str) -> RestoreResult:
         """Restore hosts file from backup.
 
-        Protocol: verify backup exists → remount rw → copy → remount ro.
+        Protocol: verify backup exists → remount rw → read + atomic write → remount ro.
+        A plain ``cp`` onto /etc/hosts truncates it first (GAP-04).
 
         Args:
             backup_path: Path to backup file on device
@@ -271,12 +274,13 @@ class SoundTouchHostsService:
 
             await self._remount_rw()
             try:
-                result = await self.ssh.execute(f"cp {backup_path} {self.HOSTS_PATH}")
-                if not result.success:
+                read = await self.ssh.execute(f"cat {backup_path}")
+                if not read.success:
                     return RestoreResult(
                         success=False,
-                        error=f"Copy failed: {result.error or result.output}",
+                        error=f"Cannot read backup: {read.error or read.output}",
                     )
+                await self._write_hosts(read.output or "")
 
                 self.logger.info("Hosts restored successfully")
                 return RestoreResult(success=True)

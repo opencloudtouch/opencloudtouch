@@ -16,7 +16,6 @@ hang on a TLS handshake to the OCT IP, delaying boot and potentially
 blocking the BMX registry load. See GitHub Issue #167.
 """
 
-import base64
 import ipaddress
 import logging
 import re
@@ -27,6 +26,10 @@ from urllib.parse import urlsplit
 from defusedxml import ElementTree as DefusedET
 
 from opencloudtouch.core.config import DEFAULT_PORT
+from opencloudtouch.setup.persistence_service import (
+    _atomic_copy_cmd,
+    _write_file_atomic,
+)
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 
 logger = logging.getLogger(__name__)
@@ -187,7 +190,10 @@ class SoundTouchConfigService:
             f"test -f {BASE_CONFIG_PATH} && echo 'found' || echo 'missing'"
         )
         if "found" in (result.output or ""):
-            cp_result = await self.ssh.execute(f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}")
+            # A plain cp onto the override could leave a half file -> boot loop (GAP-01)
+            cp_result = await self.ssh.execute(
+                _atomic_copy_cmd(BASE_CONFIG_PATH, OVERRIDE_PATH)
+            )
             if not cp_result.success:
                 raise RuntimeError(
                     f"Failed to copy base config to override: "
@@ -288,31 +294,13 @@ class SoundTouchConfigService:
     async def _write_config(self, content: str) -> None:
         """Validate, then replace the override atomically (GAP-01).
 
-        The temp file lives next to the target on /mnt/nv (UBIFS), so the final ``mv`` is a
-        same-filesystem rename: the speaker sees either the old or the new file, never a
-        truncated one. A tmpfs -> UBIFS ``mv`` would be copy + unlink and is not atomic.
-        Content that could boot-loop the speaker is never written.
+        Content that could boot-loop the speaker is never written; the write itself is the
+        shared same-filesystem rename, so the speaker never sees a truncated file.
         """
         validate_override_config(content)
         path = await self._ensure_override_config()
-
-        b64 = base64.b64encode(content.encode()).decode()
-        self.logger.debug(
-            "Writing config to %s (%d bytes, base64 %d chars)",
-            path,
-            len(content),
-            len(b64),
-        )
-        tmp = f"{path}.oct-new"
-        write_cmd = (
-            f"echo '{b64}' | base64 -d > {tmp} && sync && mv {tmp} {path} && sync"
-        )
-        result = await self.ssh.execute(write_cmd)
-        if not result.success:
-            raise RuntimeError(
-                f"Failed to write config: {result.error or result.output}"
-            )
-        self.logger.debug("Config written successfully to %s", path)
+        self.logger.debug("Writing config to %s (%d bytes)", path, len(content))
+        await _write_file_atomic(self.ssh, path, content)
 
     async def _verify_config(self) -> str:
         """Read back the override and validate it like a write (GAP-01)."""

@@ -119,10 +119,12 @@ class TestConfigPath:
         ]
         path = await fresh_service._ensure_override_config()
         assert path == OVERRIDE_PATH
-        # Verify cp command
+        # GAP-01: an interrupted cp onto the override would leave a half file
         cp_cmd = mock_ssh.execute.call_args_list[2][0][0]
-        assert BASE_CONFIG_PATH in cp_cmd
-        assert OVERRIDE_PATH in cp_cmd
+        assert cp_cmd == (
+            f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}.oct-new && sync && "
+            f"mv {OVERRIDE_PATH}.oct-new {OVERRIDE_PATH} && sync"
+        )
 
     @pytest.mark.asyncio
     async def test_ensure_override_raises_when_none_found(
@@ -1154,7 +1156,7 @@ class TestConfigSafetyOverride:
         assert path == OVERRIDE_PATH
         # Verify cp was called with correct args
         cp_cmd = mock_ssh.execute.call_args_list[2][0][0]
-        assert cp_cmd == f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}"
+        assert cp_cmd.startswith(f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}.oct-new && sync && mv ")
 
     @pytest.mark.asyncio
     async def test_ensure_override_uses_existing(self, fresh, mock_ssh):
@@ -1228,7 +1230,7 @@ class TestConfigSafetyOverride:
 
         # Verify cp from base was first meaningful operation
         cp_cmd = mock_ssh.execute.call_args_list[2][0][0]
-        assert cp_cmd == f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}"
+        assert cp_cmd.startswith(f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}.oct-new && sync && mv ")
 
         # Verify write targets override, not base
         all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]

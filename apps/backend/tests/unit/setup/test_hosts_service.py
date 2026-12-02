@@ -361,6 +361,49 @@ class TestContentApiBoseIoPresent:
 
 
 # ---------------------------------------------------------------------------
+# GAP-04: /etc/hosts lives on the read-only UBIFS rootfs. A truncating or
+# cross-filesystem write can leave it empty after a power loss.
+# ---------------------------------------------------------------------------
+
+# Stock line as read from real speakers (device captures).
+DEVICE_HOSTS = "127.0.0.1\tlocalhost.localdomain\t\tlocalhost\n"
+
+
+def _restore_device(backup: str, write: CommandResult | None = None):
+    async def execute(cmd, **kwargs):
+        if "test -f" in cmd:
+            return _ok("exists")
+        if cmd.startswith("cat "):
+            return _ok(backup)
+        if "base64 -d" in cmd and write is not None:
+            return write
+        return _ok()
+
+    return execute
+
+
+class TestHostsWriteSafety:
+    @pytest.mark.asyncio
+    async def test_write_is_atomic_on_the_rootfs(self, service, mock_ssh):
+        mock_ssh.execute.return_value = _ok()
+
+        await service._write_hosts(DEVICE_HOSTS)
+
+        write = mock_ssh.execute.call_args_list[0][0][0]
+        assert "/tmp/" not in write  # tmpfs -> UBIFS mv is copy + unlink
+        assert "> /etc/hosts.oct-new && sync && mv /etc/hosts.oct-new /etc/hosts" in write
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "content", ["", "\n", "192.168.1.1 router\n", "# 127.0.0.1 localhost\n"]
+    )
+    async def test_refuses_content_without_localhost(self, service, mock_ssh, content):
+        with pytest.raises(ValueError):
+            await service._write_hosts(content)
+        mock_ssh.execute.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
 # restore_hosts
 # ---------------------------------------------------------------------------
 
@@ -370,15 +413,28 @@ class TestRestoreHosts:
 
     @pytest.mark.asyncio
     async def test_restore_success(self, service, mock_ssh):
-        """Successful restore copies backup to /etc/hosts."""
-        mock_ssh.execute.return_value = _ok("exists")
+        """GAP-04: restore reads the backup and replaces /etc/hosts atomically."""
+        mock_ssh.execute = AsyncMock(side_effect=_restore_device(DEVICE_HOSTS))
 
         result = await service.restore_hosts("/mnt/nv/hosts_backup")
 
         assert result.success is True
         calls = [c[0][0] for c in mock_ssh.execute.call_args_list]
-        cp_calls = [c for c in calls if "cp" in c and "/etc/hosts" in c]
-        assert len(cp_calls) >= 1
+        write = next(c for c in calls if "base64 -d" in c)
+        assert "/tmp/" not in write
+        assert "> /etc/hosts.oct-new && sync && mv /etc/hosts.oct-new /etc/hosts" in write
+        assert not any(c.startswith("cp ") and "/etc/hosts" in c for c in calls)
+
+    @pytest.mark.asyncio
+    async def test_restore_refuses_a_backup_without_localhost(self, service, mock_ssh):
+        """GAP-04: never write an /etc/hosts that lost its localhost entry."""
+        mock_ssh.execute = AsyncMock(side_effect=_restore_device(""))
+
+        result = await service.restore_hosts("/mnt/nv/hosts_backup")
+
+        assert result.success is False
+        calls = [c[0][0] for c in mock_ssh.execute.call_args_list]
+        assert not any("base64 -d" in c for c in calls)
 
     @pytest.mark.asyncio
     async def test_restore_backup_not_found(self, service, mock_ssh):
@@ -392,22 +448,14 @@ class TestRestoreHosts:
 
     @pytest.mark.asyncio
     async def test_restore_copy_failure(self, service, mock_ssh):
-        """Restore reports error when cp command fails."""
-
-        async def side_effect(cmd, **kwargs):
-            if "test -f" in cmd:
-                return _ok("exists")
-            if "remount,rw" in cmd or "remount,ro" in cmd:
-                return _ok()
-            if "cp" in cmd:
-                return _fail("Permission denied")
-            return _ok()
-
-        mock_ssh.execute = AsyncMock(side_effect=side_effect)
+        """Restore reports an error when the atomic write fails."""
+        mock_ssh.execute = AsyncMock(
+            side_effect=_restore_device(DEVICE_HOSTS, write=_fail("Permission denied"))
+        )
         result = await service.restore_hosts("/mnt/nv/hosts_backup")
 
         assert result.success is False
-        assert "Copy failed" in (result.error or "")
+        assert "Permission denied" in (result.error or "")
 
     @pytest.mark.asyncio
     async def test_restore_remounts_rw_then_ro(self, service, mock_ssh):

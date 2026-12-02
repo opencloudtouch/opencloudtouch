@@ -54,7 +54,37 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   Open: hardware verification (Sources.xml md5/tag compare before/after finalize) is a separate
   named gate. `ensure_persistence_files` has no callers (dead) and embeds GAP-03 values: handle in
   GAP-03. Later greenfield onboarding slice can drop `sources_backup_path`.
-- Next: task 4 / GAP-03 (account via setMargeAccount, firmware reboot), GAP-04, GAP-07; then task
-  5, task 3.
+- BLOCKED: Task 4 / GAP-03 (account written over SSH + raw `reboot`). Not changed, on purpose.
+  Reason: the supported path `POST :8090/setMargeAccount` (p2-05b, verified live; OCT already
+  serves AddDevice 201 + `Credentials`) only works once the running BoseApp uses OCT's
+  `margeServerUrl`, which it loads at startup. The wizard's finalize runs BEFORE the reboot that
+  activates the override, so AddDevice would go to the old Marge URL (via /etc/hosts to OCT's
+  IP on 443/80, GAP-06) and fail. The correct fix reorders the wizard (finalize -> firmware
+  reboot -> setMargeAccount -> verify), touches the frontend flow and replaces the SSH path that
+  is hardware-proven (T45/T48/T50). Even "only `sys reboot` instead of `reboot`" may let BoseApp
+  flush its in-memory state over the SSH-written file. Needs: (a) maintainer agreement on the
+  reordered onboarding flow, (b) a named hardware gate on the Testgerät. Proposed home: the
+  greenfield onboarding slice. Meanwhile the SystemConfigurationDB write is at least atomic
+  (GAP-02 commit).
+- [x] Task 4 / GAP-04 (non-atomic rootfs/persistence writes), software side: every live-target
+  write now goes through one writer: `persistence_service._write_file_atomic` (temp next to the
+  target, sync, same-filesystem mv, sync) or `_atomic_copy_cmd` (cp to temp, sync, mv, sync).
+  Covered: `hosts_service._write_hosts` (+ new guard `require_localhost_entry`, evidence: stock
+  line `127.0.0.1<TAB>localhost.localdomain<TAB><TAB>localhost` in device captures),
+  `hosts_service.restore_hosts` (was cp in place; now read + guard + atomic),
+  `ntp_service._write_ntp_servers`, `restore_service` hosts/NTP/Presets template (were `>`/cp in
+  place), and a missed GAP-01 instance: `config_service._ensure_override_config` created the
+  override with a plain cp (half file -> boot loop); `config_service._write_config` now uses the
+  shared writer too.
+  Verification: `pytest tests/unit/setup` 679 passed; full `pytest tests/unit` 3176 passed;
+  ruff E/F/W clean; bandit clean.
+  Deliberately deferred: "fail loudly when remount,ro fails". The central
+  `ssh_client.write_access` already restores the mount state; raising in its `finally` would turn
+  every successful write step into a failure wherever `remount,ro` fails on hardware (e.g. EBUSY),
+  which is unobserved. Needs one hardware observation (`mount | grep ' / '` after a wizard step)
+  before tightening. Hardware tests from OCT_GAPS GAP-04 remain a separate gate. The config tar
+  extract in `restore_service._extract_config_from_backup` still extracts in place (tar), noted
+  for the greenfield Recovery area.
+- Next: task 4 / GAP-07 (firmware update index), then task 5, then task 3.
 - Nothing written to real devices, no branch switch, no push. Hardware verification of every
   class-A fix remains a separate named gate.

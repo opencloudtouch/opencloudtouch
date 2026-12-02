@@ -10,7 +10,12 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from opencloudtouch.setup.hosts_service import require_localhost_entry
 from opencloudtouch.setup.ntp_service import SoundTouchNtpService
+from opencloudtouch.setup.persistence_service import (
+    _atomic_copy_cmd,
+    _write_file_atomic,
+)
 from opencloudtouch.setup.restore_models import (
     BackupFileInfo,
     BackupScanResult,
@@ -449,13 +454,10 @@ class RestoreService:
         return False
 
     async def _write_empty_presets(self, ssh, preset_path: str) -> None:
-        """Write empty presets template to device via base64 pipe."""
-        import base64
-
+        """Replace BoseApp's Presets.xml with the empty template, atomically."""
         template_path = Path(__file__).parent / "data" / "empty_presets.xml"
-        content = template_path.read_bytes()
-        b64 = base64.b64encode(content).decode("ascii")
-        await ssh.execute(f"echo '{b64}' | base64 -d > {preset_path}")
+        content = template_path.read_text(encoding="utf-8")
+        await _write_file_atomic(ssh, preset_path, content)
 
     async def _restore_hosts(self, ssh) -> RestoreStep:
         """Remove OCT block from /etc/hosts."""
@@ -495,11 +497,9 @@ class RestoreService:
 
             new_content = "\n".join(clean_lines) + "\n"
 
-            # Write back via base64 pipe
-            import base64
-
-            b64 = base64.b64encode(new_content.encode()).decode("ascii")
-            await ssh.execute(f"echo '{b64}' | base64 -d > /etc/hosts")
+            # Never a truncating write onto the live file, never without localhost (GAP-04)
+            require_localhost_entry(new_content)
+            await _write_file_atomic(ssh, "/etc/hosts", new_content)
 
             step.status = StepStatus.COMPLETED
             step.set_message("hosts_restored", "OCT block removed from /etc/hosts")
@@ -532,7 +532,7 @@ class RestoreService:
                 return step
 
             result = await ssh.execute(
-                f"cp {backup_path} {SoundTouchNtpService.NTP_PATH}"
+                _atomic_copy_cmd(backup_path, SoundTouchNtpService.NTP_PATH)
             )
             if result.exit_code != 0:
                 step.status = StepStatus.FAILED
