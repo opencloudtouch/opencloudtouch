@@ -1489,6 +1489,9 @@ fieldset.ui-choicegroup {
   margin: 0;
   font-size: var(--fs-small);
   font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary); /* the icon carries the colour, the word is plain text (4.5:1 on every tinted result card) */
+}
+.ui-beforeafter-label svg {
   color: var(--c);
 }
 .ui-beforeafter-value {

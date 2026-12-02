@@ -21,16 +21,22 @@ var IC = {
   down: '<path d="m6 9 6 6 6-6"/>',
   "circle-check": '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   "circle-x": '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
-  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/>',
+  alert:
+    '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/>',
   skip: '<path d="M5 4l10 8-10 8zM19 5v14"/>',
-  radio: '<circle cx="12" cy="12" r="2"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M19.07 4.93a10 10 0 0 1 0 14.14"/>',
-  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'
+  radio:
+    '<circle cx="12" cy="12" r="2"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
 };
 function svg(n, s) {
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+    s +
+    '" height="' +
+    s +
     '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-    (IC[n] || "") + "</svg>"
+    (IC[n] || "") +
+    "</svg>"
   );
 }
 function esc(t) {
@@ -223,7 +229,8 @@ document.addEventListener(
     }
     var root = t.closest("[data-se-screen]");
     dPrepare(d, null);
-    if (root && !t.closest("dialog") && PREP[root.dataset.seScreen]) PREP[root.dataset.seScreen](root, d, t);
+    if (root && !t.closest("dialog") && PREP[root.dataset.seScreen])
+      PREP[root.dataset.seScreen](root, d, t);
   },
   true
 );
@@ -231,20 +238,32 @@ document.addEventListener(
 /* ---------------------------------------------------------------- page buttons: busy, status text, toast, next state */
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-se-busy]");
-  if (!b || b.getAttribute("aria-busy") === "true" || b.getAttribute("aria-disabled") === "true" || b.disabled) return;
+  if (
+    !b ||
+    b.getAttribute("aria-busy") === "true" ||
+    b.getAttribute("aria-disabled") === "true" ||
+    b.disabled
+  )
+    return;
   var root = b.closest("[data-se-screen]");
   busy(b, true);
   say(b.dataset.seStatus, b.dataset.seBusyText || "Wird gespeichert …");
-  setTimeout(function () {
-    busy(b, false);
-    say(b.dataset.seStatus, b.dataset.seDoneText !== undefined ? b.dataset.seDoneText : "Fertig.");
-    if (b.dataset.seToast) toast(b.dataset.seToast, b.dataset.seMsg || "Erledigt.");
-    if (b.dataset.seNext && root) {
-      applyState(root, b.dataset.seNext);
-      generic(root, b.dataset.seNext);
-      if (SCR[root.dataset.seScreen]) SCR[root.dataset.seScreen](root, b.dataset.seNext, false);
-    }
-  }, ms(+b.dataset.seBusy || 1500));
+  setTimeout(
+    function () {
+      busy(b, false);
+      say(
+        b.dataset.seStatus,
+        b.dataset.seDoneText !== undefined ? b.dataset.seDoneText : "Fertig."
+      );
+      if (b.dataset.seToast) toast(b.dataset.seToast, b.dataset.seMsg || "Erledigt.");
+      if (b.dataset.seNext && root) {
+        applyState(root, b.dataset.seNext);
+        generic(root, b.dataset.seNext);
+        if (SCR[root.dataset.seScreen]) SCR[root.dataset.seScreen](root, b.dataset.seNext, false);
+      }
+    },
+    ms(+b.dataset.seBusy || 1500)
+  );
 });
 
 /* ---------------------------------------------------------------- dialog action: busy, error, toast, close */
@@ -257,27 +276,33 @@ document.addEventListener("click", function (e) {
   busy(b, true);
   lockDialog(d, true);
   var mode = b.dataset.seAct;
-  setTimeout(function () {
-    busy(b, false);
-    lockDialog(d, false);
-    if (mode === "failonce" && !b._failed) {
-      b._failed = true;
-      if (err) err.hidden = false;
-      b.focus();
-      return;
-    }
-    d.close();
-    if (b.dataset.seToast) toast(b.dataset.seToast, b.dataset.seMsg || "Erledigt.");
-    say(b.dataset.seLive, b.dataset.seLiveText || "");
-    (b.dataset.seThen || "").split(/\s+/).filter(Boolean).forEach(function (tok) {
-      var p = tok.split(":");
-      var el = byId(p[1]);
-      if (p[0] === "hide" && el) {
-        el.hidden = true;
-        focusMain();
-      } else if (p[0] === "close" && el && el.open) el.close();
-    });
-  }, ms(+b.dataset.seMs || 1300));
+  setTimeout(
+    function () {
+      busy(b, false);
+      lockDialog(d, false);
+      if (mode === "failonce" && !b._failed) {
+        b._failed = true;
+        if (err) err.hidden = false;
+        b.focus();
+        return;
+      }
+      d.close();
+      if (b.dataset.seToast) toast(b.dataset.seToast, b.dataset.seMsg || "Erledigt.");
+      say(b.dataset.seLive, b.dataset.seLiveText || "");
+      (b.dataset.seThen || "")
+        .split(/\s+/)
+        .filter(Boolean)
+        .forEach(function (tok) {
+          var p = tok.split(":");
+          var el = byId(p[1]);
+          if (p[0] === "hide" && el) {
+            el.hidden = true;
+            focusMain();
+          } else if (p[0] === "close" && el && el.open) el.close();
+        });
+    },
+    ms(+b.dataset.seMs || 1300)
+  );
 });
 
 /* ---------------------------------------------------------------- licenses: filter by name, version or licence */
@@ -357,7 +382,7 @@ function mipParts(d) {
     errText: q("[data-mip-err-text]", d),
     fail: q("[data-mip-fail]", d),
     save: q("[data-mip-save]", d),
-    label: q("[data-mip-save-label]", d)
+    label: q("[data-mip-save-label]", d),
   };
 }
 function mipCount(d) {
@@ -369,7 +394,9 @@ function mipCount(d) {
   var bad = t.length - ok;
   p.count.textContent = !t.length
     ? "Noch keine Adresse eingegeben."
-    : ok + (ok === 1 ? " gültige Adresse erkannt" : " gültige Adressen erkannt") + (bad ? ", " + bad + " ungültig." : ".");
+    : ok +
+      (ok === 1 ? " gültige Adresse erkannt" : " gültige Adressen erkannt") +
+      (bad ? ", " + bad + " ungültig." : ".");
 }
 function mipValidate(d, show) {
   var p = mipParts(d);
@@ -401,22 +428,25 @@ function mipSave(d, dur) {
   p.label.textContent = "Speichere...";
   p.ta.readOnly = true;
   lockDialog(d, true);
-  setTimeout(function () {
-    busy(p.save, false);
-    p.label.textContent = "Speichern";
-    p.ta.readOnly = false;
-    lockDialog(d, false);
-    if (
-      tokens.some(function (x) {
-        return /\.99$/.test(x);
-      })
-    ) {
-      p.fail.hidden = false;
-      p.save.focus();
-      return;
-    }
-    mipDone(d, tokens);
-  }, ms(dur || 1400));
+  setTimeout(
+    function () {
+      busy(p.save, false);
+      p.label.textContent = "Speichern";
+      p.ta.readOnly = false;
+      lockDialog(d, false);
+      if (
+        tokens.some(function (x) {
+          return /\.99$/.test(x);
+        })
+      ) {
+        p.fail.hidden = false;
+        p.save.focus();
+        return;
+      }
+      mipDone(d, tokens);
+    },
+    ms(dur || 1400)
+  );
 }
 function mipDone(d, tokens) {
   var list = q("[data-mip-done-list]", d);
@@ -427,7 +457,9 @@ function mipDone(d, tokens) {
     .join("");
   var n = tokens.length;
   q("[data-mip-done-text]", d).textContent =
-    n + (n === 1 ? " Adresse wird" : " Adressen werden") + " bei der nächsten Suche zusätzlich geprüft.";
+    n +
+    (n === 1 ? " Adresse wird" : " Adressen werden") +
+    " bei der nächsten Suche zusätzlich geprüft.";
   mipView(d, "done");
   var h = q("#dmi-done-t", d);
   if (h) {
@@ -487,7 +519,10 @@ document.addEventListener("click", function (e) {
   var box = byId("dmi-saved");
   if (box) {
     box.hidden = false;
-    q("[data-mip-saved-text]", box).textContent = n + (n === 1 ? " Adresse gespeichert." : " Adressen gespeichert.") + " Die nächste Suche prüft sie zusätzlich.";
+    q("[data-mip-saved-text]", box).textContent =
+      n +
+      (n === 1 ? " Adresse gespeichert." : " Adressen gespeichert.") +
+      " Die nächste Suche prüft sie zusätzlich.";
   }
 });
 var MIP_STATES = {
@@ -497,8 +532,7 @@ var MIP_STATES = {
   busy: "192.168.1.100\n192.168.1.101\n192.168.1.102",
   failed: "192.168.1.100\n192.168.1.99",
   success: "192.168.1.100\n192.168.1.101\n192.168.1.102",
-  long:
-    "192.168.1.100\n192.168.1.101\n192.168.1.102\n192.168.1.103\n192.168.1.104\n192.168.1.105\n192.168.1.106\n192.168.1.107\n192.168.1.108\n192.168.1.109\n192.168.1.110\n192.168.1.256\nwohnzimmer-lautsprecher-gross-stereopaar-links.fritz.box.heimnetz.example\n192.168.1.111"
+  long: "192.168.1.100\n192.168.1.101\n192.168.1.102\n192.168.1.103\n192.168.1.104\n192.168.1.105\n192.168.1.106\n192.168.1.107\n192.168.1.108\n192.168.1.109\n192.168.1.110\n192.168.1.256\nwohnzimmer-lautsprecher-gross-stereopaar-links.fritz.box.heimnetz.example\n192.168.1.111",
 };
 function mipApply(root, st) {
   var d = byId("dmi-dlg");
@@ -542,7 +576,12 @@ SCR.remove = function (root, st, chip) {
 };
 
 /* ---------------------------------------------------------------- stepper (3 steps of the stereo dialog) */
-var ST_HID = { completed: ", erledigt", current: ", aktueller Schritt", pending: ", offen", error: ", Fehler" };
+var ST_HID = {
+  completed: ", erledigt",
+  current: ", aktueller Schritt",
+  pending: ", offen",
+  error: ", Fehler",
+};
 function stRender(nav, sts) {
   var lis = qa(".ui-stepper-item", nav);
   var cur = 0;
@@ -552,16 +591,27 @@ function stRender(nav, sts) {
     li.className = "ui-stepper-item ui-stepper-item--" + st;
     if (st === "current" || st === "error") li.setAttribute("aria-current", "step");
     else li.removeAttribute("aria-current");
-    var marker = st === "completed" ? svg("check", 16) : st === "error" ? svg("x", 16) : String(i + 1);
+    var marker =
+      st === "completed" ? svg("check", 16) : st === "error" ? svg("x", 16) : String(i + 1);
     li.innerHTML =
-      '<span class="ui-stepper-main"><span class="ui-stepper-marker" aria-hidden="true">' + marker +
-      '</span><span class="ui-stepper-label">' + esc(li.dataset.label) + '<span class="visually-hidden">' + ST_HID[st] + "</span></span></span>";
+      '<span class="ui-stepper-main"><span class="ui-stepper-marker" aria-hidden="true">' +
+      marker +
+      '</span><span class="ui-stepper-label">' +
+      esc(li.dataset.label) +
+      '<span class="visually-hidden">' +
+      ST_HID[st] +
+      "</span></span></span>";
   });
-  if (sts.every(function (s) {
-    return s === "completed";
-  })) cur = lis.length - 1;
+  if (
+    sts.every(function (s) {
+      return s === "completed";
+    })
+  )
+    cur = lis.length - 1;
   var comp = q(".ui-stepper-compact", nav);
-  if (comp) comp.innerHTML = "Schritt <b>" + (cur + 1) + "</b> von " + lis.length + " · " + esc(lis[cur].dataset.label);
+  if (comp)
+    comp.innerHTML =
+      "Schritt <b>" + (cur + 1) + "</b> von " + lis.length + " · " + esc(lis[cur].dataset.label);
 }
 
 /* ---------------------------------------------------------------- stereo pair: cards and create dialog */
@@ -569,24 +619,55 @@ var ST_OPS = [
   ["Lautsprecher prüfen", "Beide Lautsprecher sind erreichbar.", "1,1 s"],
   ["Auf dem linken Lautsprecher einrichten", "Das Paar ist links angelegt.", "2,4 s"],
   ["Auf dem rechten Lautsprecher einrichten", "Das Paar ist rechts angelegt.", "2,2 s"],
-  ["Ergebnis prüfen", "Beide Lautsprecher melden das Paar.", "0,9 s"]
+  ["Ergebnis prüfen", "Beide Lautsprecher melden das Paar.", "0,9 s"],
 ];
-var ST_WORD = { done: "Fertig", running: "Läuft", failed: "Fehlgeschlagen", skipped: "Übersprungen", pending: "Wartet" };
+var ST_WORD = {
+  done: "Fertig",
+  running: "Läuft",
+  failed: "Fehlgeschlagen",
+  skipped: "Übersprungen",
+  pending: "Wartet",
+};
 function stItem(state, op, detail) {
   var icon =
-    state === "done" ? svg("circle-check", 22)
-    : state === "failed" ? svg("circle-x", 22)
-    : state === "skipped" ? svg("skip", 20)
-    : state === "running" ? '<span class="ui-spinner ui-spinner--sm"></span>'
-    : '<span class="ui-statuslist-ring"></span>';
-  var msg = state === "done" ? op[1] : state === "running" ? "Wird eingerichtet …" : state === "failed" ? detail[0] : "";
+    state === "done"
+      ? svg("circle-check", 22)
+      : state === "failed"
+        ? svg("circle-x", 22)
+        : state === "skipped"
+          ? svg("skip", 20)
+          : state === "running"
+            ? '<span class="ui-spinner ui-spinner--sm"></span>'
+            : '<span class="ui-statuslist-ring"></span>';
+  var msg =
+    state === "done"
+      ? op[1]
+      : state === "running"
+        ? "Wird eingerichtet …"
+        : state === "failed"
+          ? detail[0]
+          : "";
   return (
-    '<li class="ui-statuslist-item ui-statuslist-item--' + state + '"' + (state === "running" ? ' aria-current="step"' : "") +
-    '><span class="ui-statuslist-icon" aria-hidden="true">' + icon + '</span><div class="ui-statuslist-main"><span class="ui-statuslist-label">' +
-    esc(op[0]) + "</span>" + (msg ? '<span class="ui-statuslist-msg">' + esc(msg) + "</span>" : "") +
-    (state === "failed" && detail[1] ? '<code class="ui-statuslist-detail" tabindex="0">' + esc(detail[1]) + "</code>" : "") +
-    '</div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">' + ST_WORD[state] + "</span>" +
-    (state === "done" || state === "failed" ? '<span class="ui-statuslist-time">' + op[2] + "</span>" : "") + "</div></li>"
+    '<li class="ui-statuslist-item ui-statuslist-item--' +
+    state +
+    '"' +
+    (state === "running" ? ' aria-current="step"' : "") +
+    '><span class="ui-statuslist-icon" aria-hidden="true">' +
+    icon +
+    '</span><div class="ui-statuslist-main"><span class="ui-statuslist-label">' +
+    esc(op[0]) +
+    "</span>" +
+    (msg ? '<span class="ui-statuslist-msg">' + esc(msg) + "</span>" : "") +
+    (state === "failed" && detail[1]
+      ? '<code class="ui-statuslist-detail" tabindex="0">' + esc(detail[1]) + "</code>"
+      : "") +
+    '</div><div class="ui-statuslist-meta"><span class="ui-statuslist-state">' +
+    ST_WORD[state] +
+    "</span>" +
+    (state === "done" || state === "failed"
+      ? '<span class="ui-statuslist-time">' + op[2] + "</span>"
+      : "") +
+    "</div></li>"
   );
 }
 function stList(d, states, detail) {
@@ -599,18 +680,33 @@ function stList(d, states, detail) {
   var run = states.indexOf("running");
   var fail = states.indexOf("failed");
   var n = run > -1 ? run : fail > -1 ? fail : states.length - 1;
-  q("[data-st-announce]", d).textContent = "Schritt " + (n + 1) + " von 4: " + ST_OPS[n][0] + ", " + ST_WORD[states[n]].toLowerCase();
+  q("[data-st-announce]", d).textContent =
+    "Schritt " + (n + 1) + " von 4: " + ST_OPS[n][0] + ", " + ST_WORD[states[n]].toLowerCase();
 }
-var ST_VIEW = { pick: "pick", sides: "sides", running: "run", failed: "run", degraded: "run", done: "run" };
+var ST_VIEW = {
+  pick: "pick",
+  sides: "sides",
+  running: "run",
+  failed: "run",
+  degraded: "run",
+  done: "run",
+};
 var ST_STEPPER = {
   pick: ["current", "pending", "pending"],
   sides: ["completed", "current", "pending"],
   running: ["completed", "completed", "current"],
   failed: ["completed", "completed", "error"],
   degraded: ["completed", "completed", "error"],
-  done: ["completed", "completed", "completed"]
+  done: ["completed", "completed", "completed"],
 };
-var ST_FOOT = { pick: "pick", sides: "sides", running: "run", failed: "failed", degraded: "degraded", done: "done" };
+var ST_FOOT = {
+  pick: "pick",
+  sides: "sides",
+  running: "run",
+  failed: "failed",
+  degraded: "degraded",
+  done: "done",
+};
 function stStep(d, step, focus) {
   d.dataset.stStep = step;
   qa("[data-st-view]", d).forEach(function (v) {
@@ -629,12 +725,20 @@ function stStep(d, step, focus) {
   q("[data-st-hint]", d).hidden = step !== "running";
   if (step === "running") stList(d, ["done", "running", "pending", "pending"]);
   if (step === "failed")
-    stList(d, ["done", "failed", "skipped", "skipped"], ["Die Kopplung wurde nicht bestätigt.", "stereo_pair_verification_failed"]);
+    stList(
+      d,
+      ["done", "failed", "skipped", "skipped"],
+      ["Die Kopplung wurde nicht bestätigt.", "stereo_pair_verification_failed"]
+    );
   if (step === "degraded")
-    stList(d, ["done", "done", "failed", "skipped"], ["Der rechte Lautsprecher hat die Kopplung nicht angenommen.", "stereo_pair_degraded"]);
+    stList(
+      d,
+      ["done", "done", "failed", "skipped"],
+      ["Der rechte Lautsprecher hat die Kopplung nicht angenommen.", "stereo_pair_degraded"]
+    );
   if (step === "done") stList(d, ["done", "done", "done", "done"]);
   if (focus !== false) {
-    var v = q('[data-st-view]:not([hidden])', d);
+    var v = q("[data-st-view]:not([hidden])", d);
     if (step === "pick") {
       var first = q(".ui-selcard-input:not(:disabled)", d);
       if (first) first.focus();
@@ -666,7 +770,10 @@ function stChosen(d) {
 function stCount(d) {
   var n = stChosen(d).length;
   var out = byId("dst-pick-count");
-  out.textContent = n + " von 2 ausgewählt" + (n < 2 ? ". Wähle noch " + (2 - n) + (n === 1 ? " Lautsprecher." : " Lautsprecher.") : ".");
+  out.textContent =
+    n +
+    " von 2 ausgewählt" +
+    (n < 2 ? ". Wähle noch " + (2 - n) + (n === 1 ? " Lautsprecher." : " Lautsprecher.") : ".");
   var next = q("[data-st-next]", d);
   if (n === 2) next.removeAttribute("aria-disabled");
   else next.setAttribute("aria-disabled", "true");
@@ -725,7 +832,11 @@ function stNotify(d, ok) {
     return;
   }
   if (ok) toast("success", "Stereopaar erstellt");
-  else toast("error", "Das Stereopaar konnte nicht erstellt werden", { action: "Details", persistent: true });
+  else
+    toast("error", "Das Stereopaar konnte nicht erstellt werden", {
+      action: "Details",
+      persistent: true,
+    });
 }
 SCR.stereo = function (root, st, chip) {
   if (!chip) return;
@@ -753,7 +864,13 @@ SCR.stereo.prepare = function (root, st, d) {
       stStep(d, st, false);
     }
   } else if (d.id === "dst-dissolve") {
-    stDissolveText(d, "Office left + Office right", "Office left", "Office right", "dst-card-active");
+    stDissolveText(
+      d,
+      "Office left + Office right",
+      "Office left",
+      "Office right",
+      "dst-card-active"
+    );
   } else if (d.id === "dst-repair") {
     stRepairText(d, "Regal links + Regal rechts", "dst-card-degraded");
   }
@@ -769,14 +886,17 @@ SCR.stereo.opened = function (root, st, d) {
   }
 };
 function stDissolveText(d, name, left, right, card) {
-  q("[data-st-dissolve-text]", d).textContent = "„" + name + "“ wird aufgelöst. " + left + " und " + right + " spielen danach wieder einzeln.";
+  q("[data-st-dissolve-text]", d).textContent =
+    "„" + name + "“ wird aufgelöst. " + left + " und " + right + " spielen danach wieder einzeln.";
   var ok = q("[data-st-dissolve-ok]", d);
   ok.dataset.seMsg = "Stereopaar „" + name + "“ aufgelöst";
   ok.dataset.seThen = "hide:" + card;
 }
 function stRepairText(d, name, card) {
   q("#dst-repair-d", d).textContent =
-    "„" + name + "“ ist unterbrochen. Beim Reparieren werden beide Lautsprecher auf einen sauberen Zustand zurückgesetzt. Danach kannst du das Stereopaar neu erstellen.";
+    "„" +
+    name +
+    "“ ist unterbrochen. Beim Reparieren werden beide Lautsprecher auf einen sauberen Zustand zurückgesetzt. Danach kannst du das Stereopaar neu erstellen.";
   var ok = q("[data-se-act]", d);
   ok.dataset.seThen = "hide:" + card;
 }
@@ -811,6 +931,7 @@ document.addEventListener("click", function (e) {
     var dd = byId("dst-dissolve");
     dPrepare(dd, null);
     stDissolveText(dd, dis.dataset.name, dis.dataset.left, dis.dataset.right, dis.dataset.card);
+    dOpen(dd);
     return;
   }
   var rep = T.closest("[data-st-repair-card]");
@@ -850,7 +971,8 @@ document.addEventListener("click", function (e) {
     var def = l.textContent + " + " + r.textContent;
     q("[data-st-default-name]", d).textContent = def;
     q("[data-st-name]", d).placeholder = def;
-    q("[data-st-swap-live]", d).textContent = "Seiten getauscht: links " + l.textContent + ", rechts " + r.textContent + ".";
+    q("[data-st-swap-live]", d).textContent =
+      "Seiten getauscht: links " + l.textContent + ", rechts " + r.textContent + ".";
   } else if (T.closest("[data-st-finish]")) {
     toast("success", "Stereopaar erstellt");
     say("dst-live", "Stereopaar „" + q("[data-st-default-name]", d).textContent + "“ erstellt.");
@@ -865,7 +987,11 @@ document.addEventListener("change", function (e) {
 document.addEventListener(
   "cancel",
   function (e) {
-    if (e.target.dataset && e.target.dataset.stDialog !== undefined && e.target.dataset.stStep === "running") {
+    if (
+      e.target.dataset &&
+      e.target.dataset.stDialog !== undefined &&
+      e.target.dataset.stStep === "running"
+    ) {
       say("dst-live", "Das Stereopaar wird im Hintergrund erstellt.");
     }
   },
@@ -876,9 +1002,24 @@ document.addEventListener(
 var STATIONS = [
   ["Radio Paradise", "USA", ["eclectic", "rock"], "MP3", 128, "radioparadise.com"],
   ["Radio Paradise Mellow Mix", "USA", ["chillout", "mellow"], "AAC", 64, "radioparadise.com"],
+  [
+    "Radio Bremen Nordwestradio mit einem außergewöhnlich langen Sendernamen für den Umbruchtest",
+    "Deutschland",
+    ["information", "kultur"],
+    "AAC",
+    96,
+    "nordwestradio.de",
+  ],
   ["SWR3", "Deutschland", ["pop", "news"], "MP3", 128, "swr3.de"],
   ["SWR1 Baden-Württemberg", "Deutschland", ["oldies", "pop"], "MP3", 128, "swr1.de"],
-  ["Deutschlandfunk Kultur", "Deutschland", ["kultur", "news"], "AAC", 128, "deutschlandfunkkultur.de"],
+  [
+    "Deutschlandfunk Kultur",
+    "Deutschland",
+    ["kultur", "news"],
+    "AAC",
+    128,
+    "deutschlandfunkkultur.de",
+  ],
   ["Antenne Bayern", "Deutschland", ["pop", "hits"], "MP3", 192, "antenne.de"],
   ["Bayern 3", "Deutschland", ["pop", "news"], "MP3", 128, "br.de"],
   ["1LIVE", "Deutschland", ["pop", "rock"], "MP3", 128, "wdr.de"],
@@ -887,7 +1028,6 @@ var STATIONS = [
   ["Radio Eins", "Deutschland", ["pop", "rock"], "MP3", 128, "radioeins.de"],
   ["WDR 2 Rheinland", "Deutschland", ["pop", "news"], "MP3", 128, "wdr.de"],
   ["Klassik Radio", "Deutschland", ["klassik"], "MP3", 128, "klassikradio.de"],
-  ["Radio Bremen Nordwestradio mit einem außergewöhnlich langen Sendernamen für den Umbruchtest", "Deutschland", ["information", "kultur"], "AAC", 96, "nordwestradio.de"],
   ["Jazz Radio Berlin", "Deutschland", ["jazz", "soul"], "MP3", 128, "jazzradio.de"],
   ["Radio X Frankfurt", "Deutschland", ["rock", "indie"], "MP3", 128, "radiox.de"],
   ["Ö3", "Österreich", ["pop", "news"], "AAC", 128, "oe3.orf.at"],
@@ -897,10 +1037,13 @@ var STATIONS = [
   ["Radio Kiepenkerl", "Deutschland", ["country", "pop"], "MP3", 128, "kiepenkerl.example"],
   ["Rockabilly Radio Tirol", "Österreich", ["rock", "rockabilly"], "MP3", 96, "rockabilly.example"],
   ["Smooth Jazz Zürich", "Schweiz", ["jazz", "smooth"], "AAC", 64, "smoothjazz.example"],
-  ["Rock FM Hamburg", "Deutschland", ["rock"], "MP3", 128, "rockfm.example"]
+  ["Rock FM Hamburg", "Deutschland", ["rock"], "MP3", 128, "rockfm.example"],
 ];
 function initials(n) {
-  var w = n.replace(/[^\wÄÖÜäöüß ]/g, "").split(/\s+/).filter(Boolean);
+  var w = n
+    .replace(/[^\wÄÖÜäöüß ]/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2)).toUpperCase();
 }
 function tone(n) {
@@ -916,7 +1059,7 @@ function dp(d) {
     err: q("#drs-err", d),
     count: q("[data-drs-count]", d),
     results: q("[data-drs-results]", d),
-    clear: q("[data-drs-clear]", d)
+    clear: q("[data-drs-clear]", d),
   };
 }
 function seg(d, sel) {
@@ -932,23 +1075,45 @@ function segSet(d, sel, v) {
 }
 function rowHtml(i, s) {
   return (
-    '<li><button type="button" class="ui-hit" tabindex="-1" data-drs-station="' + i + '"><span class="ui-hit-avatar" aria-hidden="true">' + esc(initials(s[0])) +
-    '</span><span class="ui-hit-main"><span class="ui-hit-title">' + esc(s[0]) + '</span><span class="ui-hit-sub">' + esc(s[2][0] + " · " + s[1]) +
-    '</span></span><span class="ui-hit-chevron">' + svg("down", 18) + '<span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span></span></button></li>'
+    '<li><button type="button" class="ui-hit" tabindex="-1" data-drs-station="' +
+    i +
+    '"><span class="ui-hit-avatar" aria-hidden="true">' +
+    esc(initials(s[0])) +
+    '</span><span class="ui-hit-main"><span class="ui-hit-title">' +
+    esc(s[0]) +
+    '</span><span class="ui-hit-sub">' +
+    esc(s[2][0] + " · " + s[1]) +
+    '</span></span><span class="ui-hit-chevron">' +
+    svg("down", 18) +
+    '<span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span></span></button></li>'
   );
 }
 function skeleton(n) {
   var h = "";
   for (var i = 0; i < n; i++)
-    h += '<li aria-hidden="true"><div class="ui-hit ui-hit--skeleton"><span class="ui-hit-avatar"><span class="ui-skeleton" style="width:44px;height:44px;border-radius:var(--border-radius-sm)"></span></span><span class="ui-hit-main"><span class="ui-skeleton ui-hit-bar" style="width:' +
-      (55 + ((i * 17) % 30)) + '%"></span><span class="ui-skeleton ui-hit-bar" style="width:' + (30 + ((i * 11) % 25)) + '%"></span></span></div></li>';
+    h +=
+      '<li aria-hidden="true"><div class="ui-hit ui-hit--skeleton"><span class="ui-hit-avatar"><span class="ui-skeleton" style="width:44px;height:44px;border-radius:var(--border-radius-sm)"></span></span><span class="ui-hit-main"><span class="ui-skeleton ui-hit-bar" style="width:' +
+      (55 + ((i * 17) % 30)) +
+      '%"></span><span class="ui-skeleton ui-hit-bar" style="width:' +
+      (30 + ((i * 11) % 25)) +
+      '%"></span></span></div></li>';
   return h;
 }
 function stateBox(kind, icon, title, text, action) {
   return (
-    '<div class="ui-state ui-state--inline ui-state--compact' + (kind ? " ui-state--" + kind : "") + '"' + (kind === "error" ? ' role="alert"' : "") +
-    '><div class="ui-state-icon">' + svg(icon, 28) + '</div><h3 class="ui-state-title">' + esc(title) + '</h3><p class="ui-state-text">' + esc(text) + "</p>" +
-    (action ? '<div class="ui-state-actions">' + action + "</div>" : "") + "</div>"
+    '<div class="ui-state ui-state--inline ui-state--compact' +
+    (kind ? " ui-state--" + kind : "") +
+    '"' +
+    (kind === "error" ? ' role="alert"' : "") +
+    '><div class="ui-state-icon">' +
+    svg(icon, 28) +
+    '</div><h3 class="ui-state-title">' +
+    esc(title) +
+    '</h3><p class="ui-state-text">' +
+    esc(text) +
+    "</p>" +
+    (action ? '<div class="ui-state-actions">' + action + "</div>" : "") +
+    "</div>"
   );
 }
 var DRS_PAGE = 6;
@@ -973,9 +1138,17 @@ function drsHits(d) {
 function drsHint(d) {
   var P = dp(d);
   var type = seg(d, "[data-drs-type]");
-  P.q.placeholder = type === "country" ? "z.B. Germany, Austria…" : type === "tag" ? "z.B. rock, jazz, pop…" : "z.B. SWR3, BBC Radio…";
+  P.q.placeholder =
+    type === "country"
+      ? "z.B. Germany, Austria…"
+      : type === "tag"
+        ? "z.B. rock, jazz, pop…"
+        : "z.B. SWR3, BBC Radio…";
   var len = P.q.value.trim().length;
-  P.hint.textContent = len > 0 && len < 2 ? "Noch 1 Zeichen: mindestens 2 Zeichen eingeben." : "Mindestens 2 Zeichen eingeben, um zu suchen.";
+  P.hint.textContent =
+    len > 0 && len < 2
+      ? "Noch 1 Zeichen: mindestens 2 Zeichen eingeben."
+      : "Mindestens 2 Zeichen eingeben, um zu suchen.";
   P.clear.hidden = !P.q.value;
   P.hint.hidden = len >= 2;
 }
@@ -986,7 +1159,12 @@ function drsIdle(d) {
   P.q.removeAttribute("aria-invalid");
   P.err.hidden = true;
   P.count.textContent = "";
-  P.results.innerHTML = stateBox("", "search", "Finde deinen Sender", "Suche nach Name, Land oder Genre. Die Treffer erscheinen hier.");
+  P.results.innerHTML = stateBox(
+    "",
+    "search",
+    "Finde deinen Sender",
+    "Suche nach Name, Land oder Genre. Die Treffer erscheinen hier."
+  );
 }
 function drsLoading(d) {
   var P = dp(d);
@@ -994,7 +1172,10 @@ function drsLoading(d) {
   P.results.setAttribute("aria-busy", "true");
   P.count.textContent = "Suche läuft …";
   P.err.hidden = true;
-  P.results.innerHTML = '<ul class="ui-hits" aria-busy="true" aria-label="Sender werden geladen">' + skeleton(5) + "</ul>";
+  P.results.innerHTML =
+    '<ul class="ui-hits" aria-busy="true" aria-label="Sender werden geladen">' +
+    skeleton(5) +
+    "</ul>";
 }
 function drsList(d, hits, shown, max) {
   var P = dp(d);
@@ -1005,13 +1186,24 @@ function drsList(d, hits, shown, max) {
   var more = shown < hits.length && !max;
   P.results.innerHTML =
     '<ul class="ui-hits" aria-label="Sender" data-drs-list>' +
-    hits.slice(0, shown).map(function (x) {
-      return rowHtml(x[0], x[1]);
-    }).join("") +
-    (more ? '<li class="ui-hits-more"><button type="button" class="btn btn-secondary ui-btn--edge" data-drs-more data-busy-ignore><span class="ui-btn-slot ui-btn-slot--edge"><span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span></span>Mehr anzeigen</button></li>' : "") +
+    hits
+      .slice(0, shown)
+      .map(function (x) {
+        return rowHtml(x[0], x[1]);
+      })
+      .join("") +
+    (more
+      ? '<li class="ui-hits-more"><button type="button" class="btn btn-secondary ui-btn--edge" data-drs-more data-busy-ignore><span class="ui-btn-slot ui-btn-slot--edge"><span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span></span>Mehr anzeigen</button></li>'
+      : "") +
     "</ul>" +
-    (max ? '<div class="wz-status ui-banner ui-banner--sm" role="status"><span class="wz-icon">' + svg("alert", 20) + '</span><div class="wz-status-body"><span class="wz-status-text">Maximum (200) erreicht. Grenze deine Suche weiter ein, um bestimmte Sender zu finden.</span></div></div>' : "");
-  P.count.textContent = max ? "Es werden 200 von 200 Sendern angezeigt." : "Es werden " + shown + " von " + hits.length + " Sendern angezeigt.";
+    (max
+      ? '<div class="wz-status ui-banner ui-banner--sm" role="status"><span class="wz-icon">' +
+        svg("alert", 20) +
+        '</span><div class="wz-status-body"><span class="wz-status-text">Maximum (200) erreicht. Grenze deine Suche weiter ein, um bestimmte Sender zu finden.</span></div></div>'
+      : "");
+  P.count.textContent = max
+    ? "Es werden 200 von 200 Sendern angezeigt."
+    : "Es werden " + shown + " von " + hits.length + " Sendern angezeigt.";
   d._hits = hits;
   d._shown = shown;
   drsRoving(d);
@@ -1019,15 +1211,27 @@ function drsList(d, hits, shown, max) {
 function drsMax(d) {
   var P = dp(d);
   var hits = [];
-  for (var i = 0; i < 200; i++) hits.push([i % STATIONS.length, [STATIONS[i % STATIONS.length][0] + (i >= STATIONS.length ? " " + (Math.floor(i / STATIONS.length) + 1) : ""), STATIONS[i % STATIONS.length][1], STATIONS[i % STATIONS.length][2]]]);
+  for (var i = 0; i < 200; i++)
+    hits.push([
+      i % STATIONS.length,
+      [
+        STATIONS[i % STATIONS.length][0] +
+          (i >= STATIONS.length ? " " + (Math.floor(i / STATIONS.length) + 1) : ""),
+        STATIONS[i % STATIONS.length][1],
+        STATIONS[i % STATIONS.length][2],
+      ],
+    ]);
   P.box.removeAttribute("aria-busy");
   P.results.removeAttribute("aria-busy");
   P.results.innerHTML =
     '<ul class="ui-hits" aria-label="Sender" data-drs-list>' +
-    hits.map(function (x) {
-      return rowHtml(x[0], x[1]);
-    }).join("") +
-    '</ul><div class="wz-status ui-banner ui-banner--sm" role="status"><span class="wz-icon">' + svg("alert", 20) +
+    hits
+      .map(function (x) {
+        return rowHtml(x[0], x[1]);
+      })
+      .join("") +
+    '</ul><div class="wz-status ui-banner ui-banner--sm" role="status"><span class="wz-icon">' +
+    svg("alert", 20) +
     '</span><div class="wz-status-body"><span class="wz-status-text">Maximum (200) erreicht. Grenze deine Suche weiter ein, um bestimmte Sender zu finden.</span></div></div>';
   P.count.textContent = "Es werden 200 von 200 Sendern angezeigt.";
   drsRoving(d);
@@ -1040,28 +1244,40 @@ function drsSearch(d, immediate) {
   var my = (d._run = (d._run || 0) + 1);
   if (v.length < 2) return drsIdle(d);
   drsLoading(d);
-  d._qt = setTimeout(function () {
-    if (my !== d._run) return;
-    if (/^fehler/i.test(v)) {
-      P.box.removeAttribute("aria-busy");
-      P.q.setAttribute("aria-invalid", "true");
-      P.err.hidden = false;
-      P.count.textContent = "";
-      P.results.removeAttribute("aria-busy");
-      P.results.innerHTML = stateBox("error", "circle-x", "Suche nicht möglich", "Der Sendersuchdienst antwortet nicht. Prüfe die Internetverbindung des Geräts.",
-        '<button type="button" class="btn btn-outline" data-drs-retry>Erneut versuchen</button>');
-      return;
-    }
-    var hits = drsHits(d);
-    if (!hits.length) {
-      P.box.removeAttribute("aria-busy");
-      P.results.removeAttribute("aria-busy");
-      P.count.textContent = "Keine Sender gefunden";
-      P.results.innerHTML = stateBox("", "radio", "Keine Sender gefunden", "Versuche einen anderen Namen, ein Land oder ein Genre, zum Beispiel „Jazz“ oder „SWR“.");
-      return;
-    }
-    drsList(d, hits, Math.min(DRS_PAGE, hits.length), false);
-  }, immediate ? ms(200) : ms(700));
+  d._qt = setTimeout(
+    function () {
+      if (my !== d._run) return;
+      if (/^fehler/i.test(v)) {
+        P.box.removeAttribute("aria-busy");
+        P.err.hidden = true;
+        P.count.textContent = "";
+        P.results.removeAttribute("aria-busy");
+        P.results.innerHTML = stateBox(
+          "error",
+          "circle-x",
+          "Suche nicht möglich",
+          "Der Sendersuchdienst antwortet nicht. Prüfe die Internetverbindung des Geräts.",
+          '<button type="button" class="btn btn-outline" data-drs-retry>Erneut versuchen</button>'
+        );
+        return;
+      }
+      var hits = drsHits(d);
+      if (!hits.length) {
+        P.box.removeAttribute("aria-busy");
+        P.results.removeAttribute("aria-busy");
+        P.count.textContent = "Keine Sender gefunden";
+        P.results.innerHTML = stateBox(
+          "",
+          "radio",
+          "Keine Sender gefunden",
+          "Versuche einen anderen Namen, ein Land oder ein Genre, zum Beispiel „Jazz“ oder „SWR“."
+        );
+        return;
+      }
+      drsList(d, hits, Math.min(DRS_PAGE, hits.length), false);
+    },
+    immediate ? ms(200) : ms(700)
+  );
 }
 function drsStatic(d, mode, query) {
   var P = dp(d);
@@ -1072,17 +1288,26 @@ function drsStatic(d, mode, query) {
   if (mode === "loading") return drsLoading(d);
   var hits = drsHits(d);
   if (mode === "error") {
-    P.q.setAttribute("aria-invalid", "true");
-    P.err.hidden = false;
+    P.err.hidden = true;
     P.count.textContent = "";
-    P.results.innerHTML = stateBox("error", "circle-x", "Suche nicht möglich", "Der Sendersuchdienst antwortet nicht. Prüfe die Internetverbindung des Geräts.",
-      '<button type="button" class="btn btn-outline" data-drs-retry>Erneut versuchen</button>');
+    P.results.innerHTML = stateBox(
+      "error",
+      "circle-x",
+      "Suche nicht möglich",
+      "Der Sendersuchdienst antwortet nicht. Prüfe die Internetverbindung des Geräts.",
+      '<button type="button" class="btn btn-outline" data-drs-retry>Erneut versuchen</button>'
+    );
     P.box.removeAttribute("aria-busy");
     return;
   }
   if (mode === "empty") {
     P.count.textContent = "Keine Sender gefunden";
-    P.results.innerHTML = stateBox("", "radio", "Keine Sender gefunden", "Versuche einen anderen Namen, ein Land oder ein Genre, zum Beispiel „Jazz“ oder „SWR“.");
+    P.results.innerHTML = stateBox(
+      "",
+      "radio",
+      "Keine Sender gefunden",
+      "Versuche einen anderen Namen, ein Land oder ein Genre, zum Beispiel „Jazz“ oder „SWR“."
+    );
     return;
   }
   if (mode === "max") return drsMax(d);
@@ -1108,7 +1333,8 @@ function drsDetail(d, idx, instant) {
   var fill = function () {
     var av = q("[data-drs-d-avatar]", d);
     av.className = "ui-avatar ui-avatar--64 ui-avatar--t" + tone(s[0]);
-    av.innerHTML = '<span class="ui-avatar-text" aria-hidden="true">' + esc(initials(s[0])) + "</span>";
+    av.innerHTML =
+      '<span class="ui-avatar-text" aria-hidden="true">' + esc(initials(s[0])) + "</span>";
     av.setAttribute("aria-label", "Logo " + s[0]);
     q("[data-drs-d-name]", d).textContent = s[0];
     q("[data-drs-d-country]", d).textContent = s[1];
@@ -1136,12 +1362,15 @@ function drsSave(d, dur) {
   if (b.getAttribute("aria-busy") === "true") return;
   busy(b, true);
   lockDialog(d, true);
-  setTimeout(function () {
-    busy(b, false);
-    lockDialog(d, false);
-    var s = STATIONS[d._cur || 0];
-    drsCommit(d, s[0]);
-  }, ms(dur || 1400));
+  setTimeout(
+    function () {
+      busy(b, false);
+      lockDialog(d, false);
+      var s = STATIONS[d._cur || 0];
+      drsCommit(d, s[0]);
+    },
+    ms(dur || 1400)
+  );
 }
 function drsCommit(d, name) {
   d.close();
@@ -1165,7 +1394,10 @@ function drsManualCheck(d, show) {
   var okUrl = re.test(url.value.trim());
   var okLogo = !logo.value.trim() || re.test(logo.value.trim());
   var okName = !!name.value.trim();
-  [[url, okUrl, "drs-m1e", !!url.value.trim() || show], [logo, okLogo, "drs-m3e", true]].forEach(function (x) {
+  [
+    [url, okUrl, "drs-m1e", !!url.value.trim() || show],
+    [logo, okLogo, "drs-m3e", true],
+  ].forEach(function (x) {
     var on = !x[1] && x[3];
     byId(x[2]).hidden = !on;
     if (on) x[0].setAttribute("aria-invalid", "true");
@@ -1176,7 +1408,13 @@ function drsManualCheck(d, show) {
   if (ready) btn.removeAttribute("aria-disabled");
   else btn.setAttribute("aria-disabled", "true");
   var reason = q("[data-drs-m-reason]", d);
-  reason.textContent = ready ? "Bereit: Der Sender wird auf Preset 3 gespeichert." : !okUrl ? "Gib eine gültige Stream-URL ein." : !okName ? "Gib einen Sendernamen ein." : "Prüfe die Logo-URL.";
+  reason.textContent = ready
+    ? "Bereit: Der Sender wird auf Preset 3 gespeichert."
+    : !okUrl
+      ? "Gib eine gültige Stream-URL ein."
+      : !okName
+        ? "Gib einen Sendernamen ein."
+        : "Prüfe die Logo-URL.";
   return { ok: ready, url: url, name: name, logo: logo, okUrl: okUrl, okName: okName };
 }
 function drsApply(root, st) {
@@ -1251,7 +1489,8 @@ document.addEventListener("input", function (e) {
 });
 document.addEventListener("focusout", function (e) {
   var d = e.target.closest && e.target.closest("[data-drs-dialog]");
-  if (d && e.target.matches("[data-drs-m]")) drsManualCheck(d, e.target.matches('[data-drs-m="url"]'));
+  if (d && e.target.matches("[data-drs-m]"))
+    drsManualCheck(d, e.target.matches('[data-drs-m="url"]'));
 });
 document.addEventListener("keydown", function (e) {
   var d = e.target.closest && e.target.closest("[data-drs-dialog]");
@@ -1286,9 +1525,10 @@ document.addEventListener("keydown", function (e) {
     }
   }
   /* segmented controls: the arrow keys choose, then the search starts again (runtime-player has already updated aria-checked) */
-  if (e.target.classList.contains("ui-seg-btn") && /^Arrow|Home|End/.test(e.key)) setTimeout(function () {
-    drsSegChanged(d, e.target.closest("[data-seg]"));
-  }, 0);
+  if (e.target.classList.contains("ui-seg-btn") && /^Arrow|Home|End/.test(e.key))
+    setTimeout(function () {
+      drsSegChanged(d, e.target.closest("[data-seg]"));
+    }, 0);
 });
 function drsSegChanged(d, g) {
   if (!g) return;
@@ -1336,7 +1576,8 @@ document.addEventListener("click", function (e) {
       var from = d._shown;
       var to = Math.min(hits.length, from + 4);
       var li = more.closest("li");
-      for (var i = from; i < to; i++) li.insertAdjacentHTML("beforebegin", rowHtml(hits[i][0], hits[i][1]));
+      for (var i = from; i < to; i++)
+        li.insertAdjacentHTML("beforebegin", rowHtml(hits[i][0], hits[i][1]));
       d._shown = to;
       busy(more, false);
       var P = dp(d);
@@ -1421,11 +1662,19 @@ SCR.toast = function (root, st, chip) {
   var msgs = {
     info: ["info", "Gerätesuche läuft bereits. Bitte warten ..."],
     success: ["success", "Preset 3 gespeichert."],
-    warning: ["warning", "Es ist noch kein Preset gespeichert. Weise zuerst einem Preset einen Sender zu."],
-    error: ["error", "Fehler bei der Gerätesuche. Bitte versuche es erneut."]
+    warning: [
+      "warning",
+      "Es ist noch kein Preset gespeichert. Weise zuerst einem Preset einen Sender zu.",
+    ],
+    error: ["error", "Fehler bei der Gerätesuche. Bitte versuche es erneut."],
   };
   if (msgs[st]) toast(msgs[st][0], msgs[st][1]);
-  else if (st === "action") toast("error", "Küche (SoundTouch 20) antwortet nicht.", { title: "Bluetooth nicht erreichbar", action: "Erneut versuchen", persistent: true });
+  else if (st === "action")
+    toast("error", "Küche (SoundTouch 20) antwortet nicht.", {
+      title: "Bluetooth nicht erreichbar",
+      action: "Erneut versuchen",
+      persistent: true,
+    });
   else if (st === "queue") {
     var b = document.createElement("button");
     b.type = "button";
@@ -1435,12 +1684,69 @@ SCR.toast = function (root, st, chip) {
     b.click();
     b.remove();
   } else if (st === "long") {
-    toast("warning", "Verbindungsüberprüfungsfehler bei Wohnzimmer-Lautsprecher-Groß-Stereopaar-Links (192.168.100.200:8090/api/v1/status)");
-    toast("success", "3 neue Geräte gefunden:\nKüche (192.168.1.12)\nWohnzimmer Lautsprecher Groß Stereopaar Links (192.168.100.200)\nBad (192.168.1.13)");
+    toast(
+      "warning",
+      "Verbindungsüberprüfungsfehler bei Wohnzimmer-Lautsprecher-Groß-Stereopaar-Links (192.168.100.200:8090/api/v1/status)"
+    );
+    toast(
+      "success",
+      "3 neue Geräte gefunden:\nKüche (192.168.1.12)\nWohnzimmer Lautsprecher Groß Stereopaar Links (192.168.100.200)\nBad (192.168.1.13)"
+    );
   }
 };
 
+/* ---------------------------------------------------------------- toast region sits below the state bar and the 64 px header, like in the app */
+function placeToasts() {
+  var bar = q(".d-statebar");
+  qa("[data-toast-region]").forEach(function (r) {
+    r.style.top = (bar ? bar.offsetHeight : 0) + 64 + 8 + "px";
+  });
+}
+window.addEventListener("resize", placeToasts);
+document.addEventListener("click", function (e) {
+  if (e.target.closest && e.target.closest("[data-state-btn]")) setTimeout(placeToasts, 0);
+});
+
+/* ---------------------------------------------------------------- a scrolling dialog body without any focusable content gets tabindex 0 (keyboard scrolling, WCAG 2.1.1) */
+var FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+function scrollA11y(d) {
+  if (!d.open) return;
+  qa(".dlg-body", d).forEach(function (b) {
+    var scrolls = b.scrollHeight > b.clientHeight + 1;
+    var hasFocusable = qa(FOCUSABLE, b).some(function (x) {
+      return x !== b && x.offsetParent !== null;
+    });
+    if (scrolls && !hasFocusable) {
+      b.tabIndex = 0;
+      b.setAttribute("role", "region");
+      var t = q(".dlg-title", d);
+      if (t && t.id) b.setAttribute("aria-labelledby", t.id);
+    } else if (b.getAttribute("role") === "region" && b.hasAttribute("data-se-sr")) {
+      b.removeAttribute("tabindex");
+    }
+    if (scrolls && !hasFocusable) b.setAttribute("data-se-sr", "");
+  });
+}
+qa("dialog").forEach(function (d) {
+  var t = null;
+  var run = function () {
+    clearTimeout(t);
+    t = setTimeout(function () {
+      scrollA11y(d);
+    }, 60);
+  };
+  new MutationObserver(run).observe(d, {
+    attributes: true,
+    subtree: true,
+    childList: true,
+    attributeFilter: ["open", "hidden", "aria-busy"],
+  });
+  window.addEventListener("resize", run);
+});
+
 /* ---------------------------------------------------------------- init */
+placeToasts();
 qa("[data-se-screen]").forEach(function (root) {
   generic(root, root.dataset.state);
   if (SCR[root.dataset.seScreen]) SCR[root.dataset.seScreen](root, root.dataset.state, false);
