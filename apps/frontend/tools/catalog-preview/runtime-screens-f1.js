@@ -212,7 +212,7 @@ setInterval(function () {
       r._t0 = 0;
       var bad = f1Fail(r);
       f1Go(r, bad ? "error" : "success");
-      f1Say(r, bad ? "Backup fehlgeschlagen. Versuche es erneut." : "Backup erstellt: 152,40 MB in 1 Min. 20 Sek.");
+      f1Say(r, bad ? "Backup fehlgeschlagen. Versuche es erneut." : "Backup erstellt: 142,25 MB in 1 Min. 20 Sek.");
     }
   });
 }, 500);

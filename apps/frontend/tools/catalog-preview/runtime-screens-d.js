@@ -71,8 +71,10 @@ function sdBusy(btn, ms, done) {
   }, SD_REDUCED ? Math.min(ms, 600) : ms);
 }
 function sdSay(id, text) {
-  var el = id && document.getElementById(id);
-  if (el) el.textContent = text;
+  [id, id + '-b'].forEach(function (i) {
+    var el = i && document.getElementById(i);
+    if (el) el.textContent = text;
+  });
 }
 function sdRelayout() {
   window.dispatchEvent(new Event('resize')); /* re-measures truncated texts and repositions open menus */

@@ -920,9 +920,7 @@
   padding: var(--space-xs) var(--space-md);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "brand end"
-    "nav nav";
+  grid-template-areas: "brand end";
   align-items: center;
   column-gap: var(--space-12);
 }
@@ -1032,7 +1030,7 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-@media (min-width: 481px) {
+@media (min-width: 601px) {
   .ui-appheader-inner {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "brand nav end";
@@ -1045,7 +1043,7 @@
     padding-inline: var(--space-12);
   }
 }
-@media (min-width: 481px) and (max-width: 768px) {
+@media (min-width: 601px) and (max-width: 768px) {
   .ui-appheader-name {
     position: absolute;
     width: 1px;
@@ -1489,5 +1487,46 @@
   .ui-banner--calm,
   .ui-banner {
     border: 1px solid CanvasText;
+  }
+}
+
+/* ---- bottom navigation on phones (<= 600px) ------------------------------------------------------------------------------ */
+:root {
+  --ui-bottomnav-h: 64px;
+}
+@media (max-width: 600px) {
+  .ui-appheader-inner {
+    min-height: 56px;
+  }
+  .ui-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    box-sizing: border-box;
+    min-height: var(--ui-bottomnav-h);
+    padding: var(--space-xs) max(var(--space-sm), env(safe-area-inset-left)) calc(var(--space-xs) + env(safe-area-inset-bottom))
+      max(var(--space-sm), env(safe-area-inset-right));
+    background: var(--color-bg-card);
+    border-top: 1px solid var(--color-border);
+  }
+  .ui-nav-list {
+    justify-content: space-around;
+    gap: var(--space-xs);
+  }
+  .ui-nav-list > li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ui-nav-link {
+    min-height: 56px;
+    padding-inline: var(--space-xs);
+  }
+  /* the page scrolls clear of the bar, and the sticky wizard action bar sits on top of it */
+  body:has(.ui-appheader .ui-nav) {
+    padding-bottom: calc(var(--ui-bottomnav-h) + env(safe-area-inset-bottom));
+  }
+  body:has(.ui-appheader .ui-nav) .ui-stepframe-actions {
+    bottom: calc(var(--ui-bottomnav-h) + env(safe-area-inset-bottom));
   }
 }

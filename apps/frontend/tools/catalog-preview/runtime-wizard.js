@@ -674,7 +674,7 @@ document.addEventListener("click", function (e) {
     bar.setAttribute("aria-valuenow", String(p));
     bar.setAttribute("aria-valuetext", p + " Prozent");
     val.textContent = p + " %";
-    hint.textContent = p >= 100 ? "Fertig: 3 Dateien, 152,40 MB." : "Kopiere Datei " + Math.min(3, 1 + Math.floor(p / 34)) + " von 3 …";
+    hint.textContent = p >= 100 ? "Fertig: 3 Dateien, 142,25 MB." : "Kopiere Datei " + Math.min(3, 1 + Math.floor(p / 34)) + " von 3 …";
     if (p >= 100) clearInterval(root._t);
   }, 200);
 });
