@@ -561,7 +561,7 @@ describe("useNowPlaying – SSE push events", () => {
     expect(result.current.nowPlaying?.artwork_url).toBe("https://cdn.example.com/existing.png");
   });
 
-  it("connection FAILED event marks the device offline", async () => {
+  it("a failed connection event marks the device offline", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ source: "BLUETOOTH", state: "PLAY_STATE" }),
@@ -575,7 +575,8 @@ describe("useNowPlaying – SSE push events", () => {
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
-      connCallback({ connection_state: "FAILED" });
+      // The backend sends the lowercase state value (ConnectionState in the SSE contract)
+      connCallback({ connection_state: "failed" });
     });
 
     expect(result.current.deviceOffline).toBe(true);
@@ -583,7 +584,7 @@ describe("useNowPlaying – SSE push events", () => {
     expect(result.current.nowPlaying).toBeNull();
   });
 
-  it("connection event with a non-FAILED state leaves nowPlaying state untouched", async () => {
+  it("a connected event leaves nowPlaying state untouched", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ source: "BLUETOOTH", state: "PLAY_STATE", track: "Untouched" }),
@@ -597,11 +598,41 @@ describe("useNowPlaying – SSE push events", () => {
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
-      connCallback({ connection_state: "CONNECTED" });
+      connCallback({ connection_state: "connected" });
     });
 
     expect(result.current.deviceOffline).toBe(false);
     expect(result.current.nowPlaying?.track).toBe("Untouched");
+  });
+
+  it("reconnecting marks the device offline and connected brings it back with fresh data", async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ source: "AUX", state: "PLAY_STATE", track: "Before" }),
+    });
+
+    const { result } = renderHook(() => useNowPlaying("device-42"));
+    await waitFor(() => expect(result.current.nowPlaying?.track).toBe("Before"));
+
+    const connCallback = mockSubscribe.mock.calls.find(
+      (c: unknown[]) => c[0] === "connection",
+    )![2] as (data: Record<string, unknown>) => void;
+
+    act(() => {
+      connCallback({ connection_state: "reconnecting" });
+    });
+    expect(result.current.deviceOffline).toBe(true);
+
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ source: "AUX", state: "PLAY_STATE", track: "After" }),
+    });
+    act(() => {
+      connCallback({ connection_state: "connected" });
+    });
+
+    await waitFor(() => expect(result.current.nowPlaying?.track).toBe("After"));
+    expect(result.current.deviceOffline).toBe(false);
   });
 });
 

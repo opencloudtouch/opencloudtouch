@@ -8,8 +8,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import i18next from "i18next";
 import { getNowPlaying, isDeviceOfflineError, type NowPlayingState } from "../api/devices";
-import { isDeviceOffline, markDeviceOffline } from "../api/offlineDeviceStore";
+import { isDeviceOffline, markDeviceOffline, markDeviceOnline } from "../api/offlineDeviceStore";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
+import { isOfflineConnection } from "./useDeviceEvents";
 import { octDebug } from "../utils/debug";
 import { getCachedDeviceData, setCachedDeviceData } from "../utils/deviceDataCache";
 import { userErrorMessage } from "../utils/errorMessages";
@@ -206,13 +207,18 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
     const unsubNowPlaying = subscribe("now_playing", deviceId, onNowPlaying);
     const unsubMetadata = subscribe("metadata_enriched", deviceId, onMetadataEnriched);
     const unsubConnection = subscribe("connection", deviceId, (data) => {
-      if (data.connection_state === "FAILED") {
-        octDebug("NowPlaying", "← SSE connection FAILED → offline", data);
+      if (isOfflineConnection(data.connection_state)) {
+        octDebug("NowPlaying", `← SSE connection ${String(data.connection_state)} → offline`, data);
         markDeviceOffline(deviceId);
         setDeviceOffline(true);
         offlineRef.current = true;
         setNowPlaying(null);
         setError(i18next.t("errors.offlineTitle"));
+      } else if (data.connection_state === "connected" && offlineRef.current) {
+        // Back online: what OCT showed before may be outdated, so read it again
+        octDebug("NowPlaying", "← SSE connection connected → refetch", data);
+        markDeviceOnline(deviceId);
+        void fetchNowPlaying(true);
       }
     });
 

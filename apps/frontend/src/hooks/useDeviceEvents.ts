@@ -22,6 +22,22 @@ export type DeviceEventType =
   | "metadata_enriched"
   | "source_error";
 
+/**
+ * The speaker's WebSocket state as the backend sends it in `connection` events
+ * (lowercase values of the backend's ConnectionState).
+ */
+export type DeviceConnectionState =
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "disconnected"
+  | "failed";
+
+/** True when OCT cannot currently reach the speaker, so shown values may be stale. */
+export function isOfflineConnection(state: unknown): boolean {
+  return state === "failed" || state === "reconnecting" || state === "disconnected";
+}
+
 export interface DeviceSSEEvent {
   device_id: string;
   [key: string]: unknown;

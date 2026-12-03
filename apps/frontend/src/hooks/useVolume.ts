@@ -13,8 +13,9 @@ import {
   isDeviceOfflineError,
   type VolumeState,
 } from "../api/devices";
-import { isDeviceOffline, markDeviceOffline } from "../api/offlineDeviceStore";
+import { isDeviceOffline, markDeviceOffline, markDeviceOnline } from "../api/offlineDeviceStore";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
+import { isOfflineConnection } from "./useDeviceEvents";
 import i18next from "i18next";
 import { getDeviceActionError } from "../utils/apiErrors";
 import { octDebug } from "../utils/debug";
@@ -165,11 +166,15 @@ export function useVolume(
     });
 
     const unsubConnection = subscribe("connection", deviceId, (data) => {
-      if ((data as Record<string, unknown>).connection_state === "FAILED") {
-        octDebug("Volume", "← SSE connection FAILED → offline", data);
+      if (isOfflineConnection(data.connection_state)) {
+        octDebug("Volume", `← SSE connection ${String(data.connection_state)} → offline`, data);
         markDeviceOffline(deviceId);
         setDeviceOffline(true);
         offlineRef.current = true;
+      } else if (data.connection_state === "connected" && offlineRef.current) {
+        markDeviceOnline(deviceId);
+        offlineRef.current = false;
+        setDeviceOffline(false);
       }
     });
 

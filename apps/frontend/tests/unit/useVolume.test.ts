@@ -255,7 +255,7 @@ describe("useVolume – SSE push events & mute/offline branches", () => {
     expect(result.current.deviceOffline).toBe(false);
   });
 
-  it("a connection FAILED event marks the device offline", async () => {
+  it("a failed connection event marks the device offline", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       status: 200,
@@ -266,13 +266,13 @@ describe("useVolume – SSE push events & mute/offline branches", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     act(() => {
-      connectionCallback()({ connection_state: "FAILED" });
+      connectionCallback()({ connection_state: "failed" });
     });
 
     expect(result.current.deviceOffline).toBe(true);
   });
 
-  it("a non-FAILED connection event leaves deviceOffline untouched", async () => {
+  it("a connected event leaves deviceOffline untouched", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       status: 200,
@@ -283,9 +283,30 @@ describe("useVolume – SSE push events & mute/offline branches", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     act(() => {
-      connectionCallback()({ connection_state: "CONNECTED" });
+      connectionCallback()({ connection_state: "connected" });
     });
 
+    expect(result.current.deviceOffline).toBe(false);
+  });
+
+  it("reconnecting marks the device offline until it is connected again", async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ actual: 40, muted: false }),
+    });
+
+    const { result } = renderHook(() => useVolume("device-42"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => {
+      connectionCallback()({ connection_state: "reconnecting" });
+    });
+    expect(result.current.deviceOffline).toBe(true);
+
+    act(() => {
+      connectionCallback()({ connection_state: "connected" });
+    });
     expect(result.current.deviceOffline).toBe(false);
   });
 
