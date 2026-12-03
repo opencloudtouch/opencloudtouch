@@ -311,6 +311,8 @@ class TestModifyBmxUrl:
         assert result.success is True
         assert result.backup_path != ""
         assert "bmxRegistryUrl" in result.diff
+        # The URL actually replaced, not a fixed Bose placeholder (task-7 finding)
+        assert result.old_url == "https://streaming.bose.com"
 
     @pytest.mark.asyncio
     async def test_creates_backup_before_modifying(self, service, mock_ssh):

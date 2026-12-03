@@ -113,6 +113,7 @@ class ModifyResult:
     success: bool
     backup_path: str = ""
     diff: str = ""
+    old_url: str = ""  # the marge URL that was replaced
     error: str | None = None
 
 
@@ -359,9 +360,11 @@ class SoundTouchConfigService:
                 diff.add(_BMX_TAG, old, new_bmx)
 
             new_marge = self.build_marge_url(oct_ip, port=port)
-            modified, old = self._replace_tag_value(modified, _MARGE_TAG, new_marge)
-            if old is not None:
-                diff.add(_MARGE_TAG, old, new_marge)
+            modified, old_marge = self._replace_tag_value(
+                modified, _MARGE_TAG, new_marge
+            )
+            if old_marge is not None:
+                diff.add(_MARGE_TAG, old_marge, new_marge)
 
             new_sw = self.build_swupdate_url(oct_ip, port=port)
             modified, old = self._replace_tag_value(modified, _SWUPDATE_TAG, new_sw)
@@ -394,6 +397,7 @@ class SoundTouchConfigService:
                 success=True,
                 backup_path=backup_path,
                 diff=str(diff),
+                old_url=old_marge or "",
             )
 
         except Exception as e:

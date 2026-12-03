@@ -1000,6 +1000,7 @@ class TestWizardModifyConfigRoute:
             success=True,
             backup_path="/usb/backups/config_backup.xml",
             diff="- bmx.bose.com\n+ 192.168.1.50",
+            old_url="https://streaming.bose.com",
         )
 
         mock_config_svc = AsyncMock()
@@ -1021,7 +1022,7 @@ class TestWizardModifyConfigRoute:
         assert response.status_code == 200
         data = response.json()
         assert data["success"] is True
-        assert data["old_url"] == "https://*.bose.com (4 URLs)"
+        assert data["old_url"] == "https://streaming.bose.com"
         assert data["new_url"] == "http://192.168.1.50:7777"
 
     def test_new_url_contains_port_not_just_hostname(self, client, monkeypatch):
@@ -1067,8 +1068,8 @@ class TestWizardModifyConfigRoute:
             "http"
         ), f"new_url must start with scheme, got '{data['new_url']}'"
 
-    def test_old_url_is_representative_not_single_domain(self, client, monkeypatch):
-        """Regression: old_url should represent all 4 modified URLs, not just bmx.bose.com."""
+    def test_old_url_is_the_replaced_marge_url(self, client, monkeypatch):
+        """old_url is the marge URL actually replaced, e.g. a previous OCT host (task-7 finding)."""
         from opencloudtouch.setup.config_service import ModifyResult
         from opencloudtouch.setup.wizard import step5_config as routes
 
@@ -1077,6 +1078,7 @@ class TestWizardModifyConfigRoute:
             success=True,
             backup_path="/usb/backups/config_backup.xml",
             diff="- bmx.bose.com\n+ 192.168.1.50",
+            old_url="http://192.168.1.11:7778",
         )
 
         mock_config_svc = AsyncMock()
@@ -1098,11 +1100,8 @@ class TestWizardModifyConfigRoute:
         assert response.status_code == 200
         data = response.json()
         assert data["success"] is True
-        # Regression check: must NOT show legacy single-domain value
-        assert data["old_url"] != "bmx.bose.com"
-        # Must show representative value covering all 4 URLs
-        assert data["old_url"] == "https://*.bose.com (4 URLs)"
-        assert "(4 URLs)" in data["old_url"]
+        # Not a fixed Bose placeholder: a re-run shows the previous OCT host
+        assert data["old_url"] == "http://192.168.1.11:7778"
 
     def test_modify_config_failure_returns_200_with_success_false(
         self, client, monkeypatch

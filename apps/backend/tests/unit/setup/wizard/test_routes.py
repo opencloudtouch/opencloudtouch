@@ -231,7 +231,8 @@ class TestWizardModifyConfig:
 
     def test_successful_config_modification(self, client):
         mock_result = MagicMock(
-            success=True, error=None, backup_path="/usb/config.bak", diff="..."
+            success=True, error=None, backup_path="/usb/config.bak", diff="...",
+            old_url="http://10.0.0.2:7777",
         )
         mock_config_service = MagicMock()
         mock_config_service.modify_bmx_url = AsyncMock(return_value=mock_result)
@@ -254,13 +255,13 @@ class TestWizardModifyConfig:
         assert response.status_code == 200
         body = response.json()
         assert body["success"] is True
-        assert body["old_url"] == "https://*.bose.com (4 URLs)"
+        assert body["old_url"] == "http://10.0.0.2:7777"
         assert body["new_url"] == "http://192.168.1.50:7777"
 
     def test_target_addr_with_explicit_port_propagates(self, client, monkeypatch):
         """target_addr='http://192.168.1.1:8080' → modify_bmx_url called with port=8080."""
         mock_result = MagicMock(
-            success=True, error=None, backup_path="/usb/config.bak", diff="..."
+            success=True, error=None, backup_path="/usb/config.bak", diff="...", old_url=""
         )
         mock_config_service = MagicMock()
         mock_config_service.modify_bmx_url = AsyncMock(return_value=mock_result)
