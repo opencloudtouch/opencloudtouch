@@ -230,7 +230,7 @@ async def test_sync_presets_bmx_url_success(service, real_mode):
             "id": 2,
             "source": "LOCAL_INTERNET_RADIO",
             "location": location,
-            "item_name": "Old Name",
+            "item_name": "Renamed",
         }
     )
     with patch.object(service, "_fetch_device_presets", AsyncMock(return_value=xml)):
@@ -240,7 +240,7 @@ async def test_sync_presets_bmx_url_success(service, real_mode):
     saved: Preset = service.repository.set_preset.call_args[0][0]
     assert saved.source == "INTERNET_RADIO"
     assert saved.station_url == stream_url
-    assert saved.station_name == "Bose Radio"
+    assert saved.station_name == "Renamed"  # the speaker's itemName wins
     assert saved.station_uuid.startswith("bmx_imported_2_")
 
 

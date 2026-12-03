@@ -178,7 +178,13 @@ class DevicePresetParser:
                 )
                 return None
 
-            name = data.get("name", station_name)
+            # The speaker's itemName is rewritten with every store, so it wins over the
+            # name frozen into the payload (a preset renamed on the speaker keeps its name).
+            name = (
+                station_name
+                if station_name not in ("", "Unknown")
+                else data.get("name") or station_name
+            )
             station_uuid = (
                 f"bmx_imported_{preset_number}_{hash(stream_url) & 0xFFFFFFFF:08x}"
             )
