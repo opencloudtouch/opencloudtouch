@@ -318,3 +318,38 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
 - Verification after tasks 8-10: `pytest tests/unit` 3201 passed; `test_api_contract`
   27 passed (it caught a task-8a mock gap, fixed in its own commit); vitest 1575 passed;
   `tsc --noEmit` and eslint (touched files) clean; ruff E/F/W clean.
+- [x] Task 11 (diagnostics, read-only): new `diagnostics/` area.
+  `GET /api/diagnostics/devices/{id}` builds findings from reads only (speaker `/info`,
+  OCT's DB, live WebSocket state): reachability, identity at the stored address,
+  firmware, service target (this OCT / another OCT host / Bose cloud), account pairing,
+  live connection, recorded sources. Each finding has a stable `code`, status
+  (ok/warning/problem/unknown), confidence, evidence, impact and next step; a failed read
+  gives `unknown`, never `problem`. `.../export` is redacted (IPs masked, accounts,
+  deviceID, query strings and secret-like keys removed) and bounded to 64 KB. The
+  diagnostics page has an on-demand "Check device" per card with findings by severity
+  (icon + text), effect, next step and the export download; strings in all ten locales.
+  Tests: 11 backend (service + routes), 3 frontend component tests; i18n parity and
+  orphan-key tests green.
+- [x] Task 12 (read-only on the Testgerät, local OCT from this branch; no writes, no
+  reboots, volume untouched):
+  - Diagnosis: reachable, identity, firmware 27.0.6, account and live connection ok,
+    sources recorded; service target = warning "other OCT address" because the speaker
+    points at its previous OCT host, not at the local test instance. Correct result.
+  - Export: no IP, account or full deviceID in the file (the deviceID was in clear text in
+    the first run; fixed in `fix(diagnostics): mask the speaker's deviceID in the shared
+    export` and verified again live), 2 KB.
+  - Slow-browser resync against the real server process: a client with a 1 KB receive
+    buffer stopped reading while 400 read-only preset syncs (GET presets on the speaker)
+    produced events. It received ids 4..58 without gaps, then the server ended its stream
+    ("SSE subscriber fell behind ... resync"); a reconnect got a snapshot with
+    `last_event_id` 406.
+  - Afterwards the speaker was unchanged (previous OCT host, account, standby, volume 1,
+    5 presets); local OCT stopped.
+- Milestone 2 verification: `pytest tests/unit` 3212 passed; `test_api_contract` 27
+  passed; vitest 1578 passed (122 files); `tsc --noEmit` clean; eslint on touched files
+  clean; ruff E/F/W over `src` clean; bandit over `src`: only the pre-existing B608 in
+  `dlna/repository.py:123`. mypy not run (blocked by the Windows application-control
+  policy, as before). Cypress not run.
+- Milestone 2 boundary reached. Not granted / next: push/PR; Recovery and Firmware areas
+  (need their own plans; recovery execution needs named hardware approval); finding 4
+  (firmware volume raise) is documented, not changeable by OCT.
