@@ -10,6 +10,7 @@ import { userErrorMessage } from "../utils/errorMessages";
 import StereoPairCard from "./StereoPairCard";
 import StereoPairCreateDialog from "./StereoPairCreateDialog";
 import ConfirmDialog from "./ConfirmDialog";
+import { Button, StateBox } from "../ui";
 import { Icon } from "./Icon";
 import "./StereoPairSection.css";
 
@@ -76,21 +77,17 @@ export default function StereoPairSection({
     if (create.phase !== "failed") failedToastShownRef.current = false;
     if (dialogOpen) return;
     if (create.phase === "succeeded") {
-      showToast(t("stereo.toast.created", "Stereopaar erstellt"), "success");
+      showToast(t("stereo.toast.created"), "success");
       create.reset();
     } else if (create.phase === "failed" && !failedToastShownRef.current) {
       failedToastShownRef.current = true;
-      showToast(
-        t("stereo.toast.createFailed", "Das Stereopaar konnte nicht erstellt werden"),
-        "error",
-        {
-          persistent: true,
-          action: {
-            label: t("stereo.toast.details", "Details"),
-            onClick: () => setDialogOpen(true),
-          },
-        }
-      );
+      showToast(t("stereo.toast.createFailed"), "error", {
+        persistent: true,
+        action: {
+          label: t("stereo.toast.details"),
+          onClick: () => setDialogOpen(true),
+        },
+      });
     }
   }, [create, dialogOpen, showToast, t]);
 
@@ -106,110 +103,74 @@ export default function StereoPairSection({
   else if (capable.every((d) => !d.oct_provisioned)) emptyKind = "setup";
   const canCreate = eligible.length >= 2 && !running;
 
-  const emptyTitle = {
-    none: t("stereo.empty.none.title", "Kein Lautsprecher für Stereopaare"),
-    one: t("stereo.empty.one.title", "Ein zweiter SoundTouch 10 fehlt"),
-    setup: t("stereo.empty.setup.title", "Lautsprecher noch nicht eingerichtet"),
-    ready: t("stereo.empty.ready.title", "Noch kein Stereopaar"),
-  }[emptyKind];
-  const emptyText = {
-    none: t(
-      "stereo.empty.none.text",
-      "Stereopaare funktionieren nur mit dem SoundTouch 10. Es wurde noch keiner gefunden."
-    ),
-    one: t(
-      "stereo.empty.one.text",
-      "Für ein Stereopaar werden zwei SoundTouch 10 benötigt. Gefunden wurde: {{name}}.",
-      { name: capable[0]?.name }
-    ),
-    setup: t(
-      "stereo.empty.setup.text",
-      "Stereopaare brauchen Lautsprecher, die mit OCT eingerichtet sind. Starte die Einrichtung für deine SoundTouch 10."
-    ),
-    ready: t(
-      "stereo.empty.ready.text",
-      "{{count}} SoundTouch 10 können zu einem Stereopaar verbunden werden. Einer spielt links, der andere rechts.",
-      { count: capable.length }
-    ),
-  }[emptyKind];
+  const emptyTitle = t(`stereo.empty.${emptyKind}.title`);
+  const emptyText = t(`stereo.empty.${emptyKind}.text`, {
+    name: capable[0]?.name,
+    count: capable.length,
+  });
 
   return (
     <section className="mr-section sp" aria-labelledby="sp-title" data-test="stereo-section">
       <div className="sp-head">
         <h2 id="sp-title" className="ui-h2">
-          {t("stereo.title", "Stereopaare")}
+          {t("stereo.title")}
         </h2>
-        <button
-          type="button"
-          className="btn btn-primary sp-create"
+        <Button
+          icon={Icon.Plus(18)}
+          className="sp-create"
           onClick={() => setDialogOpen(true)}
           disabled={!canCreate}
           aria-describedby={canCreate ? undefined : noteId}
         >
-          {Icon.Plus(18)}
-          <span>{t("stereo.create", "Stereopaar erstellen")}</span>
-        </button>
+          {t("stereo.create")}
+        </Button>
       </div>
-      <p className="sp-lead">
-        {t(
-          "stereo.lead",
-          "Zwei SoundTouch 10 spielen als ein Player: einer links, einer rechts. Das Paar bleibt auch nach einem Neustart bestehen."
-        )}
-      </p>
+      <p className="sp-lead">{t("stereo.lead")}</p>
       {!canCreate && !isLoading && (
         <p id={noteId} className="sp-reason">
-          {running
-            ? t("stereo.createRunning", "Ein Stereopaar wird gerade erstellt.")
-            : t("stereo.createNeedTwo", "Zum Erstellen werden zwei freie SoundTouch 10 benötigt.")}
+          {running ? t("stereo.createRunning") : t("stereo.createNeedTwo")}
         </p>
       )}
 
       {isLoading && listed.length === 0 && !pendingPair && (
-        <>
-          <output className="ui-card mr-loading">
-            <span className="wz-spinner" aria-hidden="true" />
-            <span>{t("stereo.loading", "Stereopaare werden geladen")}</span>
-          </output>
-          <div className="ui-card sp-card sp-skeleton" aria-hidden="true">
-            <span className="ui-skeleton sp-sk-line" />
-            <span className="ui-skeleton sp-sk-block" />
-          </div>
-        </>
+        <StateBox variant="loading" compact headingLevel={3} title={t("stereo.loading")} />
       )}
 
       {error && listed.length === 0 && !pendingPair && (
-        <div className="wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX(24)}
-          </span>
-          <div className="wz-status-body">
-            <h3 className="wz-status-title">
-              {t("stereo.errorLoading", "Stereopaare konnten nicht geladen werden")}
-            </h3>
-            <p>{error}</p>
-            <button type="button" className="btn btn-secondary sp-retry" onClick={reload}>
-              {Icon.RefreshCw(18)}
-              <span>{t("stereo.retry", "Erneut laden")}</span>
-            </button>
-          </div>
-        </div>
+        <StateBox
+          variant="error"
+          compact
+          headingLevel={3}
+          title={t("stereo.errorLoading")}
+          actions={
+            <Button variant="secondary" icon={Icon.RefreshCw(18)} onClick={reload}>
+              {t("stereo.retry")}
+            </Button>
+          }
+        >
+          {error}
+        </StateBox>
       )}
 
       {!isLoading && !error && listed.length === 0 && !pendingPair && (
-        <div className="wz-status mr-info sp-empty" data-test={`stereo-empty-${emptyKind}`}>
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Info(24)}
-          </span>
-          <div className="wz-status-body">
-            <h3 className="mr-info-title">{emptyTitle}</h3>
-            <p>{emptyText}</p>
-            {(emptyKind === "setup" || (emptyKind === "one" && !capable[0]?.oct_provisioned)) && (
-              <Link className="btn btn-secondary sp-wizard" to="/setup">
-                {Icon.Wrench(18)}
-                <span>{t("stereo.openWizard", "Einrichtung starten")}</span>
-              </Link>
-            )}
-          </div>
+        <div className="sp-empty" data-test={`stereo-empty-${emptyKind}`}>
+          <StateBox
+            variant="empty"
+            compact
+            headingLevel={3}
+            icon={Icon.Speaker(24)}
+            title={emptyTitle}
+            actions={
+              emptyKind === "setup" || (emptyKind === "one" && !capable[0]?.oct_provisioned) ? (
+                <Link className="btn btn-secondary" to="/setup">
+                  {Icon.Wrench(18)}
+                  <span>{t("stereo.openWizard")}</span>
+                </Link>
+              ) : undefined
+            }
+          >
+            {emptyText}
+          </StateBox>
         </div>
       )}
 
@@ -256,18 +217,14 @@ export default function StereoPairSection({
 
       <ConfirmDialog
         open={dissolving !== null}
-        title={t("stereo.confirmDissolveTitle", "Stereopaar auflösen?")}
-        message={t(
-          "stereo.confirmDissolveMessage",
-          "„{{name}}“ wird aufgelöst. {{left}} und {{right}} spielen danach wieder einzeln.",
-          {
-            name: dissolving?.name,
-            left: dissolving?.members.find((m) => m.role === "LEFT")?.name,
-            right: dissolving?.members.find((m) => m.role === "RIGHT")?.name,
-          }
-        )}
-        confirmLabel={t("stereo.dissolve", "Auflösen")}
-        cancelLabel={t("common.cancel", "Abbrechen")}
+        title={t("stereo.confirmDissolveTitle")}
+        message={t("stereo.confirmDissolveMessage", {
+          name: dissolving?.name,
+          left: dissolving?.members.find((m) => m.role === "LEFT")?.name,
+          right: dissolving?.members.find((m) => m.role === "RIGHT")?.name,
+        })}
+        confirmLabel={t("stereo.dissolve")}
+        cancelLabel={t("common.cancel")}
         destructive
         onConfirm={() => {
           const id = dissolving?.id;

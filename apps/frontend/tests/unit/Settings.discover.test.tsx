@@ -144,7 +144,7 @@ describe("Settings — Scan Button trigger", () => {
     expect(mockStartDiscovery).toHaveBeenCalledTimes(1);
   });
 
-  it("button is disabled while discovery is running", async () => {
+  it("button is busy while discovery is running (aria-busy, clicks are ignored)", async () => {
     const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
     (useDiscoveryStream as Mock).mockReturnValue({
       ...makeDiscoveryState({ isDiscovering: true }),
@@ -157,8 +157,14 @@ describe("Settings — Scan Button trigger", () => {
 
     await waitFor(() => {
       // while scanning the button name is its busy label
-      expect(screen.getByRole("button", { name: /scanning/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /scanning/i })).toHaveAttribute(
+        "aria-busy",
+        "true"
+      );
     });
+
+    fireEvent.click(screen.getByRole("button", { name: /scanning/i }));
+    expect(mockStartDiscovery).not.toHaveBeenCalled();
   });
 });
 
@@ -185,7 +191,10 @@ describe("Settings — Scan Button on page reload", () => {
 
     await waitFor(() => {
       // while scanning the button name is its busy label
-      expect(screen.getByRole("button", { name: /scanning/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /scanning/i })).toHaveAttribute(
+        "aria-busy",
+        "true"
+      );
     });
 
     // Discovery finishes — update mock and force re-render with same QueryClient
@@ -200,7 +209,7 @@ describe("Settings — Scan Button on page reload", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /scan now/i })).not.toBeDisabled();
+      expect(screen.getByRole("button", { name: /scan now/i })).not.toHaveAttribute("aria-busy", "true");
     });
   });
 });
@@ -438,7 +447,7 @@ describe("Settings — Discover Button completion toast", () => {
       const button = screen.getByRole("button", { name: /scan now/i });
       expect(button).toBeInTheDocument();
       // Also covers the plain idle-render case: button starts out enabled.
-      expect(button).not.toBeDisabled();
+      expect(button).not.toHaveAttribute("aria-busy", "true");
     });
 
     expect(screen.queryByText(/new devices found/i)).toBeNull();

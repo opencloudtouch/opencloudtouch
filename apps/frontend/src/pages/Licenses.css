@@ -1,24 +1,57 @@
-/* lic-: Licenses page (stage 7). Replaces Licenses.css (.licenses-*, .license-*, .lib-*, .compliance-notice, .trademark-notice, .attribution).
-   Each library is a list item: [name link] [version] [licence badge]. One line from 600px, wrapped on phones; the link is the name, so there is no icon-only link. */
-.lic {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: var(--space-md);
+/* lic-: Licenses page. Container, header, links, badges and the trademark banner come from the library (ui/); only the row layout is here. */
+.lic-groups,
+.lic-notes {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-}
-.lic > * {
   min-width: 0;
 }
-@media (min-width: 769px) {
-  .lic {
-    padding: var(--space-lg);
-  }
+.lic-group,
+.lic-attribution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
 }
-.lic-header {
+.lic-group > .ui-h2,
+.lic-attribution > .ui-h3,
+.lic-note > .ui-h3 {
+  margin: 0;
+}
+.lic-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding-block: var(--space-xs);
+  list-style: none;
+}
+.lic-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-border);
+}
+.lic-item:first-child {
+  border-top: 0;
+}
+.lic-name {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lic-version {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+}
+.lic-version .ui-mono {
+  color: var(--color-text-primary);
+}
+.lic-badge {
+  justify-self: end;
+}
+.lic-note {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -28,152 +61,29 @@
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--color-text-secondary);
-  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.lic-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
+.lic-note .lic-text strong {
+  color: var(--color-text-primary);
 }
-.lic-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0 var(--space-12);
-  padding: var(--space-xs) 0;
-  border-top: 1px solid var(--color-border);
-}
-.lic-item:first-child {
-  border-top: 0;
-}
-.lic-name {
-  grid-column: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--touch-target-min);
-  max-width: max-content;
-  font-size: var(--fs-lg);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-primary-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-}
-.lic-name:hover {
-  color: var(--color-white);
-}
-.lic-ext {
-  display: flex;
-  flex: none;
-}
-.lic-badge {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-}
-.lic-version {
-  grid-column: 1 / -1;
-  padding-bottom: var(--space-sm);
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
-}
-.lic-k {
-  margin-right: 2px;
-}
-@media (min-width: 600px) {
+@media (min-width: 601px) {
+  /* name, version and license in three columns */
   .lic-item {
-    grid-template-columns: minmax(0, 1fr) 160px 140px;
+    grid-template-columns: minmax(0, 1fr) 150px 160px;
   }
-  .lic-version {
-    grid-column: 2;
-    grid-row: 1;
-    padding: 0;
+  .lic-name {
+    grid-column: auto;
   }
   .lic-badge {
-    grid-column: 3;
     justify-self: start;
   }
 }
-.lic-note {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-.lic-link {
-  color: var(--color-primary-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-}
-.lic-link:hover {
-  color: var(--color-white);
-}
-.lic-trademark .wz-status-body {
-  gap: var(--space-sm);
-}
-.lic-trademark .wz-status-body > p {
-  font-size: var(--fs-md);
-}
-.lic-trademark .lic-link {
-  display: inline-block;
-  min-height: 24px;
-}
-.lic-attribution {
-  padding: 0 var(--space-xs) var(--space-lg);
-}
-
-.lic-header .lic-text {
-  max-width: 68ch;
-}
-.lic-groups,
-.lic-notes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-}
 @media (min-width: 1024px) {
-  .lic-groups {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-  /* Backend (6) on the right, Frontend (3) and Build (3) on the left */
-  .lic-groups > :nth-child(2) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
   .lic-notes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    flex-direction: row;
+    align-items: stretch;
   }
-}
-
-/* Stage 14 F3: the whole library row is the 44px target on phones (the name link is stretched over the row); other links get 44px. The desktop grid is unchanged. */
-@media (max-width: 599px) {
-  .lic-item {
-    position: relative;
-  }
-  .lic-name::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-  } /* row = hit area; the name stays the only focusable element */
-  .lic-name:focus-visible {
-    outline: none;
-  }
-  .lic-item:has(.lic-name:focus-visible) {
-    outline: 2px solid var(--color-focus);
-    outline-offset: -2px;
-    border-radius: var(--border-radius-sm);
-  }
-  .lic-link,
-  .lic-trademark .lic-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target-min);
+  .lic-notes > * {
+    flex: 1 1 0;
   }
 }

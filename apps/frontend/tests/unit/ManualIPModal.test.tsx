@@ -79,8 +79,49 @@ describe("ManualIPModal", () => {
     expect(dialog).toHaveAttribute("open");
     expect(dialog).not.toHaveAttribute("role");
     expect(dialog).not.toHaveAttribute("aria-modal");
-    expect(dialog).toHaveAttribute("aria-labelledby", "manual-ip-title");
-    expect(document.getElementById("manual-ip-title")).toHaveTextContent("Manual IP Configuration");
+    const titleId = dialog.getAttribute("aria-labelledby")!;
+    expect(document.getElementById(titleId)).toHaveTextContent("Manual IP Configuration");
+    expect(document.querySelector('[data-test="modal-title"]')).toHaveTextContent(
+      "Manual IP Configuration"
+    );
+  });
+
+  it("labels the textarea with a visible label and describes it with the hint", () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    const textarea = screen.getByRole("textbox", { name: "IP addresses" });
+    expect(textarea).toHaveAttribute("data-test", "ip-textarea");
+    expect(document.querySelector(`label[for="${textarea.id}"]`)).toBeVisible();
+    expect(textarea).toHaveAccessibleDescription(i18next.t("manualIpModal.hint"));
+  });
+
+  it("shows the format error at the field while typing and marks the field invalid", () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    const textarea = screen.getByRole("textbox", { name: "IP addresses" });
+    fireEvent.change(textarea, { target: { value: "192.168.1.5\nabc" } });
+
+    expect(textarea).toHaveAttribute("aria-invalid", "true");
+    expect(textarea).toHaveAccessibleDescription(/Invalid format: abc/);
+    fireEvent.change(textarea, { target: { value: "192.168.1.5" } });
+    expect(textarea).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("closes with the close button of the header", () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the test hooks of the buttons", () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    expect(document.querySelector('[data-test="cancel-button"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-test="save-button"]')).toBeInTheDocument();
+  });
+
+  it("saves the addresses and shows the success message", async () => {
+    render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("manualIpModal.save") }));
+    expect(await screen.findByText(i18next.t("manualIpModal.saved"))).toBeInTheDocument();
+    expect(mockMutateAsync).toHaveBeenCalledWith(["192.168.1.100"]);
   });
 
   it("pre-fills with existing IPs on open", () => {

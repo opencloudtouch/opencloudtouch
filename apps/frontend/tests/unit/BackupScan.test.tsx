@@ -142,7 +142,10 @@ describe("BackupScan", () => {
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     const { container } = render(<BackupScan {...defaultProps} />);
     expect(container.querySelector(".backup-scan__mismatch--invalid")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })).toBeDisabled();
+    // a gated Next stays focusable (aria-disabled) so that its reason can be read
+    expect(
+      screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps the button enabled when the archives are only unverified (warning)", async () => {
@@ -158,6 +161,8 @@ describe("BackupScan", () => {
     };
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     render(<BackupScan {...defaultProps} />);
-    expect(screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
+    ).not.toHaveAttribute("aria-disabled");
   });
 });

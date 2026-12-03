@@ -53,7 +53,7 @@ describe("Navigation", () => {
       </MemoryRouter>
     );
     expect(screen.getByRole("navigation", { name: "Hauptnavigation" })).toBeInTheDocument();
-    const icons = container.querySelectorAll(".nav-icon");
+    const icons = container.querySelectorAll(".ui-nav-icon");
     expect(icons.length).toBeGreaterThan(0);
     icons.forEach((icon) => expect(icon).toHaveAttribute("aria-hidden", "true"));
   });
@@ -66,17 +66,16 @@ describe("ProgressTracker semantics", () => {
     { id: 3, label: "Wiederherstellen", status: "pending" },
   ];
 
-  it("marks only the current step with aria-current and gives each circle an image role with a label", () => {
+  it("marks only the current step with aria-current and tells every status as text, not only as a symbol", () => {
     const { container } = render(<ProgressTracker steps={steps} currentStep={3} />);
-    const stepEls = container.querySelectorAll(".progress-step");
+    const stepEls = container.querySelectorAll(".ui-stepper-item");
+    expect(stepEls).toHaveLength(3);
     expect(stepEls[0]).not.toHaveAttribute("aria-current");
     expect(stepEls[2]).toHaveAttribute("aria-current", "step");
 
-    const circles = container.querySelectorAll(".step-circle");
-    expect(circles).toHaveLength(3);
-    circles.forEach((circle) => {
-      expect(circle).toHaveAttribute("role", "img");
-      expect(circle.getAttribute("aria-label")).toBeTruthy();
+    stepEls.forEach((item) => {
+      expect(item.querySelector(".visually-hidden")?.textContent).toBeTruthy();
+      expect(item.querySelector(".ui-stepper-marker")).toHaveAttribute("aria-hidden", "true");
     });
   });
 });
@@ -129,10 +128,10 @@ describe("RestoreExecution status icons", () => {
         onPrevious={vi.fn()}
       />
     );
-    const labels = Array.from(container.querySelectorAll(".restore-execution__icon")).map((el) => {
-      expect(el).toHaveAttribute("role", "img");
-      return el.getAttribute("aria-label");
-    });
+    // every row tells its state as a visible word, never only as an icon
+    const labels = Array.from(container.querySelectorAll(".ui-statuslist-state")).map(
+      (el) => el.textContent
+    );
     expect(labels).toEqual(["Abgeschlossen", "Übersprungen", "Fehlgeschlagen"]);
   });
 });

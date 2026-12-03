@@ -80,18 +80,19 @@ describe("ConfirmDialog", () => {
       expect(defaultProps.onCancel).not.toHaveBeenCalled();
     });
 
-    it("calls onCancel on Escape key", () => {
+    it("calls onCancel once when the native dialog is cancelled (Escape)", () => {
       render(<ConfirmDialog {...defaultProps} />);
-      fireEvent.keyDown(document, { key: "Escape" });
+      const cancel = new Event("cancel", { cancelable: true });
+      screen.getByRole("alertdialog").dispatchEvent(cancel);
+      expect(cancel.defaultPrevented).toBe(true); // React state stays the single source of truth
       expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
     });
 
-    it("calls onCancel when Escape is pressed on overlay element", () => {
+    it("calls onCancel when the close button of the header is clicked", () => {
       render(<ConfirmDialog {...defaultProps} />);
-      const overlay = screen.getByTestId("confirm-dialog-overlay");
-      fireEvent.keyDown(overlay, { key: "Escape" });
-      // Both inline onKeyDown and document keydown listener fire
-      expect(defaultProps.onCancel).toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
+      expect(defaultProps.onConfirm).not.toHaveBeenCalled();
     });
 
     it("does not call onCancel on non-Escape key on overlay", () => {
@@ -124,11 +125,28 @@ describe("ConfirmDialog", () => {
       expect(dialog.tagName).toBe("DIALOG");
       expect(dialog).toHaveAttribute("open");
       expect(dialog).not.toHaveAttribute("aria-modal");
-      expect(dialog).toHaveAttribute("aria-labelledby", "confirm-dialog-title");
-      expect(dialog).toHaveAttribute(
-        "aria-describedby",
-        "confirm-dialog-message",
+      const titleId = dialog.getAttribute("aria-labelledby")!;
+      const messageId = dialog.getAttribute("aria-describedby")!;
+      expect(document.getElementById(titleId)).toHaveTextContent("Confirm");
+      expect(document.getElementById(messageId)).toHaveTextContent(defaultProps.message);
+    });
+
+    it("gives two dialogs on a page different ids", () => {
+      render(
+        <>
+          <ConfirmDialog {...defaultProps} title="One" />
+          <ConfirmDialog {...defaultProps} title="Two" />
+        </>,
       );
+      const [first, second] = screen.getAllByRole("alertdialog");
+      expect(first!.getAttribute("aria-labelledby")).not.toBe(second!.getAttribute("aria-labelledby"));
+    });
+
+    it("a destructive confirmation carries an icon in the header, not only a red button", () => {
+      const { container } = render(<ConfirmDialog {...defaultProps} destructive />);
+      expect(container.querySelector(".dlg-icon--danger svg")).toBeInTheDocument();
+      expect(screen.getByTestId("confirm-dialog-confirm")).toHaveClass("btn-danger");
+      expect(screen.getByTestId("confirm-dialog-cancel")).toHaveFocus();
     });
 
     it("focuses cancel button on open (safe default)", () => {

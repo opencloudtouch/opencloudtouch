@@ -137,6 +137,15 @@ describe("EmptyState Component", () => {
       ).toBeTruthy();
     });
 
+    it("shows the steps as a numbered list and the primary action as a primary button", () => {
+      renderWithProviders(<EmptyState />);
+
+      const steps = screen.getByRole("list", { name: "Getting started" });
+      expect(steps.querySelectorAll("li")).toHaveLength(3);
+      expect(document.querySelector("[data-test=discover-button]")).toHaveClass("btn-primary");
+      expect(document.querySelector("[data-test=welcome-title]")?.tagName).toBe("H1");
+    });
+
     it("should show discovery button", () => {
       // Uses default createFetchMock from beforeEach
       renderWithProviders(<EmptyState />);
@@ -184,9 +193,28 @@ describe("EmptyState Component", () => {
 
       renderWithProviders(<EmptyState />);
 
-      // Button should be disabled while discovering
+      // The button stays focusable while discovering (aria-busy, not disabled) and ignores clicks
       const discoverButton = screen.getByRole("button", { name: /Searching.../i });
-      expect(discoverButton).toBeDisabled();
+      expect(discoverButton).not.toBeDisabled();
+      expect(discoverButton).toHaveAttribute("aria-busy", "true");
+      fireEvent.click(discoverButton);
+      expect(mockStartDiscovery).not.toHaveBeenCalled();
+    });
+
+    it("lists the devices found while discovering", () => {
+      mockDiscoveryState = {
+        ...mockDiscoveryState,
+        isDiscovering: true,
+        devicesFound: [{ device_id: "abc123", name: "Wohnzimmer" }],
+      };
+
+      renderWithProviders(<EmptyState />);
+
+      expect(screen.getByText("Wohnzimmer")).toBeInTheDocument();
+      expect(document.querySelector("[data-test=discovery-progress]")).toHaveAttribute(
+        "aria-live",
+        "polite"
+      );
     });
   });
 

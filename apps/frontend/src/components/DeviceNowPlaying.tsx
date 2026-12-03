@@ -1,39 +1,23 @@
 /**
- * Compact Now-Playing line for device cards (Stage 6).
- * One row: artwork or a decorative source icon, title and artist, ellipsized.
+ * Compact Now-Playing line for device cards (library `NowPlaying compact`).
+ * One row: artwork, or a decorative source icon when there is none (or it fails to load), title and artist, ellipsized.
  */
-import { useState, type ReactElement } from "react";
+import type { ReactNode } from "react";
 import type { NowPlayingState } from "../api/devices";
-import { Icon } from "./Icon";
-import "./DeviceNowPlaying.css";
+import { Icon, NowPlaying } from "../ui";
 
 interface DeviceNowPlayingProps {
   readonly nowPlaying: NowPlayingState | null;
   readonly loading?: boolean;
 }
 
-const SOURCE_ICONS: Record<string, () => ReactElement> = {
+const SOURCE_ICONS: Record<string, () => ReactNode> = {
   TUNEIN: () => Icon.Radio(18),
   INTERNET_RADIO: () => Icon.Radio(18),
   LOCAL_INTERNET_RADIO: () => Icon.Radio(18),
   BLUETOOTH: () => Icon.Bluetooth(18),
   AUX: () => Icon.Headphones(18),
 };
-
-/** Cover with a fallback: a broken image URL shows the source icon instead of a broken-image glyph. */
-function Art({ url, icon }: { readonly url: string; readonly icon?: () => ReactElement }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return icon ? (
-      <span className="ui-source dnp-icon" aria-hidden="true">
-        {icon()}
-      </span>
-    ) : null;
-  }
-  return (
-    <img src={url} alt="" className="dnp-art" loading="lazy" onError={() => setFailed(true)} />
-  );
-}
 
 /** The row keeps its height when nothing plays: the card must not grow when the data arrives. */
 const PLACEHOLDER = <div className="dnp dnp--empty" aria-hidden="true" />;
@@ -53,21 +37,21 @@ export function DeviceNowPlaying({ nowPlaying, loading }: DeviceNowPlayingProps)
   }
 
   const sourceIcon = SOURCE_ICONS[nowPlaying.source ?? ""];
+  const art = nowPlaying.artwork_url
+    ? { src: nowPlaying.artwork_url, name: title || undefined }
+    : sourceIcon
+      ? { icon: sourceIcon() }
+      : undefined;
 
   return (
     <div className="dnp">
-      {nowPlaying.artwork_url && (
-        <Art key={nowPlaying.artwork_url} url={nowPlaying.artwork_url} icon={sourceIcon} />
-      )}
-      {!nowPlaying.artwork_url && sourceIcon && (
-        <span className="ui-source dnp-icon" aria-hidden="true">
-          {sourceIcon()}
-        </span>
-      )}
-      <div className="dnp-text">
-        {title && <span className="dnp-title">{title}</span>}
-        {subtitle && <span className="dnp-artist">{subtitle}</span>}
-      </div>
+      <NowPlaying
+        compact
+        state="playing"
+        art={art}
+        title={title || undefined}
+        artist={subtitle || undefined}
+      />
     </div>
   );
 }

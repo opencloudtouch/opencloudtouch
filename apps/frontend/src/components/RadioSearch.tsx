@@ -2,11 +2,26 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
 import { getErrorMessage, parseApiError } from "../api/types";
-import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
+import {
+  Alert,
+  Avatar,
+  Button,
+  DialogActions,
+  DialogHeader,
+  Field,
+  Icon,
+  ResultList,
+  SearchField,
+  SegmentedControl,
+  StateBox,
+  TextInput,
+  type ResultItem,
+  type SegmentedOption,
+} from "../ui";
+import { applyHooks } from "../utils/testHooks";
 import StationDetail from "./StationDetail";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
-import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { userErrorMessage } from "../utils/errorMessages";
 
@@ -75,6 +90,9 @@ function isValidHttpUrl(value: string): boolean {
 
 const RESULTS_PER_PAGE = 10;
 const MAX_RESULTS = 200;
+
+const TITLE_ID = "rs-title";
+const MANUAL_REASON_ID = "rs-manual-reason";
 
 const SEARCH_TYPES: { value: SearchType }[] = [
   { value: "name" },
@@ -166,7 +184,7 @@ function getManualPresetFields(preset: RadioSearchProps["existingPreset"]) {
   };
 }
 
-interface SearchChipsProps {
+interface SearchControlsProps {
   readonly query: string;
   readonly searchType: SearchType;
   readonly searchMode: SearchMode;
@@ -178,8 +196,8 @@ interface SearchChipsProps {
   readonly onManualMode: () => void;
 }
 
-/** Search-type and provider chips above the result list. */
-function SearchChips({
+/** Search type and source (provider or own stream URL) above the result list: two single-choice groups. */
+function SearchControls({
   query,
   searchType,
   searchMode,
@@ -189,52 +207,74 @@ function SearchChips({
   onModeChange,
   onProviderChange,
   onManualMode,
-}: SearchChipsProps) {
+}: SearchControlsProps) {
   const { t } = useTranslation();
   const canSearch = query.trim().length >= 2;
+  const manual = searchMode === "manual";
+
+  const typeOptions: SegmentedOption[] = SEARCH_TYPES.map((st) => ({
+    value: st.value,
+    label: t(`presets.searchTypeLabel.${st.value}`),
+    disabled: manual,
+  }));
+  const sourceOptions: SegmentedOption[] = [
+    ...PROVIDERS.map((p) => ({ value: p.value, label: p.label })),
+    { value: "manual", label: t("presets.manualStreamMode") },
+  ];
+
+  const chooseSource = (value: string) => {
+    if (value === "manual") {
+      onManualMode();
+      return;
+    }
+    const provider = value as RadioProviderType;
+    onModeChange("provider");
+    onProviderChange(provider);
+    if (canSearch) onSearch(query, provider, searchType);
+  };
 
   return (
-    <div className="rs-chips">
-      <fieldset className="ui-chips" aria-label={t("presets.searchTypeGroup")}>
-        {SEARCH_TYPES.map((st) => (
-          <button
-            key={st.value}
-            className="ui-chip"
-            aria-pressed={searchType === st.value}
-            disabled={searchMode === "manual"}
-            onClick={() => {
-              onSearchTypeChange(st.value);
-              if (canSearch) onSearch(query, radioProvider, st.value);
-            }}
-          >
-            {t(`presets.searchTypeLabel.${st.value}`)}
-          </button>
-        ))}
-      </fieldset>
-      <fieldset className="ui-chips" aria-label={t("presets.providerGroup")}>
-        {PROVIDERS.map((p) => (
-          <button
-            key={p.value}
-            className="ui-chip"
-            aria-pressed={searchMode === "provider" && radioProvider === p.value}
-            onClick={() => {
-              onModeChange("provider");
-              onProviderChange(p.value);
-              if (canSearch) onSearch(query, p.value, searchType);
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-        <button
-          data-test="manual-stream-mode"
-          className="ui-chip"
-          aria-pressed={searchMode === "manual"}
-          onClick={onManualMode}
-        >
-          {t("presets.manualStreamMode")}
-        </button>
-      </fieldset>
+    <div
+      className="rs-chips"
+      ref={(el) =>
+        applyHooks(el, [
+          {
+            selector: ".ui-seg [role=radio]",
+            nth: SEARCH_TYPES.length + PROVIDERS.length,
+            attrs: { "data-test": "manual-stream-mode" },
+          },
+        ])
+      }
+    >
+      <div className="rs-ctl">
+        <span className="ui-label" aria-hidden="true">
+          {t("presets.searchTypeGroup")}
+        </span>
+        <SegmentedControl
+          variant="text"
+          block
+          label={t("presets.searchTypeGroup")}
+          options={typeOptions}
+          value={searchType}
+          onChange={(value) => {
+            onSearchTypeChange(value as SearchType);
+            if (canSearch) onSearch(query, radioProvider, value as SearchType);
+          }}
+        />
+      </div>
+      <div className="rs-ctl">
+        <span className="ui-label" aria-hidden="true">
+          {t("presets.providerGroup")}
+        </span>
+        <SegmentedControl
+          variant="text"
+          block
+          label={t("presets.providerGroup")}
+          options={sourceOptions}
+          value={manual ? "manual" : radioProvider}
+          onChange={chooseSource}
+        />
+      </div>
     </div>
   );
 }
@@ -250,7 +290,7 @@ interface SearchResultsProps {
   readonly onLoadMore: () => void;
 }
 
-/** Scrollable result list with loading, error and empty states. */
+/** Result list with loading, error and empty states. */
 function SearchResults({
   error,
   loading,
@@ -262,97 +302,64 @@ function SearchResults({
   onLoadMore,
 }: SearchResultsProps) {
   const { t } = useTranslation();
+  const items: ResultItem[] = results.map((station) => ({
+    key: station.stationuuid,
+    title: station.name,
+    sub: station.country || undefined,
+    avatar: <Avatar size={44} name={station.name} src={station.favicon} />,
+    onSelect: () => onOpenDetail(station.stationuuid),
+  }));
+  const canLoadMore = hasMore && results.length < MAX_RESULTS;
 
   return (
-    <section
-      className="rs-results rs-scroll"
-      tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
-      aria-label={t("presets.searchResults")}
-    >
-      {error && (
-        <div className="wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX(20)}
-          </span>
-          <div className="wz-status-body">
-            <p className="search-error">{error}</p>
-          </div>
-        </div>
-      )}
+    <div className="rs-results">
+      {error && <Alert variant="error">{error}</Alert>}
       {loading && (
-        <output className="rs-note">
-          <span className="spinner-small rs-spinner" aria-hidden="true" />
-          {t("presets.searchLoading")}
-        </output>
+        <ResultList
+          label={t("presets.searchResults")}
+          items={[]}
+          loading
+          loadingLabel={t("presets.searchLoading")}
+        />
       )}
       {!loading && !error && results.length === 0 && !query.trim() && (
-        <div className="rs-note rs-note--hint">
-          {Icon.Search(20)}
-          <span>{t("presets.searchHint")}</span>
-        </div>
+        <StateBox
+          className="rs-note rs-note--hint"
+          variant="default"
+          inline
+          compact
+          icon={Icon.Search(24)}
+          headingLevel={3}
+          title={t("presets.searchHint")}
+        />
       )}
-      {!loading && !error && results.length === 0 && query && (
-        <output className="rs-note">{t("presets.searchEmpty")}</output>
+      {!loading && !error && results.length === 0 && query.trim() && (
+        <StateBox
+          className="rs-note"
+          variant="empty"
+          inline
+          compact
+          icon={Icon.Search(24)}
+          headingLevel={3}
+          title={t("presets.searchEmpty")}
+        />
       )}
-      {results.map((station) => (
-        <button
-          key={station.stationuuid}
-          className="rs-item"
-          onClick={() => onOpenDetail(station.stationuuid)}
-        >
-          <div className="rs-logo">
-            {station.favicon ? (
-              <img
-                src={station.favicon}
-                alt=""
-                className="rs-favicon"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                  const parent = (e.target as HTMLImageElement).parentElement;
-                  if (parent) {
-                    const fb = parent.querySelector(".rs-avatar") as HTMLElement;
-                    if (fb) fb.style.display = "flex";
-                  }
-                }}
-              />
-            ) : null}
-            <span
-              className="rs-avatar"
-              style={{
-                backgroundColor: getAvatarColor(station.name),
-                display: station.favicon ? "none" : "flex",
-              }}
-            >
-              {getStationInitials(station.name)}
-            </span>
-          </div>
-          <div className="rs-info">
-            <div className="rs-name">{station.name}</div>
-            <div className="rs-country">{station.country}</div>
-          </div>
-          <span className="rs-chevron" aria-hidden="true">
-            {Icon.ChevronRight(20)}
-          </span>
-        </button>
-      ))}
-      {hasMore && results.length < MAX_RESULTS && (
-        <button
-          className="btn btn-secondary rs-more"
-          onClick={onLoadMore}
-          disabled={loadingMore}
-          aria-busy={loadingMore}
-        >
-          {loadingMore && <span className="spinner-small" aria-hidden="true" />}
-          {loadingMore ? t("presets.loadingMore") : t("presets.loadMore")}
-        </button>
+      {!loading && results.length > 0 && (
+        <ResultList
+          label={t("presets.searchResults")}
+          items={items}
+          onLoadMore={canLoadMore ? onLoadMore : undefined}
+          loadMoreLabel={loadingMore ? t("presets.loadingMore") : t("presets.loadMore")}
+          loadingMore={loadingMore}
+          status={t("presets.resultsShown", "Stations shown: {{count}}", { count: results.length })}
+        />
       )}
       {results.length >= MAX_RESULTS && (
-        <div className="rs-note rs-note--max" title={t("presets.maxReachedTooltip")}>
-          {Icon.Info(18)}
-          <span>{t("presets.maxReached", { count: MAX_RESULTS })}</span>
-        </div>
+        <Alert variant="info" size="sm" emphasis="calm" className="rs-note rs-note--max">
+          {t("presets.maxReached", { count: MAX_RESULTS })}
+        </Alert>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -404,6 +411,20 @@ export default function RadioSearch({
     setManualName(manualFields?.name ?? "");
     setManualFavicon(manualFields?.favicon ?? "");
   }, [isOpen, existingPreset]);
+
+  // Test hooks of the established Cypress specs: the library renders the field, the rows and the buttons itself
+  useEffect(() => {
+    if (!isOpen) return;
+    const title = document.getElementById(TITLE_ID);
+    applyHooks(title?.closest(".dlg-head") ?? null, [
+      { selector: ".dlg-close", classes: ["rs-close"] },
+    ]);
+    applyHooks(title?.closest("dialog") ?? null, [
+      { selector: ".ui-search-input", classes: ["rs-search"] },
+      { selector: ".ui-search-icon .ui-spinner", classes: ["rs-spinner"] },
+      { selector: ".ui-hit:not(.ui-hit--skeleton)", classes: ["rs-item"] },
+    ]);
+  });
 
   const handleSearch = async (
     searchQuery: string,
@@ -508,9 +529,27 @@ export default function RadioSearch({
   const urlInvalid = isInvalidUrlInput(manualUrl);
   const faviconInvalid = isInvalidUrlInput(manualFavicon);
   const manualFormIncomplete = !manualName.trim() || !isValidHttpUrl(manualUrl) || faviconInvalid;
+  const showDelete = !!hasExistingPreset && !!onDelete;
+
+  const deleteButton = showDelete ? (
+    <Button
+      variant="danger-outline"
+      icon={Icon.Trash(18)}
+      className="rs-delete-btn"
+      onClick={onDelete}
+      title={t("presets.deletePreset")}
+    >
+      {t("presets.deletePreset")}
+    </Button>
+  ) : undefined;
+  const closeButton = (
+    <Button variant="secondary" onClick={() => onClose?.()}>
+      {t("common.close")}
+    </Button>
+  );
 
   return (
-    <Modal open={isOpen} onClose={() => onClose?.()} size="lg" labelledBy="rs-title">
+    <Modal open={isOpen} onClose={() => onClose?.()} size="lg" labelledBy={TITLE_ID}>
       <ConfirmDialog
         open={saveError !== null}
         title={t("presets.manualStreamErrorTitle")}
@@ -521,203 +560,150 @@ export default function RadioSearch({
         onCancel={() => setSaveError(null)}
       />
 
+      <DialogHeader
+        titleId={TITLE_ID}
+        title={t("presets.searchTitle")}
+        divided
+        onClose={() => onClose?.()}
+        closeLabel={t("presets.searchClose")}
+      />
+
       {detailUuid ? (
-        <>
-          <div className="rs-head rs-head--detail">
-            <h2 id="rs-title" className="dlg-title">
-              {t("presets.searchTitle")}
-            </h2>
-            <button
-              className="btn btn-ghost btn-icon dlg-close"
-              onClick={onClose}
-              aria-label={t("presets.searchClose")}
-              title={t("presets.searchClose")}
-            >
-              {Icon.X(22)}
-            </button>
-          </div>
-          <StationDetail
-            stationUuid={detailUuid}
-            provider={radioProvider}
-            onBack={() => setDetailUuid(null)}
-            onSelect={(s) =>
-              handleSelect({
-                stationuuid: s.uuid,
-                name: s.name,
-                country: s.country,
-                url: s.url,
-                homepage: s.homepage ?? undefined,
-                favicon: s.favicon ?? undefined,
-              })
-            }
-          />
-        </>
+        <StationDetail
+          stationUuid={detailUuid}
+          provider={radioProvider}
+          onBack={() => setDetailUuid(null)}
+          onSelect={(s) =>
+            handleSelect({
+              stationuuid: s.uuid,
+              name: s.name,
+              country: s.country,
+              url: s.url,
+              homepage: s.homepage ?? undefined,
+              favicon: s.favicon ?? undefined,
+            })
+          }
+        />
       ) : (
         <>
-          <div className="rs-head">
-            <h2 id="rs-title" className="dlg-title">
-              {t("presets.searchTitle")}
-            </h2>
-            <button
-              className="btn btn-ghost btn-icon dlg-close rs-close"
-              onClick={onClose}
-              aria-label={t("presets.searchClose")}
-              title={t("presets.searchClose")}
-            >
-              {Icon.X(22)}
-            </button>
-          </div>
+          <div className="dlg-body rs-body">
+            <SearchControls
+              query={query}
+              searchType={searchType}
+              searchMode={searchMode}
+              radioProvider={radioProvider}
+              onSearch={handleSearch}
+              onSearchTypeChange={setSearchType}
+              onModeChange={setSearchMode}
+              onProviderChange={setRadioProvider}
+              onManualMode={() => {
+                // Keep the query and its results: switching back to a provider shows them again
+                setSearchMode("manual");
+                setError(null);
+                setDetailUuid(null);
+              }}
+            />
 
-          <SearchChips
-            query={query}
-            searchType={searchType}
-            searchMode={searchMode}
-            radioProvider={radioProvider}
-            onSearch={handleSearch}
-            onSearchTypeChange={setSearchType}
-            onModeChange={setSearchMode}
-            onProviderChange={setRadioProvider}
-            onManualMode={() => {
-              // Keep the query and its results: switching back to a provider shows them again
-              setSearchMode("manual");
-              setError(null);
-              setDetailUuid(null);
-            }}
-          />
-
-          <div className="rs-field">
             {searchMode === "manual" ? (
-              <div className="rs-url-field">
-                <input
-                  type="url"
-                  className="ui-input"
-                  placeholder={t("presets.manualStreamUrlPlaceholder")}
-                  value={manualUrl}
-                  onChange={(e) => setManualUrl(e.target.value)}
-                  aria-label={t("presets.manualStreamUrlPlaceholder")}
-                  data-test="manual-stream-url"
-                  aria-describedby={
-                    urlInvalid
-                      ? "manual-stream-url-help manual-stream-url-error"
-                      : "manual-stream-url-help"
-                  }
-                  aria-invalid={urlInvalid ? true : undefined}
-                  data-autofocus
-                />
-                <div id="manual-stream-url-help" className="ui-field-hint">
-                  {t("presets.manualStreamUrlHelp")}
-                </div>
-                {urlInvalid && (
-                  <div id="manual-stream-url-error" className="ui-field-error">
-                    {Icon.CircleX(16)}
-                    <span>{t("presets.manualInvalidUrl")}</span>
-                  </div>
+              <div className="rs-manual">
+                <Field
+                  label={t("presets.manualStreamUrlLabel", "Stream URL")}
+                  hint={t("presets.manualStreamUrlHelp")}
+                  error={urlInvalid ? t("presets.manualInvalidUrl") : undefined}
+                >
+                  <TextInput
+                    type="url"
+                    inputMode="url"
+                    placeholder={t("presets.manualStreamUrlPlaceholder")}
+                    value={manualUrl}
+                    onChange={(e) => setManualUrl(e.target.value)}
+                    data-test="manual-stream-url"
+                    data-autofocus
+                  />
+                </Field>
+                <Field
+                  label={t("presets.manualStationNameLabel", "Station name")}
+                  hint={t("presets.manualStationNameHelp")}
+                >
+                  <TextInput
+                    placeholder={t("presets.manualStationNamePlaceholder")}
+                    value={manualName}
+                    onChange={(e) => setManualName(e.target.value)}
+                    data-test="manual-station-name"
+                  />
+                </Field>
+                <Field
+                  label={t("presets.manualFaviconLabel", "Logo URL (optional)")}
+                  hint={t("presets.manualFaviconHelp")}
+                  error={faviconInvalid ? t("presets.manualInvalidUrl") : undefined}
+                >
+                  <TextInput
+                    type="url"
+                    inputMode="url"
+                    placeholder={t("presets.manualFaviconPlaceholder")}
+                    value={manualFavicon}
+                    onChange={(e) => setManualFavicon(e.target.value)}
+                    data-test="manual-favicon-url"
+                  />
+                </Field>
+                {manualFormIncomplete && (
+                  <p className="ui-field-hint" id={MANUAL_REASON_ID} role="status">
+                    {t("presets.manualReason", "Enter a valid stream URL and a station name.")}
+                  </p>
                 )}
               </div>
             ) : (
-              <input
-                type="search"
-                className="ui-input rs-search"
-                placeholder={t(`presets.searchPlaceholder.${searchType}`)}
-                aria-label={t("presets.searchTitle")}
-                value={query}
-                onChange={(e) => handleSearch(e.target.value)}
-                data-autofocus
-              />
+              <>
+                <SearchField
+                  label={t("presets.searchTitle")}
+                  clearLabel={t("presets.searchClear", "Clear search")}
+                  value={query}
+                  onChange={(value) => void handleSearch(value)}
+                  minLength={2}
+                  placeholder={t(`presets.searchPlaceholder.${searchType}`)}
+                  hint={t("presets.searchHint")}
+                  busy={loading}
+                  data-autofocus
+                />
+                <SearchResults
+                  error={error}
+                  loading={loading}
+                  results={results}
+                  query={query}
+                  hasMore={hasMore}
+                  loadingMore={loadingMore}
+                  onOpenDetail={setDetailUuid}
+                  onLoadMore={handleLoadMore}
+                />
+              </>
             )}
           </div>
 
-          {searchMode === "manual" && (
-            <section
-              className="rs-manual rs-scroll"
-              tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
-              aria-label={t("presets.manualStreamMode")}
-            >
-              <div className="ui-field">
-                <input
-                  type="text"
-                  className="ui-input"
-                  placeholder={t("presets.manualStationNamePlaceholder")}
-                  value={manualName}
-                  onChange={(e) => setManualName(e.target.value)}
-                  aria-label={t("presets.manualStationNamePlaceholder")}
-                  data-test="manual-station-name"
-                  aria-describedby="manual-station-name-help"
-                />
-                <div id="manual-station-name-help" className="ui-field-hint">
-                  {t("presets.manualStationNameHelp")}
-                </div>
-              </div>
-
-              <div className="ui-field">
-                <input
-                  type="url"
-                  className="ui-input"
-                  placeholder={t("presets.manualFaviconPlaceholder")}
-                  value={manualFavicon}
-                  onChange={(e) => setManualFavicon(e.target.value)}
-                  aria-label={t("presets.manualFaviconPlaceholder")}
-                  data-test="manual-favicon-url"
-                  aria-describedby={
-                    faviconInvalid
-                      ? "manual-favicon-help manual-favicon-error"
-                      : "manual-favicon-help"
-                  }
-                  aria-invalid={faviconInvalid ? true : undefined}
-                />
-                <div id="manual-favicon-help" className="ui-field-hint">
-                  {t("presets.manualFaviconHelp")}
-                </div>
-                {faviconInvalid && (
-                  <div id="manual-favicon-error" className="ui-field-error">
-                    {Icon.CircleX(16)}
-                    <span>{t("presets.manualInvalidUrl")}</span>
-                  </div>
-                )}
-              </div>
-              <button
-                className="btn btn-primary btn-block-phone rs-submit"
-                disabled={manualFormIncomplete}
-                onClick={() =>
-                  handleSelect({
-                    stationuuid: getManualStationUuid(existingPreset),
-                    name: manualName.trim(),
-                    country: "",
-                    url: manualUrl.trim(),
-                    favicon: manualFavicon.trim() || undefined,
-                  })
-                }
-              >
-                {t("presets.manualUseStation")}
-              </button>
-            </section>
-          )}
-
-          {searchMode === "provider" && (
-            <SearchResults
-              error={error}
-              loading={loading}
-              results={results}
-              query={query}
-              hasMore={hasMore}
-              loadingMore={loadingMore}
-              onOpenDetail={setDetailUuid}
-              onLoadMore={handleLoadMore}
-            />
-          )}
-
-          {hasExistingPreset && onDelete && (
-            <div className="rs-foot">
-              <button
-                className="btn btn-danger-outline rs-delete-btn"
-                onClick={onDelete}
-                aria-label={t("presets.deletePreset")}
-                title={t("presets.deletePreset")}
-              >
-                {Icon.Trash(18)} {t("presets.deletePreset")}
-              </button>
-            </div>
-          )}
+          <DialogActions
+            divided
+            start={deleteButton}
+            cancel={closeButton}
+            primary={
+              searchMode === "manual" ? (
+                <Button
+                  aria-disabled={manualFormIncomplete || undefined}
+                  aria-describedby={manualFormIncomplete ? MANUAL_REASON_ID : undefined}
+                  onClick={() => {
+                    if (manualFormIncomplete) return;
+                    void handleSelect({
+                      stationuuid: getManualStationUuid(existingPreset),
+                      name: manualName.trim(),
+                      country: "",
+                      url: manualUrl.trim(),
+                      favicon: manualFavicon.trim() || undefined,
+                    });
+                  }}
+                >
+                  {t("presets.manualUseStation")}
+                </Button>
+              ) : undefined
+            }
+          />
         </>
       )}
     </Modal>

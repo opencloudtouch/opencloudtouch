@@ -3,19 +3,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import React from "react";
 import WizardChoice from "../../src/components/wizard/WizardChoice";
-
-vi.mock("framer-motion", () => ({
-  motion: {
-    button: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => {
-      const { whileHover, whileTap, ...rest } = props as Record<string, unknown>;
-      void whileHover;
-      void whileTap;
-      return <button {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}>{children}</button>;
-    },
-  },
-}));
 
 describe("WizardChoice", () => {
   const defaultProps = {
@@ -23,13 +11,21 @@ describe("WizardChoice", () => {
     onSelectRestore: vi.fn(),
   };
 
-  it("renders title, both choice cards, and their descriptions", () => {
+  it("renders both choice cards with their descriptions (the title is the page heading of SetupWizard)", () => {
     render(<WizardChoice {...defaultProps} />);
-    expect(screen.getByText("What would you like to do?")).toBeInTheDocument();
     expect(screen.getByText("Setup Wizard")).toBeInTheDocument();
     expect(screen.getByText("Restore Wizard")).toBeInTheDocument();
     expect(screen.getByText("Configure device for OpenCloudTouch")).toBeInTheDocument();
     expect(screen.getByText("Undo all OCT changes and restore factory state")).toBeInTheDocument();
+  });
+
+  it("names every card by its title and describes it by its description", () => {
+    render(<WizardChoice {...defaultProps} />);
+    const setup = screen.getByRole("button", { name: "Setup Wizard" });
+    expect(setup).toHaveAccessibleDescription("Configure device for OpenCloudTouch");
+    expect(screen.getByRole("button", { name: "Restore Wizard" })).toHaveAccessibleDescription(
+      "Undo all OCT changes and restore factory state"
+    );
   });
 
   it("calls onSelectSetup when setup card is clicked", () => {

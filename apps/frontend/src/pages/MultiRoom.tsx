@@ -1,5 +1,4 @@
-import { useId, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Device } from "../components/DeviceSwiper";
 import { useZoneBuilder } from "../hooks/useZoneBuilder";
@@ -7,10 +6,22 @@ import { useVolume } from "../hooks/useVolume";
 import { useNowPlaying } from "../hooks/useNowPlaying";
 import type { ZoneInfo } from "../api/zones";
 import VolumeSlider from "../components/VolumeSlider";
-import NowPlaying from "../components/NowPlaying";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { DeviceNowPlaying } from "../components/DeviceNowPlaying";
 import StereoPairSection from "../components/StereoPairSection";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  DeviceCard,
+  InlineEdit,
+  NowPlaying,
+  type NowPlayingState,
+  Page,
+  SelectableCard,
+  StateBox,
+} from "../ui";
 import { Icon } from "../components/Icon";
 import "./MultiRoom.css";
 import { useToast } from "../contexts/ToastContext";
@@ -47,35 +58,35 @@ function ZoneNowPlaying({ masterId }: Readonly<{ masterId: string }>) {
   const { nowPlaying } = useNowPlaying(masterId);
   if (!nowPlaying || nowPlaying.source === "STANDBY") {
     return (
-      <div className="zn-np zn-np--standby">
-        <span aria-hidden="true">{Icon.Power(18)}</span>
-        <span>{t("multiroom.standby")}</span>
-      </div>
+      <NowPlaying
+        compact
+        state="standby"
+        art={{ icon: Icon.Power(18) }}
+        line={t("multiroom.standby")}
+      />
     );
   }
+  let state: NowPlayingState = "playing";
+  if (nowPlaying.state === "PAUSE_STATE") state = "paused";
+  else if (nowPlaying.state === "BUFFERING_STATE") state = "buffering";
+  const name = nowPlaying.station_name || nowPlaying.track || "?";
   return (
-    <div className="zn-np">
-      <NowPlaying
-        nowPlaying={{
-          art_url: nowPlaying.artwork_url ?? undefined,
-          station: nowPlaying.station_name ?? undefined,
-          track: nowPlaying.track ?? undefined,
-          artist: nowPlaying.artist ?? undefined,
-          play_status: nowPlaying.state,
-          source: nowPlaying.source,
-        }}
-      />
-    </div>
+    <NowPlaying
+      compact
+      state={state}
+      art={{ src: nowPlaying.artwork_url ?? undefined, name }}
+      title={nowPlaying.track || nowPlaying.station_name || undefined}
+      artist={nowPlaying.artist ?? undefined}
+    />
   );
 }
 
 // ---- Selectable device card ----
-// The checkbox is a real <input> whose <label> is only the device name. The label is stretched over the card
-// (::after), so the whole card toggles, while the "make master" button is a sibling outside the label.
+// A SelectableCard (native checkbox in a label that covers the card). The "make master" button is a sibling of the card,
+// positioned over its corner, so it never toggles the checkbox.
 
-interface DeviceCardProps {
+interface SelectDeviceCardProps {
   device: Device;
-  index: number;
   isSelected: boolean;
   isMaster: boolean;
   inZone: boolean;
@@ -86,9 +97,8 @@ interface DeviceCardProps {
   onSetMaster: (deviceId: string) => void;
 }
 
-function DeviceCard({
+function SelectDeviceCard({
   device,
-  index,
   isSelected,
   isMaster,
   inZone,
@@ -97,170 +107,85 @@ function DeviceCard({
   stale,
   onToggle,
   onSetMaster,
-}: Readonly<DeviceCardProps>) {
+}: Readonly<SelectDeviceCardProps>) {
   const { t } = useTranslation();
   const { nowPlaying, loading } = useNowPlaying(device.device_id);
-  const checkId = useId();
-  const badgesId = `${checkId}-badges`;
+  const baseId = useId();
+  const nameId = `${baseId}-name`;
+  const infoId = `${baseId}-info`;
   const inOtherZone = inZone && !isSelected && !inEditZone;
-  const showSlave = isSelected && !isMaster;
+  const showMember = isSelected && !isMaster;
   const blocked = inOtherZone || inPair;
-  const hasBadges = stale || isMaster || showSlave || inOtherZone || inPair;
+  const hasBadges = stale || isMaster || showMember || inOtherZone || inPair;
+  let reason: string | undefined;
+  if (inPair) reason = t("multiroom.blockedInPair");
+  else if (inOtherZone) reason = t("multiroom.blockedInZone");
+
+  const badges = hasBadges ? (
+    <span className="mr-badges" id={infoId}>
+      {stale && (
+        <span title={t("errors.offlineTitle")}>
+          <Badge variant="warning" size="small" icon={Icon.Alert(14)}>
+            {t("multiroom.staleBadge")}
+          </Badge>
+        </span>
+      )}
+      {isMaster && (
+        <Badge variant="info" size="small" icon={Icon.Star(14)}>
+          {t("multiroom.masterBadge")}
+        </Badge>
+      )}
+      {showMember && (
+        <Badge size="small" icon={Icon.Link(14)}>
+          {t("multiroom.slaveBadge")}
+        </Badge>
+      )}
+      {inOtherZone && (
+        <Badge size="small" icon={Icon.Link(14)}>
+          {t("multiroom.inZone")}
+        </Badge>
+      )}
+      {inPair && (
+        <Badge size="small" icon={Icon.Speaker(14)}>
+          {t("stereo.inPair")}
+        </Badge>
+      )}
+    </span>
+  ) : undefined;
 
   return (
-    <motion.div
-      className={`mr-dev${isSelected ? " mr-dev--selected" : ""}${blocked ? " mr-dev--zone" : ""}${stale ? " mr-dev--stale" : ""}`}
-      initial={false}
-      animate={{ y: 0 }}
-      transition={{ delay: Math.min(index, 6) * 0.05 }}
-    >
-      <input
-        id={checkId}
-        className="mr-dev-check"
-        type="checkbox"
+    <div className="mr-item">
+      <SelectableCard
+        className={`mr-dev${isSelected ? " mr-dev--selected" : ""}${blocked ? " mr-dev--zone" : ""}${stale ? " mr-dev--stale" : ""}`}
+        inputClassName="mr-dev-check"
         checked={isSelected}
         onChange={onToggle}
         disabled={blocked}
-        aria-describedby={hasBadges ? badgesId : undefined}
+        aria-labelledby={nameId}
+        aria-describedby={hasBadges ? infoId : undefined}
+        label={<span id={nameId}>{device.name}</span>}
+        meta={
+          <>
+            {device.model}
+            <DeviceNowPlaying nowPlaying={nowPlaying} loading={loading} />
+          </>
+        }
+        badges={badges}
+        reason={reason}
       />
-      <div className="mr-dev-main">
-        <label className="mr-dev-name" htmlFor={checkId}>
-          {device.name}
-        </label>
-        <span className="mr-dev-model">{device.model}</span>
-        {hasBadges && (
-          <div className="mr-dev-badges" id={badgesId}>
-            {stale && (
-              <span
-                className="ui-badge ui-badge--warning ui-badge--small"
-                title={t("errors.offlineTitle")}
-              >
-                <span className="ui-badge-icon" aria-hidden="true">
-                  {Icon.Alert(14)}
-                </span>
-                {t("multiroom.staleBadge")}
-              </span>
-            )}
-            {isMaster && (
-              <span className="ui-badge ui-badge--info ui-badge--small">
-                <span className="ui-badge-icon mr-fill" aria-hidden="true">
-                  {Icon.Star(14)}
-                </span>
-                {t("multiroom.masterBadge")}
-              </span>
-            )}
-            {showSlave && (
-              <span className="ui-badge ui-badge--small">
-                <span className="ui-badge-icon" aria-hidden="true">
-                  {Icon.Speaker(14)}
-                </span>
-                {t("multiroom.slaveBadge")}
-              </span>
-            )}
-            {inOtherZone && (
-              <span className="ui-badge ui-badge--small">
-                <span className="ui-badge-icon" aria-hidden="true">
-                  {Icon.Link(14)}
-                </span>
-                {t("multiroom.inZone")}
-              </span>
-            )}
-            {inPair && (
-              <span className="ui-badge ui-badge--small">
-                <span className="ui-badge-icon" aria-hidden="true">
-                  {Icon.Speaker(14)}
-                </span>
-                {t("stereo.inPair", "In einem Stereopaar")}
-              </span>
-            )}
-          </div>
-        )}
-        <DeviceNowPlaying nowPlaying={nowPlaying} loading={loading} />
-      </div>
-      {showSlave && (
-        <button
-          type="button"
-          className="btn btn-ghost btn-icon mr-star"
+      {showMember && (
+        <Button
+          variant="ghost"
+          iconOnly
+          className="mr-star"
           onClick={() => onSetMaster(device.device_id)}
           title={t("multiroom.setMaster")}
           aria-label={t("multiroom.setMaster")}
         >
           {Icon.Star(20)}
-        </button>
+        </Button>
       )}
-    </motion.div>
-  );
-}
-
-// ---- Editable Zone Name ----
-
-function EditableZoneName({
-  name,
-  onSave,
-}: Readonly<{
-  name: string;
-  onSave: (newName: string) => void;
-}>) {
-  const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(name);
-  // Esc cancels the edit; the blur that follows the unmount must not save the draft.
-  const cancelledRef = useRef(false);
-
-  const handleSave = () => {
-    setEditing(false);
-    if (cancelledRef.current) {
-      cancelledRef.current = false;
-      return;
-    }
-    if (draft.trim() !== name) {
-      onSave(draft.trim());
-    }
-  };
-
-  if (editing) {
-    return (
-      <h3 className="zn-title">
-        <input
-          className="ui-input zn-name-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              handleSave();
-            } else if (e.key === "Escape") {
-              cancelledRef.current = true;
-              setDraft(name);
-              setEditing(false);
-            }
-          }}
-          maxLength={30}
-          autoFocus
-          aria-label={t("multiroom.zoneNameEdit")}
-        />
-      </h3>
-    );
-  }
-
-  return (
-    <h3 className="zn-title">
-      <button
-        type="button"
-        className="zn-name"
-        onClick={() => {
-          cancelledRef.current = false;
-          setDraft(name);
-          setEditing(true);
-        }}
-        title={t("multiroom.clickToEdit")}
-      >
-        <span className="zn-name-text">{name}</span>
-        <span className="zn-name-icon" aria-hidden="true">
-          {Icon.Pencil(16)}
-        </span>
-      </button>
-    </h3>
+    </div>
   );
 }
 
@@ -317,56 +242,34 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
   const getDefaultZoneName = (zone: ZoneInfo): string =>
     t("multiroom.defaultZoneName", { name: getMasterName(zone) });
 
+  const title = t("multiroom.pageTitle");
+  const pageProps = { as: "div" as const, id: "mr-page", title };
+
   // ---- Loading State ----
   if (isLoading && zones.length === 0) {
     return (
-      <div className="mr">
-        <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
-        <output className="ui-card mr-loading">
-          <span className="wz-spinner" aria-hidden="true" />
-          <span>{t("multiroom.loadingZones")}</span>
-        </output>
-        <div className="ui-card zn zn--skeleton" aria-hidden="true">
-          <div className="zn-head">
-            <span className="ui-skeleton zn-sk-icon" />
-            <span className="ui-skeleton zn-sk-line" />
-          </div>
-          <span className="ui-skeleton zn-sk-block" />
-        </div>
-      </div>
+      <Page {...pageProps}>
+        <StateBox variant="loading" title={t("multiroom.loadingZones")} />
+      </Page>
     );
   }
 
   // ---- Error State ----
   if (error && zones.length === 0) {
     return (
-      <div className="mr">
-        <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
-        <div className="wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX(24)}
-          </span>
-          <div className="wz-status-body">
-            <h2 className="wz-status-title">{t("multiroom.errorLoading")}</h2>
-            <p>{error}</p>
-          </div>
-        </div>
-      </div>
+      <Page {...pageProps}>
+        <StateBox variant="error" title={t("multiroom.errorLoading")}>
+          {error}
+        </StateBox>
+      </Page>
     );
   }
 
   return (
-    <div className="mr">
-      <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
-
+    <Page {...pageProps}>
       {/* Active Zones */}
       {zones.length > 0 && (
-        <motion.section
-          className="mr-section"
-          aria-labelledby="mr-zones-title"
-          initial={false}
-          animate={{ y: 0 }}
-        >
+        <section className="mr-section" aria-labelledby="mr-zones-title">
           <h2 id="mr-zones-title" className="ui-h2">
             {t("multiroom.activeZones")}
           </h2>
@@ -375,104 +278,108 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
               const zoneName = getZoneName(zone.master_id, getDefaultZoneName(zone));
 
               return (
-                <motion.div
-                  key={zone.master_id}
-                  className="ui-card zn"
-                  initial={false}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 0.2 }}
-                >
+                <article key={zone.master_id} className="ui-card zn">
                   <div className="zn-head">
                     <span className="zn-icon" aria-hidden="true">
-                      {Icon.Music(22)}
+                      {Icon.Link(20)}
                     </span>
-                    <EditableZoneName
-                      name={zoneName}
-                      onSave={(name) => setZoneName(zone.master_id, name)}
-                    />
+                    <h3 className="zn-title">
+                      <InlineEdit
+                        value={zoneName}
+                        onSave={(name) => {
+                          if (name !== zoneName) setZoneName(zone.master_id, name);
+                        }}
+                        label={t("multiroom.zoneNameEdit")}
+                        editHint={t("multiroom.clickToEdit")}
+                        saveLabel={t("multiroom.zoneNameSave")}
+                        cancelLabel={t("multiroom.cancel")}
+                        hint={t("multiroom.zoneNameHint")}
+                        saveError={t("multiroom.zoneNameSaveFailed")}
+                      />
+                    </h3>
                   </div>
 
                   {/* Now Playing (STORY-1012) */}
                   <ZoneNowPlaying masterId={zone.master_id} />
 
                   {/* Zone Members with Volume (STORY-1007) */}
-                  <div className="zn-members">
-                    {zone.members.map((member) => (
-                      <div key={member.device_id} className={`zn-member zn-member--${member.role}`}>
-                        <div className="zn-member-head">
-                          <span
-                            className={`ui-badge ui-badge--small${member.role === "master" ? " ui-badge--info" : ""}`}
-                          >
-                            <span
-                              className={`ui-badge-icon${member.role === "master" ? " mr-fill" : ""}`}
-                              aria-hidden="true"
-                            >
-                              {member.role === "master" ? Icon.Star(14) : Icon.Speaker(14)}
-                            </span>
-                            {member.role === "master"
-                              ? t("multiroom.masterBadge")
-                              : t("multiroom.slaveBadge")}
-                          </span>
-                          <span className="zn-member-name">
-                            {member.name ||
-                              getDeviceById(member.device_id)?.name ||
-                              t("multiroom.unknownDevice")}
-                          </span>
-                        </div>
-                        <ZoneMemberVolume deviceId={member.device_id} />
-                      </div>
-                    ))}
-                  </div>
+                  <ul className="zn-members">
+                    {zone.members.map((member) => {
+                      const isMaster = member.role === "master";
+                      const memberName =
+                        member.name ||
+                        getDeviceById(member.device_id)?.name ||
+                        t("multiroom.unknownDevice");
+                      return (
+                        <li key={member.device_id}>
+                          <DeviceCard
+                            variant="list"
+                            headingLevel={4}
+                            name={memberName}
+                            model={getDeviceById(member.device_id)?.model}
+                            state="online"
+                            zone={isMaster ? "master" : "member"}
+                            className={`zn-member zn-member--${member.role}`}
+                            avatar={<Avatar size={40} icon={Icon.Speaker(20)} />}
+                            badges={
+                              isMaster ? (
+                                <Badge variant="info" size="small" icon={Icon.Star(14)}>
+                                  {t("multiroom.masterBadge")}
+                                </Badge>
+                              ) : (
+                                <Badge size="small" icon={Icon.Link(14)}>
+                                  {t("multiroom.slaveBadge")}
+                                </Badge>
+                              )
+                            }
+                            body={<ZoneMemberVolume deviceId={member.device_id} />}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
 
                   {/* Zone Actions */}
                   <div className="zn-actions">
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
+                    <Button
+                      variant="secondary"
+                      icon={Icon.Pencil(18)}
                       onClick={() => handleEditZone(zone)}
                       disabled={operationLoading}
                     >
-                      {Icon.Pencil(18)}
-                      <span>{t("multiroom.editZone")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger-outline"
+                      {t("multiroom.editZone")}
+                    </Button>
+                    <Button
+                      variant="danger-outline"
+                      icon={Icon.Unlink(18)}
                       onClick={() => setDissolving({ masterId: zone.master_id, name: zoneName })}
                       disabled={operationLoading}
                     >
-                      {Icon.Unlink(18)}
-                      <span>{t("multiroom.dissolve")}</span>
-                    </button>
+                      {t("multiroom.dissolve")}
+                    </Button>
                   </div>
-                </motion.div>
+                </article>
               );
             })}
           </div>
-        </motion.section>
+        </section>
       )}
 
       {/* Empty State */}
       {zones.length === 0 && (
-        <motion.div className="wz-status mr-info" initial={false} animate={{ y: 0 }}>
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Info(24)}
-          </span>
-          <div className="wz-status-body">
-            <h2 className="mr-info-title">{t("multiroom.noActiveZones")}</h2>
-            <p>{t("multiroom.noActiveZonesHint")}</p>
-          </div>
-        </motion.div>
+        <StateBox
+          variant="empty"
+          inline
+          icon={Icon.Link(32)}
+          title={t("multiroom.noActiveZones")}
+          className="mr-empty"
+        >
+          {t("multiroom.noActiveZonesHint")}
+        </StateBox>
       )}
 
       {/* Device Selection */}
-      <motion.section
-        className="mr-section"
-        aria-labelledby="mr-select-title"
-        initial={false}
-        animate={{ y: 0 }}
-        transition={{ delay: 0.2 }}
-      >
+      <section className="mr-section" aria-labelledby="mr-select-title">
         <h2 id="mr-select-title" className="ui-h2">
           {editingZone
             ? t("multiroom.editTitle", {
@@ -482,7 +389,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
         </h2>
 
         <fieldset className="mr-grid" aria-labelledby="mr-select-title">
-          {devices.map((device, index) => {
+          {devices.map((device) => {
             const inZone = isDeviceInZone(device.device_id);
             const isSelected = selectedDevices.includes(device.device_id);
             const isMaster = selectedDevices[0] === device.device_id;
@@ -491,10 +398,9 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
             const stale = isDeviceStale(device);
 
             return (
-              <DeviceCard
+              <SelectDeviceCard
                 key={device.device_id}
                 device={device}
-                index={index}
                 isSelected={isSelected}
                 isMaster={isMaster}
                 inZone={inZone}
@@ -509,67 +415,49 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
         </fieldset>
 
         {selectedDevices.length > 0 && (
-          <motion.div className="mr-bar" initial={false} animate={{ y: 0 }}>
+          <div className="mr-bar">
             <output className="mr-bar-count">
               {selectedDevices.length < 2
                 ? t("multiroom.selectedCountMin", { count: selectedDevices.length })
                 : t("multiroom.selectedCount", { count: selectedDevices.length })}
             </output>
             <div className="mr-bar-actions">
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button
+                icon={Icon.Plus(18)}
                 onClick={handleCreateZone}
-                disabled={selectedDevices.length < 2 || operationLoading}
-                aria-busy={operationLoading || undefined}
+                disabled={selectedDevices.length < 2}
+                busy={operationLoading}
               >
-                {operationLoading ? (
-                  <span className="ui-spin">{Icon.Loader(18)}</span>
-                ) : (
-                  Icon.Plus(18)
-                )}
-                <span>
-                  {operationLoading
-                    ? t("multiroom.creating")
-                    : editingZone
-                      ? t("multiroom.updateZone")
-                      : t("multiroom.createZone")}
-                </span>
-              </button>
+                {operationLoading
+                  ? t("multiroom.creating")
+                  : editingZone
+                    ? t("multiroom.updateZone")
+                    : t("multiroom.createZone")}
+              </Button>
               {editingZone && (
-                <button type="button" className="btn btn-secondary" onClick={cancelEdit}>
+                <Button variant="secondary" onClick={cancelEdit}>
                   {t("multiroom.cancel")}
-                </button>
+                </Button>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
-      </motion.section>
+      </section>
 
       {/* Stereo pairs */}
       <StereoPairSection devices={devices} onPairsChanged={onDevicesStale} />
 
       {/* Info Box */}
-      <motion.div
-        className="wz-status mr-info"
-        initial={false}
-        animate={{ y: 0 }}
-        transition={{ delay: 0.4 }}
-      >
-        <span className="wz-icon" aria-hidden="true">
-          {Icon.Info(24)}
-        </span>
-        <div className="wz-status-body">
-          <h2 className="mr-info-title">{t("multiroom.infoTitle")}</h2>
-          <ul className="mr-info-list">
-            <li>{t("multiroom.infoItem1")}</li>
-            <li>{t("multiroom.infoItem2")}</li>
-            <li>{t("multiroom.infoItem3")}</li>
-            <li>{t("multiroom.infoItem4")}</li>
-            <li>{t("multiroom.infoItem5")}</li>
-          </ul>
-        </div>
-      </motion.div>
+      <Alert
+        title={t("multiroom.infoTitle")}
+        items={[
+          t("multiroom.infoItem1"),
+          t("multiroom.infoItem2"),
+          t("multiroom.infoItem3"),
+          t("multiroom.infoItem4"),
+          t("multiroom.infoItem5"),
+        ]}
+      />
 
       {/* Confirm Dissolve Dialog */}
       <ConfirmDialog
@@ -586,6 +474,6 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
         }}
         onCancel={() => setDissolving(null)}
       />
-    </div>
+    </Page>
   );
 }

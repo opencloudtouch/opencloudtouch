@@ -175,7 +175,7 @@ describe("Diagnostics Page", () => {
     await waitFor(() => {
       expect(screen.getByText("Living Room")).toBeInTheDocument();
     });
-    expect(screen.getByText("Offline").closest(".ui-badge")).toHaveClass("ui-badge--danger");
+    expect(screen.getByText("Offline").closest(".ui-badge")).toHaveClass("ui-badge--warning");
   });
 
   it("shows the Not seen recently badge for a device seen 10 min ago", async () => {
@@ -197,7 +197,7 @@ describe("Diagnostics Page", () => {
       expect(screen.getByText("Living Room")).toBeInTheDocument();
     });
     expect(screen.getByText("Not seen recently").closest(".ui-badge")).toHaveClass(
-      "ui-badge--warning"
+      "ui-badge--neutral"
     );
   });
 
@@ -211,7 +211,7 @@ describe("Diagnostics Page", () => {
     await waitFor(() => {
       expect(screen.getByText("Living Room")).toBeInTheDocument();
     });
-    expect(screen.getByRole("link", { name: "Info" })).toHaveAttribute("href", "/about");
+    expect(screen.getByRole("link", { name: "Back to Info" })).toHaveAttribute("href", "/about");
   });
 
   it("calls downloadDiagnostics when download button is clicked", async () => {
@@ -284,7 +284,7 @@ describe("Diagnostics Page", () => {
       await waitFor(() => {
         expect(screen.getByText("Living Room")).toBeInTheDocument();
       });
-      expect(screen.getByText("Offline").closest(".ui-badge")).toHaveClass("ui-badge--danger");
+      expect(screen.getByText("Offline").closest(".ui-badge")).toHaveClass("ui-badge--warning");
     });
 
     it("executes the cancelled-guard arm when unmounted before the fetch resolves (coverage-only, see comment)", async () => {
@@ -411,5 +411,79 @@ describe("Diagnostics Page", () => {
       });
       expect(screen.getByText("Not enabled")).toBeInTheDocument();
     });
+  });
+});
+
+describe("Diagnostics Page — states and download button", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps the title and the back link in the loading and error states", async () => {
+    mockedGetDiagnostics.mockRejectedValue(new Error("Network failure"));
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Diagnostics" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Info" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    expect(screen.getByRole("heading", { level: 1, name: "Diagnostics" })).toBeInTheDocument();
+  });
+
+  it("offers Retry in the error state and shows the data after a successful retry", async () => {
+    mockedGetDiagnostics.mockRejectedValueOnce(new Error("Network failure"));
+    mockedGetDiagnostics.mockResolvedValue(MOCK_RESPONSE);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("1.2.3")).toBeInTheDocument();
+    expect(mockedGetDiagnostics).toHaveBeenCalledTimes(2);
+  });
+
+  it("marks the download button busy (aria-busy, still focusable) and ignores a second click", async () => {
+    mockedGetDiagnostics.mockResolvedValue(MOCK_RESPONSE);
+    let finish: () => void = () => {};
+    mockedDownloadDiagnostics.mockReturnValue(
+      new Promise<undefined>((resolve) => {
+        finish = () => resolve(undefined);
+      })
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    await user.click(await screen.findByRole("button", { name: "Download Support Bundle" }));
+
+    const busy = await screen.findByRole("button", { name: "Downloading..." });
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).not.toBeDisabled();
+    await user.click(busy);
+    expect(mockedDownloadDiagnostics).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Download Support Bundle" })).not.toHaveAttribute(
+        "aria-busy"
+      )
+    );
+  });
+
+  it("lists the key/value pairs as one description list per block", async () => {
+    mockedGetDiagnostics.mockResolvedValue(MOCK_RESPONSE);
+    const { container } = render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    await screen.findByText("1.2.3");
+    // server, database and one device
+    expect(container.querySelectorAll("dl.ui-dl")).toHaveLength(3);
   });
 });

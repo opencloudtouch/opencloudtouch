@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RadioSearch from "../../src/components/RadioSearch";
 import { i18next } from "../../src/i18n";
 
@@ -107,15 +107,67 @@ describe("RadioSearch Component", () => {
     expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("rock");
   });
 
-  it("shows the provider/type chips above the single input row in every mode", () => {
+  it("shows the type and source choice above the search field and the stream form", () => {
     const { container } = render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
-    const order = (el: Element | null) => Array.from(container.querySelectorAll(".rs-chips, .rs-field")).indexOf(el!);
+    const before = (a: Element | null, b: Element | null) =>
+      !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(order(container.querySelector(".rs-field")));
+    expect(before(container.querySelector(".rs-chips"), container.querySelector(".ui-search"))).toBe(true);
     fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
-    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(order(container.querySelector(".rs-field")));
+    expect(before(container.querySelector(".rs-chips"), container.querySelector(".rs-manual"))).toBe(true);
+  });
+
+  it("offers the search type and the source as two single-choice groups", () => {
+    render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+    );
+    const type = screen.getByRole("radiogroup", { name: "Search by" });
+    const source = screen.getByRole("radiogroup", { name: "Source" });
+    expect(within(type).getAllByRole("radio").map((r) => r.textContent)).toEqual([
+      "Name",
+      "Country",
+      "Genre",
+    ]);
+    expect(within(source).getAllByRole("radio").map((r) => r.textContent)).toEqual([
+      "TuneIn",
+      "RadioBrowser",
+      "Stream URL",
+    ]);
+    expect(within(type).getByRole("radio", { name: "Name" })).toHaveAttribute("aria-checked", "true");
+    expect(within(source).getByRole("radio", { name: "TuneIn" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("keeps the test hooks of the search field, the results and the buttons", async () => {
+    render(
+      <RadioSearch
+        isOpen={true}
+        onStationSelect={mockOnStationSelect}
+        onClose={mockOnClose}
+        hasExistingPreset
+        onDelete={vi.fn()}
+      />
+    );
+    expect(document.querySelector("input.rs-search")).toBe(screen.getByRole("searchbox"));
+    expect(document.querySelector(".rs-results")).toBeInTheDocument();
+    expect(document.querySelector(".rs-close")).toBe(
+      screen.getByRole("button", { name: "Close search" })
+    );
+    expect(document.querySelector(".rs-delete-btn")).toBeInTheDocument();
+    expect(document.getElementById("rs-title")).toHaveTextContent("Search Radio Stations");
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "BBC" } });
+    await screen.findByText("BBC Radio 1", {}, { timeout: 2000 });
+    expect(document.querySelectorAll(".rs-item").length).toBeGreaterThan(0);
+  });
+
+  it("closes with the Close button of the footer", () => {
+    render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
   it("renders search type chips", () => {
@@ -359,7 +411,7 @@ describe("RadioSearch Component", () => {
 
     await waitFor(
       () => {
-        expect(document.querySelector(".search-error")).toHaveTextContent("Service unavailable");
+        expect(document.querySelector(".rs-results [role=alert]")).toHaveTextContent("Service unavailable");
       },
       { timeout: 700 }
     );
@@ -583,7 +635,31 @@ describe("RadioSearch Component", () => {
         target: { value: "not-a-url" },
       });
 
-      expect(screen.getByRole("button", { name: "Use station" })).toBeDisabled();
+      const submit = screen.getByRole("button", { name: "Use station" });
+      expect(submit).toHaveAttribute("aria-disabled", "true");
+      expect(submit).toHaveAccessibleDescription("Enter a valid stream URL and a station name.");
+      fireEvent.click(submit);
+      expect(mockOnStationSelect).not.toHaveBeenCalled();
+    });
+
+    it("shows visible labels for the three fields of the stream form", () => {
+      render(
+        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+      );
+      fireEvent.click(screen.getByText("Stream URL"));
+
+      expect(screen.getByLabelText("Stream URL", { selector: "input" })).toHaveAttribute(
+        "data-test",
+        "manual-stream-url"
+      );
+      expect(screen.getByLabelText("Station name")).toHaveAttribute(
+        "data-test",
+        "manual-station-name"
+      );
+      expect(screen.getByLabelText("Logo URL (optional)")).toHaveAttribute(
+        "data-test",
+        "manual-favicon-url"
+      );
     });
 
     it("shows a popup and keeps the dialog open when saving fails", async () => {
@@ -640,7 +716,10 @@ describe("RadioSearch Component", () => {
       const okButton = screen.getByRole("button", { name: "OK" });
       expect(okButton).toHaveFocus();
 
-      fireEvent.keyDown(okButton, { key: "Escape" });
+      fireEvent(
+        screen.getByRole("alertdialog"),
+        new Event("cancel", { cancelable: true })
+      );
 
       await waitFor(() =>
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
@@ -735,8 +814,8 @@ describe("RadioSearch Component", () => {
       );
 
       // The provider row must still offer the manual mode with a single provider.
-      const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows.length).toBe(2);
+      const groups = container.querySelectorAll(".ui-seg");
+      expect(groups.length).toBe(2);
       expect(container.textContent).toContain("RadioBrowser");
       expect(container.textContent).not.toContain("TuneIn");
 
@@ -753,8 +832,8 @@ describe("RadioSearch Component", () => {
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
 
-      const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows.length).toBe(2);
+      const groups = container.querySelectorAll(".ui-seg");
+      expect(groups.length).toBe(2);
 
       expect(container.textContent).toContain("TuneIn");
       expect(container.textContent).toContain("RadioBrowser");
@@ -798,7 +877,7 @@ describe("RadioSearch Component", () => {
 
       await searchAndWait("test");
 
-      const loadMoreBtn = document.querySelector(".rs-more");
+      const loadMoreBtn = screen.getByRole("button", { name: "Load more" });
       expect(loadMoreBtn).toBeInTheDocument();
       expect(loadMoreBtn).toHaveTextContent("Load more");
     });
@@ -830,7 +909,7 @@ describe("RadioSearch Component", () => {
 
       await searchAndWait("test");
 
-      const loadMoreBtn = document.querySelector(".rs-more")!;
+      const loadMoreBtn = screen.getByRole("button", { name: "Load more" });
       fireEvent.click(loadMoreBtn);
 
       await waitFor(() => {
@@ -936,11 +1015,11 @@ describe("RadioSearch Component", () => {
 
       await searchAndWait("test");
 
-      const loadMoreBtn = document.querySelector(".rs-more")!;
+      const loadMoreBtn = screen.getByRole("button", { name: "Load more" });
       fireEvent.click(loadMoreBtn);
 
       await waitFor(() => {
-        expect(document.querySelector(".search-error")).toBeInTheDocument();
+        expect(document.querySelector(".rs-results [role=alert]")).toBeInTheDocument();
       });
     });
   });

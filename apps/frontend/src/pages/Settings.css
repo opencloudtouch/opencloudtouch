@@ -1,45 +1,25 @@
-/* st-: Settings page (stage 7). Replaces Settings.css and uses nothing of the old .page/.page-title/.section-title/.settings-card/.alert/.spinner-inline rules. */
-.st {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: var(--space-md);
+/* st-: Settings page. Container, header, fields, buttons and alerts come from the library (ui/); only the section layout is here. */
+.st-grid {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-}
-.st > * {
-  min-width: 0;
-}
-@media (min-width: 769px) {
-  .st {
-    padding: var(--space-lg);
-  }
-}
-.st--state {
-  min-height: 100%;
-  justify-content: center;
-}
-.st-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-.st-h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.st-h2-icon {
-  display: flex;
-  flex: none;
-  color: var(--color-primary-text);
 }
 .st-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+  min-width: 0;
+}
+.st-h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: 0;
+}
+.st-h2-icon {
+  display: flex;
+  flex: none;
+  color: var(--color-primary-text);
 }
 .st-method {
   display: flex;
@@ -48,7 +28,8 @@
   gap: var(--space-12);
   min-width: 0;
 }
-.st-method + .st-method {
+.st-method + .st-method,
+.st-download {
   padding-top: var(--space-lg);
   border-top: 1px solid var(--color-border);
 }
@@ -65,76 +46,36 @@
   overflow-wrap: anywhere;
 }
 
-/* scan */
-.st-scan {
-  min-width: 200px;
-} /* idle and busy label have the same width: no jump */
-.st-scan[aria-busy="true"]:disabled,
-.st-add[aria-busy="true"]:disabled,
-.st-download-btn[aria-busy="true"]:disabled {
-  opacity: 1;
-}
-
-/* manual IP */
+/* manual IP: field and button side by side; the button lines up with the input, not with the label */
 .st-ip {
   align-self: stretch;
-}
-.st-ip-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-sm);
 }
-.st-ip-row .ui-input {
-  flex: 1 1 200px;
-  width: auto;
+.st-ip-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.st-ip-input {
   font-family: var(--font-mono);
 }
 .st-add {
   flex: 0 0 auto;
   min-width: 150px;
+  margin-top: calc(var(--space-lg) - 1px); /* label height plus gap above the input */
 }
-.st-ip-msg {
-  min-height: 39px;
-} /* two lines of 13px: hint and error share one slot */
 
-/* log level: native select, custom chevron (an inline SVG, so it also shows in forced-colors) */
+/* log level */
 .st-level {
-  align-items: flex-start;
-}
-.st-select {
-  position: relative;
-  width: 100%;
   max-width: 320px;
 }
-.st-select .ui-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 44px;
-  cursor: pointer;
-}
-.st-select .ui-select:disabled {
-  cursor: progress;
-  opacity: 1;
-  color: var(--color-text-secondary);
-}
-.st-select-icon {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  color: var(--color-text-secondary);
-  pointer-events: none;
-}
-
-/* log download */
 .st-download {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-12);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--color-border);
 }
 .st-download-btn {
   min-width: 200px;
@@ -149,32 +90,30 @@
   .st-download-btn {
     width: 100%;
   }
+  .st-add {
+    margin-top: 0;
+  }
+  .st-ip-field {
+    flex-basis: 100%;
+  }
   .st-method {
     align-items: stretch;
   }
+  .st-level {
+    max-width: none;
+  }
 }
 @media (forced-colors: active) {
-  .st-select-icon {
-    color: ButtonText;
-  }
   .st-h2-icon {
     color: CanvasText;
   }
 }
 
-.st-grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-}
 @media (min-width: 1024px) {
   .st-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-lg);
-    align-items: stretch;
-  }
-  .st-section > .st-card {
-    flex: 1;
+    align-items: start;
   }
 }

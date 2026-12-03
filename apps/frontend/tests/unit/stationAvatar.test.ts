@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getAvatarColor, getStationInitials } from "../../src/utils/stationAvatar";
+import { getStationInitials, getStationTone } from "../../src/utils/stationAvatar";
 
 describe("stationAvatar", () => {
   describe("getStationInitials", () => {
@@ -32,26 +34,35 @@ describe("stationAvatar", () => {
     });
   });
 
-  describe("getAvatarColor", () => {
-    it("returns a hex color string", () => {
-      const color = getAvatarColor("Test Station");
-      expect(color).toMatch(/^#[0-9A-Fa-f]{6}$/);
+  describe("getStationTone", () => {
+    it("returns a tone index of the library avatar (0..7)", () => {
+      const tone = getStationTone("Test Station");
+      expect(Number.isInteger(tone)).toBe(true);
+      expect(tone).toBeGreaterThanOrEqual(0);
+      expect(tone).toBeLessThan(8);
     });
 
-    it("returns same color for same name (deterministic)", () => {
-      expect(getAvatarColor("SWR3")).toBe(getAvatarColor("SWR3"));
+    it("returns the same tone for the same name (deterministic, case-insensitive)", () => {
+      expect(getStationTone("SWR3")).toBe(getStationTone("SWR3"));
+      expect(getStationTone("SWR3")).toBe(getStationTone("swr3"));
     });
 
-    it("returns different colors for different names (usually)", () => {
-      const c1 = getAvatarColor("Alpha");
-      const c2 = getAvatarColor("Zulu");
-      // Not guaranteed but very likely for these inputs
-      expect(c1).not.toBe(c2);
+    it("spreads different names over the tones", () => {
+      const tones = new Set(
+        ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India"].map(
+          getStationTone
+        )
+      );
+      expect(tones.size).toBeGreaterThan(2);
     });
 
-    it("uses codePointAt and falls back gracefully for empty name", () => {
-      // Empty string → hash stays 0 → picks AVATAR_COLORS[0]
-      expect(getAvatarColor("")).toBe("#6264A7");
+    it("falls back gracefully for an empty name", () => {
+      expect(getStationTone("")).toBe(0);
     });
+  });
+
+  it("holds no colour literal: the tones are theme tokens of the library", () => {
+    const source = readFileSync(resolve(__dirname, "../../src/utils/stationAvatar.ts"), "utf-8");
+    expect(source).not.toMatch(/#[0-9a-fA-F]{6}/);
   });
 });

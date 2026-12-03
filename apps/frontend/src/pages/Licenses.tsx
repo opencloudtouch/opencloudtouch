@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { useTranslation, Trans } from "react-i18next";
-import { Icon } from "../components/Icon";
 import BackToAbout from "../components/BackToAbout";
+import { plainNewTabLabel } from "../utils/newTabLabel";
+import { Alert, Badge, Card, ExternalLink, Page } from "../ui";
 import "./Licenses.css";
 
 /**
@@ -77,6 +78,7 @@ function LicenseGroup({
 }>) {
   const { t } = useTranslation();
   const titleId = useId();
+  const newTabLabel = plainNewTabLabel(t("about.externalLink"));
   return (
     <section className="lic-group" aria-labelledby={titleId}>
       <h2 id={titleId} className="ui-h2">
@@ -85,23 +87,14 @@ function LicenseGroup({
       <ul className="ui-card lic-list">
         {items.map((dep) => (
           <li key={dep.name} className="lic-item">
-            <a
-              className="lic-name"
-              href={dep.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${t("about.libraryWebsite", { name: dep.name })} ${t("about.externalLink")}`}
-            >
-              <span>{dep.name}</span>
-              <span className="lic-ext" aria-hidden="true">
-                {Icon.ExternalLink(14)}
-              </span>
-            </a>
+            <ExternalLink className="lic-name" href={dep.url} externalLabel={newTabLabel}>
+              {dep.name}
+            </ExternalLink>
             <span className="lic-version">
               <span className="lic-k">{t("about.licensesVersion")}</span>{" "}
               <span className="ui-mono">{dep.version}</span>
             </span>
-            <span className="ui-badge lic-badge">{dep.license}</span>
+            <Badge className="lic-badge">{dep.license}</Badge>
           </li>
         ))}
       </ul>
@@ -111,15 +104,14 @@ function LicenseGroup({
 
 export default function Licenses() {
   const { t } = useTranslation();
+  const newTabLabel = plainNewTabLabel(t("about.externalLink"));
 
   return (
-    <div className="lic">
-      <BackToAbout />
-      <header className="lic-header">
-        <h1 className="ui-h1">{t("about.licensesTitle")}</h1>
-        <p className="lic-text">{t("about.licensesDescription")}</p>
-      </header>
-
+    <Page
+      title={t("about.licensesTitle")}
+      sub={t("about.licensesDescription")}
+      backLink={<BackToAbout />}
+    >
       <div className="lic-groups">
         <LicenseGroup title={t("about.licensesGroup.frontend")} items={DEPENDENCIES.frontend} />
         <LicenseGroup title={t("about.licensesGroup.backend")} items={DEPENDENCIES.backend} />
@@ -128,65 +120,47 @@ export default function Licenses() {
 
       {/* Footer notices: h2 (not h3) so the heading order stays h1 > h2 */}
       <div className="lic-notes">
-        <section className="ui-card lic-note" aria-labelledby="lic-compliance-title">
+        <Card as="section" className="lic-note" aria-labelledby="lic-compliance-title">
           <h2 id="lic-compliance-title" className="ui-h3">
             {t("about.licenseCompliance")}
           </h2>
           <p className="lic-text">{t("about.licenseComplianceText")}</p>
           <p className="lic-text">
             <strong>{t("about.licenseProject")}:</strong>{" "}
-            <a
-              className="lic-link"
-              href={`${REPO_URL}/blob/main/LICENSE`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <ExternalLink inline href={`${REPO_URL}/blob/main/LICENSE`} externalLabel={newTabLabel}>
               {t("about.licenseApache")}
-              <span className="visually-hidden"> {t("about.externalLink")}</span>
-            </a>
+            </ExternalLink>
           </p>
-        </section>
+        </Card>
 
-        <section
-          className="wz-status wz-status--warning lic-trademark"
-          aria-labelledby="lic-trademark-title"
-        >
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert(22)}
-          </span>
-          <div className="wz-status-body">
-            <h2 id="lic-trademark-title" className="ui-h3">
-              {t("about.trademarkTitle")}
-            </h2>
-            <p>
-              <Trans i18nKey="about.trademarkText1" components={[<strong key="b" />]} />
-            </p>
-            <p>
-              <Trans
-                i18nKey="about.trademarkText2"
-                components={[
-                  <a
-                    className="lic-link"
-                    key="l"
-                    href={`${REPO_URL}/blob/main/TRADEMARK.md`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    TRADEMARK.md
-                  </a>,
-                ]}
-              />
-            </p>
-          </div>
-        </section>
+        <Alert variant="warning" emphasis="calm" title={t("about.trademarkTitle")}>
+          <p>
+            <Trans i18nKey="about.trademarkText1" components={[<strong key="b" />]} />
+          </p>
+          <p>
+            <Trans
+              i18nKey="about.trademarkText2"
+              components={[
+                <ExternalLink
+                  inline
+                  key="l"
+                  href={`${REPO_URL}/blob/main/TRADEMARK.md`}
+                  externalLabel={newTabLabel}
+                >
+                  TRADEMARK.md
+                </ExternalLink>,
+              ]}
+            />
+          </p>
+        </Alert>
       </div>
 
-      <section className="lic-note lic-attribution" aria-labelledby="lic-about-title">
+      <section className="lic-attribution" aria-labelledby="lic-about-title">
         <h2 id="lic-about-title" className="ui-h3">
           {t("about.sectionTitle")}
         </h2>
         <p className="lic-text">{t("about.appDescription")}</p>
       </section>
-    </div>
+    </Page>
   );
 }

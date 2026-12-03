@@ -1,0 +1,158 @@
+/* Multi-room page. Page, cards, badges, buttons and the info box come from the library (src/ui);
+   what is left here: the zone card layout (zn-), the selection grid (mr-item, mr-dev) and the sticky selection bar (mr-bar). */
+.mr-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.mr-empty {
+  align-self: center;
+  width: 100%;
+  max-width: 520px;
+}
+
+/* zone cards */
+.mr-zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-md);
+  align-items: start;
+}
+.zn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.zn-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.zn-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--border-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
+}
+.zn-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-h2);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+}
+
+/* members: one list-variant device card each */
+.zn-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-sm);
+}
+.zn-members > li {
+  min-width: 0;
+}
+.zn-member--master {
+  border-color: rgba(var(--color-primary-rgb), 0.5);
+}
+.zn-member-volume {
+  min-width: 0;
+}
+.zn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.zn-actions > .btn {
+  flex: 1 1 140px;
+}
+@media (min-width: 601px) {
+  .zn-actions > .btn {
+    flex: 0 1 auto;
+  }
+}
+
+/* device selection grid: a SelectableCard per device, the "make master" star sits over its corner */
+.mr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-12);
+}
+fieldset.mr-grid {
+  /* <fieldset> reset: semantic group only, no visible box */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mr-item {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.mr-item > .mr-dev {
+  min-width: 0;
+}
+.mr-item > .mr-dev--zone {
+  align-content: start;
+}
+.mr-badges {
+  display: contents;
+}
+.mr-star {
+  position: absolute;
+  top: var(--space-xs);
+  right: var(--space-xs);
+  z-index: 1;
+  color: var(--color-primary-text);
+}
+
+/* selection bar: sticks to the bottom of the scrolling <main>, so create/update is never far below the fold */
+.mr-bar {
+  position: sticky;
+  bottom: var(--space-sm);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-md);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.mr-bar-count {
+  margin: 0;
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+.mr-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+@media (max-width: 600px) {
+  .mr-bar-actions {
+    flex: 1 1 100%;
+  }
+  .mr-bar-actions > .btn {
+    flex: 1 1 140px;
+  }
+}

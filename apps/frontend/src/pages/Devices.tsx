@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useId, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -12,8 +12,17 @@ import DeviceOfflineBanner from "../components/DeviceOfflineBanner";
 import RadioSearch, { RadioStation } from "../components/RadioSearch";
 import VolumeSlider from "../components/VolumeSlider";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { PresetSkeleton } from "../components/LoadingSkeleton";
-import { Icon } from "../components/Icon";
+import {
+  Alert,
+  Button,
+  Icon,
+  IconToggle,
+  Page,
+  PresetList,
+  Skeleton,
+  Spinner,
+  StateBox,
+} from "../ui";
 import {
   playPreset as playPresetAPI,
   togglePlayPause,
@@ -29,10 +38,9 @@ import { useNowPlaying } from "../hooks/useNowPlaying";
 import { useZones } from "../hooks/useZones";
 import { useLastPreset } from "../hooks/useLastPreset";
 import { usePrefetchDevices } from "../hooks/usePrefetchDevices";
-import { CardName, CardRemove, StereoRow, ZoneRow } from "./DevicesParts";
+import { CardBadges, CardName, CardRemove, StereoMembers, ZoneHint } from "./DevicesParts";
 import { visibleDevices } from "../utils/visibleDevices";
 import { useToast } from "../contexts/ToastContext";
-import "../components/DeviceCard.css";
 import "../components/StereoPairCard.css";
 import "./Devices.css";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
@@ -68,6 +76,9 @@ export default function Devices({
   onDevicesChanged,
 }: Readonly<DevicesProps>) {
   const { t } = useTranslation();
+  const nameId = useId();
+  const presetsTitleId = useId();
+  const infoTitleId = useId();
   // A stereo pair is one device: the speaker that is not the master of its pair is not shown
   const devices = useMemo(() => visibleDevices(allDevices), [allDevices]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -109,7 +120,6 @@ export default function Devices({
   const { zones } = useZones();
   const [lastPreset, setLastPreset] = useLastPreset(deviceId);
   const { show: showToast, hide: hideToast } = useToast();
-  const [powerLoading, setPowerLoading] = useState(false);
   const [clearingPreset, setClearingPreset] = useState<number | null>(null);
   const [startingPreset, setStartingPreset] = useState<number | null>(null);
   const [failedPreset, setFailedPreset] = useState<number | null>(null);
@@ -402,6 +412,20 @@ export default function Devices({
     }
   };
 
+  const handlePower = async () => {
+    if (!deviceId || deviceOffline) return;
+    try {
+      await power(deviceId);
+      // Device SSE push for the resulting state change can be
+      // delayed or missed -- force a fetch so the button and
+      // NowPlaying view don't get stuck showing stale state (#416).
+      await refreshNowPlaying();
+    } catch (err) {
+      console.error("[Devices] Power failed:", err);
+      showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+    }
+  };
+
   // After the backend removed the current device: the swiper moves to the previous neighbour if it was the last one
   const handleDeviceRemoved = (removedId: string) => {
     if (currentDeviceIndex >= devices.length - 1 && currentDeviceIndex > 0) {
@@ -412,38 +436,30 @@ export default function Devices({
 
   if (devices.length === 0) {
     return (
-      <div className="dv dv--empty">
-        <h1 className="visually-hidden">{t("nav.devices")}</h1>
-        <div className="ui-state">
-          <div className="ui-state-icon" aria-hidden="true">
-            {Icon.Radio(32)}
-          </div>
-          <p>{t("presets.noDevices")}</p>
-        </div>
-      </div>
+      <Page as="div" id="devices-page" title={t("nav.devices")} className="dv dv--empty">
+        <StateBox variant="empty" icon={Icon.Radio(32)} title={t("presets.noDevices")} />
+      </Page>
     );
   }
 
-  const switchDisabled = controlsLocked || switching !== null;
   const headerLabel = switching
     ? t("device.sourceSwitching", { source: sourceName(switching) })
     : undefined;
+  const cardState = deviceOffline ? "offline" : isStandby ? "standby" : "online";
 
   const sourceSwitch = (
     <SourceSwitch
       current={currentSource}
       switching={switching}
       failed={switchFailed}
-      disabled={switchDisabled}
-      describedBy={isZoneMember ? "dv-slave-hint" : undefined}
+      disabled={controlsLocked}
+      reason={isZoneMember ? t("device.slaveHint", { master: masterName }) : undefined}
       onSelect={handleSelectSource}
     />
   );
 
   return (
-    <div className="dv">
-      <h1 className="ui-h1 dv-title">{t("nav.devices")}</h1>
-
+    <Page as="div" id="devices-page" title={t("nav.devices")} className="dv">
       {/* Swipeable Device Cards */}
       <div className="dv-device">
         <DeviceSwiper
@@ -452,45 +468,36 @@ export default function Devices({
           onIndexChange={handleDeviceChange}
         >
           <div className="dv-card" data-test="device-card">
-            <div className="rp-card-head">
-              <button
-                className={`rp-power ${isStandby ? "rp-power--off" : "rp-power--on"}`}
-                onClick={async () => {
-                  if (!deviceId || powerLoading || deviceOffline) return;
-                  setPowerLoading(true);
-                  try {
-                    await power(deviceId);
-                    // Device SSE push for the resulting state change can be
-                    // delayed or missed -- force a fetch so the button and
-                    // NowPlaying view don't get stuck showing stale state (#416).
-                    await refreshNowPlaying();
-                  } catch (err) {
-                    console.error("[Devices] Power failed:", err);
-                    showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
-                  } finally {
-                    setPowerLoading(false);
-                  }
-                }}
-                disabled={powerLoading || deviceOffline}
-                aria-label={t("player.powerButton")}
-                aria-pressed={!isStandby}
-                aria-busy={powerLoading}
-                title={t("player.powerButton")}
-              >
-                {powerLoading ? <span className="ui-spin">{Icon.Loader(22)}</span> : Icon.Power(22)}
-              </button>
-              <div className="rp-device-info">
-                <CardName device={currentDevice} stereoPairId={stereoPairId} pairName={pairName} />
-                <span className="rp-device-model" data-test="device-model">
-                  {stereoPairId !== null
-                    ? t("stereo.pairModel", "2× {{model}}", { model: currentDevice?.model })
-                    : currentDevice?.model || t("presets.unknownModel")}
-                </span>
-                <span className="rp-device-ip" data-test="device-ip">
-                  {currentDevice?.ip || t("presets.unknownIp")}
-                </span>
-              </div>
-              <div className="rp-card-badge">
+            <article className="ui-dev ui-dev--full" aria-labelledby={nameId} data-state={cardState}>
+              <div className="ui-dev-head">
+                <IconToggle
+                  className={`ui-dev-power ${isStandby ? "rp-power--off" : "rp-power--on"}`}
+                  success
+                  mark
+                  pressed={!isStandby}
+                  nativeDisabled={deviceOffline}
+                  onPressedChange={handlePower}
+                  iconOff={Icon.Power(22)}
+                  aria-label={t("player.powerButton")}
+                  title={t("player.powerButton")}
+                />
+                <div className="ui-dev-title">
+                  <h2 className="ui-dev-name rp-device-name" id={nameId}>
+                    <CardName
+                      device={currentDevice}
+                      stereoPairId={stereoPairId}
+                      pairName={pairName}
+                    />
+                  </h2>
+                  <p className="ui-dev-model" data-test="device-model">
+                    {stereoPairId !== null
+                      ? t("stereo.pairModel", "2× {{model}}", { model: currentDevice?.model })
+                      : currentDevice?.model || t("presets.unknownModel")}
+                  </p>
+                  <p className="ui-dev-ip" data-test="device-ip">
+                    {currentDevice?.ip || t("presets.unknownIp")}
+                  </p>
+                </div>
                 {currentDevice && (
                   <SetupBadge
                     deviceId={currentDevice.device_id}
@@ -498,211 +505,177 @@ export default function Devices({
                   />
                 )}
               </div>
-            </div>
 
-            {deviceRole && !deviceOffline && (
-              <ZoneRow role={deviceRole} isZoneMember={isZoneMember} masterName={masterName} />
-            )}
+              {!deviceOffline && (
+                <CardBadges role={deviceRole} isPair={stereoPairId !== null} />
+              )}
+              {deviceRole && !deviceOffline && isZoneMember && <ZoneHint masterName={masterName} />}
+              {stereoPairId !== null && !deviceOffline && (
+                <StereoMembers deviceName={currentDevice?.name} partnerName={partnerName} />
+              )}
 
-            {stereoPairId !== null && !deviceOffline && (
-              <StereoRow deviceName={currentDevice?.name} partnerName={partnerName} />
-            )}
+              {/* Device Offline Banner */}
+              {deviceOffline && (
+                <motion.div initial={{ y: -10 }} animate={{ y: 0 }} transition={{ duration: 0.3 }}>
+                  <DeviceOfflineBanner deviceName={currentDevice?.name} />
+                </motion.div>
+              )}
 
-            {/* Device Offline Banner */}
-            {deviceOffline && (
-              <motion.div initial={{ y: -10 }} animate={{ y: 0 }} transition={{ duration: 0.3 }}>
-                <DeviceOfflineBanner deviceName={currentDevice?.name} />
-              </motion.div>
-            )}
-
-            {!deviceOffline && (
-              <div className="dv-body">
-                <div className="dv-main">
-                  <div
-                    className={`lc-np si-np-wrap${isStandby ? " dv-inert" : ""}`}
-                    inert={isStandby}
-                  >
-                    {isStandby ? (
-                      <div className="np np--empty-card">
-                        <div className="np-header si-head">
-                          <div className="si-b-left">
-                            <div className="np-station si-label">{t("device.standbyTitle")}</div>
-                          </div>
-                          {sourceSwitch}
-                        </div>
-                        <div className="np-art lc-ph-art">
-                          <div className="lc-ph-empty">
-                            <span aria-hidden="true">{Icon.Power(32)}</span>
-                            <span>{t("device.standbyHint")}</span>
-                          </div>
-                        </div>
-                        <div className="np-info lc-ph-info" />
+              {!deviceOffline && (
+                <div className="ui-dev-body">
+                  <div className="dv-online">
+                    <div className="dv-player">
+                      <div
+                        className={`dv-np-wrap${isStandby ? " dv-inert" : ""}`}
+                        inert={isStandby}
+                      >
+                        <NowPlaying
+                          nowPlaying={nowPlaying}
+                          headerLabel={headerLabel}
+                          standby={isStandby}
+                        />
+                        {sourceSwitch}
                       </div>
-                    ) : (
-                      <NowPlaying
-                        nowPlaying={nowPlaying}
-                        headerLabel={headerLabel}
-                        headerAction={sourceSwitch}
+                      <TransportKeys
+                        playing={isPlaying}
+                        showSkip={!!source && !isRadio && !isStandby && source !== "AUX"}
+                        noControl={source === "AUX"}
+                        disabled={controlsLocked || switching !== null}
+                        busyKey={keyBusy}
+                        onKey={handleKey}
                       />
-                    )}
-                  </div>
-                  <TransportKeys
-                    playing={isPlaying}
-                    showSkip={!!source && !isRadio && !isStandby && source !== "AUX"}
-                    noControl={source === "AUX"}
-                    disabled={controlsLocked || switching !== null}
-                    busyKey={keyBusy}
-                    onKey={handleKey}
-                  />
 
-                  <div
-                    className={`dv-volume${isStandby ? " dv-inert" : ""}`}
-                    inert={isStandby}
-                    data-test="dv-volume"
-                  >
-                    <VolumeSlider
-                      volume={volume}
-                      onVolumeChange={setDeviceVolume}
-                      muted={muted}
-                      onMuteToggle={toggleMute}
-                    />
-                  </div>
-                </div>
-
-                <div className="dv-side">
-                  <section
-                    className="dv-sec"
-                    aria-labelledby="dv-presets-title"
-                    data-test="dv-presets"
-                  >
-                    <div className="dv-sec-head">
-                      <h2 id="dv-presets-title" className="ui-h3">
-                        {t("presets.savedStations")}
-                      </h2>
-                      <button
-                        className="btn btn-ghost rp-sync"
-                        onClick={handleSyncPresets}
-                        disabled={syncing || loading}
-                        aria-busy={syncing}
-                        title={t("presets.syncFromDeviceTitle")}
+                      <div
+                        className={`dv-volume${isStandby ? " dv-inert" : ""}`}
+                        inert={isStandby}
+                        data-test="dv-volume"
                       >
-                        <span className={syncing ? "ui-spin" : undefined}>
-                          {Icon.RefreshCw(18)}
-                        </span>
-                        <span>
-                          {syncing
-                            ? t("presets.syncFromDeviceSyncing")
-                            : t("presets.syncFromDevice")}
-                        </span>
-                      </button>
+                        <VolumeSlider
+                          volume={volume}
+                          onVolumeChange={setDeviceVolume}
+                          muted={muted}
+                          onMuteToggle={toggleMute}
+                        />
+                      </div>
                     </div>
 
-                    {/* Error Message */}
-                    {error && (
-                      <div
-                        className="wz-status wz-status--error"
-                        role="alert"
-                        data-testid="error-message"
-                      >
-                        <span className="wz-icon" aria-hidden="true">
-                          {Icon.CircleX(20)}
-                        </span>
-                        <div className="wz-status-body">
-                          <p>{error}</p>
-                        </div>
-                        <button
-                          className="ui-alert-close"
-                          onClick={clearError}
-                          aria-label={t("common.close")}
-                        >
-                          {Icon.X(18)}
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Loading Indicator / Skeleton — REFACT-112 */}
-                    {loading && (
-                      <div
-                        className="rp-loading"
-                        data-testid="loading-indicator"
-                        role="status"
-                        aria-live="polite"
-                      >
-                        <span className="spinner-small rp-loading-spinner" aria-hidden="true" />
-                        {t("common.loading")}
-                      </div>
-                    )}
-
-                    <div
-                      className="pr-list"
-                      role="group"
-                      aria-label={t("presets.savedStations")}
-                      data-testid="preset-list"
+                    <section
+                      className="dv-presets"
+                      aria-labelledby={presetsTitleId}
+                      data-test="dv-presets"
                     >
-                      {loading
-                        ? // REFACT-112: Skeleton placeholders reduce CLS (layout shift)
-                          PRESET_NUMBERS.map((num) => <PresetSkeleton key={num} />)
-                        : PRESET_NUMBERS.map((num) => (
-                            <PresetRow
-                              key={num}
-                              number={num}
-                              preset={presets[num]}
-                              state={presetState(num)}
-                              disabled={isZoneMember}
-                              onToggle={() => handlePresetToggle(num)}
-                              onChange={() => handleAssignClick(num)}
-                            />
-                          ))}
-                    </div>
-                  </section>
+                      <div className="dv-presets-head">
+                        <h3 id={presetsTitleId} className="dv-presets-title">
+                          {t("presets.savedStations")}
+                        </h3>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={Icon.RefreshCw(18)}
+                          onClick={handleSyncPresets}
+                          disabled={loading}
+                          busy={syncing}
+                          title={t("presets.syncFromDeviceTitle")}
+                        >
+                          {syncing ? t("presets.syncFromDeviceSyncing") : t("presets.syncFromDevice")}
+                        </Button>
+                      </div>
+
+                      {/* Error Message */}
+                      {error && (
+                        <div data-testid="error-message">
+                          <Alert variant="error" onClose={clearError} closeLabel={t("common.close")}>
+                            {error}
+                          </Alert>
+                        </div>
+                      )}
+
+                      {/* Loading Indicator / Skeleton — REFACT-112 */}
+                      {loading && (
+                        <div
+                          className="dv-loading"
+                          data-testid="loading-indicator"
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <Spinner size="sm" />
+                          {t("common.loading")}
+                        </div>
+                      )}
+
+                      <div className="pr-list" data-testid="preset-list">
+                        {loading ? (
+                          // REFACT-112: Skeleton placeholders reduce CLS (layout shift)
+                          <ul className="ui-presets ui-presets--grid" aria-hidden="true">
+                            {PRESET_NUMBERS.map((num) => (
+                              <li key={num} className="dv-preset-skeleton">
+                                <Skeleton height="100%" borderRadius="var(--border-radius-md)" />
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <PresetList label={t("presets.savedStations")} grid>
+                            {PRESET_NUMBERS.map((num) => (
+                              <PresetRow
+                                key={num}
+                                number={num}
+                                preset={presets[num]}
+                                state={presetState(num)}
+                                disabled={isZoneMember}
+                                onToggle={() => handlePresetToggle(num)}
+                                onChange={() => handleAssignClick(num)}
+                              />
+                            ))}
+                          </PresetList>
+                        )}
+                      </div>
+                    </section>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <span className="visually-hidden" role="status" aria-live="polite">
-              {announcement}
-            </span>
-            {failedPreset !== null && (
-              <span className="visually-hidden" role="alert">
-                {t("device.presetFailedAnn", {
-                  n: failedPreset,
-                  name: presets[failedPreset]?.station_name ?? "",
-                })}
+              <span className="visually-hidden" role="status" aria-live="polite">
+                {announcement}
               </span>
-            )}
+              {failedPreset !== null && (
+                <span className="visually-hidden" role="alert">
+                  {t("device.presetFailedAnn", {
+                    n: failedPreset,
+                    name: presets[failedPreset]?.station_name ?? "",
+                  })}
+                </span>
+              )}
 
-            {currentDevice && (
-              <CardRemove
-                device={currentDevice}
-                offline={deviceOffline}
-                stereoPairId={stereoPairId}
-                pairName={pairName}
-                partnerName={partnerName}
-                onRemoved={handleDeviceRemoved}
-                onDissolved={() => onDevicesChanged?.()}
-              />
-            )}
+              {currentDevice && (
+                <CardRemove
+                  device={currentDevice}
+                  offline={deviceOffline}
+                  stereoPairId={stereoPairId}
+                  pairName={pairName}
+                  partnerName={partnerName}
+                  onRemoved={handleDeviceRemoved}
+                  onDissolved={() => onDevicesChanged?.()}
+                />
+              )}
+            </article>
           </div>
         </DeviceSwiper>
       </div>
 
       {/* Info Box */}
-      <aside className="wz-status rp-info" aria-labelledby="rp-info-title">
-        <span className="wz-icon" aria-hidden="true">
-          {Icon.Info(22)}
-        </span>
-        <div className="wz-status-body">
-          <h2 id="rp-info-title" className="rp-info-title">
-            {t("presets.infoTitle")}
-          </h2>
-          <ul className="rp-info-list">
-            <li>{t("presets.infoItem1")}</li>
-            <li>{t("presets.infoItem2")}</li>
-            <li>{t("presets.infoItem3")}</li>
-            <li>{t("presets.infoItem5")}</li>
-            <li>{t("presets.infoItem6")}</li>
-          </ul>
-        </div>
+      <aside aria-labelledby={infoTitleId}>
+        <Alert
+          variant="info"
+          emphasis="calm"
+          title={<span id={infoTitleId}>{t("presets.infoTitle")}</span>}
+          items={[
+            t("presets.infoItem1"),
+            t("presets.infoItem2"),
+            t("presets.infoItem3"),
+            t("presets.infoItem5"),
+            t("presets.infoItem6"),
+          ]}
+        />
       </aside>
 
       {/* Radio Search Modal */}
@@ -730,6 +703,6 @@ export default function Devices({
         onConfirm={handleConfirmClear}
         onCancel={() => setClearingPreset(null)}
       />
-    </div>
+    </Page>
   );
 }

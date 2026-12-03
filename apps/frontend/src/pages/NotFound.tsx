@@ -1,26 +1,29 @@
 /**
  * 404 Not Found Page
  */
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import "./NotFound.css";
+import { Page, StateBox } from "../ui";
+import { Icon } from "../components/Icon";
 
 export default function NotFound() {
-  const navigate = useNavigate();
   const { t } = useTranslation();
 
   return (
-    <div className="nf">
-      <div className="nf-card">
-        <p className="nf-code" aria-hidden="true">
-          404
-        </p>
-        <h1 className="nf-title">{t("errors.pageNotFound")}</h1>
-        <p className="nf-description">{t("errors.pageNotFoundDescription")}</p>
-        <button className="btn btn-primary" onClick={() => navigate("/")}>
-          {t("errors.backToHome")}
-        </button>
-      </div>
-    </div>
+    <Page narrow>
+      <StateBox
+        headingLevel={1}
+        icon={Icon.Search(32)}
+        title={t("errors.pageNotFound")}
+        detail="404"
+        actions={
+          <Link to="/" className="btn btn-primary">
+            {t("errors.backToHome")}
+          </Link>
+        }
+      >
+        {t("errors.pageNotFoundDescription")}
+      </StateBox>
+    </Page>
   );
 }

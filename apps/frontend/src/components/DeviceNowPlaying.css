@@ -1,51 +1,9 @@
-/* dnp-: compact now-playing row. Replaces DeviceNowPlaying.css (.device-now-playing*). One line, never wider than its card. */
+/* dnp-: the compact now-playing row of a multiroom card. The look comes from the library NowPlaying (compact);
+   this only keeps the row height when nothing plays, so the card does not grow when the data arrives. */
 .dnp {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
   min-width: 0;
   max-width: 100%;
-  min-height: 32px; /* reserved, also without data */
-  margin-top: 2px;
 }
-.dnp-art {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--border-radius-xs);
-  object-fit: cover;
-  background: var(--color-surface-3);
-}
-.dnp-icon {
-  width: 32px;
-  height: 32px;
-} /* .ui-source tile */
-.dnp-text {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-.dnp-title,
-.dnp-artist {
-  min-width: 0;
-  flex: 0 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dnp-title {
-  font-size: var(--fs-md);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
-}
-.dnp-artist {
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-}
-.dnp-title + .dnp-artist::before {
-  content: "\00b7";
-  margin-right: 6px;
+.dnp--empty {
+  min-height: var(--space-xl);
 }

@@ -1,10 +1,10 @@
-/** Progress Tracker: logic unchanged, markup restyled. File: components/wizard/ProgressTracker.tsx
- *  New i18n key: setup.stepAriaSkipped = "Schritt {{id}}: {{label}} — {{description}} – übersprungen"
- *  Additive: status "skipped" (clean restore skips the backup scan). Dash icon, dashed green ring, green connector after it. */
-import type { ReactNode } from "react";
+/**
+ * Progress tracker: adapter between the wizard step list and the library Stepper (ordered list, aria-current, compact text on phones).
+ * Status "skipped" is shown dashed with a dash (a clean restore skips the backup scan); the state is also hidden text.
+ */
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
-import "./wizard-base.css"; // replaces ProgressTracker.css
+import { Card, Stepper, type StepStatus, type StepperStep } from "../../ui";
+import "./wizard-base.css";
 
 export interface WizardStep {
   id: number;
@@ -14,78 +14,50 @@ export interface WizardStep {
 }
 
 interface ProgressTrackerProps {
-  steps: WizardStep[];
-  currentStep: number;
+  readonly steps: WizardStep[];
+  readonly currentStep: number;
+  /** accessible name of the navigation landmark; defaults to the setup name */
+  readonly ariaLabel?: string;
 }
 
-const ARIA_KEY_BY_STATUS: Partial<Record<WizardStep["status"], string>> = {
-  completed: "setup.stepAriaCompleted",
-  skipped: "setup.stepAriaSkipped",
-  error: "setup.stepAriaError",
-  "in-progress": "setup.stepAriaInProgress",
-};
+function toStatus(step: WizardStep, currentStep: number): StepStatus {
+  if (step.status === "error") return "error";
+  if (step.id === currentStep || step.status === "in-progress") return "current";
+  return step.status;
+}
 
-const renderStepIndicator = (step: WizardStep) => {
-  const iconByStatus: Partial<Record<WizardStep["status"], () => ReactNode>> = {
-    completed: Icon.Check,
-    skipped: Icon.Minus,
-    error: Icon.X,
-  };
-  const renderIcon = iconByStatus[step.status];
-  if (renderIcon) {
-    return (
-      <span className="step-icon" aria-hidden="true">
-        {renderIcon()}
-      </span>
-    );
-  }
-  return (
-    <span className="step-number" aria-hidden="true">
-      {step.id}
-    </span>
-  );
-};
-
-export default function ProgressTracker({ steps, currentStep }: ProgressTrackerProps) {
+export default function ProgressTracker({
+  steps,
+  currentStep,
+  ariaLabel,
+}: ProgressTrackerProps) {
   const { t } = useTranslation();
   const current = steps.find((s) => s.id === currentStep);
 
-  const ariaLabelFor = (step: WizardStep) => {
-    const key = ARIA_KEY_BY_STATUS[step.status] ?? "setup.stepAriaPending";
-    return t(key, { id: step.id, label: step.label, description: step.description || "" });
-  };
+  const stepperSteps: StepperStep[] = steps.map((step) => ({
+    id: String(step.id),
+    label: step.label,
+    status: toStatus(step, currentStep),
+  }));
 
   return (
-    <div className="progress-tracker">
-      <div className="progress-tracker-compact" aria-hidden="true">
-        {t("setup.trackerCompact", {
+    <Card className="wizard-tracker progress-tracker">
+      <Stepper
+        aria-label={ariaLabel ?? t("setup.stepper.aria", "Setup progress")}
+        steps={stepperSteps}
+        statusText={{
+          pending: t("setup.stepper.status.pending", ", open"),
+          current: t("setup.stepper.status.current", ", current step"),
+          completed: t("setup.stepper.status.completed", ", done"),
+          skipped: t("setup.stepper.status.skipped", ", skipped"),
+          error: t("setup.stepper.status.error", ", error"),
+        }}
+        compactText={t("setup.trackerCompact", {
           current: currentStep,
           total: steps.length,
           label: current?.label ?? "",
         })}
-      </div>
-      <div className="progress-steps">
-        {steps.map((step, index) => (
-          <div
-            key={step.id}
-            className={`progress-step ${step.status} ${step.id === currentStep ? "active" : ""}`}
-            aria-current={step.id === currentStep ? "step" : undefined}
-          >
-            <div className="step-indicator">
-              {index > 0 && <div className="step-connector" />}
-              <div
-                className="step-circle"
-                role="img"
-                title={step.description ?? step.label}
-                aria-label={ariaLabelFor(step)}
-              >
-                {renderStepIndicator(step)}
-              </div>
-            </div>
-            <div className="step-label">{step.label}</div>
-          </div>
-        ))}
-      </div>
-    </div>
+      />
+    </Card>
   );
 }

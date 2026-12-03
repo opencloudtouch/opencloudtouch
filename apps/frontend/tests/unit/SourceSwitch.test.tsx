@@ -17,57 +17,61 @@ const setup = (props: Partial<ComponentProps<typeof SourceSwitch>> = {}) => {
   return onSelect;
 };
 
+const radio = (name: string) => screen.getByRole("radio", { name });
+
 describe("SourceSwitch", () => {
-  it("is a group of three buttons and presses the current source", () => {
+  it("is a radio group of three options and checks the current source", () => {
     setup({ current: "bluetooth" });
 
-    expect(screen.getByRole("group", { name: "Choose source" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Presets" })).toHaveAttribute(
-      "aria-pressed",
-      "false"
-    );
-    expect(screen.getByRole("button", { name: "Bluetooth" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("radiogroup", { name: "Choose source" })).toBeInTheDocument();
+    expect(radio("Presets")).toHaveAttribute("aria-checked", "false");
+    expect(radio("Bluetooth")).toHaveAttribute("aria-checked", "true");
+    expect(radio("AUX")).toHaveAttribute("aria-checked", "false");
   });
 
-  it("selects another source, but not the one that is already pressed", () => {
+  it("selects another source, but not the one that is already checked", () => {
     const onSelect = setup({ current: "presets" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Presets" }));
+    fireEvent.click(radio("Presets"));
     expect(onSelect).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "AUX" }));
+    fireEvent.click(radio("AUX"));
     expect(onSelect).toHaveBeenCalledWith("aux");
   });
 
-  it("presses nothing when the device plays a source that cannot be chosen here", () => {
+  it("checks nothing when the device plays a source that cannot be chosen here", () => {
     setup({ current: null });
 
     for (const name of ["Presets", "Bluetooth", "AUX"]) {
-      expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
+      expect(radio(name)).toHaveAttribute("aria-checked", "false");
     }
   });
 
-  it("marks the target busy during a switch and ignores clicks", () => {
-    const onSelect = setup({ current: "presets", switching: "aux", disabled: true });
+  it("marks the target busy during a switch, says so in the status line and ignores clicks", () => {
+    const onSelect = setup({ current: "presets", switching: "aux" });
 
-    const aux = screen.getByRole("button", { name: "AUX" });
-    expect(aux).toHaveAttribute("aria-busy", "true");
-    expect(aux).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(aux);
-    fireEvent.click(screen.getByRole("button", { name: "Bluetooth" }));
+    expect(radio("AUX")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Switching to AUX…");
+    fireEvent.click(radio("AUX"));
+    fireEvent.click(radio("Bluetooth"));
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("is one tab stop (the pressed button) and moves with the arrow keys", () => {
-    setup({ current: "bluetooth" });
+  it("marks a failed source and keeps it selectable for a retry", () => {
+    const onSelect = setup({ current: "presets", failed: "bluetooth" });
 
-    const presets = screen.getByRole("button", { name: "Presets" });
-    const bluetooth = screen.getByRole("button", { name: "Bluetooth" });
-    const aux = screen.getByRole("button", { name: "AUX" });
+    expect(radio("Bluetooth")).toHaveAttribute("data-state", "failed");
+    expect(screen.getByRole("status")).toHaveTextContent("Bluetooth, not reachable. Try again");
+    fireEvent.click(radio("Bluetooth"));
+    expect(onSelect).toHaveBeenCalledWith("bluetooth");
+  });
+
+  it("is one tab stop (the checked option); arrow keys only move the focus", () => {
+    const onSelect = setup({ current: "bluetooth" });
+
+    const presets = radio("Presets");
+    const bluetooth = radio("Bluetooth");
+    const aux = radio("AUX");
     expect(bluetooth).toHaveAttribute("tabindex", "0");
     expect(presets).toHaveAttribute("tabindex", "-1");
     expect(aux).toHaveAttribute("tabindex", "-1");
@@ -77,21 +81,24 @@ describe("SourceSwitch", () => {
     expect(aux).toHaveFocus();
     fireEvent.keyDown(aux, { key: "ArrowRight" });
     expect(presets).toHaveFocus();
-    fireEvent.keyDown(presets, { key: "ArrowLeft" });
-    expect(aux).toHaveFocus();
-    fireEvent.keyDown(aux, { key: "Home" });
-    expect(presets).toHaveFocus();
     fireEvent.keyDown(presets, { key: "End" });
     expect(aux).toHaveFocus();
+    // an expensive change: moving the focus does not switch
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("makes Presets the tab stop when the source cannot be chosen here", () => {
     setup({ current: null });
-    expect(screen.getByRole("button", { name: "Presets" })).toHaveAttribute("tabindex", "0");
+    expect(radio("Presets")).toHaveAttribute("tabindex", "0");
   });
 
-  it("points to the explanation why it is disabled", () => {
-    setup({ disabled: true, describedBy: "why" });
-    expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-describedby", "why");
+  it("locks the options and explains why when a locked option has focus", () => {
+    const onSelect = setup({ disabled: true, reason: "The source is set by master Kitchen." });
+
+    const aux = radio("AUX");
+    expect(aux).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(aux);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("The source is set by master Kitchen.");
   });
 });

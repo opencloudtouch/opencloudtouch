@@ -1,0 +1,38 @@
+/* sd-: station detail view inside the radio search dialog. The body, footer, list and badges come from the library;
+   only the head (logo, name, country) and the tag list are laid out here. */
+.sd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.sd-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.sd-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.sd-name {
+  margin: 0;
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sd-country {
+  font-size: var(--fs-md);
+  color: var(--color-text-secondary);
+}
+.sd-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

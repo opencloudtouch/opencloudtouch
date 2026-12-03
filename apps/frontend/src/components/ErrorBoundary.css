@@ -1,4 +1,4 @@
-/* eb-: replaces ErrorBoundary.css (renders outside .app, so it fills the viewport itself) */
+/* eb-: the boundary replaces the whole app (it renders outside .app), so it fills the viewport itself */
 .eb {
   box-sizing: border-box;
   min-height: 100vh;
@@ -6,111 +6,18 @@
   display: flex;
   padding: var(--space-md);
   background: var(--color-bg-dark);
+  color: var(--color-text-primary);
 }
-.eb-card {
+.eb:focus {
+  outline: none;
+}
+.eb-inner {
   box-sizing: border-box;
   width: 100%;
   max-width: 640px;
   margin: auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-md);
-  padding: var(--space-xl) var(--space-md);
-  text-align: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius-lg);
-}
-@media (min-width: 601px) {
-  .eb-card {
-    padding: 40px var(--space-lg);
-  }
-}
-.eb-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--border-radius-lg);
-  background: var(--color-surface-3);
-  color: var(--color-danger);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.eb-title {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  line-height: 1.25;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.eb-message {
-  margin: 0;
-  max-width: 46ch;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}
-.eb-details {
-  width: 100%;
   min-width: 0;
-  text-align: left;
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius-sm);
-}
-.eb-details > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-md);
-  cursor: pointer;
-  list-style: none;
-  color: var(--color-text-primary);
-  font-size: var(--fs-md);
-  font-weight: var(--font-weight-medium);
-}
-.eb-details > summary::-webkit-details-marker {
-  display: none;
-}
-.eb-chevron {
-  display: flex;
-  transition: transform var(--motion-base);
-}
-.eb-details[open] .eb-chevron {
-  transform: rotate(180deg);
-}
-.eb-details pre {
-  margin: 0;
-  padding: var(--space-12) var(--space-md);
-  max-height: 220px;
-  overflow: auto;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-bg-darker);
-  font: 13px/1.5 var(--font-mono);
-  color: var(--color-text-primary);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.eb-stack {
-  color: var(--color-text-secondary);
-}
-.eb-actions {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-@media (min-width: 601px) {
-  .eb-actions {
-    flex-direction: row;
-    justify-content: center;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .eb-chevron {
-    transition: none;
-  }
 }

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
-import { Icon } from "./Icon";
-import "./PresetRow.css";
+import { PresetTile, type PresetState } from "../ui";
+import { applyHooks } from "../utils/testHooks";
 
 export interface Preset {
   station_uuid?: string;
@@ -25,16 +24,10 @@ interface PresetRowProps {
   onChange: () => void;
 }
 
-function handleFaviconError(e: React.SyntheticEvent<HTMLImageElement>) {
-  (e.target as HTMLImageElement).style.display = "none";
-  const parent = (e.target as HTMLImageElement).parentElement;
-  if (parent) {
-    const fallback = parent.querySelector(".pb-avatar") as HTMLElement;
-    if (fallback) fallback.style.display = "flex";
-  }
-}
-
-/** One of the six preset rows: a toggle with a state line and its own small "change" button. */
+/**
+ * One of the six presets (an `li` of a `PresetList`): a toggle with a state line and its own small "change" button.
+ * The library tile carries the look; the hooks below keep the established test ids.
+ */
 export default function PresetRow({
   number,
   preset,
@@ -45,118 +38,52 @@ export default function PresetRow({
 }: Readonly<PresetRowProps>) {
   const { t } = useTranslation();
 
+  const hooks = (li: HTMLLIElement | null) =>
+    applyHooks(li, [
+      { attrs: { "data-testid": `preset-${number}` } },
+      {
+        selector: ".ui-preset-main",
+        attrs: { "data-testid": preset ? `preset-play-${number}` : `preset-empty-${number}` },
+      },
+      { selector: ".ui-preset-edit", attrs: { "data-testid": `preset-change-${number}` } },
+    ]);
+
   if (!preset) {
     return (
-      <div className="pr pr--empty" data-testid={`preset-${number}`}>
-        <button
-          type="button"
-          className="pr-main"
-          onClick={onChange}
-          aria-label={`${t("presets.assignPreset")} ${number}`}
-          data-testid={`preset-empty-${number}`}
-        >
-          <span className="pr-num" aria-hidden="true">
-            {number}
-          </span>
-          <span className="pr-txt">
-            <span className="pr-name">
-              <span className="pr-plus" aria-hidden="true">
-                {Icon.Plus(18)}
-              </span>
-              {t("presets.assignPreset")}
-            </span>
-            <span className="pr-state" />
-          </span>
-        </button>
-      </div>
+      <PresetTile
+        ref={hooks}
+        number={number}
+        state="empty"
+        emptyText={`${t("presets.assignPreset")} ${number}`}
+        // no promise back: the page owns the starting and failed states
+        onSelect={() => onChange()}
+      />
     );
   }
 
-  const name = preset.station_name;
-  const busy = state === "starting";
-  const label =
-    state === "playing"
-      ? t("device.presetPause", { n: number, name })
-      : t("device.presetPlay", { n: number, name });
-  const changeLabel = t("device.presetChange", { n: number });
-  const rowClass = ["pr", state !== "idle" && `pr--${state}`, disabled && "pr--dis"]
-    .filter(Boolean)
-    .join(" ");
+  const stateText: Record<PresetRowState, string> = {
+    idle: "",
+    playing: t("device.prRunning"),
+    paused: t("device.prPaused"),
+    starting: t("device.prStarting"),
+    failed: t("device.prFailed"),
+  };
+  const shown: PresetState = disabled ? "disabled" : state;
 
   return (
-    <div className={rowClass} data-testid={`preset-${number}`}>
-      <button
-        type="button"
-        className="pr-main"
-        onClick={disabled || busy ? undefined : onToggle}
-        aria-disabled={disabled || busy || undefined}
-        aria-busy={busy || undefined}
-        aria-label={label}
-        title={name}
-        data-testid={`preset-play-${number}`}
-      >
-        <span className="pr-num" aria-hidden="true">
-          {number}
-        </span>
-        <div className="pb-logo" aria-hidden="true">
-          {preset.station_favicon ? (
-            <img
-              src={preset.station_favicon}
-              alt=""
-              className="pb-favicon"
-              onError={handleFaviconError}
-            />
-          ) : null}
-          <span
-            className="pb-avatar"
-            style={{
-              backgroundColor: getAvatarColor(name),
-              display: preset.station_favicon ? "none" : "flex",
-            }}
-          >
-            {getStationInitials(name)}
-          </span>
-        </div>
-        <span className="pr-txt">
-          <span className="pr-name">{name}</span>
-          <span className="pr-state" aria-hidden="true">
-            {state === "playing" && (
-              <>
-                {Icon.Volume2(16)}
-                <span>{t("device.prRunning")}</span>
-              </>
-            )}
-            {state === "paused" && (
-              <>
-                {Icon.Pause(16)}
-                <span>{t("device.prPaused")}</span>
-              </>
-            )}
-            {state === "starting" && (
-              <>
-                <span className="ui-spin">{Icon.Loader(16)}</span>
-                <span>{t("device.prStarting")}</span>
-              </>
-            )}
-            {state === "failed" && (
-              <>
-                {Icon.CircleX(16)}
-                <span>{t("device.prFailed")}</span>
-              </>
-            )}
-          </span>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="pr-edit"
-        onClick={onChange}
-        aria-label={changeLabel}
-        title={changeLabel}
-        data-testid={`preset-change-${number}`}
-      >
-        <span aria-hidden="true">{Icon.Pencil(20)}</span>
-      </button>
-    </div>
+    <PresetTile
+      ref={hooks}
+      number={number}
+      name={preset.station_name}
+      logoSrc={preset.station_favicon}
+      state={shown}
+      stateText={disabled ? t("device.prLocked", "Controlled by the master") : stateText[state]}
+      editLabel={t("device.presetChange", { n: number })}
+      // no promise back: the page owns the starting and failed states
+      onSelect={() => {
+        void onToggle();
+      }}
+      onEdit={onChange}
+    />
   );
 }

@@ -47,7 +47,7 @@ describe("StereoPairCard", () => {
     expect(h.onDissolve).toHaveBeenCalledTimes(1);
   });
 
-  it("renames on Enter and cancels on Escape", () => {
+  it("renames on Enter and cancels on Escape", async () => {
     const h = handlers();
     render(<StereoPairCard pair={pair()} busy={false} {...h} />);
 
@@ -56,7 +56,8 @@ describe("StereoPairCard", () => {
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
     expect(h.onRename).toHaveBeenCalledWith("Living room");
 
-    fireEvent.click(screen.getByRole("button", { name: /Office/ }));
+    // the editor closes after the (async) save; the name button is back then
+    fireEvent.click(await screen.findByRole("button", { name: /Office/ }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Other" } });
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
     expect(h.onRename).toHaveBeenCalledTimes(1);
@@ -77,7 +78,7 @@ describe("StereoPairCard", () => {
     const h = handlers();
     render(<StereoPairCard pair={pair({ status: "degraded" })} busy={false} {...h} />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Only one speaker is paired");
+    expect(screen.getByRole("status")).toHaveTextContent("Only one speaker is paired");
     expect(screen.queryByRole("button", { name: "Dissolve" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Office/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Repair" }));
@@ -96,7 +97,8 @@ describe("StereoPairCard", () => {
       />
     );
 
-    expect(screen.getByRole("progressbar")).toHaveAttribute("value", "2");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "4");
     expect(screen.queryByRole("button", { name: "Dissolve" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show progress" }));
     expect(onShowProgress).toHaveBeenCalledTimes(1);

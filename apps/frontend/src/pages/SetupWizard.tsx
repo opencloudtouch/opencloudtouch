@@ -19,6 +19,7 @@ import {
 import { createWizardAudit, WizardAuditLogger } from "../hooks/useWizardAudit";
 import DeviceInfoHeader from "../components/wizard/DeviceInfoHeader";
 import ProgressTracker, { WizardStep } from "../components/wizard/ProgressTracker";
+import { Page } from "../ui";
 import Step2USBPreparation from "../components/wizard/Step2USBPreparation";
 import Step3PowerCycle from "../components/wizard/Step3PowerCycle";
 import Step4Backup from "../components/wizard/Step4Backup";
@@ -546,12 +547,14 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
   else if (wizardMode === "setup") pageTitle = t("restore.choice.setup_title", "Setup Wizard");
 
   return (
-    <div className="page setup-wizard-page">
-      <h1
-        className={`visually-hidden wz-page-title${wizardMode === "choice" ? " wz-page-title--sr" : ""}`}
-      >
-        {pageTitle}
-      </h1>
+    <Page
+      as="div"
+      id="setup-wizard"
+      narrow
+      className="setup-wizard-page"
+      title={wizardMode === "choice" ? pageTitle : undefined}
+    >
+      {wizardMode !== "choice" && <h1 className="visually-hidden wz-page-title">{pageTitle}</h1>}
       {/* Dev Banner - only visible in development mode, not in production */}
       {import.meta.env.DEV && (
         <div className="global-demo-banner">
@@ -561,23 +564,25 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
 
       {selectedDevice && <DeviceInfoHeader device={selectedDevice} rebootLocked={restoreRunning} />}
 
-      <div className="wizard-content-v2">
-        {wizardMode === "setup" && <ProgressTracker steps={steps} currentStep={currentStep} />}
-        {wizardMode === "restore" && (
-          <ProgressTracker steps={restoreTrackerSteps} currentStep={restoreStep} />
-        )}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentStep}
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.3 }}
-          >
-            {renderStep()}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </div>
+      {wizardMode === "setup" && <ProgressTracker steps={steps} currentStep={currentStep} />}
+      {wizardMode === "restore" && (
+        <ProgressTracker
+          steps={restoreTrackerSteps}
+          currentStep={restoreStep}
+          ariaLabel={t("restore.stepper.aria", "Restore progress")}
+        />
+      )}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentStep}
+          initial={{ opacity: 0, x: 50 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -50 }}
+          transition={{ duration: 0.3 }}
+        >
+          {renderStep()}
+        </motion.div>
+      </AnimatePresence>
+    </Page>
   );
 }

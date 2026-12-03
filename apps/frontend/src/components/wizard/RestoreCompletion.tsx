@@ -1,13 +1,15 @@
 /**
  * RestoreCompletion - Summary of restored items
- * Props, filters, handlers and t() keys unchanged. JSX/classes/icons only.
+ * Props, filters, handlers and t() keys unchanged. Library components: ResultCard (summary head), StatusList (one list per
+ * outcome with symbol and state word) and Alert.
  */
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
-import { translateStepMessage } from "../../utils/restoreMessages";
+import { STEP_LABELS } from "./restoreStepLabels";
+import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
 import type { RestoreStepResponse } from "../../api/restore";
-import { Icon } from "./Icon";
+import { Alert, ResultCard, StatusList, type StatusItemState } from "../../ui";
 
 interface RestoreCompletionProps {
   stepNumber: number;
@@ -28,6 +30,43 @@ export default function RestoreCompletion({
   const skipped = steps.filter((s) => s.status === "skipped");
   const failed = steps.filter((s) => s.status === "failed");
 
+  const stateLabels: Record<StatusItemState, string> = {
+    pending: t("restore.status.pending", { defaultValue: "Pending" }),
+    running: t("restore.status.in_progress", { defaultValue: "In progress" }),
+    done: t("restore.status.completed", { defaultValue: "Completed" }),
+    skipped: t("restore.status.skipped", { defaultValue: "Skipped" }),
+    failed: t("restore.status.failed", { defaultValue: "Failed" }),
+  };
+  const toItems = (list: RestoreStepResponse[], status: StatusItemState) =>
+    list.map((s) => ({
+      id: s.name,
+      label: translateStepLabel(t, s.name, STEP_LABELS[s.name]),
+      status,
+      // translated message only: the raw error text of the device is not shown
+      message: translateStepMessage(t, s),
+    }));
+
+  const sections = [
+    {
+      key: "restored",
+      title: t("restore.completion.restored", "Restored"),
+      steps: succeeded,
+      status: "done" as const,
+    },
+    {
+      key: "skipped",
+      title: t("restore.completion.skipped", "Skipped"),
+      steps: skipped,
+      status: "skipped" as const,
+    },
+    {
+      key: "failed",
+      title: t("restore.completion.failed", "Failed"),
+      steps: failed,
+      status: "failed" as const,
+    },
+  ].filter((section) => section.steps.length > 0);
+
   return (
     <WizardStep
       stepNumber={stepNumber}
@@ -35,91 +74,41 @@ export default function RestoreCompletion({
       description={t("restore.completion.description", "Device has been restored successfully.")}
       onNext={onFinish}
       nextLabel={t("restore.completion.done", "Done")}
+      hideNextIcon
     >
-      <div className="restore-completion">
-        <h3>
-          {restoreType === "clean"
-            ? t("restore.completion.clean_summary", "Clean Restore Summary")
-            : t("restore.completion.backup_summary", "Backup Restore Summary")}
-        </h3>
+      <div className="restore-completion wizard-stack">
+        <ResultCard
+          tone={failed.length > 0 ? "warning" : "success"}
+          title={
+            restoreType === "clean"
+              ? t("restore.completion.clean_summary", "Clean Restore Summary")
+              : t("restore.completion.backup_summary", "Backup Restore Summary")
+          }
+        />
 
-        {succeeded.length > 0 && (
-          <div className="restore-completion__section restore-completion__section--restored">
-            <h4>
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleCheck(20)}
-              </span>
-              {t("restore.completion.restored", "Restored")}
-            </h4>
-            <ul>
-              {succeeded.map((s) => (
-                <li key={s.name}>
-                  <span className="wz-icon" aria-hidden="true">
-                    {Icon.Check(18)}
-                  </span>
-                  <span>{translateStepMessage(t, s)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {sections.map((section) => (
+          <section
+            key={section.key}
+            className={`restore-completion__section restore-completion__section--${section.key} wizard-section`}
+          >
+            <h4 className="ui-h3 wizard-section-title">{section.title}</h4>
+            <StatusList
+              aria-label={section.title}
+              announce={false}
+              stateLabels={stateLabels}
+              items={toItems(section.steps, section.status)}
+            />
+          </section>
+        ))}
 
-        {skipped.length > 0 && (
-          <div className="restore-completion__section restore-completion__section--skipped">
-            <h4>
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.SkipForward(20)}
-              </span>
-              {t("restore.completion.skipped", "Skipped")}
-            </h4>
-            <ul>
-              {skipped.map((s) => (
-                <li key={s.name}>
-                  <span className="wz-icon" aria-hidden="true">
-                    {Icon.Minus(18)}
-                  </span>
-                  <span>{translateStepMessage(t, s)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {failed.length > 0 && (
-          <div className="restore-completion__section restore-completion__section--failed">
-            <h4>
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleX(20)}
-              </span>
-              {t("restore.completion.failed", "Failed")}
-            </h4>
-            <ul>
-              {failed.map((s) => (
-                <li key={s.name}>
-                  <span className="wz-icon" aria-hidden="true">
-                    {Icon.X(18)}
-                  </span>
-                  <span>
-                    {/* translated message only: the raw error text of the device is not shown */}
-                    {translateStepMessage(t, s)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <p className="restore-completion__note wz-status">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Info(20)}
-          </span>
-          <span>
+        {failed.length === 0 && (
+          <Alert variant="info" className="restore-completion__note">
             {t(
               "restore.completion.note",
               "The device is now in its original state. You can safely disconnect it."
             )}
-          </span>
-        </p>
+          </Alert>
+        )}
       </div>
     </WizardStep>
   );

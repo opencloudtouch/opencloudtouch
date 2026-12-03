@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useId, FormEvent } from "react";
+import { useState, useEffect, useRef, FormEvent } from "react";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useManualIPs, useProbeDevice } from "../hooks/useSettings";
@@ -9,6 +9,7 @@ import { getLogEntries, getLogBuffers } from "../utils/logBuffer";
 import { syncDebugFromBackendLevel } from "../utils/debug";
 import type { Device } from "../api/devices";
 import { Icon } from "../components/Icon";
+import { Alert, Button, Card, Field, Page, Select, StateBox, TextInput } from "../ui";
 import "./Settings.css";
 
 /** Why the log download failed; only the kind and a numeric status reach the UI, never the raw error text. */
@@ -33,9 +34,6 @@ export default function Settings() {
   const { t } = useTranslation();
   const [newIP, setNewIP] = useState("");
   const [error, setError] = useState("");
-  const ipId = useId();
-  const ipHintId = `${ipId}-hint`;
-  const ipErrorId = `${ipId}-error`;
   // state of the log download (a failed download used to be silent)
   const [downloadState, setDownloadState] = useState<"idle" | "busy" | "error">("idle");
   const [downloadError, setDownloadError] = useState<DownloadFailure | null>(null);
@@ -122,11 +120,7 @@ export default function Settings() {
       const shown = newDevices.slice(0, MAX_TOAST_DEVICES).map((d) => `${d.name} (${d.ip})`);
       const hidden = newDevices.length - shown.length;
       if (hidden > 0) shown.push(t("settings.discovery.moreDevices", { count: hidden }));
-      show(
-        newDevices.length > 0 ? `${summary}:\n${shown.join("\n")}` : summary,
-        "success",
-        5000 + 1500 * shown.length
-      );
+      show(newDevices.length > 0 ? `${summary}:\n${shown.join("\n")}` : summary, "success");
     }
   }, [completed, devicesFound, show, t]);
 
@@ -217,36 +211,31 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <div className="st st--state">
-        <h1 className="visually-hidden">{t("settings.title")}</h1>
-        <div className="ui-state" role="status" aria-live="polite" aria-label={t("common.loading")}>
-          <div className="spinner" aria-hidden="true" />
-          <p>{t("settings.loading")}</p>
-        </div>
-      </div>
+      <Page title={t("settings.title")}>
+        <StateBox variant="loading" title={t("settings.loading")} />
+      </Page>
     );
   }
 
   if (queryError) {
     return (
-      <div className="st st--state">
-        <h1 className="visually-hidden">{t("settings.title")}</h1>
-        <div className="ui-state ui-state--error" role="alert">
-          <div className="ui-state-icon" aria-hidden="true">
-            {Icon.Alert(32)}
-          </div>
-          <h2>{t("settings.errorTitle")}</h2>
-          <p>{toUserMessage(queryError.message)}</p>
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              refetch();
-            }}
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      </div>
+      <Page title={t("settings.title")}>
+        <StateBox
+          variant="error"
+          title={t("settings.errorTitle")}
+          actions={
+            <Button
+              onClick={() => {
+                refetch();
+              }}
+            >
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          {toUserMessage(queryError.message)}
+        </StateBox>
+      </Page>
     );
   }
 
@@ -261,12 +250,10 @@ export default function Settings() {
   }
 
   return (
-    <div className="st">
-      <h1 className="ui-h1">{t("settings.title")}</h1>
-
+    <Page title={t("settings.title")}>
       {/* Device Discovery Section */}
       <div className="st-grid">
-        <section className="st-section" aria-labelledby="st-discovery-title">
+        <Card as="section" className="st-card" aria-labelledby="st-discovery-title">
           <h2 id="st-discovery-title" className="ui-h2 st-h2">
             <span className="st-h2-icon" aria-hidden="true">
               {Icon.Search(22)}
@@ -274,97 +261,61 @@ export default function Settings() {
             {t("settings.deviceDiscovery.sectionTitle")}
           </h2>
 
-          <div className="ui-card st-card">
-            {/* Primary: Automatic Discovery */}
-            <div className="st-method">
-              <h3 className="ui-h3">{t("settings.deviceDiscovery.autoTitle")}</h3>
-              <p className="st-text">{t("settings.deviceDiscovery.autoDescription")}</p>
-              <button
-                type="button"
-                className="btn btn-primary st-scan"
-                onClick={handleScan}
-                disabled={isDiscovering}
-                aria-busy={isDiscovering}
-              >
-                {isDiscovering ? (
-                  <>
-                    <span className="spinner-small" aria-hidden="true" />
-                    {t("settings.deviceDiscovery.scanning")}
-                  </>
-                ) : (
-                  <>
-                    {Icon.Search(18)}
-                    {t("settings.deviceDiscovery.scanButton")}
-                  </>
-                )}
-              </button>
-              <output className="visually-hidden">
-                {isDiscovering ? t("settings.deviceDiscovery.scanningStatus") : ""}
-              </output>
-            </div>
-
-            {/* Secondary: Manual IPs */}
-            <div className="st-method">
-              <h3 className="ui-h3">{t("settings.deviceDiscovery.manualTitle")}</h3>
-              <p className="st-text">{t("settings.deviceDiscovery.manualDescription")}</p>
-
-              {/* noValidate: our own messages appear instead of the browser bubble */}
-              <form onSubmit={handleAddIP} className="ui-field st-ip" noValidate>
-                <label htmlFor={ipId} className="ui-label">
-                  {t("settings.manualIps.label")}
-                </label>
-                <div className="st-ip-row">
-                  <input
-                    id={ipId}
-                    type="text"
-                    value={newIP}
-                    onChange={(e) => setNewIP(e.target.value)}
-                    placeholder={t("settings.manualIps.placeholder")}
-                    className="ui-input"
-                    pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
-                    autoComplete="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? ipErrorId : ipHintId}
-                    disabled={probeDevice.isPending}
-                  />
-                  <button
-                    type="submit"
-                    className="btn btn-primary st-add"
-                    disabled={probeDevice.isPending}
-                    aria-busy={probeDevice.isPending}
-                  >
-                    {probeDevice.isPending ? (
-                      <>
-                        <span className="spinner-small" aria-hidden="true" />
-                        {t("settings.manualIps.probing")}
-                      </>
-                    ) : (
-                      t("settings.manualIps.addButton")
-                    )}
-                  </button>
-                </div>
-                {/* one reserved slot: hint, or the error in its place */}
-                <div className="st-ip-msg">
-                  {error ? (
-                    <div id={ipErrorId} className="ui-field-error" role="alert">
-                      {Icon.CircleX(16)}
-                      <span>{error}</span>
-                    </div>
-                  ) : (
-                    <p id={ipHintId} className="ui-field-hint">
-                      {t("settings.manualIps.hint")}
-                    </p>
-                  )}
-                </div>
-              </form>
-            </div>
+          {/* Primary: Automatic Discovery */}
+          <div className="st-method">
+            <h3 className="ui-h3">{t("settings.deviceDiscovery.autoTitle")}</h3>
+            <p className="st-text">{t("settings.deviceDiscovery.autoDescription")}</p>
+            <Button
+              className="st-scan"
+              icon={Icon.Search(18)}
+              busy={isDiscovering}
+              onClick={handleScan}
+            >
+              {isDiscovering
+                ? t("settings.deviceDiscovery.scanning")
+                : t("settings.deviceDiscovery.scanButton")}
+            </Button>
+            <output className="visually-hidden">
+              {isDiscovering ? t("settings.deviceDiscovery.scanningStatus") : ""}
+            </output>
           </div>
-        </section>
+
+          {/* Secondary: Manual IPs */}
+          <div className="st-method">
+            <h3 className="ui-h3">{t("settings.deviceDiscovery.manualTitle")}</h3>
+            <p className="st-text">{t("settings.deviceDiscovery.manualDescription")}</p>
+
+            {/* noValidate: our own messages appear instead of the browser bubble */}
+            <form onSubmit={handleAddIP} className="st-ip" noValidate>
+              <Field
+                className="st-ip-field"
+                label={t("settings.manualIps.label")}
+                hint={error ? undefined : t("settings.manualIps.hint")}
+                error={error || undefined}
+              >
+                <TextInput
+                  value={newIP}
+                  onChange={(e) => setNewIP(e.target.value)}
+                  placeholder={t("settings.manualIps.placeholder")}
+                  className="st-ip-input"
+                  pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  disabled={probeDevice.isPending}
+                />
+              </Field>
+              <Button type="submit" className="st-add" busy={probeDevice.isPending}>
+                {probeDevice.isPending
+                  ? t("settings.manualIps.probing")
+                  : t("settings.manualIps.addButton")}
+              </Button>
+            </form>
+          </div>
+        </Card>
 
         {/* Logging Section */}
-        <section className="st-section" aria-labelledby="st-logging-title">
+        <Card as="section" className="st-card" aria-labelledby="st-logging-title">
           <h2 id="st-logging-title" className="ui-h2 st-h2">
             <span className="st-h2-icon" aria-hidden="true">
               {Icon.FileText(22)}
@@ -372,80 +323,58 @@ export default function Settings() {
             {t("settings.logging.sectionTitle")}
           </h2>
 
-          <div className="ui-card st-card">
-            <p className="st-text">{t("settings.logging.description")}</p>
+          <p className="st-text">{t("settings.logging.description")}</p>
 
-            {/* Log Level Dropdown */}
-            <div className="ui-field st-level">
-              <label htmlFor="log-level-select" className="ui-label">
-                {t("settings.logging.logLevel")}
-              </label>
-              <div className="st-select">
-                <select
-                  id="log-level-select"
-                  className="ui-select"
-                  value={
-                    logLevelData?.level === "CRITICAL"
-                      ? "CRITICAL"
-                      : (logLevelData?.level ?? "INFO")
-                  }
-                  onChange={(e) => setLogLevel.mutate(e.target.value)}
-                  disabled={setLogLevel.isPending}
-                  aria-busy={setLogLevel.isPending}
-                >
-                  <option value="CRITICAL">{t("settings.logging.levelOff")}</option>
-                  <option value="INFO">{t("settings.logging.levelInfo")}</option>
-                  <option value="DEBUG">{t("settings.logging.levelDebug")}</option>
-                </select>
-                <span className="st-select-icon" aria-hidden="true">
-                  {setLogLevel.isPending ? (
-                    <span className="ui-spin">{Icon.Loader(18)}</span>
-                  ) : (
-                    Icon.ChevronDown(18)
-                  )}
-                </span>
-              </div>
-              <output className="visually-hidden">
-                {setLogLevel.isPending ? t("settings.logging.levelSaving") : ""}
-              </output>
-            </div>
-
-            {/* Download Logs */}
-            <div className="st-download">
-              <p className="st-text">{t("settings.logging.downloadDescription")}</p>
-              <button
-                type="button"
-                className="btn btn-secondary st-download-btn"
-                onClick={() => void handleDownloadLogs()}
-                disabled={downloading}
-                aria-busy={downloading}
+          {/* Log Level Dropdown */}
+          <div className="st-level">
+            <Field label={t("settings.logging.logLevel")}>
+              <Select
+                className="st-level-select"
+                value={
+                  logLevelData?.level === "CRITICAL" ? "CRITICAL" : (logLevelData?.level ?? "INFO")
+                }
+                onChange={(e) => setLogLevel.mutate(e.target.value)}
+                disabled={setLogLevel.isPending}
+                aria-busy={setLogLevel.isPending}
               >
-                {downloading ? (
-                  <>
-                    <span className="spinner-small" aria-hidden="true" />
-                    {t("settings.logging.downloading")}
-                  </>
-                ) : (
-                  <>
-                    {Icon.Download(18)}
-                    {t("settings.logging.downloadLogs")}
-                  </>
-                )}
-              </button>
-              {downloadState === "error" && (
-                <div className="wz-status wz-status--error st-download-error" role="alert">
-                  <span className="wz-icon" aria-hidden="true">
-                    {Icon.CircleX(20)}
-                  </span>
-                  <div className="wz-status-body">
-                    <p>{downloadErrorText}</p>
-                  </div>
-                </div>
-              )}
-            </div>
+                <option value="CRITICAL">{t("settings.logging.levelOff")}</option>
+                <option value="INFO">{t("settings.logging.levelInfo")}</option>
+                <option value="DEBUG">{t("settings.logging.levelDebug")}</option>
+              </Select>
+            </Field>
+            <output className="visually-hidden">
+              {setLogLevel.isPending ? t("settings.logging.levelSaving") : ""}
+            </output>
           </div>
-        </section>
+
+          {/* Download Logs */}
+          <div className="st-download">
+            <p className="st-text">{t("settings.logging.downloadDescription")}</p>
+            <Button
+              variant="secondary"
+              className="st-download-btn"
+              icon={Icon.Download(18)}
+              busy={downloading}
+              onClick={() => void handleDownloadLogs()}
+            >
+              {downloading ? t("settings.logging.downloading") : t("settings.logging.downloadLogs")}
+            </Button>
+            {downloadState === "error" && (
+              <Alert
+                variant="error"
+                className="st-download-error"
+                actions={
+                  <Button variant="outline" size="sm" onClick={() => void handleDownloadLogs()}>
+                    {t("common.retry")}
+                  </Button>
+                }
+              >
+                {downloadErrorText}
+              </Alert>
+            )}
+          </div>
+        </Card>
       </div>
-    </div>
+    </Page>
   );
 }

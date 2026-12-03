@@ -2,15 +2,14 @@
  * ManualIPModal – dialog for manually configuring device IP addresses.
  *
  * Validates IP format and persists via the settings API.
- * Stage 5: markup moved onto the shared Modal (native <dialog>).
+ * Shared Modal (native <dialog>) with the library dialog header and footer; the textarea has a visible label.
  */
-import { useState, useEffect } from "react";
+import { useId, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useManualIPs, useSetManualIPs } from "../hooks/useSettings";
 import { getApiErrorMessage } from "../utils/apiErrors";
+import { Alert, Button, DialogActions, DialogHeader, Field, TextArea } from "../ui";
 import Modal from "./Modal";
-import { Icon } from "./Icon";
-import "./ManualIPModal.css";
 
 interface ManualIPModalProps {
   /** Whether the modal is visible */
@@ -21,6 +20,8 @@ interface ManualIPModalProps {
 
 export default function ManualIPModal({ isOpen, onClose }: ManualIPModalProps) {
   const { t } = useTranslation();
+  const titleId = useId();
+  const descId = useId();
   const [ipList, setIpList] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -90,120 +91,67 @@ export default function ManualIPModal({ isOpen, onClose }: ManualIPModalProps) {
     }
   };
 
-  const describedBy = validationError ? "ip-validation-error manual-ip-hint" : "manual-ip-hint";
+  const pending = setManualIPs.isPending;
 
   return (
     <Modal
       open={isOpen}
       onClose={onClose}
       size="md"
-      labelledBy="manual-ip-title"
-      describedBy="manual-ip-desc"
+      labelledBy={titleId}
+      describedBy={descId}
       overlayData={{ "data-test": "modal-overlay" }}
       panelData={{ "data-test": "modal-content" }}
     >
-      <div className="dlg-head">
-        <h2 id="manual-ip-title" className="dlg-title" data-test="modal-title">
-          {t("manualIpModal.title")}
-        </h2>
-        <button
-          className="btn btn-ghost btn-icon dlg-close"
-          onClick={onClose}
-          aria-label={t("common.close")}
-        >
-          {Icon.X(22)}
-        </button>
-      </div>
+      <DialogHeader
+        titleId={titleId}
+        title={<span data-test="modal-title">{t("manualIpModal.title")}</span>}
+        onClose={onClose}
+        closeLabel={t("common.close")}
+        busy={pending}
+      />
 
       <div className="dlg-body">
-        <p id="manual-ip-desc" className="dlg-text">
+        <p id={descId} className="dlg-text">
           {t("manualIpModal.description")}
         </p>
 
-        <div className="ui-field">
-          <textarea
+        <Field
+          label={t("manualIpModal.label", "IP addresses")}
+          hint={t("manualIpModal.hint")}
+          error={validationError}
+        >
+          <TextArea
             value={ipList}
             onChange={(e) => handleIpListChange(e.target.value)}
             placeholder={t("manualIpModal.placeholder")}
             rows={6}
             maxLength={600}
-            disabled={setManualIPs.isPending}
-            className="ui-textarea"
+            disabled={pending}
             data-test="ip-textarea"
             data-autofocus
-            aria-labelledby="manual-ip-desc"
-            aria-describedby={describedBy}
-            aria-invalid={validationError ? true : undefined}
             spellCheck={false}
           />
+        </Field>
 
-          {/* REFACT-135: Real-time validation feedback */}
-          {validationError && (
-            <div
-              id="ip-validation-error"
-              className="ui-field-error modal-validation-error"
-              role="alert"
-              aria-live="polite"
-              data-test="modal-validation-error"
-            >
-              {Icon.CircleX(16)}
-              <span>{validationError}</span>
-            </div>
-          )}
-        </div>
+        {error && <Alert variant="error">{error}</Alert>}
 
-        <div className="wz-status" id="manual-ip-hint">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Info(20)}
-          </span>
-          <div className="wz-status-body">
-            <p className="mip-hint-text">{t("manualIpModal.hint")}</p>
-          </div>
-        </div>
-
-        {error && (
-          <div className="wz-status wz-status--error" role="alert">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleX(20)}
-            </span>
-            <div className="wz-status-body">
-              <p>{error}</p>
-            </div>
-          </div>
-        )}
-
-        {success && (
-          <output className="wz-status wz-status--success">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleCheck(20)}
-            </span>
-            <div className="wz-status-body">
-              <p>{t("manualIpModal.saved")}</p>
-            </div>
-          </output>
-        )}
+        {success && <Alert variant="success">{t("manualIpModal.saved")}</Alert>}
       </div>
 
-      <div className="dlg-actions">
-        <button
-          className="btn btn-secondary"
-          onClick={onClose}
-          disabled={setManualIPs.isPending}
-          data-test="cancel-button"
-        >
-          {t("common.cancel")}
-        </button>
-        <button
-          className="btn btn-primary"
-          onClick={handleSaveIPs}
-          disabled={setManualIPs.isPending}
-          aria-busy={setManualIPs.isPending}
-          data-test="save-button"
-        >
-          {setManualIPs.isPending && <span className="spinner-small" aria-hidden="true" />}
-          {setManualIPs.isPending ? t("manualIpModal.saving") : t("manualIpModal.save")}
-        </button>
-      </div>
+      <DialogActions
+        busy={pending}
+        cancel={
+          <Button variant="secondary" onClick={onClose} data-test="cancel-button">
+            {t("common.cancel")}
+          </Button>
+        }
+        primary={
+          <Button onClick={handleSaveIPs} data-test="save-button">
+            {pending ? t("manualIpModal.saving") : t("manualIpModal.save")}
+          </Button>
+        }
+      />
     </Modal>
   );
 }

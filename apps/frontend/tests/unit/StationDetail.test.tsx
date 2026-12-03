@@ -49,6 +49,7 @@ describe("StationDetail Component", () => {
       <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
     );
     expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
   });
 
   it("displays station details after loading", async () => {
@@ -77,9 +78,46 @@ describe("StationDetail Component", () => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
     });
 
-    const img = document.querySelector(".sd-favicon") as HTMLImageElement;
+    const img = document.querySelector(".sd-head .ui-avatar-img") as HTMLImageElement;
     expect(img).not.toBeNull();
     expect(img.src).toBe("https://swr3.example.com/logo.png");
+  });
+
+  it("falls back to the initials of the station when the logo cannot be loaded", async () => {
+    render(
+      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
+    );
+    await waitFor(() => {
+      expect(screen.getByText("SWR3")).toBeInTheDocument();
+    });
+
+    fireEvent.error(document.querySelector(".sd-head .ui-avatar-img")!);
+    expect(document.querySelector(".sd-head .ui-avatar-text")).toHaveTextContent("SW");
+    expect(screen.getByRole("img", { name: "Station logo" })).toBeInTheDocument();
+  });
+
+  it("lists codec, bitrate and homepage as a description list and the tags as a list", async () => {
+    render(
+      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
+    );
+    await waitFor(() => {
+      expect(screen.getByText("SWR3")).toBeInTheDocument();
+    });
+
+    const terms = Array.from(document.querySelectorAll("dt")).map((dt) => dt.textContent);
+    expect(terms).toEqual(["Codec", "Bitrate", "Homepage"]);
+    expect(screen.getByRole("list", { name: "Tags" }).querySelectorAll("li")).toHaveLength(3);
+  });
+
+  it("tells that the homepage opens in a new tab", async () => {
+    render(
+      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
+    );
+    await waitFor(() => {
+      expect(screen.getByText("SWR3")).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole("link", { name: /www\.swr3\.de.*opens in a new tab/ })).toBeInTheDocument();
   });
 
   it("renders homepage link with target _blank", async () => {
@@ -91,7 +129,7 @@ describe("StationDetail Component", () => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
     });
 
-    const link = screen.getByText("www.swr3.de") as HTMLAnchorElement;
+    const link = screen.getByRole("link", { name: /www\.swr3\.de/ }) as HTMLAnchorElement;
     expect(link.href).toBe("https://www.swr3.de/");
     expect(link.target).toBe("_blank");
     expect(link.rel).toContain("noopener");

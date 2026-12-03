@@ -1,6 +1,7 @@
 /**
  * Step 6: Hosts Modification (tracker step 5, "DNS")
- * Props, hooks, API call and t() keys unchanged. Markup/classNames/icons only.
+ * Props, hooks, API call and t() keys unchanged. Library components: Checklist (locked required rows), Button (busy),
+ * Alert, ResultCard, DiffView.
  * One render condition changed: the form stays visible until the change succeeded
  * (`!modifyData?.success` instead of `!modifyData`), so a result with success=false can be retried.
  * Same pattern as Step4Backup.
@@ -9,7 +10,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { modifyHosts, ModifyHostsResponse } from "../../api/wizard";
 import WizardStep from "./WizardStep";
+import WizardField from "./WizardField";
+import { parseDiffLines } from "./diffLines";
 import { Icon } from "./Icon";
+import { Alert, Button, Checklist, DiffView, ResultCard, type ChecklistEntry } from "../../ui";
 import "./wizard-base.css";
 import "./Step6HostsModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -91,6 +95,33 @@ export default function Step6HostsModification({
     }
   };
 
+  const stripSymbol = (text: string) => text.replace(/^[^\p{L}\p{N}]+/u, "");
+  const term = (text: string) => text.replace(/\s*:\s*$/, "");
+
+  const domainEntries: ChecklistEntry[] = [
+    { heading: t("setup.wizard.step6.domainsRequired") },
+    ...REQUIRED_DOMAINS.map(
+      (domain): ChecklistEntry => ({
+        id: domain,
+        label: <code className="hosts-domain-name">{domain}</code>,
+        checked: selectedDomains.includes(domain),
+        locked: true,
+        badge: t("setup.wizard.step6.domainRequiredBadge"),
+        badgeTone: "neutral",
+        badgeLocked: true,
+      })
+    ),
+    { heading: t("setup.wizard.step6.domainsOptional") },
+    ...OPTIONAL_DOMAINS.map(
+      (domain): ChecklistEntry => ({
+        id: domain,
+        label: <code className="hosts-domain-name">{domain}</code>,
+        checked: selectedDomains.includes(domain),
+        onChange: () => handleDomainToggle(domain),
+      })
+    ),
+  ];
+
   return (
     <WizardStep
       stepNumber={5}
@@ -102,153 +133,103 @@ export default function Step6HostsModification({
       isNextDisabled={!modifyData?.success}
       nextDisabledReason={t("setup.wizard.step6.nextDisabled")}
     >
-      <div className="hosts-modification">
+      <div className="hosts-modification wizard-stack">
         {/* Configuration: stays visible until the change succeeded, so a failure can be repeated */}
         {!modifyData?.success && (
-          <div className="hosts-config-section">
-            {/* IP Input */}
-            <div className="hosts-input-group wz-field">
-              <label htmlFor="oct-ip" className="hosts-label wz-label">
-                {t("setup.wizard.step6.ipLabel")}
-              </label>
-              <input
-                id="oct-ip"
-                type="text"
-                className="hosts-input"
-                value={customIp}
-                onChange={(e) => setCustomIp(e.target.value)}
-                placeholder="192.168.1.100"
-                inputMode="url"
-                autoCapitalize="none"
-                spellCheck={false}
-              />
-              <small className="hosts-hint wz-hint">{t("setup.wizard.step6.ipHint")}</small>
+          <div className="hosts-config-section wizard-stack">
+            <WizardField
+              id="oct-ip"
+              className="hosts-input"
+              label={term(t("setup.wizard.step6.ipLabel"))}
+              hint={t("setup.wizard.step6.ipHint")}
+              value={customIp}
+              onChange={(e) => setCustomIp(e.target.value)}
+              placeholder="192.168.1.100"
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+
+            {/* Domain selection */}
+            <Checklist
+              className="hosts-domains-section"
+              legend={t("setup.wizard.step6.domainsTitle")}
+              entries={domainEntries}
+            />
+
+            <div>
+              <Button
+                className="hosts-modify-btn"
+                busy={modifying}
+                disabled={!customIp || selectedDomains.length === 0}
+                icon={Icon.Globe(18)}
+                onClick={handleModifyHosts}
+              >
+                {modifying
+                  ? t("setup.wizard.step6.btnModifying")
+                  : t("setup.wizard.step6.btnModify")}
+              </Button>
             </div>
-
-            {/* Domain Selection */}
-            <div className="hosts-domains-section wz-card">
-              <h3 className="hosts-title">{t("setup.wizard.step6.domainsTitle")}</h3>
-
-              <div className="hosts-domains-group">
-                <h4 className="hosts-domains-subtitle">
-                  {t("setup.wizard.step6.domainsRequired")}
-                </h4>
-                {REQUIRED_DOMAINS.map((domain) => (
-                  <label key={domain} className="hosts-domain-item required">
-                    <input
-                      type="checkbox"
-                      checked={selectedDomains.includes(domain)}
-                      onChange={() => handleDomainToggle(domain)}
-                      disabled
-                    />
-                    <code className="hosts-domain-name">{domain}</code>
-                    <span
-                      className="hosts-domain-badge"
-                      title={t("setup.wizard.step6.domainRequiredTitle")}
-                      aria-label={t("setup.wizard.step6.domainRequiredAria")}
-                    >
-                      {t("setup.wizard.step6.domainRequiredBadge")}
-                    </span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="hosts-domains-group">
-                <h4 className="hosts-domains-subtitle">
-                  {t("setup.wizard.step6.domainsOptional")}
-                </h4>
-                {OPTIONAL_DOMAINS.map((domain) => (
-                  <label key={domain} className="hosts-domain-item">
-                    <input
-                      type="checkbox"
-                      checked={selectedDomains.includes(domain)}
-                      onChange={() => handleDomainToggle(domain)}
-                    />
-                    <code className="hosts-domain-name">{domain}</code>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <button
-              className="btn btn-primary btn-lg btn-block hosts-modify-btn"
-              onClick={handleModifyHosts}
-              disabled={modifying || !customIp || selectedDomains.length === 0}
-            >
-              {modifying ? (
-                <>
-                  <span className="spinner-small" />
-                  {t("setup.wizard.step6.btnModifying")}
-                </>
-              ) : (
-                <>
-                  {Icon.Globe(20)} {t("setup.wizard.step6.btnModify")}
-                </>
-              )}
-            </button>
           </div>
         )}
 
         {/* Error */}
         {error && (
-          <div className="hosts-error wz-status wz-status--error" role="alert">
-            <div className="error-icon">{Icon.CircleX()}</div>
-            <div className="error-content">
-              <strong>{t("setup.wizard.step6.errorTitle")}</strong>
-              <p>{error}</p>
-            </div>
-          </div>
+          <Alert
+            variant="error"
+            emphasis="loud"
+            className="hosts-error"
+            title={t("setup.wizard.step6.errorTitle")}
+          >
+            {error}
+          </Alert>
         )}
 
         {/* Success */}
         {modifyData?.success && (
-          <div className="hosts-success wz-result">
-            <div className="success-icon">{Icon.CircleCheck(28)}</div>
-            <h3 className="success-title">{t("setup.wizard.step6.successTitle")}</h3>
-
-            <div className="hosts-details">
-              <div className="hosts-detail-item">
-                <strong>{t("setup.wizard.step6.changedEntries")}</strong>
-                <span className="hosts-detail-value">{modifyData.diff || "—"}</span>
-              </div>
-              {modifyData.backup_path && (
-                <div className="hosts-detail-item">
-                  <strong>{t("setup.wizard.step6.backupLabel")}</strong>
-                  <code
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    {modifyData.backup_path}
-                  </code>
-                </div>
-              )}
-            </div>
-
+          <ResultCard
+            className="hosts-success"
+            tone="success"
+            title={t("setup.wizard.step6.successTitle")}
+            items={
+              modifyData.backup_path
+                ? [
+                    {
+                      id: "backup",
+                      term: term(t("setup.wizard.step6.backupLabel")),
+                      description: modifyData.backup_path,
+                      code: true,
+                    },
+                  ]
+                : undefined
+            }
+          >
             {/* Diff Viewer */}
             {modifyData.diff && (
               <div className="hosts-diff-section">
-                <button
-                  className="btn btn-outline hosts-diff-toggle"
+                <Button
+                  variant="outline"
+                  className="hosts-diff-toggle"
                   onClick={() => setShowDiff(!showDiff)}
                   aria-expanded={showDiff}
                   aria-controls="hosts-diff-content"
                 >
                   {showDiff
-                    ? t("setup.wizard.step6.btnHideChanges")
-                    : t("setup.wizard.step6.btnShowChanges")}
-                </button>
+                    ? stripSymbol(t("setup.wizard.step6.btnHideChanges"))
+                    : stripSymbol(t("setup.wizard.step6.btnShowChanges"))}
+                </Button>
 
                 {showDiff && (
-                  <pre
-                    className="hosts-diff wz-diff"
+                  <DiffView
                     id="hosts-diff-content"
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    <code>{modifyData.diff}</code>
-                  </pre>
+                    className="hosts-diff"
+                    regionLabel={term(t("setup.wizard.step6.changedEntries"))}
+                    lines={parseDiffLines(modifyData.diff)}
+                  />
                 )}
               </div>
             )}
-          </div>
+          </ResultCard>
         )}
       </div>
     </WizardStep>

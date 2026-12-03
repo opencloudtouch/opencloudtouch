@@ -1,9 +1,12 @@
-/** WizardStep: props and behaviour unchanged, markup restyled. File: components/wizard/WizardStep.tsx */
-import { ReactNode, useEffect, useRef } from "react";
+/**
+ * WizardStep: adapter between the wizard steps and the library StepFrame (badge, focus heading, notice, action bar).
+ * Props and behaviour are unchanged; the frame, the buttons and the "why is Next blocked" line come from ui/StepFrame.
+ */
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
+import { Alert, Button, StepFrame } from "../../ui";
 import { Icon } from "./Icon";
-import "./wizard-base.css"; // replaces WizardStep.css
+import "./wizard-base.css";
 
 export interface WizardStepProps {
   stepNumber: number;
@@ -20,8 +23,10 @@ export interface WizardStepProps {
   isNextDisabled?: boolean;
   isPreviousDisabled?: boolean;
   isLoading?: boolean;
-  /** Explanatory text for why 'Next' is disabled. Shown as tooltip + hint. */
+  /** Explanatory text for why 'Next' is disabled. Shown as visible line above the buttons. */
   nextDisabledReason?: string;
+  /** No arrow after the label (final step: "Done"). */
+  hideNextIcon?: boolean;
 }
 
 export default function WizardStep({
@@ -40,97 +45,56 @@ export default function WizardStep({
   isPreviousDisabled = false,
   isLoading = false,
   nextDisabledReason,
-}: WizardStepProps) {
+  hideNextIcon = false,
+}: Readonly<WizardStepProps>) {
   const { t } = useTranslation();
-  const titleRef = useRef<HTMLHeadingElement>(null);
-
-  // Each wizard step is a new "page": move focus to its title so screen reader and keyboard users start there.
-  useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
-  }, []);
   const labelNext = nextLabel ?? t("setup.next");
   const labelPrev = previousLabel ?? t("setup.back");
   const labelSkip = skipLabel ?? t("setup.skip");
+  const showReason = isNextDisabled && Boolean(nextDisabledReason) && !isLoading;
 
   return (
-    <motion.div
+    <StepFrame
       className="wizard-step"
-      initial={{ opacity: 0, x: 50 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -50 }}
-      transition={{ duration: 0.3 }}
-    >
-      <div className="wizard-step-header">
-        <div className="wizard-step-number">{t("setup.stepLabel", { step: stepNumber })}</div>
-        <h2 ref={titleRef} tabIndex={-1} className="wizard-step-title">
-          {title}
-        </h2>
-        {description && <p className="wizard-step-description">{description}</p>}
-      </div>
-
-      {warning && (
-        <div className="wizard-warning" role="alert">
-          <span className="wizard-warning-icon" aria-hidden="true">
-            {Icon.Alert()}
-          </span>
-          <span className="wizard-warning-text">{warning}</span>
-        </div>
-      )}
-
-      <div className="wizard-step-content">{children}</div>
-
-      <div className="wizard-step-actions">
-        {onPrevious && (
-          <button
-            className="btn btn-secondary wizard-btn-previous"
+      badge={t("setup.stepLabel", { step: stepNumber })}
+      title={title}
+      description={description}
+      notice={warning ? <Alert variant="warning">{warning}</Alert> : undefined}
+      focusOnMount
+      reason={showReason ? nextDisabledReason : undefined}
+      back={
+        onPrevious ? (
+          <Button
+            variant="secondary"
+            className="wizard-btn-previous"
+            icon={Icon.ArrowLeft(20)}
             onClick={onPrevious}
             disabled={isPreviousDisabled || isLoading}
-            aria-label={labelPrev}
           >
-            {Icon.ArrowLeft()} {labelPrev}
-          </button>
-        )}
-
-        <div className="wizard-actions-right">
-          {onSkip && (
-            <button
-              className="btn btn-ghost wizard-btn-skip"
-              onClick={onSkip}
-              disabled={isLoading}
-              aria-label={labelSkip}
-            >
-              {labelSkip}
-            </button>
-          )}
-
-          {isNextDisabled && nextDisabledReason && !isLoading && (
-            <span className="wizard-next-hint" role="status" aria-live="polite">
-              {Icon.Info()} <span>{nextDisabledReason}</span>
-            </span>
-          )}
-
-          {onNext && (
-            <button
-              className="btn btn-primary wizard-btn-next"
-              onClick={onNext}
-              disabled={isNextDisabled || isLoading}
-              aria-label={labelNext}
-              title={isNextDisabled && nextDisabledReason ? nextDisabledReason : undefined}
-            >
-              {isLoading ? (
-                <>
-                  <span className="spinner-small" />
-                  {t("common.loading")}
-                </>
-              ) : (
-                <>
-                  {labelNext} {Icon.ArrowRight()}
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-    </motion.div>
+            {labelPrev}
+          </Button>
+        ) : undefined
+      }
+      skip={
+        onSkip ? (
+          <Button
+            variant="ghost"
+            className="wizard-btn-skip"
+            onClick={onSkip}
+            disabled={isLoading}
+          >
+            {labelSkip}
+          </Button>
+        ) : undefined
+      }
+      nextLabel={onNext ? labelNext : undefined}
+      nextIcon={onNext && !hideNextIcon ? Icon.ArrowRight(20) : undefined}
+      blocked={isNextDisabled}
+      busy={isLoading}
+      busyLabel={t("common.loading")}
+      onNext={onNext}
+    >
+      {children}
+    </StepFrame>
   );
 }

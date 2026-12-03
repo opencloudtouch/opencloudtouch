@@ -1,60 +1,14 @@
-/* sp-: create dialog (uses Modal size lg: full-screen sheet on phones). The panel has a fixed height, so the three steps never change its size. */
-.sp-stepline {
+/* sp-: create dialog (Modal md + sheet: full-screen on phones). Header, stepper, selectable cards, status list, result card,
+   alerts, field and footer come from the library; what is left is the layout of the three steps. */
+.sp-stepper {
   flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
   padding: var(--space-sm) var(--space-20) 0;
-}
-.sp-stepline-text {
-  margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.4;
-  color: var(--color-text-secondary);
-}
-.sp-stepline-num {
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.sp-stepline-bar {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-xs);
-}
-.sp-stepline-seg {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-surface-3);
-}
-.sp-stepline-seg--on {
-  background: var(--color-primary);
 }
 .sp-body {
   flex: 1 1 auto;
 }
 
 /* step 1 */
-.sp-pick {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.sp-pick-legend {
-  padding: 0;
-  font-size: var(--fs-h3);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.3;
-  color: var(--color-text-primary);
-}
-.sp-pick-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: var(--space-12);
-}
 .sp-count {
   margin: 0;
   font-size: var(--fs-body);
@@ -62,15 +16,7 @@
   color: var(--color-text-primary);
 }
 .sp-wizard-link {
-  grid-column: 2 / -1;
-  grid-row: 2;
-  justify-self: start;
-  margin: 0 0 0 -12px;
-  min-height: var(--touch-target-min);
-  color: var(--color-primary-text);
-}
-.mr-dev:has(.sp-wizard-link) {
-  grid-template-rows: auto auto;
+  align-self: flex-start;
 }
 
 /* step 2 */
@@ -84,66 +30,75 @@
 }
 .sp-slots {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: "left swap right";
-  gap: var(--space-12);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+.sp-slot:first-child {
+  order: 1;
+}
+.sp-swap {
+  order: 2;
+}
+.sp-slot:nth-child(2) {
+  order: 3;
+}
+@media (min-width: 601px) {
+  .sp-slots {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .sp-slot:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .sp-swap {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .sp-slot:nth-child(2) {
+    grid-column: 3;
+    grid-row: 1;
+  }
 }
 .sp-slot {
-  grid-area: left;
   box-sizing: border-box;
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-12);
   min-width: 0;
   padding: var(--space-12);
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius-md);
   background: var(--color-bg-card);
 }
-.sp-slot--right {
-  grid-area: right;
-}
-.sp-slot-head {
+.sp-slot-body {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: var(--space-xs);
+  align-items: flex-start;
+  min-width: 0;
 }
 .sp-slot-label {
-  font-size: var(--fs-h3);
+  font-size: var(--fs-lg);
   font-weight: var(--font-weight-bold);
+  line-height: 1.3;
   color: var(--color-text-primary);
 }
 .sp-slot-name {
-  font-size: var(--fs-lg);
+  font-size: var(--fs-body);
   line-height: 1.3;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
-.sp-slot .mr-dev-model {
-  margin-top: -2px;
-}
-.sp-swap {
-  grid-area: swap;
-  align-self: center;
-}
-@media (max-width: 600px) {
-  .sp-slots {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "left" "swap" "right";
-  }
-  .sp-swap {
-    justify-self: stretch;
-  }
-  .sp-swap-icon {
-    display: flex;
-    transform: rotate(90deg);
-  }
+.sp-slot-meta {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
 }
 
-/* step 3: space for the longest state is reserved, result replaces the progress block in place */
+/* step 3: space for the longest heading is reserved, the result replaces the progress block in place */
 .sp-run {
   display: flex;
   flex-direction: column;
@@ -159,86 +114,9 @@
 .sp-run-head .ui-h3 {
   margin: 0;
 }
-.sp-ops {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sp-op {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-12);
-  min-height: 52px;
-  padding: 6px 0;
-  border-top: 1px solid var(--color-border);
-}
-.sp-op:last-child {
-  border-bottom: 1px solid var(--color-border);
-}
-.sp-op-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-}
-.sp-op-icon .wz-spinner {
-  width: 20px;
-  height: 20px;
-}
-.sp-ring {
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: 2px dashed var(--color-control-border);
-  border-radius: 50%;
-}
-.sp-op-label {
-  font-size: var(--fs-body);
-  line-height: 1.35;
-  color: var(--color-text-primary);
-  overflow-wrap: anywhere;
-}
-.sp-op--waiting .sp-op-label {
-  color: var(--color-text-secondary);
-}
-.sp-op--done .sp-op-icon {
-  color: var(--color-success);
-}
-.sp-op--failed .sp-op-icon,
-.sp-op--failed .sp-op-state {
-  color: var(--color-danger-text);
-}
-.sp-op--running .sp-op-label {
-  font-weight: var(--font-weight-bold);
-}
-.sp-op-state {
-  min-width: 7.5em;
-  text-align: right;
-  font-size: var(--fs-small);
-  color: var(--color-text-secondary);
-}
-@media (max-width: 400px) {
-  .sp-op-state {
-    min-width: 0;
-  }
-}
 .sp-code {
+  margin: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
-}
-@media (forced-colors: active) {
-  .sp-stepline-seg {
-    border: 1px solid CanvasText;
-  }
-  .sp-stepline-seg--on {
-    background: Highlight;
-  }
-  .sp-ring {
-    border-color: CanvasText;
-  }
 }

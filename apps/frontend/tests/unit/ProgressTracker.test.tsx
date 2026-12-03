@@ -1,120 +1,71 @@
 /**
- * Tests for ProgressTracker — branch coverage for the status-driven aria-label
- * selection and description/label fallbacks (see plan-extension-research.md A1).
+ * Tests for ProgressTracker: the adapter between the wizard step list and the library Stepper
+ * (ordered list, status as symbol plus hidden text, aria-current on the current step).
  */
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import ProgressTracker, { WizardStep } from "../../src/components/wizard/ProgressTracker";
 
-// One step per (status × description-present/absent) combination, covering all
-// four branches of the aria-label ternary chain and both sides of each of
-// their `description || ""` fallbacks, plus the title's `?? step.label`
-// fallback and the icon selection (checkmark / cross / number).
 const steps: WizardStep[] = [
   { id: 1, label: "Prepare USB", status: "pending" },
   { id: 2, label: "Detect Device", description: "Detect the SoundTouch on the network", status: "pending" },
   { id: 3, label: "Backup Config", status: "in-progress" },
-  { id: 4, label: "Modify Config", description: "Point the device at the new server", status: "in-progress" },
+  { id: 4, label: "Modify Config", status: "skipped" },
   { id: 5, label: "Verify Setup", status: "completed" },
   { id: 6, label: "Finalize", description: "Write the final configuration", status: "completed" },
   { id: 7, label: "Reboot Device", status: "error" },
-  { id: 8, label: "Confirm Redirect", description: "Confirm DNS redirect resolves", status: "error" },
+  { id: 8, label: "Confirm Redirect", status: "pending" },
 ];
 
 describe("ProgressTracker", () => {
-  it("renders a title and status-appropriate aria-label for every status/description combination", () => {
-    const { container } = render(<ProgressTracker steps={steps} currentStep={3} />);
+  it("renders the steps as an ordered list inside a named navigation landmark", () => {
+    render(<ProgressTracker steps={steps} currentStep={3} />);
 
-    const circles = container.querySelectorAll(".step-circle");
-    expect(circles).toHaveLength(8);
-
-    // Title: falls back to label when description is absent, uses description when present.
-    expect(circles[0]).toHaveAttribute("title", "Prepare USB");
-    expect(circles[1]).toHaveAttribute("title", "Detect the SoundTouch on the network");
-    expect(circles[2]).toHaveAttribute("title", "Backup Config");
-    expect(circles[3]).toHaveAttribute("title", "Point the device at the new server");
-    expect(circles[4]).toHaveAttribute("title", "Verify Setup");
-    expect(circles[5]).toHaveAttribute("title", "Write the final configuration");
-    expect(circles[6]).toHaveAttribute("title", "Reboot Device");
-    expect(circles[7]).toHaveAttribute("title", "Confirm DNS redirect resolves");
-
-    // aria-label: each status routes to its own t() call; each call's own
-    // description fallback (`description || ""`) is exercised by the
-    // no-description sibling in the same status pair. Assert on the parts
-    // that come straight from props, not on exact translated punctuation.
-    const pendingNoDesc = circles[0].getAttribute("aria-label") ?? "";
-    expect(pendingNoDesc).toContain("Prepare USB");
-    expect(pendingNoDesc).not.toContain("undefined");
-
-    const pendingWithDesc = circles[1].getAttribute("aria-label") ?? "";
-    expect(pendingWithDesc).toContain("Detect Device");
-    expect(pendingWithDesc).toContain("Detect the SoundTouch on the network");
-
-    const inProgressNoDesc = circles[2].getAttribute("aria-label") ?? "";
-    expect(inProgressNoDesc).toContain("Backup Config");
-    expect(inProgressNoDesc).not.toContain("undefined");
-
-    const inProgressWithDesc = circles[3].getAttribute("aria-label") ?? "";
-    expect(inProgressWithDesc).toContain("Modify Config");
-    expect(inProgressWithDesc).toContain("Point the device at the new server");
-
-    const completedNoDesc = circles[4].getAttribute("aria-label") ?? "";
-    expect(completedNoDesc).toContain("Verify Setup");
-    expect(completedNoDesc).not.toContain("undefined");
-
-    const completedWithDesc = circles[5].getAttribute("aria-label") ?? "";
-    expect(completedWithDesc).toContain("Finalize");
-    expect(completedWithDesc).toContain("Write the final configuration");
-
-    const errorNoDesc = circles[6].getAttribute("aria-label") ?? "";
-    expect(errorNoDesc).toContain("Reboot Device");
-    expect(errorNoDesc).not.toContain("undefined");
-
-    const errorWithDesc = circles[7].getAttribute("aria-label") ?? "";
-    expect(errorWithDesc).toContain("Confirm Redirect");
-    expect(errorWithDesc).toContain("Confirm DNS redirect resolves");
-
-    // The four aria-label branches must actually differ from each other
-    // (proves the ternary chain picks a different t() key per status, not
-    // the same fallback every time).
-    const labels = [pendingNoDesc, inProgressNoDesc, completedNoDesc, errorNoDesc];
-    expect(new Set(labels).size).toBe(4);
+    expect(screen.getByRole("navigation", { name: "Setup progress" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(8);
+    expect(screen.getByText("Prepare USB")).toBeInTheDocument();
   });
 
-  it("selects the checkmark icon for completed, the cross icon for error, and the step number otherwise", () => {
+  it("tells the status of every step as hidden text, not only as a symbol", () => {
     const { container } = render(<ProgressTracker steps={steps} currentStep={3} />);
 
-    const stepDivs = container.querySelectorAll(".progress-step");
-    expect(stepDivs).toHaveLength(8);
-
-    // pending (index 0) and in-progress (index 2) show the plain step number.
-    expect(stepDivs[0].querySelector(".step-number")?.textContent).toBe("1");
-    expect(stepDivs[0].querySelector(".step-icon")).toBeNull();
-    expect(stepDivs[2].querySelector(".step-number")?.textContent).toBe("3");
-    expect(stepDivs[2].querySelector(".step-icon")).toBeNull();
-
-    // completed (index 4) shows the checkmark icon (Lucide "check" path).
-    expect(stepDivs[4].querySelector('.step-icon svg path[d="M20 6 9 17l-5-5"]')).not.toBeNull();
-    expect(stepDivs[4].querySelector(".step-number")).toBeNull();
-
-    // error (index 6) shows the cross icon (Lucide "x" path).
-    expect(stepDivs[6].querySelector('.step-icon svg path[d="M18 6 6 18"]')).not.toBeNull();
-    expect(stepDivs[6].querySelector(".step-number")).toBeNull();
+    const items = container.querySelectorAll(".ui-stepper-item");
+    expect(items).toHaveLength(8);
+    const hidden = (i: number) => items[i].querySelector(".visually-hidden")?.textContent;
+    expect(hidden(0)).toBe(", open");
+    expect(hidden(2)).toBe(", current step");
+    expect(hidden(3)).toBe(", skipped");
+    expect(hidden(4)).toBe(", done");
+    expect(hidden(6)).toBe(", error");
   });
 
-  it("marks only the step matching currentStep as active, and omits the connector before the first step", () => {
+  it("selects the checkmark for completed, the cross for error, the dash for skipped and the number otherwise", () => {
     const { container } = render(<ProgressTracker steps={steps} currentStep={3} />);
 
-    const stepDivs = container.querySelectorAll(".progress-step");
+    const marker = (i: number) =>
+      container.querySelectorAll(".ui-stepper-item")[i].querySelector(".ui-stepper-marker");
+    expect(marker(0)?.textContent).toBe("1");
+    expect(marker(2)?.textContent).toBe("3");
+    expect(marker(4)?.querySelector('path[d="M20 6 9 17l-5-5"]')).not.toBeNull();
+    expect(marker(6)?.querySelector('path[d="M18 6 6 18"]')).not.toBeNull();
+    expect(marker(3)?.querySelector("svg")).not.toBeNull();
+    expect(marker(3)?.textContent).toBe("");
+  });
 
-    // currentStep=3 → only the third step (id 3, index 2) gets the "active" class.
-    expect(stepDivs[2].className).toContain("active");
-    expect(stepDivs[0].className).not.toContain("active");
-    expect(stepDivs[7].className).not.toContain("active");
+  it("marks the step matching currentStep (and an error step) with aria-current", () => {
+    const { container } = render(<ProgressTracker steps={steps} currentStep={3} />);
 
-    // Every step except the first renders a connector (drawn between the previous circle and its own).
-    expect(stepDivs[0].querySelector(".step-connector")).toBeNull();
-    expect(stepDivs[1].querySelector(".step-connector")).not.toBeNull();
-    expect(stepDivs[7].querySelector(".step-connector")).not.toBeNull();
+    const items = container.querySelectorAll(".ui-stepper-item");
+    expect(items[2]).toHaveAttribute("aria-current", "step");
+    expect(items[6]).toHaveAttribute("aria-current", "step");
+    expect(items[0]).not.toHaveAttribute("aria-current");
+    expect(items[7]).not.toHaveAttribute("aria-current");
+  });
+
+  it("shows the compact text for phones and lets the restore flow name its own landmark", () => {
+    render(<ProgressTracker steps={steps} currentStep={3} ariaLabel="Restore progress" />);
+
+    expect(screen.getByRole("navigation", { name: "Restore progress" })).toBeInTheDocument();
+    expect(screen.getByText("Step 3 of 8 – Backup Config")).toBeInTheDocument();
   });
 });

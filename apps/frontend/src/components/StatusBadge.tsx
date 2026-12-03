@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 import { SetupStatus } from "../api/setup";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
-import { Badge, type BadgeProps } from "../ui/Badge";
+import { Badge, type BadgeProps } from "../ui";
 
 interface StatusBadgeProps {
   status: SetupStatus;

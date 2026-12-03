@@ -38,8 +38,15 @@ describe("Licenses Page", () => {
     // Legal compliance sections
     expect(screen.getByText(/License Compliance/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /About/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Open-Source Licenses" })).toBeInTheDocument();
     // the back link to the About page
-    expect(screen.getByRole("link", { name: "Info" })).toHaveAttribute("href", "/about");
+    // the back link names its target
+    expect(screen.getByRole("link", { name: "Back to Info" })).toHaveAttribute("href", "/about");
+    // library links open in a new tab and say so
+    const react = screen.getByRole("link", { name: /^React \(/ });
+    expect(react).toHaveAttribute("target", "_blank");
+    expect(react).toHaveAttribute("rel", "noopener noreferrer");
+    expect(react).toHaveAccessibleName("React (opens in new tab)");
   });
 
   it("keeps the selected device in the back link to About", () => {
@@ -49,7 +56,7 @@ describe("Licenses Page", () => {
         <Licenses />
       </BrowserRouter>
     );
-    expect(screen.getByRole("link", { name: "Info" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to Info" })).toHaveAttribute(
       "href",
       "/about?device=AABB"
     );

@@ -1,0 +1,2114 @@
+/* patterns-player: new standard components, group B (segmented, icon toggle, transport, volume, avatar, now playing, truncated text,
+   preset tile, device card, carousel, inline edit, selectable card). Tokens only: no colour literals, spacing/radius/type from tokens.css.
+
+   ONE SELECTION FAMILY (replaces the six looks: chips, source circles, preset frames, selectable cards, pager dots, pressed toggles):
+     selected = tint fill (--ui-sel-fill) + primary border/ring + a check (or dot/pill shape) AND a text or icon change; never colour alone.
+     unavailable / disabled / empty = DASHED outline + secondary text (+ visible reason); never opacity alone, so contrast holds.
+     busy = spinner replaces the icon, aria-busy="true", no size change.   failed = danger ring + X mark + visible text.
+   Corner marks and spinners are drawn with CSS (mask / border), so the markup stays free of decoration.
+
+   Class naming: ui-<component>, parts ui-<component>-<part>, modifiers ui-<component>--<mod>. Prefixes used here (unique to this file):
+   ui-seg, ui-itoggle, ui-transport, ui-vol, ui-avatar, ui-np, ui-trunc, ui-preset(s), ui-dev, ui-carousel, ui-edit, ui-selcard, ui-actcard. */
+
+:root {
+  --ui-pl-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --ui-pl-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+  --ui-sel-fill: rgba(var(--color-primary-rgb), 0.2);
+  --ui-sel-fill-soft: rgba(var(--color-primary-rgb), 0.1);
+  --ui-hover-fill: rgba(var(--rgb-ink), 0.08);
+  --ui-hatch: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    rgba(var(--rgb-ink), 0.06) 4px 6px
+  );
+}
+
+/* shared: pressed-state look of a plain control (hover) */
+.ui-seg-btn,
+.ui-itoggle,
+.ui-transport-key,
+.ui-preset-main,
+.ui-preset-edit,
+.ui-carousel-nav,
+.ui-carousel-dot,
+.ui-edit-display,
+.ui-actcard-btn {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* shared busy spinner (no markup): ::before of the busy host, colour = currentColor */
+.ui-seg-btn[aria-busy="true"] .ui-seg-face::before,
+.ui-itoggle[aria-busy="true"]::before,
+.ui-transport-key[aria-busy="true"]::before,
+.ui-preset[data-state="starting"] .ui-preset-state-icon::before,
+.ui-carousel-nav[aria-busy="true"]::before,
+.ui-edit-field[data-saving="true"]::after,
+.ui-actcard[aria-busy="true"] .ui-actcard-chevron::before,
+.ui-dev-setup[aria-busy="true"] .ui-badge-icon::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--rgb-ink), 0.25);
+  border-top-color: currentColor;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ====================================================================================================================
+   SegmentedControl  (replaces SourceSwitch circles and the search-type chips)
+   Pattern: ARIA radiogroup. role="radiogroup" + aria-label on .ui-seg; each option <button type="button" role="radio" aria-checked>.
+   Roving tabindex: the checked option (or the first when none) has tabindex 0, all others -1.
+   Keys: ArrowRight/ArrowDown = next, ArrowLeft/ArrowUp = previous (wraps), Home/End = first/last, Space/Enter = choose.
+         data-activation="auto" (default): the arrow keys also choose (cheap changes, e.g. search type).
+         data-activation="manual": the arrow keys only move focus, Space/Enter chooses (expensive changes, e.g. switching the source).
+   API:  .ui-seg  --icon (round, icon only)  --labels (round icon + visible label under it)  --text (joined pill, text options) --block (full width)
+         parts .ui-seg-btn  .ui-seg-face (icon holder)  .ui-seg-icon  .ui-seg-label (visually hidden in --icon)  .ui-seg-note (status line)
+         states: aria-checked="true" | data-state="failed" | aria-busy="true" | aria-disabled="true" (stays focusable, reason via aria-describedby)
+   Markup: <div class="ui-seg ui-seg--icon" role="radiogroup" aria-label="Quelle"><button class="ui-seg-btn" role="radio" aria-checked="true" tabindex="0">
+           <span class="ui-seg-face"><svg class="ui-seg-icon"/></span><span class="ui-seg-label">Radio</span></button>…</div>
+   ==================================================================================================================== */
+.ui-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.ui-seg-btn {
+  position: relative;
+  box-sizing: border-box;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--border-radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+.ui-seg-face {
+  position: relative;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-control-border);
+  background: transparent;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-seg-btn:hover .ui-seg-face {
+  background: var(--color-surface-3);
+  color: var(--color-text-primary);
+}
+.ui-seg-btn:active .ui-seg-face {
+  background: rgba(var(--color-primary-rgb), 0.3);
+}
+.ui-seg-icon {
+  flex: none;
+}
+.ui-seg-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* icon-only: the label stays in the DOM as the accessible name */
+.ui-seg--icon:not(.ui-seg--labels) .ui-seg-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.ui-seg--labels .ui-seg-btn {
+  min-width: 64px;
+  padding-bottom: var(--space-xs);
+}
+/* selected: tint + 2px ring + check mark in the corner; with a visible label also bold + primary-coloured text */
+.ui-seg-btn[aria-checked="true"] {
+  color: var(--color-text-primary);
+}
+.ui-seg-btn[aria-checked="true"] .ui-seg-face {
+  background: var(--ui-sel-fill);
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  color: var(--color-text-primary);
+}
+.ui-seg--labels .ui-seg-btn[aria-checked="true"] .ui-seg-label {
+  font-weight: var(--font-weight-bold);
+}
+.ui-seg-btn[aria-checked="true"] .ui-seg-face::after,
+.ui-seg-btn[data-state="failed"] .ui-seg-face::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-bg-card);
+}
+.ui-seg-btn[aria-checked="true"] .ui-seg-face::before,
+.ui-seg-btn[data-state="failed"] .ui-seg-face::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  background: var(--color-on-accent);
+  -webkit-mask: var(--ui-pl-check) center / 10px no-repeat;
+  mask: var(--ui-pl-check) center / 10px no-repeat;
+}
+.ui-seg-btn[data-state="failed"] {
+  color: var(--color-danger-text);
+}
+.ui-seg-btn[data-state="failed"] .ui-seg-face {
+  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+  color: var(--color-danger-text);
+}
+.ui-seg-btn[data-state="failed"] .ui-seg-face::after {
+  background-color: var(--color-danger);
+}
+.ui-seg-btn[data-state="failed"] .ui-seg-face::before {
+  -webkit-mask-image: var(--ui-pl-x);
+  mask-image: var(--ui-pl-x);
+}
+/* busy: ring + spinner replaces the icon (the busy option is not yet checked) */
+.ui-seg-btn[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-seg-btn[aria-busy="true"] .ui-seg-face {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  color: var(--color-primary-text);
+}
+.ui-seg-btn[aria-busy="true"] .ui-seg-icon {
+  visibility: hidden;
+}
+/* unavailable: dashed outline, secondary text, reason in aria-describedby */
+.ui-seg-btn[aria-disabled="true"],
+.ui-seg-btn:disabled {
+  cursor: not-allowed;
+  color: var(--color-text-secondary);
+}
+.ui-seg-btn[aria-disabled="true"] .ui-seg-face,
+.ui-seg-btn:disabled .ui-seg-face {
+  border-style: dashed;
+  background: var(--ui-hatch);
+  color: var(--color-text-secondary);
+}
+.ui-seg-note {
+  min-height: 20px; /* reserved: the note never moves the layout */
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: var(--space-xs) 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.ui-seg-note[data-tone="danger"] {
+  color: var(--color-danger-text);
+}
+.ui-seg-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* text variant: joined pill track (search type). Radio ring when off, check when on. */
+.ui-seg--text {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  max-width: 100%;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--border-radius-pill);
+  overflow: hidden;
+}
+.ui-seg--text.ui-seg--block {
+  display: flex;
+  width: 100%;
+}
+.ui-seg--text .ui-seg-btn {
+  flex: 1 1 auto;
+  flex-direction: row;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 var(--space-md);
+  border-radius: 0;
+  color: var(--color-text-primary);
+  font-size: var(--fs-body);
+}
+.ui-seg--text .ui-seg-btn + .ui-seg-btn {
+  border-left: 1px solid var(--color-control-border);
+}
+.ui-seg--text .ui-seg-face {
+  width: 16px;
+  height: 16px;
+  border-width: 1.5px;
+  background: transparent;
+  box-shadow: none;
+}
+.ui-seg--text .ui-seg-btn:hover {
+  background: var(--color-surface-3);
+}
+.ui-seg--text .ui-seg-btn:hover .ui-seg-face {
+  background: transparent;
+}
+.ui-seg--text .ui-seg-btn[aria-checked="true"] {
+  background: var(--ui-sel-fill);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+.ui-seg--text .ui-seg-btn[aria-checked="true"] .ui-seg-face {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+.ui-seg--text .ui-seg-btn[aria-checked="true"] .ui-seg-face::after,
+.ui-seg--text .ui-seg-btn[data-state="failed"] .ui-seg-face::after {
+  display: none;
+}
+.ui-seg--text .ui-seg-btn[aria-checked="true"] .ui-seg-face::before,
+.ui-seg--text .ui-seg-btn[data-state="failed"] .ui-seg-face::before {
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+.ui-seg--text .ui-seg-btn[data-state="failed"] {
+  box-shadow: inset 0 0 0 2px var(--color-danger);
+  color: var(--color-danger-text);
+}
+.ui-seg--text .ui-seg-btn[data-state="failed"] .ui-seg-face {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.ui-seg--text .ui-seg-btn[aria-busy="true"] .ui-seg-face {
+  border-color: transparent;
+  box-shadow: none;
+}
+.ui-seg--text .ui-seg-btn[aria-disabled="true"],
+.ui-seg--text .ui-seg-btn:disabled {
+  background: var(--ui-hatch);
+  color: var(--color-text-secondary);
+}
+.ui-seg--text .ui-seg-btn[aria-disabled="true"] .ui-seg-face {
+  background: transparent;
+}
+.ui-seg--text .ui-seg-btn:focus-visible {
+  outline-offset: -3px;
+}
+.ui-seg--text .ui-seg-label {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  clip: auto;
+  overflow: hidden;
+}
+
+/* ====================================================================================================================
+   IconToggle  (power, mute; replaces .rp-power, .vs-mute, pressed toggles)
+   Pattern: toggle button. <button type="button" class="ui-itoggle" aria-pressed="false|true"> with a STATIC accessible name
+   ("Gerät einschalten" is wrong: name the thing, "Stromversorgung" / "Stumm"); the state is aria-pressed, never a changing label.
+   API:  .ui-itoggle  --success (power on) --neutral (mute on, default)  --labelled (pill with visible On/Off text)  --mark (check mark in the corner when on)
+         parts .ui-itoggle-icon--on / --off (one visible per state)  .ui-itoggle-text--on / --off (in --labelled)
+         states: aria-pressed, aria-busy="true", disabled | aria-disabled="true"
+   Keys: Tab, Space/Enter.
+   ==================================================================================================================== */
+.ui-itoggle {
+  --c: var(--color-text-primary);
+  --rgb: var(--rgb-ink);
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-control-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    color var(--motion-base);
+}
+.ui-itoggle--success {
+  --c: var(--color-success);
+  --rgb: var(--color-success-rgb);
+}
+.ui-itoggle--labelled {
+  width: auto;
+  padding: 0 var(--space-md) 0 var(--space-12);
+  border-radius: var(--border-radius-pill);
+}
+.ui-itoggle:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-surface-3);
+  color: var(--color-text-primary);
+}
+.ui-itoggle[aria-pressed="true"] {
+  background: rgba(var(--rgb), 0.16);
+  border-color: var(--c);
+  box-shadow: inset 0 0 0 1px var(--c);
+  color: var(--c);
+}
+.ui-itoggle--labelled[aria-pressed="true"] {
+  color: var(--color-text-primary);
+}
+.ui-itoggle--labelled[aria-pressed="true"] svg {
+  color: var(--c);
+}
+.ui-itoggle[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: rgba(var(--rgb), 0.26);
+  color: var(--c);
+}
+.ui-itoggle-icon--on,
+.ui-itoggle-text--on {
+  display: none;
+}
+.ui-itoggle[aria-pressed="true"] .ui-itoggle-icon--on,
+.ui-itoggle[aria-pressed="true"] .ui-itoggle-text--on {
+  display: inline-flex;
+}
+.ui-itoggle[aria-pressed="true"] .ui-itoggle-icon--off,
+.ui-itoggle[aria-pressed="true"] .ui-itoggle-text--off {
+  display: none;
+}
+.ui-itoggle--mark[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--color-bg-card);
+}
+.ui-itoggle--mark[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  background: var(--color-bg-card);
+  -webkit-mask: var(--ui-pl-check) center / 10px no-repeat;
+  mask: var(--ui-pl-check) center / 10px no-repeat;
+}
+.ui-itoggle[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-itoggle[aria-busy="true"] svg {
+  visibility: hidden;
+}
+.ui-itoggle[aria-busy="true"] .ui-itoggle-text--on,
+.ui-itoggle[aria-busy="true"] .ui-itoggle-text--off {
+  color: transparent; /* keeps the accessible name */
+}
+.ui-itoggle[aria-busy="true"].ui-itoggle--labelled::before {
+  left: var(--space-12);
+  margin-left: 0;
+}
+.ui-itoggle[aria-busy="true"]::after {
+  display: none;
+}
+.ui-itoggle:disabled,
+.ui-itoggle[aria-disabled="true"] {
+  border-style: dashed;
+  background: var(--ui-hatch);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ====================================================================================================================
+   TransportBar  (replaces TransportKeys / .lc-key)
+   Pattern: role="group" aria-label="Wiedergabe" with buttons. Play/pause: ONE button whose accessible name changes
+   ("Wiedergabe starten" / "Pause"); do not add aria-pressed on top. Keys: Tab, Space/Enter.
+   API:  .ui-transport  --sm (44/56 px keys) | default (56/76 px)   data-state="playing|paused|buffering|idle"
+         parts .ui-transport-key  --primary (play/pause)  --stop   .ui-transport-note (noControl text, same reserved height)
+         states: aria-busy="true" (this key spins, the others stay usable), disabled | aria-disabled="true"
+   ==================================================================================================================== */
+.ui-transport {
+  --k: 56px;
+  --kp: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-20);
+  min-height: 76px; /* reserved for every source: swapping keys for the note never moves the page */
+  min-width: 0;
+}
+.ui-transport--sm {
+  --k: 44px;
+  --kp: 56px;
+  min-height: 56px;
+  gap: var(--space-12);
+}
+@media (max-width: 480px) {
+  .ui-transport:not(.ui-transport--sm) {
+    --k: 52px;
+    --kp: 68px;
+    gap: var(--space-12);
+  }
+}
+.ui-transport-key {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--k);
+  height: var(--k);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-transport-key svg {
+  fill: currentColor;
+}
+.ui-transport-key:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-surface-3);
+}
+.ui-transport-key:active:not(:disabled):not([aria-disabled="true"]) {
+  background: rgba(var(--color-primary-rgb), 0.3);
+}
+.ui-transport-key--primary {
+  width: var(--kp);
+  height: var(--kp);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.ui-transport-key--primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+.ui-transport-key--primary:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-accent-hover);
+}
+.ui-transport-key--primary svg {
+  width: 32px;
+  height: 32px;
+}
+.ui-transport-key[aria-busy="true"] {
+  cursor: progress;
+}
+.ui-transport-key[aria-busy="true"] svg {
+  visibility: hidden;
+}
+.ui-transport-key--primary[aria-busy="true"]::before {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+}
+.ui-transport-key:disabled,
+.ui-transport-key[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: var(--color-control-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+.ui-transport-key--primary:disabled,
+.ui-transport-key--primary[aria-disabled="true"] {
+  background: var(--color-surface-2);
+}
+.ui-transport-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.ui-transport-note svg {
+  flex: none;
+}
+
+/* ====================================================================================================================
+   VolumeControl  (replaces VolumeSlider: mute IconToggle + NATIVE range + readout)
+   Pattern: native <input type="range"> (keyboard, touch and value for free) with aria-label and aria-valuetext ("42 Prozent" / "Stumm").
+   Keys: Left/Down -1, Right/Up +1, PageUp/PageDown larger step, Home 0, End 100. M is not bound (no hidden shortcuts).
+   Swipe: input has touch-action: pan-y and the root carries data-no-swipe, so a carousel never steals the drag.
+   API:  .ui-vol  --muted  --inert (standby: shown, not operable)   parts .ui-vol-mute (an .ui-itoggle)  .ui-vol-input  .ui-vol-value
+         The fill is driven by the custom property --pct on the input (JS sets it: style="--pct:42%").
+   ==================================================================================================================== */
+.ui-vol {
+  --ui-vol-fill: var(--color-primary-text);
+  display: grid;
+  grid-template-columns: var(--touch-target-min) minmax(0, 1fr) minmax(5ch, auto);
+  align-items: center;
+  column-gap: var(--space-sm);
+  min-height: var(--touch-target-min);
+  min-width: 0;
+}
+.ui-vol-value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+.ui-vol-input {
+  -webkit-appearance: none;
+  appearance: none;
+  --pct: 0%;
+  width: 100%;
+  height: var(--touch-target-min);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.ui-vol-input::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: 8px;
+  border-radius: var(--border-radius-xs);
+  border: 1px solid var(--color-control-border);
+  background:
+    linear-gradient(var(--ui-vol-fill), var(--ui-vol-fill)) 0 0 / var(--pct) 100% no-repeat,
+    var(--color-surface-3);
+}
+.ui-vol-input::-moz-range-track {
+  box-sizing: border-box;
+  height: 8px;
+  border-radius: var(--border-radius-xs);
+  border: 1px solid var(--color-control-border);
+  background:
+    linear-gradient(var(--ui-vol-fill), var(--ui-vol-fill)) 0 0 / var(--pct) 100% no-repeat,
+    var(--color-surface-3);
+}
+.ui-vol-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  background: var(--color-text-primary);
+  box-shadow: var(--shadow-sm);
+}
+.ui-vol-input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  background: var(--color-text-primary);
+  box-shadow: var(--shadow-sm);
+}
+.ui-vol-input:hover::-webkit-slider-thumb {
+  border-color: var(--color-primary-text);
+}
+.ui-vol-input:hover::-moz-range-thumb {
+  border-color: var(--color-primary-text);
+}
+.ui-vol-input:focus-visible {
+  outline: none;
+}
+.ui-vol-input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ui-vol-input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* muted: hatched fill + the readout says "Stumm" + the toggle shows the muted icon */
+.ui-vol--muted {
+  --ui-vol-fill: repeating-linear-gradient(
+    135deg,
+    var(--color-text-tertiary) 0 4px,
+    var(--color-surface-3) 4px 7px
+  );
+}
+.ui-vol--muted .ui-vol-input::-webkit-slider-runnable-track {
+  background:
+    var(--ui-vol-fill) 0 0 / var(--pct) 100% no-repeat,
+    var(--color-surface-3);
+}
+.ui-vol--muted .ui-vol-input::-moz-range-track {
+  background:
+    var(--ui-vol-fill) 0 0 / var(--pct) 100% no-repeat,
+    var(--color-surface-3);
+}
+.ui-vol--muted .ui-vol-input::-webkit-slider-thumb {
+  border-color: var(--color-control-border);
+}
+.ui-vol--muted .ui-vol-input::-moz-range-thumb {
+  border-color: var(--color-control-border);
+}
+.ui-vol--muted .ui-vol-value {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
+}
+/* inert / disabled: dashed track, no thumb highlight, readout "–" */
+.ui-vol--inert,
+.ui-vol:has(.ui-vol-input:disabled) {
+  --ui-vol-fill: var(--color-text-tertiary);
+}
+.ui-vol--inert .ui-vol-input,
+.ui-vol-input:disabled {
+  cursor: not-allowed;
+}
+.ui-vol--inert .ui-vol-input::-webkit-slider-runnable-track,
+.ui-vol-input:disabled::-webkit-slider-runnable-track {
+  border-style: dashed;
+}
+.ui-vol--inert .ui-vol-input::-moz-range-track,
+.ui-vol-input:disabled::-moz-range-track {
+  border-style: dashed;
+}
+.ui-vol--inert .ui-vol-input::-webkit-slider-thumb,
+.ui-vol-input:disabled::-webkit-slider-thumb {
+  border-color: var(--color-control-border);
+  background: var(--color-surface-3);
+}
+.ui-vol--inert .ui-vol-input::-moz-range-thumb,
+.ui-vol-input:disabled::-moz-range-thumb {
+  border-color: var(--color-control-border);
+  background: var(--color-surface-3);
+}
+
+/* ====================================================================================================================
+   Avatar / MediaArt  (replaces five fallbacks: DeviceImage, .pb-avatar, .rs-avatar, .dnp-art, source tiles)
+   Static image or text, so no aria role: decorative (alt="" / aria-hidden) when the name is next to it, else role="img" + aria-label.
+   API:  .ui-avatar  sizes --24 --32 --40 (default) --44 --64 --cover (fills the width, square, max 300 px)
+         shapes --round, default radius-sm, --cover uses radius-md      tones --t0 … --t7 (initials background, from tokens)
+         kinds: image (<img class="ui-avatar-img">), initials (<span class="ui-avatar-text">), source tile (.ui-avatar--source + svg)
+         fallback: JS sets data-failed on the root when the image errors; the initials layer below is shown
+   ==================================================================================================================== */
+.ui-avatar {
+  --s: 40px;
+  --av: var(--color-primary);
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--s);
+  height: var(--s);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--border-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--av) 55%, transparent);
+  background: color-mix(in srgb, var(--av) 26%, var(--color-surface-2));
+  color: var(--color-text-primary);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+.ui-avatar--24 {
+  --s: 24px;
+  font-size: var(--fs-xs);
+  border-radius: var(--border-radius-xs);
+}
+.ui-avatar--32 {
+  --s: 32px;
+  font-size: var(--fs-xs);
+}
+.ui-avatar--44 {
+  --s: 44px;
+}
+.ui-avatar--64 {
+  --s: 64px;
+  font-size: var(--fs-h3);
+  border-radius: var(--border-radius-md);
+}
+.ui-avatar--cover {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: var(--fs-2xl);
+  border-radius: var(--border-radius-md);
+}
+.ui-avatar--round {
+  border-radius: 50%;
+}
+.ui-avatar--t0 {
+  --av: var(--color-primary);
+}
+.ui-avatar--t1 {
+  --av: var(--color-success);
+}
+.ui-avatar--t2 {
+  --av: var(--color-warning);
+}
+.ui-avatar--t3 {
+  --av: var(--color-danger);
+}
+.ui-avatar--t4 {
+  --av: var(--color-text-secondary);
+}
+.ui-avatar--t5 {
+  --av: color-mix(in srgb, var(--color-primary) 55%, var(--color-success));
+}
+.ui-avatar--t6 {
+  --av: color-mix(in srgb, var(--color-primary) 55%, var(--color-danger));
+}
+.ui-avatar--t7 {
+  --av: color-mix(in srgb, var(--color-warning) 50%, var(--color-danger));
+}
+.ui-avatar-text {
+  position: relative;
+}
+.ui-avatar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--color-surface-3);
+}
+.ui-avatar[data-failed] .ui-avatar-img {
+  display: none;
+}
+.ui-avatar--source {
+  border-color: transparent;
+  background: rgba(var(--color-primary-rgb), 0.15);
+  color: var(--color-primary-text);
+}
+.ui-avatar--source.ui-avatar--cover {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+}
+.ui-avatar svg {
+  flex: none;
+}
+
+/* ====================================================================================================================
+   NowPlaying block  (replaces NowPlaying + DeviceNowPlaying)
+   Static content; the state line is a polite live region only when the page needs the announcement (role="status" on .ui-np-state).
+   API:  .ui-np  --compact (one row, 32 px art, for multiroom cards)   data-state="playing|paused|buffering|standby|none|aux|bluetooth"
+         parts .ui-np-head  .ui-np-source (.ui-avatar--source)  .ui-np-station  .ui-np-art  .ui-np-meta  .ui-np-title  .ui-np-artist
+               .ui-np-state (icon + text)  .ui-np-empty (dashed silhouette for standby / none, same size as the art)
+   Long texts: title and artist use .ui-trunc (ellipsis / marquee with pause), the station line uses .ui-trunc.
+   ==================================================================================================================== */
+.ui-np {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.ui-np-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 32px;
+  min-width: 0;
+}
+.ui-np-station {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.ui-np-art {
+  align-self: center;
+  width: 100%;
+  max-width: 300px;
+}
+.ui-np-empty {
+  box-sizing: border-box;
+  align-self: center;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  padding: var(--space-md);
+  border: 1px dashed var(--color-control-border);
+  border-radius: var(--border-radius-md);
+  color: var(--color-text-secondary);
+  text-align: center;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+}
+.ui-np-empty strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+.ui-np-empty small {
+  font-size: var(--fs-small);
+}
+.ui-np-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  text-align: center;
+}
+.ui-np-title {
+  min-height: 24px;
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  line-height: 24px;
+  color: var(--color-text-primary);
+}
+.ui-np-artist {
+  min-height: 24px;
+  font-size: var(--fs-body);
+  line-height: 24px;
+  color: var(--color-text-secondary);
+}
+.ui-np-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 20px;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-np-state svg {
+  flex: none;
+}
+.ui-np[data-state="playing"] .ui-np-state {
+  color: var(--color-primary-text);
+}
+.ui-np[data-state="buffering"] .ui-np-state svg {
+  animation: spin 1s linear infinite;
+}
+.ui-np--compact {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 32px;
+}
+.ui-np--compact .ui-np-meta {
+  flex: 1 1 auto;
+  min-height: 32px;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-sm);
+  text-align: left;
+  overflow: hidden;
+  justify-content: flex-start;
+  align-self: center;
+}
+.ui-np--compact .ui-np-title,
+.ui-np--compact .ui-np-artist {
+  min-height: 0;
+  line-height: 1.4;
+  font-size: var(--fs-small);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.ui-np--compact .ui-np-title {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.ui-np--compact .ui-np-artist {
+  display: flex;
+  gap: 6px;
+}
+.ui-np--compact .ui-np-artist::before {
+  content: "·";
+  flex: none;
+}
+.ui-np--compact .ui-np-state {
+  min-height: 0;
+  justify-content: flex-start;
+}
+.ui-np--compact[data-state="standby"],
+.ui-np--compact[data-state="none"] {
+  color: var(--color-text-secondary);
+}
+.ui-np--compact .ui-np-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+
+/* ====================================================================================================================
+   TruncatedText  (replaces two marquees + ad-hoc ellipsis)
+   Markup: <span class="ui-trunc-wrap"><span class="ui-trunc [--clamp2|--marquee]"><span class="ui-trunc-inner">Text</span></span>
+           <span class="ui-trunc-tip" role="tooltip">Text</span></span>   (marquee: + <button class="ui-trunc-pause" aria-pressed>)
+   The full text is ALWAYS in the DOM (screen readers read it all). JS (runtime) sets data-overflow only when the text really overflows;
+   only then the tooltip is available and (marquee) the text scrolls. Overflowing text becomes focusable (tabindex 0) so the tooltip
+   reaches keyboard users; Esc hides the tooltip. Marquee: pauses on hover and focus, has a pause button (WCAG 2.2.2), stops under
+   prefers-reduced-motion and when the pause button is pressed (then plain ellipsis).
+   API:  .ui-trunc  --clamp2 (2 lines, line-clamp)  --marquee    parts .ui-trunc-wrap .ui-trunc-inner .ui-trunc-tip .ui-trunc-pause
+   ==================================================================================================================== */
+.ui-trunc-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  max-width: 100%;
+}
+.ui-trunc {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--border-radius-xs);
+}
+.ui-trunc-inner {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-trunc--clamp2 .ui-trunc-inner {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ui-trunc-wrap .ui-trunc[data-overflow] {
+  cursor: help;
+}
+.ui-trunc--marquee[data-overflow]:not([data-paused]) .ui-trunc-inner {
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  animation: ui-trunc-run var(--ui-trunc-dur, 10s) linear infinite alternate;
+}
+.ui-trunc--marquee[data-overflow]:not([data-paused]):hover .ui-trunc-inner,
+.ui-trunc--marquee[data-overflow]:not([data-paused]):focus-within .ui-trunc-inner,
+.ui-trunc--marquee[data-overflow]:not([data-paused]):focus .ui-trunc-inner {
+  animation-play-state: paused;
+}
+@keyframes ui-trunc-run {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  88%,
+  100% {
+    transform: translateX(var(--ui-trunc-shift, 0px));
+  }
+}
+.ui-trunc-pause {
+  box-sizing: border-box;
+  flex: none;
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 calc(-1 * var(--space-12)) 0 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.ui-trunc-pause:hover {
+  background: var(--ui-hover-fill);
+  color: var(--color-text-primary);
+}
+.ui-trunc-pause[hidden] {
+  display: none;
+}
+.ui-trunc-pause svg {
+  fill: currentColor;
+}
+.ui-trunc-tip {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: 100%;
+  display: none;
+  box-sizing: border-box;
+  max-width: min(360px, 90vw);
+  margin-top: 2px;
+  padding: var(--space-sm) var(--space-12);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-surface-3);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-md);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.ui-trunc-wrap:hover .ui-trunc[data-overflow] ~ .ui-trunc-tip,
+.ui-trunc-wrap:focus-within .ui-trunc[data-overflow] ~ .ui-trunc-tip {
+  display: block;
+}
+.ui-trunc-wrap[data-tip-off]:hover .ui-trunc[data-overflow] ~ .ui-trunc-tip,
+.ui-trunc-wrap[data-tip-off]:focus-within .ui-trunc[data-overflow] ~ .ui-trunc-tip {
+  display: none;
+}
+
+/* ====================================================================================================================
+   PresetTile / PresetRow  (replaces PresetRow)
+   Pattern: a toggle button .ui-preset-main with aria-pressed (= playing) and aria-busy while starting; the visible name, number and
+   state text are its accessible name. The state line is NOT aria-hidden; a role="status" region announces changes.
+   Frame (never changes the box size): ::before overlay. idle 1 px solid | playing 2 px solid + tint | paused 2 px DASHED primary + light tint |
+   starting 2 px solid + spinner | failed 2 px solid danger + X icon + text | empty 1 px dashed + "Preset zuweisen" | disabled dashed + lock + text.
+   API:  .ui-presets  (list or --grid)   .ui-preset  data-state="idle|playing|paused|starting|failed|empty|disabled"
+         parts .ui-preset-main .ui-preset-num .ui-preset-logo (an .ui-avatar) .ui-preset-body .ui-preset-name (.ui-trunc) .ui-preset-state
+               .ui-preset-state-icon .ui-preset-state-text .ui-preset-edit (change action, 48 px wide)
+   Keys: Tab to each tile and each change button, Space/Enter. (No roving: six tiles + six buttons are short and each does something.)
+   ==================================================================================================================== */
+.ui-presets {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ui-presets--grid {
+  gap: var(--space-12);
+}
+@media (min-width: 480px) {
+  .ui-presets--grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .ui-presets--grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.ui-preset {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  height: 76px;
+  box-sizing: border-box;
+  background: var(--color-bg-card);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+}
+.ui-preset::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 1px solid var(--color-control-border);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ui-preset-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0 var(--space-12);
+  background: transparent;
+  border: 0;
+  color: var(--color-text-primary);
+  text-align: left;
+  font-size: var(--fs-body);
+  cursor: pointer;
+  transition: background var(--motion-base);
+}
+.ui-preset-main:focus-visible,
+.ui-preset-edit:focus-visible {
+  outline-offset: -4px;
+  z-index: 3;
+}
+.ui-preset-main:hover {
+  background: var(--color-surface-3);
+}
+.ui-preset-main:active {
+  background: rgba(var(--color-primary-rgb), 0.3);
+}
+.ui-preset-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-surface-3);
+  color: var(--color-text-primary);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-bold);
+}
+.ui-preset-logo {
+  flex: none;
+}
+.ui-preset-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.ui-preset-name {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+.ui-preset-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px; /* reserved in every state */
+  font-size: var(--fs-small);
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+.ui-preset-state-icon {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+}
+.ui-preset-state-icon:empty {
+  display: none;
+}
+.ui-preset[data-state="starting"] .ui-preset-state-icon::before {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+}
+.ui-preset-edit {
+  flex: none;
+  box-sizing: border-box;
+  width: 48px;
+  min-width: 48px;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.ui-preset-edit:hover {
+  background: var(--color-surface-3);
+  color: var(--color-primary-text);
+}
+.ui-preset[data-state="playing"]::before {
+  border: 2px solid var(--color-primary);
+}
+.ui-preset[data-state="playing"] {
+  background: linear-gradient(var(--ui-sel-fill), var(--ui-sel-fill)), var(--color-bg-card);
+}
+.ui-preset[data-state="playing"] .ui-preset-state {
+  color: var(--color-primary-text);
+  font-weight: var(--font-weight-medium);
+}
+.ui-preset[data-state="playing"] .ui-preset-num {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.ui-preset[data-state="paused"]::before {
+  border: 2px dashed var(--color-primary);
+}
+.ui-preset[data-state="paused"] {
+  background: linear-gradient(var(--ui-sel-fill-soft), var(--ui-sel-fill-soft)), var(--color-bg-card);
+}
+.ui-preset[data-state="starting"]::before {
+  border: 2px solid var(--color-primary);
+}
+.ui-preset[data-state="starting"] .ui-preset-main {
+  cursor: progress;
+}
+.ui-preset[data-state="failed"]::before {
+  border: 2px solid var(--color-danger);
+}
+.ui-preset[data-state="failed"] .ui-preset-state {
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-medium);
+}
+.ui-preset[data-state="empty"]::before {
+  border-style: dashed;
+}
+.ui-preset[data-state="empty"] .ui-preset-main {
+  color: var(--color-text-secondary);
+  justify-content: flex-start;
+}
+.ui-preset[data-state="empty"] .ui-preset-num {
+  background: transparent;
+  border: 1px dashed var(--color-control-border);
+  color: var(--color-text-secondary);
+}
+.ui-preset[data-state="empty"] .ui-preset-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--font-weight-normal);
+}
+.ui-preset[data-state="disabled"]::before {
+  border-style: dashed;
+}
+.ui-preset[data-state="disabled"] .ui-preset-main {
+  cursor: not-allowed;
+  background: var(--ui-hatch);
+}
+.ui-preset[data-state="disabled"] .ui-preset-main:hover {
+  background: var(--ui-hatch);
+}
+.ui-preset[data-state="disabled"] .ui-preset-name {
+  color: var(--color-text-secondary);
+}
+
+/* ====================================================================================================================
+   DeviceCard  (replaces .dv-card, .mr-dev, .sp-card header, StereoPairCard shell)
+   Pattern: <article class="ui-dev" aria-labelledby="name-id">, the name is the heading. Interactive parts are real buttons/links.
+   API:  .ui-dev   --full (Devices page) | --list (multiroom row)   --selected / aria-current="true"   --blocked
+         data-state="online|standby|offline"    data-zone="master|member"   data-pair  (stereo pair)
+         parts .ui-dev-head .ui-dev-power (an .ui-itoggle) .ui-dev-title .ui-dev-name .ui-dev-model .ui-dev-ip .ui-dev-setup (badge link)
+               .ui-dev-badges .ui-dev-body (slot, reserved height) .ui-dev-np .ui-dev-actions .ui-dev-foot .ui-dev-reason
+         [data-when="online|standby|offline"] shows content only in that state (pure CSS).
+   State is never colour only: badge icon + text; offline = dashed card + wifi-off icon + text; standby = moon icon + text and an inert body;
+   zone = link icon + "Zone · Master/Mitglied"; pair = "L/R Stereo"; selected = ring + tint + check badge "Ausgewählt"; blocked = dashed + visible reason.
+   ==================================================================================================================== */
+.ui-dev {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--elev-card);
+}
+@media (min-width: 601px) {
+  .ui-dev--full {
+    padding: var(--space-20);
+  }
+}
+.ui-dev--list {
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border-radius: var(--border-radius-md);
+}
+.ui-dev-head {
+  display: grid;
+  grid-template-columns: var(--touch-target-min) minmax(0, 1fr) auto;
+  grid-template-areas: "power title setup";
+  align-items: start;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.ui-dev-head--no-power {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.ui-dev-power {
+  grid-area: power;
+}
+.ui-dev-title {
+  grid-area: title;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  justify-content: center;
+}
+.ui-dev-name {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  min-width: 0;
+}
+.ui-dev--list .ui-dev-name {
+  font-size: var(--fs-body);
+}
+.ui-dev-model,
+.ui-dev-ip {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  min-width: 0;
+}
+.ui-dev-ip {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.ui-dev-setup {
+  grid-area: setup;
+  box-sizing: border-box;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-12);
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+}
+.ui-dev-setup:hover {
+  background: var(--color-surface-3);
+}
+.ui-dev-setup .ui-badge-icon {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+}
+@media (max-width: 480px) {
+  .ui-dev-head {
+    grid-template-columns: var(--touch-target-min) minmax(0, 1fr);
+    grid-template-areas:
+      "power title"
+      "setup setup";
+  }
+  .ui-dev-setup {
+    justify-self: start;
+  }
+}
+.ui-dev-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.ui-dev-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.ui-dev--full .ui-dev-body {
+  min-height: 160px; /* reserved: standby / offline / online keep the same card height */
+}
+.ui-dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-dev-foot {
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+.ui-dev-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.ui-dev-reason svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ui-dev [data-when] {
+  display: none;
+}
+.ui-dev[data-state="online"] [data-when="online"],
+.ui-dev[data-state="standby"] [data-when="standby"],
+.ui-dev[data-state="offline"] [data-when="offline"] {
+  display: revert;
+}
+.ui-dev[data-state="online"] [data-when="online"].ui-badge,
+.ui-dev[data-state="standby"] [data-when="standby"].ui-badge,
+.ui-dev[data-state="offline"] [data-when="offline"].ui-badge {
+  display: inline-flex;
+}
+.ui-dev[data-state="online"] .ui-dev-body > [data-when="online"],
+.ui-dev[data-state="standby"] .ui-dev-body > [data-when="standby"],
+.ui-dev[data-state="offline"] .ui-dev-body > [data-when="offline"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.ui-dev[data-state="offline"],
+.ui-dev--blocked {
+  border-style: dashed;
+  border-color: var(--color-control-border);
+}
+.ui-dev[data-state="offline"] .ui-dev-name {
+  color: var(--color-text-secondary);
+}
+.ui-dev--selected,
+.ui-dev[aria-current="true"] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  background: linear-gradient(var(--ui-sel-fill-soft), var(--ui-sel-fill-soft)), var(--color-bg-card);
+}
+.ui-dev--blocked {
+  background: var(--ui-hatch), var(--color-bg-card);
+}
+.ui-dev-selected-flag {
+  display: none;
+}
+.ui-dev--selected .ui-dev-selected-flag,
+.ui-dev[aria-current="true"] .ui-dev-selected-flag {
+  display: inline-flex;
+}
+/* list variant: one dense row on wide screens */
+@media (min-width: 601px) {
+  .ui-dev--list.ui-dev--row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ui-dev--list.ui-dev--row .ui-dev-head {
+    flex: 1 1 auto;
+  }
+}
+
+/* ====================================================================================================================
+   Carousel / Pager  (replaces DeviceSwiper)
+   Pattern: <section class="ui-carousel" aria-roledescription="Karussell" aria-label="Geräte"> bar with prev/next buttons, status text
+   "Gerät 2 von 5" (role="status" aria-live="polite"), dots, slides. Inactive slides are inert + aria-hidden.
+   Nothing is swipe-only: buttons, dots and keys do the same. Swipe (touch/pen/mouse drag): axis lock after 10 px, switch when the drag passes
+   min(80 px, 25 % of the width) or is a quick flick; elastic at the ends; not started on [data-no-swipe], input, button, [role=slider].
+   Keys: Tab to prev, next and the dots; ArrowLeft/ArrowRight on a dot or on the carousel region switch, Home/End first/last.
+   Dots: 44 x 44 hit area, 10 px visual; current = longer pill (shape) + aria-current="true". More than 6 devices: a window of 5 dots, text keeps the position.
+   Reduced motion: no slide animation, instant switch.   Sticky variant: --sticky keeps the bar (name + n/N) on top while the page scrolls.
+   API:  .ui-carousel --sticky   parts .ui-carousel-bar .ui-carousel-nav (--prev/--next) .ui-carousel-center .ui-carousel-status .ui-carousel-name
+         .ui-carousel-dots .ui-carousel-dot .ui-carousel-viewport .ui-carousel-track .ui-carousel-slide
+   ==================================================================================================================== */
+.ui-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-carousel-bar {
+  display: grid;
+  grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min);
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-carousel--sticky > .ui-carousel-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--space-xs) 0;
+  background: var(--color-bg-dark);
+}
+.ui-carousel--sticky > .ui-carousel-bar[data-stuck] {
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+.ui-carousel-nav {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background var(--motion-base);
+}
+.ui-carousel-nav:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-surface-3);
+}
+.ui-carousel-nav:active:not(:disabled):not([aria-disabled="true"]) {
+  background: rgba(var(--color-primary-rgb), 0.3);
+}
+.ui-carousel-nav:disabled,
+.ui-carousel-nav[aria-disabled="true"] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+.ui-carousel-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  text-align: center;
+}
+.ui-carousel-name {
+  display: none;
+  max-width: 100%;
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+.ui-carousel--sticky .ui-carousel-name {
+  display: block;
+}
+.ui-carousel-status {
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ui-carousel-dots {
+  display: flex;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.ui-carousel-dot {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.ui-carousel-dot::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: var(--color-control-border);
+  transition:
+    width var(--motion-base),
+    margin var(--motion-base),
+    background var(--motion-base);
+}
+.ui-carousel-dot:hover::before {
+  background: var(--color-text-primary);
+}
+.ui-carousel-dot[aria-current="true"]::before {
+  width: 26px;
+  margin-left: -13px;
+  background: var(--color-primary-text);
+}
+.ui-carousel-dot[data-edge]::before {
+  transform: scale(0.7);
+}
+.ui-carousel-dot[hidden] {
+  display: none;
+}
+.ui-carousel-viewport {
+  overflow: hidden;
+  touch-action: pan-y;
+  border-radius: var(--border-radius-lg);
+}
+.ui-carousel-track {
+  display: flex;
+  align-items: flex-start;
+  transition: transform var(--motion-slow) ease;
+  will-change: transform;
+}
+.ui-carousel-track[data-dragging] {
+  transition: none;
+  cursor: grabbing;
+}
+.ui-carousel-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ui-carousel-slide[inert] {
+  pointer-events: none;
+}
+.ui-carousel-viewport[data-pull="next"]::after,
+.ui-carousel-viewport[data-pull="prev"]::after {
+  content: none;
+}
+.ui-carousel-viewport[data-armed] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* ====================================================================================================================
+   InlineEdit  (replaces DeviceNameEditor and the zone/stereo-pair rename)
+   Pattern: display = <button> (name + pencil, name = "<value>, Name ändern"); edit = <input> + Save and Cancel icon buttons.
+   Keys in the field: Enter = save, Esc = cancel (focus returns to the display button). Blur does NOT save (no silent data change);
+   the explicit buttons exist for touch. Saving: field disabled + aria-busy + spinner. Error: aria-invalid="true" + aria-describedby
+   pointing at the message line, which has a RESERVED height (hint and error share it, nothing jumps). 30 characters max (maxlength),
+   the counter turns visible near the limit.
+   API:  .ui-edit  parts .ui-edit-display .ui-edit-text .ui-edit-pencil .ui-edit-form .ui-edit-field .ui-edit-input .ui-edit-actions
+         .ui-edit-msg (.ui-edit-hint / .ui-field-error) .ui-edit-count     states: data-mode="display|edit", data-saving="true" on .ui-edit-field
+   ==================================================================================================================== */
+.ui-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.ui-edit-display {
+  box-sizing: border-box;
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 calc(-1 * var(--space-sm));
+  padding: 0 var(--space-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+  cursor: pointer;
+}
+.ui-edit-display:hover {
+  background: var(--color-surface-3);
+  border-color: var(--color-border);
+}
+.ui-edit-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-edit-pencil {
+  flex: none;
+  color: var(--color-primary-text);
+}
+.ui-edit-form {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.ui-edit-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ui-edit-input {
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  padding-right: 40px;
+}
+.ui-edit-input:disabled {
+  opacity: 1;
+  color: var(--color-text-secondary);
+  border-style: dashed;
+}
+.ui-edit-field[data-saving="true"]::after {
+  left: auto;
+  right: var(--space-12);
+  margin-left: 0;
+  color: var(--color-primary-text);
+}
+.ui-edit-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-xs);
+}
+.ui-edit-msg {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 20px; /* reserved: hint and error share the line */
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+.ui-edit-hint {
+  color: var(--color-text-secondary);
+}
+.ui-edit-count {
+  flex: none;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+.ui-edit-count[data-near] {
+  color: var(--color-warning);
+  font-weight: var(--font-weight-bold);
+}
+.ui-edit[data-mode="display"] .ui-edit-msg {
+  visibility: hidden;
+}
+.ui-edit-actions .btn[aria-disabled="true"] {
+  border-style: dashed;
+  cursor: progress;
+}
+.ui-edit-form[hidden],
+.ui-edit-display[hidden],
+.ui-edit [hidden] {
+  display: none;
+}
+
+/* ====================================================================================================================
+   SelectableCard + ActionCard  (replaces .mr-dev checkbox cards and the wizard choice cards)
+   SelectableCard: <label class="ui-selcard"> around a NATIVE checkbox or radio (so name, state, group and keyboard are the browser's);
+   the whole card is the 44 px target. Selected = tint + ring + checked box/dot. Blocked = input disabled + dashed card + visible reason.
+   Checkbox: Tab, Space.  Radio group: Tab into the group, arrow keys move and choose.
+   API:  .ui-selcard  --lg (wizard choice)   parts .ui-selcard-input .ui-selcard-body .ui-selcard-name .ui-selcard-meta .ui-selcard-badges
+         .ui-selcard-reason     states: :checked, :disabled (blocked), :focus-visible (ring on the card)
+   ActionCard: a card whose job is ONE action. <div class="ui-actcard"><button class="ui-actcard-btn" aria-describedby="d1">Short name</button>
+   <p class="ui-actcard-desc" id="d1">Longer description</p><span class="ui-actcard-chevron"/></div>; the button is stretched over the card
+   (no block content inside the button, so the accessible name stays short). States: hover, focus ring on the card, aria-disabled + reason, aria-busy.
+   ==================================================================================================================== */
+.ui-selcard {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--touch-target-min) minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+  min-height: var(--touch-target-min);
+  padding: var(--space-xs) var(--space-md) var(--space-12) 0;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-selcard--lg {
+  padding-block: var(--space-sm) var(--space-md);
+  border-radius: var(--border-radius-lg);
+}
+.ui-selcard:hover {
+  border-color: var(--color-control-border);
+  background: var(--color-surface-2);
+}
+.ui-selcard-input {
+  grid-column: 1;
+  justify-self: center;
+  width: 24px;
+  height: 24px;
+  margin: 10px 0 0;
+  accent-color: var(--color-primary);
+  cursor: inherit;
+}
+.ui-selcard-body {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding-top: var(--space-12);
+}
+.ui-selcard-name {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ui-selcard-meta {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-selcard-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ui-selcard-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.ui-selcard-reason svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ui-selcard:has(.ui-selcard-input:checked) {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  background: linear-gradient(var(--ui-sel-fill-soft), var(--ui-sel-fill-soft)), var(--color-bg-card);
+}
+.ui-selcard:has(.ui-selcard-input:checked) .ui-selcard-name::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  vertical-align: -1px;
+  background: var(--color-primary-text);
+  -webkit-mask: var(--ui-pl-check) center / contain no-repeat;
+  mask: var(--ui-pl-check) center / contain no-repeat;
+}
+.ui-selcard:has(.ui-selcard-input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ui-selcard:has(.ui-selcard-input:disabled) {
+  border-style: dashed;
+  border-color: var(--color-control-border);
+  background: var(--ui-hatch), var(--color-bg-card);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+.ui-selcard:has(.ui-selcard-input:disabled) .ui-selcard-name {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+.ui-selcard:has(.ui-selcard-input:disabled:checked) {
+  border-style: solid;
+  border-color: var(--color-control-border);
+  box-shadow: none;
+}
+
+.ui-actcard {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-12);
+  row-gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-md);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-actcard:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-control-border);
+}
+.ui-actcard-btn {
+  grid-column: 1;
+  display: block;
+  box-sizing: border-box;
+  min-height: var(--touch-target-min);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-primary);
+  font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ui-actcard-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ui-actcard-btn:focus-visible {
+  outline: none;
+}
+.ui-actcard:has(.ui-actcard-btn:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ui-actcard-desc {
+  grid-column: 1;
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ui-actcard-chevron {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary-text);
+}
+.ui-actcard-btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--color-text-secondary);
+}
+.ui-actcard:has(.ui-actcard-btn[aria-disabled="true"]) {
+  border-style: dashed;
+  border-color: var(--color-control-border);
+  background: var(--ui-hatch), var(--color-bg-card);
+}
+.ui-actcard[aria-busy="true"] .ui-actcard-btn {
+  cursor: progress;
+}
+.ui-actcard[aria-busy="true"] .ui-actcard-chevron svg {
+  visibility: hidden;
+}
+.ui-actcard[data-current] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  background: linear-gradient(var(--ui-sel-fill-soft), var(--ui-sel-fill-soft)), var(--color-bg-card);
+}
+
+/* ---------- motion and forced colours ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-seg-face,
+  .ui-itoggle,
+  .ui-transport-key,
+  .ui-preset-main,
+  .ui-carousel-nav,
+  .ui-carousel-dot::before,
+  .ui-selcard,
+  .ui-actcard {
+    transition: none;
+  }
+  .ui-carousel-track {
+    transition: none;
+  }
+  .ui-trunc--marquee[data-overflow]:not([data-paused]) .ui-trunc-inner {
+    animation: none;
+    width: auto;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: none;
+  }
+  .ui-trunc-pause {
+    display: none;
+  }
+  .ui-seg-btn[aria-busy="true"] .ui-seg-face::before,
+  .ui-itoggle[aria-busy="true"]::before,
+  .ui-transport-key[aria-busy="true"]::before,
+  .ui-preset[data-state="starting"] .ui-preset-state-icon::before,
+  .ui-carousel-nav[aria-busy="true"]::before,
+  .ui-edit-field[data-saving="true"]::after,
+  .ui-actcard[aria-busy="true"] .ui-actcard-chevron::before,
+  .ui-dev-setup[aria-busy="true"] .ui-badge-icon::before,
+  .ui-np[data-state="buffering"] .ui-np-state svg {
+    animation-duration: 2.4s;
+  } /* a slow spin stays a recognisable loading cue */
+}
+@media (forced-colors: active) {
+  .ui-seg-face,
+  .ui-itoggle,
+  .ui-transport-key,
+  .ui-carousel-nav,
+  .ui-avatar,
+  .ui-preset::before,
+  .ui-dev,
+  .ui-selcard,
+  .ui-actcard,
+  .ui-np-empty,
+  .ui-trunc-tip {
+    border-color: CanvasText;
+  }
+  .ui-seg-btn[aria-checked="true"] .ui-seg-face,
+  .ui-itoggle[aria-pressed="true"],
+  .ui-seg--text .ui-seg-btn[aria-checked="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+  .ui-transport-key--primary {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .ui-preset[data-state="playing"]::before,
+  .ui-preset[data-state="starting"]::before,
+  .ui-preset[data-state="paused"]::before {
+    border-color: Highlight;
+  }
+  .ui-preset[data-state="failed"]::before {
+    border-color: Mark;
+  }
+  .ui-dev--selected,
+  .ui-dev[aria-current="true"],
+  .ui-selcard:has(.ui-selcard-input:checked),
+  .ui-actcard[data-current] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .ui-carousel-dot::before {
+    background: ButtonText;
+  }
+  .ui-carousel-dot[aria-current="true"]::before {
+    background: Highlight;
+  }
+  .ui-vol-input::-webkit-slider-runnable-track {
+    border-color: CanvasText;
+  }
+}

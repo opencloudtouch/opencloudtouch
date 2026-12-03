@@ -1,0 +1,260 @@
+/* Step 4 (Verbindung): step-specific rules only. */
+.config-modification {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+.config-input-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.config-title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+.config-description {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.config-detecting {
+  align-items: center;
+}
+.config-detecting p {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--color-text-primary);
+}
+
+/* field */
+.config-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.config-label {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+.config-input:focus {
+  border-color: var(--color-primary);
+}
+.config-input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.config-hint {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* validation + DNS warning (status box variant: warning) */
+.config-validation-error,
+.config-dns-warning {
+  align-items: flex-start;
+}
+.config-validation-error .error-icon {
+  color: var(--color-warning);
+}
+.config-validation-error .error-content strong,
+.config-dns-warning .warning-content strong {
+  color: var(--color-warning);
+}
+.config-validation-error .error-details {
+  margin: 0;
+  font: 14px/1.6 inherit;
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.config-dns-warning .warning-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.config-dns-warning .warning-content strong {
+  margin: 0;
+}
+.dns-warning-actions {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-xs);
+}
+.dns-warning-actions .btn {
+  width: 100%;
+}
+@media (min-width: 601px) {
+  .dns-warning-actions {
+    flex-direction: row;
+  }
+  .dns-warning-actions .btn {
+    width: auto;
+  }
+}
+
+/* change preview: side by side from 601 px, stacked with a downward arrow on phones */
+.config-change-preview {
+  padding: var(--space-md);
+  background: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+}
+.config-preview-title {
+  margin: 0 0 var(--space-12);
+  font-size: var(--fs-body);
+  color: var(--color-text-primary);
+}
+.config-change-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
+  justify-items: stretch;
+  align-items: center;
+}
+.config-change-from,
+.config-change-to {
+  min-width: 0;
+  padding: 10px var(--space-12);
+  border-radius: var(--border-radius-sm);
+}
+.config-change-from {
+  background: rgba(var(--color-danger-rgb), 0.12);
+  border: 1px solid var(--color-danger);
+}
+.config-change-to {
+  background: rgba(var(--color-success-rgb), 0.12);
+  border: 1px solid var(--color-success);
+}
+.config-change-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--fs-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+.config-change-from code,
+.config-change-to code {
+  display: block;
+  font:
+    14px/1.5 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.config-change-from code {
+  color: var(--color-danger);
+}
+.config-change-to code {
+  color: var(--color-success);
+}
+.config-change-arrow {
+  display: flex;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  transform: rotate(90deg);
+}
+@media (min-width: 601px) {
+  .config-change-item {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+  .config-change-arrow {
+    transform: none;
+  }
+}
+/* result cards: details */
+.config-proxy-hint {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.config-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-md);
+  background: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+}
+.config-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.config-detail-item strong {
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+.config-detail-item span {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.config-detail-item code {
+  display: block;
+  padding: 6px var(--space-sm);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-xs);
+  font:
+    13px/1.5 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* diff: scrolls inside only */
+.config-diff-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.config-diff-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.config-diff {
+  max-height: 360px;
+  margin: 0;
+  padding: var(--space-12) var(--space-md);
+  overflow: auto;
+  background: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-sm);
+  font:
+    13px/1.6 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--color-success);
+}
+.config-diff code {
+  color: inherit;
+}
+
+/* error box uses the shared .wz-status--error */
+.config-error {
+  align-items: flex-start;
+}

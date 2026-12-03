@@ -1,0 +1,89 @@
+/* lic-: Licenses page. Container, header, links, badges and the trademark banner come from the library (ui/); only the row layout is here. */
+.lic-groups,
+.lic-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+.lic-group,
+.lic-attribution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.lic-group > .ui-h2,
+.lic-attribution > .ui-h3,
+.lic-note > .ui-h3 {
+  margin: 0;
+}
+.lic-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding-block: var(--space-xs);
+  list-style: none;
+}
+.lic-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--color-border);
+}
+.lic-item:first-child {
+  border-top: 0;
+}
+.lic-name {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lic-version {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+}
+.lic-version .ui-mono {
+  color: var(--color-text-primary);
+}
+.lic-badge {
+  justify-self: end;
+}
+.lic-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.lic-text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.lic-note .lic-text strong {
+  color: var(--color-text-primary);
+}
+@media (min-width: 601px) {
+  /* name, version and license in three columns */
+  .lic-item {
+    grid-template-columns: minmax(0, 1fr) 150px 160px;
+  }
+  .lic-name {
+    grid-column: auto;
+  }
+  .lic-badge {
+    justify-self: start;
+  }
+}
+@media (min-width: 1024px) {
+  .lic-notes {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .lic-notes > * {
+    flex: 1 1 0;
+  }
+}

@@ -444,4 +444,44 @@ describe("Settings Page", () => {
       expect(screen.getByText(/automatic search doesn.*t find anything/i)).toBeInTheDocument();
     });
   });
+
+  it("links the field error to the input (aria-invalid, aria-describedby) and replaces the hint", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
+    renderWithProviders(<Settings />);
+    const input = await screen.findByPlaceholderText("192.168.1.10");
+    const hint = screen.getByText(/Format: 192\.168\.1\.10/);
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(input.getAttribute("aria-describedby")).toBe(hint.id);
+
+    fireEvent.change(input, { target: { value: "300.1.1.1" } });
+    fireEvent.submit(input.closest("form")!);
+
+    const error = await screen.findByText(/Invalid IP address/i);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input.getAttribute("aria-describedby")).toBe(error.closest(".ui-field-error")?.id);
+    expect(screen.queryByText(/Format: 192\.168\.1\.10/)).toBeNull();
+  });
+
+  it("uses one page container with a single h1 and the two sections as cards", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
+    renderWithProviders(<Settings />);
+    await screen.findByPlaceholderText("192.168.1.10");
+    expect(screen.getByRole("main")).toHaveClass("ui-page");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(document.querySelectorAll("section.ui-card")).toHaveLength(2);
+  });
+
+  it("marks the add button busy while the device is probed and locks the field", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
+    mockFetch.mockImplementationOnce(() => new Promise(() => {})); // the probe never answers
+    renderWithProviders(<Settings />);
+    const input = await screen.findByPlaceholderText("192.168.1.10");
+
+    fireEvent.change(input, { target: { value: "192.168.1.50" } });
+    fireEvent.submit(input.closest("form")!);
+
+    const busy = await screen.findByRole("button", { name: /Searching|Probing|Checking/i });
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(input).toBeDisabled();
+  });
 });

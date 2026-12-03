@@ -1,4 +1,4 @@
-/* Replaces App.css. Shell: fixed-height header + scrolling <main> (as before), loading/error screens, skip link. */
+/* Shell: header (library AppHeader and Nav) + scrolling area, centred loading and error screens. Everything else is in ui/. */
 .app {
   display: flex;
   flex-direction: column;
@@ -11,9 +11,10 @@
   flex: none;
   position: relative;
   z-index: 20;
-  height: var(--header-h);
+  box-sizing: border-box;
+  /* the header sits outside the scrolling area: give it the scrollbar width of that area, so the menu and the page start on one line */
+  padding-right: var(--scrollbar-w, 0px);
   background: var(--color-bg-card);
-  border-bottom: 1px solid var(--color-border);
 }
 .app-main {
   flex: 1;
@@ -24,81 +25,24 @@
 }
 .app-main:focus {
   outline: none;
-} /* programmatic focus target of the skip link only */
+} /* programmatic focus target only */
 .app-main--center {
   display: flex;
   padding: var(--space-md);
 }
-
-.skip-link {
-  position: absolute;
-  z-index: 100;
-  left: 8px;
-  top: -120px;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-md);
-  border-radius: var(--border-radius-sm);
-  background: var(--color-accent);
-  color: var(--color-white);
-  font-weight: var(--font-weight-medium);
-}
-.skip-link:focus {
-  top: 8px;
-}
-
-/* loading / devices-load error: a centred card that can never be cut off (margin:auto) */
-.app-state {
-  box-sizing: border-box;
+/* loading / devices-load error: one StateBox, centred, can never be cut off (margin: auto) */
+.app-main--center > .ui-state {
   width: 100%;
   max-width: 480px;
   margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-md);
-  padding: 40px var(--space-lg);
-  text-align: center;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius-lg);
-}
-.app-state-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--border-radius-lg);
-  background: var(--color-surface-3);
-  color: var(--color-danger);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.app-state-title {
-  margin: 0;
-  font-size: var(--fs-h2);
-  line-height: 1.25;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.app-state-message {
-  margin: 0;
-  font-size: var(--fs-h3);
-  line-height: 1.4;
-  color: var(--color-text-primary);
-  overflow-wrap: anywhere;
 }
 .app-state-hint {
-  margin: 0;
-  max-width: 40ch;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
-/* the header sits outside the scrolling area: give it the scrollbar width of that area, so the menu and the page start on one line */
-.app-header {
-  box-sizing: border-box;
-  padding-right: var(--scrollbar-w, 0px);
+/* phones: the library pins the main navigation to the bottom and pads the body; the shell gives that room up */
+@media (max-width: 600px) {
+  body:has(.ui-appheader .ui-nav) .app {
+    height: calc(100dvh - var(--ui-bottomnav-h) - env(safe-area-inset-bottom));
+  }
 }

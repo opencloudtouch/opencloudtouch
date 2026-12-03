@@ -1,7 +1,7 @@
 /**
  * Step 3: Power Cycle (tracker step 2)
- * Logic, props, API call, 30 s auto-check and t() keys unchanged. Markup/classNames/icons only.
- * The SSH decision is two buttons only (no risk questionnaire).
+ * Logic, props, API call, 30 s auto-check and t() keys unchanged. The 30 s wait is shown by the library Countdown
+ * (display only: the check itself still runs from the existing timer), the SSH decision is a radio group of ChoiceOptions.
  */
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,9 +9,24 @@ import { checkPorts } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import CopyableCommand from "./CopyableCommand";
 import { Icon } from "./Icon";
+import {
+  Alert,
+  Button,
+  ChoiceGroup,
+  ChoiceOption,
+  Countdown,
+  Disclosure,
+  NumberedSteps,
+  Tabs,
+} from "../../ui";
 import "./wizard-base.css";
 import "./Step3PowerCycle.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+
+/** The translations of some labels start with an emoji; headings and tabs read better without it. */
+const stripLeadingSymbols = (text: string) => text.replace(/^[^\p{L}\p{N}]+/u, "");
+
+const AUTO_CHECK_SECONDS = 30;
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
@@ -101,6 +116,30 @@ export default function Step3PowerCycle({
   const checkButtonLabelKey =
     checkAttempts === 0 ? "setup.wizard.step3.btnCheckNow" : "setup.wizard.step3.btnCheckAgain";
 
+  // The countdown stands for the first, automatic check: waiting and (while it runs) checking.
+  const showCountdown = !portsAvailable && (checkAttempts === 0 || (checking && checkAttempts === 1));
+  const sshCommand = `ssh \\
+  -o HostKeyAlgorithms=ssh-rsa \\
+  -o PubkeyAcceptedKeyTypes=ssh-rsa \\
+  -o KexAlgorithms=diffie-hellman-group1-sha1 \\
+  -o Ciphers=aes128-cbc \\
+  root@${deviceIp || "<IP>"}`;
+  const puttySteps = [
+    t("setup.wizard.step3.puttyStep1", { ip: deviceIp || "<IP>" }),
+    t("setup.wizard.step3.puttyStep2"),
+    t("setup.wizard.step3.puttyStep3"),
+    t("setup.wizard.step3.puttyStep4"),
+    t("setup.wizard.step3.puttyStep5"),
+  ];
+  const troubleshootingItems = [
+    t("setup.wizard.step3.troubleshootingItem1"),
+    t("setup.wizard.step3.troubleshootingItem2"),
+    t("setup.wizard.step3.troubleshootingItem3"),
+    t("setup.wizard.step3.troubleshootingItem4"),
+    t("setup.wizard.step3.troubleshootingItem5"),
+    t("setup.wizard.step3.troubleshootingItem6"),
+  ];
+
   return (
     <WizardStep
       stepNumber={2}
@@ -112,225 +151,186 @@ export default function Step3PowerCycle({
       isNextDisabled={!portsAvailable || sshDecision === null}
       nextDisabledReason={t("setup.wizard.step3.nextDisabled")}
     >
-      <div className="power-cycle">
+      <div className="power-cycle wizard-stack">
         {/* Instructions */}
-        <div className="power-cycle-steps">
-          <h3 className="power-cycle-title">{t("setup.wizard.step3.sectionInstructions")}</h3>
-          {instructionSteps.map((s, i) => (
-            <div className="power-cycle-step" key={s.title}>
-              <div className="power-cycle-step-number">{i + 1}</div>
-              <div className="power-cycle-step-content">
-                <strong>{t(s.title)}</strong>
-                <p>{t(s.desc)}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <section className="power-cycle-steps wizard-section">
+          <h3 className="ui-h3 wizard-section-title">
+            {t("setup.wizard.step3.sectionInstructions")}
+          </h3>
+          <NumberedSteps
+            line
+            aria-label={t("setup.wizard.step3.sectionInstructions")}
+            steps={instructionSteps.map((s) => ({
+              id: s.title,
+              title: t(s.title),
+              description: t(s.desc),
+            }))}
+          />
+        </section>
 
         {/* Status Check */}
-        <div className="power-cycle-check">
-          <h3 className="power-cycle-title">{t("setup.wizard.step3.sectionStatus")}</h3>
+        <section className="power-cycle-check wizard-section">
+          <h3 className="ui-h3 wizard-section-title">{t("setup.wizard.step3.sectionStatus")}</h3>
 
-          {!checking && !portsAvailable && checkAttempts === 0 && (
-            <output className="power-cycle-status pending wz-status wz-status--warning">
-              <div className="status-icon" aria-hidden="true">
-                {Icon.Hourglass()}
-              </div>
-              <div className="status-content">
-                <p>{t("setup.wizard.step3.statusWaiting")}</p>
-                <small>{t("setup.wizard.step3.statusWaitingHint")}</small>
-              </div>
-            </output>
+          {showCountdown && (
+            <Countdown
+              className="power-cycle-status"
+              seconds={AUTO_CHECK_SECONDS}
+              state={checking ? "checking" : "running"}
+              noPause
+              title={t("setup.wizard.step3.statusWaiting")}
+              description={t("setup.wizard.step3.statusWaitingHint")}
+              texts={{
+                checking: {
+                  title: t("setup.wizard.step3.statusChecking"),
+                  description: `${t("setup.wizard.step3.statusCheckingDevice")} ${deviceName}`,
+                },
+              }}
+              labels={{
+                pause: "",
+                resume: "",
+                check: t("setup.wizard.step3.btnCheckNow"),
+                checking: t("setup.wizard.step3.btnChecking"),
+                retry: t("setup.wizard.step3.btnCheckAgain"),
+              }}
+              announcements={{
+                remaining: (seconds) => t("setup.countdown.remaining", { seconds }),
+                checking: t("setup.wizard.step3.statusChecking"),
+              }}
+              barLabel={t("setup.wizard.step3.statusWaiting")}
+              onCheck={async () => {
+                await handleCheckPorts();
+              }}
+            />
           )}
 
-          {checking && (
-            <output className="power-cycle-status checking wz-status">
-              <div className="status-icon">
-                <div className="spinner" />
-              </div>
-              <div className="status-content">
-                <p>{t("setup.wizard.step3.statusChecking")}</p>
-                <small>
-                  {t("setup.wizard.step3.statusCheckingDevice")} {deviceName}
-                </small>
-              </div>
-            </output>
+          {checking && checkAttempts > 1 && (
+            <Alert
+              variant="info"
+              className="power-cycle-status checking"
+              title={t("setup.wizard.step3.statusChecking")}
+            >
+              {t("setup.wizard.step3.statusCheckingDevice")} {deviceName}
+            </Alert>
           )}
 
           {!checking && portsAvailable && (
-            <output className="power-cycle-status success wz-status wz-status--success">
-              <div className="status-icon" aria-hidden="true">
-                {Icon.CircleCheck()}
-              </div>
-              <div className="status-content">
-                <p>
-                  <strong>{t("setup.wizard.step3.statusAvailable")}</strong>
-                </p>
-                <small>{t("setup.wizard.step3.statusAvailableHint")}</small>
-              </div>
-            </output>
+            <Alert
+              variant="success"
+              className="power-cycle-status success"
+              title={t("setup.wizard.step3.statusAvailable")}
+            >
+              {t("setup.wizard.step3.statusAvailableHint")}
+            </Alert>
           )}
 
           {!checking && !portsAvailable && checkAttempts > 0 && errorMessage && (
-            <output className="power-cycle-status error wz-status wz-status--error">
-              <div className="status-icon" aria-hidden="true">
-                {Icon.CircleX()}
-              </div>
-              <div className="status-content">
-                <p>
-                  <strong>{t("setup.wizard.step3.statusError")}</strong>
-                </p>
-                <small>{errorMessage}</small>
-              </div>
-            </output>
+            <Alert
+              variant="error"
+              emphasis="loud"
+              className="power-cycle-status error"
+              title={t("setup.wizard.step3.statusError")}
+            >
+              {errorMessage}
+            </Alert>
           )}
 
-          <button
-            className="btn btn-primary btn-block power-cycle-check-btn"
-            onClick={handleCheckPorts}
-            disabled={checking}
-          >
-            {checking ? (
-              <>
-                <span className="spinner-small" />
-                {t("setup.wizard.step3.btnChecking")}
-              </>
-            ) : (
-              t(checkButtonLabelKey)
-            )}
-          </button>
+          {!showCountdown && checkAttempts > 0 && (
+            <Button
+              variant="secondary"
+              className="power-cycle-check-btn"
+              icon={Icon.RefreshCw(18)}
+              busy={checking}
+              onClick={handleCheckPorts}
+            >
+              {checking ? t("setup.wizard.step3.btnChecking") : t(checkButtonLabelKey)}
+            </Button>
+          )}
 
-          {/* SSH Persistence Risk Assessment */}
+          {/* SSH persistence decision */}
           {portsAvailable && (
-            <div className="ssh-risk-assessment">
-              <h4 className="risk-title">
-                {Icon.Lock(20)} {t("setup.wizard.step3.sshTitle")}
-              </h4>
-              {/* Decision cards */}
-              <div className="risk-decision-buttons">
-                <button
-                  className={`risk-card risk-card--permanent${sshDecision === true ? " selected" : ""}`}
-                  aria-pressed={sshDecision === true}
-                  onClick={() => handleDecision(true)}
-                >
-                  <span className="risk-card-icon">{Icon.LockOpen()}</span>
-                  <span className="risk-card-label">
-                    {t("setup.wizard.step3.sshPermanentLabel")}
-                  </span>
-                  {sshDecision === true && (
-                    <span className="risk-card-check">{Icon.Check(20)}</span>
-                  )}
-                </button>
-                <button
-                  className={`risk-card risk-card--temporary${sshDecision === false ? " selected" : ""}`}
-                  aria-pressed={sshDecision === false}
-                  onClick={() => handleDecision(false)}
-                >
-                  <span className="risk-card-icon">{Icon.DoorOpen()}</span>
-                  <span className="risk-card-label">
-                    {t("setup.wizard.step3.sshTemporaryLabel")}
-                  </span>
-                  {sshDecision === false && (
-                    <span className="risk-card-check">{Icon.Check(20)}</span>
-                  )}
-                </button>
-              </div>
-            </div>
+            <ChoiceGroup className="ssh-risk-assessment" legend={t("setup.wizard.step3.sshTitle")}>
+              <ChoiceOption
+                name="ssh-decision"
+                className="risk-card risk-card--permanent"
+                icon={Icon.LockOpen(22)}
+                label={t("setup.wizard.step3.sshPermanentLabel")}
+                checked={sshDecision === true}
+                onChange={() => handleDecision(true)}
+              />
+              <ChoiceOption
+                name="ssh-decision"
+                className="risk-card risk-card--temporary"
+                icon={Icon.DoorOpen(22)}
+                label={t("setup.wizard.step3.sshTemporaryLabel")}
+                checked={sshDecision === false}
+                onChange={() => handleDecision(false)}
+              />
+            </ChoiceGroup>
           )}
-        </div>
+        </section>
 
-        {/* SSH Command Hint — collapsible */}
-        <details className="ssh-manual-test-collapsible">
-          <summary className="ssh-manual-test-summary">
-            {Icon.Wrench()}
-            <span>{t("setup.wizard.step3.advancedTitle")}</span>
-          </summary>
-          <div className="power-cycle-ssh-hint">
+        {/* Troubleshooting */}
+        {checkAttempts > 0 && !portsAvailable && (
+          <Alert
+            variant="warning"
+            className="power-cycle-troubleshooting"
+            title={stripLeadingSymbols(t("setup.wizard.step3.troubleshootingTitle"))}
+            items={troubleshootingItems}
+          />
+        )}
+
+        {/* SSH command hint: collapsible */}
+        <Disclosure
+          className="ssh-manual-test-collapsible"
+          summary={
+            <span className="wizard-disclosure-title">
+              {Icon.Wrench(18)}
+              <span>{t("setup.wizard.step3.advancedTitle")}</span>
+            </span>
+          }
+        >
+          <div className="power-cycle-ssh-hint wizard-stack">
             <p className="ssh-manual-test-hint">
               <strong>{t("setup.wizard.step3.advancedWhy")}</strong>{" "}
               {t("setup.wizard.step3.advancedWhyText")}
             </p>
             <p className="ssh-hint-description">{t("setup.wizard.step3.advancedDesc")}</p>
 
-            {/* Client Switcher */}
-            <div className="ssh-client-tabs">
-              <button
-                className={`ssh-client-tab ${sshClient === "terminal" ? "active" : ""}`}
-                aria-pressed={sshClient === "terminal"}
-                onClick={() => setSshClient("terminal")}
-              >
-                {t("setup.wizard.step3.tabTerminal")}
-              </button>
-              <button
-                className={`ssh-client-tab ${sshClient === "putty" ? "active" : ""}`}
-                aria-pressed={sshClient === "putty"}
-                onClick={() => setSshClient("putty")}
-              >
-                {t("setup.wizard.step3.tabPuTTY")}
-              </button>
-            </div>
+            <Tabs
+              label={t("setup.wizard.step3.advancedTitle")}
+              value={sshClient}
+              onChange={(id) => setSshClient(id as SshClient)}
+              tabs={[
+                {
+                  id: "terminal",
+                  label: stripLeadingSymbols(t("setup.wizard.step3.tabTerminal")),
+                  panel: (
+                    <CopyableCommand
+                      command={sshCommand}
+                      label={t("setup.wizard.step3.sshCommandLabel", "SSH command")}
+                    />
+                  ),
+                },
+                {
+                  id: "putty",
+                  label: stripLeadingSymbols(t("setup.wizard.step3.tabPuTTY")),
+                  panel: (
+                    <NumberedSteps
+                      className="putty-instructions"
+                      aria-label={stripLeadingSymbols(t("setup.wizard.step3.tabPuTTY"))}
+                      steps={puttySteps.map((text, i) => ({ id: String(i), title: text }))}
+                    />
+                  ),
+                },
+              ]}
+            />
 
-            {sshClient === "terminal" && (
-              <CopyableCommand
-                command={`ssh \\
-  -o HostKeyAlgorithms=ssh-rsa \\
-  -o PubkeyAcceptedKeyTypes=ssh-rsa \\
-  -o KexAlgorithms=diffie-hellman-group1-sha1 \\
-  -o Ciphers=aes128-cbc \\
-  root@${deviceIp || "<IP>"}`}
-              />
-            )}
-
-            {sshClient === "putty" && (
-              <div className="putty-instructions">
-                <div className="putty-step">
-                  <span className="putty-step-num">1</span>
-                  <span>{t("setup.wizard.step3.puttyStep1", { ip: deviceIp || "<IP>" })}</span>
-                </div>
-                <div className="putty-step">
-                  <span className="putty-step-num">2</span>
-                  <span>{t("setup.wizard.step3.puttyStep2")}</span>
-                </div>
-                <div className="putty-step">
-                  <span className="putty-step-num">3</span>
-                  <span>{t("setup.wizard.step3.puttyStep3")}</span>
-                </div>
-                <div className="putty-step">
-                  <span className="putty-step-num">4</span>
-                  <span>{t("setup.wizard.step3.puttyStep4")}</span>
-                </div>
-                <div className="putty-step">
-                  <span className="putty-step-num">5</span>
-                  <span>{t("setup.wizard.step3.puttyStep5")}</span>
-                </div>
-              </div>
-            )}
-
-            <small className="ssh-hint-note">{t("setup.wizard.step3.sshPasswordHint")}</small>
+            <small className="ssh-hint-note ui-small">
+              {t("setup.wizard.step3.sshPasswordHint")}
+            </small>
           </div>
-        </details>
-
-        {/* Troubleshooting */}
-        {checkAttempts > 0 && !portsAvailable && (
-          <div className="power-cycle-troubleshooting wz-status wz-status--warning">
-            <div className="warning-icon" aria-hidden="true">
-              {Icon.Alert()}
-            </div>
-            <div className="warning-content">
-              <h4 className="troubleshooting-title">
-                {t("setup.wizard.step3.troubleshootingTitle")}
-              </h4>
-              <ul className="troubleshooting-list">
-                <li>{t("setup.wizard.step3.troubleshootingItem1")}</li>
-                <li>{t("setup.wizard.step3.troubleshootingItem2")}</li>
-                <li>{t("setup.wizard.step3.troubleshootingItem3")}</li>
-                <li>{t("setup.wizard.step3.troubleshootingItem4")}</li>
-                <li>{t("setup.wizard.step3.troubleshootingItem5")}</li>
-                <li>{t("setup.wizard.step3.troubleshootingItem6")}</li>
-              </ul>
-            </div>
-          </div>
-        )}
+        </Disclosure>
       </div>
     </WizardStep>
   );

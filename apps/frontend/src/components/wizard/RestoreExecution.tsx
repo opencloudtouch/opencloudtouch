@@ -1,12 +1,12 @@
 /**
  * RestoreExecution - Step-by-step restore progress view
- * Props, hooks, effect, handlers, request mapping and t() keys unchanged. JSX/classes/icons only.
- * New keys (English defaults inline): restore.execution.running_hint, restore.execution.error_hint,
- * restore.execution.failed_title.
+ * Props, hooks, effect, handlers, request mapping and t() keys unchanged. Library components: ProgressBar (indeterminate with
+ * elapsed time), StatusList (one row per restore step with symbol, state word and duration) and Alert.
  */
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
+import { STEP_LABELS } from "./restoreStepLabels";
 import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
 import { useExecuteRestore } from "../../hooks/useRestore";
 import type {
@@ -14,8 +14,8 @@ import type {
   RestoreStepResponse,
   BackupSetResponse,
 } from "../../api/restore";
-import { useEffect, type ReactElement } from "react";
-import { Icon } from "./Icon";
+import { useEffect } from "react";
+import { Alert, ProgressBar, StatusList, type StatusItemState } from "../../ui";
 import { userErrorMessage } from "../../utils/errorMessages";
 
 interface RestoreExecutionProps {
@@ -30,23 +30,12 @@ interface RestoreExecutionProps {
   readonly onRunningChange?: (running: boolean) => void;
 }
 
-// English fallback labels; the UI translates them via restore.step_labels.<name>
-const STEP_LABELS: Record<string, string> = {
-  pre_snapshot: "Pre-Restore Snapshot",
-  config: "Config Files",
-  presets: "Presets",
-  hosts: "/etc/hosts",
-  ntp: "/etc/ntpservers.txt",
-  remote_services: "SSH Persistence",
-  reboot: "Reboot",
-};
-
-const STATUS_ICONS: Record<string, ReactElement> = {
-  pending: Icon.Clock(20),
-  in_progress: Icon.Loader(20),
-  completed: Icon.CircleCheck(20),
-  skipped: Icon.SkipForward(20),
-  failed: Icon.CircleX(20),
+const STATUS_STATE: Record<string, StatusItemState> = {
+  pending: "pending",
+  in_progress: "running",
+  completed: "done",
+  skipped: "skipped",
+  failed: "failed",
 };
 
 export default function RestoreExecution({
@@ -99,36 +88,35 @@ export default function RestoreExecution({
       isLoading={isPending}
       nextLabel={t("restore.execution.continue", "Continue")}
     >
-      {isPending && (
-        <div className="restore-execution__progress wz-status" role="status" aria-live="polite">
-          <div className="restore-execution__progress-head">
-            <span className="wz-spinner" aria-hidden="true" />
-            <p>{t("restore.execution.running", "Restore in progress...")}</p>
-          </div>
-          <p className="restore-execution__hint">
-            {t(
-              "restore.execution.running_hint",
-              "This can take several minutes (usually 8 to 9). Keep this page open and do not disconnect the device."
-            )}
-          </p>
-          <p className="restore-execution__hint restore-execution__warning">
-            {t(
-              "restore.execution.running_warning",
-              "Do not restart the device and do not remove its power while the restore is running."
-            )}
-          </p>
-          <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
-            <span className="wz-progress-bar" />
-          </span>
-        </div>
-      )}
+      <div className="restore-execution wizard-stack">
+        {isPending && (
+          <>
+            <div className="restore-execution__progress" role="status" aria-live="polite">
+              <ProgressBar
+                indeterminate
+                showElapsed
+                label={t("restore.execution.running", "Restore in progress...")}
+                hint={
+                  <span className="restore-execution__hint">
+                    {t(
+                      "restore.execution.running_hint",
+                      "This can take several minutes (usually 8 to 9). Keep this page open and do not disconnect the device."
+                    )}
+                  </span>
+                }
+              />
+            </div>
+            <Alert variant="warning" className="restore-execution__warning">
+              {t(
+                "restore.execution.running_warning",
+                "Do not restart the device and do not remove its power while the restore is running."
+              )}
+            </Alert>
+          </>
+        )}
 
-      {error && (
-        <div className="restore-execution__error wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX()}
-          </span>
-          <div className="wz-status-body">
+        {error && (
+          <Alert variant="error" emphasis="loud" className="restore-execution__error">
             <p>
               {t("restore.execution.error", "Restore failed: {{message}}", {
                 message: userErrorMessage(error),
@@ -137,41 +125,37 @@ export default function RestoreExecution({
             <p className="restore-execution__hint">
               {t("restore.execution.error_hint", "Go back and try again.")}
             </p>
-          </div>
-        </div>
-      )}
+          </Alert>
+        )}
 
-      {data && (
-        <div className="restore-execution__steps">
-          {data.steps.map((step) => (
-            <div
-              key={step.name}
-              className={`restore-execution__step restore-execution__step--${step.status}`}
-            >
-              <span
-                className="restore-execution__icon"
-                role="img"
-                aria-label={t(`restore.status.${step.status}`, { defaultValue: step.status })}
-              >
-                {STATUS_ICONS[step.status] ?? Icon.Info(20)}
-              </span>
-              <span className="restore-execution__label">
-                {translateStepLabel(t, step.name, STEP_LABELS[step.name])}
-              </span>
-              <span className="restore-execution__message">{translateStepMessage(t, step)}</span>
-              {step.duration_seconds > 0 && (
-                <span className="restore-execution__duration">
-                  {step.duration_seconds.toFixed(1)}s
-                </span>
-              )}
+        {data && (
+          <>
+            <div className="restore-execution__steps">
+              <StatusList
+                aria-label={t("restore.execution.title", "Restoring Device")}
+                stateLabels={{
+                  pending: t("restore.status.pending", { defaultValue: "Pending" }),
+                  running: t("restore.status.in_progress", { defaultValue: "In progress" }),
+                  done: t("restore.status.completed", { defaultValue: "Completed" }),
+                  skipped: t("restore.status.skipped", { defaultValue: "Skipped" }),
+                  failed: t("restore.status.failed", { defaultValue: "Failed" }),
+                }}
+                items={data.steps.map((step) => ({
+                  id: step.name,
+                  label: translateStepLabel(t, step.name, STEP_LABELS[step.name]),
+                  status: STATUS_STATE[step.status] ?? "pending",
+                  message: (
+                    <span className="restore-execution__message">
+                      {translateStepMessage(t, step)}
+                    </span>
+                  ),
+                  duration:
+                    step.duration_seconds > 0 ? `${step.duration_seconds.toFixed(1)}s` : undefined,
+                }))}
+              />
             </div>
-          ))}
-          {data.success ? (
-            <output className="restore-execution__success wz-status wz-status--success">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleCheck(24)}
-              </span>
-              <p>
+            {data.success ? (
+              <Alert variant="success" className="restore-execution__success">
                 {t(
                   "restore.execution.success",
                   "All steps completed successfully! Total: {{time}}s",
@@ -179,23 +163,20 @@ export default function RestoreExecution({
                     time: data.total_duration_seconds.toFixed(1),
                   }
                 )}
-              </p>
-            </output>
-          ) : (
-            <div className="restore-execution__failed wz-status wz-status--error" role="alert">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.CircleX(24)}
-              </span>
-              <div className="wz-status-body">
-                <strong className="wz-status-title">
-                  {t("restore.execution.failed_title", "Restore incomplete")}
-                </strong>
-                <p>{t("restore.execution.error_hint", "Go back and try again.")}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+              </Alert>
+            ) : (
+              <Alert
+                variant="error"
+                emphasis="loud"
+                className="restore-execution__failed"
+                title={t("restore.execution.failed_title", "Restore incomplete")}
+              >
+                {t("restore.execution.error_hint", "Go back and try again.")}
+              </Alert>
+            )}
+          </>
+        )}
+      </div>
     </WizardStep>
   );
 }

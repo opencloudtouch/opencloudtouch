@@ -1,22 +1,7 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
-import { Icon } from "./Icon";
-import "./NowPlaying.css";
-
-const DEFAULT_ARTWORKS = [
-  "/images/default-artwork-1.jpg",
-  "/images/default-artwork-2.jpg",
-  "/images/default-artwork-3.jpg",
-];
+import { Icon, NowPlaying as NowPlayingView, type NowPlayingState } from "../ui";
 
 export interface NowPlayingData {
   art_url?: string;
@@ -29,117 +14,35 @@ export interface NowPlayingData {
 
 interface NowPlayingProps {
   readonly nowPlaying?: NowPlayingData | null;
-  /** Replaces the header text (e.g. "Switching to AUX..."). */
+  /** Replaces the station line (e.g. "Switching to AUX..."). */
   readonly headerLabel?: string;
-  /** Right side of the header row: the source switch. */
-  readonly headerAction?: ReactNode;
+  /** The device is in standby: the silhouette shows the standby hint instead of a cover. */
+  readonly standby?: boolean;
 }
 
-interface SourceBadgeConfig {
-  className: string;
+interface SourceTile {
   titleKey: string;
-  icon: () => ReactElement;
+  icon: () => ReactNode;
 }
 
-const SOURCE_BADGE_MAP: Record<string, SourceBadgeConfig> = {
-  BLUETOOTH: {
-    className: "bluetooth",
-    titleKey: "player.source.bluetooth",
-    icon: () => Icon.Bluetooth(20),
-  },
-  INTERNET_RADIO: {
-    className: "radio",
-    titleKey: "player.source.radio",
-    icon: () => Icon.Radio(20),
-  },
-  LOCAL_INTERNET_RADIO: {
-    className: "radio",
-    titleKey: "player.source.radio",
-    icon: () => Icon.Radio(20),
-  },
-  AUX: { className: "aux", titleKey: "player.source.aux", icon: () => Icon.Headphones(20) },
-  AIRPLAY: {
-    className: "airplay",
-    titleKey: "player.source.airplay",
-    icon: () => Icon.Airplay(20),
-  },
-  DLNA: { className: "dlna", titleKey: "player.source.dlna", icon: () => Icon.Speaker(20) },
-  TV: { className: "tv", titleKey: "player.source.tv", icon: () => Icon.Tv(20) },
-  HDMI_1: { className: "tv", titleKey: "player.source.tv", icon: () => Icon.Tv(20) },
-  SPOTIFY: {
-    className: "streaming",
-    titleKey: "player.source.spotify",
-    icon: () => Icon.Music(20),
-  },
-  DEEZER: { className: "streaming", titleKey: "player.source.deezer", icon: () => Icon.Music(20) },
-  PANDORA: {
-    className: "streaming",
-    titleKey: "player.source.pandora",
-    icon: () => Icon.Music(20),
-  },
-  AMAZON: { className: "streaming", titleKey: "player.source.amazon", icon: () => Icon.Music(20) },
-  STORED_MUSIC: {
-    className: "streaming",
-    titleKey: "player.source.storedMusic",
-    icon: () => Icon.Music(20),
-  },
+const RADIO_TILE: SourceTile = { titleKey: "player.source.radio", icon: () => Icon.Radio(20) };
+const STREAM_TILE = (titleKey: string): SourceTile => ({ titleKey, icon: () => Icon.Music(20) });
+
+const SOURCE_TILES: Record<string, SourceTile> = {
+  BLUETOOTH: { titleKey: "player.source.bluetooth", icon: () => Icon.Bluetooth(20) },
+  INTERNET_RADIO: RADIO_TILE,
+  LOCAL_INTERNET_RADIO: RADIO_TILE,
+  AUX: { titleKey: "player.source.aux", icon: () => Icon.Headphones(20) },
+  AIRPLAY: { titleKey: "player.source.airplay", icon: () => Icon.Airplay(20) },
+  DLNA: { titleKey: "player.source.dlna", icon: () => Icon.Speaker(20) },
+  TV: { titleKey: "player.source.tv", icon: () => Icon.Tv(20) },
+  HDMI_1: { titleKey: "player.source.tv", icon: () => Icon.Tv(20) },
+  SPOTIFY: STREAM_TILE("player.source.spotify"),
+  DEEZER: STREAM_TILE("player.source.deezer"),
+  PANDORA: STREAM_TILE("player.source.pandora"),
+  AMAZON: STREAM_TILE("player.source.amazon"),
+  STORED_MUSIC: STREAM_TILE("player.source.storedMusic"),
 };
-
-function getSourceBadge(t: (key: string) => string, source?: string) {
-  if (!source) return null;
-  // TUNEIN only gets a badge when resolver is active
-  if (source === "TUNEIN" && !HAS_TUNEIN_SUPPORT) return null;
-  const config = source === "TUNEIN" ? SOURCE_BADGE_MAP.INTERNET_RADIO : SOURCE_BADGE_MAP[source];
-  if (!config) return null;
-  const title = t(config.titleKey);
-  // Non-radio sources repeat their name as text in the header: hide the badge from screen readers there.
-  const hasTextLabel = getSourceLabel(t, source) !== null;
-  return (
-    <div
-      className={`ui-source np-source ${config.className}`}
-      title={title}
-      {...(hasTextLabel ? { "aria-hidden": true } : { role: "img", "aria-label": title })}
-    >
-      {config.icon()}
-    </div>
-  );
-}
-
-let _artworkCounter = 0;
-
-function ArtworkImage({ artUrl }: Readonly<{ artUrl?: string }>) {
-  const fallback = useMemo(() => DEFAULT_ARTWORKS[_artworkCounter++ % DEFAULT_ARTWORKS.length], []);
-  const [src, setSrc] = useState(artUrl || fallback);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (artUrl) {
-      setSrc(artUrl);
-      setFailed(false);
-    } else {
-      setSrc(fallback);
-      setFailed(true);
-    }
-  }, [artUrl, fallback]);
-
-  const handleError = useCallback(() => {
-    if (!failed) {
-      setSrc(fallback);
-      setFailed(true);
-    }
-  }, [failed, fallback]);
-
-  return <img src={src} alt="" onError={handleError} />;
-}
-
-// Sources the source switch can show as pressed
-const SWITCH_SOURCES = new Set([
-  "INTERNET_RADIO",
-  "LOCAL_INTERNET_RADIO",
-  "TUNEIN",
-  "BLUETOOTH",
-  "AUX",
-]);
 
 const SOURCE_LABEL_KEYS: Record<string, string> = {
   BLUETOOTH: "player.source.bluetooth",
@@ -155,175 +58,102 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
   STORED_MUSIC: "player.source.storedMusic",
 };
 
-function getSourceLabel(t: (key: string) => string, source?: string): string | null {
-  const key = source ? SOURCE_LABEL_KEYS[source] : undefined;
-  return key ? t(key) : null;
+function getSourceTile(source?: string): SourceTile | null {
+  if (!source) return null;
+  // TUNEIN only gets a tile when the resolver is active
+  if (source === "TUNEIN") return HAS_TUNEIN_SUPPORT ? RADIO_TILE : null;
+  return SOURCE_TILES[source] ?? null;
 }
 
-function getHeaderDisplay(t: (key: string) => string, station?: string, source?: string): string {
-  // For non-radio sources, show source label (e.g. "Bluetooth", "AUX")
-  const sourceLabel = getSourceLabel(t, source);
-  if (sourceLabel) {
-    // If station is set (e.g. BT device name), show "Bluetooth · My Phone"
-    return station ? `${sourceLabel} · ${station}` : sourceLabel;
+function viewState(data: NowPlayingData): NowPlayingState {
+  if (data.source === "AUX") return "aux";
+  if (data.source === "BLUETOOTH") return "bluetooth";
+  switch (data.play_status) {
+    case "PLAY_STATE":
+      return "playing";
+    case "BUFFERING_STATE":
+      return "buffering";
+    case "PAUSE_STATE":
+    case "STOP_STATE":
+      return "paused";
+    default:
+      return "none";
   }
-  // Radio sources: show station name
-  return station || t("player.noStation");
 }
 
-function MarqueeText({
-  text,
-  className,
-  active,
-  onOverflow,
-  onCycleEnd,
-}: Readonly<{
-  text: string;
-  className: string;
-  active: boolean;
-  onOverflow: (overflows: boolean) => void;
-  onCycleEnd?: () => void;
-}>) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const spanRef = useRef<HTMLSpanElement>(null);
-  const [overflows, setOverflows] = useState(false);
-  const [distance, setDistance] = useState(0);
-  const onOverflowRef = useRef(onOverflow);
-  onOverflowRef.current = onOverflow;
-
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    const span = spanRef.current;
-    if (!wrap || !span) return;
-
-    const measure = () => {
-      const over = span.scrollWidth > wrap.clientWidth + 1;
-      setOverflows(over);
-      onOverflowRef.current(over);
-      if (over) setDistance(span.scrollWidth - wrap.clientWidth);
-    };
-
-    const ro = new ResizeObserver(measure);
-    ro.observe(wrap);
-    return () => ro.disconnect();
-  }, [text]);
-
-  const animate = overflows && active;
-  const duration = Math.max(6, distance / 10);
-
-  return (
-    <div ref={wrapRef} className={`np-marquee ${className}`} title={text}>
-      <span
-        ref={spanRef}
-        className={`np-marquee-inner${animate ? " np-marquee-inner--scrolling" : ""}`}
-        style={
-          animate
-            ? ({
-                "--marquee-distance": `-${distance}px`,
-                animationDuration: `${duration}s`,
-              } as React.CSSProperties)
-            : undefined
-        }
-        onAnimationIteration={onCycleEnd}
-      >
-        {text}
-      </span>
-    </div>
-  );
-}
-
-export default function NowPlaying({ nowPlaying, headerLabel, headerAction }: NowPlayingProps) {
+/**
+ * What a device plays: source tile, station, cover, title and artist, in one fixed silhouette (library `NowPlaying`).
+ * A missing cover shows the initials of the station; AUX and Bluetooth show their icon tile.
+ */
+export default function NowPlaying({
+  nowPlaying,
+  headerLabel,
+  standby = false,
+}: Readonly<NowPlayingProps>) {
   const { t } = useTranslation();
-  const [trackOverflows, setTrackOverflows] = useState(false);
-  const [artistOverflows, setArtistOverflows] = useState(false);
-  const [activeMarquee, setActiveMarquee] = useState<"track" | "artist">("track");
 
-  const track = nowPlaying?.track;
-  const artist = nowPlaying?.artist;
-  useEffect(() => setTrackOverflows(false), [track]);
-  useEffect(() => setArtistOverflows(false), [artist]);
-
-  const bothOverflow = trackOverflows && artistOverflows;
-
-  if (!nowPlaying) {
+  if (standby) {
     return (
-      <div className="np np--empty">
-        <div className="np-header si-head">
-          {headerAction ? <div className="si-b-left" /> : null}
-          {headerAction}
-        </div>
-        <div className="np-art">
-          <div className="np-empty-inner">
-            <span className="np-empty-icon" aria-hidden="true">
-              {Icon.Music(28)}
-            </span>
-            <div className="np-placeholder">{t("player.noPlayback")}</div>
-          </div>
-        </div>
-        <div className="np-info" />
-      </div>
+      <NowPlayingView
+        state="standby"
+        station={t("device.standbyTitle")}
+        empty={{ icon: Icon.Power(32), title: t("device.standbyTitle"), text: t("device.standbyHint") }}
+      />
     );
   }
 
-  // With the source switch the three choosable sources are shown by its pressed button: no extra badge for them.
-  const badge =
-    headerAction && SWITCH_SOURCES.has(nowPlaying.source ?? "")
-      ? null
-      : getSourceBadge(t, nowPlaying.source);
-  const label = headerLabel ?? getHeaderDisplay(t, nowPlaying.station, nowPlaying.source);
-  // AUX has no cover; Bluetooth often has none: a quiet icon tile instead of a stock picture
-  const tile =
-    !nowPlaying.art_url && (nowPlaying.source === "AUX" || nowPlaying.source === "BLUETOOTH");
+  if (!nowPlaying) {
+    return (
+      <NowPlayingView
+        state="none"
+        station={headerLabel}
+        empty={{ icon: Icon.Music(28), title: t("player.noPlayback") }}
+      />
+    );
+  }
+
+  const tile = getSourceTile(nowPlaying.source);
+  const sourceLabelKey = nowPlaying.source ? SOURCE_LABEL_KEYS[nowPlaying.source] : undefined;
+  const sourceLabel = sourceLabelKey ? t(sourceLabelKey) : null;
+  // Non-radio sources name themselves ("Bluetooth · My phone"); radio shows the station name
+  const station = headerLabel ?? (sourceLabel
+    ? nowPlaying.station
+      ? `${sourceLabel} · ${nowPlaying.station}`
+      : sourceLabel
+    : nowPlaying.station || t("player.noStation"));
+  const state = viewState(nowPlaying);
+  // AUX has no cover and Bluetooth often has none: a quiet icon tile instead of initials
+  const iconCover = !nowPlaying.art_url && (state === "aux" || state === "bluetooth");
+  const stateText: Record<NowPlayingState, string> = {
+    playing: t("device.prRunning"),
+    buffering: t("device.prStarting"),
+    paused: t("device.prPaused"),
+    aux: t("player.stateActive", "Active"),
+    bluetooth: t("player.stateActive", "Active"),
+    standby: t("device.standbyTitle"),
+    none: t("player.noPlayback"),
+  };
 
   return (
-    <div className="np">
-      <div className={`np-header${headerAction ? " si-head" : ""}`}>
-        {headerAction ? (
-          <div className="si-b-left">
-            {badge}
-            <div className="np-station si-label" title={label}>
-              {label}
-            </div>
-          </div>
-        ) : (
-          <>
-            {badge}
-            <div className="np-station" title={label}>
-              {label}
-            </div>
-          </>
-        )}
-        {headerAction}
-      </div>
-      {tile ? (
-        <div className="np-art np-art--none" aria-hidden="true">
-          {nowPlaying.source === "AUX" ? Icon.Headphones(56) : Icon.Bluetooth(56)}
-        </div>
-      ) : (
-        <div className="np-art">
-          <ArtworkImage artUrl={nowPlaying.art_url} />
-        </div>
-      )}
-      <div className="np-info">
-        {nowPlaying.track && (
-          <MarqueeText
-            text={nowPlaying.track}
-            className="np-track"
-            active={trackOverflows && (!bothOverflow || activeMarquee === "track")}
-            onOverflow={setTrackOverflows}
-            onCycleEnd={bothOverflow ? () => setActiveMarquee("artist") : undefined}
-          />
-        )}
-        {nowPlaying.artist && (
-          <MarqueeText
-            text={nowPlaying.artist}
-            className="np-artist"
-            active={artistOverflows && (!bothOverflow || activeMarquee === "artist")}
-            onOverflow={setArtistOverflows}
-            onCycleEnd={bothOverflow ? () => setActiveMarquee("track") : undefined}
-          />
-        )}
-      </div>
-    </div>
+    <NowPlayingView
+      state={state}
+      source={tile ? { icon: tile.icon(), label: t(tile.titleKey) } : undefined}
+      station={station}
+      art={
+        iconCover
+          ? { icon: state === "aux" ? Icon.Headphones(56) : Icon.Bluetooth(56) }
+          : {
+              src: nowPlaying.art_url,
+              name: nowPlaying.station || nowPlaying.track || "?",
+              label: nowPlaying.station
+                ? t("player.coverOf", "Cover: {{name}}", { name: nowPlaying.station })
+                : undefined,
+            }
+      }
+      title={nowPlaying.track}
+      artist={nowPlaying.artist}
+      stateText={stateText[state]}
+      pauseLabel={t("player.pauseScrolling", "Pause scrolling title")}
+    />
   );
 }

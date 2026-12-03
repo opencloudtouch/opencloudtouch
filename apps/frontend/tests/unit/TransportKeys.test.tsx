@@ -16,10 +16,19 @@ describe("TransportKeys", () => {
     const onKey = vi.fn();
     render(<TransportKeys {...base} onKey={onKey} />);
 
+    expect(screen.getByRole("group", { name: "Playback" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Previous track" }));
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
     fireEvent.click(screen.getByRole("button", { name: "Next track" }));
     expect(onKey.mock.calls.map((c) => c[0])).toEqual(["PREV_TRACK", "PLAY_PAUSE", "NEXT_TRACK"]);
+  });
+
+  it("keeps the established test hooks of the keys", () => {
+    render(<TransportKeys {...base} />);
+    expect(document.querySelector('[data-test="dv-keys"]')).toBeInTheDocument();
+    for (const key of ["PREV_TRACK", "PLAY_PAUSE", "NEXT_TRACK"]) {
+      expect(document.querySelector(`[data-test="dv-${key}"]`)).toBeInTheDocument();
+    }
   });
 
   it("shows only play/pause for radio and offers pause while playing", () => {
@@ -39,15 +48,22 @@ describe("TransportKeys", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("disables all keys when locked and marks the busy key", () => {
-    const { rerender } = render(<TransportKeys {...base} disabled />);
-    for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+  it("locks all keys (announced as disabled, no click) and marks the busy key", () => {
+    const onKey = vi.fn();
+    const { rerender } = render(<TransportKeys {...base} onKey={onKey} disabled />);
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(button);
+    }
+    expect(onKey).not.toHaveBeenCalled();
 
-    rerender(<TransportKeys {...base} busyKey="NEXT_TRACK" />);
+    rerender(<TransportKeys {...base} onKey={onKey} busyKey="NEXT_TRACK" />);
     expect(screen.getByRole("button", { name: "Next track" })).toHaveAttribute(
       "aria-busy",
       "true"
     );
-    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+    // another key cannot start while one runs
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(onKey).not.toHaveBeenCalled();
   });
 });

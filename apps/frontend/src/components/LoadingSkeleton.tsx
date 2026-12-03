@@ -3,7 +3,7 @@
  * Visual placeholders for content that is loading
  */
 import "./LoadingSkeleton.css";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "../ui";
 
 export { Skeleton };
 

@@ -98,7 +98,7 @@ describe("Step8Verification", () => {
 
   it("disables next button initially (no tests passed yet)", () => {
     render(<Step8Verification {...defaultProps} />);
-    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /next/i })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("does not show reboot section before finalize", () => {

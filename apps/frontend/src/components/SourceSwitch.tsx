@@ -1,11 +1,10 @@
-import { useRef, type KeyboardEvent, type ReactElement } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
-import "./SourceSwitch.css";
+import { Icon, SegmentedControl, type SegmentedOption } from "../ui";
 
 export type DeviceSource = "presets" | "bluetooth" | "aux";
 
-const SOURCES: { id: DeviceSource; labelKey: string; icon: () => ReactElement }[] = [
+const SOURCES: { id: DeviceSource; labelKey: string; icon: () => ReactNode }[] = [
   { id: "presets", labelKey: "device.src.presets", icon: () => Icon.Radio(18) },
   { id: "bluetooth", labelKey: "player.source.bluetooth", icon: () => Icon.Bluetooth(18) },
   { id: "aux", labelKey: "player.source.aux", icon: () => Icon.Headphones(18) },
@@ -16,88 +15,54 @@ interface SourceSwitchProps {
   current: DeviceSource | null;
   /** The source a switch is running for. */
   switching: DeviceSource | null;
-  /** The source whose last switch failed: its key is marked, tapping it tries again. */
+  /** The source whose last switch failed: its key is marked, choosing it again tries again. */
   failed?: DeviceSource | null;
-  /** Standby, zone member or a switch in progress: the buttons stay in place but do nothing. */
+  /** Standby, zone member or a switch in progress: the options stay in place but do nothing. */
   disabled: boolean;
-  /** id of a visually hidden element that explains why the buttons are disabled. */
-  describedBy?: string;
+  /** why the options are locked (zone member hint); shown in the status line when a locked option has focus */
+  reason?: ReactNode;
   onSelect: (source: DeviceSource) => void;
 }
 
 /**
- * Three small round buttons in the header of the now-playing block: Presets, Bluetooth, AUX.
- * One tab stop (the pressed one), arrow keys move the focus, Enter/Space switches.
+ * Source choice of a device: Presets, Bluetooth, AUX as a labelled radio group (library `SegmentedControl`).
+ * Arrow keys only move the focus (a switch takes time); Space or Enter chooses.
  */
 export default function SourceSwitch({
   current,
   switching,
   failed = null,
   disabled,
-  describedBy,
+  reason,
   onSelect,
 }: Readonly<SourceSwitchProps>) {
   const { t } = useTranslation();
-  const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
-  const tabStop = current ?? "presets";
-
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = SOURCES.length - 1;
-    let next: number | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      next = index === last ? 0 : index + 1;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      next = index === 0 ? last : index - 1;
-    } else if (event.key === "Home") {
-      next = 0;
-    } else if (event.key === "End") {
-      next = last;
-    }
-    if (next === null) return;
-    event.preventDefault();
-    buttonsRef.current[next]?.focus();
-  };
+  const options: SegmentedOption[] = SOURCES.map((source) => {
+    const label = t(source.labelKey);
+    return {
+      value: source.id,
+      label,
+      icon: source.icon(),
+      // busy and failed are driven from outside: the page owns the switch
+      busy: switching === source.id,
+      failed: failed === source.id && switching !== source.id,
+      busyText: t("device.sourceSwitching", { source: label }),
+      failedText: t("device.sourceFailedKey", { source: label }),
+    };
+  });
 
   return (
-    <div className="si-b" role="group" aria-label={t("device.sourceChoose")}>
-      {SOURCES.map((source, index) => {
-        const busy = switching === source.id;
-        const pressed = current === source.id && !busy;
-        const label = t(source.labelKey);
-        const isFailed = failed === source.id && !busy;
-        const name = isFailed ? t("device.sourceFailedKey", { source: label }) : label;
-        return (
-          <button
-            key={source.id}
-            ref={(el) => {
-              buttonsRef.current[index] = el;
-            }}
-            type="button"
-            className={isFailed ? "si-bb si-bb--fail" : "si-bb"}
-            data-testid={`source-${source.id}`}
-            aria-pressed={pressed}
-            aria-busy={busy || undefined}
-            aria-disabled={disabled || undefined}
-            aria-describedby={describedBy}
-            aria-label={name}
-            title={name}
-            tabIndex={tabStop === source.id ? 0 : -1}
-            onKeyDown={(event) => onKeyDown(event, index)}
-            onClick={() => {
-              if (!disabled && !pressed) onSelect(source.id);
-            }}
-          >
-            <span className="si-bb-in">
-              {busy ? <span className="ui-spin">{Icon.Loader(18)}</span> : source.icon()}
-            </span>
-            {isFailed && (
-              <span className="si-bb-x" aria-hidden="true">
-                {Icon.X(10)}
-              </span>
-            )}
-          </button>
-        );
-      })}
+    <div className="dv-source" data-testid="source-switch">
+      <SegmentedControl
+        label={t("device.sourceChoose")}
+        variant="labels"
+        activation="manual"
+        options={options.map((o) => ({ ...o, disabled, reason }))}
+        value={current}
+        onChange={(value) => {
+          if (!disabled && value !== current) onSelect(value as DeviceSource);
+        }}
+      />
     </div>
   );
 }

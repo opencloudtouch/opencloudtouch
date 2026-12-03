@@ -1,0 +1,259 @@
+/* Catalog round 2: choices, navigation and layout building blocks. Colours, sizes and spacing come from tokens.css only. */
+
+/* ---------- Checkbox and radio (native inputs, 44 px row) ---------- */
+.ui-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  min-height: var(--touch-target-min);
+  padding: 10px 0;
+  color: var(--color-text-primary);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.ui-check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: inherit;
+}
+.ui-check input:disabled,
+.ui-check:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.ui-check-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ui-check-hint {
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+fieldset.ui-radiogroup {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ui-radiogroup legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+/* ---------- Switch ---------- */
+.ui-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--touch-target-min);
+  color: var(--color-text-primary);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.ui-switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.ui-switch-track {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 48px;
+  height: 28px;
+  border-radius: var(--border-radius-pill);
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-control-border);
+  transition: background var(--motion-base);
+}
+.ui-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  transition: transform var(--motion-base);
+}
+.ui-switch-input:checked + .ui-switch-track {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.ui-switch-input:checked + .ui-switch-track::after {
+  transform: translateX(20px);
+  background: var(--color-bg-dark);
+}
+.ui-switch-input:focus-visible + .ui-switch-track {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ui-switch-input:disabled + .ui-switch-track {
+  opacity: 0.5;
+}
+
+/* ---------- Slider ---------- */
+.ui-slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.ui-slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  font-size: var(--fs-md);
+  color: var(--color-text-primary);
+}
+.ui-slider-value {
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+}
+.ui-slider-input {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+/* ---------- Tabs ---------- */
+.ui-tabs-list {
+  display: flex;
+  gap: var(--space-xs);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+.ui-tab {
+  flex: none;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-md);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+.ui-tab:hover {
+  color: var(--color-text-primary);
+}
+.ui-tab[aria-selected="true"] {
+  color: var(--color-primary-text);
+  border-bottom-color: var(--color-primary);
+}
+.ui-tabpanel {
+  padding-top: var(--space-md);
+}
+
+/* ---------- Disclosure ---------- */
+.ui-disclosure {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+}
+.ui-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-md);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  list-style: none;
+}
+.ui-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.ui-disclosure-chevron {
+  flex: none;
+  display: inline-flex;
+  transition: transform var(--motion-base);
+}
+.ui-disclosure[open] .ui-disclosure-chevron {
+  transform: rotate(180deg);
+}
+.ui-disclosure-body {
+  padding: 0 var(--space-md) var(--space-md);
+  color: var(--color-text-secondary);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+/* ---------- Link, divider, code ---------- */
+.ui-link {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-link:hover {
+  opacity: 0.8;
+}
+.ui-link svg {
+  vertical-align: -2px;
+  margin-left: var(--space-xs);
+}
+.ui-divider {
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+.ui-code {
+  padding: 1px 6px;
+  border-radius: var(--border-radius-xs);
+  background: var(--color-surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Table ---------- */
+.ui-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+}
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-md);
+  color: var(--color-text-primary);
+}
+.ui-table caption {
+  padding: var(--space-12) var(--space-md);
+  text-align: left;
+  font-weight: var(--font-weight-bold);
+}
+.ui-table th,
+.ui-table td {
+  padding: var(--space-12) var(--space-md);
+  text-align: left;
+  border-top: 1px solid var(--color-border);
+}
+.ui-table th {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-switch-track,
+  .ui-switch-track::after,
+  .ui-disclosure-chevron {
+    transition: none;
+  }
+}

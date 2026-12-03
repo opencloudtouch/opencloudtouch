@@ -1,6 +1,5 @@
-import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
+import { TransportBar, TransportKey as Key } from "../ui";
 
 export type TransportKey = "PREV_TRACK" | "PLAY_PAUSE" | "NEXT_TRACK";
 
@@ -10,12 +9,13 @@ interface TransportKeysProps {
   showSkip: boolean;
   /** AUX: the playback is controlled on the connected device. */
   noControl: boolean;
+  /** Standby, zone member or a source switch in progress: the keys stay in place but do nothing. */
   disabled: boolean;
   busyKey: TransportKey | null;
   onKey: (key: TransportKey) => void;
 }
 
-/** Previous / Play-Pause / Next below the now-playing block. The row is 76px high for every source. */
+/** Previous / Play-Pause / Next below the now-playing block. The row keeps its height for every source. */
 export default function TransportKeys({
   playing,
   showSkip,
@@ -25,51 +25,31 @@ export default function TransportKeys({
   onKey,
 }: Readonly<TransportKeysProps>) {
   const { t } = useTranslation();
-
-  if (noControl) {
-    return (
-      <div className="lc-transport dv-keys" data-test="dv-keys">
-        <p className="dv-keys-note">{t("device.noControl")}</p>
-      </div>
-    );
-  }
-
-  const key = (
-    id: TransportKey,
-    icon: ReactElement,
-    spinner: ReactElement,
-    label: string,
-    primary = false
-  ) => (
-    <button
-      type="button"
-      className={`lc-key${primary ? " lc-key--primary" : ""}`}
-      onClick={() => onKey(id)}
-      disabled={disabled || busyKey !== null}
-      aria-busy={busyKey === id || undefined}
-      aria-label={label}
-      data-test={`dv-${id}`}
-    >
-      {busyKey === id ? <span className="ui-spin">{spinner}</span> : icon}
-    </button>
-  );
+  const keyProps = (id: TransportKey) => ({
+    disabled,
+    busy: busyKey === id,
+    onClick: () => {
+      if (busyKey === null) onKey(id);
+    },
+    "data-test": `dv-${id}`,
+  });
 
   return (
-    <div
-      className="lc-transport dv-keys"
-      role="group"
-      aria-label={t("player.playbackTitle")}
-      data-test="dv-keys"
-    >
-      {showSkip && key("PREV_TRACK", Icon.SkipBack(24), Icon.Loader(24), t("player.prevTrack"))}
-      {key(
-        "PLAY_PAUSE",
-        playing ? Icon.Pause(32) : Icon.Play(32),
-        Icon.Loader(32),
-        playing ? t("player.pause") : t("player.play"),
-        true
-      )}
-      {showSkip && key("NEXT_TRACK", Icon.SkipForward(24), Icon.Loader(24), t("player.nextTrack"))}
+    <div data-test="dv-keys">
+      <TransportBar
+        label={t("player.playbackTitle")}
+        state={playing ? "playing" : "paused"}
+        noControl={noControl ? t("device.noControl") : undefined}
+      >
+        {showSkip && <Key kind="prev" label={t("player.prevTrack")} {...keyProps("PREV_TRACK")} />}
+        <Key
+          kind="play"
+          playing={playing}
+          label={playing ? t("player.pause") : t("player.play")}
+          {...keyProps("PLAY_PAUSE")}
+        />
+        {showSkip && <Key kind="next" label={t("player.nextTrack")} {...keyProps("NEXT_TRACK")} />}
+      </TransportBar>
     </div>
   );
 }

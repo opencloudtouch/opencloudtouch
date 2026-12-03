@@ -22,7 +22,7 @@ describe("DeviceNowPlaying", () => {
   it("keeps an empty reserved row when nowPlaying is null", () => {
     const { container } = render(<DeviceNowPlaying nowPlaying={null} />);
     expect(container.querySelector(".dnp--empty")).toBeInTheDocument();
-    expect(container.querySelector(".dnp-text")).not.toBeInTheDocument();
+    expect(container.querySelector(".ui-np")).not.toBeInTheDocument();
   });
 
   it("keeps an empty reserved row when loading is true", () => {
@@ -30,7 +30,7 @@ describe("DeviceNowPlaying", () => {
       <DeviceNowPlaying nowPlaying={makePlaying()} loading={true} />,
     );
     expect(container.querySelector(".dnp--empty")).toBeInTheDocument();
-    expect(container.querySelector(".dnp-text")).not.toBeInTheDocument();
+    expect(container.querySelector(".ui-np")).not.toBeInTheDocument();
   });
 
   it("keeps an empty reserved row when state is not PLAY_STATE", () => {
@@ -38,7 +38,7 @@ describe("DeviceNowPlaying", () => {
       <DeviceNowPlaying nowPlaying={makePlaying({ state: "STOP_STATE" })} />,
     );
     expect(container.querySelector(".dnp--empty")).toBeInTheDocument();
-    expect(container.querySelector(".dnp-text")).not.toBeInTheDocument();
+    expect(container.querySelector(".ui-np")).not.toBeInTheDocument();
   });
 
   it("keeps an empty reserved row when neither title nor subtitle available", () => {
@@ -52,33 +52,29 @@ describe("DeviceNowPlaying", () => {
       />,
     );
     expect(container.querySelector(".dnp--empty")).toBeInTheDocument();
-    expect(container.querySelector(".dnp-text")).not.toBeInTheDocument();
+    expect(container.querySelector(".ui-np")).not.toBeInTheDocument();
   });
 
   // ---- Artwork display ----
 
-  it("shows artwork image when artwork_url is provided", () => {
-    render(
+  it("shows the artwork image when artwork_url is provided", () => {
+    const { container } = render(
       <DeviceNowPlaying
         nowPlaying={makePlaying({ artwork_url: "https://img.example.com/art.jpg" })}
       />,
     );
-    const img = screen.getByRole("presentation");
+    const img = container.querySelector(".ui-np--compact .ui-avatar-img");
     expect(img).toHaveAttribute("src", "https://img.example.com/art.jpg");
-    expect(img).toHaveClass("dnp-art");
-    expect(img).toHaveAttribute("loading", "lazy");
+    expect(container.querySelector(".ui-avatar--source")).toBeNull();
   });
 
-  it("does not show icon when artwork is present", () => {
+  it("shows the initials of the title when the artwork cannot be loaded", () => {
     const { container } = render(
-      <DeviceNowPlaying
-        nowPlaying={makePlaying({
-          source: "TUNEIN",
-          artwork_url: "https://img.example.com/art.jpg",
-        })}
-      />,
+      <DeviceNowPlaying nowPlaying={makePlaying({ artwork_url: "http://x/broken.jpg" })} />,
     );
-    expect(container.querySelector(".dnp-icon")).toBeNull();
+    fireEvent.error(container.querySelector(".ui-avatar-img") as HTMLImageElement);
+    expect(container.querySelector(".ui-avatar")).toHaveAttribute("data-failed");
+    expect(container.querySelector(".ui-avatar-text")).toHaveTextContent("TT");
   });
 
   // ---- Source icon fallbacks (no artwork) ----
@@ -88,21 +84,20 @@ describe("DeviceNowPlaying", () => {
     ["a bluetooth icon", "BLUETOOTH"],
     ["a headphones icon", "AUX"],
   ])("shows %s for %s source without artwork", (_icon, source) => {
-    render(
-      <DeviceNowPlaying
-        nowPlaying={makePlaying({ source, artwork_url: undefined })}
-      />,
+    const { container } = render(
+      <DeviceNowPlaying nowPlaying={makePlaying({ source, artwork_url: undefined })} />,
     );
-    expect(document.querySelector(".dnp-icon svg")).not.toBeNull();
+    expect(container.querySelector(".ui-avatar--source svg")).not.toBeNull();
+    expect(container.querySelector("img")).toBeNull();
   });
 
-  it("shows no icon for unknown source without artwork", () => {
+  it("shows no tile for unknown source without artwork", () => {
     const { container } = render(
       <DeviceNowPlaying
         nowPlaying={makePlaying({ source: "SPOTIFY", artwork_url: undefined })}
       />,
     );
-    expect(container.querySelector(".dnp-icon")).toBeNull();
+    expect(container.querySelector(".ui-avatar")).toBeNull();
     expect(container.querySelector("img")).toBeNull();
   });
 
@@ -110,7 +105,7 @@ describe("DeviceNowPlaying", () => {
 
   it("displays track as title", () => {
     render(<DeviceNowPlaying nowPlaying={makePlaying({ track: "My Song" })} />);
-    expect(screen.getByText("My Song")).toHaveClass("dnp-title");
+    expect(screen.getByText("My Song").closest(".ui-np-title")).not.toBeNull();
   });
 
   it("displays station_name as title when track is missing", () => {
@@ -119,7 +114,7 @@ describe("DeviceNowPlaying", () => {
         nowPlaying={makePlaying({ track: undefined, station_name: "Radio FM" })}
       />,
     );
-    expect(screen.getByText("Radio FM")).toHaveClass("dnp-title");
+    expect(screen.getByText("Radio FM").closest(".ui-np-title")).not.toBeNull();
   });
 
   it("prefers track over station_name", () => {
@@ -136,15 +131,15 @@ describe("DeviceNowPlaying", () => {
     render(
       <DeviceNowPlaying nowPlaying={makePlaying({ artist: "Cool Band" })} />,
     );
-    expect(screen.getByText("Cool Band")).toHaveClass("dnp-artist");
+    expect(screen.getByText("Cool Band").closest(".ui-np-artist")).not.toBeNull();
   });
 
   it("renders without artist when only title available", () => {
     const { container } = render(
       <DeviceNowPlaying nowPlaying={makePlaying({ artist: undefined })} />,
     );
-    expect(container.querySelector(".dnp-artist")).toBeNull();
-    expect(screen.getAllByText("Test Track").length).toBeGreaterThan(0);
+    expect(container.querySelector(".ui-np-artist")).toBeNull();
+    expect(screen.getByText("Test Track")).toBeInTheDocument();
   });
 
   it("renders with only artist when no title available", () => {
@@ -158,14 +153,5 @@ describe("DeviceNowPlaying", () => {
       />,
     );
     expect(screen.getByText("Solo Artist")).toBeInTheDocument();
-  });
-
-  it("falls back to the source icon when the artwork cannot be loaded", () => {
-    const { container } = render(
-      <DeviceNowPlaying nowPlaying={makePlaying({ artwork_url: "http://x/broken.jpg" })} />,
-    );
-    fireEvent.error(container.querySelector("img.dnp-art") as HTMLImageElement);
-    expect(container.querySelector("img.dnp-art")).not.toBeInTheDocument();
-    expect(container.querySelector(".dnp-icon")).toBeInTheDocument();
   });
 });

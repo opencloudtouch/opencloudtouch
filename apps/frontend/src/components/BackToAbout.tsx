@@ -1,7 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
-import "./BackToAbout.css";
+import { BackLink } from "../ui";
 
 /** Back link of the pages that belong to "About" (Diagnostics, Licenses). The target is /about; the selected device is kept like in the main navigation. */
 export default function BackToAbout() {
@@ -10,9 +9,8 @@ export default function BackToAbout() {
   const device = searchParams.get("device") ?? searchParams.get("deviceId");
   const to = device ? `/about?device=${encodeURIComponent(device)}` : "/about";
   return (
-    <Link to={to} className="pg-back">
-      <span aria-hidden="true">{Icon.ArrowLeft(18)}</span>
-      <span>{t("nav.about")}</span>
-    </Link>
+    <BackLink as={Link} linkProps={{ to }}>
+      {t("nav.backToAbout", { defaultValue: "Back to {{page}}", page: t("nav.about") })}
+    </BackLink>
   );
 }

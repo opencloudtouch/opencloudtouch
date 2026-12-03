@@ -1,37 +1,36 @@
 /**
  * Tests for the 404 NotFound page
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import NotFound from "../../src/pages/NotFound";
 
-// tests/setup.ts mocks react-router's useNavigate with `() => vi.fn()`, which
-// hands out a fresh, unassertable spy on every call. Override it locally with
-// a stable mock so we can assert what it was called with (precedent:
-// EmptyState.test.tsx does the same per-file override).
-const mockNavigate = vi.fn();
-vi.mock("react-router", async () => {
-  const actual = await vi.importActual("react-router");
-  return {
-    ...actual,
-    useNavigate: () => mockNavigate,
-  };
-});
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={["/does-not-exist"]}>
+      <NotFound />
+    </MemoryRouter>
+  );
+}
 
 describe("NotFound page", () => {
-  beforeEach(() => {
-    mockNavigate.mockClear();
-  });
-
-  it("renders the 404 code", () => {
-    render(<NotFound />);
+  it("renders the 404 code as the detail line and the title as the only heading", () => {
+    renderPage();
     expect(screen.getByText("404")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
-  it("clicking the back button navigates to the home route", () => {
-    render(<NotFound />);
-    const button = screen.getByRole("button");
-    fireEvent.click(button);
-    expect(mockNavigate).toHaveBeenCalledWith("/");
+  it("is the main region of the page", () => {
+    renderPage();
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+
+  it("offers a real link to the home route (middle click and copy link work)", () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "Back to home" });
+    expect(link).toHaveAttribute("href", "/");
+    expect(link).toHaveClass("btn", "btn-primary");
   });
 });

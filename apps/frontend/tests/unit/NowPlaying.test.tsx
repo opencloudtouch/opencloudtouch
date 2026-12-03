@@ -21,15 +21,21 @@ describe("NowPlaying Component", () => {
       const { container } = render(<NowPlaying nowPlaying={null} />);
 
       expect(screen.getByText("No playback")).toBeInTheDocument();
-
-      const nowPlayingDiv = container.querySelector(".np");
-      expect(nowPlayingDiv).toHaveClass("np--empty");
+      expect(container.querySelector(".ui-np")).toHaveAttribute("data-state", "none");
+      expect(container.querySelector(".ui-np-empty")).toBeInTheDocument();
     });
 
     it("should show empty state when nowPlaying is undefined", () => {
       render(<NowPlaying />);
 
       expect(screen.getByText("No playback")).toBeInTheDocument();
+    });
+
+    it("should show the standby hint in the same silhouette when the device is on standby", () => {
+      const { container } = render(<NowPlaying nowPlaying={null} standby />);
+
+      expect(container.querySelector(".ui-np")).toHaveAttribute("data-state", "standby");
+      expect(screen.getByText("Device on standby. Switch it on to listen.")).toBeInTheDocument();
     });
   });
 
@@ -45,8 +51,22 @@ describe("NowPlaying Component", () => {
       render(<NowPlaying nowPlaying={nowPlaying} />);
 
       expect(screen.getByText("Radio Paradise")).toBeInTheDocument();
-      expect(screen.getByText("Imagine")).toBeInTheDocument();
+      // the title is a marquee: the text is also in its tooltip (hidden from assistive technology)
+      expect(screen.getByText("Imagine", { selector: ".ui-trunc-inner" })).toBeInTheDocument();
       expect(screen.getByText("John Lennon")).toBeInTheDocument();
+    });
+
+    it("should say in words what the device does", () => {
+      const { rerender } = render(
+        <NowPlaying nowPlaying={{ station: "S", play_status: "PLAY_STATE" }} />
+      );
+      expect(screen.getByText("Playing")).toBeInTheDocument();
+
+      rerender(<NowPlaying nowPlaying={{ station: "S", play_status: "PAUSE_STATE" }} />);
+      expect(screen.getByText("Paused")).toBeInTheDocument();
+
+      rerender(<NowPlaying nowPlaying={{ station: "S", play_status: "BUFFERING_STATE" }} />);
+      expect(screen.getByText("Starting…")).toBeInTheDocument();
     });
 
     it("should display album art when art_url provided", () => {
@@ -59,11 +79,11 @@ describe("NowPlaying Component", () => {
 
       const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
 
-      const img = container.querySelector(".np-art img");
+      const img = container.querySelector(".ui-np-art img");
       expect(img).toHaveAttribute("src", "https://example.com/art.jpg");
     });
 
-    it("should show default artwork when no album art", () => {
+    it("should show the initials of the station when there is no album art", () => {
       const nowPlaying = {
         station: "Test Station",
         track: "Test Track",
@@ -72,91 +92,56 @@ describe("NowPlaying Component", () => {
 
       const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
 
-      const img = container.querySelector(".np-art img");
-      expect(img).toBeInTheDocument();
-      expect(img?.getAttribute("src")).toMatch(/\/images\/default-artwork-[1-3]\.jpg/);
+      expect(container.querySelector(".ui-np-art img")).not.toBeInTheDocument();
+      expect(container.querySelector(".ui-np-art .ui-avatar-text")).toHaveTextContent("TS");
     });
 
-    it("should fall back to default artwork on image load error", () => {
+    it("should fall back to the initials when the image cannot be loaded", () => {
       const nowPlaying = {
+        art_url: "https://example.com/broken.jpg",
         station: "Test Station",
-        art_url: "https://broken-url.example.com/nope",
         play_status: "PLAY_STATE",
       };
 
       const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
 
-      const img = container.querySelector(".np-art img") as HTMLImageElement;
-      expect(img).toBeInTheDocument();
-      expect(img.src).toContain("broken-url.example.com");
-
-      // Simulate image load error
-      fireEvent.error(img);
-
-      expect(img.getAttribute("src")).toMatch(/\/images\/default-artwork-[1-3]\.jpg/);
-    });
-  });
-
-  describe("Header with the source switch", () => {
-    const action = <div data-testid="switch">switch</div>;
-
-    it("shows the switch in the header and no play overlay on the cover", () => {
-      const nowPlaying = { station: "SWR3", track: "Track", play_status: "PLAY_STATE", source: "INTERNET_RADIO" };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} headerAction={action} />);
-
-      expect(screen.getByTestId("switch")).toBeInTheDocument();
-      expect(container.querySelector(".np-header")).toHaveClass("si-head");
-      expect(screen.queryByRole("button", { name: "Pause" })).not.toBeInTheDocument();
+      fireEvent.error(container.querySelector(".ui-np-art img")!);
+      expect(container.querySelector(".ui-np-art")).toHaveAttribute("data-failed");
+      expect(container.querySelector(".ui-np-art .ui-avatar-text")).toHaveTextContent("TS");
     });
 
-    it("hides the source badge for sources the switch shows as pressed", () => {
+    it("should replace the station line while a switch is running", () => {
       const nowPlaying = { station: "SWR3", play_status: "PLAY_STATE", source: "INTERNET_RADIO" };
 
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} headerAction={action} />);
-
-      expect(container.querySelector(".np-source")).not.toBeInTheDocument();
-    });
-
-    it("keeps the source badge for sources that cannot be chosen (Spotify)", () => {
-      const nowPlaying = { track: "Track", play_status: "PLAY_STATE", source: "SPOTIFY" };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} headerAction={action} />);
-
-      expect(container.querySelector(".np-source")).toBeInTheDocument();
-    });
-
-    it("replaces the header text while a switch is running", () => {
-      const nowPlaying = { station: "SWR3", play_status: "PLAY_STATE", source: "INTERNET_RADIO" };
-
-      render(<NowPlaying nowPlaying={nowPlaying} headerLabel="Switching to AUX…" headerAction={action} />);
+      render(<NowPlaying nowPlaying={nowPlaying} headerLabel="Switching to AUX…" />);
 
       expect(screen.getByText("Switching to AUX…")).toBeInTheDocument();
-      expect(screen.queryByText("SWR3")).not.toBeInTheDocument();
+      expect(screen.queryByText("SWR3", { selector: ".ui-np-station *" })).not.toBeInTheDocument();
     });
 
-    it("shows the switch even without playback data", () => {
-      render(<NowPlaying nowPlaying={null} headerAction={action} />);
-
-      expect(screen.getByTestId("switch")).toBeInTheDocument();
-    });
-
-    it("shows an icon tile instead of a stock picture for AUX and Bluetooth without cover", () => {
+    it("should show an icon tile instead of initials for AUX and Bluetooth without cover", () => {
       const { container, rerender } = render(
         <NowPlaying nowPlaying={{ play_status: "PLAY_STATE", source: "AUX" }} />
       );
-      expect(container.querySelector(".np-art--none")).toBeInTheDocument();
+      expect(container.querySelector(".ui-np-art")).toHaveClass("ui-avatar--source");
       expect(container.querySelector("img")).not.toBeInTheDocument();
 
-      rerender(<NowPlaying nowPlaying={{ track: "T", play_status: "PLAY_STATE", source: "BLUETOOTH" }} />);
-      expect(container.querySelector(".np-art--none")).toBeInTheDocument();
+      rerender(
+        <NowPlaying nowPlaying={{ track: "T", play_status: "PLAY_STATE", source: "BLUETOOTH" }} />
+      );
+      expect(container.querySelector(".ui-np-art")).toHaveClass("ui-avatar--source");
 
       rerender(
         <NowPlaying
-          nowPlaying={{ track: "T", art_url: "http://x/y.jpg", play_status: "PLAY_STATE", source: "BLUETOOTH" }}
+          nowPlaying={{
+            track: "T",
+            art_url: "http://x/y.jpg",
+            play_status: "PLAY_STATE",
+            source: "BLUETOOTH",
+          }}
         />
       );
-      expect(container.querySelector(".np-art--none")).not.toBeInTheDocument();
+      expect(container.querySelector(".ui-np-art")).not.toHaveClass("ui-avatar--source");
       expect(container.querySelector("img")).toBeInTheDocument();
     });
   });
@@ -173,7 +158,7 @@ describe("NowPlaying Component", () => {
       expect(screen.getByText("No station")).toBeInTheDocument();
     });
 
-    it("should not show track element when track not provided", () => {
+    it("should keep the title slot empty when track not provided", () => {
       const nowPlaying = {
         station: "Test Station",
         play_status: "PLAY_STATE",
@@ -181,10 +166,10 @@ describe("NowPlaying Component", () => {
 
       const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
 
-      expect(container.querySelector(".np-track")).not.toBeInTheDocument();
+      expect(container.querySelector(".ui-np-title")).toBeEmptyDOMElement();
     });
 
-    it("should not display artist element when artist not provided", () => {
+    it("should keep the artist slot empty when artist not provided", () => {
       const nowPlaying = {
         station: "Test Station",
         track: "Test Track",
@@ -193,8 +178,7 @@ describe("NowPlaying Component", () => {
 
       const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
 
-      const artistElement = container.querySelector(".np-artist");
-      expect(artistElement).not.toBeInTheDocument();
+      expect(container.querySelector(".ui-np-artist")).toBeEmptyDOMElement();
     });
 
     it("should display artist when provided", () => {
@@ -211,109 +195,42 @@ describe("NowPlaying Component", () => {
     });
   });
 
-  describe("Source Badge", () => {
-    it("should show Bluetooth badge when source is BLUETOOTH", () => {
-      const nowPlaying = {
-        station: "My Phone",
-        source: "BLUETOOTH",
-        play_status: "PLAY_STATE",
-      };
+  describe("Source tile", () => {
+    const tileOf = (source: string, station = "X") => {
+      render(<NowPlaying nowPlaying={{ station, source, play_status: "PLAY_STATE" }} />);
+    };
 
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.bluetooth")).toBeInTheDocument();
+    it("should name the source for assistive technology (Bluetooth)", () => {
+      tileOf("BLUETOOTH", "My Phone");
+      expect(screen.getByRole("img", { name: "Bluetooth" })).toBeInTheDocument();
     });
 
-    it("should show Radio badge when source is INTERNET_RADIO", () => {
-      const nowPlaying = {
-        station: "Radio FM",
-        source: "INTERNET_RADIO",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.radio")).toBeInTheDocument();
+    it.each([
+      ["INTERNET_RADIO", "Radio"],
+      ["TUNEIN", "Radio"],
+      ["AUX", "AUX"],
+      ["AIRPLAY", "AirPlay"],
+      ["TV", "TV / HDMI"],
+      ["SPOTIFY", "Spotify"],
+    ])("should show a tile for %s", (source, name) => {
+      tileOf(source);
+      expect(screen.getByRole("img", { name })).toBeInTheDocument();
     });
 
-    it("should show Radio badge when source is TUNEIN", () => {
-      const nowPlaying = {
-        station: "TuneIn Station",
-        source: "TUNEIN",
-        play_status: "PLAY_STATE",
-      };
+    it("should not show a tile when no source provided", () => {
+      const { container } = render(
+        <NowPlaying nowPlaying={{ station: "Some Station", play_status: "PLAY_STATE" }} />
+      );
 
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.radio")).toBeInTheDocument();
-    });
-
-    it("should not show badge when no source provided", () => {
-      const nowPlaying = {
-        station: "Some Station",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source")).not.toBeInTheDocument();
-    });
-
-    it("should show AUX badge for AUX source", () => {
-      const nowPlaying = {
-        source: "AUX",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.aux")).toBeInTheDocument();
-    });
-
-    it("should show AirPlay badge for AIRPLAY source", () => {
-      const nowPlaying = {
-        source: "AIRPLAY",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.airplay")).toBeInTheDocument();
-    });
-
-    it("should show TV badge for TV source", () => {
-      const nowPlaying = {
-        source: "TV",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.tv")).toBeInTheDocument();
-    });
-
-    it("should show streaming badge for SPOTIFY source", () => {
-      const nowPlaying = {
-        source: "SPOTIFY",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.streaming")).toBeInTheDocument();
+      expect(container.querySelector(".ui-np-head .ui-avatar")).not.toBeInTheDocument();
     });
   });
 
-  describe("Bluetooth Source Display", () => {
+  describe("Source names in the station line", () => {
     it('should show "Bluetooth" for BLUETOOTH source without station', () => {
-      const nowPlaying = {
-        source: "BLUETOOTH",
-        play_status: "PLAY_STATE",
-      };
+      render(<NowPlaying nowPlaying={{ source: "BLUETOOTH", play_status: "PLAY_STATE" }} />);
 
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("Bluetooth")).toBeInTheDocument();
+      expect(screen.getByText("Bluetooth", { selector: ".ui-trunc-inner" })).toBeInTheDocument();
     });
 
     it("should show source and device name for BLUETOOTH source with station", () => {
@@ -329,63 +246,25 @@ describe("NowPlaying Component", () => {
     });
 
     it('should show "No station" for non-BLUETOOTH source without station', () => {
-      const nowPlaying = {
-        source: "INTERNET_RADIO",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
+      render(<NowPlaying nowPlaying={{ source: "INTERNET_RADIO", play_status: "PLAY_STATE" }} />);
 
       expect(screen.getByText("No station")).toBeInTheDocument();
     });
 
-    it('should show "AUX" for AUX source', () => {
-      const nowPlaying = {
-        source: "AUX",
-        play_status: "PLAY_STATE",
-      };
+    it.each([
+      ["AUX", "AUX"],
+      ["AIRPLAY", "AirPlay"],
+      ["DLNA", "DLNA"],
+      ["TV", "TV / HDMI"],
+    ])("should show the name of %s", (source, label) => {
+      render(<NowPlaying nowPlaying={{ source, play_status: "PLAY_STATE" }} />);
 
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("AUX")).toBeInTheDocument();
-    });
-
-    it('should show "AirPlay" for AIRPLAY source', () => {
-      const nowPlaying = {
-        source: "AIRPLAY",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("AirPlay")).toBeInTheDocument();
-    });
-
-    it('should show "DLNA" for DLNA source', () => {
-      const nowPlaying = {
-        source: "DLNA",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("DLNA")).toBeInTheDocument();
-    });
-
-    it('should show "TV / HDMI" for TV source', () => {
-      const nowPlaying = {
-        source: "TV",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("TV / HDMI")).toBeInTheDocument();
+      expect(screen.getByText(label, { selector: ".ui-trunc-inner" })).toBeInTheDocument();
     });
   });
 
   describe("Feature Toggle (HAS_TUNEIN_SUPPORT)", () => {
-    it("should not show badge for TUNEIN source when HAS_TUNEIN_SUPPORT is false", async () => {
+    it("should not show a tile for TUNEIN source when HAS_TUNEIN_SUPPORT is false", async () => {
       vi.resetModules();
       vi.doMock("../../src/config/capabilities", () => ({ HAS_TUNEIN_SUPPORT: false }));
       const { default: NowPlayingGated } = await import("../../src/components/NowPlaying");
@@ -398,12 +277,12 @@ describe("NowPlaying Component", () => {
 
       const { container } = render(<NowPlayingGated nowPlaying={nowPlaying} />);
 
-      expect(container.querySelector(".np-source")).not.toBeInTheDocument();
+      expect(container.querySelector(".ui-np-head .ui-avatar")).not.toBeInTheDocument();
 
       vi.doUnmock("../../src/config/capabilities");
     });
 
-    it("should always show Radio badge for INTERNET_RADIO regardless of flag", async () => {
+    it("should always show the Radio tile for INTERNET_RADIO regardless of flag", async () => {
       vi.resetModules();
       vi.doMock("../../src/config/capabilities", () => ({ HAS_TUNEIN_SUPPORT: false }));
       const { default: NowPlayingGated } = await import("../../src/components/NowPlaying");
@@ -414,9 +293,9 @@ describe("NowPlaying Component", () => {
         play_status: "PLAY_STATE",
       };
 
-      const { container } = render(<NowPlayingGated nowPlaying={nowPlaying} />);
+      render(<NowPlayingGated nowPlaying={nowPlaying} />);
 
-      expect(container.querySelector(".np-source.radio")).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Radio" })).toBeInTheDocument();
 
       vi.doUnmock("../../src/config/capabilities");
     });

@@ -69,7 +69,7 @@ describe("Step3PowerCycle — render", () => {
     expect(screen.getByRole("button", { name: /Check now/i })).toBeInTheDocument();
   });
 
-  it("renders the SSH decision buttons with their real accessible names once ports are available", async () => {
+  it("renders the SSH decision options with their real accessible names once ports are available", async () => {
     const { checkPorts } = await import("../../src/api/wizard");
     (checkPorts as ReturnType<typeof vi.fn>).mockResolvedValue({
       success: true,
@@ -96,12 +96,8 @@ describe("Step3PowerCycle — render", () => {
 
     // Not "at least one button exists" — the exact SSH-decision buttons must
     // expose their real, translated accessible names.
-    expect(
-      screen.getByRole("button", { name: /Enable SSH permanently/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Do not keep permanently/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Do not keep permanently/i })).toBeInTheDocument();
   });
 });
 
@@ -194,7 +190,7 @@ describe("Step3PowerCycle — handleCheckPorts", () => {
 });
 
 // ------------------------------------------------------------------
-// Step 3 — SSH decision (two buttons, no risk questionnaire)
+// Step 3 — SSH decision (two radio options, no risk questionnaire)
 // ------------------------------------------------------------------
 describe("Step3PowerCycle — SSH decision", () => {
   async function renderWithSSHAvailable(onSSHDecision = vi.fn()) {
@@ -224,11 +220,12 @@ describe("Step3PowerCycle — SSH decision", () => {
     return onSSHDecision;
   }
 
-  it("shows only the two decision buttons once SSH is reachable", async () => {
+  it("shows only the two decision options once SSH is reachable", async () => {
     await renderWithSSHAvailable();
 
-    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Do not keep permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Enable SSH permanently\?/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /Do not keep permanently/i })).not.toBeChecked();
     expect(document.querySelector(".risk-question")).toBeNull();
     expect(document.querySelector(".risk-level")).toBeNull();
   });
@@ -237,11 +234,12 @@ describe("Step3PowerCycle — SSH decision", () => {
     await renderWithSSHAvailable();
 
     const next = screen.getByRole("button", { name: /next/i });
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute("aria-disabled", "true");
     await act(async () => {
-      screen.getByRole("button", { name: /Do not keep permanently/i }).click();
+      screen.getByRole("radio", { name: /Do not keep permanently/i }).click();
     });
-    expect(next).not.toBeDisabled();
+    expect(next).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("radio", { name: /Do not keep permanently/i })).toBeChecked();
   });
 
   it.each([
@@ -251,7 +249,7 @@ describe("Step3PowerCycle — SSH decision", () => {
     const onSSHDecision = await renderWithSSHAvailable();
 
     await act(async () => {
-      screen.getByRole("button", { name: label }).click();
+      screen.getByRole("radio", { name: label }).click();
     });
     await act(async () => {
       screen.getByRole("button", { name: /next/i }).click();
@@ -285,7 +283,7 @@ describe("Step4Backup — render", () => {
     );
 
     const nextBtn = screen.getByRole("button", { name: /next/i });
-    expect(nextBtn).not.toBeDisabled();
+    expect(nextBtn).not.toHaveAttribute("aria-disabled");
 
     // Click "create backup"
     const backupBtn = screen.getByRole("button", { name: /create backup/i });
@@ -293,7 +291,7 @@ describe("Step4Backup — render", () => {
       backupBtn.click();
     });
 
-    expect(nextBtn).toBeDisabled();
+    expect(nextBtn).toHaveAttribute("aria-disabled", "true");
   });
 
   it("re-enables next button after backup completes", async () => {
@@ -326,7 +324,7 @@ describe("Step4Backup — render", () => {
     });
 
     const nextBtn = screen.getByRole("button", { name: /next/i });
-    expect(nextBtn).not.toBeDisabled();
+    expect(nextBtn).not.toHaveAttribute("aria-disabled");
   });
 });
 
@@ -406,7 +404,7 @@ describe("Step7NtpPatch — render", () => {
     render(<Step7 deviceIp="192.168.1.1" onNext={vi.fn()} onPrevious={vi.fn()} />);
 
     expect(screen.getByText(/optional/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/NTP server/i)).toHaveValue("pool.ntp.org");
+    expect(screen.getByRole("textbox", { name: /NTP server/i })).toHaveValue("pool.ntp.org");
     expect(
       screen.getByRole("button", { name: /Apply NTP server/i })
     ).toBeInTheDocument();

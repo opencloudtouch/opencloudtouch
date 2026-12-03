@@ -1,33 +1,49 @@
-/* sp-: stereo pairs. Pair card parts and the shared L/R tile. Zone-name editing reuses zn-title / zn-name / zn-icon / zn-actions. */
-.sp-side {
+/* sp-: stereo pair card (head, members, actions). Badges, buttons, alerts, progress and the name editor come from the library;
+   sp-devrow and sp-partner are used by the device list (DevicesParts). */
+.sp-icon {
   flex: none;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1.5px solid var(--color-primary);
   border-radius: var(--border-radius-sm);
-  font-size: var(--fs-xl);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--color-primary-rgb), 0.15);
   color: var(--color-primary-text);
-  background: rgba(var(--color-primary-rgb), 0.18);
 }
-.sp-side--RIGHT {
-  background: transparent;
-} /* filled L, outlined R: the letter and the word carry the meaning, the fill is a second cue */
-.sp-role .sp-side {
-  width: 18px;
-  height: 18px;
-  border-width: 1px;
-  border-radius: var(--border-radius-xs);
-  font-size: var(--fs-xs);
-  background: transparent;
+.sp-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-h2);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
 }
-.sp-role .sp-side--LEFT {
-  background: rgba(var(--color-primary-rgb), 0.3);
+.sp-name-locked {
+  max-width: 100%;
+  min-height: var(--touch-target-min);
+  padding: 0;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.sp-actions > .btn {
+  flex: 1 1 140px;
+}
+@media (min-width: 601px) {
+  .sp-actions > .btn {
+    flex: 0 1 auto;
+  }
+}
+.sp-side {
+  flex: none;
 }
 
 .sp-card {
@@ -41,7 +57,7 @@
 }
 .sp-card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-12);
   min-width: 0;
 }
@@ -103,39 +119,12 @@
 .sp-creating {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: stretch;
+  gap: var(--space-12);
 }
-.sp-bar {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 6px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--color-surface-3);
-  overflow: hidden;
+.sp-creating > .btn {
+  align-self: flex-start;
 }
-.sp-bar::-webkit-progress-bar {
-  background: var(--color-surface-3);
-}
-.sp-bar::-webkit-progress-value {
-  background: var(--color-primary);
-  transition: width 0.6s ease-out;
-}
-.sp-bar::-moz-progress-bar {
-  background: var(--color-primary);
-}
-.sp-degraded .mr-info-title {
-  margin: 0 0 var(--space-xs);
-}
-.sp-card .zn-name:disabled {
-  cursor: default;
-}
-.sp-card .zn-name:disabled .zn-name-icon {
-  display: none;
-}
-
 /* device card: partner row under the header (re-uses dv-zone-row) */
 .sp-devrow {
   align-items: center;
@@ -146,27 +135,4 @@
   color: var(--color-text-secondary);
   text-align: center;
   overflow-wrap: anywhere;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sp-bar::-webkit-progress-value {
-    transition: none;
-  }
-}
-@media (forced-colors: active) {
-  .sp-side {
-    border-color: CanvasText;
-    color: CanvasText;
-  }
-  .sp-side--LEFT {
-    background: Highlight;
-    color: HighlightText;
-  }
-  .sp-bar {
-    border: 1px solid CanvasText;
-  }
-  .sp-bar::-webkit-progress-value,
-  .sp-bar::-moz-progress-bar {
-    background: Highlight;
-  }
 }

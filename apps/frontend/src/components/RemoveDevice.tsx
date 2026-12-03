@@ -3,15 +3,14 @@ import { useTranslation } from "react-i18next";
 import { deleteDeviceById } from "../api/devices";
 import { dissolveStereoPair } from "../api/stereoPairs";
 import { useToast } from "../contexts/ToastContext";
-import { Icon } from "./Icon";
+import { Button, DescriptionList, Icon } from "../ui";
 import ConfirmDialog from "./ConfirmDialog";
-import "./DeviceRemove.css";
 
 interface RemoveDeviceProps {
   deviceId: string;
   name: string;
   ip: string;
-  /** Offline devices get the emphasised button; the text differs only by the "reachable" remark. */
+  /** Offline devices differ only by the remark in the dialog text (the button looks the same in every state). */
   offline: boolean;
   /** Called after the device was removed in the backend. */
   onRemoved: (deviceId: string) => void;
@@ -20,8 +19,8 @@ interface RemoveDeviceProps {
 }
 
 /**
- * Footer row of a device card: "Remove device" button and its confirmation dialog.
- * One place, one label in Presets and Local control, online and offline; only the emphasis follows the state.
+ * Foot of a device card: the "Remove device" button and its confirmation dialog.
+ * One place, one label and one look in every state; the dialog text carries the online or offline difference.
  */
 export default function RemoveDevice({
   deviceId,
@@ -77,15 +76,15 @@ export default function RemoveDevice({
 
   return (
     <>
-      <div className="dm-foot">
-        <button
-          type="button"
-          className={`btn dm-remove ${offline ? "btn-danger-outline" : "btn-ghost dm-quiet"}`}
+      <div className="ui-dev-foot">
+        <Button
+          variant="danger-outline"
+          icon={Icon.Trash(18)}
           onClick={() => setOpen(true)}
           data-test="device-remove"
         >
-          {Icon.Trash(18)} {pair ? dissolveLabel : t("presets.removeDevice")}
-        </button>
+          {pair ? dissolveLabel : t("presets.removeDevice")}
+        </Button>
       </div>
       <ConfirmDialog
         open={open}
@@ -100,11 +99,15 @@ export default function RemoveDevice({
         }}
         onCancel={() => setOpen(false)}
       >
-        <p className="dm-who">
-          <span aria-hidden="true">{Icon.Speaker(20)}</span>
-          <span className="dm-who-name">{name}</span>
-          <span className="dm-who-ip ui-mono">{ip}</span>
-        </p>
+        <DescriptionList
+          compact
+          plain
+          items={[
+            { label: t("deviceRename.inputLabel"), value: name },
+            { label: t("diagnostics.ip"), value: ip, mono: true },
+          ]}
+          emptyLabel={t("presets.unknownIp")}
+        />
       </ConfirmDialog>
     </>
   );

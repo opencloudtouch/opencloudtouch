@@ -18,6 +18,7 @@ vi.mock("react-i18next", () => ({
         "deviceRename.inputLabel": "Device name",
         "deviceRename.tooLong": "Name too long",
         "deviceRename.failed": "Rename failed",
+        "common.cancel": "Cancel",
       };
       return map[key] ?? key;
     },
@@ -277,33 +278,48 @@ describe("DeviceNameEditor", () => {
   it("renders the edit icon always visible", () => {
     render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
 
-    const heading = screen.getByRole("button");
-    const icons = heading.querySelectorAll('span[aria-hidden="true"]');
-
-    // Should have exactly 1 icon: the pencil edit icon (always visible)
-    expect(icons).toHaveLength(1);
-    expect(icons[0]).toHaveClass("dne-icon");
+    const button = document.querySelector<HTMLElement>('[data-test="device-name"]')!;
+    expect(button).toHaveClass("ui-edit-display");
+    expect(button.querySelector(".ui-edit-pencil svg")).toBeInTheDocument();
   });
 
-  describe("centred name with marquee for overlong names", () => {
-    it("keeps a name that fits static (no marquee)", () => {
-      render(<DeviceNameEditor deviceId="ABC123" name="Wohnzimmer" />);
-      expect(screen.getByText("Wohnzimmer")).not.toHaveClass("dne-text--scrolling");
-    });
+  it("names the button with the name and the edit hint", () => {
+    render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
+    expect(
+      screen.getByRole("button", { name: /^Living Room.*Click to edit$/ })
+    ).toBeInTheDocument();
+  });
 
-    it("scrolls a name that is wider than the available space", () => {
-      Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
-        configurable: true,
-        value: 320,
-      });
-      try {
-        render(<DeviceNameEditor deviceId="ABC123" name="A very long device name that does not fit" />);
-        const text = screen.getByText("A very long device name that does not fit");
-        expect(text).toHaveClass("dne-text--scrolling");
-        expect(text.style.getPropertyValue("--marquee-distance")).toBe("-120px");
-      } finally {
-        delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
-      }
+  it("keeps the established hooks on the editor, the field and the error", async () => {
+    mockRenameDevice.mockRejectedValue(new Error("Network error"));
+    render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
+
+    await userEvent.click(screen.getByText("Living Room"));
+    const input = screen.getByLabelText("Device name");
+    expect(input).toHaveAttribute("data-test", "device-name-input");
+    expect(input).toHaveClass("dne-input");
+    expect(document.querySelector('[data-test="device-name-editor"]')).toBeInTheDocument();
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "NewName");
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => {
+      expect(document.querySelector('[data-test="device-name-error"]')).toHaveTextContent(
+        "Rename failed"
+      );
     });
+  });
+
+  it("does not save when focus moves to the cancel button of the editor", async () => {
+    render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
+
+    await userEvent.click(screen.getByText("Living Room"));
+    const input = screen.getByLabelText("Device name");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Kitchen");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(mockRenameDevice).not.toHaveBeenCalled();
+    expect(screen.getByText("Living Room")).toBeInTheDocument();
   });
 });

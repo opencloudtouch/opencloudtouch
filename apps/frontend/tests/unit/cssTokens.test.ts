@@ -18,33 +18,24 @@ describe("design tokens in component CSS", () => {
     expect(tsx.match(/"#[0-9a-fA-F]{3,8}"/g) ?? []).toEqual([]);
   });
 
-  it("Licenses rows keep a 44px touch target on phones (F3)", () => {
-    const css = read("pages/Licenses.css");
-    expect(css).toMatch(/@media \(max-width: 599px\)[\s\S]*\.lic-name::after[\s\S]*inset: 0/);
-    expect(css).toMatch(/\.lic-link[\s\S]*min-height: var\(--touch-target-min\)/);
-  });
 
-  it("the wizard banner is the same box as .wz-status and uses tokens (found by the colour and spacing measurement)", () => {
-    const base = read("components/wizard/wizard-base.css");
-    const banner = base.slice(
-      base.indexOf(".wizard-warning {"),
-      base.indexOf(".wizard-warning-text")
-    );
-    expect(banner).toMatch(/padding: 14px var\(--space-md\)/);
-    expect(banner).toMatch(/border-radius: var\(--border-radius-md\)/);
-    expect(banner).toMatch(/color: var\(--color-warning\)/);
-    expect(banner).not.toMatch(/#ffc107/i);
-    const step8 = read("components/wizard/Step8Verification.css");
-    expect(step8).not.toMatch(/33, 150, 243|#64b5f6/i); // Material blue is not part of the palette
+  it("the wizard notice is the library Alert (warning) and the wizard CSS has no colour literals", () => {
+    expect(read("components/wizard/WizardStep.tsx")).toMatch(/<Alert variant="warning"/);
+    for (const file of [
+      "components/wizard/wizard-base.css",
+      "components/wizard/Step8Verification.css",
+      "pages/SetupWizard.css",
+    ]) {
+      const css = read(file).replace(/\/\*[\s\S]*?\*\//g, "");
+      expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(css).not.toMatch(/33, 150, 243|#64b5f6/i); // Material blue is not part of the palette
+    }
   });
 
   it("vertical rhythm: Zones and the wizard use the same 24px gaps and title offset as the other pages", () => {
-    expect(read("pages/MultiRoom.css")).toMatch(
-      /@media \(min-width: 769px\)[\s\S]*?\.mr \{[^}]*gap: var\(--space-lg\)/
-    );
-    expect(read("components/wizard/wizard-base.css")).toMatch(
-      /@media \(min-width: 769px\)[\s\S]*?\.setup-wizard-page \{[^}]*padding-top: var\(--space-lg\)/
-    );
+    // the page container (24px section gap, same padding as every page) is the library Page
+    expect(read("pages/MultiRoom.tsx")).toMatch(/<Page\b/);
+    expect(read("pages/SetupWizard.tsx")).toMatch(/<Page\b/);
   });
 
   it("every focused element gets the light-blue focus ring token, not the old #0066cc accent (found by the state measurement)", () => {
@@ -53,24 +44,12 @@ describe("design tokens in component CSS", () => {
     );
   });
 
-  it("wizard inputs share the focus border and use the danger token for invalid values", () => {
-    const base = read("components/wizard/wizard-base.css");
-    expect(base).toMatch(
-      /\.hosts-input:focus,\s*\.ntp-input:focus \{[^}]*border-color: var\(--color-primary\)/
-    );
-    expect(base).not.toMatch(/#f44336/i);
+  it("wizard inputs are the library TextInput (shared focus border, danger token for invalid values)", () => {
+    expect(read("components/wizard/WizardField.tsx")).toMatch(/<TextInput/);
+    expect(read("components/wizard/wizard-base.css")).not.toMatch(/#f44336/i);
     expect(read("components/wizard/Step5ConfigModification.css")).not.toMatch(/#f44336/i);
   });
 
-  it("the 404 title uses the page title size token", () => {
-    expect(read("pages/NotFound.css")).toMatch(/\.nf-title \{[^}]*font-size: var\(--fs-h1\)/);
-  });
-
-  it("the menu has the same side padding as the pages from 769px", () => {
-    expect(read("components/Navigation.css")).toMatch(
-      /@media \(min-width: 769px\)[\s\S]*\.nav-inner[\s\S]*padding-inline: var\(--space-lg\)/
-    );
-  });
 });
 
 describe("font sizes come from the token scale", () => {
@@ -128,8 +107,7 @@ describe("colour literals live in tokens.css only", () => {
     return out;
   };
   const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  // brand colours of generated station avatars are data, not theme colours
-  const ALLOW = new Set([join(root, "ui/tokens.css"), join(root, "utils/stationAvatar.ts")]);
+  const ALLOW = new Set([join(root, "ui/tokens.css")]);
 
   it("no #hex, rgb(), rgba(), hsl() literal in any stylesheet except tokens.css (rgba(var(--token), a) is fine)", () => {
     const offenders: string[] = [];

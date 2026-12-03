@@ -12,7 +12,7 @@ const device = {
 } as Device;
 
 describe("DeviceInfoHeader", () => {
-  it("links the device icon back to the device on the presets page", () => {
+  it("links the device name back to the device on the presets page", () => {
     render(
       <MemoryRouter>
         <DeviceInfoHeader device={device} />
@@ -21,7 +21,7 @@ describe("DeviceInfoHeader", () => {
 
     const link = screen.getByRole("link", { name: /Living Room/ });
     expect(link).toHaveAttribute("href", "/?device=AABBCC112233");
-    expect(link).toHaveClass("device-icon");
+    expect(link).toHaveTextContent("Living Room");
   });
 
   it("disables the reboot button while the device must not be restarted", () => {
@@ -30,7 +30,18 @@ describe("DeviceInfoHeader", () => {
         <DeviceInfoHeader device={device} rebootLocked />
       </MemoryRouter>,
     );
-    expect(document.querySelector(".device-reboot-btn")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reboot device" })).toBeDisabled();
+    expect(screen.getByText("Not available while the restore is running")).toBeInTheDocument();
+  });
+
+  it("shows the model and the IP address next to the name", () => {
+    render(
+      <MemoryRouter>
+        <DeviceInfoHeader device={device} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("SoundTouch 20")).toBeInTheDocument();
+    expect(screen.getByText("192.168.1.101")).toBeInTheDocument();
   });
 
   it("keeps the reboot button enabled by default", () => {
@@ -39,6 +50,6 @@ describe("DeviceInfoHeader", () => {
         <DeviceInfoHeader device={device} />
       </MemoryRouter>,
     );
-    expect(document.querySelector(".device-reboot-btn")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Reboot device" })).toBeEnabled();
   });
 });

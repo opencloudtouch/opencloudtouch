@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import StereoPairCreateDialog from "../../src/components/StereoPairCreateDialog";
 import type { Device } from "../../src/api/devices";
@@ -109,7 +109,10 @@ describe("StereoPairCreateDialog", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Speaker B" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent("27.0.6");
+    // the info hint and the firmware warning are both calm alerts (role status)
+    expect(
+      screen.getAllByRole("status").some((el) => el.textContent?.includes("27.0.6"))
+    ).toBe(true);
     expect(screen.getByRole("button", { name: "Create stereo pair" })).toBeEnabled();
   });
 
@@ -125,8 +128,11 @@ describe("StereoPairCreateDialog", () => {
     };
     renderDialog(create, speakers(), { onClose });
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
+    const steps = screen.getByRole("list", { name: "Steps" });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(4);
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent("Running");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "4");
     fireEvent.click(screen.getAllByRole("button", { name: "Continue in background" }).at(-1)!);
     expect(onClose).toHaveBeenCalled();
   });
@@ -144,6 +150,8 @@ describe("StereoPairCreateDialog", () => {
     expect(alert).toHaveTextContent("Nothing was changed.");
     expect(alert).toHaveTextContent("stereo_pair_marge_failed");
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    // steps that never ran are "skipped", not "waiting"
+    expect(within(screen.getByRole("list", { name: "Steps" })).getAllByText(/Skipped|stepState/)).toHaveLength(4);
   });
 
   it("step 3 degraded offers repair for the pair", () => {
@@ -183,9 +191,11 @@ describe("StereoPairCreateDialog", () => {
     const onClose = vi.fn();
     renderDialog(create, speakers(), { onClose });
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Speaker A plays left, Speaker B plays right"
-    );
+    expect(
+      screen.getAllByRole("status").some((el) =>
+        el.textContent?.includes("Speaker A plays left, Speaker B plays right")
+      )
+    ).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalled();
     expect(create.reset).toHaveBeenCalled();

@@ -1,17 +1,10 @@
-import {
-  useState,
-  useRef,
-  useEffect,
-  useLayoutEffect,
-  KeyboardEvent,
-  type CSSProperties,
-} from "react";
+import { useRef, type FocusEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { getDeviceActionError } from "../utils/apiErrors";
 import { useQueryClient } from "@tanstack/react-query";
+import { getDeviceActionError } from "../utils/apiErrors";
+import { applyHooks } from "../utils/testHooks";
 import { renameDevice } from "../api/devices";
-import { Icon } from "./Icon";
-import "./DeviceNameEditor.css";
+import { InlineEdit } from "../ui";
 
 interface DeviceNameEditorProps {
   readonly deviceId: string;
@@ -22,6 +15,11 @@ interface DeviceNameEditorProps {
   readonly maxLength?: number;
 }
 
+/**
+ * The device name as an inline editor (library `InlineEdit`): Enter saves, Esc cancels. Leaving the field with a
+ * changed name also saves it, as before: the library field does not do that by itself, so the focus leaving the
+ * editor presses its save button (not when the pointer went to one of the editor's own buttons).
+ */
 export default function DeviceNameEditor({
   deviceId,
   name,
@@ -31,174 +29,62 @@ export default function DeviceNameEditor({
 }: Readonly<DeviceNameEditorProps>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [editing, setEditing] = useState(false);
-  const [editValue, setEditValue] = useState(name);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const wrapRef = useRef<HTMLSpanElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
-  const [overflowPx, setOverflowPx] = useState(0);
+  const pointerInsideRef = useRef(false);
 
-  // The name is centred at a fixed size; only a name that does not fit scrolls (marquee as in NowPlaying), it is never shrunk or wrapped.
-  useLayoutEffect(() => {
-    const wrap = wrapRef.current;
-    const text = textRef.current;
-    if (!wrap || !text) return;
-
-    const measure = () => {
-      const extra = text.scrollWidth - wrap.clientWidth;
-      setOverflowPx(extra > 1 ? Math.ceil(extra) : 0);
-    };
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, [name, editing]);
-
-  useEffect(() => {
-    if (editing && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    }
-  }, [editing]);
-
-  const startEditing = () => {
-    setEditValue(name);
-    setError(null);
-    setEditing(true);
+  const save = async (next: string) => {
+    // an empty or unchanged name is the same as cancelling: nothing to send
+    if (!next || next === name) return;
+    const result = await (rename ?? ((n: string) => renameDevice(deviceId, n)))(next);
+    onRenamed?.(result.name);
+    queryClient.invalidateQueries({ queryKey: ["devices"] });
   };
 
-  const cancel = () => {
-    if (saving) return;
-    setEditing(false);
-    setEditValue(name);
-    setError(null);
+  const saveOnLeave = (event: FocusEvent<HTMLDivElement>) => {
+    const wrapper = event.currentTarget;
+    const editor = wrapper.querySelector<HTMLElement>(".ui-edit");
+    const field = wrapper.querySelector<HTMLInputElement>(".ui-edit-input");
+    if (editor?.dataset.mode !== "edit" || !field || field.disabled) return;
+    if (pointerInsideRef.current || wrapper.contains(event.relatedTarget as Node | null)) return;
+    wrapper.querySelector<HTMLButtonElement>(".ui-edit-actions button")?.click();
   };
-
-  const save = async () => {
-    const trimmed = editValue.trim();
-    if (!trimmed || trimmed === name) {
-      cancel();
-      return;
-    }
-    if (trimmed.length > maxLength) {
-      setError(t("deviceRename.tooLong"));
-      return;
-    }
-
-    setSaving(true);
-    setError(null);
-    try {
-      const result = await (rename ?? ((n: string) => renameDevice(deviceId, n)))(trimmed);
-      setEditing(false);
-      onRenamed?.(result.name);
-      queryClient.invalidateQueries({ queryKey: ["devices"] });
-    } catch (err) {
-      setError(getDeviceActionError(t, err, "deviceRename.failed"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      save();
-    } else if (e.key === "Escape") {
-      cancel();
-    }
-  };
-
-  const handleBlur = () => {
-    if (saving) return;
-    const trimmed = editValue.trim();
-    if (trimmed && trimmed !== name) {
-      save();
-    } else {
-      cancel();
-    }
-  };
-
-  if (editing) {
-    return (
-      <div className="dne" data-test="device-name-editor">
-        <h2 className="dne-heading">
-          <span className="dne-field">
-            <input
-              ref={inputRef}
-              className="ui-input dne-input"
-              type="text"
-              value={editValue}
-              onChange={(e) => setEditValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              onBlur={handleBlur}
-              maxLength={maxLength}
-              disabled={saving}
-              aria-label={t("deviceRename.inputLabel")}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "device-name-error" : undefined}
-              aria-busy={saving}
-              data-test="device-name-input"
-            />
-            {saving && (
-              <span className="dne-saving ui-spin" aria-hidden="true">
-                {Icon.Loader(18)}
-              </span>
-            )}
-          </span>
-        </h2>
-        {error && (
-          <span
-            id="device-name-error"
-            className="ui-field-error dne-error"
-            role="alert"
-            data-test="device-name-error"
-          >
-            {Icon.CircleX(16)}
-            <span>{error}</span>
-          </span>
-        )}
-      </div>
-    );
-  }
-
-  const scrolling = overflowPx > 0;
 
   return (
-    <h2 className="dne-heading">
-      <button
-        type="button"
-        className="dne-btn"
-        onClick={startEditing}
-        title={t("deviceRename.clickToEdit")}
-        data-test="device-name"
-        aria-label={`${name} — ${t("deviceRename.clickToEdit")}`}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") startEditing();
-        }}
-      >
-        <span ref={wrapRef} className="dne-text-wrap">
-          <span
-            ref={textRef}
-            className={`dne-text${scrolling ? " dne-text--scrolling" : ""}`}
-            style={
-              scrolling
-                ? ({
-                    "--marquee-distance": `-${overflowPx}px`,
-                    animationDuration: `${Math.max(6, overflowPx / 10)}s`,
-                  } as CSSProperties)
-                : undefined
-            }
-          >
-            {name}
-          </span>
-        </span>
-        <span className="dne-icon" aria-hidden="true">
-          {Icon.Pencil(16)}
-        </span>
-      </button>
-    </h2>
+    <div
+      className="dv-name-edit"
+      onPointerDown={() => {
+        pointerInsideRef.current = true;
+        setTimeout(() => {
+          pointerInsideRef.current = false;
+        }, 0);
+      }}
+      onBlur={saveOnLeave}
+    >
+      <InlineEdit
+        ref={(root) =>
+          applyHooks(root, [
+            { attrs: { "data-test": "device-name-editor" } },
+            { selector: ".ui-edit-display", attrs: { "data-test": "device-name" } },
+            {
+              selector: ".ui-edit-input",
+              classes: ["dne-input"],
+              attrs: { "data-test": "device-name-input" },
+            },
+            { selector: ".ui-field-error", attrs: { "data-test": "device-name-error" } },
+          ])
+        }
+        value={name}
+        maxLength={maxLength}
+        label={t("deviceRename.inputLabel")}
+        editHint={t("deviceRename.clickToEdit")}
+        saveLabel={t("deviceRename.save", "Save name")}
+        cancelLabel={t("common.cancel")}
+        hint={t("deviceRename.hint", "Enter saves, Esc cancels")}
+        savingHint={t("deviceRename.saving", "Saving…")}
+        validate={(next) => (next.length > maxLength ? t("deviceRename.tooLong") : null)}
+        saveError={(err) => getDeviceActionError(t, err, "deviceRename.failed")}
+        savedAnnouncement={(saved) => t("deviceRename.saved", "Name saved: {{name}}", { name: saved })}
+        onSave={save}
+      />
+    </div>
   );
 }

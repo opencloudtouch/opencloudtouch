@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { userErrorMessage } from "../utils/errorMessages";
-import { Icon } from "./Icon";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  DescriptionList,
+  DialogActions,
+  ExternalLink,
+  Icon,
+  StateBox,
+  type DescriptionItem,
+} from "../ui";
 import "./StationDetail.css";
 
 export interface StationDetailData {
@@ -83,111 +94,97 @@ export default function StationDetail({
 
   if (loading) {
     return (
-      <div className="sd">
-        <output className="sd-loading">
-          <span className="spinner" aria-hidden="true" />
-          {t("common.loading")}
-        </output>
+      <div className="dlg-body sd">
+        <StateBox variant="loading" inline compact title={t("common.loading")} headingLevel={3} />
       </div>
     );
   }
 
   if (error || !station) {
     return (
-      <div className="sd">
-        <div className="sd-body">
-          <div className="wz-status wz-status--error" role="alert">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleX(20)}
-            </span>
-            <div className="wz-status-body">
-              <p className="sd-error">{error || t("common.stationNotFound")}</p>
-            </div>
-          </div>
+      <>
+        <div className="dlg-body sd">
+          <Alert variant="error">{error || t("common.stationNotFound")}</Alert>
         </div>
-        <div className="sd-actions">
-          <button className="btn btn-secondary" onClick={onBack}>
-            {Icon.ArrowLeft(18)} {t("common.back")}
-          </button>
-        </div>
-      </div>
+        <DialogActions
+          divided
+          cancel={
+            <Button variant="secondary" icon={Icon.ArrowLeft(18)} onClick={onBack}>
+              {t("common.back")}
+            </Button>
+          }
+        />
+      </>
     );
   }
 
+  const items: DescriptionItem[] = [];
+  if (station.codec) items.push({ id: "codec", label: t("stationDetail.codec"), value: station.codec });
+  if (station.bitrate != null && station.bitrate > 0) {
+    items.push({ id: "bitrate", label: t("stationDetail.bitrate"), value: `${station.bitrate} kbps` });
+  }
+  if (station.homepage) {
+    items.push({
+      id: "homepage",
+      label: t("stationDetail.homepage"),
+      value: (
+        <ExternalLink
+          href={station.homepage}
+          externalLabel={t("stationDetail.opensInNewTab", "opens in a new tab")}
+        >
+          {safeHostname(station.homepage)}
+        </ExternalLink>
+      ),
+    });
+  }
+
   return (
-    <div className="sd">
-      <section
-        className="sd-body"
-        tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
-        aria-label={station.name}
-      >
-        <div className="sd-header">
-          {station.favicon && (
-            <img
-              className="sd-favicon"
-              src={station.favicon}
-              alt=""
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
-            />
-          )}
+    <>
+      <section className="dlg-body sd" aria-label={station.name}>
+        <div className="sd-head">
+          <Avatar
+            size={64}
+            name={station.name}
+            src={station.favicon ?? undefined}
+            label={t("stationDetail.logo", "Station logo")}
+          />
           <div className="sd-title">
             <h3 className="sd-name">{station.name}</h3>
             <span className="sd-country">{station.country}</span>
           </div>
         </div>
 
-        <dl className="sd-meta">
-          {station.codec && (
-            <div className="sd-meta-item">
-              <dt className="sd-label">{t("stationDetail.codec")}</dt>
-              <dd className="sd-value">{station.codec}</dd>
-            </div>
-          )}
-          {station.bitrate != null && station.bitrate > 0 && (
-            <div className="sd-meta-item">
-              <dt className="sd-label">{t("stationDetail.bitrate")}</dt>
-              <dd className="sd-value">{station.bitrate} kbps</dd>
-            </div>
-          )}
-          {station.homepage && (
-            <div className="sd-meta-item">
-              <dt className="sd-label">{t("stationDetail.homepage")}</dt>
-              <dd className="sd-value">
-                <a
-                  className="sd-link"
-                  href={station.homepage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {new URL(station.homepage).hostname}
-                  {Icon.ExternalLink(14)}
-                </a>
-              </dd>
-            </div>
-          )}
-        </dl>
+        {items.length > 0 && <DescriptionList items={items} />}
 
         {station.tags && station.tags.length > 0 && (
-          <ul className="sd-tags">
+          <ul className="sd-tags" aria-label={t("stationDetail.tags", "Tags")}>
             {station.tags.map((tag) => (
-              <li key={tag} className="ui-badge sd-tag">
-                {tag}
+              <li key={tag}>
+                <Badge>{tag}</Badge>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <div className="sd-actions">
-        <button className="btn btn-secondary" onClick={onBack}>
-          {Icon.ArrowLeft(18)} {t("common.back")}
-        </button>
-        <button className="btn btn-primary" onClick={() => onSelect(station)}>
-          {t("common.saveAsPreset")}
-        </button>
-      </div>
-    </div>
+      <DialogActions
+        divided
+        cancel={
+          <Button variant="secondary" icon={Icon.ArrowLeft(18)} onClick={onBack}>
+            {t("common.back")}
+          </Button>
+        }
+        primary={<Button onClick={() => onSelect(station)}>{t("common.saveAsPreset")}</Button>}
+      />
+    </>
   );
+}
+
+/** The homepage is data from the provider: a value that is not a URL shows as it is. */
+function safeHostname(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
 }

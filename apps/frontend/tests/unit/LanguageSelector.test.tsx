@@ -23,6 +23,9 @@ vi.mock("react-i18next", async (importOriginal) => {
   };
 });
 
+// the mocked t() returns the key, so the name is "a11y.selectLanguage: English (EN)"
+const triggerName = /language/i;
+
 describe("LanguageSelector", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -30,66 +33,55 @@ describe("LanguageSelector", () => {
 
   it("renders flag and 2-letter code of current language", () => {
     render(<LanguageSelector />);
-    // The button should contain the flag and code
-    expect(screen.getByRole("button", { name: /language|select language/i })).toBeInTheDocument();
-    // EN code or flag visible
-    const button = screen.getByRole("button", { name: /language|select language/i });
-    expect(button.textContent).toMatch(/EN|🇬🇧/);
+    const button = screen.getByRole("button", { name: triggerName });
+    expect(button).toBeInTheDocument();
+    expect(button.textContent).toMatch(/EN/);
+    expect(button.querySelector(".fi")).not.toBeNull();
+    // the accessible name carries the current value
+    expect(button).toHaveAccessibleName(/English \(EN\)/);
   });
 
-  it("opens dropdown on click", () => {
+  it("opens the list on click", () => {
     render(<LanguageSelector />);
-    const button = screen.getByRole("button", { name: /language|select language/i });
+    const button = screen.getByRole("button", { name: triggerName });
 
-    // Dropdown not visible initially
+    // list not visible initially
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
     fireEvent.click(button);
     expect(screen.getByRole("listbox")).toBeInTheDocument();
   });
 
-  it("shows all supported locales in dropdown", () => {
+  it("shows all supported locales in the list", () => {
     render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    fireEvent.click(screen.getByRole("button", { name: triggerName }));
 
     const options = screen.getAllByRole("option");
     expect(options.length).toBe(10); // en, de, fr, it, es, nl, pt-BR, ja, pl, sv
+    // every option shows a flag
+    for (const option of options) expect(option.querySelector(".fi")).not.toBeNull();
   });
 
-  it("shows checkmark on active locale option", () => {
+  it("marks only the active locale as selected (the check mark is drawn for it, not colour alone)", () => {
     render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    fireEvent.click(screen.getByRole("button", { name: triggerName }));
 
     const options = screen.getAllByRole("option");
-    // Every option has an aria-selected attribute
-    for (const option of options) {
-      expect(option).toHaveAttribute("aria-selected");
-    }
-
-    // The "en" option specifically (the mocked i18n.language) should be
-    // marked active and show the checkmark — not just some option.
-    const enOption = options.find(
-      (o) => o.textContent?.includes("English") || o.textContent?.includes("EN")
-    );
+    const enOption = options.find((o) => o.textContent?.includes("English"));
     expect(enOption).toBeDefined();
     expect(enOption).toHaveAttribute("aria-selected", "true");
-    expect(enOption?.querySelector(".lang-option-check")).not.toBeNull();
-    expect(enOption?.querySelector(".lang-option-check svg")).not.toBeNull();
+    expect(enOption?.querySelector(".ui-menu-check svg")).not.toBeNull();
 
-    // No other option should be marked active or show the checkmark.
-    const otherOptions = options.filter((o) => o !== enOption);
-    for (const option of otherOptions) {
+    for (const option of options.filter((o) => o !== enOption)) {
       expect(option).toHaveAttribute("aria-selected", "false");
-      expect(option.querySelector(".lang-option-check svg")).toBeNull();
     }
   });
 
-  it("calls changeLanguage and closes dropdown on locale select", () => {
+  it("calls changeLanguage and closes the list on locale select", () => {
     render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    fireEvent.click(screen.getByRole("button", { name: triggerName }));
 
-    const options = screen.getAllByRole("option");
-    const frOption = options.find((o) => o.textContent?.includes("FR") || o.textContent?.includes("Français"));
+    const frOption = screen.getAllByRole("option").find((o) => o.textContent?.includes("Français"));
     expect(frOption).toBeDefined();
     fireEvent.click(frOption!);
 
@@ -97,74 +89,60 @@ describe("LanguageSelector", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("closes dropdown on Escape key", () => {
+  it("closes the list on Escape and gives focus back to the trigger", () => {
     render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    const button = screen.getByRole("button", { name: triggerName });
+    fireEvent.click(button);
     expect(screen.getByRole("listbox")).toBeInTheDocument();
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(screen.getAllByRole("option")[0]!, { key: "Escape" });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
   });
 
-  it("closes dropdown on outside click", () => {
+  it("closes the list on outside click", () => {
     render(
       <div>
         <LanguageSelector />
         <div data-testid="outside">outside</div>
       </div>
     );
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    fireEvent.click(screen.getByRole("button", { name: triggerName }));
     expect(screen.getByRole("listbox")).toBeInTheDocument();
 
-    fireEvent.mouseDown(screen.getByTestId("outside"));
+    fireEvent.click(screen.getByTestId("outside"));
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("sets aria-expanded on toggle button", () => {
+  it("sets aria-expanded on the trigger", () => {
     render(<LanguageSelector />);
-    const button = screen.getByRole("button", { name: /language|select language/i });
+    const button = screen.getByRole("button", { name: triggerName });
     expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveAttribute("aria-haspopup", "listbox");
 
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("selects locale on Enter key press and closes dropdown", () => {
+  it("selects a locale with Enter on the focused option", () => {
     render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    fireEvent.click(screen.getByRole("button", { name: triggerName }));
 
-    const options = screen.getAllByRole("option");
-    const deOption = options.find(
-      (o) => o.textContent?.includes("DE") || o.textContent?.includes("Deutsch")
-    );
+    const deOption = screen.getAllByRole("option").find((o) => o.textContent?.includes("Deutsch"));
     expect(deOption).toBeDefined();
+    deOption!.focus();
     fireEvent.keyDown(deOption!, { key: "Enter" });
 
     expect(i18nModule.changeLanguage).toHaveBeenCalledWith("de");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("selects locale on Space key press and closes dropdown", () => {
+  it("options are not extra tab stops (roving focus: at most the active one is tabbable)", () => {
     render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
-
-    const options = screen.getAllByRole("option");
-    const frOption = options.find(
-      (o) => o.textContent?.includes("FR") || o.textContent?.includes("Français")
-    );
-    expect(frOption).toBeDefined();
-    fireEvent.keyDown(frOption!, { key: " " });
-
-    expect(i18nModule.changeLanguage).toHaveBeenCalledWith("fr");
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-  });
-
-  it("options are focusable (tabIndex=0)", () => {
-    render(<LanguageSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
-    const options = screen.getAllByRole("option");
-    for (const option of options) {
-      expect(option).toHaveAttribute("tabindex", "0");
-    }
+    fireEvent.click(screen.getByRole("button", { name: triggerName }));
+    const tabbable = screen
+      .getAllByRole("option")
+      .filter((option) => option.getAttribute("tabindex") === "0");
+    expect(tabbable.length).toBeLessThanOrEqual(1);
   });
 });

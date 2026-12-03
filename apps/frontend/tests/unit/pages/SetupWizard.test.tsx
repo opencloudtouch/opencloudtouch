@@ -205,11 +205,10 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       expect(screen.queryByText("No devices found")).not.toBeInTheDocument();
     });
 
-    it("shows back-to-home button in empty state", () => {
+    it("shows back-to-home link in empty state", () => {
       renderWizard(<SetupWizard devices={[]} />);
-      expect(
-        screen.getByRole("button", { name: /back to home page/i })
-      ).toBeInTheDocument();
+      const link = screen.getByRole("link", { name: /back to home page/i });
+      expect(link).toHaveAttribute("href", "/");
     });
   });
 

@@ -1,8 +1,7 @@
 import { useTranslation, Trans } from "react-i18next";
-import { useState, useEffect, useMemo, type CSSProperties } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useHealth } from "../hooks/useHealth";
-import { Skeleton } from "../components/LoadingSkeleton";
 import { Icon } from "../components/Icon";
 import {
   type Supporter,
@@ -10,26 +9,46 @@ import {
   parseCSVLine,
   getRandomThankYou,
   getFontSize,
-  generateGradientColor,
   cleanName,
 } from "./aboutUtils";
+import { plainNewTabLabel } from "../utils/newTabLabel";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Card,
+  LinkRow,
+  LinkRowList,
+  Page,
+  Skeleton,
+  Spinner,
+  cx,
+} from "../ui";
 import "./About.css";
 
 const GITHUB_REPO = "opencloudtouch/opencloudtouch";
 const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const BMC_URL = "https://buymeacoffee.com/b49rjg5k6vj";
 
-/** Marks a link that opens a new tab: icon for the eye, text for assistive technology. */
-function NewTabHint() {
-  const { t } = useTranslation();
+/** Marks the update button as a link that opens a new tab: icon for the eye, text for assistive technology. */
+function NewTabHint({ label }: Readonly<{ label: string }>) {
   return (
     <>
       <span className="ab-ext" aria-hidden="true">
         {Icon.ExternalLink(16)}
       </span>
-      <span className="visually-hidden">{t("about.externalLink")}</span>
+      <span className="visually-hidden"> ({label})</span>
     </>
   );
+}
+
+/** The name cloud has five sizes (tokens), the supporters' amounts are mapped onto them (12 to 32 px in getFontSize). */
+function fontStep(px: number): 1 | 2 | 3 | 4 | 5 {
+  if (px < 16) return 1;
+  if (px < 20) return 2;
+  if (px < 24) return 3;
+  if (px < 28) return 4;
+  return 5;
 }
 
 // The list of the last visit: the Supporters block must not pop in (and push the page down) on every visit
@@ -181,209 +200,168 @@ export default function About() {
   }, [health?.version, health?.build]);
 
   const maxAmount = Math.max(...supporters.map((s) => s.amount + s.monthlyAmount), 1);
+  const newTabLabel = plainNewTabLabel(t("about.externalLink"));
 
   return (
-    <div className="ab">
-      {/* Header */}
-      <header className="ab-header">
-        <img
-          className="ab-logo"
-          src="/images/logo/oct-logo-dark_539x539.png"
-          alt=""
-          width={96}
-          height={96}
-        />
-        <h1 className="ab-title">OpenCloudTouch</h1>
-        <div className="ab-version-slot">
-          {healthLoading && <Skeleton width="60px" height="24px" borderRadius="20px" />}
-          {!healthLoading && health && (
-            <span className="ui-badge ui-badge--info ui-badge--large">v{health.version}</span>
-          )}
-        </div>
-        {/* /health sends the seconds since server start; older servers do not, then nothing is rendered */}
-        {!healthLoading && uptime !== undefined && (
-          <p className="ui-small ab-build-time">{t("about.runningSince", { time: startTime })}</p>
-        )}
-      </header>
+    <Page title="OpenCloudTouch" sub={t("about.appDescription")}>
+      <div className="ab-grid">
+        <div className="ab-col">
+          {/* Identity */}
+          <div className="ab-id">
+            <Avatar
+              src="/images/logo/oct-logo-dark_539x539.png"
+              name="OpenCloudTouch"
+              size={64}
+              className="ab-logo"
+            />
+            <div className="ab-id-text">
+              <div className="ab-version-slot">
+                {healthLoading && (
+                  <Skeleton width="64px" height="28px" borderRadius="var(--border-radius-pill)" />
+                )}
+                {!healthLoading && health && (
+                  <Badge variant="info" size="large">
+                    v{health.version}
+                  </Badge>
+                )}
+              </div>
+              {/* /health sends the seconds since server start; older servers do not, then nothing is rendered */}
+              {!healthLoading && uptime !== undefined && (
+                <p className="ui-small ab-build-time">
+                  {t("about.runningSince", { time: startTime })}
+                </p>
+              )}
+            </div>
+          </div>
 
-      {/* Update Check: the slot is always there, so the result is announced and the page does not jump */}
-      <div className="ab-update" aria-live="polite">
-        {updateLoading && (
-          <div className="wz-status ab-status">
-            <span className="wz-icon">
-              <span className="spinner-small" aria-hidden="true" />
-            </span>
-            <div className="wz-status-body">
-              <p>{t("about.checkingUpdates")}</p>
-            </div>
+          {/* Update Check: the slot is always there, so the result is announced and the page does not jump */}
+          <div className="ab-update" aria-live="polite">
+            {updateLoading && (
+              <Alert emphasis="calm" trailing={<Spinner />}>
+                {t("about.checkingUpdates")}
+              </Alert>
+            )}
+            {!updateLoading && updateInfo.available && (
+              <Alert
+                title={t("about.updateAvailable", { version: updateInfo.latestVersion })}
+                actions={
+                  <span className="ab-update-body">
+                    <a
+                      href={updateInfo.releaseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-primary btn-sm"
+                    >
+                      {t("about.viewRelease")}
+                      <NewTabHint label={newTabLabel} />
+                    </a>
+                  </span>
+                }
+              />
+            )}
+            {!updateLoading && !updateInfo.available && health && health.build !== "official" && (
+              <Alert emphasis="calm">{t("about.devBuild")}</Alert>
+            )}
+            {!updateLoading && !updateInfo.available && health?.build === "official" && (
+              <Alert variant="success" emphasis="calm">
+                {t("about.upToDate")}
+              </Alert>
+            )}
+          </div>
+
+          {/* Links */}
+          <nav aria-label={t("about.linksLabel")}>
+            <LinkRowList>
+              <LinkRow
+                href={`https://github.com/${GITHUB_REPO}`}
+                external
+                externalLabel={newTabLabel}
+                icon={Icon.Github(22)}
+                title={t("about.github")}
+              />
+              <LinkRow
+                href={`https://github.com/${GITHUB_REPO}/issues/new?template=bug_report.yml`}
+                external
+                externalLabel={newTabLabel}
+                icon={Icon.Bug(22)}
+                title={t("about.reportBug")}
+              />
+              <LinkRow
+                as={Link}
+                linkProps={{ to: "/diagnostics" }}
+                icon={Icon.Wrench(22)}
+                title={t("about.diagnostics")}
+              />
+              {/* the Licenses page was only reachable by URL */}
+              <LinkRow
+                as={Link}
+                linkProps={{ to: licensesPath }}
+                icon={Icon.FileText(22)}
+                title={t("about.licenses")}
+              />
+              <LinkRow
+                href={BMC_URL}
+                external
+                externalLabel={newTabLabel}
+                icon={Icon.Coffee(22)}
+                title={t("about.support")}
+              />
+            </LinkRowList>
+          </nav>
+        </div>
+
+        {/* Supporters Wimmelbild: the space is reserved while the list loads, the page must not grow afterwards */}
+        {supportersLoading && (
+          <div className="ab-supporters-ph" aria-hidden="true">
+            <span className="ui-skeleton ab-sk-title" />
+            <Card className="ab-sk-card">
+              <span className="ui-skeleton ab-sk-line ab-sk-line--70" />
+              <span className="ui-skeleton ab-sk-line ab-sk-line--90" />
+              <span className="ui-skeleton ab-sk-line ab-sk-line--55" />
+              <span className="ui-skeleton ab-sk-line ab-sk-line--80" />
+            </Card>
           </div>
         )}
-        {!updateLoading && updateInfo.available && (
-          <div className="wz-status ab-status">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.Sparkles(22)}
-            </span>
-            <div className="wz-status-body ab-update-body">
-              <p>{t("about.updateAvailable", { version: updateInfo.latestVersion })}</p>
-              <a
-                href={updateInfo.releaseUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary btn-sm"
-              >
-                {t("about.viewRelease")}
-                <NewTabHint />
-              </a>
-            </div>
-          </div>
-        )}
-        {!updateLoading && !updateInfo.available && health && health.build !== "official" && (
-          <div className="wz-status ab-status">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.Wrench(22)}
-            </span>
-            <div className="wz-status-body">
-              <p>{t("about.devBuild")}</p>
-            </div>
-          </div>
-        )}
-        {!updateLoading && !updateInfo.available && health?.build === "official" && (
-          <div className="wz-status wz-status--success ab-status">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleCheck(22)}
-            </span>
-            <div className="wz-status-body">
-              <p>{t("about.upToDate")}</p>
-            </div>
-          </div>
+        {!supportersLoading && supporters.length > 0 && (
+          <section className="ab-supporters" aria-labelledby="ab-supporters-title">
+            <h2 id="ab-supporters-title" className="ui-h2" aria-label={t("about.supportersLabel")}>
+              <Trans
+                i18nKey="about.supportersTitle"
+                components={[
+                  <span className="ab-heart" aria-hidden="true" key="heart">
+                    {Icon.Heart(22)}
+                  </span>,
+                ]}
+              />
+            </h2>
+            <p className="ui-small ab-thanks">{thanks}</p>
+            <ul className="ui-card ab-cloud">
+              {supporters.map((supporter, index) => {
+                const step = fontStep(getFontSize(supporter, maxAmount));
+                const isMonthly = supporter.monthlyAmount > 0;
+                const supporterKey = `${supporter.name}-${index}`;
+
+                return (
+                  <li
+                    key={supporterKey}
+                    className={cx("ab-name", `ab-s${step}`, isMonthly && "ab-name--monthly")}
+                  >
+                    {cleanName(supporter.name)}
+                    {isMonthly && (
+                      <>
+                        <span className="ab-mark" aria-hidden="true">
+                          {Icon.Heart(14)}
+                        </span>
+                        <span className="visually-hidden"> {t("about.monthlySupporter")}</span>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
       </div>
-
-      {/* Supporters Wimmelbild: the space is reserved while the list loads, the page must not grow afterwards */}
-      {supportersLoading && (
-        <div className="ab-supporters-ph" aria-hidden="true">
-          <span className="ui-skeleton ab-sk-title" />
-          <div className="ui-card ab-sk-card">
-            <span className="ui-skeleton ab-sk-line" style={{ width: "70%" }} />
-            <span className="ui-skeleton ab-sk-line" style={{ width: "90%" }} />
-            <span className="ui-skeleton ab-sk-line" style={{ width: "55%" }} />
-            <span className="ui-skeleton ab-sk-line" style={{ width: "80%" }} />
-          </div>
-        </div>
-      )}
-      {!supportersLoading && supporters.length > 0 && (
-        <section className="ab-supporters" aria-labelledby="ab-supporters-title">
-          <h2 id="ab-supporters-title" className="ui-h2" aria-label={t("about.supportersLabel")}>
-            <Trans
-              i18nKey="about.supportersTitle"
-              components={[
-                <span className="ab-heart" aria-hidden="true" key="heart">
-                  {Icon.Heart(22)}
-                </span>,
-              ]}
-            />
-          </h2>
-          <p className="ui-small ab-thanks">{thanks}</p>
-          <ul className="ui-card ab-cloud">
-            {supporters.map((supporter, index) => {
-              const fontSize = getFontSize(supporter, maxAmount);
-              const color = generateGradientColor(index, supporters.length);
-              const isMonthly = supporter.monthlyAmount > 0;
-              const supporterKey = `${supporter.name}-${index}`;
-
-              return (
-                <li
-                  key={supporterKey}
-                  className={isMonthly ? "ab-name ab-name--monthly" : "ab-name"}
-                  style={
-                    {
-                      fontSize: `${fontSize}px`,
-                      color: isMonthly ? undefined : color,
-                      "--i": Math.min(index, 40),
-                    } as CSSProperties
-                  }
-                >
-                  {cleanName(supporter.name)}
-                  {isMonthly && (
-                    <span className="visually-hidden"> {t("about.monthlySupporter")}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {/* Links */}
-      <nav className="ab-links" aria-label={t("about.linksLabel")}>
-        <ul>
-          <li>
-            <a
-              href={`https://github.com/${GITHUB_REPO}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ab-link"
-            >
-              <span className="ab-link-icon" aria-hidden="true">
-                {Icon.Github(22)}
-              </span>
-              <span className="ab-link-label">{t("about.github")}</span>
-              <NewTabHint />
-            </a>
-          </li>
-          <li>
-            <a
-              href={`https://github.com/${GITHUB_REPO}/issues/new?template=bug_report.yml`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ab-link"
-            >
-              <span className="ab-link-icon" aria-hidden="true">
-                {Icon.Bug(22)}
-              </span>
-              <span className="ab-link-label">{t("about.reportBug")}</span>
-              <NewTabHint />
-            </a>
-          </li>
-          <li>
-            <Link to="/diagnostics" className="ab-link">
-              <span className="ab-link-icon" aria-hidden="true">
-                {Icon.Wrench(22)}
-              </span>
-              <span className="ab-link-label">{t("about.diagnostics")}</span>
-              <span className="ab-ext" aria-hidden="true">
-                {Icon.ChevronRight(18)}
-              </span>
-            </Link>
-          </li>
-          {/* the Licenses page was only reachable by URL */}
-          <li>
-            <Link to={licensesPath} className="ab-link">
-              <span className="ab-link-icon" aria-hidden="true">
-                {Icon.FileText(22)}
-              </span>
-              <span className="ab-link-label">{t("about.licenses")}</span>
-              <span className="ab-ext" aria-hidden="true">
-                {Icon.ChevronRight(18)}
-              </span>
-            </Link>
-          </li>
-          <li>
-            <a
-              href={BMC_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ab-link ab-link--support"
-            >
-              <span className="ab-link-icon" aria-hidden="true">
-                {Icon.Coffee(22)}
-              </span>
-              <span className="ab-link-label">{t("about.support")}</span>
-              <NewTabHint />
-            </a>
-          </li>
-        </ul>
-      </nav>
-    </div>
+    </Page>
   );
 }

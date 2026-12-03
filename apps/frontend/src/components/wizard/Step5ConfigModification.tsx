@@ -1,9 +1,9 @@
 /**
  * Step 5: Config Modification (tracker step 4, "Verbindung")
- * Logic, props, API calls and t() keys unchanged. Markup/classNames/icons only.
- * Additive attributes on #oct-url: inputMode, autoCapitalize, spellCheck, aria-invalid.
+ * Logic, props, API calls and t() keys unchanged. Library components: StateBox, ResultCard, Alert, BeforeAfter, DiffView, Button.
+ * The input error is shown in the field (aria-invalid + described by) and the field takes the focus.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   modifyConfig,
@@ -15,7 +15,10 @@ import {
   ValidateHostnameResponse,
 } from "../../api/wizard";
 import WizardStep from "./WizardStep";
+import WizardField from "./WizardField";
+import { parseDiffLines } from "./diffLines";
 import { Icon } from "./Icon";
+import { Alert, BeforeAfter, Button, DiffView, ResultCard, StateBox } from "../../ui";
 import "./wizard-base.css";
 import "./Step5ConfigModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -76,6 +79,7 @@ export default function Step5ConfigModification({
   const [dnsWarning, setDnsWarning] = useState<ValidateHostnameResponse | null>(null);
   const [serverIp, setServerIp] = useState<string | null>(null);
   const [bypassDnsCheck, setBypassDnsCheck] = useState(false);
+  const urlInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-detect strategy and fill server URL on mount
   useEffect(() => {
@@ -212,6 +216,7 @@ export default function Step5ConfigModification({
     const validation = validateTargetAddr(targetUrl, t);
     if (!validation.valid) {
       setValidationError(validation.error || t("errors.badRequest"));
+      urlInputRef.current?.focus();
       return;
     }
 
@@ -245,6 +250,7 @@ export default function Step5ConfigModification({
         isApiErrorInstance(err) && (err.status === 422 || err.fieldErrors.length > 0);
       if (rejected) {
         setValidationError(t("setup.wizard.step5.validationInvalid"));
+        urlInputRef.current?.focus();
       } else {
         setError(userErrorMessage(err));
       }
@@ -252,6 +258,9 @@ export default function Step5ConfigModification({
       setModifying(false);
     }
   };
+
+  const stripSymbol = (text: string) => text.replace(/^[^\p{L}\p{N}]+/u, "");
+  const term = (text: string) => text.replace(/\s*:\s*$/, "");
 
   return (
     <WizardStep
@@ -276,99 +285,97 @@ export default function Step5ConfigModification({
           : t("setup.wizard.step5.nextDisabledApply")
       }
     >
-      <div className="config-modification">
+      <div className="config-modification wizard-stack">
         {/* Detection spinner */}
         {detecting && (
-          <div className="config-detecting wz-status" role="status" aria-live="polite">
-            <span className="spinner-small" />
-            <p>{t("setup.wizard.step5.detecting")}</p>
-          </div>
+          <StateBox
+            className="config-detecting"
+            variant="loading"
+            inline
+            compact
+            headingLevel={3}
+            title={t("setup.wizard.step5.detecting")}
+          />
         )}
 
         {/* Proxy detected → hosts-only strategy */}
         {!detecting && strategy?.proxy_available && (
-          <div className="config-success wz-result">
-            <div className="success-icon">{Icon.Lock(28)}</div>
-            <h3 className="success-title">{t("setup.wizard.step5.proxySuccessTitle")}</h3>
-            <p className="success-message">
-              {t(
-                strategy.proxy_available
-                  ? "setup.wizard.step5.strategyMessageProxy"
-                  : "setup.wizard.step5.strategyMessageBmx"
-              )}
-            </p>
-            <div className="config-details">
-              <div className="config-detail-item">
-                <strong>{t("setup.wizard.step5.strategyLabel")}</strong>
-                <span>{t("setup.wizard.step5.strategyValue")}</span>
-              </div>
-              <div className="config-detail-item">
-                <strong>{t("setup.wizard.step5.bmxLabel")}</strong>
-                <span>{t("setup.wizard.step5.bmxValue")}</span>
-              </div>
-              <div className="config-detail-item">
-                <strong>{t("setup.wizard.step5.reasonLabel")}</strong>
-                <span>{t("setup.wizard.step5.reasonValue")}</span>
-              </div>
-            </div>
+          <ResultCard
+            className="config-success"
+            tone="info"
+            title={t("setup.wizard.step5.proxySuccessTitle")}
+            message={t(
+              strategy.proxy_available
+                ? "setup.wizard.step5.strategyMessageProxy"
+                : "setup.wizard.step5.strategyMessageBmx"
+            )}
+            items={[
+              {
+                id: "strategy",
+                term: term(t("setup.wizard.step5.strategyLabel")),
+                description: t("setup.wizard.step5.strategyValue"),
+              },
+              {
+                id: "bmx",
+                term: term(t("setup.wizard.step5.bmxLabel")),
+                description: t("setup.wizard.step5.bmxValue"),
+              },
+              {
+                id: "reason",
+                term: term(t("setup.wizard.step5.reasonLabel")),
+                description: t("setup.wizard.step5.reasonValue"),
+              },
+            ]}
+          >
             <p className="config-proxy-hint">{t("setup.wizard.step5.proxyHint")}</p>
-          </div>
+          </ResultCard>
         )}
 
         {/* No proxy → need BMX URL modification */}
         {!detecting && !strategy?.proxy_available && (
-          <div className="config-input-section">
-            <h3 className="config-title">{t("setup.wizard.step5.configTitle")}</h3>
+          <section className="config-input-section wizard-section">
+            <h3 className="ui-h3 wizard-section-title">{t("setup.wizard.step5.configTitle")}</h3>
             <p className="config-description">{t("setup.wizard.step5.configDesc")}</p>
 
-            <div className="config-input-group">
-              <label htmlFor="oct-url" className="config-label">
-                {t("setup.wizard.step5.urlLabel")}
-              </label>
-              <input
-                id="oct-url"
-                type="text"
-                className="config-input"
-                value={customUrl}
-                onChange={(e) => handleInputChange(e.target.value)}
-                placeholder="http://192.168.1.100:7777"
-                inputMode="url"
-                autoCapitalize="none"
-                spellCheck={false}
-                aria-invalid={Boolean(validationError)}
-              />
-              <small className="config-hint">{t("setup.wizard.step5.urlHint")}</small>
-            </div>
+            <WizardField
+              id="oct-url"
+              ref={urlInputRef}
+              className="config-input"
+              label={t("setup.wizard.step5.urlLabel")}
+              hint={t("setup.wizard.step5.urlHint")}
+              error={validationError || undefined}
+              value={customUrl}
+              onChange={(e) => handleInputChange(e.target.value)}
+              placeholder="http://192.168.1.100:7777"
+              inputMode="url"
+              autoCapitalize="none"
+              spellCheck={false}
+            />
 
-            {/* Validation Error */}
-            {validationError && (
-              <div className="config-validation-error wz-status wz-status--warning" role="alert">
-                <div className="error-icon">{Icon.Alert()}</div>
-                <div className="error-content">
-                  <strong>{t("setup.wizard.step5.validationErrorTitle")}</strong>
-                  <pre
-                    className="error-details"
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    {validationError}
-                  </pre>
-                </div>
-              </div>
-            )}
             {/* Reachability Warning (DNS or OCT) */}
             {dnsWarning && (
-              <div
-                className="config-dns-warning wz-status wz-status--warning"
-                data-test="dns-warning"
-                role="alert"
-              >
-                <div className="warning-icon">{Icon.Alert()}</div>
-                <div className="warning-content">
-                  <strong>
-                    {dnsWarning.oct_reachable
+              <div data-test="dns-warning" className="config-dns-warning">
+                <Alert
+                  variant="warning"
+                  title={
+                    dnsWarning.oct_reachable
                       ? t("setup.wizard.step5.dnsWarningTitle")
-                      : t("setup.wizard.step5.octUnreachableTitle")}
-                  </strong>
+                      : t("setup.wizard.step5.octUnreachableTitle")
+                  }
+                  actions={
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setDnsWarning(null);
+                        setBypassDnsCheck(true);
+                        handleModifyConfig({ bypassDns: true });
+                      }}
+                      data-test="dns-proceed"
+                    >
+                      {t("setup.wizard.step5.dnsProceed")}
+                    </Button>
+                  }
+                >
                   {/* DNS resolution failed (hostnames only) */}
                   {!dnsWarning.resolvable && (
                     <p>{dnsWarning.error || t("setup.wizard.step5.dnsUnresolvable")}</p>
@@ -386,123 +393,107 @@ export default function Step5ConfigModification({
                   {!dnsWarning.oct_reachable && dnsWarning.oct_error && (
                     <p>{dnsWarning.oct_error}</p>
                   )}
-                  <div className="dns-warning-actions">
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        setDnsWarning(null);
-                        setBypassDnsCheck(true);
-                        handleModifyConfig({ bypassDns: true });
-                      }}
-                      data-test="dns-proceed"
-                    >
-                      {t("setup.wizard.step5.dnsProceed")}
-                    </button>
-                  </div>
-                </div>
+                </Alert>
               </div>
             )}
+
             <div className="config-change-preview">
-              <h4 className="config-preview-title">{t("setup.wizard.step5.changePreviewTitle")}</h4>
-              <div className="config-change-item">
-                <div className="config-change-from">
-                  <span className="config-change-label">{t("setup.wizard.step5.changeFrom")}</span>
-                  <code>https://streaming.bose.com/...</code>
-                </div>
-                <div className="config-change-arrow" aria-hidden="true">
-                  {Icon.ArrowRight(22)}
-                </div>
-                <div className="config-change-to">
-                  <span className="config-change-label">{t("setup.wizard.step5.changeTo")}</span>
-                  <code>{normalizeUrl(customUrl)}</code>
-                </div>
-              </div>
+              <h4 className="ui-label config-preview-title">
+                {t("setup.wizard.step5.changePreviewTitle")}
+              </h4>
+              <BeforeAfter
+                aria-label={t("setup.wizard.step5.changePreviewTitle")}
+                beforeLabel={t("setup.wizard.step5.changeFrom")}
+                afterLabel={t("setup.wizard.step5.changeTo")}
+                before="https://streaming.bose.com/..."
+                after={normalizeUrl(customUrl)}
+              />
             </div>
 
-            <button
-              className="btn btn-primary btn-lg btn-block config-modify-btn"
-              onClick={() => handleModifyConfig()}
-              disabled={modifying || !customUrl}
-            >
-              {modifying ? (
-                <>
-                  <span className="spinner-small" />
-                  {t("setup.wizard.step5.btnApplying")}
-                </>
-              ) : (
-                <>
-                  {Icon.Settings(20)} {t("setup.wizard.step5.btnApply")}
-                </>
-              )}
-            </button>
-          </div>
+            <div>
+              <Button
+                className="config-modify-btn"
+                busy={modifying}
+                disabled={!customUrl}
+                icon={Icon.Settings(18)}
+                onClick={() => handleModifyConfig()}
+              >
+                {modifying ? t("setup.wizard.step5.btnApplying") : t("setup.wizard.step5.btnApply")}
+              </Button>
+            </div>
+          </section>
         )}
 
         {/* Error */}
         {error && (
-          <div className="config-error wz-status wz-status--error" role="alert">
-            <div className="error-icon">{Icon.CircleX()}</div>
-            <div className="error-content">
-              <strong>{t("setup.wizard.step5.errorTitle")}</strong>
-              <p>{error}</p>
-            </div>
-          </div>
+          <Alert
+            variant="error"
+            emphasis="loud"
+            className="config-error"
+            title={t("setup.wizard.step5.errorTitle")}
+          >
+            {error}
+          </Alert>
         )}
 
         {/* Success */}
         {modifyData?.success && (
-          <div className="config-success wz-result">
-            <div className="success-icon">{Icon.CircleCheck(28)}</div>
-            <h3 className="success-title">{t("setup.wizard.step5.successTitle")}</h3>
-            <p className="success-message">{t("setup.wizard.step5.configApplied")}</p>
-
-            <div className="config-details">
-              <div className="config-detail-item">
-                <strong>{t("setup.wizard.step5.oldUrl")}</strong>
-                <code>{modifyData.old_url || "N/A"}</code>
-              </div>
-              <div className="config-detail-item">
-                <strong>{t("setup.wizard.step5.newUrl")}</strong>
-                <code>{normalizeUrl(modifyData.new_url || customUrl)}</code>
-              </div>
-              {modifyData.backup_path && (
-                <div className="config-detail-item">
-                  <strong>{t("setup.wizard.step5.backupLabel")}</strong>
-                  <code
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    {modifyData.backup_path}
-                  </code>
-                </div>
-              )}
-            </div>
-
+          <ResultCard
+            className="config-success"
+            tone="success"
+            title={t("setup.wizard.step5.successTitle")}
+            message={t("setup.wizard.step5.configApplied")}
+            items={[
+              {
+                id: "old",
+                term: term(t("setup.wizard.step5.oldUrl")),
+                description: modifyData.old_url || "N/A",
+                code: true,
+              },
+              {
+                id: "new",
+                term: term(t("setup.wizard.step5.newUrl")),
+                description: normalizeUrl(modifyData.new_url || customUrl),
+                code: true,
+              },
+              ...(modifyData.backup_path
+                ? [
+                    {
+                      id: "backup",
+                      term: term(t("setup.wizard.step5.backupLabel")),
+                      description: modifyData.backup_path,
+                      code: true,
+                    },
+                  ]
+                : []),
+            ]}
+          >
             {/* Diff Viewer */}
             {modifyData.diff && (
               <div className="config-diff-section">
-                <button
-                  className="btn btn-outline config-diff-toggle"
+                <Button
+                  variant="outline"
+                  className="config-diff-toggle"
                   onClick={() => setShowDiff(!showDiff)}
                   aria-expanded={showDiff}
                   aria-controls="config-diff-content"
                 >
                   {showDiff
-                    ? t("setup.wizard.step5.btnHideChanges")
-                    : t("setup.wizard.step5.btnShowChanges")}
-                </button>
+                    ? stripSymbol(t("setup.wizard.step5.btnHideChanges"))
+                    : stripSymbol(t("setup.wizard.step5.btnShowChanges"))}
+                </Button>
 
                 {showDiff && (
-                  <pre
-                    className="config-diff"
+                  <DiffView
                     id="config-diff-content"
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    <code>{modifyData.diff}</code>
-                  </pre>
+                    className="config-diff"
+                    regionLabel={t("setup.wizard.diffLabel", "File changes")}
+                    lines={parseDiffLines(modifyData.diff)}
+                  />
                 )}
               </div>
             )}
-          </div>
+          </ResultCard>
         )}
       </div>
     </WizardStep>

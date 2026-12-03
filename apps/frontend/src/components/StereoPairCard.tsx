@@ -1,15 +1,19 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { StereoPair, StereoRole } from "../api/stereoPairs";
+import { Alert, Avatar, Badge, Button, InlineEdit, ProgressBar, Spinner } from "../ui";
 import { Icon } from "./Icon";
 import "./StereoPairCard.css";
 
-/** Square tile with the channel letter. Decorative: the word "Links" / "Rechts" always sits next to it. */
+/** Square tile with the channel letter. Decorative: the word "Left" / "Right" always sits next to it. */
 export function SideTile({ role }: Readonly<{ role: StereoRole }>) {
   return (
-    <span className={`sp-side sp-side--${role}`} aria-hidden="true">
-      {role === "LEFT" ? "L" : "R"}
-    </span>
+    <Avatar
+      size={40}
+      initials={role === "LEFT" ? "L" : "R"}
+      tone={role === "LEFT" ? 0 : 3}
+      className={`sp-side sp-side--${role}`}
+    />
   );
 }
 
@@ -17,113 +21,37 @@ export function SideTile({ role }: Readonly<{ role: StereoRole }>) {
 export function StereoPairBadge() {
   const { t } = useTranslation();
   return (
-    <span className="ui-badge ui-badge--info ui-badge--small sp-role" data-test="device-stereo">
-      {t("stereo.pairBadge", "L/R Stereo")}
+    <span data-test="device-stereo" className="sp-role">
+      <Badge variant="info" size="small">
+        {t("stereo.pairBadge")}
+      </Badge>
     </span>
   );
 }
 
 function StatusChip({ status }: Readonly<{ status: StereoPair["status"] }>) {
   const { t } = useTranslation();
+  let badge;
   if (status === "creating") {
-    return (
-      <span className="ui-badge ui-badge--info ui-badge--small" data-test="stereo-status">
-        <span className="spinner-small" aria-hidden="true" />
-        {t("stereo.status.creating", "Wird erstellt")}
-      </span>
+    badge = (
+      <Badge variant="info" size="small" icon={<Spinner size="sm" current />}>
+        {t("stereo.status.creating")}
+      </Badge>
+    );
+  } else if (status === "degraded") {
+    badge = (
+      <Badge variant="warning" size="small" icon={Icon.Alert(14)}>
+        {t("stereo.status.degraded")}
+      </Badge>
+    );
+  } else {
+    badge = (
+      <Badge variant="success" size="small" icon={Icon.CircleCheck(14)}>
+        {t("stereo.status.active")}
+      </Badge>
     );
   }
-  if (status === "degraded") {
-    return (
-      <span className="ui-badge ui-badge--warning ui-badge--small" data-test="stereo-status">
-        <span className="ui-badge-icon" aria-hidden="true">
-          {Icon.Alert(14)}
-        </span>
-        {t("stereo.status.degraded", "Unterbrochen")}
-      </span>
-    );
-  }
-  return (
-    <span className="ui-badge ui-badge--success ui-badge--small" data-test="stereo-status">
-      <span className="ui-badge-icon" aria-hidden="true">
-        {Icon.CircleCheck(14)}
-      </span>
-      {t("stereo.status.active", "Aktiv")}
-    </span>
-  );
-}
-
-/** Zone-name editing pattern (click the name, Enter saves, Esc cancels). */
-function EditablePairName({
-  name,
-  disabled,
-  onSave,
-}: Readonly<{ name: string; disabled: boolean; onSave: (name: string) => void }>) {
-  const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(name);
-  const cancelledRef = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (editing) inputRef.current?.focus();
-  }, [editing]);
-
-  const handleSave = () => {
-    setEditing(false);
-    if (cancelledRef.current) {
-      cancelledRef.current = false;
-      return;
-    }
-    const next = draft.trim();
-    if (next && next !== name) onSave(next);
-  };
-
-  if (editing) {
-    return (
-      <h3 className="zn-title">
-        <input
-          ref={inputRef}
-          className="ui-input zn-name-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              handleSave();
-            } else if (e.key === "Escape") {
-              cancelledRef.current = true;
-              setDraft(name);
-              setEditing(false);
-            }
-          }}
-          maxLength={40}
-          aria-label={t("stereo.renameLabel", "Name des Stereopaars")}
-        />
-      </h3>
-    );
-  }
-
-  return (
-    <h3 className="zn-title">
-      <button
-        type="button"
-        className="zn-name"
-        disabled={disabled}
-        onClick={() => {
-          cancelledRef.current = false;
-          setDraft(name);
-          setEditing(true);
-        }}
-        title={t("stereo.clickToEdit", "Zum Umbenennen anklicken")}
-      >
-        <span className="zn-name-text">{name}</span>
-        <span className="zn-name-icon" aria-hidden="true">
-          {Icon.Pencil(16)}
-        </span>
-      </button>
-    </h3>
-  );
+  return <span data-test="stereo-status">{badge}</span>;
 }
 
 export interface StereoPairCardProps {
@@ -161,45 +89,59 @@ export default function StereoPairCard({
   return (
     <article className={`ui-card sp-card sp-card--${pair.status}`} data-test="stereo-pair">
       <div className="sp-card-head">
-        <span className="zn-icon" aria-hidden="true">
+        <span className="sp-icon" aria-hidden="true">
           {Icon.Speaker(22)}
         </span>
-        <EditablePairName name={pair.name} disabled={locked || degraded} onSave={onRename} />
+        <h3 className="sp-title">
+          {locked || degraded ? (
+            // renaming is blocked while the pair is being changed or broken: the name stays a disabled button
+            <button type="button" className="sp-name-locked" disabled>
+              {pair.name}
+            </button>
+          ) : (
+            <InlineEdit
+              value={pair.name}
+              maxLength={40}
+              onSave={(next) => {
+                if (next && next !== pair.name) onRename(next);
+              }}
+              label={t("stereo.renameLabel")}
+              editHint={t("stereo.clickToEdit")}
+              saveLabel={t("stereo.renameSave")}
+              cancelLabel={t("common.cancel")}
+              hint={t("stereo.renameHint")}
+              saveError={t("stereo.renameFailed")}
+            />
+          )}
+        </h3>
       </div>
 
       <div className="sp-chips">
         <StatusChip status={pair.status} />
         {pair.source === "device" && (
-          <span
-            className="ui-badge ui-badge--small"
-            title={t("stereo.importedTitle", "Außerhalb von OCT erstellt")}
-          >
-            <span className="ui-badge-icon" aria-hidden="true">
-              {Icon.Download(14)}
-            </span>
-            {t("stereo.imported", "Importiert")}
+          <span title={t("stereo.importedTitle")}>
+            <Badge size="small" icon={Icon.Download(14)}>
+              {t("stereo.imported")}
+            </Badge>
           </span>
         )}
       </div>
 
-      <ul className="sp-members" aria-label={t("stereo.members", "Lautsprecher des Stereopaars")}>
+      <ul className="sp-members" aria-label={t("stereo.members")}>
         {members.map((m) => (
           <li key={m.device_id} className={`sp-member${m.reachable ? "" : " sp-member--offline"}`}>
             <SideTile role={m.role} />
             <div className="sp-member-body">
               <span className="sp-member-role">
-                {m.role === "LEFT" ? t("stereo.left", "Links") : t("stereo.right", "Rechts")}
-                {m.role === "LEFT" && <> · {t("stereo.master", "Hauptlautsprecher")}</>}
+                {m.role === "LEFT" ? t("stereo.left") : t("stereo.right")}
+                {m.role === "LEFT" && <> · {t("stereo.master")}</>}
               </span>
               <span className="sp-member-name">{m.name}</span>
             </div>
             {!m.reachable && (
-              <span className="ui-badge ui-badge--warning ui-badge--small">
-                <span className="ui-badge-icon" aria-hidden="true">
-                  {Icon.WifiOff(14)}
-                </span>
-                {t("stereo.offline", "Offline")}
-              </span>
+              <Badge variant="warning" size="small" icon={Icon.WifiOff(14)}>
+                {t("stereo.offline")}
+              </Badge>
             )}
           </li>
         ))}
@@ -207,76 +149,48 @@ export default function StereoPairCard({
 
       {creating && (
         <div className="sp-creating">
-          <progress
-            className="sp-bar"
-            aria-label={t("stereo.status.creating", "Wird erstellt")}
+          <ProgressBar
+            label={t("stereo.status.creating")}
             max={progress?.total ?? 4}
             value={progress?.done ?? 0}
+            hint={t("stereo.creatingText")}
           />
-          <p className="sp-reason">{t("stereo.creatingText", "Wird erstellt.")}</p>
           {onShowProgress && (
-            <button type="button" className="btn btn-secondary" onClick={onShowProgress}>
-              {t("stereo.showProgress", "Fortschritt anzeigen")}
-            </button>
+            <Button variant="secondary" onClick={onShowProgress}>
+              {t("stereo.showProgress")}
+            </Button>
           )}
         </div>
       )}
 
       {degraded && (
-        <div className="wz-status wz-status--warning sp-degraded" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert(22)}
-          </span>
-          <div className="wz-status-body">
-            <h4 className="mr-info-title">
-              {t("stereo.degradedTitle", "Nur ein Lautsprecher ist gekoppelt")}
-            </h4>
-            <p>
-              {t(
-                "stereo.degradedText",
-                "Das Paar funktioniert nicht richtig. Beim Reparieren werden beide Lautsprecher auf einen sauberen Zustand zurückgesetzt. Danach kannst du das Stereopaar neu erstellen."
-              )}
-            </p>
-          </div>
-        </div>
+        <Alert variant="warning" title={t("stereo.degradedTitle")}>
+          {t("stereo.degradedText")}
+        </Alert>
       )}
 
       {!creating && (
-        <div className="zn-actions">
+        <div className="sp-actions">
           {degraded ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={onRepair}
-              disabled={busy}
-              aria-busy={busy || undefined}
-            >
-              {busy ? <span className="ui-spin">{Icon.Loader(18)}</span> : Icon.Wrench(18)}
-              <span>
-                {busy ? t("stereo.repairing", "Wird repariert") : t("stereo.repair", "Reparieren")}
-              </span>
-            </button>
+            <Button icon={Icon.Wrench(18)} onClick={onRepair} disabled={busy}>
+              {busy ? t("stereo.repairing") : t("stereo.repair")}
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-danger-outline"
+            <Button
+              variant="danger-outline"
+              icon={Icon.Unlink(18)}
               onClick={onDissolve}
               disabled={busy || !!offline}
               aria-describedby={offline ? reasonId : undefined}
             >
-              {Icon.Unlink(18)}
-              <span>{t("stereo.dissolve", "Auflösen")}</span>
-            </button>
+              {t("stereo.dissolve")}
+            </Button>
           )}
         </div>
       )}
       {offline && !degraded && !creating && (
         <p id={reasonId} className="sp-reason">
-          {t(
-            "stereo.dissolveNeedsBoth",
-            "Zum Auflösen müssen beide Lautsprecher erreichbar sein. {{name}} ist offline.",
-            { name: offline.name }
-          )}
+          {t("stereo.dissolveNeedsBoth", { name: offline.name })}
         </p>
       )}
     </article>

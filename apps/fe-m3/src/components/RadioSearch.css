@@ -1,0 +1,31 @@
+/* rs-: station search dialog content. Frame, header and footer come from the library dialog, the controls from the
+   library segmented control, search field and result list; only the spacing between them is set here. */
+.rs-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.rs-chips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.rs-ctl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.rs-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.rs-manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}

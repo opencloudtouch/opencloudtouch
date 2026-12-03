@@ -1,10 +1,10 @@
 /**
  * RestoreChoice - Clean Restore or Restore from Backup
- * Props, handlers and t() keys unchanged. Emoji replaced by Lucide icons (Icon.Sparkles / Icon.ArchiveRestore).
+ * Props, handlers and t() keys unchanged. A click on a card leads on at once (library ChoiceCard, action variant).
  */
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import WizardStep from "./WizardStep";
+import { ChoiceCard, ChoiceGrid } from "../../ui";
 import { Icon } from "./Icon";
 
 interface RestoreChoiceProps {
@@ -32,39 +32,28 @@ export default function RestoreChoice({
       )}
       onPrevious={onPrevious}
     >
-      <div className="wizard-choice__cards">
-        <motion.button
+      <ChoiceGrid>
+        <ChoiceCard
           className="wizard-choice__card"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
+          icon={Icon.Sparkles(26)}
+          name={t("restore.restore_choice.clean_title", "Clean Restore")}
+          description={t(
+            "restore.restore_choice.clean_desc",
+            "Remove all OCT modifications. No backup needed."
+          )}
           onClick={onCleanRestore}
-        >
-          <span className="wizard-choice__icon">{Icon.Sparkles()}</span>
-          <h3>{t("restore.restore_choice.clean_title", "Clean Restore")}</h3>
-          <p>
-            {t(
-              "restore.restore_choice.clean_desc",
-              "Remove all OCT modifications. No backup needed."
-            )}
-          </p>
-        </motion.button>
-
-        <motion.button
+        />
+        <ChoiceCard
           className="wizard-choice__card"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
+          icon={Icon.ArchiveRestore(26)}
+          name={t("restore.restore_choice.backup_title", "Restore from Backup")}
+          description={t(
+            "restore.restore_choice.backup_desc",
+            "Restore original config files from USB backup."
+          )}
           onClick={onBackupRestore}
-        >
-          <span className="wizard-choice__icon">{Icon.ArchiveRestore()}</span>
-          <h3>{t("restore.restore_choice.backup_title", "Restore from Backup")}</h3>
-          <p>
-            {t(
-              "restore.restore_choice.backup_desc",
-              "Restore original config files from USB backup."
-            )}
-          </p>
-        </motion.button>
-      </div>
+        />
+      </ChoiceGrid>
     </WizardStep>
   );
 }

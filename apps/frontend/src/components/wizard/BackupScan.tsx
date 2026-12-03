@@ -1,6 +1,7 @@
 /**
  * BackupScan - Display scan results and backup set selection
- * Props, hooks, effect, handlers and t() keys unchanged. JSX/classes/icons only.
+ * Props, hooks, effect, handlers and t() keys unchanged. Library components: StateBox (loading), Alert (error, warning),
+ * ChecklistResults (one row per backup file with symbol and state word).
  */
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
@@ -10,6 +11,7 @@ import { useScanBackups } from "../../hooks/useRestore";
 import type { ScanBackupsResponse, BackupSetResponse } from "../../api/restore";
 import { useEffect } from "react";
 import { Icon } from "./Icon";
+import { Alert, Button, Card, ChecklistResults, StateBox, type CheckResult } from "../../ui";
 import { userErrorMessage } from "../../utils/errorMessages";
 
 interface BackupScanProps {
@@ -39,6 +41,40 @@ export default function BackupScan({
   const hasInvalidFile =
     scanResult?.selected_set?.files.some((f) => f.validation_status === "invalid") ?? false;
 
+  const retryButton = (
+    <Button
+      variant="secondary"
+      icon={Icon.Rotate(16)}
+      onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
+    >
+      {t("common.retry", "Retry")}
+    </Button>
+  );
+
+  const fileResults: CheckResult[] =
+    scanResult?.selected_set?.files.map((f) => {
+      const flagged = f.validation_status === "warning" || f.validation_status === "invalid";
+      let status: CheckResult["status"] = "pass";
+      if (f.validation_status === "invalid") status = "fail";
+      else if (f.validation_status === "warning") status = "warn";
+      return {
+        id: f.filename,
+        status,
+        text: (
+          <>
+            <strong>{f.volume_type}</strong> <span className="backup-scan__filename">{f.filename}</span>
+          </>
+        ),
+        detail: flagged ? (
+          <span
+            className={`backup-scan__mismatch${f.validation_status === "invalid" ? " backup-scan__mismatch--invalid" : ""}`}
+          >
+            {translateValidationMessage(t, f)}
+          </span>
+        ) : undefined,
+      };
+    }) ?? [];
+
   return (
     <WizardStep
       stepNumber={stepNumber}
@@ -52,96 +88,61 @@ export default function BackupScan({
       isLoading={isPending}
       nextLabel={t("restore.backup_scan.use_backup", "Use This Backup")}
     >
-      {isPending && (
-        <div className="backup-scan__loading wz-status" role="status" aria-live="polite">
-          <span className="wz-spinner" aria-hidden="true" />
-          <p>{t("restore.backup_scan.scanning", "Scanning USB stick...")}</p>
-        </div>
-      )}
+      <div className="backup-scan wizard-stack">
+        {isPending && (
+          <StateBox
+            className="backup-scan__loading"
+            variant="loading"
+            inline
+            compact
+            headingLevel={3}
+            title={t("restore.backup_scan.scanning", "Scanning USB stick...")}
+          />
+        )}
 
-      {error && (
-        <div className="backup-scan__error wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX()}
-          </span>
-          <div className="wz-status-body">
-            <p>
-              {t("restore.backup_scan.error", "Scan failed: {{message}}", {
-                message: userErrorMessage(error),
-              })}
-            </p>
-            <button
-              className="btn btn-secondary"
-              onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
-            >
-              {Icon.Rotate(16)} {t("common.retry", "Retry")}
-            </button>
-          </div>
-        </div>
-      )}
+        {error && (
+          <Alert variant="error" emphasis="loud" className="backup-scan__error" actions={retryButton}>
+            {t("restore.backup_scan.error", "Scan failed: {{message}}", {
+              message: userErrorMessage(error),
+            })}
+          </Alert>
+        )}
 
-      {scanResult && !scanResult.usb_mounted && (
-        <div className="backup-scan__warning wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert()}
-          </span>
-          <div className="wz-status-body">
-            <p>
-              {t(
-                "restore.backup_scan.no_usb",
-                "No USB stick detected. Please insert USB stick and retry."
-              )}
-            </p>
-            <button
-              className="btn btn-secondary"
-              onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
-            >
-              {Icon.Rotate(16)} {t("common.retry", "Retry")}
-            </button>
-          </div>
-        </div>
-      )}
+        {scanResult && !scanResult.usb_mounted && (
+          <Alert variant="warning" className="backup-scan__warning" actions={retryButton}>
+            {t(
+              "restore.backup_scan.no_usb",
+              "No USB stick detected. Please insert USB stick and retry."
+            )}
+          </Alert>
+        )}
 
-      {scanResult?.error && scanResult.usb_mounted && (
-        <div className="backup-scan__warning wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert()}
-          </span>
-          <div className="wz-status-body">
-            <p>{scanResult.error}</p>
-          </div>
-        </div>
-      )}
+        {scanResult?.error && scanResult.usb_mounted && (
+          <Alert variant="warning" className="backup-scan__warning">
+            {scanResult.error}
+          </Alert>
+        )}
 
-      {scanResult?.selected_set && (
-        <div className="backup-scan__result">
-          <h3>
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleCheck()}
-            </span>
-            {t("restore.backup_scan.found", "Backup found")}
-            {scanResult.selected_set.is_legacy && ` (${t("restore.backup_scan.legacy", "legacy")})`}
-          </h3>
-          <ul>
-            {scanResult.selected_set.files.map((f) => (
-              <li key={f.filename}>
-                <strong>{f.volume_type}</strong>{" "}
-                <span className="backup-scan__filename">{f.filename}</span>
-                {(f.validation_status === "warning" || f.validation_status === "invalid") && (
-                  <span
-                    className={`backup-scan__mismatch${f.validation_status === "invalid" ? " backup-scan__mismatch--invalid" : ""}`}
-                  >
-                    <span className="wz-icon" aria-hidden="true">
-                      {Icon.Alert(18)}
-                    </span>
-                    <span>{translateValidationMessage(t, f)}</span>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        {scanResult?.selected_set && (
+          <Card as="section" className="backup-scan__result wizard-section">
+            <h3 className="ui-h3 wizard-section-title">
+              {t("restore.backup_scan.found", "Backup found")}
+              {scanResult.selected_set.is_legacy &&
+                ` (${t("restore.backup_scan.legacy", "legacy")})`}
+            </h3>
+            <ChecklistResults
+              aria-label={t("restore.backup_scan.found", "Backup found")}
+              results={fileResults}
+              statusLabels={{
+                pass: t("restore.backup_scan.status.valid", "Valid"),
+                warn: t("restore.backup_scan.status.warning", "Warning"),
+                fail: t("restore.backup_scan.status.invalid", "Invalid"),
+                pending: t("setup.resultStatus.pending", "Open"),
+              }}
+            />
+          </Card>
+        )}
+      </div>
     </WizardStep>
   );
 }

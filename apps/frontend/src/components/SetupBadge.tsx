@@ -1,15 +1,14 @@
 /**
  * Setup Badge Component
  *
- * Visual indicator showing device setup status on device cards.
- * Reads setup_status directly from the Device object (persisted in DB).
- * Click navigates to setup wizard for that device.
+ * Status of the device setup on the device card, as the badge link of the library device card (`ui-dev-setup`):
+ * icon plus visible text, so the state never depends on colour alone. Reads setup_status directly from the Device
+ * object (persisted in DB). Activating it opens the setup wizard for that device.
  */
-import type { ReactElement } from "react";
+import type { MouseEvent, ReactElement } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
-import "./SetupBadge.css";
+import { Icon, cx, type BadgeProps } from "../ui";
 
 interface SetupBadgeProps {
   deviceId: string;
@@ -25,34 +24,58 @@ type DisplayStatus =
   | "outdated"
   | "offline";
 
-// Every status has its own icon shape, so the state never depends on colour alone.
+// Every status has its own icon shape, a visible word and a longer explanation as tooltip.
 const STATUS_CONFIG: Record<
   DisplayStatus,
-  { cls: string; icon: () => ReactElement; titleKey: string }
+  {
+    variant: NonNullable<BadgeProps["variant"]>;
+    icon: () => ReactElement;
+    labelKey: string;
+    titleKey: string;
+  }
 > = {
   unknown: {
-    cls: "sb sb--unknown",
-    icon: () => Icon.CircleHelp(22),
+    variant: "neutral",
+    icon: () => Icon.CircleHelp(16),
+    labelKey: "statusBadge.unknown",
     titleKey: "setupBadge.unknown",
   },
   unconfigured: {
-    cls: "sb sb--unconfigured",
-    icon: () => Icon.Settings(22),
+    variant: "warning",
+    icon: () => Icon.Settings(16),
+    labelKey: "statusBadge.unconfigured",
     titleKey: "setupBadge.unconfigured",
   },
   configured: {
-    cls: "sb sb--configured",
-    icon: () => Icon.CircleCheck(22),
+    variant: "success",
+    icon: () => Icon.CircleCheck(16),
+    labelKey: "statusBadge.configured",
     titleKey: "setupBadge.configured",
   },
   pending: {
-    cls: "sb sb--pending",
-    icon: () => Icon.Hourglass(22),
+    variant: "info",
+    icon: () => Icon.Hourglass(16),
+    labelKey: "statusBadge.pending",
     titleKey: "setupBadge.pending",
   },
-  failed: { cls: "sb sb--failed", icon: () => Icon.CircleX(22), titleKey: "setupBadge.failed" },
-  outdated: { cls: "sb sb--outdated", icon: () => Icon.Alert(22), titleKey: "setupBadge.outdated" },
-  offline: { cls: "sb sb--offline", icon: () => Icon.WifiOff(22), titleKey: "setupBadge.offline" },
+  failed: {
+    variant: "danger",
+    icon: () => Icon.CircleX(16),
+    labelKey: "statusBadge.failed",
+    titleKey: "setupBadge.failed",
+  },
+  outdated: {
+    variant: "warning",
+    icon: () => Icon.Alert(16),
+    labelKey: "statusBadge.outdated",
+    titleKey: "setupBadge.outdated",
+  },
+  offline: {
+    variant: "neutral",
+    icon: () => Icon.WifiOff(16),
+    labelKey: "statusBadge.offline",
+    titleKey: "setupBadge.offline",
+  },
 };
 
 const VALID_STATUSES = new Set<string>(Object.keys(STATUS_CONFIG));
@@ -60,28 +83,33 @@ const VALID_STATUSES = new Set<string>(Object.keys(STATUS_CONFIG));
 export default function SetupBadge({ deviceId, setupStatus }: Readonly<SetupBadgeProps>) {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const href = `/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`;
 
-  const handleClick = () => {
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // keep the browser's own behaviour for new-tab clicks
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
     navigate(`/setup-wizard?deviceId=${deviceId}`);
   };
 
   const displayStatus: DisplayStatus =
     setupStatus && VALID_STATUSES.has(setupStatus) ? (setupStatus as DisplayStatus) : "unknown";
 
-  const { cls, icon, titleKey } = STATUS_CONFIG[displayStatus];
-  const title = t(titleKey);
+  const { variant, icon, labelKey, titleKey } = STATUS_CONFIG[displayStatus];
 
   return (
-    <button
-      className={cls}
+    <a
+      className={cx("ui-badge", `ui-badge--${variant}`, "ui-dev-setup")}
+      href={href}
       onClick={handleClick}
-      title={title}
-      aria-label={title}
+      title={t(titleKey)}
+      aria-busy={displayStatus === "pending" ? true : undefined}
       data-test="setup-button"
     >
-      <span className="sb-icon" aria-hidden="true">
+      <span className="ui-badge-icon" aria-hidden="true">
         {icon()}
       </span>
-    </button>
+      {t(labelKey)}
+    </a>
   );
 }

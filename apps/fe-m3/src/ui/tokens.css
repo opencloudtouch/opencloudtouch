@@ -1,0 +1,159 @@
+/* OpenCloudTouch design tokens: the ONE place where colours, type, spacing, radius, elevation and motion are defined.
+   Rule: every other stylesheet and every component uses var(--token); colour literals (#hex, rgb(), hsl()) are only allowed in this file
+   (guarded by tests/unit/cssTokens.test.ts). Contrast of every documented pair is checked by tests/unit/tokenContrast.test.ts.
+   Documentation and the list of deviations from the previously most used values: docs/DESIGN_TOKENS.md. */
+
+:root {
+  color-scheme: dark; /* native controls, scrollbars and form widgets follow the theme */
+
+  /* ---- Surfaces (dark theme) ---- */
+  --color-bg-darker: #0d0d0d; /* sunken areas, code blocks */
+  --color-bg-dark: #1a1a1a; /* page background, inputs */
+  --color-bg-card: #242424; /* cards, header */
+  --color-surface-2: #2a2a2a; /* inner cards, tinted blocks */
+  --color-surface-3: #323232; /* hover, tracks, the lightest surface */
+  --color-border: #3a3a3a; /* decorative borders and dividers (not a control boundary) */
+  --color-control-border: #7a7a7a; /* input, chip and toggle outlines: >= 3:1 on the page background and cards */
+  --color-disabled: #4d4d4d;
+
+  /* ---- Text ---- */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #b3b3b3;
+  --color-text-tertiary: #a0a0a0; /* was #949494: 4.23:1 on --color-surface-3, now 4.90:1 */
+  --color-on-accent: #ffffff; /* text on --color-accent and --color-danger-fill */
+
+  /* ---- Accent: three roles, never mixed ---- */
+  --color-accent: #0066cc; /* button FILL behind white text only (5.57:1); never as text, border or focus colour */
+  --color-accent-hover: #0052a3;
+  --color-primary: #4a90d9; /* borders, icons, progress and focus fills: not for text on --color-surface-2 or lighter */
+  --color-primary-rgb: 74, 144, 217;
+  --color-primary-text: #8ab8f0; /* text and links on every dark surface */
+  --color-focus: #8ab8f0; /* focus ring */
+
+  /* ---- Status: one value per role ---- */
+  --color-success: #81c784;
+  --color-success-rgb: 129, 199, 132;
+  --color-warning: #ffc107;
+  --color-warning-rgb: 255, 193, 7;
+  --color-danger: #ef5350; /* icons, borders, fills behind dark text (>= 3:1) */
+  --color-danger-rgb: 239, 83, 80;
+  --color-danger-text: #ff8a80; /* red text on dark and tinted surfaces (>= 4.5:1) */
+  --color-danger-fill: #c62828; /* solid destructive button, white text 5.62:1 */
+  --color-danger-fill-hover: #b71c1c;
+  --color-info: var(--color-primary);
+  --color-info-text: var(--color-primary-text);
+
+  /* ---- Neutral overlays: use as rgba(var(--rgb-ink), 0.08); --rgb-white / --rgb-black stay literal ---- */
+  --rgb-ink: 255, 255, 255; /* hover/tint overlays on surfaces: white in dark, near-black in light */
+  --rgb-white: 255, 255, 255;
+  --rgb-black: 0, 0, 0;
+  --color-white: #ffffff;
+
+  /* ---- Decorative (supporter highlight on the About page only) ---- */
+  --color-gold: #f5c542;
+  --color-gold-dark: #e8a92b;
+
+  /* ---- Typography ---- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  /* six text sizes: 12, 14, 16, 18, 20, 26 (the older token names are kept and share these values) */
+  --fs-xs: 12px;
+  --fs-small: 14px;
+  --fs-md: 14px;
+  --fs-body: 16px;
+  --fs-lg: 16px;
+  --fs-h3: 18px;
+  --fs-xl: 18px;
+  --fs-h2: 20px;
+  --fs-2xl: 26px;
+  --fs-h1: 26px;
+  --fs-display-sm: 30px; /* page heroes */
+
+  /* ---- Spacing (8px grid) ---- */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-12: 12px;
+  --space-md: 16px;
+  --space-20: 20px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+
+  /* ---- Radius ---- */
+  --border-radius-xs: 4px;
+  --border-radius-sm: 8px;
+  --border-radius-md: 12px;
+  --border-radius-lg: 16px;
+  --border-radius-xl: 20px;
+  --border-radius-pill: 999px;
+
+  /* ---- Elevation ---- */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --elev-card: none;
+  --elev-modal: var(--shadow-lg);
+  --elev-toast: var(--shadow-md);
+
+  /* ---- Motion ---- */
+  --motion-base: 0.2s;
+  --motion-slow: 0.3s;
+
+  /* ---- Layout ---- */
+  --touch-target-min: 44px;
+  --header-h: 64px;
+  --page-max: 1200px;
+}
+
+/* ============================================================================================================================
+   Light theme. Same token names, same roles, same rules; only the values differ. Activated by data-theme="light" on <html>
+   (not wired into the app yet: the designs and values are fixed here so the later theme ticket only adds the switch).
+   Differences that follow from the rules and are not a plain inversion:
+   - one value per status role must work as TEXT and as icon/border on every light surface, so success, warning and danger are dark shades;
+   - --color-primary (lines, icons, fills) and --color-primary-text (text and links) are two different blues, as in dark;
+   - overlays use --rgb-ink (near-black) instead of white.
+   Contrast of every pair is checked by tests/unit/tokenContrast.test.ts for BOTH themes.
+   ============================================================================================================================ */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg-darker: #e9ecf1;
+  --color-bg-dark: #f4f5f7;
+  --color-bg-card: #ffffff;
+  --color-surface-2: #f0f2f5;
+  --color-surface-3: #e3e7ed;
+  --color-border: #d3d8e0;
+  --color-control-border: #707887; /* >= 3:1 on page, cards and every surface */
+  --color-disabled: #c2c8d1;
+
+  --color-text-primary: #14181f;
+  --color-text-secondary: #46505e;
+  --color-text-tertiary: #566070;
+
+  /* accent and danger fills keep their dark values: white text on them passes in both themes */
+  --color-primary: #2b78d4;
+  --color-primary-rgb: 43, 120, 212;
+  --color-primary-text: #0a58b8;
+  --color-focus: #0a58b8;
+
+  --color-success: #1b6e2f;
+  --color-success-rgb: 27, 110, 47;
+  --color-warning: #8a5300;
+  --color-warning-rgb: 138, 83, 0;
+  --color-danger: #c9302c;
+  --color-danger-rgb: 201, 48, 44;
+  --color-danger-text: #b3261e;
+
+  --rgb-ink: 20, 24, 31;
+
+  --color-gold: #b8860b;
+  --color-gold-dark: #8a6508;
+
+  --shadow-sm: 0 1px 4px rgba(20, 24, 31, 0.12);
+  --shadow-md: 0 4px 12px rgba(20, 24, 31, 0.16);
+  --shadow-lg: 0 8px 24px rgba(20, 24, 31, 0.2);
+  --elev-card: var(--shadow-sm);
+}

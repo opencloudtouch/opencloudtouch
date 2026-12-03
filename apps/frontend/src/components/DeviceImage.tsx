@@ -1,8 +1,10 @@
-import { getDeviceImage, getDeviceDisplayName, getDeviceAspectRatio } from "../utils/deviceImages";
+import { Avatar, type AvatarProps } from "../ui";
+import { getDeviceImage, getDeviceDisplayName } from "../utils/deviceImages";
 
 /**
  * DeviceImage Component
- * Renders device product image with proper aspect ratio and fallback
+ * Renders the product image of a device type as a library `Avatar` (an unknown model or a broken image falls back to
+ * the initials of the model name).
  */
 
 type SizeOption = "small" | "medium" | "large" | "full";
@@ -15,6 +17,13 @@ interface DeviceImageProps {
   size?: SizeOption;
 }
 
+const AVATAR_SIZE: Record<SizeOption, AvatarProps["size"]> = {
+  small: 44,
+  medium: 64,
+  large: "cover",
+  full: "cover",
+};
+
 export default function DeviceImage({
   deviceType,
   alt,
@@ -24,33 +33,11 @@ export default function DeviceImage({
 }: DeviceImageProps) {
   const imagePath = getDeviceImage(deviceType);
   const displayName = getDeviceDisplayName(deviceType);
-  const aspectRatio = getDeviceAspectRatio(deviceType);
-
-  const sizeClasses: Record<SizeOption, string> = {
-    small: "w-16 h-16",
-    medium: "w-32 h-32",
-    large: "w-48 h-48",
-    full: "w-full h-auto",
-  };
 
   return (
-    <div className={`device-image-container ${className}`}>
-      <div className={`${sizeClasses[size]} ${aspectRatio} flex items-center justify-center`}>
-        <img
-          src={imagePath}
-          alt={alt || displayName}
-          className="w-full h-full object-contain"
-          loading="lazy"
-          onError={(e) => {
-            // Fallback to default image on error
-            const target = e.target as HTMLImageElement;
-            if (target.src !== "/images/devices/default.svg") {
-              target.src = "/images/devices/default.svg";
-            }
-          }}
-        />
-      </div>
-      {showLabel && <div className="mt-2 text-center text-sm text-gray-400">{displayName}</div>}
+    <div className={`device-image-container ${className}`.trim()}>
+      <Avatar size={AVATAR_SIZE[size]} src={imagePath} name={displayName} label={alt || displayName} />
+      {showLabel && <p className="ui-small">{displayName}</p>}
     </div>
   );
 }

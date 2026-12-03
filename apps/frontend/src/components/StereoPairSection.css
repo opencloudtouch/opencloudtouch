@@ -1,4 +1,5 @@
-/* sp-: stereo pairs section on the Multi-room page. Same section rhythm as .mr-section. */
+/* sp-: stereo pairs section on the Multi-room page. Same section rhythm as .mr-section.
+   Empty, loading and error states are StateBox; buttons are Button. */
 .sp-head {
   display: flex;
   flex-wrap: wrap;
@@ -30,22 +31,6 @@
   gap: var(--space-md);
   align-items: start;
 }
-.sp-skeleton {
-  gap: var(--space-12);
-}
-.sp-sk-line {
-  width: min(100%, 220px);
-  height: 22px;
-  border-radius: var(--border-radius-xs);
-}
-.sp-sk-block {
-  height: 72px;
-  border-radius: var(--border-radius-md);
-}
-.sp-empty .wz-status-body {
-  align-items: flex-start;
-}
-.sp-wizard,
-.sp-retry {
-  margin-top: var(--space-12);
+.sp-empty {
+  min-width: 0;
 }

@@ -1,13 +1,13 @@
 /**
  * RestoreVerification - Post-reboot verification (SSDP + DNS check)
- * Props, state, 5 s poll, 120 s countdown, handlers and t() keys unchanged. JSX/classes/icons only.
- * The countdown box shows a progress bar derived from `countdown` (display only).
+ * Props, state, 5 s poll, 120 s wait, handlers and t() keys unchanged. The wait is the library Countdown (timestamp based,
+ * determinate bar, polite announcements); after the timeout it offers "Retry" and the manual confirmation.
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
-import { Icon } from "./Icon";
+import { Alert, Countdown } from "../../ui";
 
 interface RestoreVerificationProps {
   readonly stepNumber: number;
@@ -16,6 +16,9 @@ interface RestoreVerificationProps {
   readonly onPrevious: () => void;
 }
 
+const WAIT_SECONDS = 120;
+const POLL_SECONDS = 5;
+
 export default function RestoreVerification({
   stepNumber,
   deviceIp,
@@ -23,38 +26,24 @@ export default function RestoreVerification({
   onPrevious,
 }: RestoreVerificationProps) {
   const { t } = useTranslation();
-  const [countdown, setCountdown] = useState(120);
+  const [left, setLeft] = useState(WAIT_SECONDS);
   const [deviceOnline, setDeviceOnline] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const [timedOut, setTimedOut] = useState(false);
 
-  const checkDevice = useCallback(async () => {
+  /** Asks the device list whether the device is back. Resolves to true when it is listed. */
+  const checkDevice = useCallback(async (): Promise<boolean> => {
     try {
       const response = await fetch(`/api/devices`);
       if (response.ok) {
         const data = await response.json();
         const devicesList: { ip: string }[] = data.devices || [];
-        const found = devicesList.some((d) => d.ip === deviceIp);
-        if (found) {
-          setDeviceOnline(true);
-          setChecking(false);
-          return;
-        }
+        return devicesList.some((d) => d.ip === deviceIp);
       }
     } catch {
       // Device not yet online
     }
+    return false;
   }, [deviceIp]);
-
-  useEffect(() => {
-    if (deviceOnline || countdown <= 0) return;
-
-    const timer = setInterval(() => {
-      setCountdown((c) => c - 5);
-      checkDevice();
-    }, 5000);
-
-    return () => clearInterval(timer);
-  }, [deviceOnline, countdown, checkDevice]);
 
   return (
     <WizardStep
@@ -67,66 +56,70 @@ export default function RestoreVerification({
       onPrevious={onPrevious}
       onNext={deviceOnline ? onVerified : undefined}
       isNextDisabled={!deviceOnline}
-      isLoading={checking && countdown > 0}
+      isLoading={!deviceOnline && !timedOut}
       nextLabel={t("restore.verification.continue", "Continue")}
     >
-      {!deviceOnline && countdown > 0 && (
-        <div className="restore-verification__countdown wz-status" role="timer">
-          <span className="wz-spinner" aria-hidden="true" />
-          <div className="wz-status-body">
-            <p>
-              {t("restore.verification.countdown", "Checking in {{seconds}}s...", {
-                seconds: countdown,
+      <div className="restore-verification wizard-stack">
+        {!deviceOnline && (
+          <div
+            className={
+              timedOut ? "restore-verification__timeout" : "restore-verification__countdown"
+            }
+          >
+            <Countdown
+              seconds={WAIT_SECONDS}
+              pollSeconds={POLL_SECONDS}
+              expireTo="timeout"
+              noPause
+              title={t("restore.verification.waitingTitle", "Waiting for the device")}
+              description={t("restore.verification.countdown", "Checking in {{seconds}}s...", {
+                seconds: left,
               })}
-            </p>
-            <span className="wz-progress" aria-hidden="true">
-              <span
-                className="wz-progress-bar"
-                style={{ width: `${Math.min(100, ((120 - countdown) / 120) * 100)}%` }}
-              />
-            </span>
+              texts={{
+                timeout: {
+                  title: t("restore.verification.timeoutTitle", "Device not detected"),
+                  description: t(
+                    "restore.verification.timeout",
+                    "Device not detected after 120s. It may have received a new IP via DHCP."
+                  ),
+                },
+                checking: {
+                  title: t("restore.verification.checkingTitle", "Checking the device"),
+                  description: t("restore.verification.checkingText", "Asking for the device list ..."),
+                },
+              }}
+              labels={{
+                pause: "",
+                resume: "",
+                check: t("restore.verification.checkNow", "Check now"),
+                checking: t("restore.verification.checking", "Checking..."),
+                retry: t("common.retry", "Retry"),
+                override: t("restore.verification.manual_confirm", "Device is back — I can see it"),
+              }}
+              announcements={{
+                remaining: (seconds) => t("setup.countdown.remaining", { seconds }),
+                checking: t("restore.verification.checkingTitle", "Checking the device"),
+                timeout: t("restore.verification.timeoutTitle", "Device not detected"),
+                done: t("restore.verification.online", "Device is back online!"),
+              }}
+              barLabel={t("restore.verification.waitingTitle", "Waiting for the device")}
+              barValueText={(seconds) => t("setup.countdown.remaining", { seconds })}
+              onTick={setLeft}
+              onCheck={checkDevice}
+              onTimeout={() => setTimedOut(true)}
+              onRetry={() => setTimedOut(false)}
+              onOverride={onVerified}
+              onDone={() => setDeviceOnline(true)}
+            />
           </div>
-        </div>
-      )}
+        )}
 
-      {!deviceOnline && countdown <= 0 && (
-        <div className="restore-verification__timeout wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert()}
-          </span>
-          <div className="wz-status-body">
-            <p>
-              {t(
-                "restore.verification.timeout",
-                "Device not detected after 120s. It may have received a new IP via DHCP."
-              )}
-            </p>
-            <div className="wz-status-actions">
-              <button
-                className="btn btn-secondary"
-                onClick={() => {
-                  setCountdown(120);
-                  setChecking(true);
-                }}
-              >
-                {Icon.Rotate(16)} {t("common.retry", "Retry")}
-              </button>
-              <button className="btn btn-primary" onClick={onVerified}>
-                {t("restore.verification.manual_confirm", "Device is back — I can see it")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {deviceOnline && (
-        <output className="restore-verification__online wz-status wz-status--success">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleCheck()}
-          </span>
-          <p>{t("restore.verification.online", "Device is back online!")}</p>
-        </output>
-      )}
+        {deviceOnline && (
+          <Alert variant="success" className="restore-verification__online">
+            {t("restore.verification.online", "Device is back online!")}
+          </Alert>
+        )}
+      </div>
     </WizardStep>
   );
 }

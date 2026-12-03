@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
-import "./DeviceOfflineBanner.css";
+import { Alert } from "../ui";
 
 interface DeviceOfflineBannerProps {
   deviceName?: string;
@@ -9,22 +8,13 @@ interface DeviceOfflineBannerProps {
 export default function DeviceOfflineBanner({ deviceName }: Readonly<DeviceOfflineBannerProps>) {
   const { t } = useTranslation();
   return (
-    <div
-      className="wz-status wz-status--warning dob"
-      role="alert"
-      data-testid="device-offline-banner"
-    >
-      <span className="wz-icon" aria-hidden="true">
-        {Icon.WifiOff(24)}
-      </span>
-      <div className="wz-status-body">
-        <span className="wz-status-title">{t("errors.offlineTitle")}</span>
-        <span className="wz-status-text">
-          {deviceName
-            ? t("errors.offlineDetail", { name: deviceName })
-            : t("errors.offlineDetailNoName")}
-        </span>
-      </div>
+    // the wrapper keeps the assertive role the offline notice always had (the Alert itself is a polite status for warnings)
+    <div role="alert" data-testid="device-offline-banner">
+      <Alert variant="warning" emphasis="calm" title={t("errors.offlineTitle")}>
+        {deviceName
+          ? t("errors.offlineDetail", { name: deviceName })
+          : t("errors.offlineDetailNoName")}
+      </Alert>
     </div>
   );
 }

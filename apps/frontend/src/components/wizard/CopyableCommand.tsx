@@ -1,62 +1,47 @@
 /**
- * CopyableCommand – displays a shell command with a clipboard copy button.
- * Supports both secure (navigator.clipboard) and non-secure (execCommand fallback) contexts.
- * Markup change only: the copy button is always visible (no hover reveal, touch-safe) and uses Lucide icons.
+ * CopyableCommand: a shell command or path with a copy button (library CopyableCode).
+ * The library component handles the clipboard API with an execCommand fallback and announces the result, also on failure.
  */
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "./Icon";
-import "./wizard-base.css";
+import { CopyableCode } from "../../ui";
 
 interface CopyableCommandProps {
   command: string;
+  /** visible name of the code box (regular variant); defaults to "Command" */
+  label?: string;
+  /** compact variant: icon-only copy button after the code (paths, short commands) */
+  compact?: boolean;
+  /** decorative prompt in front of the command, for example "$ " */
+  prompt?: string;
 }
 
-export default function CopyableCommand({ command }: CopyableCommandProps) {
+export default function CopyableCommand({
+  command,
+  label,
+  compact = false,
+  prompt,
+}: Readonly<CopyableCommandProps>) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(command).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      });
-    } else {
-      // Fallback for HTTP (non-secure context)
-      const textarea = document.createElement("textarea");
-      textarea.value = command;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.select();
-      try {
-        document.execCommand("copy");
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } finally {
-        document.body.removeChild(textarea);
-      }
-    }
-  };
+  const name = label ?? t("setup.copy.commandLabel", "Command");
 
   return (
-    <div className="ssh-command-wrapper">
-      <pre
-        className="ssh-hint-command"
-        tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-      >
-        {command}
-      </pre>
-      <button
-        className={`ssh-copy-btn ${copied ? "copied" : ""}`}
-        onClick={handleCopy}
-        title={t("a11y.copyToClipboard")}
-        aria-label={t("a11y.copyCommand")}
-      >
-        {copied ? Icon.Check(18) : Icon.Copy(18)}
-      </button>
-    </div>
+    <CopyableCode
+      code={command}
+      prompt={prompt}
+      label={compact ? undefined : name}
+      regionLabel={name}
+      compact={compact}
+      labels={{
+        copy: t("setup.copy.copy", "Copy"),
+        copied: t("setup.copy.copied", "Copied"),
+        retry: t("setup.copy.retry", "Try again"),
+        statusCopied: t("setup.copy.statusCopied", "Copied to the clipboard"),
+        statusFailed: t(
+          "setup.copy.statusFailed",
+          "Copying failed. The text is selected, copy it by hand."
+        ),
+        copyAria: t("a11y.copyCommand"),
+      }}
+    />
   );
 }

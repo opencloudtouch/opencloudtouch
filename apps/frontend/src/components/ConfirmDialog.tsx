@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Button, DialogActions, DialogHeader, Icon } from "../ui";
 import Modal from "./Modal";
 
 /**
@@ -7,7 +8,8 @@ import Modal from "./Modal";
  *
  * REFACT-107: Native browser dialogs block the main thread and cannot
  * be styled. This component renders an alertdialog on the shared Modal
- * (native <dialog>: focus trap, inert background, focus return).
+ * (native <dialog>: focus trap, inert background, Esc, focus return) with the library dialog header and footer.
+ * Initial focus: Cancel (the safe default); OK for informational dialogs. A destructive confirmation carries an icon.
  *
  * Usage:
  *   <ConfirmDialog
@@ -36,7 +38,7 @@ interface ConfirmDialogProps {
   showCancelButton?: boolean;
   /** Stage 5 (optional, additive): red confirm button for destructive actions */
   destructive?: boolean;
-  /** Called when the user cancels (Escape, overlay click, cancel button) */
+  /** Called when the user cancels (Escape, overlay click, close button, cancel button) */
   onCancel: () => void;
   /** Optional content above the message (e.g. who is affected) */
   children?: ReactNode;
@@ -55,32 +57,12 @@ export default function ConfirmDialog({
   children,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
+  // one instance per dialog: two dialogs on a page must not share ids
+  const titleId = useId();
+  const messageId = useId();
   const resolvedTitle = title ?? t("common.confirm");
   const resolvedConfirmLabel = confirmLabel ?? t("common.confirm");
   const resolvedCancelLabel = cancelLabel ?? t("common.cancel");
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-
-  // Focus the cancel button when dialog opens (safe default)
-  useEffect(() => {
-    if (open) {
-      (showCancelButton ? cancelRef : confirmRef).current?.focus();
-    }
-  }, [open, showCancelButton]);
-
-  // Close on Escape key
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onCancel();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onCancel]);
 
   return (
     <Modal
@@ -88,42 +70,48 @@ export default function ConfirmDialog({
       onClose={onCancel}
       size="sm"
       role="alertdialog"
-      labelledBy="confirm-dialog-title"
-      describedBy="confirm-dialog-message"
-      closeOnEscape={false}
+      labelledBy={titleId}
+      describedBy={messageId}
       overlayData={{ "data-testid": "confirm-dialog-overlay" }}
     >
-      <div className="dlg-head">
-        <h2 id="confirm-dialog-title" className="dlg-title">
-          {resolvedTitle}
-        </h2>
-      </div>
+      <DialogHeader
+        titleId={titleId}
+        title={resolvedTitle}
+        icon={destructive ? Icon.Alert(20) : undefined}
+        danger={destructive}
+        onClose={onCancel}
+        closeLabel={t("common.close")}
+      />
       <div className="dlg-body">
         {children}
-        <p id="confirm-dialog-message" className="dlg-text">
+        <p id={messageId} className="dlg-text">
           {message}
         </p>
       </div>
-      <div className="dlg-actions">
-        {showCancelButton && (
-          <button
-            ref={cancelRef}
-            className="btn btn-secondary"
-            onClick={onCancel}
-            data-testid="confirm-dialog-cancel"
+      <DialogActions
+        cancel={
+          showCancelButton ? (
+            <Button
+              variant="secondary"
+              onClick={onCancel}
+              data-testid="confirm-dialog-cancel"
+              data-autofocus=""
+            >
+              {resolvedCancelLabel}
+            </Button>
+          ) : undefined
+        }
+        primary={
+          <Button
+            variant={destructive ? "danger" : "primary"}
+            onClick={onConfirm}
+            data-testid="confirm-dialog-confirm"
+            data-autofocus={showCancelButton ? undefined : ""}
           >
-            {resolvedCancelLabel}
-          </button>
-        )}
-        <button
-          ref={confirmRef}
-          className={`btn ${destructive ? "btn-danger" : "btn-primary"}`}
-          onClick={onConfirm}
-          data-testid="confirm-dialog-confirm"
-        >
-          {resolvedConfirmLabel}
-        </button>
-      </div>
+            {resolvedConfirmLabel}
+          </Button>
+        }
+      />
     </Modal>
   );
 }

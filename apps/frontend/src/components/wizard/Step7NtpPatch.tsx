@@ -1,14 +1,15 @@
 /**
  * Step 7: NTP Server Patch (optional, skippable), tracker step 6 "NTP"
- * Props, hooks, API call and t() keys unchanged. Markup/classNames/icons only.
+ * Props, hooks, API call and t() keys unchanged. Library components: Alert, Button (busy), ResultCard.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { patchNtp, type PatchNtpResponse } from "../../api/wizard";
 import WizardStep from "./WizardStep";
+import WizardField from "./WizardField";
 import { Icon } from "./Icon";
+import { Alert, Button, ResultCard } from "../../ui";
 import "./wizard-base.css";
-import "./Step7NtpPatch.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 
 interface Step7Props {
@@ -52,23 +53,18 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Step7Pro
       isNextDisabled={!result?.success}
       nextDisabledReason={t("setup.wizard.step7.nextDisabled")}
     >
-      <div className="ntp-patch">
-        <output className="ntp-optional-notice wz-status">
-          <span className="ntp-optional-icon wz-icon" aria-hidden="true">
-            {Icon.Info(20)}
-          </span>
-          <span className="ntp-optional-text">{t("setup.wizard.step7.optionalNotice")}</span>
-        </output>
+      <div className="ntp-patch wizard-stack">
+        <Alert variant="info" className="ntp-optional-notice">
+          {t("setup.wizard.step7.optionalNotice")}
+        </Alert>
 
         {!result?.success && (
-          <div className="ntp-input-group wz-field">
-            <label htmlFor="ntp-server" className="ntp-label wz-label">
-              {t("setup.wizard.step7.serverLabel")}
-            </label>
-            <input
+          <div className="ntp-input-group wizard-stack">
+            <WizardField
               id="ntp-server"
-              type="text"
               className="ntp-input"
+              label={t("setup.wizard.step7.serverLabel").replace(/\s*:\s*$/, "")}
+              hint={t("setup.wizard.step7.serverHint")}
               value={ntpServer}
               onChange={(e) => setNtpServer(e.target.value)}
               placeholder={DEFAULT_NTP_SERVER}
@@ -76,43 +72,39 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Step7Pro
               autoCapitalize="none"
               spellCheck={false}
             />
-            <small className="ntp-hint wz-hint">{t("setup.wizard.step7.serverHint")}</small>
 
-            <button
-              className="btn btn-primary btn-lg btn-block ntp-patch-btn"
-              onClick={handlePatch}
-              disabled={patching || !ntpServer.trim()}
-            >
-              {patching ? (
-                <>
-                  <span className="spinner-small" />
-                  {t("setup.wizard.step7.btnPatching")}
-                </>
-              ) : (
-                <>
-                  {Icon.Clock(20)} {t("setup.wizard.step7.btnPatch")}
-                </>
-              )}
-            </button>
-          </div>
-        )}
-
-        {error && (
-          <div className="ntp-error wz-status wz-status--error" role="alert">
-            <div className="error-icon">{Icon.CircleX()}</div>
-            <div className="error-content">
-              <strong>{t("setup.wizard.step7.errorTitle")}</strong>
-              <p>{error}</p>
+            <div>
+              <Button
+                className="ntp-patch-btn"
+                busy={patching}
+                disabled={!ntpServer.trim()}
+                icon={Icon.Clock(18)}
+                onClick={handlePatch}
+              >
+                {patching ? t("setup.wizard.step7.btnPatching") : t("setup.wizard.step7.btnPatch")}
+              </Button>
             </div>
           </div>
         )}
 
+        {error && (
+          <Alert
+            variant="error"
+            emphasis="loud"
+            className="ntp-error"
+            title={t("setup.wizard.step7.errorTitle")}
+          >
+            {error}
+          </Alert>
+        )}
+
         {result?.success && (
-          <div className="ntp-success wz-result">
-            <div className="success-icon">{Icon.CircleCheck(28)}</div>
-            <h3 className="success-title">{t("setup.wizard.step7.successTitle")}</h3>
-            <p className="success-message">{result.message}</p>
-          </div>
+          <ResultCard
+            className="ntp-success"
+            tone="success"
+            title={t("setup.wizard.step7.successTitle")}
+            message={result.message}
+          />
         )}
       </div>
     </WizardStep>

@@ -1,0 +1,23 @@
+/* eb-: the boundary replaces the whole app (it renders outside .app), so it fills the viewport itself */
+.eb {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  padding: var(--space-md);
+  background: var(--color-bg-dark);
+  color: var(--color-text-primary);
+}
+.eb:focus {
+  outline: none;
+}
+.eb-inner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
