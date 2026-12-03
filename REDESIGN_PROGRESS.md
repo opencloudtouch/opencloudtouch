@@ -293,3 +293,28 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   - 8d: `docs/TROUBLESHOOTING.md` notes the firmware volume raise and `PYTHONIOENCODING`.
   - Verification: `pytest tests/unit` 3184 passed (scope: tests/unit only; the 3237 noted
     for task 6 used a scope that is not recorded); ruff E/F/W clean on touched files.
+- [x] Task 9 (versioned event envelope): every SSE bus event has an `id:` (increasing per
+  server process, assigned in `DeviceStateManager.publish` even without subscribers), and
+  `schema_version` 1 plus `timestamp` in its data. The snapshot sends a `connection` event
+  per device and ends with `event: snapshot` carrying `last_event_id` (read together with
+  the subscription) and `device_ids`. Two defects found and fixed on the way:
+  - the speaker WebSocket's state changes never reached the state manager, so browsers
+    only ever saw an offline mark from a failed REST call; `_ws_state_hook` now publishes
+    each change (`set_connection_state`, deduplicated);
+  - the frontend compared `connection_state` with `"FAILED"` while the backend sends
+    `"failed"`, so a speaker was never shown offline by an event. Now `failed`,
+    `reconnecting` and `disconnected` mean offline, and `connected` clears the session
+    offline marker (`markDeviceOnline`) and refetches now playing.
+  Not done: event coalescing (the existing throttle stays); "stale" is represented by the
+  connection states, not by a separate age check in the UI.
+- [x] Task 10 (typed contract): SSE payload models (`devices/api/event_models.py`) are
+  published as OpenAPI components via the existing `install_error_schemas`;
+  `test_event_contract` validates real `_event_to_sse` and snapshot output against them
+  (`extra="forbid"`). The capabilities route has a backward-compatible
+  `DeviceCapabilitiesResponse` (unknown stored keys kept, missing `listed_sources` is
+  null = unknown). OpenAPI regenerated from this clone (import path asserted), types
+  regenerated; `subscribe` is typed per event, consumer casts removed; `NowPlayingState`
+  now admits the null values the API sends.
+- Verification after tasks 8-10: `pytest tests/unit` 3201 passed; `test_api_contract`
+  27 passed (it caught a task-8a mock gap, fixed in its own commit); vitest 1575 passed;
+  `tsc --noEmit` and eslint (touched files) clean; ruff E/F/W clean.
