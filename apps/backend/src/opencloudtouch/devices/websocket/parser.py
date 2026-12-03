@@ -74,6 +74,7 @@ class DeviceEvent:
     presets: list[dict[str, Any]] | None = None  # PRESETS: full list, REST shape
     raw_xml: str = ""
     timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
+    event_id: int = 0  # assigned by DeviceStateManager.publish, increasing per process
 
 
 def parse_event(xml_string: str) -> DeviceEvent | None:

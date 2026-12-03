@@ -1228,3 +1228,35 @@ class TestNowSelectionFetchesNowPlaying:
         await _wait_for_background_tasks(mgr)
 
         assert queue.empty()
+
+
+class TestEventIdsAndConnectionState:
+    """Milestone 2, task 9: ordered event ids and the speaker's live connection state."""
+
+    @pytest.mark.asyncio
+    async def test_publish_numbers_events_even_without_subscribers(self):
+        mgr = DeviceStateManager()
+        first = DeviceEvent(device_id="D1", event_type=EventType.VOLUME)
+        second = DeviceEvent(device_id="D1", event_type=EventType.VOLUME)
+
+        await mgr.publish(first)  # nobody listening
+        queue = mgr.subscribe()
+        await mgr.publish(second)
+
+        assert (first.event_id, second.event_id) == (1, 2)
+        assert mgr.last_event_id == 2
+        assert queue.get_nowait() is second
+
+    @pytest.mark.asyncio
+    async def test_connection_change_is_stored_and_published_once(self):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+
+        await mgr.set_connection_state("D1", ConnectionState.RECONNECTING)
+        await mgr.set_connection_state("D1", ConnectionState.RECONNECTING)  # no change
+
+        assert mgr.get_state("D1").connection_state == ConnectionState.RECONNECTING
+        event = queue.get_nowait()
+        assert event.event_type == EventType.CONNECTION
+        assert event.connection_state == ConnectionState.RECONNECTING
+        assert queue.empty()

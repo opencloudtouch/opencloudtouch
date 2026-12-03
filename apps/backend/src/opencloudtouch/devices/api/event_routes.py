@@ -2,6 +2,13 @@
 
 Clients connect to ``GET /api/events/device-stream`` and receive
 ``DeviceEvent`` objects as Server-Sent Events.
+
+Envelope (schema version 1, ADR 010): every bus event has an SSE ``id:`` that
+increases for the server process, and its JSON data carries ``schema_version`` and
+``timestamp``. A connect first replays a snapshot (``now_playing``/``volume``/
+``connection`` per known device) and then sends ``event: snapshot`` with
+``last_event_id``: the events that follow have larger ids. Delivery is at-most-once;
+a client that falls behind has its stream ended and resyncs from a new snapshot.
 """
 
 from __future__ import annotations
@@ -9,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from datetime import UTC, datetime
 from typing import Annotated, AsyncGenerator
 
 from fastapi import APIRouter, Depends, Request
@@ -20,6 +28,7 @@ from opencloudtouch.core.dependencies import (
 )
 from opencloudtouch.devices.client import NowPlayingInfo
 from opencloudtouch.devices.state import DeviceStateManager
+from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.devices.websocket.parser import DeviceEvent, EventType
 from opencloudtouch.presets.service import (
     PresetService,
@@ -32,6 +41,20 @@ logger = logging.getLogger(__name__)
 event_router = APIRouter(tags=["Events"])
 
 _KEEPALIVE_INTERVAL = 15  # seconds
+SCHEMA_VERSION = 1
+
+
+def _message(
+    event_type: str, data: dict, timestamp: datetime, event_id: int = 0
+) -> str:
+    """One SSE message in the versioned envelope (``id:`` only for bus events)."""
+    data = {
+        **data,
+        "schema_version": SCHEMA_VERSION,
+        "timestamp": timestamp.isoformat(),
+    }
+    head = f"id: {event_id}\n" if event_id else ""
+    return f"{head}event: {event_type}\ndata: {json.dumps(data)}\n\n"
 
 
 def _dlna_fields(np: NowPlayingInfo, preset_number: int | None) -> dict[str, object]:
@@ -113,12 +136,13 @@ def _event_to_sse(event: DeviceEvent, preset_number: int | None = None) -> str:
         if event.not_set_up:
             data["not_set_up"] = True
 
-    return f"event: {event.event_type.value}\ndata: {json.dumps(data)}\n\n"
+    return _message(event.event_type.value, data, event.timestamp, event.event_id)
 
 
 def _snapshot_to_sse(device_id: str, state, preset_number: int | None = None) -> str:
     """Format initial snapshot for a device as SSE messages."""
     messages = ""
+    as_of = datetime.fromtimestamp(state.last_update, UTC)
 
     if state.now_playing:
         np = state.now_playing
@@ -137,7 +161,7 @@ def _snapshot_to_sse(device_id: str, state, preset_number: int | None = None) ->
             "skip_previous_enabled": np.skip_previous_enabled,
             **_dlna_fields(np, preset_number),
         }
-        messages += f"event: now_playing\ndata: {json.dumps(data)}\n\n"
+        messages += _message("now_playing", data, as_of)
 
     if state.volume:
         vol = state.volume
@@ -147,7 +171,14 @@ def _snapshot_to_sse(device_id: str, state, preset_number: int | None = None) ->
             "target": vol.target,
             "muted": vol.muted,
         }
-        messages += f"event: volume\ndata: {json.dumps(data)}\n\n"
+        messages += _message("volume", data, as_of)
+
+    if messages or state.connection_state != ConnectionState.DISCONNECTED:
+        data = {
+            "device_id": device_id,
+            "connection_state": state.connection_state.value,
+        }
+        messages += _message("connection", data, as_of)
 
     return messages
 
@@ -159,13 +190,22 @@ async def _stream_events(
 ) -> AsyncGenerator[str, None]:
     """Generate SSE messages from the device state manager event bus."""
     queue = state_manager.subscribe()
+    # Read together with subscribe(): every later event lands in the queue with a larger id
+    last_event_id = state_manager.last_event_id
     try:
         # 2.3.2: Initial snapshot for all known devices
+        device_ids = []
         for device_id, state in state_manager.get_all_states().items():
             slot = await _preset_number(device_id, state.now_playing, preset_service)
             snapshot = _snapshot_to_sse(device_id, state, slot)
             if snapshot:
+                device_ids.append(device_id)
                 yield snapshot
+        yield _message(
+            "snapshot",
+            {"last_event_id": last_event_id, "device_ids": device_ids},
+            datetime.now(UTC),
+        )
 
         # Stream events with keepalive
         while True:

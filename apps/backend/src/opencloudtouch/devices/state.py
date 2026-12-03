@@ -60,6 +60,7 @@ class DeviceStateManager:
     def __init__(self) -> None:
         self._states: dict[str, DeviceState] = {}
         self._subscribers: list[asyncio.Queue[DeviceEvent | None]] = []
+        self._last_event_id = 0
         self._icy_worker: IcyWorker | None = None
         self._icy_poll_task: asyncio.Task | None = None
         self._background_tasks: set[asyncio.Task[None]] = set()
@@ -156,6 +157,27 @@ class DeviceStateManager:
         state.connection_state = connection_state
         state.last_update = time.time()
 
+    async def set_connection_state(
+        self, device_id: str, connection_state: ConnectionState
+    ) -> None:
+        """Store the speaker's WebSocket state and tell browsers when it changed."""
+        state = self.get_state(device_id)
+        if state is not None and state.connection_state == connection_state:
+            return
+        self.update_connection(device_id, connection_state)
+        await self.publish(
+            DeviceEvent(
+                device_id=device_id,
+                event_type=EventType.CONNECTION,
+                connection_state=connection_state,
+            )
+        )
+
+    @property
+    def last_event_id(self) -> int:
+        """Id of the most recently published event (0 before the first)."""
+        return self._last_event_id
+
     # -- State reads ---------------------------------------------------------
 
     def get_state(self, device_id: str) -> DeviceState | None:
@@ -226,7 +248,13 @@ class DeviceStateManager:
             logger.debug("Client unsubscribed (remaining: %d)", len(self._subscribers))
 
     async def publish(self, event: DeviceEvent) -> None:
-        """Broadcast *event* to all subscribers, pruning dead queues."""
+        """Number *event* and broadcast it to all subscribers, pruning dead queues.
+
+        Ids are assigned even without subscribers so they stay increasing for the
+        process lifetime; a snapshot's ``last_event_id`` refers to the same sequence.
+        """
+        self._last_event_id += 1
+        event.event_id = self._last_event_id
         if not self._subscribers:
             logger.debug(
                 "sse.dropped %s %s — no subscribers",

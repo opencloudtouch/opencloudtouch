@@ -649,6 +649,9 @@ async def test_ws_state_hook_runs_migrations_then_reconciles_presets():
 
     app = FastAPI()
     calls = []
+    app.state.device_state_manager = MagicMock(
+        set_connection_state=AsyncMock(side_effect=lambda *a: calls.append("state"))
+    )
     app.state.speaker_migration_service = MagicMock(
         on_connection_state=AsyncMock(side_effect=lambda *a: calls.append("migrate"))
     )
@@ -658,7 +661,11 @@ async def test_ws_state_hook_runs_migrations_then_reconciles_presets():
 
     await _ws_state_hook(app)("DEV1", ConnectionState.CONNECTED)
 
-    assert calls == ["migrate", "presets"]
+    # The browser learns the live connection state first (Milestone 2, task 9)
+    assert calls == ["state", "migrate", "presets"]
+    app.state.device_state_manager.set_connection_state.assert_awaited_once_with(
+        "DEV1", ConnectionState.CONNECTED
+    )
 
 
 @pytest.mark.asyncio
@@ -669,6 +676,7 @@ async def test_ws_state_hook_reconciles_presets_even_if_a_migration_fails():
     from opencloudtouch.main import _ws_state_hook
 
     app = FastAPI()
+    app.state.device_state_manager = MagicMock(set_connection_state=AsyncMock())
     app.state.speaker_migration_service = MagicMock(
         on_connection_state=AsyncMock(side_effect=RuntimeError("boom"))
     )
