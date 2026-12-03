@@ -90,6 +90,7 @@ docs/*
 !docs/DESIGN_TOKENS.md
 !docs/COMPONENT_CATALOG.md
 !docs/UI_MIGRATION_PLAN.md
+!docs/A11Y_MANUAL_TEST.md
 !docs/MARGE-SPEAKER-CALLS.md
 .specify/
 specs/
