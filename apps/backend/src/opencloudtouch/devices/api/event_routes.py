@@ -242,7 +242,22 @@ async def _stream_events(
         logger.debug("SSE subscriber cleaned up")
 
 
-@event_router.get("/api/events/device-stream")
+@event_router.get(
+    "/api/events/device-stream",
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            "description": (
+                "Server-Sent Events. The `event:` name selects the JSON schema of "
+                "`data`: volume -> SseVolumeEvent; now_playing, metadata_enriched -> "
+                "SseNowPlayingEvent; connection -> SseConnectionEvent; presets -> "
+                "SsePresetsEvent; source_error -> SseSourceErrorEvent; zone, group -> "
+                "SseDeviceEvent; snapshot -> SseSnapshotEvent."
+            ),
+            "content": {"text/event-stream": {"schema": {"type": "string"}}},
+        }
+    },
+)
 async def device_event_stream(
     request: Request,
     state_manager: Annotated[DeviceStateManager, Depends(get_device_state_manager)],

@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import type { DeviceCapabilities } from "../api/devices";
 import { Icon } from "./Icon";
 import "./SourceSwitch.css";
 
@@ -16,9 +17,11 @@ const SOURCES: { id: DeviceSource; labelKey: string; icon: () => ReactElement }[
  * /sources, whatever the status: an unpaired Bluetooth is UNAVAILABLE but selectable).
  * null = not detected yet: unknown is not "unsupported", so every key stays.
  */
-export function sourcesFromCapabilities(capabilities: unknown): DeviceSource[] | null {
-  const listed = (capabilities as { listed_sources?: unknown } | undefined)?.listed_sources;
-  if (!Array.isArray(listed)) return null;
+export function sourcesFromCapabilities(
+  capabilities: DeviceCapabilities | undefined
+): DeviceSource[] | null {
+  const listed = capabilities?.listed_sources;
+  if (!listed) return null; // unknown (stored by an older release): show every key
   const sources: DeviceSource[] = ["presets"];
   if (listed.includes("BLUETOOTH")) sources.push("bluetooth");
   if (listed.includes("AUX")) sources.push("aux");

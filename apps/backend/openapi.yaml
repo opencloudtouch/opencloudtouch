@@ -644,7 +644,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/DeviceCapabilitiesResponse'
         '422':
           description: Validation Error
           content:
@@ -4091,10 +4092,15 @@ paths:
       operationId: device_event_stream_api_events_device_stream_get
       responses:
         '200':
-          description: Successful Response
+          description: 'Server-Sent Events. The `event:` name selects the JSON schema
+            of `data`: volume -> SseVolumeEvent; now_playing, metadata_enriched ->
+            SseNowPlayingEvent; connection -> SseConnectionEvent; presets -> SsePresetsEvent;
+            source_error -> SseSourceErrorEvent; zone, group -> SseDeviceEvent; snapshot
+            -> SseSnapshotEvent.'
           content:
-            application/json:
-              schema: {}
+            text/event-stream:
+              schema:
+                type: string
   /health:
     get:
       tags:
@@ -4338,6 +4344,27 @@ components:
       type: object
       title: BackupSetResponse
       description: Backup set in scan response.
+    BassSettings:
+      properties:
+        available:
+          type: boolean
+          title: Available
+        minimum:
+          type: integer
+          title: Minimum
+        maximum:
+          type: integer
+          title: Maximum
+        default:
+          type: integer
+          title: Default
+      type: object
+      required:
+      - available
+      - minimum
+      - maximum
+      - default
+      title: BassSettings
     Body_select_source_api_devices__device_id__source_put:
       properties:
         source:
@@ -4469,6 +4496,72 @@ components:
       required:
       - issue_url
       title: BugReportResponse
+    CapabilityFeatures:
+      properties:
+        hdmi_control:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Hdmi Control
+        bass_control:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Bass Control
+        balance_control:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Balance Control
+        advanced_audio:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Advanced Audio
+        tone_controls:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Tone Controls
+        bluetooth:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Bluetooth
+        aux_input:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Aux Input
+        zone_support:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Zone Support
+        group_support:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Group Support
+        lr_stereo:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Lr Stereo
+      additionalProperties: true
+      type: object
+      title: CapabilityFeatures
+      description: UI feature flags; a missing flag means unknown for capabilities
+        stored earlier.
+    CapabilitySettings:
+      properties:
+        bass:
+          anyOf:
+          - $ref: '#/components/schemas/BassSettings'
+          - type: 'null'
+      additionalProperties: true
+      type: object
+      title: CapabilitySettings
     ChangeMasterRequest:
       properties:
         new_master_id:
@@ -4637,6 +4730,58 @@ components:
       - message
       title: DetectStrategyResponse
       description: Response with detected setup strategy.
+    DeviceCapabilitiesResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        device_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device Type
+        is_soundbar:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Soundbar
+        features:
+          $ref: '#/components/schemas/CapabilityFeatures'
+          default: {}
+        sources:
+          items:
+            type: string
+          type: array
+          title: Sources
+          default: []
+        listed_sources:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Listed Sources
+        advanced:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Advanced
+          default: {}
+        settings:
+          anyOf:
+          - $ref: '#/components/schemas/CapabilitySettings'
+          - type: 'null'
+      additionalProperties: true
+      type: object
+      required:
+      - device_id
+      title: DeviceCapabilitiesResponse
+      description: 'GET /api/devices/{device_id}/capabilities.
+
+
+        ``listed_sources`` is the speaker''s own source-key list; ``null`` means unknown
+
+        (stored by an older release), not "no sources". Unknown stored keys are kept.'
     DeviceListResponse:
       properties:
         count:
@@ -6904,4 +7049,277 @@ components:
       - status
       - detail
       title: ErrorDetail
+      type: object
+    SseVolumeEvent:
+      additionalProperties: false
+      description: '``volume``: the speaker-reported (actual) and requested (target)
+        level.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        actual:
+          title: Actual
+          type: integer
+        target:
+          title: Target
+          type: integer
+        muted:
+          title: Muted
+          type: boolean
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - actual
+      - target
+      - muted
+      title: SseVolumeEvent
+      type: object
+    SseNowPlayingEvent:
+      additionalProperties: false
+      description: '``now_playing`` and ``metadata_enriched``: the REST now-playing
+        shape.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        source:
+          title: Source
+          type: string
+        state:
+          title: State
+          type: string
+        station_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Station Name
+        artist:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Artist
+        track:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Track
+        album:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Album
+        artwork_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Artwork Url
+        shuffle_setting:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Shuffle Setting
+        repeat_setting:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Repeat Setting
+        skip_enabled:
+          default: false
+          title: Skip Enabled
+          type: boolean
+        skip_previous_enabled:
+          default: false
+          title: Skip Previous Enabled
+          type: boolean
+        dlna:
+          default: false
+          title: Dlna
+          type: boolean
+        preset_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Preset Number
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Location
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - source
+      - state
+      title: SseNowPlayingEvent
+      type: object
+    SseConnectionEvent:
+      additionalProperties: false
+      description: '``connection``: OCT''s WebSocket connection to the speaker.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        connection_state:
+          enum:
+          - connecting
+          - connected
+          - reconnecting
+          - disconnected
+          - failed
+          title: Connection State
+          type: string
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - connection_state
+      title: SseConnectionEvent
+      type: object
+    SsePresetsEvent:
+      additionalProperties: false
+      description: '``presets``: the device''s full preset list (GET /api/presets/{device_id}).'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        presets:
+          items:
+            $ref: '#/components/schemas/PresetResponse'
+          title: Presets
+          type: array
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - presets
+      title: SsePresetsEvent
+      type: object
+    SseSourceErrorEvent:
+      additionalProperties: false
+      description: '``source_error``: the speaker''s error code; its free text is
+        not forwarded.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        code:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Code
+        name:
+          title: Name
+          type: string
+        severity:
+          title: Severity
+          type: string
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - code
+      - name
+      - severity
+      title: SseSourceErrorEvent
+      type: object
+    SseDeviceEvent:
+      additionalProperties: false
+      description: '``zone`` and ``group``: a change notice; read the resource again.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      title: SseDeviceEvent
+      type: object
+    SseSnapshotEvent:
+      additionalProperties: false
+      description: '``snapshot``: ends the initial replay; later events have ids >
+        last_event_id.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        last_event_id:
+          title: Last Event Id
+          type: integer
+        device_ids:
+          items:
+            type: string
+          title: Device Ids
+          type: array
+      required:
+      - schema_version
+      - timestamp
+      - last_event_id
+      - device_ids
+      title: SseSnapshotEvent
       type: object

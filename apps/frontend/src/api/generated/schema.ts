@@ -3194,6 +3194,17 @@ export interface components {
        */
       is_match: boolean;
     };
+    /** BassSettings */
+    BassSettings: {
+      /** Available */
+      available: boolean;
+      /** Minimum */
+      minimum: number;
+      /** Maximum */
+      maximum: number;
+      /** Default */
+      default: number;
+    };
     /** Body_select_source_api_devices__device_id__source_put */
     Body_select_source_api_devices__device_id__source_put: {
       /**
@@ -3291,6 +3302,40 @@ export interface components {
     BugReportResponse: {
       /** Issue Url */
       issue_url: string;
+    };
+    /**
+     * CapabilityFeatures
+     * @description UI feature flags; a missing flag means unknown for capabilities stored earlier.
+     */
+    CapabilityFeatures: {
+      /** Hdmi Control */
+      hdmi_control?: boolean | null;
+      /** Bass Control */
+      bass_control?: boolean | null;
+      /** Balance Control */
+      balance_control?: boolean | null;
+      /** Advanced Audio */
+      advanced_audio?: boolean | null;
+      /** Tone Controls */
+      tone_controls?: boolean | null;
+      /** Bluetooth */
+      bluetooth?: boolean | null;
+      /** Aux Input */
+      aux_input?: boolean | null;
+      /** Zone Support */
+      zone_support?: boolean | null;
+      /** Group Support */
+      group_support?: boolean | null;
+      /** Lr Stereo */
+      lr_stereo?: boolean | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /** CapabilitySettings */
+    CapabilitySettings: {
+      bass?: components["schemas"]["BassSettings"] | null;
+    } & {
+      [key: string]: unknown;
     };
     /**
      * ChangeMasterRequest
@@ -3422,6 +3467,40 @@ export interface components {
       strategy: string;
       /** Message */
       message: string;
+    };
+    /**
+     * DeviceCapabilitiesResponse
+     * @description GET /api/devices/{device_id}/capabilities.
+     *
+     *     ``listed_sources`` is the speaker's own source-key list; ``null`` means unknown
+     *     (stored by an older release), not "no sources". Unknown stored keys are kept.
+     */
+    DeviceCapabilitiesResponse: {
+      /** Device Id */
+      device_id: string;
+      /** Device Type */
+      device_type?: string | null;
+      /** Is Soundbar */
+      is_soundbar?: boolean | null;
+      /** @default {} */
+      features: components["schemas"]["CapabilityFeatures"];
+      /**
+       * Sources
+       * @default []
+       */
+      sources: string[];
+      /** Listed Sources */
+      listed_sources?: string[] | null;
+      /**
+       * Advanced
+       * @default {}
+       */
+      advanced: {
+        [key: string]: boolean;
+      };
+      settings?: components["schemas"]["CapabilitySettings"] | null;
+    } & {
+      [key: string]: unknown;
     };
     /**
      * DeviceListResponse
@@ -4989,6 +5068,217 @@ export interface components {
         [key: string]: unknown;
       } | null;
     };
+    /**
+     * SseVolumeEvent
+     * @description ``volume``: the speaker-reported (actual) and requested (target) level.
+     */
+    SseVolumeEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Actual */
+      actual: number;
+      /** Target */
+      target: number;
+      /** Muted */
+      muted: boolean;
+    };
+    /**
+     * SseNowPlayingEvent
+     * @description ``now_playing`` and ``metadata_enriched``: the REST now-playing shape.
+     */
+    SseNowPlayingEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Source */
+      source: string;
+      /** State */
+      state: string;
+      /**
+       * Station Name
+       * @default null
+       */
+      station_name: string | null;
+      /**
+       * Artist
+       * @default null
+       */
+      artist: string | null;
+      /**
+       * Track
+       * @default null
+       */
+      track: string | null;
+      /**
+       * Album
+       * @default null
+       */
+      album: string | null;
+      /**
+       * Artwork Url
+       * @default null
+       */
+      artwork_url: string | null;
+      /**
+       * Shuffle Setting
+       * @default null
+       */
+      shuffle_setting: string | null;
+      /**
+       * Repeat Setting
+       * @default null
+       */
+      repeat_setting: string | null;
+      /**
+       * Skip Enabled
+       * @default false
+       */
+      skip_enabled: boolean;
+      /**
+       * Skip Previous Enabled
+       * @default false
+       */
+      skip_previous_enabled: boolean;
+      /**
+       * Dlna
+       * @default false
+       */
+      dlna: boolean;
+      /**
+       * Preset Number
+       * @default null
+       */
+      preset_number: number | null;
+      /**
+       * Location
+       * @default null
+       */
+      location: string | null;
+    };
+    /**
+     * SseConnectionEvent
+     * @description ``connection``: OCT's WebSocket connection to the speaker.
+     */
+    SseConnectionEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /**
+       * Connection State
+       * @enum {string}
+       */
+      connection_state: "connecting" | "connected" | "reconnecting" | "disconnected" | "failed";
+    };
+    /**
+     * SsePresetsEvent
+     * @description ``presets``: the device's full preset list (GET /api/presets/{device_id}).
+     */
+    SsePresetsEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Presets */
+      presets: components["schemas"]["PresetResponse"][];
+    };
+    /**
+     * SseSourceErrorEvent
+     * @description ``source_error``: the speaker's error code; its free text is not forwarded.
+     */
+    SseSourceErrorEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Code */
+      code: number | null;
+      /** Name */
+      name: string;
+      /** Severity */
+      severity: string;
+    };
+    /**
+     * SseDeviceEvent
+     * @description ``zone`` and ``group``: a change notice; read the resource again.
+     */
+    SseDeviceEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+    };
+    /**
+     * SseSnapshotEvent
+     * @description ``snapshot``: ends the initial replay; later events have ids > last_event_id.
+     */
+    SseSnapshotEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Last Event Id */
+      last_event_id: number;
+      /** Device Ids */
+      device_ids: string[];
+    };
   };
   responses: never;
   parameters: never;
@@ -5603,7 +5893,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["DeviceCapabilitiesResponse"];
         };
       };
       /** @description Validation Error */
@@ -9279,13 +9569,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Successful Response */
+      /** @description Server-Sent Events. The `event:` name selects the JSON schema of `data`: volume -> SseVolumeEvent; now_playing, metadata_enriched -> SseNowPlayingEvent; connection -> SseConnectionEvent; presets -> SsePresetsEvent; source_error -> SseSourceErrorEvent; zone, group -> SseDeviceEvent; snapshot -> SseSnapshotEvent. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "text/event-stream": string;
         };
       };
     };

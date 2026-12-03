@@ -192,10 +192,11 @@ export default function Devices({
 
   const nowPlaying = npState
     ? {
-        art_url: npState.artwork_url,
-        station: npState.station_name,
-        track: npState.track,
-        artist: npState.artist,
+        // The API sends null for "no value"; the card treats it like a missing field
+        art_url: npState.artwork_url ?? undefined,
+        station: npState.station_name ?? undefined,
+        track: npState.track ?? undefined,
+        artist: npState.artist ?? undefined,
         play_status: npState.state,
         source: npState.source,
         preset_number: npState.preset_number,

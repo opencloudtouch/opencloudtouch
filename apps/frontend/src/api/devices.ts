@@ -133,7 +133,9 @@ export async function syncDevices(): Promise<SyncResult> {
 /**
  * Get device capabilities
  */
-export async function getDeviceCapabilities(deviceId: string): Promise<Record<string, unknown>> {
+export type DeviceCapabilities = components["schemas"]["DeviceCapabilitiesResponse"];
+
+export async function getDeviceCapabilities(deviceId: string): Promise<DeviceCapabilities> {
   const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/capabilities`);
   await throwIfNotOk(response, "Failed to fetch device capabilities");
   return response.json();
@@ -233,11 +235,12 @@ export async function setMute(deviceId: string, muted: boolean): Promise<VolumeS
 export interface NowPlayingState {
   source: string;
   state: string;
-  station_name?: string;
-  artist?: string;
-  track?: string;
-  album?: string;
-  artwork_url?: string;
+  // null when the speaker reports no value (REST and SSE send null, not a missing key)
+  station_name?: string | null;
+  artist?: string | null;
+  track?: string | null;
+  album?: string | null;
+  artwork_url?: string | null;
   /** DLNA item playing; `preset_number` is the matching slot (null when none). */
   dlna?: boolean;
   preset_number?: number | null;

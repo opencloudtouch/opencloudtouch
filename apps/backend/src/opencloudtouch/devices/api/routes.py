@@ -32,6 +32,7 @@ from opencloudtouch.devices.client import (
     ContentItem,
     NowPlayingInfo,
 )
+from opencloudtouch.devices.api.event_models import DeviceCapabilitiesResponse
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
@@ -223,7 +224,7 @@ async def get_device(
     return device.to_dict()
 
 
-@router.get("/{device_id}/capabilities")
+@router.get("/{device_id}/capabilities", response_model=DeviceCapabilitiesResponse)
 async def get_device_capabilities_endpoint(
     device_id: str,
     device_service: Annotated[DeviceService, Depends(get_device_service)],

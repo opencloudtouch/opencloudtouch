@@ -150,13 +150,11 @@ export function useVolume(
         return;
       }
 
-      const actual = data.actual as number | undefined;
-      const isMuted = data.muted as boolean | undefined;
+      octDebug("Volume", `← SSE volume for ${deviceId}`, { actual: data.actual, muted: data.muted });
 
-      octDebug("Volume", `← SSE volume for ${deviceId}`, { actual, muted: isMuted });
-
-      if (actual !== undefined) setVolume(actual);
-      if (isMuted !== undefined) setMuted(isMuted);
+      // Typed by the contract, but still checked: an older backend may omit a field
+      if (typeof data.actual === "number") setVolume(data.actual);
+      if (typeof data.muted === "boolean") setMuted(data.muted);
 
       // Device is responding via SSE — it's online
       if (offlineRef.current) {

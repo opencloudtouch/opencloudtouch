@@ -10,7 +10,7 @@ import i18next from "i18next";
 import { getNowPlaying, isDeviceOfflineError, type NowPlayingState } from "../api/devices";
 import { isDeviceOffline, markDeviceOffline, markDeviceOnline } from "../api/offlineDeviceStore";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
-import { isOfflineConnection } from "./useDeviceEvents";
+import { isOfflineConnection, type DeviceEventPayloads } from "./useDeviceEvents";
 import { octDebug } from "../utils/debug";
 import { getCachedDeviceData, setCachedDeviceData } from "../utils/deviceDataCache";
 import { userErrorMessage } from "../utils/errorMessages";
@@ -120,7 +120,7 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
     // SoundTouch sends multiple nowPlayingUpdated events on station change.
     // Later events may lack artist/track — merge to preserve existing metadata.
     // But on content change (station, track, state), accept the new values.
-    const onNowPlaying = (data: Record<string, unknown>) => {
+    const onNowPlaying = (data: DeviceEventPayloads["now_playing"]) => {
       if (data.device_id !== deviceId) return;
       octDebug("NowPlaying", "← SSE now_playing", {
         source: data.source,
@@ -130,7 +130,7 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
         state: data.state,
       });
       setNowPlaying((prev) => {
-        const incoming = data as unknown as NowPlayingState;
+        const incoming: NowPlayingState = data;
         if (!prev) {
           octDebug("NowPlaying", "no prev state → accept incoming");
           return incoming;
@@ -186,7 +186,7 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
     };
 
     // SSE callback for metadata_enriched events (merge artwork/artist/track)
-    const onMetadataEnriched = (data: Record<string, unknown>) => {
+    const onMetadataEnriched = (data: DeviceEventPayloads["metadata_enriched"]) => {
       if (data.device_id !== deviceId) return;
       octDebug("NowPlaying", "← SSE metadata_enriched", {
         artist: data.artist,
@@ -194,12 +194,12 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
         artwork_url: data.artwork_url,
       });
       setNowPlaying((prev) => {
-        if (!prev) return data as unknown as NowPlayingState;
+        if (!prev) return data;
         return {
           ...prev,
-          artwork_url: (data.artwork_url as string) || prev.artwork_url,
-          artist: (data.artist as string) || prev.artist,
-          track: (data.track as string) || prev.track,
+          artwork_url: data.artwork_url || prev.artwork_url,
+          artist: data.artist || prev.artist,
+          track: data.track || prev.track,
         };
       });
     };
