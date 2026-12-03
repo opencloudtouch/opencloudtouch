@@ -362,12 +362,15 @@ class DiagnosticsService:
 
 
 _IPV4 = re.compile(r"\b(\d{1,3})\.\d{1,3}\.\d{1,3}\.(\d{1,3})\b")
+# A speaker's deviceID is its MAC address: keep the last four characters to tell speakers apart
+_MAC = re.compile(r"\b[0-9A-Fa-f]{8}([0-9A-Fa-f]{4})\b")
 _SECRET_KEYS = ("token", "password", "secret", "key", "ssid", "psk", "credential")
 
 
 def _redact_text(value: str) -> str:
     value = value.split("?", 1)[0]  # query strings may carry tokens
     value = _IPV4.sub(r"\1.x.x.\2", value)
+    value = _MAC.sub(r"********\1", value)
     return value[:_MAX_EVIDENCE_CHARS]
 
 

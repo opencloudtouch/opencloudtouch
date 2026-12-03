@@ -183,4 +183,7 @@ async def test_export_is_redacted_and_bounded():
     assert _IP not in text and "192.168.1.11" not in text
     assert "7345043" not in text
     assert "SECRET" not in text
+    # The deviceID is the speaker's MAC address: only its last four characters remain
+    assert "689E194F" not in text
+    assert exported["device_id"] == "********7D2F"
     assert len(text.encode()) <= MAX_EXPORT_BYTES
