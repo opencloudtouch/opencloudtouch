@@ -21,6 +21,13 @@ export interface ModalProps {
   closeOnBackdrop?: boolean;
   /** native Esc calls onClose (default true); set false when the caller handles Esc itself */
   closeOnEscape?: boolean;
+  /** full-screen sheet on phones (<= 600px) for any size */
+  sheet?: boolean;
+  /**
+   * An action is running (confirm dialogs): Esc, backdrop click and onClose are ignored until it ends.
+   * Pair with DialogActions busy / DialogHeader busy, which disable Cancel and Close and mark the primary button busy.
+   */
+  busy?: boolean;
   /** extra attributes for the overlay / panel, e.g. { "data-test": "modal-overlay" } */
   overlayData?: Record<string, string>;
   panelData?: Record<string, string>;
@@ -44,6 +51,8 @@ export default function Modal({
   role,
   closeOnBackdrop = true,
   closeOnEscape = true,
+  sheet = false,
+  busy,
   overlayData,
   panelData,
   children,
@@ -77,20 +86,21 @@ export default function Modal({
   return (
     <dialog
       ref={dialogRef}
-      className={`dlg dlg--${size}`}
+      className={`dlg dlg--${size}${sheet ? " dlg--sheet" : ""}`}
       role={role}
+      data-busy-state={busy === undefined ? undefined : String(busy)}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       onCancel={(e) => {
         e.preventDefault(); // React state stays the single source of truth
-        if (closeOnEscape) onClose();
+        if (closeOnEscape && !busy) onClose();
       }}
     >
       <div
         className="dlg-overlay"
         role="presentation" // click-only backdrop: the dialog carries the semantics, keyboard users close with Escape
         onClick={(e) => {
-          if (closeOnBackdrop && e.target === e.currentTarget) onClose();
+          if (closeOnBackdrop && !busy && e.target === e.currentTarget) onClose();
         }}
         {...overlayData}
       >
