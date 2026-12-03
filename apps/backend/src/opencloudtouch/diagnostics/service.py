@@ -1,0 +1,370 @@
+"""Read-only device diagnosis: explainable findings from what OCT can observe.
+
+Every finding comes from a read (the speaker's ``/info``, OCT's database, the live
+WebSocket state). Nothing is written to the speaker and nothing is repaired
+automatically. A read that fails yields ``unknown`` findings, never a defect: one
+failed request does not prove a broken speaker.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from datetime import UTC, datetime
+from typing import Any, Literal
+from urllib.parse import urlsplit
+
+import httpx
+from defusedxml import ElementTree as ET
+from pydantic import BaseModel
+
+from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
+from opencloudtouch.devices.state import DeviceStateManager
+from opencloudtouch.devices.websocket.connection import ConnectionState
+
+logger = logging.getLogger(__name__)
+
+Status = Literal["ok", "warning", "problem", "unknown"]
+Confidence = Literal["verified", "inferred", "unknown"]
+
+MAX_EXPORT_BYTES = 64 * 1024
+_MAX_EVIDENCE_CHARS = 300
+_INFO_TIMEOUT = 3.0
+_BOSE_CLOUD_HOSTS = ("bose.com", "bose.io", "bosecm.com")
+_UNKNOWN_STEP = "Check again when the speaker is reachable."
+
+
+class Finding(BaseModel):
+    """One observation about a device with its meaning and the safe next step."""
+
+    id: str
+    title: str
+    status: Status
+    confidence: Confidence
+    evidence: dict[str, Any]
+    scope: str
+    impact: str
+    next_step: str
+
+
+class DeviceDiagnosticReport(BaseModel):
+    """GET /api/diagnostics/devices/{device_id}."""
+
+    device_id: str
+    collected_at: datetime
+    findings: list[Finding]
+
+
+def _f(
+    id: str,
+    title: str,
+    status: Status,
+    confidence: Confidence,
+    evidence: dict[str, Any],
+    impact: str,
+    next_step: str,
+    scope: str = "this speaker",
+) -> Finding:
+    return Finding(
+        id=id,
+        title=title,
+        status=status,
+        confidence=confidence,
+        evidence=evidence,
+        scope=scope,
+        impact=impact,
+        next_step=next_step,
+    )
+
+
+def _origin(url: str) -> str:
+    """scheme://host:port of *url* (lower-case) for comparing service targets."""
+    parts = urlsplit(url.strip())
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    return f"{parts.scheme}://{(parts.hostname or '').lower()}:{port}"
+
+
+def _parse_info(xml: str) -> dict[str, str]:
+    root = ET.fromstring(xml)
+    version = ""
+    for component in root.iter("component"):
+        if component.findtext("componentCategory") == "SCM":
+            version = (component.findtext("softwareVersion") or "").split(" ")[0]
+    return {
+        "device_id": root.get("deviceID", ""),
+        "firmware": version,
+        "marge_url": (root.findtext("margeURL") or "").strip(),
+        "account": (root.findtext("margeAccountUUID") or "").strip(),
+    }
+
+
+class DiagnosticsService:
+    """Builds a device's diagnostic report from reads only."""
+
+    def __init__(
+        self,
+        device_repo,
+        state_manager: DeviceStateManager,
+        oct_base_url: str,
+        timeout: float = _INFO_TIMEOUT,
+    ) -> None:
+        self._device_repo = device_repo
+        self._state_manager = state_manager
+        self._oct_base_url = oct_base_url
+        self._timeout = timeout
+
+    async def _read_info(self, ip: str) -> tuple[dict[str, str] | None, str]:
+        url = f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}/info"  # NOSONAR: speakers serve HTTP only
+        try:
+            async with httpx.AsyncClient(timeout=self._timeout) as client:
+                response = await client.get(url)
+            if response.status_code != 200:
+                return None, f"HTTP {response.status_code}"
+            return _parse_info(response.text), ""
+        except (httpx.HTTPError, ET.ParseError) as exc:
+            return None, type(exc).__name__
+
+    async def device_report(self, device_id: str) -> DeviceDiagnosticReport:
+        """Diagnose *device_id*; raises ``LookupError`` for an unknown device."""
+        device = await self._device_repo.get_by_device_id(device_id)
+        if device is None:
+            raise LookupError(device_id)
+
+        info, error = await self._read_info(device.ip)
+        findings = [self._reachability(device, info, error)]
+        findings += self._from_info(device, info)
+        findings.append(self._live_connection(device_id))
+        findings.append(self._capabilities(device))
+        return DeviceDiagnosticReport(
+            device_id=device_id, collected_at=datetime.now(UTC), findings=findings
+        )
+
+    def _reachability(self, device, info, error: str) -> Finding:
+        if info is not None:
+            return _f(
+                "speaker_reachable",
+                "The speaker answers",
+                "ok",
+                "verified",
+                {"ip": device.ip},
+                "None.",
+                "Nothing to do.",
+            )
+        return _f(
+            "speaker_reachable",
+            "The speaker does not answer right now",
+            "warning",
+            "verified",
+            {"ip": device.ip, "error": error},
+            "Controls and status for this speaker are unavailable until it answers.",
+            "Check that the speaker has power and is on the network; a speaker in "
+            "standby still answers. If its address changed, run discovery again.",
+        )
+
+    def _from_info(self, device, info: dict[str, str] | None) -> list[Finding]:
+        if info is None:
+            return [
+                _f(fid, title, "unknown", "unknown", {}, "Not known.", _UNKNOWN_STEP)
+                for fid, title in (
+                    ("device_identity", "Speaker identity not checked"),
+                    ("firmware", "Firmware version not read"),
+                    ("marge_target", "Service target not read"),
+                    ("account", "Account not read"),
+                )
+            ]
+        return [
+            self._identity(device, info),
+            self._firmware(info),
+            self._marge_target(info),
+            self._account(device, info),
+        ]
+
+    def _identity(self, device, info) -> Finding:
+        observed = info["device_id"]
+        if observed == device.device_id:
+            return _f(
+                "device_identity",
+                "The speaker at this address is the expected one",
+                "ok",
+                "verified",
+                {"observed": observed},
+                "None.",
+                "Nothing to do.",
+            )
+        return _f(
+            "device_identity",
+            "Another speaker answers at this address",
+            "problem",
+            "verified",
+            {"expected": device.device_id, "observed": observed},
+            "Commands for this speaker would reach a different speaker.",
+            "Run discovery again so OCT learns the current addresses.",
+        )
+
+    def _firmware(self, info) -> Finding:
+        return _f(
+            "firmware",
+            "Firmware version",
+            "ok",
+            "verified",
+            {"version": info["firmware"]},
+            "None.",
+            "Nothing to do; OCT never installs firmware on its own.",
+        )
+
+    def _marge_target(self, info) -> Finding:
+        observed, expected = info["marge_url"], self._oct_base_url
+        evidence = {"observed": observed, "expected": expected}
+        host = (urlsplit(observed).hostname or "").lower()
+        if any(host == h or host.endswith("." + h) for h in _BOSE_CLOUD_HOSTS):
+            return _f(
+                "marge_target",
+                "The speaker still uses the Bose cloud",
+                "problem",
+                "verified",
+                evidence,
+                "Presets, recents and the account are not served by OCT.",
+                "Run the setup wizard for this speaker.",
+            )
+        if observed and _origin(observed) == _origin(expected):
+            return _f(
+                "marge_target",
+                "The speaker uses this OCT",
+                "ok",
+                "verified",
+                evidence,
+                "None.",
+                "Nothing to do.",
+            )
+        return _f(
+            "marge_target",
+            "The speaker uses a different OCT address",
+            "warning",
+            "inferred",
+            evidence,
+            "If that address is not this OCT, presets and recents go elsewhere.",
+            "If OCT moved, run the setup wizard again; if the address is another name "
+            "for this OCT, nothing needs to be done.",
+        )
+
+    def _account(self, device, info) -> Finding:
+        observed, stored = info["account"], device.marge_account_uuid or ""
+        evidence = {"observed": observed, "stored": stored}
+        if not observed:
+            return _f(
+                "account",
+                "The speaker is not paired with an account",
+                "warning",
+                "verified",
+                evidence,
+                "Presets and recents are not kept by OCT for this speaker.",
+                "Finish the setup wizard (account pairing step).",
+            )
+        if stored and observed != stored:
+            return _f(
+                "account",
+                "The speaker reports a different account than OCT stored",
+                "warning",
+                "verified",
+                evidence,
+                "OCT may serve another account's presets to this speaker.",
+                "Run the setup wizard again so speaker and OCT agree.",
+            )
+        return _f(
+            "account",
+            "The speaker is paired",
+            "ok",
+            "verified",
+            evidence,
+            "None.",
+            "Nothing to do.",
+        )
+
+    def _live_connection(self, device_id: str) -> Finding:
+        state = self._state_manager.get_state(device_id)
+        value = state.connection_state if state else ConnectionState.DISCONNECTED
+        evidence = {"connection_state": value.value}
+        if value == ConnectionState.CONNECTED:
+            return _f(
+                "live_connection",
+                "Live updates are connected",
+                "ok",
+                "verified",
+                evidence,
+                "None.",
+                "Nothing to do.",
+            )
+        if value in (ConnectionState.RECONNECTING, ConnectionState.FAILED):
+            return _f(
+                "live_connection",
+                "Live updates are interrupted",
+                "warning",
+                "verified",
+                evidence,
+                "Changes made on the speaker appear in OCT only after it reconnects.",
+                "OCT reconnects by itself; check the speaker's network if it persists.",
+            )
+        return _f(
+            "live_connection",
+            "No live connection yet",
+            "unknown",
+            "unknown",
+            evidence,
+            "Not known.",
+            "OCT connects after the next discovery or restart.",
+        )
+
+    def _capabilities(self, device) -> Finding:
+        listed = (device.capabilities or {}).get("listed_sources")
+        if listed is None:
+            return _f(
+                "capabilities",
+                "Source list not recorded yet",
+                "unknown",
+                "unknown",
+                {},
+                "Every source key is shown, also ones this speaker may not have.",
+                "Run discovery again to record the speaker's sources.",
+            )
+        return _f(
+            "capabilities",
+            "Source list recorded",
+            "ok",
+            "verified",
+            {"listed_sources": list(listed)},
+            "None.",
+            "Nothing to do.",
+        )
+
+
+_IPV4 = re.compile(r"\b(\d{1,3})\.\d{1,3}\.\d{1,3}\.(\d{1,3})\b")
+_SECRET_KEYS = ("token", "password", "secret", "key", "ssid", "psk", "credential")
+
+
+def _redact_text(value: str) -> str:
+    value = value.split("?", 1)[0]  # query strings may carry tokens
+    value = _IPV4.sub(r"\1.x.x.\2", value)
+    return value[:_MAX_EVIDENCE_CHARS]
+
+
+def _redact(value: Any, key: str = "") -> Any:
+    if any(word in key.lower() for word in _SECRET_KEYS):
+        return "[redacted]"
+    if key in ("observed", "stored") and isinstance(value, str) and value.isdigit():
+        return "[account]"
+    if isinstance(value, dict):
+        return {k: _redact(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redact(v, key) for v in value]
+    if isinstance(value, str):
+        return _redact_text(value)
+    return value
+
+
+def redact_report(report: DeviceDiagnosticReport) -> dict[str, Any]:
+    """The report for sharing: addresses masked, accounts and secrets removed, bounded."""
+    data = _redact(report.model_dump(mode="json"))
+    while len(json.dumps(data).encode()) > MAX_EXPORT_BYTES and data["findings"]:
+        data["findings"].pop()  # shortcut: drops the last findings; reports are ~3 KB
+    return data

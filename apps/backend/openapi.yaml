@@ -3991,6 +3991,68 @@ paths:
           content:
             application/json:
               schema: {}
+  /api/diagnostics/devices/{device_id}:
+    get:
+      tags:
+      - diagnostics
+      summary: Get Device Diagnosis
+      description: 'Diagnose one speaker from reads only (no writes, no automatic
+        repair).
+
+
+        A finding''s ``status`` is ok, warning, problem or unknown; ``unknown`` means
+
+        OCT could not observe it (for example the speaker did not answer), not a defect.'
+      operationId: get_device_diagnosis_api_diagnostics_devices__device_id__get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceDiagnosticReport'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/diagnostics/devices/{device_id}/export:
+    get:
+      tags:
+      - diagnostics
+      summary: Export Device Diagnosis
+      description: 'The same report for sharing: addresses masked, accounts and secrets
+        removed,
+
+        at most 64 KB.'
+      operationId: export_device_diagnosis_api_diagnostics_devices__device_id__export_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/wizard/audit-log:
     post:
       tags:
@@ -4782,6 +4844,27 @@ components:
         ``listed_sources`` is the speaker''s own source-key list; ``null`` means unknown
 
         (stored by an older release), not "no sources". Unknown stored keys are kept.'
+    DeviceDiagnosticReport:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        collected_at:
+          type: string
+          format: date-time
+          title: Collected At
+        findings:
+          items:
+            $ref: '#/components/schemas/Finding'
+          type: array
+          title: Findings
+      type: object
+      required:
+      - device_id
+      - collected_at
+      - findings
+      title: DeviceDiagnosticReport
+      description: GET /api/diagnostics/devices/{device_id}.
     DeviceListResponse:
       properties:
         count:
@@ -5452,6 +5535,55 @@ components:
       - success
       title: FinalizeResponse
       description: Response from device finalization.
+    Finding:
+      properties:
+        id:
+          type: string
+          title: Id
+        title:
+          type: string
+          title: Title
+        status:
+          type: string
+          enum:
+          - ok
+          - warning
+          - problem
+          - unknown
+          title: Status
+        confidence:
+          type: string
+          enum:
+          - verified
+          - inferred
+          - unknown
+          title: Confidence
+        evidence:
+          additionalProperties: true
+          type: object
+          title: Evidence
+        scope:
+          type: string
+          title: Scope
+        impact:
+          type: string
+          title: Impact
+        next_step:
+          type: string
+          title: Next Step
+      type: object
+      required:
+      - id
+      - title
+      - status
+      - confidence
+      - evidence
+      - scope
+      - impact
+      - next_step
+      title: Finding
+      description: One observation about a device with its meaning and the safe next
+        step.
     FirstChildAudio:
       properties:
         first_child_is_audio:

@@ -31,6 +31,7 @@ from opencloudtouch.core.logging import setup_logging
 from opencloudtouch.core.logs_routes import router as logs_router
 from opencloudtouch.core.openapi import install_error_schemas
 from opencloudtouch.devices.api.event_models import EVENT_MODELS
+from opencloudtouch.diagnostics.api.routes import router as device_diagnostics_router
 from opencloudtouch.api.diagnostics import router as diagnostics_router
 from opencloudtouch.core.static_files import (
     find_frontend_static_dir,
@@ -546,6 +547,7 @@ app.include_router(device_zone_router)  # Per-device zone status
 app.include_router(logs_router)  # Backend log download
 app.include_router(bug_report_router)  # Bug report submission
 app.include_router(diagnostics_router)  # Diagnostics page data
+app.include_router(device_diagnostics_router)  # Read-only device diagnosis
 app.include_router(wizard_audit_router)  # Wizard audit trail
 app.include_router(event_router)  # SSE device event stream
 

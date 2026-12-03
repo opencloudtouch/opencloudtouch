@@ -2895,6 +2895,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/diagnostics/devices/{device_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Device Diagnosis
+     * @description Diagnose one speaker from reads only (no writes, no automatic repair).
+     *
+     *     A finding's ``status`` is ok, warning, problem or unknown; ``unknown`` means
+     *     OCT could not observe it (for example the speaker did not answer), not a defect.
+     */
+    get: operations["get_device_diagnosis_api_diagnostics_devices__device_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/diagnostics/devices/{device_id}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export Device Diagnosis
+     * @description The same report for sharing: addresses masked, accounts and secrets removed,
+     *     at most 64 KB.
+     */
+    get: operations["export_device_diagnosis_api_diagnostics_devices__device_id__export_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/wizard/audit-log": {
     parameters: {
       query?: never;
@@ -3503,6 +3547,21 @@ export interface components {
       [key: string]: unknown;
     };
     /**
+     * DeviceDiagnosticReport
+     * @description GET /api/diagnostics/devices/{device_id}.
+     */
+    DeviceDiagnosticReport: {
+      /** Device Id */
+      device_id: string;
+      /**
+       * Collected At
+       * Format: date-time
+       */
+      collected_at: string;
+      /** Findings */
+      findings: components["schemas"]["Finding"][];
+    };
+    /**
      * DeviceListResponse
      * @description Response containing all stored devices.
      */
@@ -3912,6 +3971,36 @@ export interface components {
       message: string;
       /** Error */
       error?: string | null;
+    };
+    /**
+     * Finding
+     * @description One observation about a device with its meaning and the safe next step.
+     */
+    Finding: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "ok" | "warning" | "problem" | "unknown";
+      /**
+       * Confidence
+       * @enum {string}
+       */
+      confidence: "verified" | "inferred" | "unknown";
+      /** Evidence */
+      evidence: {
+        [key: string]: unknown;
+      };
+      /** Scope */
+      scope: string;
+      /** Impact */
+      impact: string;
+      /** Next Step */
+      next_step: string;
     };
     /** FirstChildAudio */
     FirstChildAudio: {
@@ -9457,6 +9546,68 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+    };
+  };
+  get_device_diagnosis_api_diagnostics_devices__device_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeviceDiagnosticReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  export_device_diagnosis_api_diagnostics_devices__device_id__export_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
