@@ -942,7 +942,119 @@
     "statusOnline": "Online",
     "statusStale": "Inte sedd på länge",
     "statusOffline": "Offline",
-    "unknownValue": "okänd"
+    "unknownValue": "okänd",
+    "check": {
+      "run": "Kontrollera enhet",
+      "running": "Kontrollerar…",
+      "failed": "Kontrollen slutfördes inte.",
+      "export": "Exportera rapport",
+      "nextStep": "Nästa steg",
+      "impact": "Påverkan",
+      "collectedAt": "Kontrollerad {{time}}",
+      "listLabel": "Resultat av enhetskontrollen",
+      "unknownImpact": "Okänt.",
+      "unknownNext": "Kontrollera igen när högtalaren går att nå.",
+      "status": {
+        "ok": "OK",
+        "warning": "Varning",
+        "problem": "Problem",
+        "unknown": "Okänt"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "Högtalaren svarar"
+        },
+        "no_answer": {
+          "title": "Högtalaren svarar inte just nu",
+          "impact": "Styrning och status för den här högtalaren är otillgängliga tills den svarar.",
+          "next": "Kontrollera att högtalaren har ström och är i nätverket; i viloläge svarar den ändå. Om adressen har ändrats, sök efter enheter igen."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "På den här adressen svarar den förväntade högtalaren"
+        },
+        "other_speaker": {
+          "title": "En annan högtalare svarar på den här adressen",
+          "impact": "Kommandon till den här högtalaren skulle nå en annan högtalare.",
+          "next": "Sök efter enheter igen så att OCT känner till de aktuella adresserna."
+        },
+        "unknown": {
+          "title": "Högtalarens identitet har inte kontrollerats"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmwareversion"
+        },
+        "unknown": {
+          "title": "Firmwareversionen kunde inte läsas"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "Högtalaren använder denna OCT"
+        },
+        "bose_cloud": {
+          "title": "Högtalaren använder fortfarande Bose-molnet",
+          "impact": "Förval, senast spelat och kontot hanteras inte av OCT.",
+          "next": "Kör installationsguiden för den här högtalaren."
+        },
+        "other_host": {
+          "title": "Högtalaren använder en annan OCT-adress",
+          "impact": "Om adressen inte är denna OCT hamnar förval och senast spelat någon annanstans.",
+          "next": "Om OCT har flyttats, kör guiden igen; om adressen är ett annat namn för denna OCT behövs inget göras."
+        },
+        "unknown": {
+          "title": "Tjänstemålet kunde inte läsas"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "Högtalaren är parkopplad"
+        },
+        "not_paired": {
+          "title": "Högtalaren är inte parkopplad med något konto",
+          "impact": "OCT sparar inga förval eller senast spelat för den här högtalaren.",
+          "next": "Slutför installationsguiden (steget koppla konto)."
+        },
+        "mismatch": {
+          "title": "Högtalaren rapporterar ett annat konto än det OCT har sparat",
+          "impact": "OCT kan leverera ett annat kontos förval till den här högtalaren.",
+          "next": "Kör guiden igen så att högtalaren och OCT stämmer överens."
+        },
+        "unknown": {
+          "title": "Kontot kunde inte läsas"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Liveuppdateringar är anslutna"
+        },
+        "interrupted": {
+          "title": "Liveuppdateringar är avbrutna",
+          "impact": "Ändringar som görs på högtalaren syns i OCT först efter återanslutning.",
+          "next": "OCT återansluter själv; kontrollera högtalarens nätverk om det kvarstår."
+        },
+        "none": {
+          "title": "Ingen liveanslutning ännu",
+          "impact": "Okänt.",
+          "next": "OCT ansluter efter nästa sökning eller omstart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Källistan är registrerad"
+        },
+        "unrecorded": {
+          "title": "Källistan är inte registrerad ännu",
+          "impact": "Alla källknappar visas, även sådana som högtalaren kanske saknar.",
+          "next": "Sök efter enheter igen för att registrera högtalarens källor."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Klicka för att byta namn",

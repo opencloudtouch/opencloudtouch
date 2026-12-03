@@ -942,7 +942,119 @@
     "statusOnline": "Online",
     "statusStale": "Not seen recently",
     "statusOffline": "Offline",
-    "unknownValue": "unknown"
+    "unknownValue": "unknown",
+    "check": {
+      "run": "Check device",
+      "running": "Checking…",
+      "failed": "The check did not complete.",
+      "export": "Export report",
+      "nextStep": "Next step",
+      "impact": "Effect",
+      "collectedAt": "Checked {{time}}",
+      "listLabel": "Device check results",
+      "unknownImpact": "Not known.",
+      "unknownNext": "Check again when the speaker is reachable.",
+      "status": {
+        "ok": "OK",
+        "warning": "Warning",
+        "problem": "Problem",
+        "unknown": "Unknown"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "The speaker answers"
+        },
+        "no_answer": {
+          "title": "The speaker does not answer right now",
+          "impact": "Controls and status for this speaker are unavailable until it answers.",
+          "next": "Check that the speaker has power and is on the network; a speaker in standby still answers. If its address changed, run discovery again."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "The speaker at this address is the expected one"
+        },
+        "other_speaker": {
+          "title": "Another speaker answers at this address",
+          "impact": "Commands for this speaker would reach a different speaker.",
+          "next": "Run discovery again so OCT learns the current addresses."
+        },
+        "unknown": {
+          "title": "Speaker identity not checked"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmware version"
+        },
+        "unknown": {
+          "title": "Firmware version not read"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "The speaker uses this OCT"
+        },
+        "bose_cloud": {
+          "title": "The speaker still uses the Bose cloud",
+          "impact": "Presets, recents and the account are not served by OCT.",
+          "next": "Run the setup wizard for this speaker."
+        },
+        "other_host": {
+          "title": "The speaker uses a different OCT address",
+          "impact": "If that address is not this OCT, presets and recents go elsewhere.",
+          "next": "If OCT moved, run the setup wizard again; if the address is another name for this OCT, nothing needs to be done."
+        },
+        "unknown": {
+          "title": "Service target not read"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "The speaker is paired"
+        },
+        "not_paired": {
+          "title": "The speaker is not paired with an account",
+          "impact": "Presets and recents are not kept by OCT for this speaker.",
+          "next": "Finish the setup wizard (account pairing step)."
+        },
+        "mismatch": {
+          "title": "The speaker reports a different account than OCT stored",
+          "impact": "OCT may serve another account's presets to this speaker.",
+          "next": "Run the setup wizard again so speaker and OCT agree."
+        },
+        "unknown": {
+          "title": "Account not read"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Live updates are connected"
+        },
+        "interrupted": {
+          "title": "Live updates are interrupted",
+          "impact": "Changes made on the speaker appear in OCT only after it reconnects.",
+          "next": "OCT reconnects by itself; check the speaker's network if it persists."
+        },
+        "none": {
+          "title": "No live connection yet",
+          "impact": "Not known.",
+          "next": "OCT connects after the next discovery or restart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Source list recorded"
+        },
+        "unrecorded": {
+          "title": "Source list not recorded yet",
+          "impact": "Every source key is shown, also ones this speaker may not have.",
+          "next": "Run discovery again to record the speaker's sources."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Click to rename",

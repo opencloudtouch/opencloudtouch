@@ -942,7 +942,119 @@
     "statusOnline": "Online",
     "statusStale": "Länger nicht gesehen",
     "statusOffline": "Offline",
-    "unknownValue": "unbekannt"
+    "unknownValue": "unbekannt",
+    "check": {
+      "run": "Gerät prüfen",
+      "running": "Prüfe…",
+      "failed": "Die Prüfung wurde nicht abgeschlossen.",
+      "export": "Bericht exportieren",
+      "nextStep": "Nächster Schritt",
+      "impact": "Auswirkung",
+      "collectedAt": "Geprüft {{time}}",
+      "listLabel": "Ergebnisse der Geräteprüfung",
+      "unknownImpact": "Nicht bekannt.",
+      "unknownNext": "Erneut prüfen, sobald der Lautsprecher erreichbar ist.",
+      "status": {
+        "ok": "OK",
+        "warning": "Warnung",
+        "problem": "Problem",
+        "unknown": "Unbekannt"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "Der Lautsprecher antwortet"
+        },
+        "no_answer": {
+          "title": "Der Lautsprecher antwortet gerade nicht",
+          "impact": "Steuerung und Status dieses Lautsprechers sind nicht verfügbar, bis er antwortet.",
+          "next": "Prüfen, ob der Lautsprecher Strom hat und im Netzwerk ist; auch im Standby antwortet er. Hat sich seine Adresse geändert, die Gerätesuche erneut starten."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Unter dieser Adresse antwortet der erwartete Lautsprecher"
+        },
+        "other_speaker": {
+          "title": "Unter dieser Adresse antwortet ein anderer Lautsprecher",
+          "impact": "Befehle für diesen Lautsprecher würden einen anderen Lautsprecher erreichen.",
+          "next": "Die Gerätesuche erneut starten, damit OCT die aktuellen Adressen kennt."
+        },
+        "unknown": {
+          "title": "Identität des Lautsprechers nicht geprüft"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmware-Version"
+        },
+        "unknown": {
+          "title": "Firmware-Version nicht gelesen"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "Der Lautsprecher nutzt dieses OCT"
+        },
+        "bose_cloud": {
+          "title": "Der Lautsprecher nutzt noch die Bose-Cloud",
+          "impact": "Presets, zuletzt Gespieltes und das Konto werden nicht von OCT bedient.",
+          "next": "Den Setup-Assistenten für diesen Lautsprecher ausführen."
+        },
+        "other_host": {
+          "title": "Der Lautsprecher nutzt eine andere OCT-Adresse",
+          "impact": "Ist diese Adresse nicht dieses OCT, landen Presets und zuletzt Gespieltes woanders.",
+          "next": "Ist OCT umgezogen, den Setup-Assistenten erneut ausführen; ist die Adresse nur ein anderer Name für dieses OCT, ist nichts zu tun."
+        },
+        "unknown": {
+          "title": "Dienstziel nicht gelesen"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "Der Lautsprecher ist gekoppelt"
+        },
+        "not_paired": {
+          "title": "Der Lautsprecher ist mit keinem Konto gekoppelt",
+          "impact": "OCT speichert für diesen Lautsprecher keine Presets und kein zuletzt Gespieltes.",
+          "next": "Den Setup-Assistenten abschließen (Schritt Konto koppeln)."
+        },
+        "mismatch": {
+          "title": "Der Lautsprecher meldet ein anderes Konto als in OCT gespeichert",
+          "impact": "OCT könnte diesem Lautsprecher die Presets eines anderen Kontos liefern.",
+          "next": "Den Setup-Assistenten erneut ausführen, damit Lautsprecher und OCT übereinstimmen."
+        },
+        "unknown": {
+          "title": "Konto nicht gelesen"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Live-Updates sind verbunden"
+        },
+        "interrupted": {
+          "title": "Live-Updates sind unterbrochen",
+          "impact": "Änderungen am Lautsprecher erscheinen in OCT erst nach dem erneuten Verbinden.",
+          "next": "OCT verbindet sich selbst neu; hält es an, das Netzwerk des Lautsprechers prüfen."
+        },
+        "none": {
+          "title": "Noch keine Live-Verbindung",
+          "impact": "Nicht bekannt.",
+          "next": "OCT verbindet sich nach der nächsten Gerätesuche oder einem Neustart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Quellenliste erfasst"
+        },
+        "unrecorded": {
+          "title": "Quellenliste noch nicht erfasst",
+          "impact": "Alle Quellentasten werden angezeigt, auch solche, die dieser Lautsprecher vielleicht nicht hat.",
+          "next": "Die Gerätesuche erneut starten, um die Quellen des Lautsprechers zu erfassen."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Klicken zum Umbenennen",

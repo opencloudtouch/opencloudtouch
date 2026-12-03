@@ -36,9 +36,14 @@ _UNKNOWN_STEP = "Check again when the speaker is reachable."
 
 
 class Finding(BaseModel):
-    """One observation about a device with its meaning and the safe next step."""
+    """One observation about a device with its meaning and the safe next step.
+
+    ``code`` names the exact message (``<area>.<variant>``) so clients can translate
+    ``title``, ``impact`` and ``next_step``; the English texts are the fallback.
+    """
 
     id: str
+    code: str
     title: str
     status: Status
     confidence: Confidence
@@ -59,6 +64,7 @@ class DeviceDiagnosticReport(BaseModel):
 def _f(
     id: str,
     title: str,
+    code: str,
     status: Status,
     confidence: Confidence,
     evidence: dict[str, Any],
@@ -68,6 +74,7 @@ def _f(
 ) -> Finding:
     return Finding(
         id=id,
+        code=code,
         title=title,
         status=status,
         confidence=confidence,
@@ -145,6 +152,7 @@ class DiagnosticsService:
             return _f(
                 "speaker_reachable",
                 "The speaker answers",
+                "reachable.ok",
                 "ok",
                 "verified",
                 {"ip": device.ip},
@@ -154,6 +162,7 @@ class DiagnosticsService:
         return _f(
             "speaker_reachable",
             "The speaker does not answer right now",
+            "reachable.no_answer",
             "warning",
             "verified",
             {"ip": device.ip, "error": error},
@@ -165,12 +174,12 @@ class DiagnosticsService:
     def _from_info(self, device, info: dict[str, str] | None) -> list[Finding]:
         if info is None:
             return [
-                _f(fid, title, "unknown", "unknown", {}, "Not known.", _UNKNOWN_STEP)
-                for fid, title in (
-                    ("device_identity", "Speaker identity not checked"),
-                    ("firmware", "Firmware version not read"),
-                    ("marge_target", "Service target not read"),
-                    ("account", "Account not read"),
+                _f(fid, title, code, "unknown", "unknown", {}, "Not known.", _UNKNOWN_STEP)
+                for fid, title, code in (
+                    ("device_identity", "Speaker identity not checked", "identity.unknown"),
+                    ("firmware", "Firmware version not read", "firmware.unknown"),
+                    ("marge_target", "Service target not read", "marge.unknown"),
+                    ("account", "Account not read", "account.unknown"),
                 )
             ]
         return [
@@ -186,6 +195,7 @@ class DiagnosticsService:
             return _f(
                 "device_identity",
                 "The speaker at this address is the expected one",
+                "identity.ok",
                 "ok",
                 "verified",
                 {"observed": observed},
@@ -195,6 +205,7 @@ class DiagnosticsService:
         return _f(
             "device_identity",
             "Another speaker answers at this address",
+            "identity.other_speaker",
             "problem",
             "verified",
             {"expected": device.device_id, "observed": observed},
@@ -206,6 +217,7 @@ class DiagnosticsService:
         return _f(
             "firmware",
             "Firmware version",
+            "firmware.ok",
             "ok",
             "verified",
             {"version": info["firmware"]},
@@ -221,6 +233,7 @@ class DiagnosticsService:
             return _f(
                 "marge_target",
                 "The speaker still uses the Bose cloud",
+                "marge.bose_cloud",
                 "problem",
                 "verified",
                 evidence,
@@ -231,6 +244,7 @@ class DiagnosticsService:
             return _f(
                 "marge_target",
                 "The speaker uses this OCT",
+                "marge.ok",
                 "ok",
                 "verified",
                 evidence,
@@ -240,6 +254,7 @@ class DiagnosticsService:
         return _f(
             "marge_target",
             "The speaker uses a different OCT address",
+            "marge.other_host",
             "warning",
             "inferred",
             evidence,
@@ -255,6 +270,7 @@ class DiagnosticsService:
             return _f(
                 "account",
                 "The speaker is not paired with an account",
+                "account.not_paired",
                 "warning",
                 "verified",
                 evidence,
@@ -265,6 +281,7 @@ class DiagnosticsService:
             return _f(
                 "account",
                 "The speaker reports a different account than OCT stored",
+                "account.mismatch",
                 "warning",
                 "verified",
                 evidence,
@@ -274,6 +291,7 @@ class DiagnosticsService:
         return _f(
             "account",
             "The speaker is paired",
+            "account.ok",
             "ok",
             "verified",
             evidence,
@@ -289,6 +307,7 @@ class DiagnosticsService:
             return _f(
                 "live_connection",
                 "Live updates are connected",
+                "live.ok",
                 "ok",
                 "verified",
                 evidence,
@@ -299,6 +318,7 @@ class DiagnosticsService:
             return _f(
                 "live_connection",
                 "Live updates are interrupted",
+                "live.interrupted",
                 "warning",
                 "verified",
                 evidence,
@@ -308,6 +328,7 @@ class DiagnosticsService:
         return _f(
             "live_connection",
             "No live connection yet",
+            "live.none",
             "unknown",
             "unknown",
             evidence,
@@ -321,6 +342,7 @@ class DiagnosticsService:
             return _f(
                 "capabilities",
                 "Source list not recorded yet",
+                "capabilities.unrecorded",
                 "unknown",
                 "unknown",
                 {},
@@ -330,6 +352,7 @@ class DiagnosticsService:
         return _f(
             "capabilities",
             "Source list recorded",
+            "capabilities.ok",
             "ok",
             "verified",
             {"listed_sources": list(listed)},

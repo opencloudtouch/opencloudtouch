@@ -942,7 +942,119 @@
     "statusOnline": "En ligne",
     "statusStale": "Pas vu récemment",
     "statusOffline": "Hors ligne",
-    "unknownValue": "inconnu"
+    "unknownValue": "inconnu",
+    "check": {
+      "run": "Vérifier l'appareil",
+      "running": "Vérification…",
+      "failed": "La vérification n'a pas abouti.",
+      "export": "Exporter le rapport",
+      "nextStep": "Étape suivante",
+      "impact": "Effet",
+      "collectedAt": "Vérifié {{time}}",
+      "listLabel": "Résultats de la vérification",
+      "unknownImpact": "Inconnu.",
+      "unknownNext": "Vérifier à nouveau lorsque l'enceinte est joignable.",
+      "status": {
+        "ok": "OK",
+        "warning": "Avertissement",
+        "problem": "Problème",
+        "unknown": "Inconnu"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "L'enceinte répond"
+        },
+        "no_answer": {
+          "title": "L'enceinte ne répond pas pour le moment",
+          "impact": "Les commandes et l'état de cette enceinte sont indisponibles jusqu'à ce qu'elle réponde.",
+          "next": "Vérifiez que l'enceinte est alimentée et sur le réseau ; en veille, elle répond quand même. Si son adresse a changé, relancez la recherche."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "L'enceinte à cette adresse est celle attendue"
+        },
+        "other_speaker": {
+          "title": "Une autre enceinte répond à cette adresse",
+          "impact": "Les commandes pour cette enceinte atteindraient une autre enceinte.",
+          "next": "Relancez la recherche pour qu'OCT connaisse les adresses actuelles."
+        },
+        "unknown": {
+          "title": "Identité de l'enceinte non vérifiée"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Version du firmware"
+        },
+        "unknown": {
+          "title": "Version du firmware non lue"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "L'enceinte utilise cet OCT"
+        },
+        "bose_cloud": {
+          "title": "L'enceinte utilise encore le cloud Bose",
+          "impact": "Les présélections, les écoutes récentes et le compte ne sont pas servis par OCT.",
+          "next": "Lancez l'assistant de configuration pour cette enceinte."
+        },
+        "other_host": {
+          "title": "L'enceinte utilise une autre adresse OCT",
+          "impact": "Si cette adresse n'est pas cet OCT, les présélections et écoutes récentes vont ailleurs.",
+          "next": "Si OCT a déménagé, relancez l'assistant ; si l'adresse est un autre nom de cet OCT, rien à faire."
+        },
+        "unknown": {
+          "title": "Cible du service non lue"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "L'enceinte est associée"
+        },
+        "not_paired": {
+          "title": "L'enceinte n'est associée à aucun compte",
+          "impact": "OCT ne conserve ni présélections ni écoutes récentes pour cette enceinte.",
+          "next": "Terminez l'assistant de configuration (étape d'association du compte)."
+        },
+        "mismatch": {
+          "title": "L'enceinte indique un autre compte que celui enregistré par OCT",
+          "impact": "OCT pourrait fournir à cette enceinte les présélections d'un autre compte.",
+          "next": "Relancez l'assistant pour que l'enceinte et OCT concordent."
+        },
+        "unknown": {
+          "title": "Compte non lu"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Les mises à jour en direct sont connectées"
+        },
+        "interrupted": {
+          "title": "Les mises à jour en direct sont interrompues",
+          "impact": "Les changements faits sur l'enceinte n'apparaissent dans OCT qu'après la reconnexion.",
+          "next": "OCT se reconnecte seul ; vérifiez le réseau de l'enceinte si cela persiste."
+        },
+        "none": {
+          "title": "Pas encore de connexion en direct",
+          "impact": "Inconnu.",
+          "next": "OCT se connecte après la prochaine recherche ou un redémarrage."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Liste des sources enregistrée"
+        },
+        "unrecorded": {
+          "title": "Liste des sources pas encore enregistrée",
+          "impact": "Toutes les touches de source sont affichées, même celles que l'enceinte n'a peut-être pas.",
+          "next": "Relancez la recherche pour enregistrer les sources de l'enceinte."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Cliquer pour renommer",

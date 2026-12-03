@@ -3975,10 +3975,15 @@ export interface components {
     /**
      * Finding
      * @description One observation about a device with its meaning and the safe next step.
+     *
+     *     ``code`` names the exact message (``<area>.<variant>``) so clients can translate
+     *     ``title``, ``impact`` and ``next_step``; the English texts are the fallback.
      */
     Finding: {
       /** Id */
       id: string;
+      /** Code */
+      code: string;
       /** Title */
       title: string;
       /**

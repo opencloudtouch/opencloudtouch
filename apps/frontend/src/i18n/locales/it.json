@@ -942,7 +942,119 @@
     "statusOnline": "Online",
     "statusStale": "Non visto di recente",
     "statusOffline": "Offline",
-    "unknownValue": "sconosciuto"
+    "unknownValue": "sconosciuto",
+    "check": {
+      "run": "Verifica dispositivo",
+      "running": "Verifica in corso…",
+      "failed": "La verifica non è stata completata.",
+      "export": "Esporta rapporto",
+      "nextStep": "Passo successivo",
+      "impact": "Effetto",
+      "collectedAt": "Verificato {{time}}",
+      "listLabel": "Risultati della verifica",
+      "unknownImpact": "Non noto.",
+      "unknownNext": "Verificare di nuovo quando l'altoparlante è raggiungibile.",
+      "status": {
+        "ok": "OK",
+        "warning": "Avviso",
+        "problem": "Problema",
+        "unknown": "Sconosciuto"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "L'altoparlante risponde"
+        },
+        "no_answer": {
+          "title": "L'altoparlante al momento non risponde",
+          "impact": "Comandi e stato di questo altoparlante non sono disponibili finché non risponde.",
+          "next": "Verificare che l'altoparlante sia alimentato e in rete; anche in standby risponde. Se l'indirizzo è cambiato, ripetere la ricerca."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "All'indirizzo risponde l'altoparlante previsto"
+        },
+        "other_speaker": {
+          "title": "A questo indirizzo risponde un altro altoparlante",
+          "impact": "I comandi per questo altoparlante raggiungerebbero un altro altoparlante.",
+          "next": "Ripetere la ricerca affinché OCT conosca gli indirizzi attuali."
+        },
+        "unknown": {
+          "title": "Identità dell'altoparlante non verificata"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Versione firmware"
+        },
+        "unknown": {
+          "title": "Versione firmware non letta"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "L'altoparlante usa questo OCT"
+        },
+        "bose_cloud": {
+          "title": "L'altoparlante usa ancora il cloud Bose",
+          "impact": "Preset, ascolti recenti e account non sono gestiti da OCT.",
+          "next": "Eseguire la procedura guidata per questo altoparlante."
+        },
+        "other_host": {
+          "title": "L'altoparlante usa un altro indirizzo OCT",
+          "impact": "Se quell'indirizzo non è questo OCT, preset e ascolti recenti finiscono altrove.",
+          "next": "Se OCT è stato spostato, ripetere la procedura guidata; se l'indirizzo è un altro nome di questo OCT, non serve nulla."
+        },
+        "unknown": {
+          "title": "Destinazione del servizio non letta"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "L'altoparlante è associato"
+        },
+        "not_paired": {
+          "title": "L'altoparlante non è associato a un account",
+          "impact": "OCT non conserva preset né ascolti recenti per questo altoparlante.",
+          "next": "Completare la procedura guidata (passo di associazione account)."
+        },
+        "mismatch": {
+          "title": "L'altoparlante indica un account diverso da quello salvato in OCT",
+          "impact": "OCT potrebbe fornire a questo altoparlante i preset di un altro account.",
+          "next": "Ripetere la procedura guidata affinché altoparlante e OCT coincidano."
+        },
+        "unknown": {
+          "title": "Account non letto"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Gli aggiornamenti in tempo reale sono connessi"
+        },
+        "interrupted": {
+          "title": "Gli aggiornamenti in tempo reale sono interrotti",
+          "impact": "Le modifiche fatte sull'altoparlante compaiono in OCT solo dopo la riconnessione.",
+          "next": "OCT si riconnette da solo; se persiste, controllare la rete dell'altoparlante."
+        },
+        "none": {
+          "title": "Nessuna connessione in tempo reale",
+          "impact": "Non noto.",
+          "next": "OCT si connette dopo la prossima ricerca o un riavvio."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Elenco sorgenti registrato"
+        },
+        "unrecorded": {
+          "title": "Elenco sorgenti non ancora registrato",
+          "impact": "Vengono mostrati tutti i tasti sorgente, anche quelli che l'altoparlante forse non ha.",
+          "next": "Ripetere la ricerca per registrare le sorgenti dell'altoparlante."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Clicca per rinominare",

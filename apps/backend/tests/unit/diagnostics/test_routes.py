@@ -20,6 +20,7 @@ def _report() -> DeviceDiagnosticReport:
         findings=[
             Finding(
                 id="speaker_reachable",
+                code="reachable.ok",
                 title="The speaker answers",
                 status="ok",
                 confidence="verified",

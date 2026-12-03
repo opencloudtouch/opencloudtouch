@@ -942,7 +942,119 @@
     "statusOnline": "Online",
     "statusStale": "Lang niet gezien",
     "statusOffline": "Offline",
-    "unknownValue": "onbekend"
+    "unknownValue": "onbekend",
+    "check": {
+      "run": "Apparaat controleren",
+      "running": "Controleren…",
+      "failed": "De controle is niet voltooid.",
+      "export": "Rapport exporteren",
+      "nextStep": "Volgende stap",
+      "impact": "Gevolg",
+      "collectedAt": "Gecontroleerd {{time}}",
+      "listLabel": "Resultaten van de controle",
+      "unknownImpact": "Niet bekend.",
+      "unknownNext": "Opnieuw controleren zodra de speaker bereikbaar is.",
+      "status": {
+        "ok": "OK",
+        "warning": "Waarschuwing",
+        "problem": "Probleem",
+        "unknown": "Onbekend"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "De speaker antwoordt"
+        },
+        "no_answer": {
+          "title": "De speaker antwoordt op dit moment niet",
+          "impact": "Bediening en status van deze speaker zijn niet beschikbaar tot hij antwoordt.",
+          "next": "Controleer of de speaker stroom heeft en in het netwerk zit; ook in stand-by antwoordt hij. Is zijn adres veranderd, zoek dan opnieuw naar apparaten."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Op dit adres antwoordt de verwachte speaker"
+        },
+        "other_speaker": {
+          "title": "Op dit adres antwoordt een andere speaker",
+          "impact": "Opdrachten voor deze speaker zouden een andere speaker bereiken.",
+          "next": "Zoek opnieuw naar apparaten zodat OCT de huidige adressen kent."
+        },
+        "unknown": {
+          "title": "Identiteit van de speaker niet gecontroleerd"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmwareversie"
+        },
+        "unknown": {
+          "title": "Firmwareversie niet gelezen"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "De speaker gebruikt deze OCT"
+        },
+        "bose_cloud": {
+          "title": "De speaker gebruikt nog de Bose-cloud",
+          "impact": "Presets, recent afgespeeld en het account worden niet door OCT bediend.",
+          "next": "Voer de installatiewizard voor deze speaker uit."
+        },
+        "other_host": {
+          "title": "De speaker gebruikt een ander OCT-adres",
+          "impact": "Is dat adres niet deze OCT, dan gaan presets en recent afgespeeld ergens anders heen.",
+          "next": "Is OCT verhuisd, voer de wizard dan opnieuw uit; is het adres een andere naam voor deze OCT, dan hoeft er niets te gebeuren."
+        },
+        "unknown": {
+          "title": "Servicedoel niet gelezen"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "De speaker is gekoppeld"
+        },
+        "not_paired": {
+          "title": "De speaker is niet aan een account gekoppeld",
+          "impact": "OCT bewaart geen presets en recent afgespeeld voor deze speaker.",
+          "next": "Rond de installatiewizard af (stap account koppelen)."
+        },
+        "mismatch": {
+          "title": "De speaker meldt een ander account dan OCT heeft opgeslagen",
+          "impact": "OCT kan deze speaker de presets van een ander account leveren.",
+          "next": "Voer de wizard opnieuw uit zodat speaker en OCT overeenkomen."
+        },
+        "unknown": {
+          "title": "Account niet gelezen"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Live-updates zijn verbonden"
+        },
+        "interrupted": {
+          "title": "Live-updates zijn onderbroken",
+          "impact": "Wijzigingen op de speaker verschijnen pas in OCT na opnieuw verbinden.",
+          "next": "OCT verbindt zelf opnieuw; controleer het netwerk van de speaker als het aanhoudt."
+        },
+        "none": {
+          "title": "Nog geen live-verbinding",
+          "impact": "Niet bekend.",
+          "next": "OCT verbindt na de volgende zoekactie of een herstart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Bronnenlijst vastgelegd"
+        },
+        "unrecorded": {
+          "title": "Bronnenlijst nog niet vastgelegd",
+          "impact": "Alle brontoetsen worden getoond, ook die deze speaker misschien niet heeft.",
+          "next": "Zoek opnieuw naar apparaten om de bronnen van de speaker vast te leggen."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Klik om te hernoemen",

@@ -78,6 +78,8 @@ async def test_healthy_speaker_reports_ok_everywhere():
     }
     assert _by_id(report)["firmware"].evidence["version"].startswith("27.0.6")
     assert all(f.next_step for f in report.findings)
+    codes = [f.code for f in report.findings]
+    assert len(set(codes)) == len(codes) and all("." in c for c in codes)
 
 
 @pytest.mark.asyncio

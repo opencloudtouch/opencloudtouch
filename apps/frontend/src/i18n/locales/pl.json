@@ -942,7 +942,119 @@
     "statusOnline": "Online",
     "statusStale": "Dawno niewidziane",
     "statusOffline": "Offline",
-    "unknownValue": "nieznane"
+    "unknownValue": "nieznane",
+    "check": {
+      "run": "Sprawdź urządzenie",
+      "running": "Sprawdzanie…",
+      "failed": "Sprawdzanie nie zostało ukończone.",
+      "export": "Eksportuj raport",
+      "nextStep": "Następny krok",
+      "impact": "Skutek",
+      "collectedAt": "Sprawdzono {{time}}",
+      "listLabel": "Wyniki sprawdzenia urządzenia",
+      "unknownImpact": "Nieznane.",
+      "unknownNext": "Sprawdź ponownie, gdy głośnik będzie osiągalny.",
+      "status": {
+        "ok": "OK",
+        "warning": "Ostrzeżenie",
+        "problem": "Problem",
+        "unknown": "Nieznane"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "Głośnik odpowiada"
+        },
+        "no_answer": {
+          "title": "Głośnik w tej chwili nie odpowiada",
+          "impact": "Sterowanie i stan tego głośnika są niedostępne, dopóki nie odpowie.",
+          "next": "Sprawdź, czy głośnik ma zasilanie i jest w sieci; w trybie czuwania też odpowiada. Jeśli jego adres się zmienił, wyszukaj urządzenia ponownie."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Pod tym adresem odpowiada oczekiwany głośnik"
+        },
+        "other_speaker": {
+          "title": "Pod tym adresem odpowiada inny głośnik",
+          "impact": "Polecenia dla tego głośnika trafiłyby do innego głośnika.",
+          "next": "Wyszukaj urządzenia ponownie, aby OCT poznał aktualne adresy."
+        },
+        "unknown": {
+          "title": "Tożsamość głośnika nie została sprawdzona"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Wersja oprogramowania"
+        },
+        "unknown": {
+          "title": "Wersja oprogramowania nie została odczytana"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "Głośnik używa tego OCT"
+        },
+        "bose_cloud": {
+          "title": "Głośnik nadal używa chmury Bose",
+          "impact": "Ustawienia wstępne, ostatnio odtwarzane i konto nie są obsługiwane przez OCT.",
+          "next": "Uruchom kreator konfiguracji dla tego głośnika."
+        },
+        "other_host": {
+          "title": "Głośnik używa innego adresu OCT",
+          "impact": "Jeśli ten adres to nie ten OCT, ustawienia wstępne i ostatnio odtwarzane trafiają gdzie indziej.",
+          "next": "Jeśli OCT został przeniesiony, uruchom kreator ponownie; jeśli adres to inna nazwa tego OCT, nic nie trzeba robić."
+        },
+        "unknown": {
+          "title": "Cel usługi nie został odczytany"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "Głośnik jest sparowany"
+        },
+        "not_paired": {
+          "title": "Głośnik nie jest sparowany z żadnym kontem",
+          "impact": "OCT nie przechowuje ustawień wstępnych ani ostatnio odtwarzanych dla tego głośnika.",
+          "next": "Dokończ kreator konfiguracji (krok parowania konta)."
+        },
+        "mismatch": {
+          "title": "Głośnik zgłasza inne konto niż zapisane w OCT",
+          "impact": "OCT może dostarczać temu głośnikowi ustawienia wstępne innego konta.",
+          "next": "Uruchom kreator ponownie, aby głośnik i OCT były zgodne."
+        },
+        "unknown": {
+          "title": "Konto nie zostało odczytane"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Aktualizacje na żywo są połączone"
+        },
+        "interrupted": {
+          "title": "Aktualizacje na żywo są przerwane",
+          "impact": "Zmiany wprowadzone na głośniku pojawią się w OCT dopiero po ponownym połączeniu.",
+          "next": "OCT łączy się ponownie samodzielnie; jeśli to trwa, sprawdź sieć głośnika."
+        },
+        "none": {
+          "title": "Brak jeszcze połączenia na żywo",
+          "impact": "Nieznane.",
+          "next": "OCT połączy się po następnym wyszukiwaniu lub ponownym uruchomieniu."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Lista źródeł zapisana"
+        },
+        "unrecorded": {
+          "title": "Lista źródeł nie została jeszcze zapisana",
+          "impact": "Wyświetlane są wszystkie przyciski źródeł, także te, których ten głośnik może nie mieć.",
+          "next": "Wyszukaj urządzenia ponownie, aby zapisać źródła głośnika."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Kliknij, aby zmienić nazwę",

@@ -8,6 +8,7 @@ import StatusBadge from "../components/StatusBadge";
 import type { SetupStatus } from "../api/setup";
 import { Icon } from "../components/Icon";
 import BackToAbout from "../components/BackToAbout";
+import DeviceDiagnosis from "../components/DeviceDiagnosis";
 import "./Diagnostics.css";
 import { userErrorMessage } from "../utils/errorMessages";
 
@@ -288,6 +289,7 @@ export default function Diagnostics() {
                     />
                   </Row>
                 </dl>
+                <DeviceDiagnosis deviceId={device.device_id} />
               </article>
             ))}
           </div>

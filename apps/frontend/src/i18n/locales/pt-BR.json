@@ -942,7 +942,119 @@
     "statusOnline": "Online",
     "statusStale": "Não visto recentemente",
     "statusOffline": "Offline",
-    "unknownValue": "desconhecido"
+    "unknownValue": "desconhecido",
+    "check": {
+      "run": "Verificar dispositivo",
+      "running": "Verificando…",
+      "failed": "A verificação não foi concluída.",
+      "export": "Exportar relatório",
+      "nextStep": "Próximo passo",
+      "impact": "Efeito",
+      "collectedAt": "Verificado {{time}}",
+      "listLabel": "Resultados da verificação",
+      "unknownImpact": "Desconhecido.",
+      "unknownNext": "Verifique novamente quando a caixa de som estiver acessível.",
+      "status": {
+        "ok": "OK",
+        "warning": "Aviso",
+        "problem": "Problema",
+        "unknown": "Desconhecido"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "A caixa de som responde"
+        },
+        "no_answer": {
+          "title": "A caixa de som não está respondendo agora",
+          "impact": "Controles e status desta caixa de som ficam indisponíveis até ela responder.",
+          "next": "Verifique se a caixa de som tem energia e está na rede; em espera ela também responde. Se o endereço mudou, busque os dispositivos novamente."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Neste endereço responde a caixa de som esperada"
+        },
+        "other_speaker": {
+          "title": "Outra caixa de som responde neste endereço",
+          "impact": "Comandos para esta caixa de som chegariam a outra caixa de som.",
+          "next": "Busque os dispositivos novamente para o OCT conhecer os endereços atuais."
+        },
+        "unknown": {
+          "title": "Identidade da caixa de som não verificada"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Versão do firmware"
+        },
+        "unknown": {
+          "title": "Versão do firmware não lida"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "A caixa de som usa este OCT"
+        },
+        "bose_cloud": {
+          "title": "A caixa de som ainda usa a nuvem da Bose",
+          "impact": "Predefinições, recentes e a conta não são atendidos pelo OCT.",
+          "next": "Execute o assistente de configuração para esta caixa de som."
+        },
+        "other_host": {
+          "title": "A caixa de som usa outro endereço do OCT",
+          "impact": "Se esse endereço não for este OCT, predefinições e recentes vão para outro lugar.",
+          "next": "Se o OCT mudou de lugar, execute o assistente novamente; se o endereço for outro nome deste OCT, nada precisa ser feito."
+        },
+        "unknown": {
+          "title": "Destino do serviço não lido"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "A caixa de som está pareada"
+        },
+        "not_paired": {
+          "title": "A caixa de som não está pareada com uma conta",
+          "impact": "O OCT não guarda predefinições nem recentes para esta caixa de som.",
+          "next": "Conclua o assistente de configuração (etapa de parear conta)."
+        },
+        "mismatch": {
+          "title": "A caixa de som informa uma conta diferente da salva no OCT",
+          "impact": "O OCT pode entregar a esta caixa de som as predefinições de outra conta.",
+          "next": "Execute o assistente novamente para que caixa de som e OCT concordem."
+        },
+        "unknown": {
+          "title": "Conta não lida"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "As atualizações ao vivo estão conectadas"
+        },
+        "interrupted": {
+          "title": "As atualizações ao vivo estão interrompidas",
+          "impact": "Alterações feitas na caixa de som só aparecem no OCT após reconectar.",
+          "next": "O OCT reconecta sozinho; se persistir, verifique a rede da caixa de som."
+        },
+        "none": {
+          "title": "Ainda sem conexão ao vivo",
+          "impact": "Desconhecido.",
+          "next": "O OCT conecta após a próxima busca ou reinício."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Lista de fontes registrada"
+        },
+        "unrecorded": {
+          "title": "Lista de fontes ainda não registrada",
+          "impact": "Todas as teclas de fonte são mostradas, também as que esta caixa de som talvez não tenha.",
+          "next": "Busque os dispositivos novamente para registrar as fontes da caixa de som."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Clique para renomear",

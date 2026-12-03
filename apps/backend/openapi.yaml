@@ -5540,6 +5540,9 @@ components:
         id:
           type: string
           title: Id
+        code:
+          type: string
+          title: Code
         title:
           type: string
           title: Title
@@ -5574,6 +5577,7 @@ components:
       type: object
       required:
       - id
+      - code
       - title
       - status
       - confidence
@@ -5582,8 +5586,13 @@ components:
       - impact
       - next_step
       title: Finding
-      description: One observation about a device with its meaning and the safe next
+      description: 'One observation about a device with its meaning and the safe next
         step.
+
+
+        ``code`` names the exact message (``<area>.<variant>``) so clients can translate
+
+        ``title``, ``impact`` and ``next_step``; the English texts are the fallback.'
     FirstChildAudio:
       properties:
         first_child_is_audio:

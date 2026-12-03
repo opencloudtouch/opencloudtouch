@@ -942,7 +942,119 @@
     "statusOnline": "En línea",
     "statusStale": "No visto recientemente",
     "statusOffline": "Sin conexión",
-    "unknownValue": "desconocido"
+    "unknownValue": "desconocido",
+    "check": {
+      "run": "Comprobar dispositivo",
+      "running": "Comprobando…",
+      "failed": "La comprobación no se completó.",
+      "export": "Exportar informe",
+      "nextStep": "Siguiente paso",
+      "impact": "Efecto",
+      "collectedAt": "Comprobado {{time}}",
+      "listLabel": "Resultados de la comprobación",
+      "unknownImpact": "Desconocido.",
+      "unknownNext": "Vuelva a comprobar cuando el altavoz esté accesible.",
+      "status": {
+        "ok": "OK",
+        "warning": "Advertencia",
+        "problem": "Problema",
+        "unknown": "Desconocido"
+      }
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "El altavoz responde"
+        },
+        "no_answer": {
+          "title": "El altavoz no responde en este momento",
+          "impact": "Los controles y el estado de este altavoz no están disponibles hasta que responda.",
+          "next": "Compruebe que el altavoz tiene corriente y está en la red; en reposo también responde. Si su dirección cambió, vuelva a buscar dispositivos."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "En esta dirección responde el altavoz esperado"
+        },
+        "other_speaker": {
+          "title": "Otro altavoz responde en esta dirección",
+          "impact": "Los comandos para este altavoz llegarían a otro altavoz.",
+          "next": "Vuelva a buscar dispositivos para que OCT conozca las direcciones actuales."
+        },
+        "unknown": {
+          "title": "Identidad del altavoz no comprobada"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Versión del firmware"
+        },
+        "unknown": {
+          "title": "Versión del firmware no leída"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "El altavoz usa este OCT"
+        },
+        "bose_cloud": {
+          "title": "El altavoz todavía usa la nube de Bose",
+          "impact": "OCT no sirve los presets, los recientes ni la cuenta.",
+          "next": "Ejecute el asistente de configuración para este altavoz."
+        },
+        "other_host": {
+          "title": "El altavoz usa otra dirección de OCT",
+          "impact": "Si esa dirección no es este OCT, los presets y recientes van a otro sitio.",
+          "next": "Si OCT se trasladó, vuelva a ejecutar el asistente; si la dirección es otro nombre de este OCT, no hay que hacer nada."
+        },
+        "unknown": {
+          "title": "Destino del servicio no leído"
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "El altavoz está vinculado"
+        },
+        "not_paired": {
+          "title": "El altavoz no está vinculado a ninguna cuenta",
+          "impact": "OCT no guarda presets ni recientes para este altavoz.",
+          "next": "Termine el asistente de configuración (paso de vincular cuenta)."
+        },
+        "mismatch": {
+          "title": "El altavoz indica una cuenta distinta de la guardada en OCT",
+          "impact": "OCT podría servir a este altavoz los presets de otra cuenta.",
+          "next": "Vuelva a ejecutar el asistente para que altavoz y OCT coincidan."
+        },
+        "unknown": {
+          "title": "Cuenta no leída"
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Las actualizaciones en directo están conectadas"
+        },
+        "interrupted": {
+          "title": "Las actualizaciones en directo están interrumpidas",
+          "impact": "Los cambios hechos en el altavoz aparecen en OCT solo tras reconectar.",
+          "next": "OCT se reconecta solo; si persiste, revise la red del altavoz."
+        },
+        "none": {
+          "title": "Aún no hay conexión en directo",
+          "impact": "Desconocido.",
+          "next": "OCT se conecta tras la próxima búsqueda o un reinicio."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Lista de fuentes registrada"
+        },
+        "unrecorded": {
+          "title": "Lista de fuentes aún no registrada",
+          "impact": "Se muestran todas las teclas de fuente, también las que este altavoz quizá no tenga.",
+          "next": "Vuelva a buscar dispositivos para registrar las fuentes del altavoz."
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Haz clic para renombrar",
