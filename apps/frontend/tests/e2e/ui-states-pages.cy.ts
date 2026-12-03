@@ -35,8 +35,8 @@ data: ${JSON.stringify(data)}
       );
       cy.visit("/welcome");
       cy.get('[data-test="discover-button"]').click();
-      cy.get(".toast-info").should("be.visible");
-      cy.get(".toast-error").should("not.exist");
+      cy.get(".ui-toast-region .ui-toast[role=status]").should("be.visible");
+      cy.get(".ui-toast-region .ui-toast[role=alert]").should("not.exist");
     });
 
     it("reports any other scan failure as an error", () => {
@@ -48,8 +48,8 @@ data: ${JSON.stringify(data)}
       );
       cy.visit("/welcome");
       cy.get('[data-test="discover-button"]').click();
-      cy.get(".toast-error").should("be.visible");
-      cy.get(".toast-info").should("not.exist");
+      cy.get(".ui-toast-region .ui-toast[role=alert]").should("be.visible");
+      cy.get(".ui-toast-region .ui-toast[role=status]").should("not.exist");
     });
   });
 
