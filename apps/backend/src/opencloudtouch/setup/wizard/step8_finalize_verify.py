@@ -271,7 +271,8 @@ class Step8FinalizeVerifyMixin:
                 if multi_elem is not None and multi_elem.text
                 else ""
             )
-            checks["multi_device"] = multi_val == "true"
+            # setMargeAccount pairing: the firmware itself writes false (verified, GAP-03)
+            checks["single_device_account"] = multi_val == "false"
 
             checks["passed"] = all(checks.values())
         except Exception as e:

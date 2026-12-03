@@ -60,6 +60,31 @@ def _mock_ssh():
 
 class TestVerifySysConfig:
     @pytest.mark.asyncio
+    async def test_firmware_written_pairing_passes(self):
+        """After setMargeAccount the firmware writes global/false (verified on a
+        SoundTouch 10, fw 27.0.6); the details must agree with the passing check."""
+        ssh = _mock_ssh()
+        ssh.execute = AsyncMock(
+            return_value=CommandResult(
+                success=True,
+                output=(
+                    "<SystemConfiguration><AccountUUID>1234567</AccountUUID>"
+                    "<acctMode>global</acctMode>"
+                    "<isMultiDeviceAccount>false</isMultiDeviceAccount>"
+                    "</SystemConfiguration>"
+                ),
+                exit_code=0,
+            )
+        )
+        result = await WizardService._verify_sys_config(ssh, "1234567")
+        assert result == {
+            "uuid_match": True,
+            "acct_mode_global": True,
+            "single_device_account": True,
+            "passed": True,
+        }
+
+    @pytest.mark.asyncio
     async def test_xml_parse_error(self):
         ssh = _mock_ssh()
         ssh.execute = AsyncMock(

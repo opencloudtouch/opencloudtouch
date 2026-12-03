@@ -39,8 +39,8 @@ BOSE_CONFIG = """<?xml version="1.0" ?>
 GOOD_SYS_CONFIG = """<?xml version="1.0" encoding="UTF-8" ?>
 <SystemConfiguration>
     <AccountUUID>5448503</AccountUUID>
-    <acctMode>local</acctMode>
-    <isMultiDeviceAccount>true</isMultiDeviceAccount>
+    <acctMode>global</acctMode>
+    <isMultiDeviceAccount>false</isMultiDeviceAccount>
 </SystemConfiguration>"""
 
 GOOD_HOSTS = """127.0.0.1 localhost
