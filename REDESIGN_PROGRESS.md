@@ -274,3 +274,22 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
 - Not verified on hardware: SSE resync after a client queue overflow (unit-tested only); the
   USB backup step and the file-restoring part of the restore wizard (not changed in this
   branch apart from the reboot verified above).
+
+## Milestone 2 (2026-12-03)
+
+- Approval recorded in `REDESIGN_PLAN.md` (tasks 8-12). Temporary firewall rule for the
+  hardware run: removed by the maintainer, absence verified with `Get-NetFirewallRule`.
+- [x] Task 8 (task-7 findings):
+  - 8a: the diff of the hardware run was correct after all. The factory reset had removed
+    the override, so the step copied the Bose base config and replaced the Bose URLs (log:
+    "Override missing"). The real defect was the hard-coded `old_url` placeholder; the step
+    now reports the marge URL it actually replaced (commit `fix(setup): report the marge URL
+    actually replaced as old_url`).
+  - 8b: `_verify_sys_config` expected `isMultiDeviceAccount=true` (the value of the removed
+    SSH writer); the firmware writes `false` after `setMargeAccount`. Field renamed to
+    `single_device_account`, fixture updated to the firmware-written values.
+  - 8c: the speaker's `itemName` wins over the name frozen into the Orion payload; payload
+    name stays the fallback for an empty `itemName`.
+  - 8d: `docs/TROUBLESHOOTING.md` notes the firmware volume raise and `PYTHONIOENCODING`.
+  - Verification: `pytest tests/unit` 3184 passed (scope: tests/unit only; the 3237 noted
+    for task 6 used a scope that is not recorded); ruff E/F/W clean on touched files.
