@@ -45,7 +45,13 @@ const SOURCES: SegmentedOption[] = [
   { value: "radio", label: "Radio", icon: Icon.Radio(18) },
   { value: "bt", label: "Bluetooth", icon: Icon.Bluetooth(18) },
   { value: "aux", label: "AUX", icon: Icon.Headphones(18) },
-  { value: "air", label: "AirPlay", icon: Icon.Airplay(18), disabled: true, reason: "AirPlay is not available." },
+  {
+    value: "air",
+    label: "AirPlay",
+    icon: Icon.Airplay(18),
+    disabled: true,
+    reason: "AirPlay is not available.",
+  },
 ];
 
 function Seg({
@@ -88,18 +94,36 @@ describe("SegmentedControl", () => {
     const group = screen.getByRole("radiogroup", { name: "Source" });
     expect(group).toHaveClass("ui-seg", "ui-seg--icon");
     const radios = screen.getAllByRole("radio");
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false", "false"]);
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual([
+      "true",
+      "false",
+      "false",
+      "false",
+    ]);
     expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1]);
     expect(screen.getByRole("radio", { name: "Bluetooth" })).toBeInTheDocument();
   });
 
   it("maps the variants to the class API", () => {
     const { rerender } = render(
-      <SegmentedControl label="L" options={SOURCES} value="radio" onChange={() => {}} variant="labels" />
+      <SegmentedControl
+        label="L"
+        options={SOURCES}
+        value="radio"
+        onChange={() => {}}
+        variant="labels"
+      />
     );
     expect(screen.getByRole("radiogroup")).toHaveClass("ui-seg--icon", "ui-seg--labels");
     rerender(
-      <SegmentedControl label="L" options={SOURCES} value="radio" onChange={() => {}} variant="text" block />
+      <SegmentedControl
+        label="L"
+        options={SOURCES}
+        value="radio"
+        onChange={() => {}}
+        variant="text"
+        block
+      />
     );
     expect(screen.getByRole("radiogroup")).toHaveClass("ui-seg--text", "ui-seg--block");
     expect(document.querySelector(".ui-seg-icon")).toBeNull();
@@ -276,7 +300,9 @@ describe("IconToggle", () => {
   });
 
   it("labelled variant renders both texts", () => {
-    render(<IconToggle pressed={false} iconOff={Icon.Power(20)} textOff="Off" textOn="On" success />);
+    render(
+      <IconToggle pressed={false} iconOff={Icon.Power(20)} textOff="Off" textOn="On" success />
+    );
     const b = screen.getByRole("button");
     expect(b).toHaveClass("ui-itoggle--labelled");
     expect(b.querySelector(".ui-itoggle-text--off")).toHaveTextContent("Off");
@@ -286,12 +312,26 @@ describe("IconToggle", () => {
   it("ignores clicks while busy or unavailable, and stays focusable", () => {
     const onPressedChange = vi.fn();
     const { rerender } = render(
-      <IconToggle aria-label="P" pressed={false} iconOff="x" busy onPressedChange={onPressedChange} />
+      <IconToggle
+        aria-label="P"
+        pressed={false}
+        iconOff="x"
+        busy
+        onPressedChange={onPressedChange}
+      />
     );
     const b = screen.getByRole("button", { name: "P" });
     expect(b).toHaveAttribute("aria-busy", "true");
     fireEvent.click(b);
-    rerender(<IconToggle aria-label="P" pressed={false} iconOff="x" disabled onPressedChange={onPressedChange} />);
+    rerender(
+      <IconToggle
+        aria-label="P"
+        pressed={false}
+        iconOff="x"
+        disabled
+        onPressedChange={onPressedChange}
+      />
+    );
     expect(b).toHaveAttribute("aria-disabled", "true");
     expect(b).not.toBeDisabled();
     fireEvent.click(b);
@@ -346,7 +386,9 @@ describe("TransportBar", () => {
     const group = screen.getByRole("group", { name: "Playback Living room" });
     expect(group).toHaveClass("ui-transport");
     expect(group).toHaveAttribute("data-state", "paused");
-    expect(screen.getByRole("button", { name: "Start playback" })).toHaveClass("ui-transport-key--primary");
+    expect(screen.getByRole("button", { name: "Start playback" })).toHaveClass(
+      "ui-transport-key--primary"
+    );
     expect(screen.getByRole("button", { name: "Stop" })).toHaveClass("ui-transport-key--stop");
     expect(screen.getAllByRole("button")).toHaveLength(4);
   });
@@ -411,7 +453,10 @@ describe("TransportBar", () => {
         <TransportKey kind="next" label="Loading next" busy />
       </TransportBar>
     );
-    expect(screen.getByRole("button", { name: "Loading next" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Loading next" })).toHaveAttribute(
+      "aria-busy",
+      "true"
+    );
   });
 
   it("noControl replaces the keys with a note in the reserved row", () => {
@@ -501,13 +546,23 @@ describe("VolumeControl", () => {
     expect(root).toHaveClass("ui-vol--inert");
     expect(root).toHaveAttribute("inert");
     expect(screen.getByRole("slider", { hidden: true })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Mute", hidden: true })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Mute", hidden: true })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     expect(document.querySelector(".ui-vol-value")).toHaveTextContent("–");
   });
 
   it("disabled (zone member) disables both natively", () => {
     render(
-      <VolumeControl label="Volume" muteLabel="Mute" value={48} valueText={valueText} onChange={() => {}} disabled />
+      <VolumeControl
+        label="Volume"
+        muteLabel="Mute"
+        value={48}
+        valueText={valueText}
+        onChange={() => {}}
+        disabled
+      />
     );
     expect(screen.getByRole("slider")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Mute" })).toBeDisabled();
@@ -546,7 +601,9 @@ describe("Avatar", () => {
 
   it("derives a deterministic tone 0..7", () => {
     expect(avatarTone("Radio Paradise")).toBe(avatarTone("radio paradise "));
-    const tones = new Set(["A", "B", "C", "D", "E", "F", "G", "H", "Radio", "SWR3", "NDR 2"].map(avatarTone));
+    const tones = new Set(
+      ["A", "B", "C", "D", "E", "F", "G", "H", "Radio", "SWR3", "NDR 2"].map(avatarTone)
+    );
     for (const t of tones) {
       expect(t).toBeGreaterThanOrEqual(0);
       expect(t).toBeLessThan(8);
@@ -557,7 +614,11 @@ describe("Avatar", () => {
   it("renders initials with the tone class and a name when labelled", () => {
     render(<Avatar name="Radio Paradise" label="Radio Paradise" size={44} />);
     const a = screen.getByRole("img", { name: "Radio Paradise" });
-    expect(a).toHaveClass("ui-avatar", "ui-avatar--44", `ui-avatar--t${avatarTone("Radio Paradise")}`);
+    expect(a).toHaveClass(
+      "ui-avatar",
+      "ui-avatar--44",
+      `ui-avatar--t${avatarTone("Radio Paradise")}`
+    );
     expect(a.querySelector(".ui-avatar-text")).toHaveTextContent("RP");
   });
 
@@ -620,7 +681,15 @@ describe("NowPlaying", () => {
   });
 
   it("every state keeps the same silhouette (title and artist slots exist even when empty)", () => {
-    const states = ["playing", "paused", "buffering", "standby", "none", "aux", "bluetooth"] as const;
+    const states = [
+      "playing",
+      "paused",
+      "buffering",
+      "standby",
+      "none",
+      "aux",
+      "bluetooth",
+    ] as const;
     for (const state of states) {
       const { container, unmount } = render(<NowPlaying state={state} stateText="x" />);
       expect(container.querySelector(".ui-np")).toHaveAttribute("data-state", state);
@@ -640,7 +709,9 @@ describe("NowPlaying", () => {
       />
     );
     expect(container.querySelector(".ui-np-empty strong")).toHaveTextContent("Standby");
-    expect(container.querySelector(".ui-np-empty small")).toHaveTextContent("Device is in standby.");
+    expect(container.querySelector(".ui-np-empty small")).toHaveTextContent(
+      "Device is in standby."
+    );
     expect(screen.queryByRole("img", { name: "Cover" })).toBeNull();
   });
 
@@ -661,7 +732,10 @@ describe("NowPlaying", () => {
 
   it("a marquee title gets a pause button", () => {
     render(<NowPlaying state="playing" title="A very long title" pauseLabel="Pause scrolling" />);
-    expect(document.querySelector(".ui-trunc-pause")).toHaveAttribute("aria-label", "Pause scrolling");
+    expect(document.querySelector(".ui-trunc-pause")).toHaveAttribute(
+      "aria-label",
+      "Pause scrolling"
+    );
   });
 });
 
@@ -748,7 +822,9 @@ describe("TruncatedText", () => {
   it("clamp2 measures the height instead of the width", () => {
     dims.scrollHeight = 60;
     dims.clientHeight = 40;
-    const { container } = render(<TruncatedText mode="clamp2">Two lines of text maybe</TruncatedText>);
+    const { container } = render(
+      <TruncatedText mode="clamp2">Two lines of text maybe</TruncatedText>
+    );
     const t = container.querySelector(".ui-trunc") as HTMLElement;
     expect(t).toHaveClass("ui-trunc--clamp2");
     expect(t).toHaveAttribute("data-overflow");

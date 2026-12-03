@@ -141,7 +141,7 @@ function PopoverMenu({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLUListElement>(null);
-  const itemRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const itemElsRef = useRef<Array<HTMLLIElement | null>>([]);
   const pendingFocusRef = useRef<number | null>(null);
   const typedRef = useRef({ text: "", timer: 0 as ReturnType<typeof setTimeout> | 0 });
 
@@ -149,7 +149,7 @@ function PopoverMenu({
 
   const focusItem = useCallback((index: number) => {
     setActive(index);
-    const el = itemRefs.current[index];
+    const el = itemElsRef.current[index];
     if (el) {
       el.focus();
       el.scrollIntoView?.({ block: "nearest" });
@@ -247,7 +247,7 @@ function PopoverMenu({
       return;
     }
     const n = items.length;
-    const i = itemRefs.current.indexOf(document.activeElement as HTMLLIElement);
+    const i = itemElsRef.current.indexOf(document.activeElement as HTMLLIElement);
     if (k === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -345,7 +345,7 @@ function PopoverMenu({
             <li
               key={row.key}
               ref={(el) => {
-                itemRefs.current[index] = el;
+                itemElsRef.current[index] = el;
               }}
               className={cx("ui-menu-item", row.danger && "ui-menu-item--danger")}
               role={role}

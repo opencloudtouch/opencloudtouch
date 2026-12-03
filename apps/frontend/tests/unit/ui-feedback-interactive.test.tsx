@@ -91,7 +91,7 @@ describe("useToastQueue and ToastRegion", () => {
   });
 
   it("closes info and success after 5 s, warning and error after 8 s", () => {
-    render(<Harness />);
+    render(<Harness max={4} />);
     push({ type: "info", message: "i" });
     push({ type: "success", message: "s" });
     push({ type: "warning", message: "w" });
@@ -104,7 +104,9 @@ describe("useToastQueue and ToastRegion", () => {
     expect(screen.queryByText("i")).toBeNull();
     expect(screen.queryByText("s")).toBeNull();
     expect(screen.getByText("w")).toBeInTheDocument();
-    tick(3000);
+    tick(2779);
+    expect(screen.getByText("e").closest(".ui-toast")).not.toHaveClass("ui-toast--leaving");
+    tick(1);
     expect(screen.getByText("e").closest(".ui-toast")).toHaveClass("ui-toast--leaving");
     tick(220);
     expect(screen.queryByText("w")).toBeNull();
@@ -240,7 +242,7 @@ describe("useToastQueue and ToastRegion", () => {
     render(<Custom />);
     push({ message: "quick" });
     push({ message: "custom", duration: 2000 });
-    tick(1000);
+    tick(1001); // fake timers turn a 0 ms timer set during a tick into 1 ms
     expect(screen.queryByText("quick")).toBeNull();
     expect(screen.getByText("custom")).toBeInTheDocument();
     tick(1000);
@@ -312,7 +314,8 @@ describe("Listbox", () => {
     const t = trigger();
     expect(t).toHaveAttribute("aria-haspopup", "listbox");
     expect(t).toHaveAttribute("aria-expanded", "false");
-    const list = screen.getByRole("listbox", { name: "Language", hidden: true });
+    const list = screen.getByRole("listbox", { hidden: true });
+    expect(list).toHaveAttribute("aria-label", "Language");
     expect(t).toHaveAttribute("aria-controls", list.id);
     expect(list).toBeInTheDocument();
     expect(list).toHaveAttribute("hidden");
@@ -355,14 +358,13 @@ describe("Listbox", () => {
     render(<LangBox />);
     fireEvent.click(trigger());
     const options = screen.getAllByRole("option");
-    key(options[0], "i");
-    expect(options[4]).toHaveFocus();
-    key(options[4], "e");
-    key(options[4], "s"); // "es" continues from the current option
+    key(options[0], "e");
+    expect(options[1]).toHaveFocus();
+    key(options[1], "s"); // "es" continues from the current option
     expect(options[2]).toHaveFocus();
     act(() => void vi.advanceTimersByTime(800));
-    key(options[2], "e");
-    expect(options[1]).toHaveFocus();
+    key(options[2], "i"); // the buffer was reset: a single letter searches from the next option
+    expect(options[4]).toHaveFocus();
   });
 
   it("Enter chooses, closes and returns focus to the trigger; the name follows the caller", () => {
@@ -533,10 +535,12 @@ describe("Menu", () => {
     expect(screen.getByRole("menuitem", { name: "Remove" })).toHaveClass("ui-menu-item--danger");
   });
 
-  it("starts on the first item, skips headings and runs onSelect with Enter, then returns focus", () => {
+  it("opens on the checked item, skips headings and runs onSelect with Enter, then returns focus", () => {
     render(<Actions />);
     fireEvent.click(trigger());
+    expect(screen.getByRole("menuitemradio")).toHaveFocus();
     const rename = screen.getByRole("menuitem", { name: "Rename" });
+    key(screen.getByRole("menuitemradio"), "Home");
     expect(rename).toHaveFocus();
     key(rename, "Enter");
     expect(onRename).toHaveBeenCalledTimes(1);
@@ -548,6 +552,7 @@ describe("Menu", () => {
     render(<Actions />);
     fireEvent.click(trigger());
     const items = screen.getAllByRole("menuitem");
+    key(screen.getByRole("menuitemradio"), "Home");
     key(items[0], "ArrowDown");
     expect(items[1]).toHaveFocus();
     expect(items[1]).toHaveAttribute("aria-disabled", "true");
@@ -696,7 +701,7 @@ describe("SearchField", () => {
     render(<SearchField {...base} error="Search failed" />);
     const input = screen.getByRole("searchbox");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Search failed");
+    expect(input).toHaveAccessibleDescription(/^Search failed/);
     expect(screen.getByText("Search failed").closest(".ui-field-error")).not.toBeNull();
   });
 

@@ -82,7 +82,7 @@ export function ResultList({
   className,
 }: Readonly<ResultListProps>) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  const rowRefs = useRef(new Map<string, HTMLElement>());
+  const rowElsRef = useRef(new Map<string, HTMLElement>());
 
   const keys = items.map((i) => i.key);
   const active =
@@ -93,7 +93,7 @@ export function ResultList({
   const move = (key: string | undefined) => {
     if (!key) return;
     setActiveKey(key);
-    rowRefs.current.get(key)?.focus();
+    rowElsRef.current.get(key)?.focus();
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>, key: string) => {
@@ -133,8 +133,8 @@ export function ResultList({
             <li key={item.key}>
               <Tag
                 ref={(el: HTMLElement | null) => {
-                  if (el) rowRefs.current.set(item.key, el);
-                  else rowRefs.current.delete(item.key);
+                  if (el) rowElsRef.current.set(item.key, el);
+                  else rowElsRef.current.delete(item.key);
                 }}
                 {...(item.href ? { href: item.href } : { type: "button" as const })}
                 className="ui-hit"
