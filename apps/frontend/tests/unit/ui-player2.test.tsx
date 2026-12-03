@@ -724,6 +724,7 @@ describe("InlineEdit", () => {
       cancelLabel="Cancel"
       hint="Enter saves, Esc cancels"
       savingHint="Saving ..."
+      saveError="Saving failed."
       validate={(v) => (v === "" ? "The name must not be empty." : null)}
       onSave={() => {}}
       {...props}
@@ -887,7 +888,7 @@ describe("InlineEdit", () => {
     await settle(0);
     expect(input).not.toBeDisabled();
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription("Device unreachable");
+    expect(input).toHaveAccessibleDescription("Saving failed.");
     expect(input).toHaveFocus();
     expect(input).toHaveValue("Fail");
   });

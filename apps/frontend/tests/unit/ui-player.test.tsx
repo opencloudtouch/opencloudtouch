@@ -261,6 +261,25 @@ describe("SegmentedControl", () => {
 });
 
 /* ------------------------------------------------------------------ IconToggle */
+function SlowPower() {
+  const [on, setOn] = useState(true);
+  return (
+    <IconToggle
+      aria-label="Power"
+      pressed={on}
+      iconOff="x"
+      onPressedChange={(next) =>
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            setOn(next);
+            resolve();
+          }, 900)
+        )
+      }
+    />
+  );
+}
+
 describe("IconToggle", () => {
   it("is a toggle button with a static name and aria-pressed", () => {
     const onPressedChange = vi.fn();
@@ -342,25 +361,7 @@ describe("IconToggle", () => {
 
   it("shows busy until a returned Promise settles", async () => {
     vi.useFakeTimers();
-    function Demo() {
-      const [on, setOn] = useState(true);
-      return (
-        <IconToggle
-          aria-label="Power"
-          pressed={on}
-          iconOff="x"
-          onPressedChange={(next) =>
-            new Promise<void>((resolve) =>
-              setTimeout(() => {
-                setOn(next);
-                resolve();
-              }, 900)
-            )
-          }
-        />
-      );
-    }
-    render(<Demo />);
+    render(<SlowPower />);
     const b = screen.getByRole("button", { name: "Power" });
     fireEvent.click(b);
     await settle(0);

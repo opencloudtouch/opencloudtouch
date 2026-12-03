@@ -18,7 +18,7 @@ export interface InlineEditProps {
   value: string;
   /**
    * Saves the new (trimmed) value. Return a Promise: the field is locked while it runs; a rejection
-   * shows the error line (`saveError` or the error message) and keeps the form open.
+   * shows the error line (`saveError`) and keeps the form open.
    */
   onSave: (next: string) => void | Promise<unknown>;
   /** accessible name of the input */
@@ -34,8 +34,8 @@ export interface InlineEditProps {
   savingHint?: ReactNode;
   /** returns an error text for an invalid value, or null. Runs before onSave with the trimmed value. */
   validate?: (next: string) => ReactNode | null;
-  /** error text when onSave rejects; defaults to the message of the error */
-  saveError?: ReactNode | ((error: unknown) => ReactNode);
+  /** error text when onSave rejects (required; never the raw error message: pass a translated text or a function of the error) */
+  saveError: ReactNode | ((error: unknown) => ReactNode);
   /** text announced after a successful save */
   savedAnnouncement?: (saved: string) => string;
   maxLength?: number;
@@ -123,11 +123,8 @@ export function InlineEdit({
     } catch (err) {
       if (!mountedRef.current) return;
       setSaving(false);
-      setError(
-        typeof saveError === "function"
-          ? saveError(err)
-          : (saveError ?? (err instanceof Error ? err.message : ""))
-      );
+      // never the raw error text: the parent supplies the (translated) message
+      setError(typeof saveError === "function" ? saveError(err) : saveError);
       // the input was disabled while saving: wait for it to be enabled again before focusing it
       setTimeout(() => inputRef.current?.focus(), 0);
     }

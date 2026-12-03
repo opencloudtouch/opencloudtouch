@@ -42,3 +42,8 @@ export { cx } from "./cx";
 export { Icon } from "./Icon";
 export { default as Modal, type ModalProps } from "./Modal";
 export { Skeleton, type SkeletonProps } from "./Skeleton";
+
+// New standard components (design: tools/catalog-preview, CSS: patterns-*.css)
+export * from "./index-feedback";
+export * from "./index-player";
+export * from "./index-wizard";
