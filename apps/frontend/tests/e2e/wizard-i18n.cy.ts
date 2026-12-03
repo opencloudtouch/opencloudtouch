@@ -208,7 +208,7 @@ describe("Wizard i18n — German (language switch)", () => {
     cy.get("nav").contains("Devices").should("not.exist");
     cy.get("nav").contains("Geräte").should("exist");
     cy.get("nav").contains("Zones").should("not.exist");
-    cy.get("nav").contains("Zonen").should("exist");
+    cy.get("nav").contains("Multiroom").should("exist");
     cy.get("nav").contains("Settings").should("not.exist");
     cy.get("nav").contains("Einstellungen").should("exist");
   });
@@ -311,7 +311,7 @@ describe("MultiRoom — stale device indicator", () => {
 
     visitDe(FRONTEND_BASE);
     cy.wait("@getDevicesStale");
-    cy.contains("Zonen").click();
+    cy.contains("Multiroom").click();
 
     // Stale indicator present
     cy.get(".device-stale, [data-testid='stale-indicator'], .stale").should("exist");
@@ -330,7 +330,7 @@ describe("MultiRoom — stale device indicator", () => {
 
     visitDe(FRONTEND_BASE);
     cy.wait("@getDevicesFresh");
-    cy.contains("Zonen").click();
+    cy.contains("Multiroom").click();
 
     cy.get(".device-stale, .stale").should("not.exist");
   });
