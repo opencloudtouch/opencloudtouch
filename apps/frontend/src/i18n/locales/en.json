@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Settings",
     "about": "Info",
-    "ariaLabel": "Main navigation"
+    "ariaLabel": "Main navigation",
+    "backToAbout": "Back to {{page}}"
   },
   "player": {
     "noPlayback": "No playback",
@@ -35,7 +36,6 @@
     "playbackTitle": "Playback",
     "prevTrack": "Previous track",
     "nextTrack": "Next track",
-    "muteOn": "Unmute",
     "muteOff": "Mute",
     "prevDevice": "Previous device",
     "nextDevice": "Next device",
@@ -51,7 +51,12 @@
       "pandora": "Pandora",
       "amazon": "Amazon Music",
       "storedMusic": "Media library"
-    }
+    },
+    "volumeText": "{{value}} percent",
+    "volumeMutedText": "Muted, volume {{value}}",
+    "coverOf": "Cover: {{name}}",
+    "pauseScrolling": "Pause scrolling title",
+    "stateActive": "Active"
   },
   "presets": {
     "presetSaved": "Preset {{number}} saved.",
@@ -91,7 +96,6 @@
     "loadMore": "Load more",
     "loadingMore": "Loading...",
     "maxReached": "Maximum ({{count}}) reached",
-    "maxReachedTooltip": "Refine your search to find specific stations",
     "manualStreamUrlPlaceholder": "Enter stream URL...",
     "manualStationNamePlaceholder": "Station name",
     "manualFaviconPlaceholder": "Logo URL (optional)",
@@ -118,7 +122,13 @@
     "removeDeviceOffline": "\"{{name}}\" is offline. It is removed from OpenCloudTouch, its saved presets are kept. Once it is back on the network, the next scan can add it again.",
     "removeDeviceConfirm": "Remove",
     "deviceRemoved": "\"{{name}}\" was removed.",
-    "removeDeviceFailed": "\"{{name}}\" could not be removed. Please try again."
+    "removeDeviceFailed": "\"{{name}}\" could not be removed. Please try again.",
+    "resultsShown": "Stations shown: {{count}}",
+    "searchClear": "Clear search",
+    "manualStreamUrlLabel": "Stream URL",
+    "manualStationNameLabel": "Station name",
+    "manualFaviconLabel": "Logo URL (optional)",
+    "manualReason": "Enter a valid stream URL and a station name."
   },
   "settings": {
     "title": "Settings",
@@ -177,7 +187,8 @@
     "saving": "Saving...",
     "hint": "You can find the IP address in the associated app under Settings → Info or in your router.",
     "placeholder": "Example:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP addresses saved!"
+    "saved": "IP addresses saved!",
+    "label": "IP addresses"
   },
   "multiroom": {
     "pageTitle": "Multi-Room Zones",
@@ -197,7 +208,7 @@
     "infoTitle": "Multi-Room Notes",
     "infoItem1": "The first selected device automatically becomes the master",
     "infoItem2": "Click ★ to set another device as master",
-    "infoItem3": "Master and slaves play the same music in sync",
+    "infoItem3": "The master and the zone members play the same music in sync",
     "infoItem4": "Volume can be adjusted individually per device",
     "infoItem5": "Click the zone name to rename it",
     "editZone": "Edit",
@@ -214,18 +225,26 @@
     "clickToEdit": "Click to edit",
     "cancel": "Cancel",
     "masterBadge": "Master",
-    "slaveBadge": "Slave",
+    "slaveBadge": "Zone · Member",
     "unknownDevice": "Unknown device",
     "defaultZoneName": "{{name}} zone",
     "staleBadge": "Not seen for a while",
     "confirmDissolveTitle": "Dissolve zone?",
-    "confirmDissolveMessage": "“{{name}}” will be dissolved. The devices will play individually again."
+    "confirmDissolveMessage": "“{{name}}” will be dissolved. The devices will play individually again.",
+    "blockedInZone": "Not selectable: already in another zone.",
+    "blockedInPair": "Not selectable: part of a stereo pair.",
+    "zoneNameSave": "Save name",
+    "zoneNameHint": "Enter saves, Esc cancels",
+    "zoneNameSaveFailed": "The name could not be saved.",
+    "selectedCount_one": "{{count}} device selected",
+    "selectedCount_other": "{{count}} devices selected",
+    "selectedCountMin_one": "{{count}} device selected (at least 2 required)",
+    "selectedCountMin_other": "{{count}} devices selected (at least 2 required)"
   },
   "setup": {
     "next": "Next",
     "back": "Back",
     "loading": "Loading devices...",
-    "loadingAriaLabel": "Loading",
     "noDevices": "No devices found",
     "noDevicesHint": "Please synchronize your SoundTouch devices first.",
     "noDevicesHint2": "Go to the home page and click \"Search for devices now\".",
@@ -274,10 +293,6 @@
     },
     "skip": "Skip",
     "stepLabel": "Step {{step}}",
-    "stepAriaCompleted": "Step {{id}}: {{label}} — {{description}} – completed",
-    "stepAriaError": "Step {{id}}: {{label}} — {{description}} – error",
-    "stepAriaInProgress": "Step {{id}}: {{label}} — {{description}} – in progress",
-    "stepAriaPending": "Step {{id}}: {{label}} — {{description}} – pending",
     "wizard": {
       "step2": {
         "title": "Prepare USB drive",
@@ -294,7 +309,6 @@
         "adapterUsbaPriceHint": "$7",
         "adapterUsbcPriceHint": "$10",
         "platformLabel": "Operating system:",
-        "platformAriaLabel": "Select operating system",
         "platformWindowsTitle": "Windows — Format USB drive",
         "platformMacTitle": "macOS — Format USB drive",
         "platformLinuxTitle": "Linux — Format USB drive",
@@ -325,7 +339,10 @@
         "checkFat32": "USB drive is formatted with FAT32",
         "checkFileEmpty": "File 'remote_services' is in the root directory and empty",
         "checkReady": "USB drive is ready to insert into the device",
-        "dualUsbHint": "Your device has either Micro-USB or USB-A depending on the production year. Check the back of the device to see which port is available."
+        "dualUsbHint": "Your device has either Micro-USB or USB-A depending on the production year. Check the back of the device to see which port is available.",
+        "deviceNeedsTitle": "What your device needs",
+        "portLocation": "Location",
+        "fileNameLabel": "File name"
       },
       "step3": {
         "title": "Restart device",
@@ -375,7 +392,8 @@
         "troubleshootingItem4": "Try another power cycle (steps 2–5)",
         "troubleshootingItem5": "Check that the device is on the same network",
         "troubleshootingItem6": "Test the SSH connection manually with the command above — if that works, the device is ready.",
-        "nextDisabled": "Please check SSH access and decide whether SSH stays enabled."
+        "nextDisabled": "Please check SSH access and decide whether SSH stays enabled.",
+        "sshCommandLabel": "SSH command"
       },
       "step4": {
         "title": "Create backup",
@@ -422,7 +440,6 @@
         "urlHint": "Examples: http://192.168.1.100:7777, oct.local, 192.168.1.100:8080\nDefault port: 7777, default protocol: http",
         "validationEmpty": "Server URL must not be empty",
         "validationInvalid": "Invalid format. Expected: (http://)hostname(:port) or (http://)IP(:port).\nExamples:\n  • http://192.168.1.100:7777\n  • oct.local\n  • 192.168.1.100:8080\n  • http://myserver:7777",
-        "validationErrorTitle": "Invalid input",
         "changePreviewTitle": "What will be changed:",
         "changeFrom": "From:",
         "changeTo": "To:",
@@ -453,8 +470,6 @@
         "domainsRequired": "Required (for internet radio):",
         "domainsOptional": "Optional (for full functionality):",
         "domainRequiredBadge": "Required",
-        "domainRequiredTitle": "This domain is required for internet radio to continue working. It cannot be deselected.",
-        "domainRequiredAria": "Required domain: needed for internet radio",
         "btnModify": "Modify hosts file now",
         "btnModifying": "Modifying hosts file...",
         "errorTitle": "Modification failed",
@@ -545,7 +560,13 @@
         "phaseFinalize": "Setup",
         "phaseReboot": "Restart",
         "phaseVerify": "Verify",
-        "nextDisabled": "Please complete all checks successfully first."
+        "nextDisabled": "Please complete all checks successfully first.",
+        "phaseState": {
+          "pending": "Open",
+          "active": "In progress",
+          "done": "Done",
+          "error": "Error"
+        }
       },
       "step9": {
         "title": "Setup complete!",
@@ -574,10 +595,38 @@
         "supportText": "Problems or questions?",
         "supportLink": "Contact support →",
         "summaryItem7": "NTP server patched ({{server}})"
-      }
+      },
+      "diffLabel": "File changes"
     },
     "trackerCompact": "Step {{current}} of {{total}} – {{label}}",
-    "stepAriaSkipped": "Step {{id}}: {{label}} — {{description}} – skipped"
+    "stepper": {
+      "aria": "Setup progress",
+      "status": {
+        "pending": ", open",
+        "current": ", current step",
+        "completed": ", done",
+        "skipped": ", skipped",
+        "error": ", error"
+      }
+    },
+    "copy": {
+      "commandLabel": "Command",
+      "copy": "Copy",
+      "copied": "Copied",
+      "retry": "Try again",
+      "statusCopied": "Copied to the clipboard",
+      "statusFailed": "Copying failed. The text is selected, copy it by hand."
+    },
+    "opensInNewTab": "opens in a new tab",
+    "countdown": {
+      "remaining": "{{seconds}} seconds left"
+    },
+    "resultStatus": {
+      "pass": "Passed",
+      "fail": "Failed",
+      "warn": "Warning",
+      "pending": "Open"
+    }
   },
   "restore": {
     "steps": {
@@ -610,7 +659,12 @@
       "no_usb": "No USB stick detected. Please insert USB stick and retry.",
       "found": "Backup found",
       "legacy": "legacy",
-      "use_backup": "Use This Backup"
+      "use_backup": "Use This Backup",
+      "status": {
+        "valid": "Valid",
+        "warning": "Warning",
+        "invalid": "Invalid"
+      }
     },
     "execution": {
       "title": "Restoring Device",
@@ -631,7 +685,13 @@
       "timeout": "Device not detected after 120s. It may have received a new IP via DHCP.",
       "manual_confirm": "Device is back — I can see it",
       "online": "Device is back online!",
-      "continue": "Continue"
+      "continue": "Continue",
+      "waitingTitle": "Waiting for the device",
+      "timeoutTitle": "Device not detected",
+      "checkingTitle": "Checking the device",
+      "checkingText": "Asking for the device list ...",
+      "checkNow": "Check now",
+      "checking": "Checking..."
     },
     "completion": {
       "title": "Restore Complete",
@@ -687,6 +747,9 @@
       "failed": "Failed",
       "in_progress": "In progress",
       "pending": "Pending"
+    },
+    "stepper": {
+      "aria": "Restore progress"
     }
   },
   "errors": {
@@ -739,7 +802,13 @@
     "offlineDetailNoName": "The device is offline or not on the network.",
     "tooManyRequests": "Too many requests — please wait",
     "badGateway": "Gateway error",
-    "serviceUnavailable": "Service unavailable"
+    "serviceUnavailable": "Service unavailable",
+    "stackTrace": "Stack trace",
+    "stackCopy": "Copy",
+    "stackCopied": "Copied",
+    "stackCopyRetry": "Try again",
+    "stackStatusCopied": "The error details were copied.",
+    "stackStatusFailed": "Copying failed. The text is selected: copy it by hand."
   },
   "about": {
     "sectionTitle": "About",
@@ -763,7 +832,6 @@
     "supportersTitle": "Supp<0/>rters",
     "supportersLabel": "Supporters",
     "monthlySupporter": "(monthly supporter)",
-    "libraryWebsite": "{{name}} website",
     "licensesVersion": "Version",
     "licensesGroup": {
       "frontend": "Frontend",
@@ -801,7 +869,8 @@
     "helpRestart": "Restart the devices and OpenCloudTouch",
     "helpManualAdd": "Add device IPs manually",
     "helpSetupWizard": "Follow the Setup Wizard for step-by-step instructions",
-    "deviceSaved": "Saved"
+    "deviceSaved": "Saved",
+    "stepsTitle": "Getting started"
   },
   "setupBadge": {
     "unknown": "Set up device",
@@ -857,7 +926,11 @@
     "clickToEdit": "Click to rename",
     "inputLabel": "Device name",
     "tooLong": "Name must be 30 characters or fewer",
-    "failed": "Failed to rename device"
+    "failed": "Failed to rename device",
+    "save": "Save name",
+    "hint": "Enter saves, Esc cancels",
+    "saving": "Saving…",
+    "saved": "Name saved: {{name}}"
   },
   "deviceHeader": {
     "reboot": "Reboot device",
@@ -873,13 +946,16 @@
     "switchToDevice": "Switch to {{name}}",
     "volume": "Volume",
     "copyCommand": "Copy command",
-    "copyToClipboard": "Copy to clipboard",
-    "deviceCounter": "Device {{current}} of {{total}}"
+    "deviceCounter": "Device {{current}} of {{total}}",
+    "carousel": "carousel"
   },
   "stationDetail": {
     "codec": "Codec",
     "bitrate": "Bitrate",
-    "homepage": "Homepage"
+    "homepage": "Homepage",
+    "opensInNewTab": "opens in a new tab",
+    "logo": "Station logo",
+    "tags": "Tags"
   },
   "device": {
     "sourceChoose": "Choose source",
@@ -890,8 +966,6 @@
     "standbyTitle": "Standby",
     "standbyHint": "Device on standby. Switch it on to listen.",
     "noControl": "Playback is controlled on the connected device.",
-    "presetPlay": "Play preset {{n}}: {{name}}",
-    "presetPause": "Pause preset {{n}}: {{name}}",
     "presetChange": "Change station for preset {{n}}",
     "prRunning": "Playing",
     "prPaused": "Paused",
@@ -905,7 +979,8 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} not reachable",
-    "sourceFailedKey": "{{source}}, not reachable. Try again"
+    "sourceFailedKey": "{{source}}, not reachable. Try again",
+    "prLocked": "Controlled by the master"
   },
   "stereo": {
     "title": "Stereo pairs",
@@ -988,7 +1063,6 @@
       "runningTitle": "Creating stereo pair",
       "runningHint": "Keep both speakers switched on.",
       "backgroundHint": "You can close this window. The pair then appears with the status “Creating”.",
-      "stepAnn": "Step {{n}} of 4: {{label}}",
       "stepsLabel": "Steps",
       "successTitle": "Stereo pair “{{name}}” is active",
       "successText": "{{left}} plays left, {{right}} plays right. Control playback through {{left}}.",
@@ -997,7 +1071,15 @@
       "failedCode": "Error code: {{code}}",
       "degradedText": "Repair the pair so that both speakers can be used individually again.",
       "retry": "Try again",
-      "done": "Done"
+      "done": "Done",
+      "progressLabel": "Progress",
+      "stepStatus": {
+        "pending": ", not started",
+        "current": ", current step",
+        "completed": ", done",
+        "skipped": ", skipped",
+        "error": ", failed"
+      }
     },
     "step": {
       "preflight": "Checking speakers",
@@ -1009,7 +1091,8 @@
       "waiting": "Waiting",
       "running": "Running",
       "done": "Done",
-      "failed": "Failed"
+      "failed": "Failed",
+      "skipped": "Skipped"
     },
     "err": {
       "stereo_pair_device_not_capable": "A speaker does not support stereo pairs. Only the SoundTouch 10 can form a pair.",
@@ -1031,6 +1114,12 @@
     "pairModel": "2× {{model}}",
     "pairMembers": "Left: {{left}} · Right: {{right}}",
     "dissolved": "Stereo pair “{{name}}” dissolved",
-    "dissolveFailed": "The stereo pair could not be dissolved"
+    "dissolveFailed": "The stereo pair could not be dissolved",
+    "renameSave": "Save name",
+    "renameHint": "Enter saves, Esc cancels",
+    "renameFailed": "The name could not be saved."
+  },
+  "toast": {
+    "regionLabel": "Notifications"
   }
 }

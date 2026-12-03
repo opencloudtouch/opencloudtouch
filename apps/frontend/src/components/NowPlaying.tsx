@@ -97,7 +97,11 @@ export default function NowPlaying({
       <NowPlayingView
         state="standby"
         station={t("device.standbyTitle")}
-        empty={{ icon: Icon.Power(32), title: t("device.standbyTitle"), text: t("device.standbyHint") }}
+        empty={{
+          icon: Icon.Power(32),
+          title: t("device.standbyTitle"),
+          text: t("device.standbyHint"),
+        }}
       />
     );
   }
@@ -116,11 +120,13 @@ export default function NowPlaying({
   const sourceLabelKey = nowPlaying.source ? SOURCE_LABEL_KEYS[nowPlaying.source] : undefined;
   const sourceLabel = sourceLabelKey ? t(sourceLabelKey) : null;
   // Non-radio sources name themselves ("Bluetooth · My phone"); radio shows the station name
-  const station = headerLabel ?? (sourceLabel
-    ? nowPlaying.station
-      ? `${sourceLabel} · ${nowPlaying.station}`
-      : sourceLabel
-    : nowPlaying.station || t("player.noStation"));
+  const station =
+    headerLabel ??
+    (sourceLabel
+      ? nowPlaying.station
+        ? `${sourceLabel} · ${nowPlaying.station}`
+        : sourceLabel
+      : nowPlaying.station || t("player.noStation"));
   const state = viewState(nowPlaying);
   // AUX has no cover and Bluetooth often has none: a quiet icon tile instead of initials
   const iconCover = !nowPlaying.art_url && (state === "aux" || state === "bluetooth");

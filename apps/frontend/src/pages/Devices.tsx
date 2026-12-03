@@ -468,7 +468,11 @@ export default function Devices({
           onIndexChange={handleDeviceChange}
         >
           <div className="dv-card" data-test="device-card">
-            <article className="ui-dev ui-dev--full" aria-labelledby={nameId} data-state={cardState}>
+            <article
+              className="ui-dev ui-dev--full"
+              aria-labelledby={nameId}
+              data-state={cardState}
+            >
               <div className="ui-dev-head">
                 <IconToggle
                   className={`ui-dev-power ${isStandby ? "rp-power--off" : "rp-power--on"}`}
@@ -506,9 +510,7 @@ export default function Devices({
                 )}
               </div>
 
-              {!deviceOffline && (
-                <CardBadges role={deviceRole} isPair={stereoPairId !== null} />
-              )}
+              {!deviceOffline && <CardBadges role={deviceRole} isPair={stereoPairId !== null} />}
               {deviceRole && !deviceOffline && isZoneMember && <ZoneHint masterName={masterName} />}
               {stereoPairId !== null && !deviceOffline && (
                 <StereoMembers deviceName={currentDevice?.name} partnerName={partnerName} />
@@ -577,14 +579,20 @@ export default function Devices({
                           busy={syncing}
                           title={t("presets.syncFromDeviceTitle")}
                         >
-                          {syncing ? t("presets.syncFromDeviceSyncing") : t("presets.syncFromDevice")}
+                          {syncing
+                            ? t("presets.syncFromDeviceSyncing")
+                            : t("presets.syncFromDevice")}
                         </Button>
                       </div>
 
                       {/* Error Message */}
                       {error && (
                         <div data-testid="error-message">
-                          <Alert variant="error" onClose={clearError} closeLabel={t("common.close")}>
+                          <Alert
+                            variant="error"
+                            onClose={clearError}
+                            closeLabel={t("common.close")}
+                          >
                             {error}
                           </Alert>
                         </div>

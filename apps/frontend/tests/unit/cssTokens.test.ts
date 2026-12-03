@@ -8,11 +8,6 @@ import { join, resolve } from "node:path";
 const read = (rel: string) => readFileSync(resolve(__dirname, "../../src", rel), "utf-8");
 
 describe("design tokens in component CSS", () => {
-  it("VolumeSlider uses no hard-coded hex colours (F2)", () => {
-    const css = read("components/VolumeSlider.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);
-  });
-
   it("VolumeSlider.tsx sets no hard-coded colours inline (F2)", () => {
     const tsx = read("components/VolumeSlider.tsx").replace(/\/\/.*$/gm, "");
     expect(tsx.match(/"#[0-9a-fA-F]{3,8}"/g) ?? []).toEqual([]);

@@ -24,7 +24,8 @@
     "zones": "Zoner",
     "settings": "Inställningar",
     "about": "Info",
-    "ariaLabel": "Huvudnavigering"
+    "ariaLabel": "Huvudnavigering",
+    "backToAbout": "Tillbaka till {{page}}"
   },
   "player": {
     "noPlayback": "Ingen uppspelning",
@@ -35,7 +36,6 @@
     "playbackTitle": "Uppspelning",
     "prevTrack": "Föregående spår",
     "nextTrack": "Nästa spår",
-    "muteOn": "Slå på ljud",
     "muteOff": "Tysta",
     "prevDevice": "Föregående enhet",
     "nextDevice": "Nästa enhet",
@@ -51,7 +51,12 @@
       "pandora": "Pandora",
       "amazon": "Amazon Music",
       "storedMusic": "Mediebibliotek"
-    }
+    },
+    "volumeText": "{{value}} procent",
+    "volumeMutedText": "Ljudet av, volym {{value}}",
+    "coverOf": "Omslag: {{name}}",
+    "pauseScrolling": "Pausa rullande titel",
+    "stateActive": "Aktiv"
   },
   "presets": {
     "presetSaved": "Förinställning {{number}} sparad.",
@@ -91,7 +96,6 @@
     "loadMore": "Ladda fler",
     "loadingMore": "Laddar...",
     "maxReached": "Maximum ({{count}}) nått",
-    "maxReachedTooltip": "Förfina din sökning för att hitta specifika stationer",
     "manualStreamUrlPlaceholder": "Ange stream-URL...",
     "manualStationNamePlaceholder": "Stationsnamn",
     "manualFaviconPlaceholder": "Logotyp-URL (valfritt)",
@@ -118,7 +122,13 @@
     "removeDeviceOffline": "\"{{name}}\" är offline. Den tas bort från OpenCloudTouch, de sparade förvalen behålls. När den är tillbaka på nätverket kan nästa sökning lägga till den igen.",
     "removeDeviceConfirm": "Ta bort",
     "deviceRemoved": "\"{{name}}\" har tagits bort.",
-    "removeDeviceFailed": "”{{name}}” kunde inte tas bort. Försök igen."
+    "removeDeviceFailed": "”{{name}}” kunde inte tas bort. Försök igen.",
+    "resultsShown": "Visade stationer: {{count}}",
+    "searchClear": "Rensa sökning",
+    "manualStreamUrlLabel": "Ström-URL",
+    "manualStationNameLabel": "Stationens namn",
+    "manualFaviconLabel": "Logotyp-URL (valfritt)",
+    "manualReason": "Ange en giltig ström-URL och ett stationsnamn."
   },
   "settings": {
     "title": "Inställningar",
@@ -177,7 +187,8 @@
     "saving": "Sparar...",
     "hint": "IP-adressen finns i den tillhörande appen under Inställningar → Om, eller i din router.",
     "placeholder": "Exempel:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adresserna sparades!"
+    "saved": "IP-adresserna sparades!",
+    "label": "IP-adresser"
   },
   "multiroom": {
     "pageTitle": "Flerrumszoner",
@@ -197,7 +208,7 @@
     "infoTitle": "Om flersrumsläge",
     "infoItem1": "Den första valda enheten blir automatiskt master",
     "infoItem2": "Klicka på ★ för att ange en annan enhet som master",
-    "infoItem3": "Master och slavar spelar synkroniserat samma musik",
+    "infoItem3": "Mastern och zonens medlemmar spelar samma musik synkroniserat",
     "infoItem4": "Volymen kan justeras individuellt för varje enhet",
     "infoItem5": "Klicka på zonnamnet för att byta namn",
     "editZone": "Redigera",
@@ -214,18 +225,26 @@
     "clickToEdit": "Klicka för att redigera",
     "cancel": "Avbryt",
     "masterBadge": "Master",
-    "slaveBadge": "Slav",
+    "slaveBadge": "Zon · Medlem",
     "unknownDevice": "Okänd enhet",
     "defaultZoneName": "{{name}}-zon",
     "staleBadge": "Inte sedd på länge",
     "confirmDissolveTitle": "Lösa upp zonen?",
-    "confirmDissolveMessage": "”{{name}}” löses upp. Enheterna spelar sedan separat igen."
+    "confirmDissolveMessage": "”{{name}}” löses upp. Enheterna spelar sedan separat igen.",
+    "blockedInZone": "Kan inte väljas: finns redan i en annan zon.",
+    "blockedInPair": "Kan inte väljas: ingår i ett stereopar.",
+    "zoneNameSave": "Spara namn",
+    "zoneNameHint": "Enter sparar, Esc avbryter",
+    "zoneNameSaveFailed": "Namnet kunde inte sparas.",
+    "selectedCount_one": "{{count}} enhet vald",
+    "selectedCount_other": "{{count}} enheter valda",
+    "selectedCountMin_one": "{{count}} enhet vald (minst 2 krävs)",
+    "selectedCountMin_other": "{{count}} enheter valda (minst 2 krävs)"
   },
   "setup": {
     "next": "Nästa",
     "back": "Tillbaka",
     "loading": "Laddar enheter...",
-    "loadingAriaLabel": "Laddar",
     "noDevices": "Inga enheter hittades",
     "noDevicesHint": "Synkronisera dina SoundTouch-enheter först.",
     "noDevicesHint2": "Gå till startsidan och klicka på \"Sök efter enheter nu\".",
@@ -274,10 +293,6 @@
     },
     "skip": "Hoppa över",
     "stepLabel": "Steg {{step}}",
-    "stepAriaCompleted": "Steg {{id}}: {{label}} — {{description}} – slutfört",
-    "stepAriaError": "Steg {{id}}: {{label}} — {{description}} – fel",
-    "stepAriaInProgress": "Steg {{id}}: {{label}} — {{description}} – pågår",
-    "stepAriaPending": "Steg {{id}}: {{label}} — {{description}} – väntar",
     "wizard": {
       "step2": {
         "title": "Förbered USB-enhet",
@@ -294,7 +309,6 @@
         "adapterUsbaPriceHint": "70 kr",
         "adapterUsbcPriceHint": "100 kr",
         "platformLabel": "Operativsystem:",
-        "platformAriaLabel": "Välj operativsystem",
         "platformWindowsTitle": "Windows — Formatera USB-enhet",
         "platformMacTitle": "macOS — Formatera USB-enhet",
         "platformLinuxTitle": "Linux — Formatera USB-enhet",
@@ -325,7 +339,10 @@
         "checkFat32": "USB-enheten är formaterad med FAT32",
         "checkFileEmpty": "Filen 'remote_services' finns i rotkatalogen och är tom",
         "checkReady": "USB-enheten är redo att sättas in i enheten",
-        "dualUsbHint": "Din enhet har antingen Micro-USB eller USB-A beroende på tillverkningsår. Kontrollera baksidan av enheten för att se vilken port som finns tillgänglig."
+        "dualUsbHint": "Din enhet har antingen Micro-USB eller USB-A beroende på tillverkningsår. Kontrollera baksidan av enheten för att se vilken port som finns tillgänglig.",
+        "deviceNeedsTitle": "Det här behöver din enhet",
+        "portLocation": "Plats",
+        "fileNameLabel": "Filnamn"
       },
       "step3": {
         "title": "Starta om enheten",
@@ -375,7 +392,8 @@
         "troubleshootingItem4": "Prova en ny strömcykel (steg 2-5)",
         "troubleshootingItem5": "Kontrollera att enheten är i samma nätverk",
         "troubleshootingItem6": "Testa SSH-anslutning manuellt med kommandot ovan — om det fungerar är enheten redo.",
-        "nextDisabled": "Kontrollera SSH-åtkomsten och bestäm om SSH ska vara kvar aktiverat."
+        "nextDisabled": "Kontrollera SSH-åtkomsten och bestäm om SSH ska vara kvar aktiverat.",
+        "sshCommandLabel": "SSH-kommando"
       },
       "step4": {
         "title": "Skapa säkerhetskopia",
@@ -422,7 +440,6 @@
         "urlHint": "Exempel: http://192.168.1.100:7777, oct.local, 192.168.1.100:8080\nStandardport: 7777, standardprotokoll: http",
         "validationEmpty": "Server-URL kan inte vara tom",
         "validationInvalid": "Ogiltigt format. Förväntat: (http://)hostname(:port) eller (http://)IP(:port).\nExempel:\n  • http://192.168.1.100:7777\n  • oct.local\n  • 192.168.1.100:8080\n  • http://myserver:7777",
-        "validationErrorTitle": "Ogiltigt indata",
         "changePreviewTitle": "Vad kommer att ändras:",
         "changeFrom": "Från:",
         "changeTo": "Till:",
@@ -453,8 +470,6 @@
         "domainsRequired": "Obligatoriska (för internetradio):",
         "domainsOptional": "Valfria (för full funktionalitet):",
         "domainRequiredBadge": "Obligatorisk",
-        "domainRequiredTitle": "Den här domänen krävs för att internetradion ska fortsätta fungera. Den kan inte avmarkeras.",
-        "domainRequiredAria": "Obligatorisk domän: krävs för internetradio",
         "btnModify": "Ändra hosts-filen nu",
         "btnModifying": "Ändrar hosts-filen...",
         "errorTitle": "Ändring misslyckades",
@@ -545,7 +560,13 @@
         "phaseFinalize": "Konfigurera",
         "phaseReboot": "Omstart",
         "phaseVerify": "Kontrollera",
-        "nextDisabled": "Slutför först alla kontroller."
+        "nextDisabled": "Slutför först alla kontroller.",
+        "phaseState": {
+          "pending": "Väntar",
+          "active": "Pågår",
+          "done": "Klart",
+          "error": "Fel"
+        }
       },
       "step9": {
         "title": "Installation klar!",
@@ -574,10 +595,38 @@
         "supportText": "Problem eller frågor?",
         "supportLink": "Kontakta support →",
         "summaryItem7": "NTP-server patchad ({{server}})"
-      }
+      },
+      "diffLabel": "Ändringar i filen"
     },
     "trackerCompact": "Steg {{current}} av {{total}} – {{label}}",
-    "stepAriaSkipped": "Steg {{id}}: {{label}} — {{description}} – hoppades över"
+    "stepper": {
+      "aria": "Installationens förlopp",
+      "status": {
+        "pending": ", väntar",
+        "current": ", aktuellt steg",
+        "completed": ", klart",
+        "skipped": ", överhoppat",
+        "error": ", fel"
+      }
+    },
+    "copy": {
+      "commandLabel": "Kommando",
+      "copy": "Kopiera",
+      "copied": "Kopierat",
+      "retry": "Försök igen",
+      "statusCopied": "Kopierat till urklipp",
+      "statusFailed": "Kopieringen misslyckades. Texten är markerad, kopiera den för hand."
+    },
+    "opensInNewTab": "öppnas i en ny flik",
+    "countdown": {
+      "remaining": "{{seconds}} sekunder kvar"
+    },
+    "resultStatus": {
+      "pass": "Godkänd",
+      "fail": "Misslyckades",
+      "warn": "Varning",
+      "pending": "Väntar"
+    }
   },
   "restore": {
     "steps": {
@@ -610,7 +659,12 @@
       "no_usb": "Inget USB-minne upptäckt. Sätt in USB-minnet och försök igen.",
       "found": "Säkerhetskopia hittad",
       "legacy": "äldre",
-      "use_backup": "Använd denna säkerhetskopia"
+      "use_backup": "Använd denna säkerhetskopia",
+      "status": {
+        "valid": "Giltig",
+        "warning": "Varning",
+        "invalid": "Ogiltig"
+      }
     },
     "execution": {
       "title": "Återställer enhet",
@@ -631,7 +685,13 @@
       "timeout": "Enheten upptäcktes inte efter 120s. Den kan ha fått en ny IP-adress via DHCP.",
       "manual_confirm": "Enheten är tillbaka — jag kan se den",
       "online": "Enheten är online igen!",
-      "continue": "Fortsätt"
+      "continue": "Fortsätt",
+      "waitingTitle": "Väntar på enheten",
+      "timeoutTitle": "Enheten hittades inte",
+      "checkingTitle": "Kontrollerar enheten",
+      "checkingText": "Hämtar enhetslistan …",
+      "checkNow": "Kontrollera nu",
+      "checking": "Kontrollerar..."
     },
     "completion": {
       "title": "Återställning klar",
@@ -687,6 +747,9 @@
       "failed": "Misslyckades",
       "in_progress": "Pågår",
       "pending": "Väntar"
+    },
+    "stepper": {
+      "aria": "Återställningens förlopp"
     }
   },
   "errors": {
@@ -739,7 +802,13 @@
     "offlineDetailNoName": "Enheten är offline eller ej i nätverket.",
     "tooManyRequests": "För många förfrågningar — vänta",
     "badGateway": "Gateway-fel",
-    "serviceUnavailable": "Tjänsten är inte tillgänglig"
+    "serviceUnavailable": "Tjänsten är inte tillgänglig",
+    "stackTrace": "Stackspårning",
+    "stackCopy": "Kopiera",
+    "stackCopied": "Kopierat",
+    "stackCopyRetry": "Försök igen",
+    "stackStatusCopied": "Felinformationen har kopierats.",
+    "stackStatusFailed": "Kopieringen misslyckades. Texten är markerad: kopiera den manuellt."
   },
   "about": {
     "sectionTitle": "Om appen",
@@ -763,7 +832,6 @@
     "supportersTitle": "Supp<0/>rters",
     "supportersLabel": "Supportrar",
     "monthlySupporter": "(månatlig supporter)",
-    "libraryWebsite": "{{name}} webbplats",
     "licensesVersion": "Version",
     "licensesGroup": {
       "frontend": "Frontend",
@@ -801,7 +869,8 @@
     "helpRestart": "Starta om enheter och OpenCloudTouch",
     "helpManualAdd": "Lägg till enhets-IP-adresser manuellt",
     "helpSetupWizard": "Följ installationsguiden för steg-för-steg-instruktioner",
-    "deviceSaved": "Sparad"
+    "deviceSaved": "Sparad",
+    "stepsTitle": "Kom igång"
   },
   "setupBadge": {
     "unknown": "Konfigurera enhet",
@@ -857,7 +926,11 @@
     "clickToEdit": "Klicka för att byta namn",
     "inputLabel": "Enhetsnamn",
     "tooLong": "Namnet får ha max 30 tecken",
-    "failed": "Det gick inte att byta namn"
+    "failed": "Det gick inte att byta namn",
+    "save": "Spara namn",
+    "hint": "Enter sparar, Esc avbryter",
+    "saving": "Sparar…",
+    "saved": "Namnet sparades: {{name}}"
   },
   "deviceHeader": {
     "reboot": "Starta om enheten",
@@ -873,13 +946,16 @@
     "switchToDevice": "Byt till {{name}}",
     "volume": "Volym",
     "copyCommand": "Kopiera kommando",
-    "copyToClipboard": "Kopiera till urklipp",
-    "deviceCounter": "Enhet {{current}} av {{total}}"
+    "deviceCounter": "Enhet {{current}} av {{total}}",
+    "carousel": "karusell"
   },
   "stationDetail": {
     "codec": "Codec",
     "bitrate": "Bitrate",
-    "homepage": "Hemsida"
+    "homepage": "Hemsida",
+    "opensInNewTab": "öppnas i en ny flik",
+    "logo": "Stationens logotyp",
+    "tags": "Taggar"
   },
   "device": {
     "sourceChoose": "Välj källa",
@@ -890,8 +966,6 @@
     "standbyTitle": "Standby",
     "standbyHint": "Enheten är i standby. Slå på den för att lyssna.",
     "noControl": "Uppspelningen styrs på den anslutna enheten.",
-    "presetPlay": "Spela förval {{n}}: {{name}}",
-    "presetPause": "Pausa förval {{n}}: {{name}}",
     "presetChange": "Byt station för förval {{n}}",
     "prRunning": "Spelar",
     "prPaused": "Pausad",
@@ -905,7 +979,8 @@
       "presets": "Förval"
     },
     "sourceUnreachable": "{{source}} kan inte nås",
-    "sourceFailedKey": "{{source}}, kan inte nås. Försök igen"
+    "sourceFailedKey": "{{source}}, kan inte nås. Försök igen",
+    "prLocked": "Styrs av mastern"
   },
   "stereo": {
     "title": "Stereopar",
@@ -988,7 +1063,6 @@
       "runningTitle": "Stereopar skapas",
       "runningHint": "Låt båda högtalarna vara påslagna.",
       "backgroundHint": "Du kan stänga det här fönstret. Paret visas då med statusen ”Skapas”.",
-      "stepAnn": "Steg {{n}} av 4: {{label}}",
       "stepsLabel": "Steg",
       "successTitle": "Stereoparet ”{{name}}” är aktivt",
       "successText": "{{left}} spelar till vänster, {{right}} till höger. Styr uppspelningen via {{left}}.",
@@ -997,7 +1071,15 @@
       "failedCode": "Felkod: {{code}}",
       "degradedText": "Reparera paret så att båda högtalarna kan användas var för sig igen.",
       "retry": "Försök igen",
-      "done": "Klart"
+      "done": "Klart",
+      "progressLabel": "Förlopp",
+      "stepStatus": {
+        "pending": ", ej påbörjad",
+        "current": ", aktuellt steg",
+        "completed": ", klart",
+        "skipped": ", överhoppad",
+        "error": ", misslyckades"
+      }
     },
     "step": {
       "preflight": "Kontrollerar högtalarna",
@@ -1009,7 +1091,8 @@
       "waiting": "Väntar",
       "running": "Pågår",
       "done": "Klart",
-      "failed": "Misslyckades"
+      "failed": "Misslyckades",
+      "skipped": "Överhoppad"
     },
     "err": {
       "stereo_pair_device_not_capable": "En högtalare stöder inte stereopar. Bara SoundTouch 10 kan bilda ett par.",
@@ -1031,6 +1114,12 @@
     "pairModel": "2× {{model}}",
     "pairMembers": "Vänster: {{left}} · Höger: {{right}}",
     "dissolved": "Stereopar ”{{name}}” upplöst",
-    "dissolveFailed": "Stereoparet kunde inte upplösas"
+    "dissolveFailed": "Stereoparet kunde inte upplösas",
+    "renameSave": "Spara namn",
+    "renameHint": "Enter sparar, Esc avbryter",
+    "renameFailed": "Namnet kunde inte sparas."
+  },
+  "toast": {
+    "regionLabel": "Aviseringar"
   }
 }

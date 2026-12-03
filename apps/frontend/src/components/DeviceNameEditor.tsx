@@ -82,7 +82,9 @@ export default function DeviceNameEditor({
         savingHint={t("deviceRename.saving", "Saving…")}
         validate={(next) => (next.length > maxLength ? t("deviceRename.tooLong") : null)}
         saveError={(err) => getDeviceActionError(t, err, "deviceRename.failed")}
-        savedAnnouncement={(saved) => t("deviceRename.saved", "Name saved: {{name}}", { name: saved })}
+        savedAnnouncement={(saved) =>
+          t("deviceRename.saved", "Name saved: {{name}}", { name: saved })
+        }
         onSave={save}
       />
     </div>

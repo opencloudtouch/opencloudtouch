@@ -24,7 +24,8 @@
     "zones": "ゾーン",
     "settings": "設定",
     "about": "情報",
-    "ariaLabel": "メインナビゲーション"
+    "ariaLabel": "メインナビゲーション",
+    "backToAbout": "{{page}}に戻る"
   },
   "player": {
     "noPlayback": "再生なし",
@@ -35,7 +36,6 @@
     "playbackTitle": "再生",
     "prevTrack": "前のトラック",
     "nextTrack": "次のトラック",
-    "muteOn": "ミュート解除",
     "muteOff": "ミュート",
     "prevDevice": "前のデバイス",
     "nextDevice": "次のデバイス",
@@ -51,7 +51,12 @@
       "pandora": "Pandora",
       "amazon": "Amazon Music",
       "storedMusic": "メディアライブラリ"
-    }
+    },
+    "volumeText": "{{value}} パーセント",
+    "volumeMutedText": "ミュート中、音量 {{value}}",
+    "coverOf": "カバー: {{name}}",
+    "pauseScrolling": "スクロール中のタイトルを一時停止",
+    "stateActive": "アクティブ"
   },
   "presets": {
     "presetSaved": "プリセット{{number}}を保存しました。",
@@ -91,7 +96,6 @@
     "loadMore": "もっと読み込む",
     "loadingMore": "読み込み中...",
     "maxReached": "最大件数 ({{count}}) に到達",
-    "maxReachedTooltip": "特定のステーションを見つけるには検索を絞り込んでください",
     "manualStreamUrlPlaceholder": "ストリームURLを入力...",
     "manualStationNamePlaceholder": "局名",
     "manualFaviconPlaceholder": "ロゴURL（任意）",
@@ -118,7 +122,13 @@
     "removeDeviceOffline": "「{{name}}」はオフラインです。OpenCloudTouch から削除されますが、保存されたプリセットは残ります。ネットワークに戻れば、次回の検索で再び追加できます。",
     "removeDeviceConfirm": "削除",
     "deviceRemoved": "「{{name}}」を削除しました。",
-    "removeDeviceFailed": "「{{name}}」を削除できませんでした。もう一度お試しください。"
+    "removeDeviceFailed": "「{{name}}」を削除できませんでした。もう一度お試しください。",
+    "resultsShown": "表示中の局: {{count}}",
+    "searchClear": "検索をクリア",
+    "manualStreamUrlLabel": "ストリーム URL",
+    "manualStationNameLabel": "局名",
+    "manualFaviconLabel": "ロゴ URL(任意)",
+    "manualReason": "有効なストリーム URL と局名を入力してください。"
   },
   "settings": {
     "title": "設定",
@@ -177,7 +187,8 @@
     "saving": "保存中...",
     "hint": "IPアドレスは関連アプリの設定→情報、またはルーターで確認できます。",
     "placeholder": "例:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IPアドレスを保存しました!"
+    "saved": "IPアドレスを保存しました!",
+    "label": "IP アドレス"
   },
   "multiroom": {
     "pageTitle": "マルチルームゾーン",
@@ -197,7 +208,7 @@
     "infoTitle": "マルチルームについて",
     "infoItem1": "最初に選択したデバイスが自動的にマスターになります",
     "infoItem2": "★をクリックして別のデバイスをマスターに設定",
-    "infoItem3": "マスターとスレーブが同期して同じ音楽を再生",
+    "infoItem3": "マスターとゾーンのメンバーが同期して同じ音楽を再生します",
     "infoItem4": "音量はデバイスごとに個別に調整できます",
     "infoItem5": "ゾーン名をクリックして名前を変更",
     "editZone": "編集",
@@ -214,18 +225,26 @@
     "clickToEdit": "クリックして編集",
     "cancel": "キャンセル",
     "masterBadge": "マスター",
-    "slaveBadge": "スレーブ",
+    "slaveBadge": "ゾーン・メンバー",
     "unknownDevice": "不明なデバイス",
     "defaultZoneName": "{{name}} ゾーン",
     "staleBadge": "しばらく確認されていません",
     "confirmDissolveTitle": "ゾーンを解除しますか?",
-    "confirmDissolveMessage": "「{{name}}」を解除します。デバイスは再び個別に再生されます。"
+    "confirmDissolveMessage": "「{{name}}」を解除します。デバイスは再び個別に再生されます。",
+    "blockedInZone": "選択できません: すでに別のゾーンに含まれています。",
+    "blockedInPair": "選択できません: ステレオペアに含まれています。",
+    "zoneNameSave": "名前を保存",
+    "zoneNameHint": "Enterで保存、Escでキャンセル",
+    "zoneNameSaveFailed": "名前を保存できませんでした。",
+    "selectedCount_one": "{{count}}台のデバイスを選択中",
+    "selectedCount_other": "{{count}}台のデバイスを選択中",
+    "selectedCountMin_one": "{{count}}台のデバイスを選択中（2台以上が必要）",
+    "selectedCountMin_other": "{{count}}台のデバイスを選択中（2台以上が必要）"
   },
   "setup": {
     "next": "次へ",
     "back": "戻る",
     "loading": "デバイスを読み込んでいます...",
-    "loadingAriaLabel": "読み込み中",
     "noDevices": "デバイスが見つかりません",
     "noDevicesHint": "最初にSoundTouchデバイスを同期してください。",
     "noDevicesHint2": "ホームページに移動して「今すぐデバイスを検索」をクリックしてください。",
@@ -274,10 +293,6 @@
     },
     "skip": "スキップ",
     "stepLabel": "ステップ{{step}}",
-    "stepAriaCompleted": "ステップ{{id}}：{{label}} — {{description}} – 完了",
-    "stepAriaError": "ステップ{{id}}：{{label}} — {{description}} – エラー",
-    "stepAriaInProgress": "ステップ{{id}}：{{label}} — {{description}} – 進行中",
-    "stepAriaPending": "ステップ{{id}}：{{label}} — {{description}} – 保留中",
     "wizard": {
       "step2": {
         "title": "USBドライブを準備",
@@ -294,7 +309,6 @@
         "adapterUsbaPriceHint": "¥1,000",
         "adapterUsbcPriceHint": "¥1,500",
         "platformLabel": "オペレーティングシステム：",
-        "platformAriaLabel": "オペレーティングシステムを選択",
         "platformWindowsTitle": "Windows — USBドライブをフォーマット",
         "platformMacTitle": "macOS — USBドライブをフォーマット",
         "platformLinuxTitle": "Linux — USBドライブをフォーマット",
@@ -325,7 +339,10 @@
         "checkFat32": "USBドライブはFAT32でフォーマットされています",
         "checkFileEmpty": "「remote_services」ファイルがルートディレクトリにあり空です",
         "checkReady": "USBドライブはデバイスに挿入する準備ができています",
-        "dualUsbHint": "お使いのデバイスは製造年によりMicro-USBまたはUSB-Aポートを搭載しています。デバイスの背面を確認して、どのポートが利用可能か確認してください。"
+        "dualUsbHint": "お使いのデバイスは製造年によりMicro-USBまたはUSB-Aポートを搭載しています。デバイスの背面を確認して、どのポートが利用可能か確認してください。",
+        "deviceNeedsTitle": "お使いの機器に必要なもの",
+        "portLocation": "場所",
+        "fileNameLabel": "ファイル名"
       },
       "step3": {
         "title": "デバイスを再起動",
@@ -375,7 +392,8 @@
         "troubleshootingItem4": "別の電源サイクルを試す（手順2〜5）",
         "troubleshootingItem5": "デバイスが同じネットワークにあるか確認",
         "troubleshootingItem6": "上記のコマンドでSSH接続を手動でテストしてください — それが機能すれば、デバイスは準備できています。",
-        "nextDisabled": "SSHアクセスを確認し、SSHを有効のままにするか選択してください。"
+        "nextDisabled": "SSHアクセスを確認し、SSHを有効のままにするか選択してください。",
+        "sshCommandLabel": "SSHコマンド"
       },
       "step4": {
         "title": "バックアップを作成",
@@ -422,7 +440,6 @@
         "urlHint": "例：http://192.168.1.100:7777、oct.local、192.168.1.100:8080\nデフォルトポート：7777、デフォルトプロトコル：http",
         "validationEmpty": "サーバーURLを空にすることはできません",
         "validationInvalid": "無効な形式。期待値：(http://)hostname(:port) または (http://)IP(:port)。\n例：\n  • http://192.168.1.100:7777\n  • oct.local\n  • 192.168.1.100:8080\n  • http://myserver:7777",
-        "validationErrorTitle": "無効な入力",
         "changePreviewTitle": "変更される内容：",
         "changeFrom": "変更前：",
         "changeTo": "変更後：",
@@ -453,8 +470,6 @@
         "domainsRequired": "必須（インターネットラジオ用）：",
         "domainsOptional": "オプション（完全な機能のため）：",
         "domainRequiredBadge": "必須",
-        "domainRequiredTitle": "このドメインはインターネットラジオが引き続き動作するために必要です。選択解除できません。",
-        "domainRequiredAria": "必須ドメイン：インターネットラジオに必要",
         "btnModify": "今すぐhostsファイルを変更",
         "btnModifying": "hostsファイルを変更中...",
         "errorTitle": "変更失敗",
@@ -545,7 +560,13 @@
         "phaseFinalize": "セットアップ",
         "phaseReboot": "再起動",
         "phaseVerify": "確認",
-        "nextDisabled": "まずすべての確認を正常に完了してください。"
+        "nextDisabled": "まずすべての確認を正常に完了してください。",
+        "phaseState": {
+          "pending": "未実施",
+          "active": "実行中",
+          "done": "完了",
+          "error": "エラー"
+        }
       },
       "step9": {
         "title": "セットアップ完了！",
@@ -574,10 +595,38 @@
         "supportText": "問題や質問がありますか？",
         "supportLink": "サポートに連絡 →",
         "summaryItem7": "NTPサーバーにパッチを適用 ({{server}})"
-      }
+      },
+      "diffLabel": "ファイルの変更点"
     },
     "trackerCompact": "ステップ {{current}}/{{total}} – {{label}}",
-    "stepAriaSkipped": "ステップ {{id}}: {{label}} — {{description}} – スキップ"
+    "stepper": {
+      "aria": "セットアップの進行状況",
+      "status": {
+        "pending": "、未着手",
+        "current": "、現在のステップ",
+        "completed": "、完了",
+        "skipped": "、スキップ",
+        "error": "、エラー"
+      }
+    },
+    "copy": {
+      "commandLabel": "コマンド",
+      "copy": "コピー",
+      "copied": "コピーしました",
+      "retry": "もう一度試す",
+      "statusCopied": "クリップボードにコピーしました",
+      "statusFailed": "コピーに失敗しました。テキストは選択済みです。手動でコピーしてください。"
+    },
+    "opensInNewTab": "新しいタブで開きます",
+    "countdown": {
+      "remaining": "残り{{seconds}}秒"
+    },
+    "resultStatus": {
+      "pass": "合格",
+      "fail": "失敗",
+      "warn": "警告",
+      "pending": "未実施"
+    }
   },
   "restore": {
     "steps": {
@@ -610,7 +659,12 @@
       "no_usb": "USBメモリが検出されません。USBメモリを挿入して再試行してください。",
       "found": "バックアップが見つかりました",
       "legacy": "レガシー",
-      "use_backup": "このバックアップを使用"
+      "use_backup": "このバックアップを使用",
+      "status": {
+        "valid": "正常",
+        "warning": "警告",
+        "invalid": "無効"
+      }
     },
     "execution": {
       "title": "デバイスを復元中",
@@ -631,7 +685,13 @@
       "timeout": "120秒後にデバイスが検出されませんでした。DHCPにより新しいIPアドレスを取得した可能性があります。",
       "manual_confirm": "デバイスが戻りました — 確認できます",
       "online": "デバイスがオンラインに戻りました！",
-      "continue": "続行"
+      "continue": "続行",
+      "waitingTitle": "機器を待っています",
+      "timeoutTitle": "機器が検出されません",
+      "checkingTitle": "機器を確認しています",
+      "checkingText": "機器の一覧を確認しています …",
+      "checkNow": "今すぐ確認",
+      "checking": "確認中..."
     },
     "completion": {
       "title": "復元完了",
@@ -687,6 +747,9 @@
       "failed": "失敗",
       "in_progress": "実行中",
       "pending": "待機中"
+    },
+    "stepper": {
+      "aria": "復元の進行状況"
     }
   },
   "errors": {
@@ -739,7 +802,13 @@
     "offlineDetailNoName": "デバイスはオフラインまたはネットワーク上にありません。",
     "tooManyRequests": "リクエストが多すぎます — お待ちください",
     "badGateway": "ゲートウェイエラー",
-    "serviceUnavailable": "サービス利用不可"
+    "serviceUnavailable": "サービス利用不可",
+    "stackTrace": "スタックトレース",
+    "stackCopy": "コピー",
+    "stackCopied": "コピーしました",
+    "stackCopyRetry": "もう一度試す",
+    "stackStatusCopied": "エラーの詳細をコピーしました。",
+    "stackStatusFailed": "コピーに失敗しました。テキストが選択されているので、手動でコピーしてください。"
   },
   "about": {
     "sectionTitle": "このアプリについて",
@@ -763,7 +832,6 @@
     "supportersTitle": "Supp<0/>rters",
     "supportersLabel": "サポーター",
     "monthlySupporter": "(月額サポーター)",
-    "libraryWebsite": "{{name}} のウェブサイト",
     "licensesVersion": "バージョン",
     "licensesGroup": {
       "frontend": "フロントエンド",
@@ -801,7 +869,8 @@
     "helpRestart": "デバイスとOpenCloudTouchを再起動する",
     "helpManualAdd": "デバイスIPを手動で追加する",
     "helpSetupWizard": "ステップバイステップの手順についてはセットアップウィザードに従ってください",
-    "deviceSaved": "保存済み"
+    "deviceSaved": "保存済み",
+    "stepsTitle": "はじめに"
   },
   "setupBadge": {
     "unknown": "デバイスをセットアップ",
@@ -857,7 +926,11 @@
     "clickToEdit": "クリックして名前を変更",
     "inputLabel": "デバイス名",
     "tooLong": "名前は30文字以内にする必要があります",
-    "failed": "名前の変更に失敗しました"
+    "failed": "名前の変更に失敗しました",
+    "save": "名前を保存",
+    "hint": "Enter で保存、Esc でキャンセル",
+    "saving": "保存中…",
+    "saved": "名前を保存しました: {{name}}"
   },
   "deviceHeader": {
     "reboot": "デバイスを再起動",
@@ -873,13 +946,16 @@
     "switchToDevice": "{{name}} に切り替え",
     "volume": "音量",
     "copyCommand": "コマンドをコピー",
-    "copyToClipboard": "クリップボードにコピー",
-    "deviceCounter": "デバイス {{current}} / {{total}}"
+    "deviceCounter": "デバイス {{current}} / {{total}}",
+    "carousel": "カルーセル"
   },
   "stationDetail": {
     "codec": "コーデック",
     "bitrate": "ビットレート",
-    "homepage": "ホームページ"
+    "homepage": "ホームページ",
+    "opensInNewTab": "新しいタブで開きます",
+    "logo": "局のロゴ",
+    "tags": "タグ"
   },
   "device": {
     "sourceChoose": "ソースを選択",
@@ -890,8 +966,6 @@
     "standbyTitle": "スタンバイ",
     "standbyHint": "デバイスはスタンバイ中です。電源を入れて聴きましょう。",
     "noControl": "再生は接続したデバイスで操作します。",
-    "presetPlay": "プリセット {{n}} を再生: {{name}}",
-    "presetPause": "プリセット {{n}} を一時停止: {{name}}",
     "presetChange": "プリセット {{n}} のステーションを変更",
     "prRunning": "再生中",
     "prPaused": "一時停止中",
@@ -905,7 +979,8 @@
       "presets": "プリセット"
     },
     "sourceUnreachable": "{{source}}に接続できません",
-    "sourceFailedKey": "{{source}}に接続できません。もう一度試す"
+    "sourceFailedKey": "{{source}}に接続できません。もう一度試す",
+    "prLocked": "マスターが制御中"
   },
   "stereo": {
     "title": "ステレオペア",
@@ -988,7 +1063,6 @@
       "runningTitle": "ステレオペアを作成中",
       "runningHint": "両方のスピーカーの電源を入れたままにしてください。",
       "backgroundHint": "このウィンドウは閉じても構いません。ペアは「作成中」の状態で表示されます。",
-      "stepAnn": "ステップ {{n}} / 4: {{label}}",
       "stepsLabel": "ステップ",
       "successTitle": "ステレオペア「{{name}}」が有効になりました",
       "successText": "{{left}} が左、{{right}} が右で再生します。再生は {{left}} から操作してください。",
@@ -997,7 +1071,15 @@
       "failedCode": "エラーコード: {{code}}",
       "degradedText": "ペアを修復すると、両方のスピーカーを再び個別に使えるようになります。",
       "retry": "もう一度試す",
-      "done": "完了"
+      "done": "完了",
+      "progressLabel": "進捗",
+      "stepStatus": {
+        "pending": "、未開始",
+        "current": "、現在のステップ",
+        "completed": "、完了",
+        "skipped": "、スキップ",
+        "error": "、失敗"
+      }
     },
     "step": {
       "preflight": "スピーカーを確認",
@@ -1009,7 +1091,8 @@
       "waiting": "待機中",
       "running": "実行中",
       "done": "完了",
-      "failed": "失敗"
+      "failed": "失敗",
+      "skipped": "スキップ"
     },
     "err": {
       "stereo_pair_device_not_capable": "ステレオペアに対応していないスピーカーがあります。ペアを作れるのはSoundTouch 10だけです。",
@@ -1031,6 +1114,12 @@
     "pairModel": "2× {{model}}",
     "pairMembers": "左: {{left}} · 右: {{right}}",
     "dissolved": "ステレオペア「{{name}}」を解除しました",
-    "dissolveFailed": "ステレオペアを解除できませんでした"
+    "dissolveFailed": "ステレオペアを解除できませんでした",
+    "renameSave": "名前を保存",
+    "renameHint": "Enterで保存、Escでキャンセル",
+    "renameFailed": "名前を保存できませんでした。"
+  },
+  "toast": {
+    "regionLabel": "通知"
   }
 }

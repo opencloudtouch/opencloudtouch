@@ -36,7 +36,12 @@ export default function DeviceImage({
 
   return (
     <div className={`device-image-container ${className}`.trim()}>
-      <Avatar size={AVATAR_SIZE[size]} src={imagePath} name={displayName} label={alt || displayName} />
+      <Avatar
+        size={AVATAR_SIZE[size]}
+        src={imagePath}
+        name={displayName}
+        label={alt || displayName}
+      />
       {showLabel && <p className="ui-small">{displayName}</p>}
     </div>
   );

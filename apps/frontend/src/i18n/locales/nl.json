@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Instellingen",
     "about": "Info",
-    "ariaLabel": "Hoofdnavigatie"
+    "ariaLabel": "Hoofdnavigatie",
+    "backToAbout": "Terug naar {{page}}"
   },
   "player": {
     "noPlayback": "Geen weergave",
@@ -35,7 +36,6 @@
     "playbackTitle": "Weergave",
     "prevTrack": "Vorig nummer",
     "nextTrack": "Volgend nummer",
-    "muteOn": "Geluid aan",
     "muteOff": "Dempen",
     "prevDevice": "Vorig apparaat",
     "nextDevice": "Volgend apparaat",
@@ -51,7 +51,12 @@
       "pandora": "Pandora",
       "amazon": "Amazon Music",
       "storedMusic": "Mediabibliotheek"
-    }
+    },
+    "volumeText": "{{value}} procent",
+    "volumeMutedText": "Gedempt, volume {{value}}",
+    "coverOf": "Hoes: {{name}}",
+    "pauseScrolling": "Scrollende titel pauzeren",
+    "stateActive": "Actief"
   },
   "presets": {
     "presetSaved": "Preset {{number}} opgeslagen.",
@@ -91,7 +96,6 @@
     "loadMore": "Meer laden",
     "loadingMore": "Laden...",
     "maxReached": "Maximum ({{count}}) bereikt",
-    "maxReachedTooltip": "Verfijn uw zoekopdracht om specifieke stations te vinden",
     "manualStreamUrlPlaceholder": "Stream-URL invoeren...",
     "manualStationNamePlaceholder": "Stationsnaam",
     "manualFaviconPlaceholder": "Logo-URL (optioneel)",
@@ -118,7 +122,13 @@
     "removeDeviceOffline": "\"{{name}}\" is offline. Het wordt uit OpenCloudTouch verwijderd, de opgeslagen presets blijven behouden. Zodra het weer in het netwerk zit, kan de volgende zoekopdracht het opnieuw toevoegen.",
     "removeDeviceConfirm": "Verwijderen",
     "deviceRemoved": "\"{{name}}\" is verwijderd.",
-    "removeDeviceFailed": "„{{name}}” kon niet worden verwijderd. Probeer het opnieuw."
+    "removeDeviceFailed": "„{{name}}” kon niet worden verwijderd. Probeer het opnieuw.",
+    "resultsShown": "Getoonde zenders: {{count}}",
+    "searchClear": "Zoekopdracht wissen",
+    "manualStreamUrlLabel": "Stream-URL",
+    "manualStationNameLabel": "Zendernaam",
+    "manualFaviconLabel": "Logo-URL (optioneel)",
+    "manualReason": "Voer een geldige stream-URL en een zendernaam in."
   },
   "settings": {
     "title": "Instellingen",
@@ -177,7 +187,8 @@
     "saving": "Opslaan...",
     "hint": "Het IP-adres staat in de bijbehorende app onder Instellingen → Info of in uw router.",
     "placeholder": "Voorbeeld:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adressen opgeslagen!"
+    "saved": "IP-adressen opgeslagen!",
+    "label": "IP-adressen"
   },
   "multiroom": {
     "pageTitle": "Meerkamers zones",
@@ -197,7 +208,7 @@
     "infoTitle": "Meerkamers notities",
     "infoItem1": "Het eerste geselecteerde apparaat wordt automatisch de master",
     "infoItem2": "Klik op ★ om een ander apparaat als master in te stellen",
-    "infoItem3": "Master en slaves spelen synchroon dezelfde muziek af",
+    "infoItem3": "De master en de zoneleden spelen synchroon dezelfde muziek af",
     "infoItem4": "Volume kan per apparaat individueel worden aangepast",
     "infoItem5": "Klik op de zonenaam om deze te hernoemen",
     "editZone": "Bewerken",
@@ -214,18 +225,26 @@
     "clickToEdit": "Klik om te bewerken",
     "cancel": "Annuleren",
     "masterBadge": "Master",
-    "slaveBadge": "Slave",
+    "slaveBadge": "Zone · Lid",
     "unknownDevice": "Onbekend apparaat",
     "defaultZoneName": "Zone {{name}}",
     "staleBadge": "Al lang niet gezien",
     "confirmDissolveTitle": "Zone opheffen?",
-    "confirmDissolveMessage": "“{{name}}” wordt opgeheven. De apparaten spelen daarna weer afzonderlijk."
+    "confirmDissolveMessage": "“{{name}}” wordt opgeheven. De apparaten spelen daarna weer afzonderlijk.",
+    "blockedInZone": "Niet te kiezen: zit al in een andere zone.",
+    "blockedInPair": "Niet te kiezen: maakt deel uit van een stereopaar.",
+    "zoneNameSave": "Naam opslaan",
+    "zoneNameHint": "Enter slaat op, Esc annuleert",
+    "zoneNameSaveFailed": "De naam kon niet worden opgeslagen.",
+    "selectedCount_one": "{{count}} apparaat geselecteerd",
+    "selectedCount_other": "{{count}} apparaten geselecteerd",
+    "selectedCountMin_one": "{{count}} apparaat geselecteerd (minimaal 2 nodig)",
+    "selectedCountMin_other": "{{count}} apparaten geselecteerd (minimaal 2 nodig)"
   },
   "setup": {
     "next": "Volgende",
     "back": "Terug",
     "loading": "Apparaten laden...",
-    "loadingAriaLabel": "Laden",
     "noDevices": "Geen apparaten gevonden",
     "noDevicesHint": "Synchroniseer eerst uw SoundTouch-apparaten.",
     "noDevicesHint2": "Ga naar de startpagina en klik op \"Nu apparaten zoeken\".",
@@ -274,10 +293,6 @@
     },
     "skip": "Overslaan",
     "stepLabel": "Stap {{step}}",
-    "stepAriaCompleted": "Stap {{id}}: {{label}} — {{description}} – voltooid",
-    "stepAriaError": "Stap {{id}}: {{label}} — {{description}} – fout",
-    "stepAriaInProgress": "Stap {{id}}: {{label}} — {{description}} – bezig",
-    "stepAriaPending": "Stap {{id}}: {{label}} — {{description}} – in afwachting",
     "wizard": {
       "step2": {
         "title": "USB-stick voorbereiden",
@@ -294,7 +309,6 @@
         "adapterUsbaPriceHint": "7 €",
         "adapterUsbcPriceHint": "10 €",
         "platformLabel": "Besturingssysteem:",
-        "platformAriaLabel": "Besturingssysteem selecteren",
         "platformWindowsTitle": "Windows — USB-stick formatteren",
         "platformMacTitle": "macOS — USB-stick formatteren",
         "platformLinuxTitle": "Linux — USB-stick formatteren",
@@ -325,7 +339,10 @@
         "checkFat32": "USB-stick is geformatteerd met FAT32",
         "checkFileEmpty": "Bestand 'remote_services' staat in de hoofdmap en is leeg",
         "checkReady": "USB-stick is klaar om in het apparaat te steken",
-        "dualUsbHint": "Je apparaat heeft afhankelijk van het bouwjaar Micro-USB of USB-A. Controleer de achterkant van het apparaat om te zien welke poort beschikbaar is."
+        "dualUsbHint": "Je apparaat heeft afhankelijk van het bouwjaar Micro-USB of USB-A. Controleer de achterkant van het apparaat om te zien welke poort beschikbaar is.",
+        "deviceNeedsTitle": "Wat je apparaat nodig heeft",
+        "portLocation": "Plaats",
+        "fileNameLabel": "Bestandsnaam"
       },
       "step3": {
         "title": "Apparaat herstarten",
@@ -375,7 +392,8 @@
         "troubleshootingItem4": "Probeer een andere stroomcyclus (stappen 2-5)",
         "troubleshootingItem5": "Controleer of het apparaat in hetzelfde netwerk zit",
         "troubleshootingItem6": "Test de SSH-verbinding handmatig met het bovenstaande commando — als dat werkt, is het apparaat klaar.",
-        "nextDisabled": "Controleer de SSH-toegang en beslis of SSH ingeschakeld blijft."
+        "nextDisabled": "Controleer de SSH-toegang en beslis of SSH ingeschakeld blijft.",
+        "sshCommandLabel": "SSH-opdracht"
       },
       "step4": {
         "title": "Back-up maken",
@@ -422,7 +440,6 @@
         "urlHint": "Voorbeelden: http://192.168.1.100:7777, oct.local, 192.168.1.100:8080\nStandaard poort: 7777, standaard protocol: http",
         "validationEmpty": "Server-URL mag niet leeg zijn",
         "validationInvalid": "Ongeldig formaat. Verwacht: (http://)hostname(:port) of (http://)IP(:port).\nVoorbeelden:\n  • http://192.168.1.100:7777\n  • oct.local\n  • 192.168.1.100:8080\n  • http://myserver:7777",
-        "validationErrorTitle": "Ongeldige invoer",
         "changePreviewTitle": "Wat wordt er gewijzigd:",
         "changeFrom": "Van:",
         "changeTo": "Naar:",
@@ -453,8 +470,6 @@
         "domainsRequired": "Verplicht (voor internetradio):",
         "domainsOptional": "Optioneel (voor volledige functionaliteit):",
         "domainRequiredBadge": "Verplicht",
-        "domainRequiredTitle": "Dit domein is vereist zodat internetradio blijft werken. Het kan niet worden uitgeschakeld.",
-        "domainRequiredAria": "Verplicht domein: nodig voor internetradio",
         "btnModify": "Hosts-bestand nu wijzigen",
         "btnModifying": "Hosts-bestand wijzigen...",
         "errorTitle": "Wijziging mislukt",
@@ -545,7 +560,13 @@
         "phaseFinalize": "Instellen",
         "phaseReboot": "Herstart",
         "phaseVerify": "Controleren",
-        "nextDisabled": "Voltooi eerst alle controles met succes."
+        "nextDisabled": "Voltooi eerst alle controles met succes.",
+        "phaseState": {
+          "pending": "Open",
+          "active": "Bezig",
+          "done": "Klaar",
+          "error": "Fout"
+        }
       },
       "step9": {
         "title": "Installatie voltooid!",
@@ -574,10 +595,38 @@
         "supportText": "Problemen of vragen?",
         "supportLink": "Contact opnemen met ondersteuning →",
         "summaryItem7": "NTP-server gepatcht ({{server}})"
-      }
+      },
+      "diffLabel": "Wijzigingen in het bestand"
     },
     "trackerCompact": "Stap {{current}} van {{total}} – {{label}}",
-    "stepAriaSkipped": "Stap {{id}}: {{label}} — {{description}} – overgeslagen"
+    "stepper": {
+      "aria": "Voortgang van de installatie",
+      "status": {
+        "pending": ", open",
+        "current": ", huidige stap",
+        "completed": ", klaar",
+        "skipped": ", overgeslagen",
+        "error": ", fout"
+      }
+    },
+    "copy": {
+      "commandLabel": "Opdracht",
+      "copy": "Kopiëren",
+      "copied": "Gekopieerd",
+      "retry": "Opnieuw proberen",
+      "statusCopied": "Naar het klembord gekopieerd",
+      "statusFailed": "Kopiëren mislukt. De tekst is geselecteerd, kopieer hem handmatig."
+    },
+    "opensInNewTab": "opent in een nieuw tabblad",
+    "countdown": {
+      "remaining": "Nog {{seconds}} seconden"
+    },
+    "resultStatus": {
+      "pass": "Geslaagd",
+      "fail": "Mislukt",
+      "warn": "Waarschuwing",
+      "pending": "Open"
+    }
   },
   "restore": {
     "steps": {
@@ -610,7 +659,12 @@
       "no_usb": "Geen USB-stick gedetecteerd. Steek de USB-stick in en probeer opnieuw.",
       "found": "Back-up gevonden",
       "legacy": "verouderd",
-      "use_backup": "Deze back-up gebruiken"
+      "use_backup": "Deze back-up gebruiken",
+      "status": {
+        "valid": "Geldig",
+        "warning": "Waarschuwing",
+        "invalid": "Ongeldig"
+      }
     },
     "execution": {
       "title": "Apparaat herstellen",
@@ -631,7 +685,13 @@
       "timeout": "Apparaat niet gedetecteerd na 120s. Het heeft mogelijk een nieuw IP-adres via DHCP ontvangen.",
       "manual_confirm": "Apparaat is terug — ik kan het zien",
       "online": "Apparaat is weer online!",
-      "continue": "Doorgaan"
+      "continue": "Doorgaan",
+      "waitingTitle": "Wachten op het apparaat",
+      "timeoutTitle": "Apparaat niet gevonden",
+      "checkingTitle": "Apparaat wordt gecontroleerd",
+      "checkingText": "De apparatenlijst wordt opgevraagd …",
+      "checkNow": "Nu controleren",
+      "checking": "Controleren..."
     },
     "completion": {
       "title": "Herstel voltooid",
@@ -687,6 +747,9 @@
       "failed": "Mislukt",
       "in_progress": "Bezig",
       "pending": "In afwachting"
+    },
+    "stepper": {
+      "aria": "Voortgang van het herstel"
     }
   },
   "errors": {
@@ -739,7 +802,13 @@
     "offlineDetailNoName": "Het apparaat is offline of niet in het netwerk.",
     "tooManyRequests": "Te veel verzoeken — even wachten",
     "badGateway": "Gatewayfout",
-    "serviceUnavailable": "Service niet beschikbaar"
+    "serviceUnavailable": "Service niet beschikbaar",
+    "stackTrace": "Stacktrace",
+    "stackCopy": "Kopiëren",
+    "stackCopied": "Gekopieerd",
+    "stackCopyRetry": "Opnieuw proberen",
+    "stackStatusCopied": "De foutdetails zijn gekopieerd.",
+    "stackStatusFailed": "Kopiëren mislukt. De tekst is geselecteerd: kopieer hem handmatig."
   },
   "about": {
     "sectionTitle": "Over",
@@ -763,7 +832,6 @@
     "supportersTitle": "Supp<0/>rters",
     "supportersLabel": "Ondersteuners",
     "monthlySupporter": "(maandelijkse ondersteuner)",
-    "libraryWebsite": "Website van {{name}}",
     "licensesVersion": "Versie",
     "licensesGroup": {
       "frontend": "Frontend",
@@ -801,7 +869,8 @@
     "helpRestart": "Herstart de apparaten en OpenCloudTouch",
     "helpManualAdd": "Voeg apparaat-IPs handmatig toe",
     "helpSetupWizard": "Volg de installatiewizard voor stapsgewijze instructies",
-    "deviceSaved": "Opgeslagen"
+    "deviceSaved": "Opgeslagen",
+    "stepsTitle": "Aan de slag"
   },
   "setupBadge": {
     "unknown": "Apparaat instellen",
@@ -857,7 +926,11 @@
     "clickToEdit": "Klik om te hernoemen",
     "inputLabel": "Apparaatnaam",
     "tooLong": "Naam mag maximaal 30 tekens bevatten",
-    "failed": "Hernoemen mislukt"
+    "failed": "Hernoemen mislukt",
+    "save": "Naam opslaan",
+    "hint": "Enter slaat op, Esc annuleert",
+    "saving": "Opslaan…",
+    "saved": "Naam opgeslagen: {{name}}"
   },
   "deviceHeader": {
     "reboot": "Apparaat herstarten",
@@ -873,13 +946,16 @@
     "switchToDevice": "Overschakelen naar {{name}}",
     "volume": "Volume",
     "copyCommand": "Opdracht kopiëren",
-    "copyToClipboard": "Naar klembord kopiëren",
-    "deviceCounter": "Apparaat {{current}} van {{total}}"
+    "deviceCounter": "Apparaat {{current}} van {{total}}",
+    "carousel": "carrousel"
   },
   "stationDetail": {
     "codec": "Codec",
     "bitrate": "Bitrate",
-    "homepage": "Website"
+    "homepage": "Website",
+    "opensInNewTab": "opent in een nieuw tabblad",
+    "logo": "Zenderlogo",
+    "tags": "Tags"
   },
   "device": {
     "sourceChoose": "Bron kiezen",
@@ -890,8 +966,6 @@
     "standbyTitle": "Stand-by",
     "standbyHint": "Apparaat in stand-by. Zet het aan om te luisteren.",
     "noControl": "Afspelen wordt bediend op het aangesloten apparaat.",
-    "presetPlay": "Preset {{n}} afspelen: {{name}}",
-    "presetPause": "Preset {{n}} pauzeren: {{name}}",
     "presetChange": "Zender voor preset {{n}} wijzigen",
     "prRunning": "Speelt",
     "prPaused": "Gepauzeerd",
@@ -905,7 +979,8 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} niet bereikbaar",
-    "sourceFailedKey": "{{source}}, niet bereikbaar. Opnieuw proberen"
+    "sourceFailedKey": "{{source}}, niet bereikbaar. Opnieuw proberen",
+    "prLocked": "Bestuurd door de master"
   },
   "stereo": {
     "title": "Stereoparen",
@@ -988,7 +1063,6 @@
       "runningTitle": "Stereopaar wordt gemaakt",
       "runningHint": "Laat beide speakers aanstaan.",
       "backgroundHint": "Je kunt dit venster sluiten. Het paar verschijnt dan met de status ‘Wordt gemaakt’.",
-      "stepAnn": "Stap {{n}} van 4: {{label}}",
       "stepsLabel": "Stappen",
       "successTitle": "Stereopaar ‘{{name}}’ is actief",
       "successText": "{{left}} speelt links, {{right}} rechts. Bedien de weergave via {{left}}.",
@@ -997,7 +1071,15 @@
       "failedCode": "Foutcode: {{code}}",
       "degradedText": "Herstel het paar zodat beide speakers weer los kunnen worden gebruikt.",
       "retry": "Opnieuw proberen",
-      "done": "Klaar"
+      "done": "Klaar",
+      "progressLabel": "Voortgang",
+      "stepStatus": {
+        "pending": ", nog niet begonnen",
+        "current": ", huidige stap",
+        "completed": ", klaar",
+        "skipped": ", overgeslagen",
+        "error": ", mislukt"
+      }
     },
     "step": {
       "preflight": "Speakers controleren",
@@ -1009,7 +1091,8 @@
       "waiting": "Wacht",
       "running": "Bezig",
       "done": "Klaar",
-      "failed": "Mislukt"
+      "failed": "Mislukt",
+      "skipped": "Overgeslagen"
     },
     "err": {
       "stereo_pair_device_not_capable": "Een speaker ondersteunt geen stereoparen. Alleen de SoundTouch 10 kan een paar vormen.",
@@ -1031,6 +1114,12 @@
     "pairModel": "2× {{model}}",
     "pairMembers": "Links: {{left}} · Rechts: {{right}}",
     "dissolved": "Stereopaar “{{name}}” ontkoppeld",
-    "dissolveFailed": "Het stereopaar kon niet worden ontkoppeld"
+    "dissolveFailed": "Het stereopaar kon niet worden ontkoppeld",
+    "renameSave": "Naam opslaan",
+    "renameHint": "Enter slaat op, Esc annuleert",
+    "renameFailed": "De naam kon niet worden opgeslagen."
+  },
+  "toast": {
+    "regionLabel": "Meldingen"
   }
 }

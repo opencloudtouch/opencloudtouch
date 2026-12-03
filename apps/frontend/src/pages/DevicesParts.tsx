@@ -32,10 +32,7 @@ export function CardName({
 }
 
 /** Badges under the card head: zone role and stereo pair. Renders nothing when there is none. */
-export function CardBadges({
-  role,
-  isPair,
-}: Readonly<{ role: string | null; isPair: boolean }>) {
+export function CardBadges({ role, isPair }: Readonly<{ role: string | null; isPair: boolean }>) {
   const { t } = useTranslation();
   if (!role && !isPair) return null;
   return (

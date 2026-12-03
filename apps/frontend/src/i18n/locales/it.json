@@ -24,7 +24,8 @@
     "zones": "Zone",
     "settings": "Impostazioni",
     "about": "Info",
-    "ariaLabel": "Navigazione principale"
+    "ariaLabel": "Navigazione principale",
+    "backToAbout": "Torna a {{page}}"
   },
   "player": {
     "noPlayback": "Nessuna riproduzione",
@@ -35,7 +36,6 @@
     "playbackTitle": "Riproduzione",
     "prevTrack": "Traccia precedente",
     "nextTrack": "Traccia successiva",
-    "muteOn": "Riattiva audio",
     "muteOff": "Disattiva audio",
     "prevDevice": "Dispositivo precedente",
     "nextDevice": "Dispositivo successivo",
@@ -51,7 +51,12 @@
       "pandora": "Pandora",
       "amazon": "Amazon Music",
       "storedMusic": "Libreria multimediale"
-    }
+    },
+    "volumeText": "{{value}} percento",
+    "volumeMutedText": "Audio disattivato, volume {{value}}",
+    "coverOf": "Copertina: {{name}}",
+    "pauseScrolling": "Metti in pausa il titolo scorrevole",
+    "stateActive": "Attivo"
   },
   "presets": {
     "presetSaved": "Preset {{number}} salvato.",
@@ -91,7 +96,6 @@
     "loadMore": "Carica altro",
     "loadingMore": "Caricamento...",
     "maxReached": "Massimo ({{count}}) raggiunto",
-    "maxReachedTooltip": "Raffina la ricerca per trovare stazioni specifiche",
     "manualStreamUrlPlaceholder": "Inserisci URL dello stream...",
     "manualStationNamePlaceholder": "Nome stazione",
     "manualFaviconPlaceholder": "URL logo (opzionale)",
@@ -118,7 +122,13 @@
     "removeDeviceOffline": "«{{name}}» è offline. Viene rimosso da OpenCloudTouch, i suoi preset salvati vengono conservati. Quando sarà di nuovo in rete, la prossima ricerca potrà aggiungerlo di nuovo.",
     "removeDeviceConfirm": "Rimuovi",
     "deviceRemoved": "«{{name}}» è stato rimosso.",
-    "removeDeviceFailed": "Impossibile rimuovere «{{name}}». Riprova."
+    "removeDeviceFailed": "Impossibile rimuovere «{{name}}». Riprova.",
+    "resultsShown": "Stazioni mostrate: {{count}}",
+    "searchClear": "Cancella la ricerca",
+    "manualStreamUrlLabel": "URL dello stream",
+    "manualStationNameLabel": "Nome della stazione",
+    "manualFaviconLabel": "URL del logo (facoltativo)",
+    "manualReason": "Inserisci un URL dello stream valido e il nome della stazione."
   },
   "settings": {
     "title": "Impostazioni",
@@ -177,7 +187,8 @@
     "saving": "Salvataggio...",
     "hint": "L'indirizzo IP si trova nell'app associata in Impostazioni → Informazioni o nel proprio router.",
     "placeholder": "Esempio:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "Indirizzi IP salvati!"
+    "saved": "Indirizzi IP salvati!",
+    "label": "Indirizzi IP"
   },
   "multiroom": {
     "pageTitle": "Zone multi-stanza",
@@ -197,7 +208,7 @@
     "infoTitle": "Note multi-stanza",
     "infoItem1": "Il primo dispositivo selezionato diventa automaticamente il master",
     "infoItem2": "Clicca su ★ per impostare un altro dispositivo come master",
-    "infoItem3": "Master e slave riproducono la stessa musica in sincronia",
+    "infoItem3": "Il master e i membri della zona riproducono la stessa musica in sincronia",
     "infoItem4": "Il volume può essere regolato individualmente per ogni dispositivo",
     "infoItem5": "Clicca sul nome della zona per rinominarla",
     "editZone": "Modifica",
@@ -214,18 +225,26 @@
     "clickToEdit": "Clicca per modificare",
     "cancel": "Annulla",
     "masterBadge": "Master",
-    "slaveBadge": "Slave",
+    "slaveBadge": "Zona · Membro",
     "unknownDevice": "Dispositivo sconosciuto",
     "defaultZoneName": "Zona {{name}}",
     "staleBadge": "Non visto da tempo",
     "confirmDissolveTitle": "Sciogliere la zona?",
-    "confirmDissolveMessage": "«{{name}}» verrà sciolta. I dispositivi riprodurranno di nuovo separatamente."
+    "confirmDissolveMessage": "«{{name}}» verrà sciolta. I dispositivi riprodurranno di nuovo separatamente.",
+    "blockedInZone": "Non selezionabile: è già in un'altra zona.",
+    "blockedInPair": "Non selezionabile: fa parte di una coppia stereo.",
+    "zoneNameSave": "Salva nome",
+    "zoneNameHint": "Invio salva, Esc annulla",
+    "zoneNameSaveFailed": "Non è stato possibile salvare il nome.",
+    "selectedCount_one": "{{count}} dispositivo selezionato",
+    "selectedCount_other": "{{count}} dispositivi selezionati",
+    "selectedCountMin_one": "{{count}} dispositivo selezionato (ne servono almeno 2)",
+    "selectedCountMin_other": "{{count}} dispositivi selezionati (ne servono almeno 2)"
   },
   "setup": {
     "next": "Avanti",
     "back": "Indietro",
     "loading": "Caricamento dispositivi...",
-    "loadingAriaLabel": "Caricamento",
     "noDevices": "Nessun dispositivo trovato",
     "noDevicesHint": "Sincronizzare prima i dispositivi SoundTouch.",
     "noDevicesHint2": "Vai alla pagina iniziale e clicca su \"Cerca dispositivi ora\".",
@@ -274,10 +293,6 @@
     },
     "skip": "Salta",
     "stepLabel": "Passaggio {{step}}",
-    "stepAriaCompleted": "Passaggio {{id}}: {{label}} — {{description}} – completato",
-    "stepAriaError": "Passaggio {{id}}: {{label}} — {{description}} – errore",
-    "stepAriaInProgress": "Passaggio {{id}}: {{label}} — {{description}} – in corso",
-    "stepAriaPending": "Passaggio {{id}}: {{label}} — {{description}} – in attesa",
     "wizard": {
       "step2": {
         "title": "Preparare la chiavetta USB",
@@ -294,7 +309,6 @@
         "adapterUsbaPriceHint": "7 €",
         "adapterUsbcPriceHint": "10 €",
         "platformLabel": "Sistema operativo:",
-        "platformAriaLabel": "Seleziona sistema operativo",
         "platformWindowsTitle": "Windows — Formattare la chiavetta USB",
         "platformMacTitle": "macOS — Formattare la chiavetta USB",
         "platformLinuxTitle": "Linux — Formattare la chiavetta USB",
@@ -325,7 +339,10 @@
         "checkFat32": "La chiavetta USB è formattata con FAT32",
         "checkFileEmpty": "Il file 'remote_services' è nella directory radice ed è vuoto",
         "checkReady": "La chiavetta USB è pronta per essere inserita nel dispositivo",
-        "dualUsbHint": "Il tuo dispositivo ha Micro-USB o USB-A a seconda dell'anno di produzione. Controlla il retro del dispositivo per vedere quale porta è disponibile."
+        "dualUsbHint": "Il tuo dispositivo ha Micro-USB o USB-A a seconda dell'anno di produzione. Controlla il retro del dispositivo per vedere quale porta è disponibile.",
+        "deviceNeedsTitle": "Di cosa ha bisogno il tuo dispositivo",
+        "portLocation": "Posizione",
+        "fileNameLabel": "Nome del file"
       },
       "step3": {
         "title": "Riavviare il dispositivo",
@@ -375,7 +392,8 @@
         "troubleshootingItem4": "Provare un altro ciclo di alimentazione (passaggi 2–5)",
         "troubleshootingItem5": "Verificare che il dispositivo sia sulla stessa rete",
         "troubleshootingItem6": "Testare la connessione SSH manualmente con il comando sopra — se funziona, il dispositivo è pronto.",
-        "nextDisabled": "Verifica l'accesso SSH e decidi se SSH resta attivo."
+        "nextDisabled": "Verifica l'accesso SSH e decidi se SSH resta attivo.",
+        "sshCommandLabel": "Comando SSH"
       },
       "step4": {
         "title": "Creare un backup",
@@ -422,7 +440,6 @@
         "urlHint": "Esempi: http://192.168.1.100:7777, oct.local, 192.168.1.100:8080\nPorta predefinita: 7777, protocollo predefinito: http",
         "validationEmpty": "L'URL del server non deve essere vuoto",
         "validationInvalid": "Formato non valido. Atteso: (http://)hostname(:porta) o (http://)IP(:porta).",
-        "validationErrorTitle": "Input non valido",
         "changePreviewTitle": "Cosa verrà modificato:",
         "changeFrom": "Da:",
         "changeTo": "A:",
@@ -453,8 +470,6 @@
         "domainsRequired": "Obbligatori (per la radio Internet):",
         "domainsOptional": "Opzionali (per funzionalità complete):",
         "domainRequiredBadge": "Obbligatorio",
-        "domainRequiredTitle": "Questo dominio è necessario per il corretto funzionamento della radio Internet. Non può essere deselezionato.",
-        "domainRequiredAria": "Dominio obbligatorio: necessario per la radio Internet",
         "btnModify": "Modifica file hosts ora",
         "btnModifying": "Modifica in corso...",
         "errorTitle": "Modifica non riuscita",
@@ -545,7 +560,13 @@
         "phaseFinalize": "Configura",
         "phaseReboot": "Riavvio",
         "phaseVerify": "Verifica",
-        "nextDisabled": "Completa prima con successo tutti i controlli."
+        "nextDisabled": "Completa prima con successo tutti i controlli.",
+        "phaseState": {
+          "pending": "Da fare",
+          "active": "In corso",
+          "done": "Completato",
+          "error": "Errore"
+        }
       },
       "step9": {
         "title": "Configurazione completata!",
@@ -574,10 +595,38 @@
         "supportText": "Problemi o domande?",
         "supportLink": "Contatta il supporto →",
         "summaryItem7": "Server NTP patchato ({{server}})"
-      }
+      },
+      "diffLabel": "Modifiche al file"
     },
     "trackerCompact": "Passo {{current}} di {{total}} – {{label}}",
-    "stepAriaSkipped": "Passo {{id}}: {{label}} — {{description}} – saltato"
+    "stepper": {
+      "aria": "Avanzamento della configurazione",
+      "status": {
+        "pending": ", da fare",
+        "current": ", passaggio corrente",
+        "completed": ", completato",
+        "skipped": ", saltato",
+        "error": ", errore"
+      }
+    },
+    "copy": {
+      "commandLabel": "Comando",
+      "copy": "Copia",
+      "copied": "Copiato",
+      "retry": "Riprova",
+      "statusCopied": "Copiato negli appunti",
+      "statusFailed": "Copia non riuscita. Il testo è selezionato, copialo a mano."
+    },
+    "opensInNewTab": "si apre in una nuova scheda",
+    "countdown": {
+      "remaining": "Mancano {{seconds}} secondi"
+    },
+    "resultStatus": {
+      "pass": "Superato",
+      "fail": "Non riuscito",
+      "warn": "Avviso",
+      "pending": "Da fare"
+    }
   },
   "restore": {
     "steps": {
@@ -610,7 +659,12 @@
       "no_usb": "Nessuna chiavetta USB rilevata. Inserisci la chiavetta USB e riprova.",
       "found": "Backup trovato",
       "legacy": "legacy",
-      "use_backup": "Usa questo backup"
+      "use_backup": "Usa questo backup",
+      "status": {
+        "valid": "Valido",
+        "warning": "Avviso",
+        "invalid": "Non valido"
+      }
     },
     "execution": {
       "title": "Ripristino del dispositivo",
@@ -631,7 +685,13 @@
       "timeout": "Dispositivo non rilevato dopo 120s. Potrebbe aver ricevuto un nuovo indirizzo IP tramite DHCP.",
       "manual_confirm": "Il dispositivo è tornato — lo vedo",
       "online": "Il dispositivo è di nuovo online!",
-      "continue": "Continua"
+      "continue": "Continua",
+      "waitingTitle": "In attesa del dispositivo",
+      "timeoutTitle": "Dispositivo non rilevato",
+      "checkingTitle": "Controllo del dispositivo",
+      "checkingText": "Richiesta dell'elenco dei dispositivi …",
+      "checkNow": "Controlla ora",
+      "checking": "Controllo..."
     },
     "completion": {
       "title": "Ripristino completato",
@@ -687,6 +747,9 @@
       "failed": "Non riuscito",
       "in_progress": "In corso",
       "pending": "In attesa"
+    },
+    "stepper": {
+      "aria": "Avanzamento del ripristino"
     }
   },
   "errors": {
@@ -739,7 +802,13 @@
     "offlineDetailNoName": "Il dispositivo è offline o non in rete.",
     "tooManyRequests": "Troppe richieste — attendere",
     "badGateway": "Errore del gateway",
-    "serviceUnavailable": "Servizio non disponibile"
+    "serviceUnavailable": "Servizio non disponibile",
+    "stackTrace": "Stack trace",
+    "stackCopy": "Copia",
+    "stackCopied": "Copiato",
+    "stackCopyRetry": "Riprova",
+    "stackStatusCopied": "I dettagli dell'errore sono stati copiati.",
+    "stackStatusFailed": "Copia non riuscita. Il testo è selezionato: copialo a mano."
   },
   "about": {
     "sectionTitle": "Informazioni",
@@ -763,7 +832,6 @@
     "supportersTitle": "Supp<0/>rters",
     "supportersLabel": "Sostenitori",
     "monthlySupporter": "(sostenitore mensile)",
-    "libraryWebsite": "Sito web di {{name}}",
     "licensesVersion": "Versione",
     "licensesGroup": {
       "frontend": "Frontend",
@@ -801,7 +869,8 @@
     "helpRestart": "Riavviare i dispositivi e OpenCloudTouch",
     "helpManualAdd": "Aggiungi manualmente gli IP dei dispositivi",
     "helpSetupWizard": "Seguire la procedura guidata di configurazione per istruzioni passo dopo passo",
-    "deviceSaved": "Salvato"
+    "deviceSaved": "Salvato",
+    "stepsTitle": "Per iniziare"
   },
   "setupBadge": {
     "unknown": "Configura dispositivo",
@@ -857,7 +926,11 @@
     "clickToEdit": "Clicca per rinominare",
     "inputLabel": "Nome dispositivo",
     "tooLong": "Il nome deve avere al massimo 30 caratteri",
-    "failed": "Rinominazione non riuscita"
+    "failed": "Rinominazione non riuscita",
+    "save": "Salva nome",
+    "hint": "Invio salva, Esc annulla",
+    "saving": "Salvataggio…",
+    "saved": "Nome salvato: {{name}}"
   },
   "deviceHeader": {
     "reboot": "Riavvia il dispositivo",
@@ -873,13 +946,16 @@
     "switchToDevice": "Passa a {{name}}",
     "volume": "Volume",
     "copyCommand": "Copia comando",
-    "copyToClipboard": "Copia negli appunti",
-    "deviceCounter": "Dispositivo {{current}} di {{total}}"
+    "deviceCounter": "Dispositivo {{current}} di {{total}}",
+    "carousel": "carosello"
   },
   "stationDetail": {
     "codec": "Codec",
     "bitrate": "Bitrate",
-    "homepage": "Sito web"
+    "homepage": "Sito web",
+    "opensInNewTab": "si apre in una nuova scheda",
+    "logo": "Logo della stazione",
+    "tags": "Tag"
   },
   "device": {
     "sourceChoose": "Scegli la sorgente",
@@ -890,8 +966,6 @@
     "standbyTitle": "Standby",
     "standbyHint": "Dispositivo in standby. Accendilo per ascoltare.",
     "noControl": "La riproduzione si controlla sul dispositivo collegato.",
-    "presetPlay": "Riproduci il preset {{n}}: {{name}}",
-    "presetPause": "Metti in pausa il preset {{n}}: {{name}}",
     "presetChange": "Cambia la stazione del preset {{n}}",
     "prRunning": "In riproduzione",
     "prPaused": "In pausa",
@@ -905,7 +979,8 @@
       "presets": "Preset"
     },
     "sourceUnreachable": "{{source}} non raggiungibile",
-    "sourceFailedKey": "{{source}}, non raggiungibile. Riprova"
+    "sourceFailedKey": "{{source}}, non raggiungibile. Riprova",
+    "prLocked": "Controllato dal master"
   },
   "stereo": {
     "title": "Coppie stereo",
@@ -988,7 +1063,6 @@
       "runningTitle": "Creazione della coppia stereo",
       "runningHint": "Tieni accesi entrambi gli altoparlanti.",
       "backgroundHint": "Puoi chiudere questa finestra. La coppia comparirà con lo stato «In creazione».",
-      "stepAnn": "Passaggio {{n}} di 4: {{label}}",
       "stepsLabel": "Passaggi",
       "successTitle": "La coppia stereo «{{name}}» è attiva",
       "successText": "{{left}} suona a sinistra, {{right}} a destra. Controlla la riproduzione tramite {{left}}.",
@@ -997,7 +1071,15 @@
       "failedCode": "Codice errore: {{code}}",
       "degradedText": "Ripara la coppia in modo che entrambi gli altoparlanti possano essere usati di nuovo singolarmente.",
       "retry": "Riprova",
-      "done": "Fatto"
+      "done": "Fatto",
+      "progressLabel": "Avanzamento",
+      "stepStatus": {
+        "pending": ", non iniziato",
+        "current": ", passaggio corrente",
+        "completed": ", completato",
+        "skipped": ", saltato",
+        "error": ", non riuscito"
+      }
     },
     "step": {
       "preflight": "Controllo degli altoparlanti",
@@ -1009,7 +1091,8 @@
       "waiting": "In attesa",
       "running": "In corso",
       "done": "Fatto",
-      "failed": "Non riuscito"
+      "failed": "Non riuscito",
+      "skipped": "Saltato"
     },
     "err": {
       "stereo_pair_device_not_capable": "Un altoparlante non supporta le coppie stereo. Solo il SoundTouch 10 può formare una coppia.",
@@ -1031,6 +1114,12 @@
     "pairModel": "2× {{model}}",
     "pairMembers": "Sinistra: {{left}} · Destra: {{right}}",
     "dissolved": "Coppia stereo «{{name}}» sciolta",
-    "dissolveFailed": "Impossibile sciogliere la coppia stereo"
+    "dissolveFailed": "Impossibile sciogliere la coppia stereo",
+    "renameSave": "Salva nome",
+    "renameHint": "Invio salva, Esc annulla",
+    "renameFailed": "Non è stato possibile salvare il nome."
+  },
+  "toast": {
+    "regionLabel": "Notifiche"
   }
 }

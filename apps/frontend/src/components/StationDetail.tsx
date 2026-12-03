@@ -119,9 +119,14 @@ export default function StationDetail({
   }
 
   const items: DescriptionItem[] = [];
-  if (station.codec) items.push({ id: "codec", label: t("stationDetail.codec"), value: station.codec });
+  if (station.codec)
+    items.push({ id: "codec", label: t("stationDetail.codec"), value: station.codec });
   if (station.bitrate != null && station.bitrate > 0) {
-    items.push({ id: "bitrate", label: t("stationDetail.bitrate"), value: `${station.bitrate} kbps` });
+    items.push({
+      id: "bitrate",
+      label: t("stationDetail.bitrate"),
+      value: `${station.bitrate} kbps`,
+    });
   }
   if (station.homepage) {
     items.push({
