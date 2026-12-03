@@ -476,7 +476,7 @@ export default function Step8Verification({
                     title={t("setup.wizard.step8.rebootWaiting")}
                     labels={{ pause: "", resume: "", check: "", checking: "", retry: "" }}
                     announcements={{
-                      remaining: (seconds) => t("setup.countdown.remaining", { seconds }),
+                      remaining: (seconds) => t("setup.countdown.remaining", "{{seconds}} seconds left", { seconds }),
                     }}
                     barLabel={t("setup.wizard.step8.rebootWaiting")}
                     onDone={() => setRebootState("done")}

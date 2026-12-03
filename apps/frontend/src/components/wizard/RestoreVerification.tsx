@@ -97,13 +97,13 @@ export default function RestoreVerification({
                 override: t("restore.verification.manual_confirm", "Device is back — I can see it"),
               }}
               announcements={{
-                remaining: (seconds) => t("setup.countdown.remaining", { seconds }),
+                remaining: (seconds) => t("setup.countdown.remaining", "{{seconds}} seconds left", { seconds }),
                 checking: t("restore.verification.checkingTitle", "Checking the device"),
                 timeout: t("restore.verification.timeoutTitle", "Device not detected"),
                 done: t("restore.verification.online", "Device is back online!"),
               }}
               barLabel={t("restore.verification.waitingTitle", "Waiting for the device")}
-              barValueText={(seconds) => t("setup.countdown.remaining", { seconds })}
+              barValueText={(seconds) => t("setup.countdown.remaining", "{{seconds}} seconds left", { seconds })}
               onTick={setLeft}
               onCheck={checkDevice}
               onTimeout={() => setTimedOut(true)}

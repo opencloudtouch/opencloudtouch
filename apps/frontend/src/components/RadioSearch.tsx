@@ -549,7 +549,156 @@ export default function RadioSearch({
   );
 
   return (
-    <Modal open={isOpen} onClose={() => onClose?.()} size="lg" labelledBy={TITLE_ID}>
+    <>
+      <Modal open={isOpen} onClose={() => onClose?.()} size="lg" labelledBy={TITLE_ID}>
+        <DialogHeader
+          titleId={TITLE_ID}
+          title={t("presets.searchTitle")}
+          divided
+          onClose={() => onClose?.()}
+          closeLabel={t("presets.searchClose")}
+        />
+
+        {detailUuid ? (
+          <StationDetail
+            stationUuid={detailUuid}
+            provider={radioProvider}
+            onBack={() => setDetailUuid(null)}
+            onSelect={(s) =>
+              handleSelect({
+                stationuuid: s.uuid,
+                name: s.name,
+                country: s.country,
+                url: s.url,
+                homepage: s.homepage ?? undefined,
+                favicon: s.favicon ?? undefined,
+              })
+            }
+          />
+        ) : (
+          <>
+            <div className="dlg-body rs-body">
+              <SearchControls
+                query={query}
+                searchType={searchType}
+                searchMode={searchMode}
+                radioProvider={radioProvider}
+                onSearch={handleSearch}
+                onSearchTypeChange={setSearchType}
+                onModeChange={setSearchMode}
+                onProviderChange={setRadioProvider}
+                onManualMode={() => {
+                  // Keep the query and its results: switching back to a provider shows them again
+                  setSearchMode("manual");
+                  setError(null);
+                  setDetailUuid(null);
+                }}
+              />
+
+              {searchMode === "manual" ? (
+                <div className="rs-manual">
+                  <Field
+                    label={t("presets.manualStreamUrlLabel", "Stream URL")}
+                    hint={t("presets.manualStreamUrlHelp")}
+                    error={urlInvalid ? t("presets.manualInvalidUrl") : undefined}
+                  >
+                    <TextInput
+                      type="url"
+                      inputMode="url"
+                      placeholder={t("presets.manualStreamUrlPlaceholder")}
+                      value={manualUrl}
+                      onChange={(e) => setManualUrl(e.target.value)}
+                      data-test="manual-stream-url"
+                      data-autofocus
+                    />
+                  </Field>
+                  <Field
+                    label={t("presets.manualStationNameLabel", "Station name")}
+                    hint={t("presets.manualStationNameHelp")}
+                  >
+                    <TextInput
+                      placeholder={t("presets.manualStationNamePlaceholder")}
+                      value={manualName}
+                      onChange={(e) => setManualName(e.target.value)}
+                      data-test="manual-station-name"
+                    />
+                  </Field>
+                  <Field
+                    label={t("presets.manualFaviconLabel", "Logo URL (optional)")}
+                    hint={t("presets.manualFaviconHelp")}
+                    error={faviconInvalid ? t("presets.manualInvalidUrl") : undefined}
+                  >
+                    <TextInput
+                      type="url"
+                      inputMode="url"
+                      placeholder={t("presets.manualFaviconPlaceholder")}
+                      value={manualFavicon}
+                      onChange={(e) => setManualFavicon(e.target.value)}
+                      data-test="manual-favicon-url"
+                    />
+                  </Field>
+                  {manualFormIncomplete && (
+                    <p className="ui-field-hint" id={MANUAL_REASON_ID} role="status">
+                      {t("presets.manualReason", "Enter a valid stream URL and a station name.")}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <SearchField
+                    label={t("presets.searchTitle")}
+                    clearLabel={t("presets.searchClear", "Clear search")}
+                    value={query}
+                    onChange={(value) => void handleSearch(value)}
+                    minLength={2}
+                    placeholder={t(`presets.searchPlaceholder.${searchType}`)}
+                    hint={t("presets.searchHint")}
+                    busy={loading}
+                    data-autofocus
+                  />
+                  <SearchResults
+                    error={error}
+                    loading={loading}
+                    results={results}
+                    query={query}
+                    hasMore={hasMore}
+                    loadingMore={loadingMore}
+                    onOpenDetail={setDetailUuid}
+                    onLoadMore={handleLoadMore}
+                  />
+                </>
+              )}
+            </div>
+
+            <DialogActions
+              divided
+              start={deleteButton}
+              cancel={closeButton}
+              primary={
+                searchMode === "manual" ? (
+                  <Button
+                    aria-disabled={manualFormIncomplete || undefined}
+                    aria-describedby={manualFormIncomplete ? MANUAL_REASON_ID : undefined}
+                    onClick={() => {
+                      if (manualFormIncomplete) return;
+                      void handleSelect({
+                        stationuuid: getManualStationUuid(existingPreset),
+                        name: manualName.trim(),
+                        country: "",
+                        url: manualUrl.trim(),
+                        favicon: manualFavicon.trim() || undefined,
+                      });
+                    }}
+                  >
+                    {t("presets.manualUseStation")}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </>
+        )}
+      </Modal>
+      {/* A sibling, not a child of the dialog above: Escape on the error cancels only this one (React bubbles `cancel` through its tree) */}
       <ConfirmDialog
         open={saveError !== null}
         title={t("presets.manualStreamErrorTitle")}
@@ -559,153 +708,6 @@ export default function RadioSearch({
         onConfirm={() => setSaveError(null)}
         onCancel={() => setSaveError(null)}
       />
-
-      <DialogHeader
-        titleId={TITLE_ID}
-        title={t("presets.searchTitle")}
-        divided
-        onClose={() => onClose?.()}
-        closeLabel={t("presets.searchClose")}
-      />
-
-      {detailUuid ? (
-        <StationDetail
-          stationUuid={detailUuid}
-          provider={radioProvider}
-          onBack={() => setDetailUuid(null)}
-          onSelect={(s) =>
-            handleSelect({
-              stationuuid: s.uuid,
-              name: s.name,
-              country: s.country,
-              url: s.url,
-              homepage: s.homepage ?? undefined,
-              favicon: s.favicon ?? undefined,
-            })
-          }
-        />
-      ) : (
-        <>
-          <div className="dlg-body rs-body">
-            <SearchControls
-              query={query}
-              searchType={searchType}
-              searchMode={searchMode}
-              radioProvider={radioProvider}
-              onSearch={handleSearch}
-              onSearchTypeChange={setSearchType}
-              onModeChange={setSearchMode}
-              onProviderChange={setRadioProvider}
-              onManualMode={() => {
-                // Keep the query and its results: switching back to a provider shows them again
-                setSearchMode("manual");
-                setError(null);
-                setDetailUuid(null);
-              }}
-            />
-
-            {searchMode === "manual" ? (
-              <div className="rs-manual">
-                <Field
-                  label={t("presets.manualStreamUrlLabel", "Stream URL")}
-                  hint={t("presets.manualStreamUrlHelp")}
-                  error={urlInvalid ? t("presets.manualInvalidUrl") : undefined}
-                >
-                  <TextInput
-                    type="url"
-                    inputMode="url"
-                    placeholder={t("presets.manualStreamUrlPlaceholder")}
-                    value={manualUrl}
-                    onChange={(e) => setManualUrl(e.target.value)}
-                    data-test="manual-stream-url"
-                    data-autofocus
-                  />
-                </Field>
-                <Field
-                  label={t("presets.manualStationNameLabel", "Station name")}
-                  hint={t("presets.manualStationNameHelp")}
-                >
-                  <TextInput
-                    placeholder={t("presets.manualStationNamePlaceholder")}
-                    value={manualName}
-                    onChange={(e) => setManualName(e.target.value)}
-                    data-test="manual-station-name"
-                  />
-                </Field>
-                <Field
-                  label={t("presets.manualFaviconLabel", "Logo URL (optional)")}
-                  hint={t("presets.manualFaviconHelp")}
-                  error={faviconInvalid ? t("presets.manualInvalidUrl") : undefined}
-                >
-                  <TextInput
-                    type="url"
-                    inputMode="url"
-                    placeholder={t("presets.manualFaviconPlaceholder")}
-                    value={manualFavicon}
-                    onChange={(e) => setManualFavicon(e.target.value)}
-                    data-test="manual-favicon-url"
-                  />
-                </Field>
-                {manualFormIncomplete && (
-                  <p className="ui-field-hint" id={MANUAL_REASON_ID} role="status">
-                    {t("presets.manualReason", "Enter a valid stream URL and a station name.")}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <>
-                <SearchField
-                  label={t("presets.searchTitle")}
-                  clearLabel={t("presets.searchClear", "Clear search")}
-                  value={query}
-                  onChange={(value) => void handleSearch(value)}
-                  minLength={2}
-                  placeholder={t(`presets.searchPlaceholder.${searchType}`)}
-                  hint={t("presets.searchHint")}
-                  busy={loading}
-                  data-autofocus
-                />
-                <SearchResults
-                  error={error}
-                  loading={loading}
-                  results={results}
-                  query={query}
-                  hasMore={hasMore}
-                  loadingMore={loadingMore}
-                  onOpenDetail={setDetailUuid}
-                  onLoadMore={handleLoadMore}
-                />
-              </>
-            )}
-          </div>
-
-          <DialogActions
-            divided
-            start={deleteButton}
-            cancel={closeButton}
-            primary={
-              searchMode === "manual" ? (
-                <Button
-                  aria-disabled={manualFormIncomplete || undefined}
-                  aria-describedby={manualFormIncomplete ? MANUAL_REASON_ID : undefined}
-                  onClick={() => {
-                    if (manualFormIncomplete) return;
-                    void handleSelect({
-                      stationuuid: getManualStationUuid(existingPreset),
-                      name: manualName.trim(),
-                      country: "",
-                      url: manualUrl.trim(),
-                      favicon: manualFavicon.trim() || undefined,
-                    });
-                  }}
-                >
-                  {t("presets.manualUseStation")}
-                </Button>
-              ) : undefined
-            }
-          />
-        </>
-      )}
-    </Modal>
+    </>
   );
 }

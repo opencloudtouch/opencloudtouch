@@ -194,7 +194,7 @@ export default function Step3PowerCycle({
                 retry: t("setup.wizard.step3.btnCheckAgain"),
               }}
               announcements={{
-                remaining: (seconds) => t("setup.countdown.remaining", { seconds }),
+                remaining: (seconds) => t("setup.countdown.remaining", "{{seconds}} seconds left", { seconds }),
                 checking: t("setup.wizard.step3.statusChecking"),
               }}
               barLabel={t("setup.wizard.step3.statusWaiting")}

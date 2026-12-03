@@ -1,9 +1,0 @@
-/* dnp-: the compact now-playing row of a multiroom card. The look comes from the library NowPlaying (compact);
-   this only keeps the row height when nothing plays, so the card does not grow when the data arrives. */
-.dnp {
-  min-width: 0;
-  max-width: 100%;
-}
-.dnp--empty {
-  min-height: var(--space-xl);
-}
