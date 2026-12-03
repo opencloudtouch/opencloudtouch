@@ -39,6 +39,13 @@ describe("SourceSwitch", () => {
     expect(onSelect).toHaveBeenCalledWith("aux");
   });
 
+  it("keeps the test ids of the options", () => {
+    setup();
+    expect(screen.getByTestId("source-presets")).toBe(radio("Presets"));
+    expect(screen.getByTestId("source-bluetooth")).toBe(radio("Bluetooth"));
+    expect(screen.getByTestId("source-aux")).toBe(radio("AUX"));
+  });
+
   it("checks nothing when the device plays a source that cannot be chosen here", () => {
     setup({ current: null });
 

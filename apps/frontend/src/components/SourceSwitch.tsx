@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, SegmentedControl, type SegmentedOption } from "../ui";
+import { applyHooks } from "../utils/testHooks";
 
 export type DeviceSource = "presets" | "bluetooth" | "aux";
 
@@ -52,7 +53,21 @@ export default function SourceSwitch({
   });
 
   return (
-    <div className="dv-source" data-testid="source-switch">
+    <div
+      className="dv-source"
+      data-testid="source-switch"
+      // test ids of the established specs: the library renders the options itself
+      ref={(el) =>
+        applyHooks(
+          el,
+          SOURCES.map((source, nth) => ({
+            selector: "[role=radio]",
+            nth,
+            attrs: { "data-testid": `source-${source.id}` },
+          }))
+        )
+      }
+    >
       <SegmentedControl
         label={t("device.sourceChoose")}
         variant="labels"

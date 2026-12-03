@@ -106,26 +106,22 @@ vi.mock("../../src/components/NowPlaying", () => ({
   default: ({
     nowPlaying,
     headerLabel,
-    headerAction,
+    standby,
   }: {
     nowPlaying: { title: string } | null;
     headerLabel?: string;
-    headerAction?: ReactNode;
+    standby?: boolean;
   }) => (
     <div data-testid="now-playing">
       <span data-testid="np-label">{headerLabel}</span>
-      {headerAction}
+      {standby ? "Device on standby. Switch it on to listen." : null}
       {nowPlaying ? nowPlaying.title : "No playback"}
     </div>
   ),
 }));
 
 vi.mock("../../src/components/DeviceNameEditor", () => ({
-  default: ({ name }: { name: string }) => (
-    <h2 className="device-name" data-test="device-name">
-      {name}
-    </h2>
-  ),
+  default: ({ name }: { name: string }) => <span data-test="device-name">{name}</span>,
 }));
 
 vi.mock("../../src/components/VolumeSlider", () => ({
@@ -1045,14 +1041,14 @@ describe("Devices Page", () => {
     });
   });
   describe("Remove online device", () => {
-    it("offers the quiet remove button and the dialog says the device is reachable", async () => {
+    it("offers the remove button and the dialog says the device is reachable", async () => {
       const onRemoveDevice = vi.fn();
       await act(async () => {
         render(<Devices devices={mockDevices} onRemoveDevice={onRemoveDevice} />);
       });
 
       const button = screen.getByRole("button", { name: /remove device/i });
-      expect(button).toHaveClass("btn-ghost");
+      expect(button).toHaveClass("btn-danger-outline"); // one look in every state
       fireEvent.click(button);
 
       const dialog = await screen.findByRole("alertdialog");
@@ -1150,12 +1146,12 @@ describe("Devices Page", () => {
       mockNowPlayingState = playing("BLUETOOTH", { station_name: "iPhone" });
       await renderDevices();
 
-      expect(screen.getByRole("button", { name: "Bluetooth" })).toHaveAttribute(
-        "aria-pressed",
+      expect(screen.getByRole("radio", { name: "Bluetooth" })).toHaveAttribute(
+        "aria-checked",
         "true"
       );
-      expect(screen.getByRole("button", { name: "Presets" })).toHaveAttribute(
-        "aria-pressed",
+      expect(screen.getByRole("radio", { name: "Presets" })).toHaveAttribute(
+        "aria-checked",
         "false"
       );
     });
@@ -1165,7 +1161,7 @@ describe("Devices Page", () => {
       await renderDevices();
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "AUX" }));
+        fireEvent.click(screen.getByRole("radio", { name: "AUX" }));
       });
 
       await waitFor(() => {
@@ -1186,10 +1182,10 @@ describe("Devices Page", () => {
       await renderDevices();
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Bluetooth" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Bluetooth" }));
       });
       expect(screen.getByTestId("np-label")).toHaveTextContent("Switching to Bluetooth…");
-      expect(screen.getByRole("button", { name: "Bluetooth" })).toHaveAttribute(
+      expect(screen.getByRole("radio", { name: "Bluetooth" })).toHaveAttribute(
         "aria-busy",
         "true"
       );
@@ -1206,13 +1202,13 @@ describe("Devices Page", () => {
       await renderDevices();
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "AUX" }));
+        fireEvent.click(screen.getByRole("radio", { name: "AUX" }));
       });
 
-      const marked = await screen.findByRole("button", { name: "AUX, not reachable. Try again" });
-      expect(marked).toHaveClass("si-bb--fail");
-      expect(screen.getByRole("button", { name: "Presets" })).toHaveAttribute(
-        "aria-pressed",
+      const marked = await screen.findByRole("radio", { name: "AUX" });
+      expect(marked).toHaveAttribute("data-state", "failed");
+      expect(screen.getByRole("radio", { name: "Presets" })).toHaveAttribute(
+        "aria-checked",
         "true"
       );
       expect(mockShowToast).toHaveBeenCalledWith(
@@ -1235,9 +1231,9 @@ describe("Devices Page", () => {
       vi.mocked(devicesApi.selectSource).mockRejectedValueOnce(new Error("offline"));
       await renderDevices();
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "AUX" }));
+        fireEvent.click(screen.getByRole("radio", { name: "AUX" }));
       });
-      await screen.findByRole("button", { name: "AUX, not reachable. Try again" });
+      await screen.findByRole("radio", { name: "AUX" });
 
       const options = mockShowToast.mock.calls.at(-1)?.[2] as {
         action: { onClick: () => void };
@@ -1256,7 +1252,7 @@ describe("Devices Page", () => {
       await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Presets" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Presets" }));
       });
 
       await waitFor(() => {
@@ -1271,7 +1267,7 @@ describe("Devices Page", () => {
       await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Presets" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Presets" }));
       });
 
       await waitFor(() => {
@@ -1284,7 +1280,7 @@ describe("Devices Page", () => {
       await renderDevices();
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "Presets" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Presets" }));
       });
 
       expect(mockShowToast).toHaveBeenCalledWith(
@@ -1405,8 +1401,8 @@ describe("Devices Page", () => {
       await renderDevices();
 
       expect(screen.getByText("Device on standby. Switch it on to listen.")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByRole("button", { name: "Play" })).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByRole("radio", { name: "AUX" })).toHaveAttribute("aria-disabled", "true");
       expect(document.querySelector("[inert]")).not.toBeNull();
     });
 
@@ -1436,13 +1432,17 @@ describe("Devices Page", () => {
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
       await renderDevices();
 
-      const aux = screen.getByRole("button", { name: "AUX" });
+      const aux = screen.getByRole("radio", { name: "AUX" });
       expect(aux).toHaveAttribute("aria-disabled", "true");
-      expect(aux).toHaveAttribute("aria-describedby", "dv-slave-hint");
       expect(document.getElementById("dv-slave-hint")).toHaveTextContent(
         "The source is set by master Wohnzimmer."
       );
-      expect(screen.getByRole("button", { name: "Pause" })).toBeDisabled();
+      // the same reason is read from the status line of the source choice when an option has focus
+      fireEvent.focus(aux);
+      expect(within(aux.closest(".dv-source")!).getByRole("status")).toHaveTextContent(
+        "The source is set by master Wohnzimmer."
+      );
+      expect(screen.getByRole("button", { name: "Pause" })).toHaveAttribute("aria-disabled", "true");
     });
 
     describe("stereo pair shown as one device", () => {
@@ -1507,7 +1507,7 @@ describe("Devices Page", () => {
       it("keeps every control usable, including AUX and the transport keys", async () => {
         await renderPair();
 
-        expect(screen.getByRole("button", { name: "AUX" })).not.toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByRole("radio", { name: "AUX" })).not.toHaveAttribute("aria-disabled", "true");
         expect(screen.getByRole("button", { name: "Pause" })).toBeEnabled();
         expect(document.getElementById("dv-slave-hint")).toBeNull();
       });
@@ -1546,7 +1546,7 @@ describe("Devices Page", () => {
       await renderDevices();
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: "AUX" }));
+        fireEvent.click(screen.getByRole("radio", { name: "AUX" }));
       });
       await act(async () => {
         fireEvent.click(screen.getByText("Device 2"));
