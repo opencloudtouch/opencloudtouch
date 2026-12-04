@@ -204,7 +204,7 @@ python scripts/hw_speaker.py run "grep -o '<[a-zA-Z]*Url>[^<]*' /mnt/nv/Override
 alle mit der Adresse des Test-OCT; **keine** Zeile mit `oct-new`; dann `fertig`.
 
 **Automatisch:** `tests/hardware-pw/wizard-pairing.spec.ts` (Schritte T03 bis T07 zusammen, nur mit
-`CYPRESS_HW_WIZARD=1`)
+`CYPRESS_HW_WIZARD=1`, `CYPRESS_HW_REBOOT=1` und `OCT_HW_SPEAKER_IP`; sichert vorher und stellt danach wieder her)
 
 **Hinweis Netzwerk:** Für T03 bis T07 muss der Lautsprecher den Test-OCT erreichen. Läuft der
 Test-OCT auf einem Windows-PC, braucht es eine vorübergehende Firewall-Regel (nur TCP-Port des
@@ -428,7 +428,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 **Hinweis:** Speichert man denselben Sender auf einem zweiten Platz, **verschiebt** der Lautsprecher
 ihn dorthin (er ist danach nur noch auf dem neuen Platz). Das ist Firmware-Verhalten, kein Fehler.
 
-**Automatisch:** `tests/hardware-pw/preset-reconcile.spec.ts` (braucht `CYPRESS_HW_RESTART_CMD`)
+**Automatisch:** `tests/hardware-pw/preset-reconcile.spec.ts` (braucht `CYPRESS_HW_STOP_CMD` und `CYPRESS_HW_START_CMD`, z. B. `docker stop <CONTAINER>` / `docker start <CONTAINER>`)
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

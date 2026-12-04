@@ -1,0 +1,151 @@
+/// <reference types="node" />
+/**
+ * Real hardware: the full setup wizard in the browser, from the USB step to "Alle Checks
+ * bestanden!" (GAP-01, GAP-02, GAP-03, GAP-04, Milestone 2 findings a/b; re-test guide T03-T07).
+ *
+ * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in, because it rewrites
+ * the speaker's override, /etc/hosts and NTP list and reboots it: skips without CYPRESS_OCT_URL,
+ * CYPRESS_HW_DEVICE_ID, CYPRESS_HW_WIZARD=1, CYPRESS_HW_REBOOT=1 and OCT_HW_SPEAKER_IP (used by
+ * apps/backend/scripts/hw_speaker.py for the backup and the restore; the same speaker).
+ * The speaker must reach this OCT (firewall) for the pairing round trip.
+ *
+ * Before: a backup of /mnt/nv, /etc/hosts, /etc/ntpservers.txt (CYPRESS_HW_BACKUP_DIR, default
+ * .out/hw-wizard-backup in the repository). After, in every case: the OCT files are written
+ * back byte-exact, the speaker reboots through OCT's restore step and reports its previous
+ * margeURL again, volume 1, standby.
+ */
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+
+const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
+const deviceId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
+const enabled =
+  process.env.CYPRESS_HW_WIZARD === "1" &&
+  process.env.CYPRESS_HW_REBOOT === "1" &&
+  !!process.env.OCT_HW_SPEAKER_IP;
+const backendDir = path.resolve(__dirname, "../../../backend");
+const backupDir = path.resolve(
+  process.env.CYPRESS_HW_BACKUP_DIR ?? path.join(backendDir, "../../.out/hw-wizard-backup")
+);
+const python = process.env.CYPRESS_HW_PYTHON ?? "python";
+const BOOT_MS = 240000;
+const PLACEHOLDER = "https://*.bose.com (4 URLs)"; // what the config step used to answer
+
+test.use({ locale: "de-DE" });
+test.skip(
+  !oct || !deviceId || !enabled,
+  "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_WIZARD=1, _HW_REBOOT=1, OCT_HW_SPEAKER_IP"
+);
+test.setTimeout(3 * BOOT_MS + 300000);
+
+const hw = (...args: string[]) =>
+  execFileSync(python, ["scripts/hw_speaker.py", ...args], {
+    cwd: backendDir,
+    encoding: "utf8",
+    timeout: 600000,
+  });
+
+async function speaker(ip: string, p: string): Promise<string> {
+  try {
+    const res = await fetch(`http://${ip}:8090${p}`, { signal: AbortSignal.timeout(5000) });
+    return res.ok ? await res.text() : "";
+  } catch {
+    return ""; // rebooting
+  }
+}
+const margeUrl = (info: string) => /<margeURL>([^<]*)/.exec(info)?.[1] ?? "";
+
+test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
+  const row = await (await request.get(`${oct}/api/devices/${deviceId}`)).json();
+  const ip: string = row.ip;
+  expect(ip, "speaker address").toBe(process.env.OCT_HW_SPEAKER_IP);
+  const now = await (await request.get(`${oct}/api/devices/${deviceId}/now-playing`)).json();
+  test.skip(now?.state === "PLAY_STATE", "speaker plays: not setting it up now");
+  const margeBefore = margeUrl(await speaker(ip, "/info"));
+  const sourcesBefore = hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim();
+  hw("backup", backupDir);
+
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    const m = /\/api\/setup\/wizard\/([a-z-]+)/.exec(r.url());
+    if (m) calls.push(m[1]);
+  });
+
+  try {
+    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
+    await page.getByRole("button", { name: /Setup-Assistent/ }).click();
+
+    // 1 USB: checklist
+    for (const box of await page.getByRole("checkbox").all()) await box.check();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // 2 SSH
+    await page.getByRole("button", { name: "Jetzt prüfen" }).click();
+    await expect(page.getByText("SSH verfügbar!")).toBeVisible({ timeout: 60000 });
+    await page.getByRole("button", { name: "Nicht dauerhaft halten" }).click();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // 3 Backup on USB: skipped, the backup above covers it
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // 4 Override (GAP-01, finding a: the replaced URL is reported, not a placeholder)
+    const modify = page.waitForResponse(/\/wizard\/modify-config/);
+    await page.getByRole("button", { name: "Konfiguration jetzt ändern" }).click();
+    const config = await (await modify).json();
+    expect(config.success, JSON.stringify(config)).toBe(true);
+    expect(config.old_url).not.toBe(PLACEHOLDER);
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // 5 hosts, 6 NTP (GAP-04)
+    await page.getByRole("button", { name: "Hosts-Datei jetzt ändern" }).click();
+    await expect(page.getByRole("button", { name: "Weiter" })).toBeEnabled({ timeout: 60000 });
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await page.getByRole("button", { name: "NTP-Server anwenden" }).click();
+    await expect(page.getByRole("button", { name: "Weiter" })).toBeEnabled({ timeout: 60000 });
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // 7 finalize (GAP-02), reboot (sys reboot), pair + verify (GAP-03)
+    await page.getByRole("button", { name: "Geräte-Setup abschließen" }).click();
+    await page
+      .getByRole("button", { name: "Gerät jetzt neu starten" })
+      .click({ timeout: 60000 });
+    await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
+    await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
+    await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
+    await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });
+
+    // The UI paired before it verified (GAP-03 order)
+    const order = ["finalize", "reboot-device", "pair-account", "verify-setup"];
+    const seen = order.map((c) => calls.indexOf(c));
+    expect(seen, calls.join(",")).toEqual([...seen].sort((a, b) => a - b));
+    expect(seen.every((i) => i >= 0), calls.join(",")).toBe(true);
+
+    // On the speaker: Sources.xml untouched (GAP-02), no temp files, rootfs read-only
+    // (GAP-04), account written by the firmware itself (GAP-03)
+    expect(hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim()).toBe(
+      sourcesBefore
+    );
+    const state = hw(
+      "run",
+      "ls /etc /mnt/nv | grep -c oct-new; mount | grep ubi0:rootfs; " +
+        "grep -o '<acctMode>[^<]*\\|<isMultiDeviceAccount>[^<]*' " +
+        "/mnt/nv/BoseApp-Persistence/1/SystemConfigurationDB.xml"
+    );
+    expect(state).toMatch(/^0$/m);
+    expect(state).toContain("(ro,");
+    expect(state).toContain("<acctMode>global");
+    expect(state).toContain("<isMultiDeviceAccount>false");
+    expect(margeUrl(await speaker(ip, "/info"))).toContain(new URL(oct).host);
+  } finally {
+    hw("restore", backupDir);
+    hw("restore-reboot");
+    await expect
+      .poll(async () => margeUrl(await speaker(ip, "/info")), {
+        timeout: BOOT_MS,
+        intervals: [10000],
+      })
+      .toBe(margeBefore);
+    await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
+    // A booted speaker comes up in standby; switch it off only if it is not
+    const playing = await (await request.get(`${oct}/api/devices/${deviceId}/now-playing`)).json();
+    if (playing?.source !== "STANDBY") {
+      await request.post(`${oct}/api/devices/${deviceId}/key?key=POWER&state=both`);
+    }
+  }
+});

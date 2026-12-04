@@ -27,6 +27,11 @@ npm run test:hw
 | `play-key.cy.ts`            | OCT URL, device with at least one recent item               | volume 1, wakes the speaker, plays the most recent item, standby                 |
 | `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station    | overwrites the preset slot                                                       |
 | `play-now.cy.ts`            | OCT URL, device; stations and/or DLNA server + paths        | volume 1, plays each item from "Durchsuchen", standby; presets must not change   |
+| `diagnosis.cy.ts`           | OCT URL, device                                             | none (read-only); checks the redacted export                                     |
+| `source-keys.cy.ts`         | OCT URL, device                                             | none (read-only)                                                                 |
+| `firmware-index.cy.ts`      | OCT URL                                                     | none (the speaker is not contacted)                                              |
+| `preset-rename.cy.ts`       | OCT URL, device, preset (a radio slot)                      | renames that slot on the speaker (same station), restores the old name           |
+| `recents.cy.ts`             | OCT URL, device, two filled presets, speaker paired here    | volume 1, plays two presets, standby                                             |
 
 `play-now.cy.ts` also starts the playing station again (other provider, then the same row) when
 both station variables name the same station; the dock must reach "Spielt auf", not the failure.
@@ -70,6 +75,29 @@ the first speaker (OCT API) and expects both speakers to drop it with unchanged 
 sets the server up on the first speaker through the UI if it is not READY there, clicks
 "<server> entfernen" in that speaker's list and confirms, then expects both speakers to drop it from
 their own `/sources`, both lists to show "Nicht eingerichtet" and both preset lists to be unchanged.
+`connection-state.spec.ts` (needs `CYPRESS_HW_REBOOT=1`) keeps a device page open, reboots the
+speaker through OCT's device reboot route and expects the offline banner, then the banner gone
+again without a reload; ends with volume 1.
+`preset-reconcile.spec.ts` needs `CYPRESS_HW_PRESET` (a radio slot) and `CYPRESS_HW_STOP_CMD` /
+`CYPRESS_HW_START_CMD` (shell commands that stop and start the TEST OCT): it renames that slot on
+the speaker while OCT is stopped and expects the new name in OCT after the start, without "Vom
+Gerät laden"; restores the old name.
+`wizard-pairing.spec.ts` is opt-in (`CYPRESS_HW_WIZARD=1`, `CYPRESS_HW_REBOOT=1`,
+`OCT_HW_SPEAKER_IP`): it backs the speaker up with `apps/backend/scripts/hw_speaker.py`, clicks
+the whole setup wizard, expects "Alle Checks bestanden!", the order finalize, reboot,
+pair-account, verify, an unchanged `Sources.xml`, no temp files, a read-only rootfs and the
+firmware-written `global`/`false` account, and in every case restores the files byte-exact,
+reboots and waits for the speaker's previous margeURL. The speaker must reach the test OCT.
+`wizard-household.spec.ts` follows the GAP-03 flow: finalize writes nothing account-related; with
+`CYPRESS_HW_REBOOT=1` it reboots and clicks "Vollständige Überprüfung starten", which pairs the
+speaker through `setMargeAccount`, then polls the speaker's `/info`.
+
+Outside the browser: `apps/backend/scripts/hw_sse_slow_consumer.py` (`OCT_URL`,
+`OCT_HW_DEVICE_ID`) checks that a client that falls behind has its event stream ended and gets a
+new snapshot; it only reads from the speaker. `apps/backend/scripts/hw_speaker.py` backs up,
+restores and inspects the speaker named by `OCT_HW_SPEAKER_IP` (no default). The step-by-step
+manual counterpart of every spec is `docs/testing/REDESIGN_RETEST_GUIDE.md`.
+
 `marge-token.spec.ts` checks that the speaker's Marge token identifies it on `/full` (needs
 `CYPRESS_HW_REBOOT=1` and `CYPRESS_HW_DOCKER`, a command prefix that runs docker on the TEST OCT's
 host, e.g. `ssh <user>@<host> docker`; `CYPRESS_HW_CONTAINER` defaults to `opencloudtouch-test`).

@@ -25,7 +25,7 @@ function FindingItem({ finding }: Readonly<{ finding: DiagnosticFinding }>) {
   const unknown = finding.status === "unknown";
   const style = STATUS_STYLE[finding.status];
   return (
-    <li className="dg-finding" data-status={finding.status}>
+    <li className="dg-finding" data-status={finding.status} data-code={finding.code}>
       <span className={`ui-badge ${style.variant}`}>
         <span className="ui-badge-icon" aria-hidden="true">
           {style.icon(14)}
@@ -80,11 +80,12 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
     : [];
 
   return (
-    <div className="dg-check" data-test="device-diagnosis">
+    <div className="dg-check" data-test="device-diagnosis" data-device-id={deviceId}>
       <div className="dg-check-actions">
         <button
           type="button"
           className="btn btn-secondary"
+          data-test="device-diagnosis-run"
           onClick={run}
           aria-disabled={running}
           aria-busy={running}
@@ -102,7 +103,12 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
           )}
         </button>
         {report && (
-          <a className="btn btn-secondary" href={deviceDiagnosisExportUrl(deviceId)} download>
+          <a
+            className="btn btn-secondary"
+            data-test="device-diagnosis-export"
+            href={deviceDiagnosisExportUrl(deviceId)}
+            download
+          >
             {Icon.Download(16)}
             {t("diagnostics.check.export")}
           </a>
