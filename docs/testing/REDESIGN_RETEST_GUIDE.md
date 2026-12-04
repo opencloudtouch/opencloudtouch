@@ -1,0 +1,683 @@
+# Nachtest-Anleitung — OCT-Redesign (Milestone 1 und 2)
+
+**Branch:** `oct-redesign` · **Stand:** 2026-12-04 · **Plan:** `REDESIGN_PLAN.md` · **Protokoll:** `REDESIGN_PROGRESS.md`
+
+Diese Anleitung führt Schritt für Schritt durch alle Nachtests der umgesetzten Änderungen.
+Sie ist für Testerinnen und Tester ohne Programmierkenntnisse geschrieben. Jeder Testfall
+beschreibt, **was sich geändert hat**, **wie es vorher war**, **was zu tun ist** und
+**was herauskommen muss**. Am Ende steht eine Vorlage für Rückmeldungen und Fehler.
+
+---
+
+## 0. So benutzen Sie diese Anleitung
+
+1. Arbeiten Sie die Kapitel 1 (Vorbereitung) und 2 (Sicherung) **immer zuerst** ab.
+2. Testen Sie danach die Testfälle einzeln. Die Reihenfolge ist egal, außer wo „Vorher: Tnn“ steht.
+3. Haken Sie bei jedem Testfall **bestanden** oder **Fehler** an und notieren Sie Auffälligkeiten.
+4. Stellen Sie am Ende mit Kapitel 5 den Ausgangszustand wieder her.
+5. Schicken Sie die ausgefüllte Rückmeldung (Kapitel 6) an die Entwicklung.
+
+Jeder Testfall kann auf bis zu drei Wegen geprüft werden:
+
+| Weg | Was Sie brauchen | Wann |
+|---|---|---|
+| **Oberfläche** | Browser mit der OCT-Seite | immer, wenn ein Oberflächen-Schritt angegeben ist |
+| **Container / Terminal** | ein Terminal (PowerShell, Git Bash oder Linux-Shell) | wenn etwas im Hintergrund geprüft wird |
+| **Automatisch (E2E)** | Node.js im Projektordner, Umgebungsvariablen aus Kapitel 1.4 | optional, prüft denselben Fall per Skript im echten Browser |
+
+**Wichtig:** Alle Tests laufen nur auf dem **Testgerät** und dem **Test-OCT**. Nie auf
+Lautsprechern, die im Alltag benutzt werden.
+
+### Begriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| OCT | OpenCloudTouch, die getestete Anwendung |
+| Test-OCT | die OCT-Installation aus dem Branch `oct-redesign` (Container oder lokal gestartet) |
+| Testgerät | der eine SoundTouch-Lautsprecher, der für Tests freigegeben ist |
+| `<OCT>` | Adresse des Test-OCT, z. B. `http://192.168.1.50:7777` |
+| `<IP>` | IP-Adresse des Testgeräts, z. B. `192.168.1.79` |
+| `<ID>` | Geräte-ID des Testgeräts (12 Zeichen, z. B. `AABBCCDDEEFF`), steht im Diagnose-Bereich |
+| `<CONTAINER>` | Name des Test-OCT-Containers, meist `opencloudtouch-test` |
+| Standby | Lautsprecher ist aus, aber im Netzwerk erreichbar |
+
+---
+
+## 1. Vorbereitung
+
+### 1.1 Testgerät
+
+- [ ] Das Testgerät ist eingeschaltet, im WLAN und hat Firmware 27.x.
+- [ ] Kein anderer Lautsprecher wird für die Tests benutzt.
+- [ ] Die **Lautstärke** steht auf **1**, bevor irgendetwas abgespielt wird.
+      Hinweis: Die Firmware hebt die Lautstärke beim Einschalten aus dem Standby und nach
+      einem Neustart selbst an (beobachtet: von 1 auf 10). Stellen Sie sie nach jedem
+      Einschalten wieder auf 1.
+
+### 1.2 Test-OCT
+
+- [ ] Der Test-OCT läuft mit dem Stand des Branches `oct-redesign`.
+- [ ] Im Browser öffnet `<OCT>` die OCT-Seite.
+- [ ] Im Terminal antwortet:
+  ```sh
+  curl -s <OCT>/health
+  ```
+  **Erwartet:** eine Zeile mit `"status":"healthy"`.
+
+Läuft der Test-OCT als Container, sehen Sie die Protokolle mit:
+```sh
+docker logs --since 10m <CONTAINER>
+```
+Unter Windows, wenn der Test-OCT lokal (ohne Container) läuft: vor dem Start
+`PYTHONIOENCODING=utf-8` setzen, sonst erscheinen harmlose Kodierungsfehler im Protokoll
+(siehe `docs/TROUBLESHOOTING.md`).
+
+### 1.3 Testgerät im Test-OCT
+
+- [ ] Auf der Seite **Geräte** ist das Testgerät zu sehen. Falls nicht: unter **Einstellungen**
+      die IP `<IP>` als manuelle IP eintragen und auf **Geräte** die Suche starten.
+
+### 1.4 Nur für automatische Tests (E2E)
+
+Im Ordner `apps/frontend` (einmalig `npm ci`):
+
+```sh
+export CYPRESS_OCT_URL=<OCT>
+export CYPRESS_HW_DEVICE_ID=<ID>
+export CYPRESS_HW_PRESET=<freier Preset-Platz 1-6 für Tests>
+export OCT_HW_SPEAKER_IP=<IP>          # nur das Hilfsskript hw_speaker.py nutzt das
+```
+Cypress-Tests: `npm run test:hw -- --spec tests/hardware/<datei>.cy.ts`
+Playwright-Tests: `npm run test:hw:pw -- tests/hardware-pw/<datei>.spec.ts`
+
+Jeder automatische Test prüft dasselbe wie der manuelle Testfall, in dem er genannt ist.
+Ohne die Umgebungsvariablen überspringt er sich selbst.
+
+---
+
+## 2. Sicherung (vor jedem Testdurchlauf)
+
+Einige Tests ändern Dateien auf dem Testgerät. Deshalb wird es **vorher** gesichert.
+
+```sh
+cd apps/backend
+python scripts/hw_speaker.py backup ../../.out/hw-backup-<datum>
+```
+
+**Erwartet:** Ausgabe `... bytes <prüfsumme>` und im Ordner die Dateien
+`testgeraet-backup.tar` und `md5-before.txt`.
+
+- [ ] Sicherung erstellt am: ____________ Ordner: ______________________
+
+Das Skript arbeitet nur mit der Adresse aus `OCT_HW_SPEAKER_IP` und verweigert jede andere.
+
+---
+
+## 3. Testfälle Milestone 1
+
+### T01 — Lautsprecher wird an seiner echten Geräte-ID erkannt (GAP-24)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein gefundenes Gerät wird über seine geprüfte Geräte-ID (12 Zeichen) erkannt. Geräte, deren Kennung keine gültige Geräte-ID ist, gelten nicht als SoundTouch und werden übersprungen. |
+| **Altes Verhalten** | Die Erkennung übernahm die Kennung aus der Netzwerksuche ungeprüft und nannte sie „MAC“. Ein fremdes Gerät mit ähnlicher Kennung konnte durchrutschen. |
+| **Vorbedingung** | Kapitel 1 erledigt. |
+
+**Schritte (Oberfläche)**
+1. Seite **Geräte** öffnen. Das Testgerät auswählen.
+2. Seite **Info → Diagnose** öffnen. Bei der Karte des Testgeräts auf **Gerät prüfen** klicken.
+
+**Erwartet**
+- Die Karte zeigt Name und Modell des Testgeräts.
+- In der Prüfung steht **OK — Unter dieser Adresse antwortet der erwartete Lautsprecher**.
+
+**Schritte (Terminal)**
+```sh
+curl -s <OCT>/api/devices | grep -o '"device_id":"[^"]*"'
+curl -s http://<IP>:8090/info | grep -o 'deviceID="[^"]*"'
+```
+**Erwartet:** Beide Ausgaben zeigen **dieselbe** 12-stellige ID.
+
+**Automatisch:** `tests/hardware/diagnosis.cy.ts`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T02 — Nur vorhandene Quellen bekommen eine Taste
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Quellentasten (Presets, Bluetooth, AUX) richten sich nach der Quellenliste des Lautsprechers selbst. |
+| **Altes Verhalten** | Jede Gerätekarte zeigte immer Presets, Bluetooth und AUX, auch auf Modellen ohne diese Quelle (SoundTouch 300 hat kein AUX, Portable kein Bluetooth). Ein Tipp darauf tat nichts. |
+| **Vorbedingung** | T01. |
+
+**Schritte (Oberfläche)**
+1. Seite **Geräte**, Testgerät auswählen.
+2. Die Quellentasten oberhalb der Wiedergabe ansehen.
+
+**Erwartet (SoundTouch 10, 20, 30)**: Tasten **Presets**, **Bluetooth**, **AUX**.
+**Erwartet (SoundTouch 300)**: keine Taste **AUX**. **(Portable)**: keine Taste **Bluetooth**.
+
+**Schritte (Terminal)**
+```sh
+curl -s <OCT>/api/devices/<ID>/capabilities
+curl -s http://<IP>:8090/sources
+```
+**Erwartet:** Die Liste `listed_sources` enthält genau die Quellennamen, die in `/sources`
+als `source="..."` vorkommen (Reihenfolge egal).
+
+**Automatisch:** `tests/hardware/source-keys.cy.ts`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T03 — Assistent: Umleitung wird geprüft und sicher geschrieben (GAP-01)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Datei, mit der der Lautsprecher auf OCT umgeleitet wird (`OverrideSdkPrivateCfg.xml`), wird vor dem Schreiben geprüft und so geschrieben, dass sie nie halb vorhanden ist (erst Kopie, dann Austausch). Seit Milestone 2 zeigt der Schritt als „alte Adresse“ die Adresse, die wirklich ersetzt wurde. |
+| **Altes Verhalten** | Die Datei wurde direkt überschrieben. Bei Stromausfall im falschen Moment konnte eine halbe Datei bleiben, und der Lautsprecher startete im Kreis neu (Boot-Schleife). Als alte Adresse stand immer der feste Text `https://*.bose.com (4 URLs)`, auch wenn vorher ein anderer OCT eingetragen war. |
+| **Vorbedingung** | Kapitel 2 (Sicherung) erledigt. Lautsprecher kann den Test-OCT erreichen (siehe Hinweis unten). |
+
+**Schritte (Oberfläche)**
+1. Seite **Geräte**, Testgerät, oben **Setup-Assistent**.
+2. Schritt 1 (USB): die drei Haken setzen, **Weiter**.
+3. Schritt 2 (Neustart): **Jetzt prüfen**, dann **Nicht dauerhaft halten**, **Weiter**.
+4. Schritt 3 (Backup): **Weiter** (die Sicherung aus Kapitel 2 reicht).
+5. Schritt 4 (Verbindung): Die Server-URL ist mit der Adresse des Test-OCT vorbelegt.
+   Auf **Konfiguration jetzt ändern** klicken.
+
+**Erwartet**
+- Meldung „Config modified successfully“ bzw. der Schritt wird als erledigt markiert.
+- Unter **Von** steht die Adresse, die vorher im Lautsprecher stand (bei einem frischen
+  Lautsprecher die Bose-Adressen, sonst z. B. die Adresse eines anderen OCT), **nicht** der
+  feste Text `https://*.bose.com (4 URLs)`.
+
+**Schritte (Terminal)**
+```sh
+cd apps/backend
+python scripts/hw_speaker.py run "grep -o '<[a-zA-Z]*Url>[^<]*' /mnt/nv/OverrideSdkPrivateCfg.xml; ls /mnt/nv | grep oct-new; echo fertig"
+```
+**Erwartet:** vier Zeilen (`margeServerUrl`, `statsServerUrl`, `swUpdateUrl`, `bmxRegistryUrl`),
+alle mit der Adresse des Test-OCT; **keine** Zeile mit `oct-new`; dann `fertig`.
+
+**Automatisch:** `tests/hardware-pw/wizard-pairing.spec.ts` (Schritte T03 bis T07 zusammen, nur mit
+`CYPRESS_HW_WIZARD=1`)
+
+**Hinweis Netzwerk:** Für T03 bis T07 muss der Lautsprecher den Test-OCT erreichen. Läuft der
+Test-OCT auf einem Windows-PC, braucht es eine vorübergehende Firewall-Regel (nur TCP-Port des
+Test-OCT, nur Profil Privat, nur die IP des Testgeräts). Sie wird nach dem Test wieder gelöscht.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T04 — Assistent: hosts und Zeitserver sicher geschrieben (GAP-04)
+
+| | |
+|---|---|
+| **Was wurde geändert** | `/etc/hosts` (Umleitung der Bose-Adressen) und `/etc/ntpservers.txt` (Zeitserver) werden erst als Kopie geschrieben und dann ausgetauscht. Danach ist das Systemlaufwerk wieder schreibgeschützt. |
+| **Altes Verhalten** | Die Dateien wurden direkt überschrieben (halbe Datei bei Stromausfall möglich). Die Wiederherstellung kopierte ebenfalls direkt über die Datei. |
+| **Vorher** | T03 |
+
+**Schritte (Oberfläche)**
+1. Schritt 5 (DNS): **Hosts-Datei jetzt ändern**, dann **Weiter**.
+2. Schritt 6 (NTP): Zeitserver `pool.ntp.org` lassen, **NTP-Server anwenden**, dann **Weiter**.
+
+**Erwartet:** Beide Schritte werden als erledigt markiert.
+
+**Schritte (Terminal)**
+```sh
+python scripts/hw_speaker.py run "grep -c OpenCloudTouch /etc/hosts; cat /etc/ntpservers.txt; ls /etc | grep oct-new; mount | grep ubi0:rootfs"
+```
+**Erwartet**
+- eine Zahl größer 0 (Anzahl umgeleiteter Adressen),
+- `pool.ntp.org` in der Zeitserver-Liste,
+- **keine** Zeile mit `oct-new`,
+- die letzte Zeile enthält `(ro,` — das Systemlaufwerk ist wieder schreibgeschützt.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T05 — Assistent: Quellen-Datei bleibt unangetastet (GAP-02)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Eine vorhandene `Sources.xml` (enthält u. a. Zugangsdaten von Diensten) wird nie mehr überschrieben. Nur ein ganz neuer Lautsprecher ohne diese Datei bekommt eine Standarddatei. |
+| **Altes Verhalten** | Der Assistent überschrieb `Sources.xml` beim Abschluss immer. Dabei gingen gespeicherte Anmeldungen (z. B. Musikdienste) verloren. |
+| **Vorher** | T04 |
+
+**Schritte (Terminal), vor dem nächsten Klick**
+```sh
+python scripts/hw_speaker.py run "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml"
+```
+Prüfsumme notieren: ______________________
+
+**Schritte (Oberfläche)**
+1. Schritt 7 (Prüfung): **Geräte-Setup abschließen**.
+
+**Erwartet**
+- Anzeige **Lautsprecher nutzt das gemeinsame OCT-Konto: <Nummer>** und **Sources.xml vorhanden**.
+- Den Terminal-Befehl erneut ausführen: **dieselbe** Prüfsumme wie notiert.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T06 — Assistent: Neustart über die Firmware und Kopplung danach (GAP-03)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Neustart läuft über den Befehl der Firmware selbst (`sys reboot`) nach einem Speichern aller Daten. **Erst nach dem Neustart** wird der Lautsprecher über seine eigene Schnittstelle mit dem Haushaltskonto gekoppelt (`setMargeAccount`). Die Firmware schreibt ihre Kontodatei dann selbst. OCT schreibt `SystemConfigurationDB.xml` nicht mehr. |
+| **Altes Verhalten** | OCT schrieb die Kontodatei per SSH vor dem Neustart und startete mit einem harten `reboot` neu. Die Firmware konnte ihre Daten aus dem Speicher darüberschreiben, die Kopplung war dann weg oder halb. |
+| **Vorher** | T05 |
+
+**Schritte (Oberfläche)**
+1. In Schritt 7 **Gerät jetzt neu starten**. Warten, bis **Neustart abgeschlossen** erscheint (gut 1 Minute).
+2. **Vollständige Überprüfung starten**.
+
+**Erwartet**
+- Am Ende **Alle Checks bestanden!**
+- In der Liste u. a.: **UUID in Datenbank registriert**, **UUID in SystemConfigurationDB.xml stimmt mit Gerät überein**.
+- Lautstärke nach dem Neustart wieder auf 1 stellen.
+
+**Schritte (Terminal)**
+```sh
+curl -s http://<IP>:8090/info | grep -o "<margeAccountUUID>[^<]*\|<margeURL>[^<]*"
+python scripts/hw_speaker.py run "grep -o '<acctMode>[^<]*\|<isMultiDeviceAccount>[^<]*' /mnt/nv/BoseApp-Persistence/1/SystemConfigurationDB.xml"
+```
+**Erwartet**
+- `margeAccountUUID` zeigt eine Kontonummer, `margeURL` die Adresse des Test-OCT.
+- `acctMode` = `global` und `isMultiDeviceAccount` = `false` (das schreibt die Firmware selbst).
+
+**Technische Gegenprüfung (Protokoll des Test-OCT):** Nach der Überprüfung stehen dort
+`POST /streaming/account/<nummer>/device/` mit `201` und `GET /streaming/account/<nummer>/full` mit `200`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T07 — Assistent: Prüfung meldet keine widersprüchlichen Details (Milestone 2, Finding b)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Detailangabe der Konto-Prüfung erwartet jetzt den Wert, den die Firmware nach der Kopplung schreibt (`isMultiDeviceAccount=false`). |
+| **Altes Verhalten** | Die Prüfung galt als bestanden, ihre Details sagten aber `"passed": false`, weil noch der Wert des entfernten SSH-Schreibers (`true`) erwartet wurde. |
+| **Vorher** | T06 |
+
+**Schritte (Terminal)**
+```sh
+curl -s -X POST <OCT>/api/setup/wizard/verify-setup -H "Content-Type: application/json" \
+  -d '{"device_ip":"<IP>","device_id":"<ID>","expected_oct_ip":"<IP des Test-OCT>"}'
+```
+**Erwartet:** Beim Eintrag `system_config_uuid_match` steht `"passed":true` **und** in seinen
+Details ebenfalls `"passed":true` und `"single_device_account":true`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T08 — Geräte-Neustart über die Kopfzeile
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Schaltfläche **Gerät neu starten** (Kopfzeile des Assistenten) nutzt den Neustart-Befehl der Firmware. |
+| **Altes Verhalten** | Harter Neustart über SSH (`reboot`), ohne die Firmware ihre Daten speichern zu lassen. |
+
+**Schritte (Oberfläche)**
+1. **Setup-Assistent** öffnen, oben **Gerät neu starten**.
+2. Gut 1 Minute warten, dann Seite **Geräte** öffnen.
+
+**Erwartet**
+- Der Lautsprecher startet neu (LED-Anzeige) und ist danach wieder bedienbar.
+- Presets, Konto und Quellen sind unverändert (Diagnose → **Gerät prüfen**: Konto **OK**).
+- Lautstärke danach wieder auf 1 stellen.
+
+**Automatisch:** `tests/hardware-pw/connection-state.spec.ts` (nutzt denselben Neustart)
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T09 — Wiederherstellung: Neustart über die Firmware
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der letzte Schritt des Wiederherstellungs-Assistenten startet ebenfalls über `sync` und `sys reboot` neu. |
+| **Altes Verhalten** | Harter `reboot` über SSH. |
+| **Hinweis** | Der volle Wiederherstellungs-Assistent spielt eine USB-Sicherung zurück. Ohne USB-Stick im Gerät ist nur der Neustart-Schritt prüfbar. |
+
+**Schritte (Terminal)**
+```sh
+python scripts/hw_speaker.py restore-reboot
+```
+**Erwartet:** Ausgabe `step: StepStatus.COMPLETED None`; nach gut einer Minute
+`python scripts/hw_speaker.py run uptime` zeigt `up 0 min` oder `up 1 min`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T10 — Firmware-Index zeigt nie auf Bose-Downloads (GAP-07)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Firmware-Liste, die OCT dem Lautsprecher anbietet, verweist bei jedem Eintrag auf OCT selbst. OCT liefert dort keine Firmware aus. So kann über OCT nie eine Firmware auf den Lautsprecher gelangen. |
+| **Altes Verhalten** | Die Liste verwies auf `downloads.bose.com`. Ein Lautsprecher hätte eine Firmware von Bose laden können. |
+
+**Schritte (Terminal)**
+```sh
+curl -s <OCT>/updates/soundtouch | grep -o 'HTTPHOST="[^"]*"' | sort | uniq -c
+```
+**Erwartet:** nur Zeilen mit der Adresse des Test-OCT, **keine** mit `bose.com`.
+
+**Automatisch:** `tests/hardware/firmware-index.cy.ts`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T11 — Zuletzt gespielt: 50 Einträge, keine Doppelten (GAP-16/17)
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT merkt sich bis zu 50 zuletzt gespielte Einträge je Lautsprecher (wie die Firmware) und erkennt denselben Sender wie die Firmware (gleiche Quelle, Art und Adresse). |
+| **Altes Verhalten** | Nur 20 Einträge. Derselbe Sender konnte doppelt erscheinen, wenn er einmal mit und einmal ohne Art-Angabe gemeldet wurde. |
+
+**Schritte (Oberfläche)**
+1. Lautstärke auf 1 stellen.
+2. Preset A abspielen, kurz warten, Preset B abspielen, dann Preset A noch einmal.
+3. Den Lautsprecher mit **Ein/Ausschalten** in Standby schalten.
+4. Auf der Gerätekarte die Wiedergabe-Taste (▶) drücken. Lautstärke sofort wieder auf 1.
+
+**Erwartet:** Der Lautsprecher spielt **Preset A** (zuletzt gespielt) und OCT meldet
+**„<Name von A> spielt“**. Danach wieder in Standby schalten.
+
+**Schritte (Terminal)**
+```sh
+curl -s http://<IP>:8090/recents | grep -o '<itemName>[^<]*' | head
+curl -s <OCT>/v1/systems/devices/<ID>/recents | head -c 800
+```
+**Erwartet:** In beiden Listen steht A **einmal** und ganz oben, B darunter; kein Sender doppelt.
+
+**Automatisch:** `tests/hardware/recents.cy.ts`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T12 — Presets: Änderungen am Lautsprecher gehen bei einem OCT-Ausfall nicht verloren (GAP-19)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jedes Mal, wenn OCT die Verbindung zum Lautsprecher (wieder) aufbaut, liest OCT dessen Presets. Der Lautsprecher hat Vorrang. |
+| **Altes Verhalten** | War OCT kurz weg (Neustart, Update) und wurde in der Zeit ein Preset am Lautsprecher geändert, kannte OCT die Änderung nicht. Beim nächsten Start des Lautsprechers schickte OCT die alte Liste zurück — das neue Preset war weg. |
+
+**Schritte**
+1. Test-OCT stoppen: `docker stop <CONTAINER>`.
+2. Am Lautsprecher einen Sender spielen und die Preset-Taste `<Platz>` lange drücken, bis er gespeichert ist
+   (alternativ per Terminal, siehe unten).
+3. Test-OCT starten: `docker start <CONTAINER>`, 30 Sekunden warten.
+4. Seite **Geräte** öffnen (nicht **Vom Gerät laden** drücken).
+
+**Erwartet:** Das am Lautsprecher gespeicherte Preset erscheint in OCT auf dem richtigen Platz.
+
+**Hinweis:** Speichert man denselben Sender auf einem zweiten Platz, **verschiebt** der Lautsprecher
+ihn dorthin (er ist danach nur noch auf dem neuen Platz). Das ist Firmware-Verhalten, kein Fehler.
+
+**Automatisch:** `tests/hardware-pw/preset-reconcile.spec.ts` (braucht `CYPRESS_HW_RESTART_CMD`)
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+## 4. Testfälle Milestone 2
+
+### T13 — Umbenanntes Preset behält seinen Namen (Finding c)
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT übernimmt den Namen, den der Lautsprecher für ein Preset anzeigt. |
+| **Altes Verhalten** | OCT zeigte den ursprünglichen Sendernamen aus den Senderdaten, auch wenn das Preset am Lautsprecher umbenannt wurde. |
+
+**Schritte**
+1. In OCT auf Platz `<Platz>` einen Radiosender als Preset speichern.
+2. Im Terminal das Preset am Lautsprecher umbenennen (überschreibt nur diesen Platz):
+   ```sh
+   curl -s http://<IP>:8090/presets          # Zeile mit id="<Platz>" suchen, location="..." kopieren
+   curl -s -X POST http://<IP>:8090/storePreset -H "Content-Type: text/xml" \
+     -d '<preset id="<Platz>"><ContentItem source="LOCAL_INTERNET_RADIO" type="stationurl" location="<kopierte location>" sourceAccount="" isPresetable="true"><itemName>Mein Testname</itemName></ContentItem></preset>'
+   ```
+3. In OCT bei den Presets **Vom Gerät laden**.
+
+**Erwartet:** Der Platz heißt **Mein Testname**.
+
+**Automatisch:** `tests/hardware/preset-rename.cy.ts` (benennt um und stellt den alten Namen wieder her)
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T14 — Gerät geht offline und kommt ohne Neuladen der Seite zurück
+
+| | |
+|---|---|
+| **Was wurde geändert** | Verliert OCT die Verbindung zum Lautsprecher, zeigt die Seite das sofort an. Kommt er zurück, verschwindet die Offline-Anzeige von selbst und die aktuelle Wiedergabe wird neu geladen. |
+| **Altes Verhalten** | Die Seite reagierte nicht auf den Verbindungsverlust (zwei Fehler: der Verbindungsstatus wurde nicht weitergegeben, und die Seite verglich ihn mit falscher Schreibweise). Die Karte zeigte weiter die alte Wiedergabe. Einmal als offline erkannt, blieb ein Gerät bis zum Neuladen der Seite offline. |
+
+**Schritte (Oberfläche)**
+1. Seite **Geräte**, Testgerät auswählen. Seite offen lassen, **nicht** neu laden.
+2. Lautsprecher neu starten (T08) oder kurz vom Strom trennen.
+
+**Erwartet**
+- Innerhalb weniger Sekunden: Hinweis **Gerät nicht erreichbar**.
+- Nach dem Hochfahren (gut 1 Minute) verschwindet der Hinweis von selbst; die Karte zeigt wieder
+  den aktuellen Zustand (z. B. Standby).
+- Lautstärke danach wieder auf 1 stellen.
+
+**Automatisch:** `tests/hardware-pw/connection-state.spec.ts`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T15 — Live-Updates: neues Format mit Nummer, Version und Zeitstempel
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jedes Live-Update hat eine fortlaufende Nummer (`id:`), eine Formatversion (`schema_version`) und einen Zeitstempel. Beim Verbinden kommt zuerst der aktuelle Zustand aller Geräte inklusive Verbindungsstatus, dann eine Abschlussmeldung `snapshot`. |
+| **Altes Verhalten** | Keine Nummer, keine Version, kein Zeitstempel, kein Verbindungsstatus im Anfangszustand, keine Abschlussmeldung. |
+
+**Schritte (Terminal)** — der Befehl bleibt offen, nach dem Ablesen mit Strg+C beenden:
+```sh
+curl -s -N <OCT>/api/events/device-stream
+```
+Während er läuft, in OCT die Lautstärke von 1 auf 2 und zurück auf 1 stellen.
+
+**Erwartet**
+- Zuerst Zeilen `event: connection` (mit `"connection_state": "connected"`) und
+  `event: snapshot` (mit `"last_event_id"`).
+- Nach der Lautstärkeänderung: `id: <zahl>`, `event: volume`, in `data` `"schema_version": 1`
+  und `"timestamp"`. Die Nummern steigen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T16 — Langsamer Browser holt den Stand selbst nach
+
+| | |
+|---|---|
+| **Was wurde geändert** | Kommt ein Browser mit den Live-Updates nicht hinterher, beendet OCT dessen Verbindung. Der Browser verbindet sich neu und bekommt den kompletten aktuellen Stand. |
+| **Altes Verhalten** | Updates wurden für diesen Browser still verworfen. Die Seite zeigte ohne Hinweis einen veralteten Stand. |
+| **Hinweis** | Diesen Fall kann man von Hand kaum erzeugen. Er wird mit einem Skript geprüft, das das Testgerät nur liest. |
+
+**Schritte (Terminal)**
+```sh
+cd apps/backend
+OCT_URL=<OCT> OCT_HW_DEVICE_ID=<ID> python scripts/hw_sse_slow_consumer.py
+```
+**Erwartet** (dauert einige Minuten, liest 400-mal die Presets des Lautsprechers):
+- `stream ended: True`
+- `resync ok: True`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T17 — Diagnose: Gerät prüfen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Neu: Auf der Seite **Diagnose** hat jede Gerätekarte die Schaltfläche **Gerät prüfen**. Sie liest nur (schreibt nichts, repariert nichts) und zeigt je Punkt Status, Auswirkung und nächsten Schritt: Erreichbarkeit, richtige Geräte-ID unter der Adresse, Firmware, genutzter OCT, Konto, Live-Verbindung, erfasste Quellen. |
+| **Altes Verhalten** | Die Diagnose-Seite zeigte nur feste Angaben (IP, Firmware, letzter Kontakt), keine Bewertung. |
+
+**Schritte (Oberfläche)**
+1. Seite **Info → Diagnose**.
+2. Bei der Karte des Testgeräts **Gerät prüfen**.
+
+**Erwartet**
+- Eine Liste mit Status-Abzeichen (Symbol **und** Text: OK, Warnung, Problem, Unbekannt), Probleme zuerst.
+- Bei einem eingerichteten Testgerät, das auf diesen Test-OCT zeigt: alle Punkte **OK**.
+- Zeigt das Testgerät auf einen anderen OCT: **Warnung — Der Lautsprecher nutzt eine andere OCT-Adresse**
+  mit nächstem Schritt.
+- Die Texte sind auf Deutsch (bei deutscher Sprache in OCT).
+
+**Automatisch:** `tests/hardware/diagnosis.cy.ts`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T18 — Diagnose: Bericht exportieren ohne persönliche Daten
+
+| | |
+|---|---|
+| **Was wurde geändert** | Neu: **Bericht exportieren** lädt die Prüfung als Datei. IP-Adressen sind maskiert (`192.x.x.79`), Kontonummer und Geheimnisse entfernt, die Geräte-ID bis auf die letzten 4 Zeichen unkenntlich. Höchstens 64 KB. |
+| **Altes Verhalten** | Gab es nicht. |
+| **Vorher** | T17 |
+
+**Schritte (Oberfläche)**
+1. Nach **Gerät prüfen** auf **Bericht exportieren** klicken.
+2. Die Datei `oct-device-diagnosis.json` mit einem Texteditor öffnen.
+
+**Erwartet**
+- Keine vollständige IP-Adresse, keine Kontonummer, keine vollständige Geräte-ID.
+- Die Geräte-ID erscheint als `********XXXX`.
+
+**Automatisch:** `tests/hardware/diagnosis.cy.ts`
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T19 — Diagnose bei ausgeschaltetem Lautsprecher meldet keinen Defekt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Antwortet der Lautsprecher nicht, meldet die Prüfung **Warnung** (nicht erreichbar) und **Unbekannt** für alles, was sich dann nicht prüfen lässt, aber nie **Problem**. |
+| **Altes Verhalten** | Gab es nicht. |
+
+**Schritte**
+1. Lautsprecher vom Strom trennen.
+2. Diagnose → **Gerät prüfen**.
+3. Lautsprecher wieder einstecken, Lautstärke auf 1.
+
+**Erwartet:** **Warnung — Der Lautsprecher antwortet gerade nicht**, mehrere **Unbekannt**, **kein** **Problem**.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T20 — Schnittstelle: Gerätefähigkeiten mit „unbekannt“ (technisch)
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Antwort zu den Gerätefähigkeiten ist im API-Vertrag beschrieben. Fehlt bei älteren Daten die Quellenliste, steht `listed_sources: null` (= unbekannt, alle Tasten werden gezeigt). |
+| **Altes Verhalten** | Die Antwort war im Vertrag nicht beschrieben (`schema: {}`). |
+
+**Schritte (Terminal)**
+```sh
+curl -s <OCT>/api/devices/<ID>/capabilities
+curl -s <OCT>/openapi.json | grep -o '"DeviceCapabilitiesResponse"' | head -1
+```
+**Erwartet:** Die erste Antwort enthält `"listed_sources"`; die zweite gibt `"DeviceCapabilitiesResponse"` aus.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+## 5. Ausgangszustand wiederherstellen
+
+1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
+   (Kapitel 2) byte-genau zurückschreiben:
+   ```sh
+   cd apps/backend
+   python scripts/hw_speaker.py restore ../../.out/hw-backup-<datum>
+   ```
+   **Erwartet:** fünf Prüfsummen, die mit `md5-before.txt` übereinstimmen, dann `clean`.
+2. Neustart: `python scripts/hw_speaker.py restore-reboot`, gut 1 Minute warten.
+3. Kontrolle:
+   ```sh
+   curl -s http://<IP>:8090/info | grep -o "<margeURL>[^<]*"
+   ```
+   **Erwartet:** die Adresse des vorherigen OCT.
+4. Lautstärke auf 1, Lautsprecher in Standby.
+5. Falls angelegt: die vorübergehende Firewall-Regel löschen.
+
+- [ ] Ausgangszustand wiederhergestellt am: ____________
+
+---
+
+## 6. Rückmeldung und Fehlermeldung
+
+### 6.1 Zusammenfassung
+
+| Testfall | bestanden | Fehler | Notiz |
+|---|---|---|---|
+| T01 Geräte-ID | ☐ | ☐ | |
+| T02 Quellentasten | ☐ | ☐ | |
+| T03 Umleitung | ☐ | ☐ | |
+| T04 hosts / Zeitserver | ☐ | ☐ | |
+| T05 Sources.xml | ☐ | ☐ | |
+| T06 Kopplung nach Neustart | ☐ | ☐ | |
+| T07 Prüfdetails | ☐ | ☐ | |
+| T08 Neustart Kopfzeile | ☐ | ☐ | |
+| T09 Neustart Wiederherstellung | ☐ | ☐ | |
+| T10 Firmware-Index | ☐ | ☐ | |
+| T11 Zuletzt gespielt | ☐ | ☐ | |
+| T12 Preset-Abgleich | ☐ | ☐ | |
+| T13 Preset-Name | ☐ | ☐ | |
+| T14 Offline / Online | ☐ | ☐ | |
+| T15 Live-Update-Format | ☐ | ☐ | |
+| T16 Langsamer Browser | ☐ | ☐ | |
+| T17 Gerät prüfen | ☐ | ☐ | |
+| T18 Bericht exportieren | ☐ | ☐ | |
+| T19 Diagnose offline | ☐ | ☐ | |
+| T20 Fähigkeiten-API | ☐ | ☐ | |
+
+Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
+Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
+
+### 6.2 Vorlage für einen Fehler
+
+Bitte für **jeden** Fehler einzeln:
+
+```
+Testfall:            T__ — <Titel>
+Schritt:             <Nummer und Text des Schritts>
+Erwartet:            <Text aus „Erwartet“>
+Beobachtet:          <was stattdessen passiert ist, möglichst wörtlich>
+Wiederholbar:        ja / nein / manchmal
+Uhrzeit:             <für die Protokolle>
+Anhänge:             Bildschirmfoto; Diagnose-Bericht (T18) des Geräts;
+                     „Support-Bundle herunterladen“ auf der Diagnose-Seite;
+                     bei Container: Ausgabe von  docker logs --since 15m <CONTAINER>
+```
+
+**Niemals** in eine Fehlermeldung kopieren: Passwörter, WLAN-Daten, Zugangstoken, vollständige
+Adressen mit `token=` oder ähnlichem. Der Diagnose-Bericht (T18) und das Support-Bundle sind
+dafür bereits bereinigt.
