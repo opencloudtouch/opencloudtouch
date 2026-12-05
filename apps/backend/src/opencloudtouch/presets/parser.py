@@ -172,6 +172,17 @@ class DevicePresetParser:
             data = json.loads(base64.urlsafe_b64decode(data_b64).decode("utf-8"))
             stream_url = data.get("streamUrl")
 
+            if not stream_url and data.get("tuneinId"):
+                # A TuneIn preset (another OCT's Orion item): keep the speaker's own location so
+                # /full hands back exactly this item instead of a stale OCT row (2026-12-05).
+                name = (
+                    station_name
+                    if station_name not in ("", "Unknown")
+                    else data.get("name") or station_name
+                )
+                logger.info("Importing TuneIn Orion preset %d: %s", preset_number, name)
+                return f"tunein_{data['tuneinId']}", location, "LOCAL_INTERNET_RADIO", name
+
             if not stream_url:
                 logger.warning(
                     "Skipping preset %d: No streamUrl in BMX data", preset_number

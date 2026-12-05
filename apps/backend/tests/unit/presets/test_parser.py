@@ -357,3 +357,41 @@ def test_bose_host_only_as_subdomain_is_not_treated_as_bmx_preset(parser):
 
     assert result is not None
     assert result.source == "LOCAL_INTERNET_RADIO"
+
+class TestTuneInOrionPresetRoundTrip:
+    """Hardware finding 2026-12-05: a TuneIn preset another OCT created (Orion payload with an
+    empty streamUrl and a tuneinId) was skipped, OCT kept a stale row for the slot and pairing
+    replaced the speaker's preset with it via /full. It must survive the round trip."""
+
+    LOCATION = (
+        "http://192.168.1.11:7778/core02/svc-bmx-adapter-orion/prod/orion/station?data="
+        + base64.b64encode(
+            json.dumps(
+                {"streamUrl": "", "name": "ON Relax", "imageUrl": "", "tuneinId": "s307976"}
+            ).encode()
+        ).decode()
+    )
+
+    def test_imported_with_its_orion_location(self, parser):
+        elem = _build_preset_xml("1", "LOCAL_INTERNET_RADIO", self.LOCATION, "ON Relax")
+
+        preset = parser.parse_element(elem, "dev-001")
+
+        assert preset is not None
+        assert preset.station_url == self.LOCATION
+        assert preset.station_name == "ON Relax"
+        assert preset.station_uuid == "tunein_s307976"
+        assert preset.source == "LOCAL_INTERNET_RADIO"
+
+    def test_full_returns_the_speakers_own_item(self, parser):
+        from opencloudtouch.marge.xml_builder import build_preset_xml
+
+        preset = parser.parse_element(
+            _build_preset_xml("1", "LOCAL_INTERNET_RADIO", self.LOCATION, "ON Relax"),
+            "dev-001",
+        )
+        item = build_preset_xml(preset).find("ContentItem")
+
+        assert item.get("location") == self.LOCATION
+        assert item.get("source") == "LOCAL_INTERNET_RADIO"
+        assert item.findtext("itemName") == "ON Relax"
