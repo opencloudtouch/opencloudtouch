@@ -270,7 +270,6 @@ export interface FinalizeResponse {
   success: boolean;
   uuid: string;
   had_uuid: boolean;
-  uuid_was_collision: boolean;
   /** "household" = the shared OCT account every speaker set up by OCT uses */
   uuid_source?: "household" | "unknown";
   sources_written: boolean;

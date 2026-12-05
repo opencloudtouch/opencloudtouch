@@ -53,7 +53,6 @@ function mockSuccessFlow() {
     success: true,
     uuid: "5522049",
     had_uuid: false,
-    uuid_was_collision: false,
     sources_written: true,
     sources_backup_path: "/mnt/nv/BoseApp-Persistence/1/Sources.xml.bak",
     system_config_written: true,

@@ -3780,11 +3780,6 @@ export interface components {
        */
       had_uuid: boolean;
       /**
-       * Uuid Was Collision
-       * @default false
-       */
-      uuid_was_collision: boolean;
-      /**
        * Uuid Source
        * @default unknown
        */

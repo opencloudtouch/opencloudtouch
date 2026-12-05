@@ -1536,7 +1536,6 @@ class TestWizardFinalize:
                 "success": True,
                 "uuid": "1234567",
                 "had_uuid": False,
-                "uuid_was_collision": False,
                 "uuid_source": "household",
                 "sources_written": True,
                 "sources_backup_path": "/tmp/backup",

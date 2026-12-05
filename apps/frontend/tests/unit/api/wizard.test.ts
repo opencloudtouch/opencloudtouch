@@ -34,7 +34,6 @@ describe("Wizard API Client — Finalize & Verify", () => {
             success: true,
             uuid: "1234567",
             had_uuid: false,
-            uuid_was_collision: false,
             sources_written: true,
             sources_backup_path: "",
             system_config_written: true,

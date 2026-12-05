@@ -148,7 +148,7 @@ class Step8FinalizeVerifyMixin:
         3. SystemConfigurationDB.xml (create if missing)
 
         Returns:
-            Dict with success, uuid, had_uuid, uuid_was_collision,
+            Dict with success, uuid, had_uuid,
             sources_written, sources_backup_path, system_config_written,
             message, error
         """
@@ -173,15 +173,12 @@ class Step8FinalizeVerifyMixin:
                     "success": False,
                     "uuid": "",
                     "had_uuid": uuid_result.had_uuid,
-                    "uuid_was_collision": False,
                     "sources_written": False,
                     "sources_backup_path": "",
                     "system_config_written": False,
                     "message": "",
                     "error": uuid_result.error or "UUID setup failed",
                 }
-
-            uuid_was_collision = not uuid_result.had_uuid and uuid_result.uuid != ""
 
             # 2. Fetch /info for device metadata (name, variant, module_type)
             device_name, _has_bluetooth = await self._fetch_device_info(device_ip)
@@ -216,7 +213,6 @@ class Step8FinalizeVerifyMixin:
                 "success": True,
                 "uuid": uuid_result.uuid,
                 "had_uuid": uuid_result.had_uuid,
-                "uuid_was_collision": uuid_was_collision,
                 "uuid_source": uuid_result.uuid_source,
                 "sources_written": sources_result.success,
                 "sources_backup_path": sources_result.backup_path,
@@ -236,7 +232,6 @@ class Step8FinalizeVerifyMixin:
                 "success": False,
                 "uuid": "",
                 "had_uuid": False,
-                "uuid_was_collision": False,
                 "sources_written": False,
                 "sources_backup_path": "",
                 "system_config_written": False,
@@ -775,7 +770,6 @@ async def wizard_finalize(
         success=True,
         uuid=result.get("uuid", ""),
         had_uuid=result.get("had_uuid", False),
-        uuid_was_collision=result.get("uuid_was_collision", False),
         uuid_source=result.get("uuid_source", "unknown"),
         sources_written=result.get("sources_written", False),
         sources_backup_path=result.get("sources_backup_path", ""),

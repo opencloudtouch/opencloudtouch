@@ -274,7 +274,6 @@ function setupWizardMocks() {
       success: true,
       uuid: "TEST-UUID-1234",
       had_uuid: false,
-      uuid_was_collision: false,
       sources_written: true,
       sources_backup_path: "/usb/backups/sources_backup.xml",
       system_config_written: true,

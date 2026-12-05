@@ -5231,10 +5231,6 @@ components:
           type: boolean
           title: Had Uuid
           default: false
-        uuid_was_collision:
-          type: boolean
-          title: Uuid Was Collision
-          default: false
         uuid_source:
           type: string
           title: Uuid Source

@@ -433,7 +433,6 @@ class FinalizeResponse(BaseModel):
     success: bool
     uuid: str = ""
     had_uuid: bool = False
-    uuid_was_collision: bool = False
     # "household": the shared account every speaker set up by OCT uses
     uuid_source: str = "unknown"
     sources_written: bool = False
