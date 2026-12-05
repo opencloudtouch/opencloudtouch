@@ -90,7 +90,7 @@ test("removing a ready server on one speaker removes it on every speaker", async
   const rowA = await serverRow(page, deviceA);
   await expect(rowA.locator(".dsl-state")).toHaveText("Bereit");
   await rowA.getByRole("button", { name: `${server} entfernen` }).click();
-  await expect(page.getByTestId("confirm-dialog-message")).toContainText("allen Lautsprechern");
+  await expect(page.locator("#confirm-dialog-message")).toContainText("allen Lautsprechern");
   await page.getByTestId("confirm-dialog-confirm").click();
   await expect(page.getByTestId("confirm-dialog-confirm")).toHaveCount(0, { timeout: 60000 });
 
