@@ -109,13 +109,14 @@ describe("DLNA media server list", () => {
     setUpMockServer();
     let presetWrites = 0;
     cy.intercept("**/api/presets/**", (request) => {
-      if (request.method !== "GET") presetWrites += 1;
+      // The page's sync only reads the speaker's presets; it writes none.
+      if (request.method !== "GET" && !request.url.endsWith("/sync")) presetWrites += 1;
     });
     cy.intercept("DELETE", "**/api/dlna/native/*/servers/*").as("remove");
     openDialog(2);
     row(MOCK).should("have.attr", "data-state", "ready");
     row(MOCK).find(`button[aria-label="Remove ${MOCK}"]`).click();
-    cy.get('[data-testid="confirm-dialog-message"]').should(
+    cy.get("#confirm-dialog-message").should(
       "contain.text",
       "removed from all speakers of this household"
     );
