@@ -373,6 +373,16 @@ class DeviceHealthCheck:
         finally:
             await client.close()
 
+    @staticmethod
+    async def _answers(client) -> bool:
+        """True if the speaker answers /info: get_zone_status gives None for "no zone" and
+        for "unreachable" alike."""
+        try:
+            await client.get_info()
+            return True
+        except Exception:
+            return False
+
     async def _sync_single_zone(self, zone_db, master) -> None:
         """Sync a single zone between DB and device reality."""
         from opencloudtouch.devices.adapter import get_device_client
@@ -404,6 +414,17 @@ class DeviceHealthCheck:
                 f"http://{master.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
             )
             status = await client.get_zone_status()
+
+            if not status and await self._answers(client):
+                # Empty <zone />: the zone is gone on the speaker (GAP-33)
+                logger.info(
+                    "Zone sync: master %s reports no zone → dissolving zone %d in DB",
+                    master.device_id,
+                    zone_db.id,
+                )
+                await self._zone_repo.dissolve_zone(zone_db.id)
+                self._zone_fail_count.pop(zone_db.id, None)
+                return
 
             if not status:
                 count = self._zone_fail_count.get(zone_db.id, 0) + 1
