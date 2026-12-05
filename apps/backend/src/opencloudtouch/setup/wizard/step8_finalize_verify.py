@@ -57,6 +57,11 @@ step8_router = APIRouter()
 
 # BoseApp flushes its stores about 3 s after a change (pkg-06 F); wait longer before rebooting.
 _FLUSH_WAIT_SECONDS = 10.0
+# BoseApp writes Sources.xml and SystemConfigurationDB.xml a few seconds after the pairing's
+# /full: verify re-reads only these two checks, bounded (hardware run 2026-12-05)
+_FIRMWARE_WRITTEN_CHECKS = frozenset({"sources_complete", "system_config_uuid_match"})
+_FLUSH_ATTEMPTS = 6
+_FLUSH_POLL_SECONDS = 3.0
 
 
 class Step8FinalizeVerifyMixin:
@@ -290,10 +295,51 @@ class Step8FinalizeVerifyMixin:
     ) -> dict:
         """Comprehensive post-setup health check. Read-only, never modifies device.
 
+        While the only failures are files the firmware writes after pairing, the checks run
+        again (bounded); any other failure is reported at once.
+
         Returns:
             Dict with success, checks (list of check results),
             passed_count, failed_count, message
         """
+        for attempt in range(1, _FLUSH_ATTEMPTS + 1):
+            checks = await self._verify_pass(
+                device_ip, device_id, expected_oct_ip, expected_ntp_server
+            )
+            failed_names = {c["name"] for c in checks if not c["passed"]}
+            if (
+                not failed_names
+                or not failed_names <= _FIRMWARE_WRITTEN_CHECKS
+                or attempt == _FLUSH_ATTEMPTS
+            ):
+                break
+            logger.info(
+                "Verify: waiting for the firmware to write %s (attempt %d)",
+                sorted(failed_names),
+                attempt,
+            )
+            await asyncio.sleep(_FLUSH_POLL_SECONDS)
+
+        passed = sum(1 for c in checks if c["passed"])
+        failed = len(checks) - passed
+
+        return {
+            "success": failed == 0,
+            "checks": checks,
+            "passed_count": passed,
+            "failed_count": failed,
+            "message": f"{passed}/{len(checks)} checks passed"
+            + ("" if failed == 0 else f" ({failed} failed)"),
+        }
+
+    async def _verify_pass(
+        self,
+        device_ip: str,
+        device_id: str,
+        expected_oct_ip: str,
+        expected_ntp_server: str | None,
+    ) -> list[dict]:
+        """One read-only pass over all verify checks."""
         checks: list[dict] = []
 
         def _add(name: str, passed: bool, message: str, details: dict | None = None):
@@ -334,17 +380,7 @@ class Step8FinalizeVerifyMixin:
             )
             _add("connection", False, f"Connection failed: {e}", {})
 
-        passed = sum(1 for c in checks if c["passed"])
-        failed = len(checks) - passed
-
-        return {
-            "success": failed == 0,
-            "checks": checks,
-            "passed_count": passed,
-            "failed_count": failed,
-            "message": f"{passed}/{len(checks)} checks passed"
-            + ("" if failed == 0 else f" ({failed} failed)"),
-        }
+        return checks
 
     # ── verify_setup helpers ──────────────────────────────────────────────
 
