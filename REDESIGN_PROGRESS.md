@@ -499,3 +499,9 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   only admits the Testgerät; the second speaker needs it for the wizard and for the Marge group
   request a stereo pair makes (research package 8). The maintainer is away; changing the rule needs
   local admin rights. Waits for the maintainer.
+- Task 28, GAP-34 prepared (not run): `tests/hardware-pw/stereo-pair-event.spec.ts` (pair through
+  OCT, `/removeGroup` on the master, expect OCT to drop the pair within 30 s, then restore both
+  speakers from their backups with reboot) and `CYPRESS_HW_STAY_PAIRED=1` in
+  `wizard-pairing.spec.ts` (a green run leaves the speaker set up; a failed run is still restored).
+  Read-only check: the second speaker offers SSH (22) and the CLI (17000), so only the firewall
+  rule is missing. Lint, tsc and a skip run are clean; the hardware run waits for the maintainer.
