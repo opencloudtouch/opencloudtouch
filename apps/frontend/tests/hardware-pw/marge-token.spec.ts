@@ -85,11 +85,15 @@ function sql(statement: string, params: string[]): string[][] {
 
 /** Waits until the speaker went down and its first /full after the boot was answered. */
 async function waitBoot(ip: string, since: Date, pattern: RegExp): Promise<string> {
+  // The window may hold a match of the previous step (AddDevice): wait for a new one.
+  const all = new RegExp(pattern.source, "g");
+  const count = (t: string) => t.match(all)?.length ?? 0;
+  const before = count(log(since));
   const t0 = Date.now();
   while ((await speaker(ip, "/info")) && Date.now() - t0 < 60000) await sleep(2000);
   let text = "";
   await expect
-    .poll(() => pattern.test((text = log(since))), { timeout: BOOT_MS, intervals: [10000] })
+    .poll(() => count((text = log(since))) > before, { timeout: BOOT_MS, intervals: [10000] })
     .toBe(true);
   return text;
 }
