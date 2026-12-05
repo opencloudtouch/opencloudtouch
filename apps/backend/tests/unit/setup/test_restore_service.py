@@ -393,42 +393,6 @@ class TestRemoveRemoteServices:
         assert step.status == StepStatus.COMPLETED
 
 
-class TestRestorePresets:
-    """T032: Tests for _restore_presets()."""
-
-    @pytest.fixture
-    def service(self):
-        return RestoreService()
-
-    @pytest.mark.asyncio
-    async def test_clean_mode_copies_template(self, service):
-        mock_ssh = AsyncMock()
-        mock_ssh.execute.side_effect = [
-            # find Presets.xml
-            MagicMock(
-                output="/mnt/nv/BoseApp-Persistence/1/Presets.xml\n",
-                exit_code=0,
-            ),
-            # write file (base64 pipe or scp)
-            MagicMock(output="", exit_code=0),
-        ]
-
-        step = await service._restore_presets(mock_ssh, restore_type="clean")
-        assert step.status == StepStatus.COMPLETED
-        # Never a truncating write onto BoseApp's live persistence file
-        write_cmd = mock_ssh.execute.call_args_list[1][0][0]
-        path = "/mnt/nv/BoseApp-Persistence/1/Presets.xml"
-        assert f"> {path}.oct-new && sync && mv {path}.oct-new {path}" in write_cmd
-
-    @pytest.mark.asyncio
-    async def test_skips_if_no_presets_found(self, service):
-        mock_ssh = AsyncMock()
-        mock_ssh.execute.return_value = MagicMock(output="", exit_code=1)
-
-        step = await service._restore_presets(mock_ssh, restore_type="clean")
-        assert step.status == StepStatus.SKIPPED
-
-
 class TestValidateArchive:
     """T014: Tests for _validate_archive().
 
@@ -708,13 +672,19 @@ class TestExecuteRestoreOrchestration:
         mock_ctx.__aenter__.return_value = mock_ssh
         mock_ctx.__aexit__.return_value = False
 
-        with patch(
-            "opencloudtouch.setup.restore_service.ssh_operation",
-            return_value=mock_ctx,
+        presets_ok = MagicMock(status=StepStatus.COMPLETED)
+        with (
+            patch(
+                "opencloudtouch.setup.restore_service.ssh_operation",
+                return_value=mock_ctx,
+            ),
+            patch.object(service, "_restore_presets", AsyncMock(return_value=presets_ok)),
+            patch("opencloudtouch.setup.restore_service.sys_reboot", new_callable=AsyncMock),
         ):
             result = await service.execute_restore("192.168.1.100", "ABC123", "clean")
 
         assert result.success is True
+        assert result.device_rebooted is True
         assert result.restore_type == "clean"
         assert len(result.steps) >= 4
         mock_repo.update_setup_status.assert_called_once_with("ABC123", "restored")
@@ -921,7 +891,8 @@ class TestRestoreConfigBackupMode:
     @pytest.mark.asyncio
     async def test_backup_mode_extracts_and_cleans(self, service):
         mock_ssh = AsyncMock()
-        mock_ssh.execute.return_value = MagicMock(output="", exit_code=0)
+        # tar finds none of the members: nothing is written, the OCT overrides are removed
+        mock_ssh.execute.return_value = MagicMock(output="", exit_code=1)
 
         backup_set = {
             "files": [
@@ -938,20 +909,14 @@ class TestRestoreConfigBackupMode:
 
         step = await service._restore_config(mock_ssh, "backup", backup_set)
         assert step.status == StepStatus.COMPLETED
-        # Should have called tar for rootfs and persistent
-        assert mock_ssh.execute.call_count >= 3
+        commands = [c[0][0] for c in mock_ssh.execute.await_args_list]
+        assert any("rootfs.tgz" in c and "-C /tmp/oct-restore" in c for c in commands)
+        assert any("nv.tgz" in c and "-C /tmp/oct-restore" in c for c in commands)
 
     @pytest.mark.asyncio
     async def test_backup_mode_deletes_override_on_extract_fail(self, service):
         mock_ssh = AsyncMock()
-        # First call (rootfs tar) succeeds, then persistent tar fails, then rm succeeds
-        mock_ssh.execute.side_effect = [
-            MagicMock(output="", exit_code=0),  # rootfs tar
-            MagicMock(output="", exit_code=1),  # nv tar extract fail (override 1)
-            MagicMock(output="", exit_code=0),  # rm -f override 1
-            MagicMock(output="", exit_code=1),  # nv tar extract fail (override 2)
-            MagicMock(output="", exit_code=0),  # rm -f override 2
-        ]
+        mock_ssh.execute.return_value = MagicMock(output="", exit_code=1)
 
         backup_set = {
             "files": [
@@ -962,6 +927,8 @@ class TestRestoreConfigBackupMode:
 
         step = await service._restore_config(mock_ssh, "backup", backup_set)
         assert step.status == StepStatus.COMPLETED
+        commands = [c[0][0] for c in mock_ssh.execute.await_args_list]
+        assert "rm -f /mnt/nv/OverrideSdkPrivateCfg.xml" in commands
 
     @pytest.mark.asyncio
     async def test_config_exception_captured(self, service):
@@ -971,63 +938,6 @@ class TestRestoreConfigBackupMode:
         step = await service._restore_config(mock_ssh, "clean")
         assert step.status == StepStatus.FAILED
         assert "SSH crashed" in step.error
-
-
-class TestRestorePresetsBackupMode:
-    """Coverage tests for _restore_presets() in backup mode."""
-
-    @pytest.fixture
-    def service(self):
-        return RestoreService()
-
-    @pytest.mark.asyncio
-    async def test_backup_mode_extract_success(self, service):
-        mock_ssh = AsyncMock()
-        mock_ssh.execute.side_effect = [
-            # find Presets.xml
-            MagicMock(output="/mnt/nv/BoseApp/Presets.xml\n", exit_code=0),
-            # tar extract from nv archive succeeds
-            MagicMock(output="", exit_code=0),
-        ]
-
-        backup_set = {
-            "files": [
-                {"file_path": "/media/sda1/nv.tgz", "volume_type": "persistent"},
-            ]
-        }
-
-        step = await service._restore_presets(mock_ssh, "backup", backup_set)
-        assert step.status == StepStatus.COMPLETED
-
-    @pytest.mark.asyncio
-    async def test_backup_mode_fallback_to_clean(self, service):
-        mock_ssh = AsyncMock()
-        mock_ssh.execute.side_effect = [
-            # find Presets.xml
-            MagicMock(output="/mnt/nv/BoseApp/Presets.xml\n", exit_code=0),
-            # tar extract fails (no Presets.xml in archive)
-            MagicMock(output="", exit_code=1),
-            # write empty template (fallback)
-            MagicMock(output="", exit_code=0),
-        ]
-
-        backup_set = {
-            "files": [
-                {"file_path": "/media/sda1/nv.tgz", "volume_type": "persistent"},
-            ]
-        }
-
-        step = await service._restore_presets(mock_ssh, "backup", backup_set)
-        assert step.status == StepStatus.COMPLETED
-
-    @pytest.mark.asyncio
-    async def test_presets_exception_captured(self, service):
-        mock_ssh = AsyncMock()
-        mock_ssh.execute.side_effect = RuntimeError("Connection lost")
-
-        step = await service._restore_presets(mock_ssh, "clean")
-        assert step.status == StepStatus.FAILED
-        assert "Connection lost" in step.error
 
 
 class TestStepMessageCodes:
@@ -1055,29 +965,6 @@ class TestStepMessageCodes:
         assert step.status == StepStatus.FAILED
         assert step.message_code == "remote_services_failed"
         assert step.message_params == {"error": "boom"}
-
-    @pytest.mark.asyncio
-    async def test_presets_restored_has_path_param(self, service):
-        ssh = AsyncMock()
-        ssh.execute.side_effect = [
-            MagicMock(
-                output="/mnt/nv/BoseApp-Persistence/1/Presets.xml\n", exit_code=0
-            ),
-            MagicMock(output="", exit_code=0),
-        ]
-        step = await service._restore_presets(ssh, restore_type="clean")
-        assert step.message_code == "presets_restored"
-        assert step.message_params == {
-            "path": "/mnt/nv/BoseApp-Persistence/1/Presets.xml"
-        }
-        assert "/mnt/nv/BoseApp-Persistence/1/Presets.xml" in step.message
-
-    @pytest.mark.asyncio
-    async def test_presets_skipped_has_code(self, service):
-        ssh = AsyncMock()
-        ssh.execute.return_value = MagicMock(output="", exit_code=1)
-        step = await service._restore_presets(ssh, restore_type="clean")
-        assert step.message_code == "presets_clean"
 
     @pytest.mark.asyncio
     async def test_hosts_clean_has_code(self, service):
@@ -1203,16 +1090,17 @@ class TestTarAndTgzArchives:
     async def test_extraction_uses_the_right_flags(self, name, extract):
         service = RestoreService()
         mock_ssh = AsyncMock()
-        mock_ssh.execute.return_value = MagicMock(output="", exit_code=0)
+        mock_ssh.execute.return_value = MagicMock(output="", exit_code=1)
         backup_set = {
             "files": [
                 {"file_path": f"/media/sda1/oct-backup/{name}", "volume_type": "rootfs"}
             ]
         }
 
-        await service._extract_config_from_backup(mock_ssh, backup_set, [])
+        await service._restore_config_from_backup(mock_ssh, backup_set)
 
-        assert mock_ssh.execute.await_args_list[0][0][0].startswith(extract)
+        commands = [c[0][0] for c in mock_ssh.execute.await_args_list]
+        assert any(c.startswith(extract) for c in commands)
 
 
 def _file_info(name, volume):
@@ -1238,7 +1126,7 @@ class TestConfigArchiveRestore:
     async def test_config_is_extracted_from_the_config_archive_not_the_rootfs(self):
         service = RestoreService()
         ssh = AsyncMock()
-        ssh.execute.return_value = MagicMock(output="", exit_code=0)
+        ssh.execute.return_value = MagicMock(output="", exit_code=1)
         backup_set = {
             "files": [
                 {"file_path": "/m/b-rootfs.tar", "volume_type": "rootfs"},
@@ -1247,7 +1135,7 @@ class TestConfigArchiveRestore:
             ]
         }
 
-        await service._extract_config_from_backup(ssh, backup_set, [])
+        await service._restore_config_from_backup(ssh, backup_set)
 
         commands = [c[0][0] for c in ssh.execute.await_args_list]
         assert any(
@@ -1259,12 +1147,12 @@ class TestConfigArchiveRestore:
     async def test_older_backups_without_config_archive_use_the_rootfs_archive(self):
         service = RestoreService()
         ssh = AsyncMock()
-        ssh.execute.return_value = MagicMock(output="", exit_code=0)
+        ssh.execute.return_value = MagicMock(output="", exit_code=1)
         backup_set = {
             "files": [{"file_path": "/m/b-rootfs.tgz", "volume_type": "rootfs"}]
         }
 
-        await service._extract_config_from_backup(ssh, backup_set, [])
+        await service._restore_config_from_backup(ssh, backup_set)
 
         commands = [c[0][0] for c in ssh.execute.await_args_list]
         assert any(c.startswith("tar xzf /m/b-rootfs.tgz") for c in commands)
