@@ -9,7 +9,7 @@ Provides endpoints for:
 import logging
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from opencloudtouch.wizard_audit.repository import WizardAuditRepository
@@ -67,6 +67,23 @@ class AuditBatchResponse(BaseModel):
 
     success: bool
     count: int
+
+
+class AuditLogEntry(BaseModel):
+    """One stored audit entry."""
+
+    device_id: str
+    timestamp: str
+    category: str
+    event: str
+    step: Optional[int] = None
+    detail: Optional[str] = None
+
+
+class AuditLogResponse(BaseModel):
+    """Latest entries of one device, oldest first."""
+
+    entries: list[AuditLogEntry]
 
 
 class ConfigSnapshotRequest(BaseModel):
@@ -130,6 +147,21 @@ async def post_audit_entry(entry: AuditEntryRequest, repo: AuditRepo):
         entry.event,
     )
     return AuditEntryResponse(success=True, id=row_id)
+
+
+@audit_router.get("/audit-log", response_model=AuditLogResponse)
+async def get_audit_log(
+    repo: AuditRepo,
+    device_id: str,
+    category: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=500),
+):
+    """The latest ``limit`` entries of a device (optionally one category), oldest first.
+
+    Used to show the last restore run (category ``restore_operation``) after a page reload.
+    """
+    entries = await repo.get_latest(device_id, category, limit)
+    return AuditLogResponse(entries=[AuditLogEntry(**e) for e in entries])
 
 
 @audit_router.post("/audit-log/batch", response_model=AuditBatchResponse)

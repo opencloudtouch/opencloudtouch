@@ -713,11 +713,17 @@
     "verification": {
       "title": "Waiting for Device",
       "description": "Device is rebooting. Waiting for it to come back online...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Device not detected after 120s. It may have received a new IP via DHCP.",
       "manual_confirm": "Device is back — I can see it",
-      "online": "Device is back online!",
-      "continue": "Continue"
+      "continue": "Continue",
+      "waitingReboot": "Waiting for the speaker to restart…",
+      "waitingOnline": "The speaker is restarting. Waiting until it is connected again…",
+      "verifying": "Checking the speaker…",
+      "notYet": "The speaker has not restarted yet. Wait a moment and check again.",
+      "succeededClean": "Restore confirmed: the speaker restarted and uses the Bose addresses again.",
+      "succeededBackup": "Restore confirmed: the speaker restarted and answers.",
+      "failed": "The speaker did not come back as expected. Check its power and network.",
+      "unknown": "No restart was seen, so the outcome is unknown. Check the speaker yourself.",
+      "checkNow": "Check now"
     },
     "completion": {
       "title": "Restore Complete",
@@ -772,6 +778,13 @@
       "failed": "Failed",
       "in_progress": "In progress",
       "pending": "Pending"
+    },
+    "lastRun": "Last restore: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confirmed",
+      "failed": "failed",
+      "outcome_unknown": "outcome unknown",
+      "interrupted": "interrupted"
     }
   },
   "errors": {

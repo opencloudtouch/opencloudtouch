@@ -4,6 +4,7 @@ Handles backup scanning and restore execution for undoing all OCT
 modifications on a SoundTouch device.
 """
 
+import json
 import logging
 import re
 import time
@@ -92,9 +93,27 @@ class RestoreService:
     for filename parsing) and adds restore-specific logic.
     """
 
-    def __init__(self, wizard_service=None, device_repo=None) -> None:
+    def __init__(self, wizard_service=None, device_repo=None, audit_repo=None) -> None:
         self._wizard_service = wizard_service
         self._device_repo = device_repo
+        self._audit_repo = audit_repo
+
+    async def _record(self, device_id: str, event: str, **detail: object) -> None:
+        """Record a restore state in the wizard audit log (a reloaded page reads it back).
+
+        Best effort: a failing log must never break a restore that writes to a speaker.
+        """
+        if self._audit_repo is None:
+            return
+        try:
+            await self._audit_repo.add_entry(
+                device_id=device_id,
+                category="restore_operation",
+                event=event,
+                detail=json.dumps(detail) if detail else None,
+            )
+        except Exception as exc:
+            logger.warning("Restore audit entry %s not stored: %s", event, exc)
 
     @staticmethod
     def _parse_backup_filename(filename: str) -> Optional[BackupFileInfo]:
@@ -271,6 +290,7 @@ class RestoreService:
         """
         start = time.time()
         steps: list[RestoreStep] = []
+        await self._record(device_id, "started", restore_type=restore_type)
 
         async with ssh_operation(device_ip, "restore", write=True) as ssh:
             # ssh_operation(write=True) made / and /mnt/nv writable and restores their previous mode
@@ -299,6 +319,10 @@ class RestoreService:
             step = await self._remove_remote_services(ssh)
             steps.append(step)
 
+        for done in steps:
+            await self._record(
+                device_id, f"{done.name.value}:{done.status.value}", error=done.error
+            )
         all_ok = all(
             s.status in (StepStatus.COMPLETED, StepStatus.SKIPPED) for s in steps
         )
@@ -309,6 +333,9 @@ class RestoreService:
             async with ssh_operation(device_ip, "restore-reboot") as ssh:
                 step = await self._reboot_device(ssh)
             steps.append(step)
+            await self._record(
+                device_id, f"{step.name.value}:{step.status.value}", error=step.error
+            )
             rebooted = step.status == StepStatus.COMPLETED
             all_ok = rebooted
             if self._device_repo:

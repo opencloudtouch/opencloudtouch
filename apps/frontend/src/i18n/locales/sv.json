@@ -713,11 +713,17 @@
     "verification": {
       "title": "Väntar på enhet",
       "description": "Enheten startar om. Väntar på att den ska bli tillgänglig igen...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Enheten upptäcktes inte efter 120s. Den kan ha fått en ny IP-adress via DHCP.",
       "manual_confirm": "Enheten är tillbaka — jag kan se den",
-      "online": "Enheten är online igen!",
-      "continue": "Fortsätt"
+      "continue": "Fortsätt",
+      "waitingReboot": "Väntar på att högtalaren startar om…",
+      "waitingOnline": "Högtalaren startar om. Väntar tills den är ansluten igen…",
+      "verifying": "Kontrollerar högtalaren…",
+      "notYet": "Högtalaren har inte startat om ännu. Vänta en stund och kontrollera igen.",
+      "succeededClean": "Återställningen bekräftad: högtalaren startade om och använder Bose-adresserna igen.",
+      "succeededBackup": "Återställningen bekräftad: högtalaren startade om och svarar.",
+      "failed": "Högtalaren kom inte tillbaka som väntat. Kontrollera ström och nätverk.",
+      "unknown": "Ingen omstart sågs, så resultatet är okänt. Kontrollera högtalaren själv.",
+      "checkNow": "Kontrollera nu"
     },
     "completion": {
       "title": "Återställning klar",
@@ -772,6 +778,13 @@
       "failed": "Misslyckades",
       "in_progress": "Pågår",
       "pending": "Väntar"
+    },
+    "lastRun": "Senaste återställning: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "bekräftad",
+      "failed": "misslyckad",
+      "outcome_unknown": "okänt resultat",
+      "interrupted": "avbruten"
     }
   },
   "errors": {

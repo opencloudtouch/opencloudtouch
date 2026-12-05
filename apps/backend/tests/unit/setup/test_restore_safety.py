@@ -15,7 +15,7 @@ import httpx
 import pytest
 import respx
 
-from opencloudtouch.setup.restore_models import RestoreStepName, StepStatus
+from opencloudtouch.setup.restore_models import RestoreStep, RestoreStepName, StepStatus
 from opencloudtouch.setup.restore_service import RestoreService
 
 _IP = "192.168.1.100"
@@ -198,3 +198,44 @@ class TestRestoreEndsWithAFirmwareReboot:
         assert result.success is False
         assert result.device_rebooted is False
         reboot.assert_not_awaited()
+
+
+class TestRestoreStepsAreRecorded:
+    @pytest.mark.asyncio
+    async def test_each_step_and_the_reboot_land_in_the_audit_log(self):
+        ssh = _ssh()
+        audit = AsyncMock()
+        service = RestoreService(audit_repo=audit)
+        ok = RestoreStep(name=RestoreStepName.PRESETS, status=StepStatus.COMPLETED)
+        ctx = TestRestoreEndsWithAFirmwareReboot._ctx
+        with (
+            patch(f"{_MOD}.ssh_operation", side_effect=lambda *a, **k: ctx(ssh)),
+            patch.object(service, "_restore_presets", AsyncMock(return_value=ok)),
+            patch(f"{_MOD}.sys_reboot", new_callable=AsyncMock),
+        ):
+            await service.execute_restore(_IP, "ABC", "clean", skip_snapshot=True)
+
+        events = [c.kwargs["event"] for c in audit.add_entry.await_args_list]
+        assert events[0] == "started"
+        assert "presets:completed" in events
+        assert events[-1] == "reboot:completed"
+        assert {c.kwargs["category"] for c in audit.add_entry.await_args_list} == {
+            "restore_operation"
+        }
+
+    @pytest.mark.asyncio
+    async def test_a_failing_audit_log_never_breaks_the_restore(self):
+        ssh = _ssh()
+        audit = AsyncMock()
+        audit.add_entry.side_effect = RuntimeError("db locked")
+        service = RestoreService(audit_repo=audit)
+        ok = MagicMock(status=StepStatus.COMPLETED)
+        ctx = TestRestoreEndsWithAFirmwareReboot._ctx
+        with (
+            patch(f"{_MOD}.ssh_operation", side_effect=lambda *a, **k: ctx(ssh)),
+            patch.object(service, "_restore_presets", AsyncMock(return_value=ok)),
+            patch(f"{_MOD}.sys_reboot", new_callable=AsyncMock),
+        ):
+            result = await service.execute_restore(_IP, "ABC", "clean", skip_snapshot=True)
+
+        assert result.success is True

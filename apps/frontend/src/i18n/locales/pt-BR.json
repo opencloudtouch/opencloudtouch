@@ -713,11 +713,17 @@
     "verification": {
       "title": "Aguardando dispositivo",
       "description": "O dispositivo está reiniciando. Aguardando reconexão...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Dispositivo não detectado após 120s. Ele pode ter recebido um novo endereço IP via DHCP.",
       "manual_confirm": "O dispositivo voltou — posso vê-lo",
-      "online": "O dispositivo está online novamente!",
-      "continue": "Continuar"
+      "continue": "Continuar",
+      "waitingReboot": "Aguardando a caixa de som reiniciar…",
+      "waitingOnline": "A caixa de som está reiniciando. Aguardando a reconexão…",
+      "verifying": "Verificando a caixa de som…",
+      "notYet": "A caixa de som ainda não reiniciou. Aguarde um momento e verifique novamente.",
+      "succeededClean": "Restauração confirmada: a caixa de som reiniciou e usa de novo os endereços da Bose.",
+      "succeededBackup": "Restauração confirmada: a caixa de som reiniciou e responde.",
+      "failed": "A caixa de som não voltou como esperado. Verifique a energia e a rede.",
+      "unknown": "Nenhuma reinicialização foi observada, então o resultado é desconhecido. Verifique a caixa de som.",
+      "checkNow": "Verificar agora"
     },
     "completion": {
       "title": "Restauração concluída",
@@ -772,6 +778,13 @@
       "failed": "Falhou",
       "in_progress": "Em andamento",
       "pending": "Pendente"
+    },
+    "lastRun": "Última restauração: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confirmada",
+      "failed": "falhou",
+      "outcome_unknown": "resultado desconhecido",
+      "interrupted": "interrompida"
     }
   },
   "errors": {

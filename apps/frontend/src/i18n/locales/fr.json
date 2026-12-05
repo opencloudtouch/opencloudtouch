@@ -713,11 +713,17 @@
     "verification": {
       "title": "En attente de l'appareil",
       "description": "L'appareil redémarre. En attente de reconnexion...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Appareil non détecté après 120s. Il a peut-être reçu une nouvelle adresse IP via DHCP.",
       "manual_confirm": "L'appareil est de retour — je le vois",
-      "online": "L'appareil est de nouveau en ligne !",
-      "continue": "Continuer"
+      "continue": "Continuer",
+      "waitingReboot": "En attente du redémarrage de l'enceinte…",
+      "waitingOnline": "L'enceinte redémarre. En attente de sa reconnexion…",
+      "verifying": "Vérification de l'enceinte…",
+      "notYet": "L'enceinte n'a pas encore redémarré. Patientez un instant et vérifiez à nouveau.",
+      "succeededClean": "Restauration confirmée : l'enceinte a redémarré et utilise de nouveau les adresses Bose.",
+      "succeededBackup": "Restauration confirmée : l'enceinte a redémarré et répond.",
+      "failed": "L'enceinte n'est pas revenue comme prévu. Vérifiez l'alimentation et le réseau.",
+      "unknown": "Aucun redémarrage n'a été observé, le résultat est donc inconnu. Vérifiez l'enceinte vous-même.",
+      "checkNow": "Vérifier maintenant"
     },
     "completion": {
       "title": "Restauration terminée",
@@ -772,6 +778,13 @@
       "failed": "Échec",
       "in_progress": "En cours",
       "pending": "En attente"
+    },
+    "lastRun": "Dernière restauration : {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confirmée",
+      "failed": "échouée",
+      "outcome_unknown": "résultat inconnu",
+      "interrupted": "interrompue"
     }
   },
   "errors": {

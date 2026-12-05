@@ -1,10 +1,13 @@
 /**
- * Tests for RestoreVerification component — post-reboot device poll
+ * RestoreVerification (Milestone 4, task 17): the restore counts as confirmed only after the
+ * speaker really rebooted (offline, then connected again over the live event stream) or,
+ * after a clean restore, reports the Bose service address again. Every state is recorded.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import React from "react";
 import RestoreVerification from "../../src/components/wizard/RestoreVerification";
+import type { DeviceDiagnosticReport } from "../../src/api/diagnostics";
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -15,72 +18,122 @@ vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: React.PropsWithChildren) => children,
 }));
 
-describe("RestoreVerification", () => {
-  const defaultProps = {
-    stepNumber: 4,
-    deviceIp: "192.168.1.100",
-    onVerified: vi.fn(),
-    onPrevious: vi.fn(),
+let connectionCallback: ((data: { connection_state: string }) => void) | null = null;
+vi.mock("../../src/contexts/DeviceEventContext", () => ({
+  useDeviceEventContext: () => ({
+    subscribe: (type: string, _id: string, cb: (data: { connection_state: string }) => void) => {
+      if (type === "connection") connectionCallback = cb;
+      return () => undefined;
+    },
+    connected: true,
+  }),
+}));
+
+vi.mock("../../src/api/diagnostics", () => ({ getDeviceDiagnosis: vi.fn() }));
+const auditLog = vi.fn();
+vi.mock("../../src/hooks/useWizardAudit", () => ({
+  createWizardAudit: () => ({ log: auditLog, logDetail: vi.fn() }),
+}));
+
+import { getDeviceDiagnosis } from "../../src/api/diagnostics";
+const diagnose = vi.mocked(getDeviceDiagnosis);
+
+function report(...codes: string[]): DeviceDiagnosticReport {
+  return {
+    device_id: "AABBCC",
+    collected_at: "2026-12-05T12:00:00Z",
+    findings: codes.map((code) => ({
+      id: code.split(".")[0],
+      code,
+      title: code,
+      status: "ok",
+      confidence: "verified",
+      evidence: {},
+      scope: "",
+      impact: "",
+      next_step: "",
+    })),
   };
+}
 
-  let mockFetch: ReturnType<typeof vi.fn>;
+const HEALTHY = ["reachable.ok", "identity.ok"];
+const props = { stepNumber: 4, deviceId: "AABBCC", onVerified: vi.fn(), onPrevious: vi.fn() };
 
+async function emit(state: string) {
+  await act(async () => connectionCallback?.({ connection_state: state }));
+}
+
+describe("RestoreVerification", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    mockFetch = vi.fn().mockResolvedValue({
-      ok: false,
-      json: () => Promise.resolve([]),
-    });
-    vi.stubGlobal("fetch", mockFetch);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    connectionCallback = null;
+    diagnose.mockReset();
+    auditLog.mockReset();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("confirms a clean restore after an observed reboot and the Bose address", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY, "marge.bose_cloud"));
+    render(<RestoreVerification {...props} restoreType="clean" />);
+    expect(screen.getByText(/Waiting for the speaker to restart/)).toBeInTheDocument();
+
+    await emit("reconnecting");
+    expect(screen.getByText(/restarting/i)).toBeInTheDocument();
+    await emit("connected");
+
+    expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(props.onVerified).toHaveBeenCalled();
+    const events = auditLog.mock.calls.map((c) => c[1]);
+    expect(events).toEqual(["wait_online", "verify", "succeeded"]);
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
+  it("does not confirm a clean restore while the speaker still uses OCT", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY, "marge.ok"));
+    render(<RestoreVerification {...props} restoreType="clean" />);
 
-  it("renders countdown initially", () => {
-    render(<RestoreVerification {...defaultProps} />);
-    expect(screen.getByText(/Checking in/)).toBeInTheDocument();
-  });
-
-  it("renders title", () => {
-    render(<RestoreVerification {...defaultProps} />);
-    expect(screen.getByText("Waiting for Device")).toBeInTheDocument();
-  });
-
-  it("shows timeout message after countdown expires", async () => {
-    render(<RestoreVerification {...defaultProps} />);
-    // Advance 25 intervals of 5s = 125s (past 120s countdown)
-    for (let i = 0; i < 25; i++) {
-      await act(async () => {
-        vi.advanceTimersByTime(5000);
-      });
-    }
-    expect(screen.getByText(/Device not detected after 120s/)).toBeInTheDocument();
-  });
-
-  it("shows online message when device is found", async () => {
-    mockFetch.mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ devices: [{ ip: "192.168.1.100" }] }),
-    });
-    render(<RestoreVerification {...defaultProps} />);
     await act(async () => {
-      vi.advanceTimersByTime(5000);
+      fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     });
-    expect(screen.getByText(/Device is back online/)).toBeInTheDocument();
+
+    expect(await screen.findByText(/has not restarted yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/Restore confirmed/)).toBeNull();
   });
 
-  it("provides manual confirm button after timeout", async () => {
-    render(<RestoreVerification {...defaultProps} />);
-    for (let i = 0; i < 25; i++) {
-      await act(async () => {
-        vi.advanceTimersByTime(5000);
-      });
-    }
-    const confirmBtn = screen.getByRole("button", { name: /Device is back/ });
-    fireEvent.click(confirmBtn);
-    expect(defaultProps.onVerified).toHaveBeenCalledOnce();
+  it("reports an unknown outcome for a backup restore without an observed reboot", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    render(<RestoreVerification {...props} restoreType="backup" />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    });
+
+    expect(await screen.findByText(/outcome is unknown/)).toBeInTheDocument();
+    expect(auditLog.mock.calls.map((c) => c[1])).toContain("outcome_unknown");
+  });
+
+  it("fails when the speaker went offline and did not come back", async () => {
+    render(<RestoreVerification {...props} restoreType="clean" />);
+    await emit("reconnecting");
+
+    await act(async () => {
+      vi.advanceTimersByTime(241_000);
+    });
+
+    expect(screen.getByText(/did not come back/)).toBeInTheDocument();
+    expect(auditLog.mock.calls.map((c) => c[1])).toContain("failed");
+  });
+
+  it("calls the outcome unknown when no reboot was seen at all", async () => {
+    render(<RestoreVerification {...props} restoreType="clean" />);
+
+    await act(async () => {
+      vi.advanceTimersByTime(241_000);
+    });
+
+    expect(screen.getByText(/outcome is unknown/)).toBeInTheDocument();
+    // the user can still go on after checking the speaker themselves
+    fireEvent.click(screen.getByRole("button", { name: /I can see it/ }));
+    expect(props.onVerified).toHaveBeenCalled();
   });
 });

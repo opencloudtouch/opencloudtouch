@@ -4061,11 +4061,11 @@ paths:
       description: Record a single wizard audit log entry.
       operationId: post_audit_entry_api_wizard_audit_log_post
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/AuditEntryRequest'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -4073,6 +4073,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuditEntryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Wizard Audit
+      summary: Get Audit Log
+      description: 'The latest ``limit`` entries of a device (optionally one category),
+        oldest first.
+
+
+        Used to show the last restore run (category ``restore_operation``) after a
+        page reload.'
+      operationId: get_audit_log_api_wizard_audit_log_get
+      parameters:
+      - name: device_id
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogResponse'
         '422':
           description: Validation Error
           content:
@@ -4280,6 +4328,50 @@ components:
       - id
       title: AuditEntryResponse
       description: Response for single entry creation.
+    AuditLogEntry:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        timestamp:
+          type: string
+          title: Timestamp
+        category:
+          type: string
+          title: Category
+        event:
+          type: string
+          title: Event
+        step:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Step
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail
+      type: object
+      required:
+      - device_id
+      - timestamp
+      - category
+      - event
+      title: AuditLogEntry
+      description: One stored audit entry.
+    AuditLogResponse:
+      properties:
+        entries:
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+          type: array
+          title: Entries
+      type: object
+      required:
+      - entries
+      title: AuditLogResponse
+      description: Latest entries of one device, oldest first.
     BackupFileInfoResponse:
       properties:
         filename:

@@ -713,11 +713,17 @@
     "verification": {
       "title": "Oczekiwanie na urządzenie",
       "description": "Urządzenie jest restartowane. Oczekiwanie na ponowne połączenie...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Urządzenie nie zostało wykryte po 120s. Mogło otrzymać nowy adres IP przez DHCP.",
       "manual_confirm": "Urządzenie wróciło — widzę je",
-      "online": "Urządzenie jest ponownie online!",
-      "continue": "Kontynuuj"
+      "continue": "Kontynuuj",
+      "waitingReboot": "Oczekiwanie na ponowne uruchomienie głośnika…",
+      "waitingOnline": "Głośnik uruchamia się ponownie. Oczekiwanie na ponowne połączenie…",
+      "verifying": "Sprawdzanie głośnika…",
+      "notYet": "Głośnik jeszcze się nie uruchomił ponownie. Odczekaj chwilę i sprawdź ponownie.",
+      "succeededClean": "Przywracanie potwierdzone: głośnik uruchomił się ponownie i znowu używa adresów Bose.",
+      "succeededBackup": "Przywracanie potwierdzone: głośnik uruchomił się ponownie i odpowiada.",
+      "failed": "Głośnik nie wrócił zgodnie z oczekiwaniami. Sprawdź zasilanie i sieć.",
+      "unknown": "Nie zaobserwowano ponownego uruchomienia, więc wynik jest nieznany. Sprawdź głośnik samodzielnie.",
+      "checkNow": "Sprawdź teraz"
     },
     "completion": {
       "title": "Przywracanie zakończone",
@@ -772,6 +778,13 @@
       "failed": "Niepowodzenie",
       "in_progress": "W toku",
       "pending": "Oczekuje"
+    },
+    "lastRun": "Ostatnie przywracanie: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "potwierdzone",
+      "failed": "nieudane",
+      "outcome_unknown": "wynik nieznany",
+      "interrupted": "przerwane"
     }
   },
   "errors": {

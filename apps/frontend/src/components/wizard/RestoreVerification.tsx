@@ -1,132 +1,175 @@
 /**
- * RestoreVerification - Post-reboot verification (SSDP + DNS check)
- * Props, state, 5 s poll, 120 s countdown, handlers and t() keys unchanged. JSX/classes/icons only.
- * The countdown box shows a progress bar derived from `countdown` (display only).
+ * RestoreVerification - confirms that a restore took effect (Milestone 4, task 17).
+ *
+ * The restore ends with the firmware reboot. Confirmed means: the speaker was seen going
+ * offline and coming back on the live event stream, then the read-only diagnosis agrees (a
+ * clean restore must show the Bose service address again, which a speaker reports only after
+ * the reboot). Every state is recorded in the wizard audit log ("restore_operation").
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
 import { Icon } from "./Icon";
+import { getDeviceDiagnosis } from "../../api/diagnostics";
+import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
+import { isOfflineConnection } from "../../hooks/useDeviceEvents";
+import { createWizardAudit } from "../../hooks/useWizardAudit";
+
+const TIMEOUT_SECONDS = 240;
+
+type Phase =
+  | "waiting_offline"
+  | "waiting_online"
+  | "verifying"
+  | "not_yet"
+  | "succeeded"
+  | "failed"
+  | "outcome_unknown";
 
 interface RestoreVerificationProps {
   readonly stepNumber: number;
-  readonly deviceIp: string;
+  readonly deviceId: string;
+  readonly restoreType: "backup" | "clean";
   readonly onVerified: () => void;
   readonly onPrevious: () => void;
 }
 
 export default function RestoreVerification({
   stepNumber,
-  deviceIp,
+  deviceId,
+  restoreType,
   onVerified,
   onPrevious,
 }: Readonly<RestoreVerificationProps>) {
   const { t } = useTranslation();
-  const [countdown, setCountdown] = useState(120);
-  const [deviceOnline, setDeviceOnline] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const { subscribe } = useDeviceEventContext();
+  const [phase, setPhase] = useState<Phase>("waiting_offline");
+  const [elapsed, setElapsed] = useState(0);
+  const rebootSeenRef = useRef(false);
+  const auditRef = useRef(createWizardAudit(deviceId));
 
-  const checkDevice = useCallback(async () => {
+  const record = useCallback((next: Phase) => {
+    setPhase(next);
+    const event = { waiting_online: "wait_online", verifying: "verify" } as Partial<Record<Phase, string>>;
+    auditRef.current.log("restore_operation", event[next] ?? next);
+  }, []);
+
+  const verify = useCallback(async () => {
+    record("verifying");
     try {
-      const response = await fetch(`/api/devices`);
-      if (response.ok) {
-        const data = await response.json();
-        const devicesList: { ip: string }[] = data.devices || [];
-        const found = devicesList.some((d) => d.ip === deviceIp);
-        if (found) {
-          setDeviceOnline(true);
-          setChecking(false);
-          return;
-        }
+      const codes = new Set((await getDeviceDiagnosis(deviceId)).findings.map((f) => f.code));
+      const healthy = codes.has("reachable.ok") && codes.has("identity.ok");
+      if (restoreType === "clean") {
+        // The Bose address shows only after the reboot: a safe proof even without events
+        if (healthy && codes.has("marge.bose_cloud")) record("succeeded");
+        else if (healthy && !rebootSeenRef.current) setPhase("not_yet");
+        else record("failed");
+      } else if (!healthy) {
+        record("failed");
+      } else {
+        record(rebootSeenRef.current ? "succeeded" : "outcome_unknown");
       }
     } catch {
-      // Device not yet online
+      record(rebootSeenRef.current ? "failed" : "outcome_unknown");
     }
-  }, [deviceIp]);
+  }, [deviceId, restoreType, record]);
 
+  useEffect(
+    () =>
+      subscribe("connection", deviceId, (data) => {
+        if (isOfflineConnection(data.connection_state)) {
+          if (!rebootSeenRef.current) {
+            rebootSeenRef.current = true;
+            record("waiting_online");
+          }
+        } else if (data.connection_state === "connected" && rebootSeenRef.current) {
+          void verify();
+        }
+      }),
+    [deviceId, subscribe, record, verify]
+  );
+
+  const waiting = phase === "waiting_offline" || phase === "waiting_online" || phase === "not_yet";
   useEffect(() => {
-    if (deviceOnline || countdown <= 0) return;
-
-    const timer = setInterval(() => {
-      setCountdown((c) => c - 5);
-      void checkDevice();
-    }, 5000);
-
+    if (!waiting) return;
+    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(timer);
-  }, [deviceOnline, countdown, checkDevice]);
+  }, [waiting]);
+  useEffect(() => {
+    if (waiting && elapsed >= TIMEOUT_SECONDS) {
+      record(rebootSeenRef.current ? "failed" : "outcome_unknown");
+    }
+  }, [waiting, elapsed, record]);
+
+  const done = phase === "succeeded" || phase === "failed" || phase === "outcome_unknown";
+  const message: Record<Phase, string> = {
+    waiting_offline: t("restore.verification.waitingReboot"),
+    waiting_online: t("restore.verification.waitingOnline"),
+    verifying: t("restore.verification.verifying"),
+    not_yet: t("restore.verification.notYet"),
+    succeeded:
+      restoreType === "clean"
+        ? t("restore.verification.succeededClean")
+        : t("restore.verification.succeededBackup"),
+    failed: t("restore.verification.failed"),
+    outcome_unknown: t("restore.verification.unknown"),
+  };
+  const tone =
+    phase === "succeeded" ? "success" : phase === "failed" || phase === "outcome_unknown" ? "warning" : "";
 
   return (
     <WizardStep
       stepNumber={stepNumber}
-      title={t("restore.verification.title", "Waiting for Device")}
-      description={t(
-        "restore.verification.description",
-        "Device is rebooting. Waiting for it to come back online..."
-      )}
+      title={t("restore.verification.title")}
+      description={t("restore.verification.description")}
       onPrevious={onPrevious}
-      onNext={deviceOnline ? onVerified : undefined}
-      isNextDisabled={!deviceOnline}
-      isLoading={checking && countdown > 0}
-      nextLabel={t("restore.verification.continue", "Continue")}
+      onNext={phase === "succeeded" ? onVerified : undefined}
+      isNextDisabled={phase !== "succeeded"}
+      isLoading={phase === "verifying"}
+      nextLabel={t("restore.verification.continue")}
     >
-      {!deviceOnline && countdown > 0 && (
-        <div className="restore-verification__countdown wz-status" role="timer">
-          <span className="wz-spinner" aria-hidden="true" />
-          <div className="wz-status-body">
-            <p>
-              {t("restore.verification.countdown", "Checking in {{seconds}}s...", {
-                seconds: countdown,
-              })}
-            </p>
-            <span className="wz-progress" aria-hidden="true">
-              <span
-                className="wz-progress-bar"
-                style={{ width: `${Math.min(100, ((120 - countdown) / 120) * 100)}%` }}
-              />
-            </span>
-          </div>
-        </div>
-      )}
-
-      {!deviceOnline && countdown <= 0 && (
-        <div className="restore-verification__timeout wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert()}
-          </span>
-          <div className="wz-status-body">
-            <p>
-              {t(
-                "restore.verification.timeout",
-                "Device not detected after 120s. It may have received a new IP via DHCP."
-              )}
-            </p>
-            <div className="wz-status-actions">
-              <button
-                className="btn btn-secondary"
-                onClick={() => {
-                  setCountdown(120);
-                  setChecking(true);
-                }}
-              >
-                {Icon.Rotate(16)} {t("common.retry", "Retry")}
-              </button>
-              <button className="btn btn-primary" onClick={onVerified}>
-                {t("restore.verification.manual_confirm", "Device is back — I can see it")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {deviceOnline && (
-        <output className="restore-verification__online wz-status wz-status--success">
+      <div
+        className={`restore-verification__state wz-status ${tone ? `wz-status--${tone}` : ""}`}
+        role={done ? "alert" : "status"}
+        aria-live="polite"
+        data-phase={phase}
+      >
+        {!done && <span className="wz-spinner" aria-hidden="true" />}
+        {phase === "succeeded" && (
           <span className="wz-icon" aria-hidden="true">
             {Icon.CircleCheck()}
           </span>
-          <p>{t("restore.verification.online", "Device is back online!")}</p>
-        </output>
-      )}
+        )}
+        {(phase === "failed" || phase === "outcome_unknown") && (
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert()}
+          </span>
+        )}
+        <div className="wz-status-body">
+          <p>{message[phase]}</p>
+          {waiting && (
+            <span className="wz-progress" aria-hidden="true">
+              <span
+                className="wz-progress-bar"
+                style={{ width: `${Math.min(100, (elapsed / TIMEOUT_SECONDS) * 100)}%` }}
+              />
+            </span>
+          )}
+          <div className="wz-status-actions">
+            {waiting && (
+              <button className="btn btn-secondary" onClick={() => void verify()}>
+                {Icon.Search(16)} {t("restore.verification.checkNow")}
+              </button>
+            )}
+            {(phase === "failed" || phase === "outcome_unknown") && (
+              <button className="btn btn-primary" onClick={onVerified}>
+                {t("restore.verification.manual_confirm")}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </WizardStep>
   );
 }

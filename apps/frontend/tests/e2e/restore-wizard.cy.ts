@@ -30,6 +30,30 @@ function setupBaseMocks() {
     body: { devices: [MOCK_DEVICE] },
   }).as("getDevices");
 
+  // Milestone 4, task 17: the verification reads the device's diagnosis after the restore;
+  // a clean restore is confirmed when the speaker reports the Bose address again.
+  const finding = (code: string) => ({
+    id: code.split(".")[0],
+    code,
+    title: code,
+    status: "ok",
+    confidence: "verified",
+    evidence: {},
+    scope: "this speaker",
+    impact: "None.",
+    next_step: "Nothing to do.",
+  });
+  cy.intercept("GET", "/api/diagnostics/devices/*", {
+    statusCode: 200,
+    body: {
+      device_id: MOCK_DEVICE.device_id,
+      collected_at: "2026-12-05T12:00:00Z",
+      findings: ["reachable.ok", "identity.ok", "marge.bose_cloud"].map(finding),
+    },
+  }).as("diagnosis");
+  cy.intercept("GET", "/api/wizard/audit-log*", { statusCode: 200, body: { entries: [] } });
+  cy.intercept("POST", "/api/wizard/audit-log", { statusCode: 200, body: { success: true, id: 1 } });
+
   cy.intercept("GET", "/api/setup/wizard/server-info", {
     statusCode: 200,
     body: { server_url: "http://192.168.1.50:7778", server_ip: "192.168.1.50" },
@@ -114,8 +138,11 @@ describe("Restore Wizard — Clean Restore Happy Path (T059)", () => {
     // Step 4: Continue to verification
     cy.contains("Weiter").click();
 
-    // Step 5: Auto-detection finds device (mock returns it) → Continue enabled
-    cy.contains(/wieder online/i, { timeout: 10000 }).should("be.visible");
+    // Step 5: no live reboot event in this mocked run: "Jetzt prüfen" reads the diagnosis,
+    // which reports the Bose address again → confirmed, Continue enabled
+    cy.contains("button", "Jetzt prüfen").click();
+    cy.wait("@diagnosis");
+    cy.contains(/Wiederherstellung bestätigt/i, { timeout: 10000 }).should("be.visible");
     cy.contains("Weiter").click();
 
     // Step 6: Completion
@@ -235,9 +262,12 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
     // Continue to verification
     cy.contains("Weiter").click();
 
-    // Auto-detection finds device (mock returns it) → Continue enabled
-    cy.contains(/wieder online/i, { timeout: 10000 }).should("be.visible");
-    cy.contains("Weiter").click();
+    // A backup restore without an observed reboot cannot be confirmed: outcome unknown,
+    // the user confirms after looking at the speaker
+    cy.contains("button", "Jetzt prüfen").click();
+    cy.wait("@diagnosis");
+    cy.contains(/Ergebnis ist daher unbekannt/i, { timeout: 10000 }).should("be.visible");
+    cy.contains("button", /ich kann es sehen/i).click();
 
     // Completion screen
     cy.contains(/Wiederherstellung abgeschlossen/i).should("be.visible");

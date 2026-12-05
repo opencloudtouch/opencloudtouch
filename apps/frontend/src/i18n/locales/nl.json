@@ -713,11 +713,17 @@
     "verification": {
       "title": "Wachten op apparaat",
       "description": "Apparaat wordt opnieuw opgestart. Wachten tot het weer online is...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Apparaat niet gedetecteerd na 120s. Het heeft mogelijk een nieuw IP-adres via DHCP ontvangen.",
       "manual_confirm": "Apparaat is terug — ik kan het zien",
-      "online": "Apparaat is weer online!",
-      "continue": "Doorgaan"
+      "continue": "Doorgaan",
+      "waitingReboot": "Wachten tot de speaker opnieuw opstart…",
+      "waitingOnline": "De speaker start opnieuw op. Wachten tot hij weer verbonden is…",
+      "verifying": "Speaker controleren…",
+      "notYet": "De speaker is nog niet opnieuw opgestart. Even wachten en opnieuw controleren.",
+      "succeededClean": "Herstel bevestigd: de speaker is opnieuw opgestart en gebruikt weer de Bose-adressen.",
+      "succeededBackup": "Herstel bevestigd: de speaker is opnieuw opgestart en antwoordt.",
+      "failed": "De speaker kwam niet terug zoals verwacht. Controleer stroom en netwerk.",
+      "unknown": "Er is geen herstart gezien, dus het resultaat is onbekend. Controleer de speaker zelf.",
+      "checkNow": "Nu controleren"
     },
     "completion": {
       "title": "Herstel voltooid",
@@ -772,6 +778,13 @@
       "failed": "Mislukt",
       "in_progress": "Bezig",
       "pending": "In afwachting"
+    },
+    "lastRun": "Laatste herstel: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "bevestigd",
+      "failed": "mislukt",
+      "outcome_unknown": "resultaat onbekend",
+      "interrupted": "onderbroken"
     }
   },
   "errors": {

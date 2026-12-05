@@ -713,11 +713,17 @@
     "verification": {
       "title": "Esperando al dispositivo",
       "description": "El dispositivo se está reiniciando. Esperando a que vuelva a estar en línea...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Dispositivo no detectado después de 120s. Es posible que haya recibido una nueva IP a través de DHCP.",
       "manual_confirm": "El dispositivo ha vuelto — puedo verlo",
-      "online": "¡El dispositivo está de nuevo en línea!",
-      "continue": "Continuar"
+      "continue": "Continuar",
+      "waitingReboot": "Esperando a que el altavoz se reinicie…",
+      "waitingOnline": "El altavoz se está reiniciando. Esperando a que vuelva a conectarse…",
+      "verifying": "Comprobando el altavoz…",
+      "notYet": "El altavoz aún no se ha reiniciado. Espere un momento y vuelva a comprobar.",
+      "succeededClean": "Restauración confirmada: el altavoz se reinició y vuelve a usar las direcciones de Bose.",
+      "succeededBackup": "Restauración confirmada: el altavoz se reinició y responde.",
+      "failed": "El altavoz no volvió como se esperaba. Compruebe la alimentación y la red.",
+      "unknown": "No se observó ningún reinicio, por lo que el resultado es desconocido. Compruebe el altavoz usted mismo.",
+      "checkNow": "Comprobar ahora"
     },
     "completion": {
       "title": "Restauración completada",
@@ -772,6 +778,13 @@
       "failed": "Fallido",
       "in_progress": "En curso",
       "pending": "Pendiente"
+    },
+    "lastRun": "Última restauración: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confirmada",
+      "failed": "fallida",
+      "outcome_unknown": "resultado desconocido",
+      "interrupted": "interrumpida"
     }
   },
   "errors": {

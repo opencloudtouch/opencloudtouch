@@ -55,3 +55,49 @@ describe("RestoreChoice", () => {
     expect(onBackup).toHaveBeenCalledOnce();
   });
 });
+
+vi.mock("../../src/api/restore", () => ({ getRestoreRun: vi.fn() }));
+import { getRestoreRun } from "../../src/api/restore";
+
+describe("RestoreChoice – last restore run (Milestone 4, task 17)", () => {
+  const props = {
+    stepNumber: 1,
+    deviceId: "AABBCC",
+    onCleanRestore: vi.fn(),
+    onBackupRestore: vi.fn(),
+    onPrevious: vi.fn(),
+  };
+  const entry = (event: string, timestamp: string) => ({
+    device_id: "AABBCC",
+    category: "restore_operation",
+    event,
+    timestamp,
+  });
+
+  it("shows the outcome of the last run", async () => {
+    vi.mocked(getRestoreRun).mockResolvedValue([
+      entry("started", "2026-12-05T10:00:00Z"),
+      entry("reboot:completed", "2026-12-05T10:00:30Z"),
+      entry("succeeded", "2026-12-05T10:02:00Z"),
+    ]);
+    render(<RestoreChoice {...props} />);
+    expect(await screen.findByText(/Last restore: confirmed/)).toBeInTheDocument();
+  });
+
+  it("calls a run without an outcome interrupted", async () => {
+    vi.mocked(getRestoreRun).mockResolvedValue([
+      entry("succeeded", "2026-12-04T09:00:00Z"),
+      entry("started", "2026-12-05T10:00:00Z"),
+      entry("config:completed", "2026-12-05T10:00:05Z"),
+    ]);
+    render(<RestoreChoice {...props} />);
+    expect(await screen.findByText(/Last restore: interrupted/)).toBeInTheDocument();
+  });
+
+  it("shows nothing without a recorded run", async () => {
+    vi.mocked(getRestoreRun).mockResolvedValue([]);
+    render(<RestoreChoice {...props} />);
+    await Promise.resolve();
+    expect(screen.queryByText(/Last restore/)).toBeNull();
+  });
+});

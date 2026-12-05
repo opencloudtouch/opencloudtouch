@@ -713,11 +713,17 @@
     "verification": {
       "title": "In attesa del dispositivo",
       "description": "Il dispositivo si sta riavviando. In attesa che torni online...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Dispositivo non rilevato dopo 120s. Potrebbe aver ricevuto un nuovo indirizzo IP tramite DHCP.",
       "manual_confirm": "Il dispositivo è tornato — lo vedo",
-      "online": "Il dispositivo è di nuovo online!",
-      "continue": "Continua"
+      "continue": "Continua",
+      "waitingReboot": "In attesa del riavvio dell'altoparlante…",
+      "waitingOnline": "L'altoparlante si sta riavviando. In attesa che si riconnetta…",
+      "verifying": "Verifica dell'altoparlante…",
+      "notYet": "L'altoparlante non si è ancora riavviato. Attendere un momento e verificare di nuovo.",
+      "succeededClean": "Ripristino confermato: l'altoparlante si è riavviato e usa di nuovo gli indirizzi Bose.",
+      "succeededBackup": "Ripristino confermato: l'altoparlante si è riavviato e risponde.",
+      "failed": "L'altoparlante non è tornato come previsto. Controllare alimentazione e rete.",
+      "unknown": "Non è stato osservato alcun riavvio, quindi il risultato è sconosciuto. Controllare l'altoparlante.",
+      "checkNow": "Verifica ora"
     },
     "completion": {
       "title": "Ripristino completato",
@@ -772,6 +778,13 @@
       "failed": "Non riuscito",
       "in_progress": "In corso",
       "pending": "In attesa"
+    },
+    "lastRun": "Ultimo ripristino: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confermato",
+      "failed": "non riuscito",
+      "outcome_unknown": "risultato sconosciuto",
+      "interrupted": "interrotto"
     }
   },
   "errors": {

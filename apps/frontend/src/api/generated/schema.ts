@@ -2946,7 +2946,13 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * Get Audit Log
+     * @description The latest ``limit`` entries of a device (optionally one category), oldest first.
+     *
+     *     Used to show the last restore run (category ``restore_operation``) after a page reload.
+     */
+    get: operations["get_audit_log_api_wizard_audit_log_get"];
     put?: never;
     /**
      * Post Audit Entry
@@ -3136,6 +3142,32 @@ export interface components {
       success: boolean;
       /** Id */
       id: number;
+    };
+    /**
+     * AuditLogEntry
+     * @description One stored audit entry.
+     */
+    AuditLogEntry: {
+      /** Device Id */
+      device_id: string;
+      /** Timestamp */
+      timestamp: string;
+      /** Category */
+      category: string;
+      /** Event */
+      event: string;
+      /** Step */
+      step?: number | null;
+      /** Detail */
+      detail?: string | null;
+    };
+    /**
+     * AuditLogResponse
+     * @description Latest entries of one device, oldest first.
+     */
+    AuditLogResponse: {
+      /** Entries */
+      entries: components["schemas"]["AuditLogEntry"][];
     };
     /**
      * BackupFileInfoResponse
@@ -9604,6 +9636,39 @@ export interface operations {
         };
         content: {
           "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_audit_log_api_wizard_audit_log_get: {
+    parameters: {
+      query: {
+        device_id: string;
+        category?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditLogResponse"];
         };
       };
       /** @description Validation Error */

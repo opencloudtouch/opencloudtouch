@@ -713,11 +713,17 @@
     "verification": {
       "title": "Warte auf Gerät",
       "description": "Gerät startet neu. Warte auf Rückmeldung...",
-      "countdown": "Prüfe in {{seconds}}s...",
-      "timeout": "Gerät nach 120s nicht gefunden. Möglicherweise hat es eine neue IP per DHCP erhalten.",
       "manual_confirm": "Gerät ist zurück — ich kann es sehen",
-      "online": "Gerät ist wieder online!",
-      "continue": "Weiter"
+      "continue": "Weiter",
+      "waitingReboot": "Warte auf den Neustart des Lautsprechers…",
+      "waitingOnline": "Der Lautsprecher startet neu. Warte, bis er wieder verbunden ist…",
+      "verifying": "Prüfe den Lautsprecher…",
+      "notYet": "Der Lautsprecher ist noch nicht neu gestartet. Kurz warten und erneut prüfen.",
+      "succeededClean": "Wiederherstellung bestätigt: Der Lautsprecher ist neu gestartet und nutzt wieder die Bose-Adressen.",
+      "succeededBackup": "Wiederherstellung bestätigt: Der Lautsprecher ist neu gestartet und antwortet.",
+      "failed": "Der Lautsprecher ist nicht wie erwartet zurückgekommen. Strom und Netzwerk prüfen.",
+      "unknown": "Es wurde kein Neustart beobachtet, das Ergebnis ist daher unbekannt. Bitte den Lautsprecher selbst prüfen.",
+      "checkNow": "Jetzt prüfen"
     },
     "completion": {
       "title": "Wiederherstellung abgeschlossen",
@@ -772,6 +778,13 @@
       "failed": "Fehlgeschlagen",
       "in_progress": "Läuft",
       "pending": "Ausstehend"
+    },
+    "lastRun": "Letzte Wiederherstellung: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "bestätigt",
+      "failed": "fehlgeschlagen",
+      "outcome_unknown": "Ergebnis unbekannt",
+      "interrupted": "abgebrochen"
     }
   },
   "errors": {

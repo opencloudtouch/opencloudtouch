@@ -713,11 +713,17 @@
     "verification": {
       "title": "デバイスを待機中",
       "description": "デバイスが再起動中です。オンラインに戻るのを待っています...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "120秒後にデバイスが検出されませんでした。DHCPにより新しいIPアドレスを取得した可能性があります。",
       "manual_confirm": "デバイスが戻りました — 確認できます",
-      "online": "デバイスがオンラインに戻りました！",
-      "continue": "続行"
+      "continue": "続行",
+      "waitingReboot": "スピーカーの再起動を待っています…",
+      "waitingOnline": "スピーカーを再起動中です。再接続を待っています…",
+      "verifying": "スピーカーを確認しています…",
+      "notYet": "スピーカーはまだ再起動していません。少し待ってからもう一度確認してください。",
+      "succeededClean": "復元を確認しました：スピーカーは再起動し、再び Bose のアドレスを使用しています。",
+      "succeededBackup": "復元を確認しました：スピーカーは再起動し、応答しています。",
+      "failed": "スピーカーが想定どおりに戻りませんでした。電源とネットワークを確認してください。",
+      "unknown": "再起動が確認できなかったため、結果は不明です。スピーカーをご自身で確認してください。",
+      "checkNow": "今すぐ確認"
     },
     "completion": {
       "title": "復元完了",
@@ -772,6 +778,13 @@
       "failed": "失敗",
       "in_progress": "実行中",
       "pending": "待機中"
+    },
+    "lastRun": "前回の復元：{{result}}（{{time}}）",
+    "lastRunResult": {
+      "succeeded": "確認済み",
+      "failed": "失敗",
+      "outcome_unknown": "結果不明",
+      "interrupted": "中断"
     }
   },
   "errors": {

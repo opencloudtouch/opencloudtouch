@@ -297,6 +297,7 @@ async def _init_services(
     app.state.restore_service = RestoreService(
         wizard_service=app.state.wizard_service,
         device_repo=device_repo,
+        audit_repo=repos["wizard_audit_repo"],
     )
     logger.info("RestoreService initialized")
 
