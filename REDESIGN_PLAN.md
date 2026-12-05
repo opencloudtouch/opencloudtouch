@@ -72,11 +72,11 @@ Confirmed-live data-loss (treated at class-A priority): GAP-16 `recents/reposito
 
 ### Milestone 5 (Device Control)
 
-- [ ] **20. Faithful preset/recent ContentItems (GAP-36, B).** Carry `type`, `sourceAccount` and `isPresetable` through the importer, the preset model (DB migration in the reserved range, upgrade tested) and the Marge `/full` builder, so a SPOTIFY (or other non-radio) item comes back to the speaker unchanged. **Verify:** failing tests first, pytest, migration test. **Deps:** none.
-- [ ] **21. Volume after a play from standby (GAP-32).** After a play that woke the speaker, re-assert the user's last volume (the firmware forces its turn-on volume 10). **Verify:** pytest. **Deps:** none.
-- [ ] **22. Honest key results (GAP-42).** Transport keys report "accepted" unless the speaker's state confirms the action; OpenAPI + types, frontend wording. **Verify:** pytest, vitest. **Deps:** none.
-- [ ] **23. Multiroom freshness (GAP-33/34/35).** Consume `zoneUpdated`/`groupUpdated` for an immediate reconcile (15-min poll stays as backstop), reconcile stereo pairs from `/getGroup`, and check "already another zone's slave" before creating/extending a zone (reconcile the losing zone). **Verify:** pytest. **Deps:** none.
-- [ ] **24. Re-test entries and hardware specs for 20-23.** Testgerät for 20-22; multiroom specs on the Testgerät plus the maintainer-approved second speaker "Zweitgerät" (address found by read-only discovery, name checked against its `/info` before every write). **Deps:** T20-T23.
+- [x] **20. Faithful preset/recent ContentItems (GAP-36, B).** Carry `type`, `sourceAccount` and `isPresetable` through the importer, the preset model (DB migration in the reserved range, upgrade tested) and the Marge `/full` builder, so a SPOTIFY (or other non-radio) item comes back to the speaker unchanged. **Verify:** failing tests first, pytest, migration test. **Deps:** none.
+- [x] **21. Volume after a play from standby (GAP-32).** After a play that woke the speaker, re-assert the user's last volume (the firmware forces its turn-on volume 10). **Verify:** pytest. **Deps:** none.
+- [x] **22. Honest key results (GAP-42).** Transport keys report "accepted" unless the speaker's state confirms the action; OpenAPI + types, frontend wording. **Verify:** pytest, vitest. **Deps:** none.
+- [x] **23. Multiroom freshness (GAP-33/34/35).** Consume `zoneUpdated`/`groupUpdated` for an immediate reconcile (15-min poll stays as backstop), reconcile stereo pairs from `/getGroup`, and check "already another zone's slave" before creating/extending a zone (reconcile the losing zone). **Verify:** pytest. **Deps:** none.
+- [x] **24. Re-test entries and hardware specs for 20-23.** Testgerät for 20-22; multiroom specs on the Testgerät plus the maintainer-approved second speaker "Zweitgerät" (address found by read-only discovery, name checked against its `/info` before every write). **Deps:** T20-T23.
 
 ## Exclusions (require separate, explicitly named authorization)
 

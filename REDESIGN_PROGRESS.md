@@ -446,3 +446,30 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   restore path is unit-tested only (it needs a USB backup on the speaker); a speaker set up by an
   old OCT that modified the stock config keeps that change after a *clean* restore (only a backup
   restore brings the stock file back) - documented, unchanged. Milestone 4 boundary reached.
+
+## Milestone 5 (Device Control) - 2026-12-05
+
+- [x] Task 20 `fix(presets): hand non-radio items back to the speaker unchanged (GAP-36)`: the
+  importer keeps the speaker's own ContentItem for sources OCT does not model (`native_item`,
+  migration v5); the Marge `/full` builder emits it verbatim; recents keep their `type` (not for
+  STORED_MUSIC). Unit-tested (`test_native_items.py`); no hardware spec yet (needs the speaker to
+  reach the test OCT and a SPOTIFY preset), guide entry T27 describes the manual check.
+- [x] Task 21 `fix(devices): keep the user's volume when OCT starts playback from standby (GAP-32)`:
+  `wake_volume.standby_volume`/`restore_volume` around preset keys and `PlayService._select`
+  (bounded: 12 polls of 0.25 s).
+- [x] Task 22 `fix(devices): report a key as accepted, not as pressed successfully (GAP-42)`;
+  contract regenerated.
+- [x] Task 23 `fix(multiroom): reconcile zones and stereo pairs on the speakers' events (GAP-33/34/35)`.
+  Hardware finding (fixed in Task 24): a master that answers but reports an empty `<zone />` was
+  treated as "unreachable" and dissolved only after three checks (up to 45 min); the zone sync now
+  confirms reachability via `/info` and dissolves at once.
+- [x] Task 24: guide entries T24-T27; `tests/hardware/wake-volume.cy.ts` on the Testgerät green
+  (first run red: the spec waited for PLAY_STATE, which this account's preset does not reach in
+  10 s; it now waits for the wake); `tests/hardware-pw/zone-event.spec.ts` on the Testgerät and
+  the Zweitgerät (SoundTouch 10, found by read-only SSDP, name checked via `/info`) green: OCT
+  dropped the member 1.2 s after the speaker.
+- End state: both speakers standby, volume 1, no zone, no group; Testgerät unchanged otherwise
+  (Bose address, preset 1 "ON Relax"); the Zweitgerät's volume was 50 before and is 1 now.
+- Not verified on hardware: GAP-34 (stereo pair removed outside OCT; needs two speakers paired
+  through OCT/Marge), GAP-35 (speaker moved between zones; needs three speakers), GAP-36 round
+  trip with a real SPOTIFY preset. All unit-tested. Milestone 5 boundary reached.
