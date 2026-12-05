@@ -89,6 +89,7 @@ docs/*
 !docs/UI_QUALITY_CHECKLIST.md
 !docs/MARGE-SPEAKER-CALLS.md
 !docs/testing/
+!docs/firmware/
 .specify/
 specs/
 

@@ -473,3 +473,17 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
 - Not verified on hardware: GAP-34 (stereo pair removed outside OCT; needs two speakers paired
   through OCT/Marge), GAP-35 (speaker moved between zones; needs three speakers), GAP-36 round
   trip with a real SPOTIFY preset. All unit-tested. Milestone 5 boundary reached.
+
+## Milestone 6 (Firmware feasibility, research only) - 2026-12-05
+
+- [x] Tasks 25-27: `docs/firmware/FEASIBILITY.md` (allowlisted in `.gitignore`). Evidence inventory
+  from the local research corpus (packages 9, 10, 12, 15, RECOVERY, UNVERIFIED_FACTS, OCT_GAPS
+  security notes) classified as verified / static / hypothesis / unknown; barriers; a bounded
+  future research plan (R1-R4, sacrificial device only, stop conditions); licence limits.
+- Correction recorded: the research calls "a modified Update.stu is accepted" definitive; it is
+  static only (never flashed) and is classified as a hypothesis here.
+- Conclusion: feasibility not established; no production firmware function authorised. No device
+  access, no firmware files added.
+- Task 28 (GAP-34/GAP-36 hardware follow-ups) open: GAP-34 needs a Marge account on the second
+  speaker (OCT's stereo preflight requires one; it has none), GAP-36 needs a SPOTIFY preset placed
+  by the maintainer. Both are maintainer decisions.
