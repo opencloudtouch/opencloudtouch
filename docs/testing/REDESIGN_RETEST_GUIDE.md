@@ -688,6 +688,98 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4b. Testfälle Milestone 5 (Gerätesteuerung)
+
+### T24 — Lautstärke bleibt beim Start aus dem Standby
+
+| | |
+|---|---|
+| **Was wurde geändert** | Startet OCT die Wiedergabe auf einem Lautsprecher im Standby (Preset-Taste in OCT, Sender abspielen), stellt OCT danach wieder die Lautstärke ein, die der Lautsprecher vorher hatte. |
+| **Altes Verhalten** | Die Firmware setzt beim Aufwachen ihre Einschaltlautstärke (beim SoundTouch 10: 10). Sie blieb so, auch wenn vorher 1 eingestellt war. |
+| **Automatisch** | `tests/hardware/wake-volume.cy.ts` |
+
+**Schritte (Oberfläche)**
+1. Lautstärke des Testgeräts auf 1 stellen, Lautsprecher in Standby schalten.
+2. In OCT auf der Gerätekarte ein belegtes Preset antippen.
+3. Die Lautstärkeanzeige in OCT und am Lautsprecher beobachten.
+
+**Erwartet**
+- Für etwa eine Sekunde kann die Lautstärke kurz höher sein (die Firmware lässt sich darin nicht
+  aufhalten); danach steht sie wieder auf 1.
+- Läuft der Lautsprecher schon, ändert OCT beim Preset-Wechsel nichts an der Lautstärke.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T25 — Ehrliche Antwort auf eine Taste
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Schnittstelle für Tasten (`POST /api/devices/<ID>/key`) antwortet „Key … accepted by the speaker“. Der Lautsprecher bestätigt nur den Empfang, nicht, dass er etwas getan hat. |
+| **Altes Verhalten** | Antwort „Key … pressed successfully“, auch wenn die Taste nichts bewirkte (z. B. Play/Pause im Standby). |
+| **Automatisch** | `tests/hardware/wake-volume.cy.ts` (erster Test) |
+
+**Schritte (technisch)**
+1. Lautsprecher in Standby.
+2. `curl -s -X POST "http://<OCT>/api/devices/<ID>/key?key=PLAY_PAUSE&state=both"`
+
+**Erwartet**
+- Antwort enthält „accepted by the speaker“.
+- Der Lautsprecher bleibt im Standby.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T26 — Zone, die außerhalb von OCT aufgelöst wird, verschwindet sofort
+
+| | |
+|---|---|
+| **Was wurde geändert** | Meldet ein Lautsprecher eine Änderung seiner Zone (z. B. weil die Bose-App ein Mitglied entfernt hat), gleicht OCT seine Zonen und Stereopaare sofort ab. Ein Lautsprecher, der in eine neue Zone wechselt, wird aus seiner alten Zone in OCT entfernt. Meldet der erreichbare Master gar keine Zone mehr, löst OCT die Zone sofort auf. |
+| **Altes Verhalten** | OCT prüfte Zonen nur alle 15 Minuten; eine leere Zone wurde wie ein nicht erreichbarer Master behandelt und erst nach drei Prüfungen (bis zu 45 Minuten) entfernt. |
+| **Vorher** | Zwei Lautsprecher, beide in OCT, beide im Standby. |
+| **Automatisch** | `tests/hardware-pw/zone-event.spec.ts` |
+
+**Schritte**
+1. In OCT unter **Multiroom** eine Zone aus beiden Lautsprechern anlegen.
+2. In der Bose-App (oder mit `removeZoneSlave` auf dem Master) das zweite Gerät aus der Zone nehmen.
+3. Die Multiroom-Seite in OCT beobachten, ohne neu zu laden.
+
+**Erwartet**
+- Innerhalb weniger Sekunden ist die Zone in OCT verschwunden (gemessen: 1,2 s).
+- Am Ende: Zone in OCT auflösen, Lautstärke 1, beide Lautsprecher in Standby.
+
+**Nicht geprüft auf echter Hardware:** das Entfernen eines Stereopaars außerhalb von OCT (braucht
+zwei über OCT gekoppelte Lautsprecher) und das Umziehen eines Lautsprechers zwischen zwei Zonen
+(braucht drei Lautsprecher). Beides ist durch Unit-Tests abgedeckt.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T27 — Presets anderer Dienste bleiben unverändert
+
+| | |
+|---|---|
+| **Was wurde geändert** | Presets und „Zuletzt gespielt“ von Quellen, die OCT nicht selbst abbildet (z. B. Spotify), gibt OCT beim Koppeln und bei jedem Abgleich unverändert an den Lautsprecher zurück. |
+| **Altes Verhalten** | Solche Presets wurden in einen Radio-Eintrag umgeschrieben und funktionierten danach nicht mehr. |
+| **Vorher** | Ein Spotify-Preset auf dem Lautsprecher (in der Bose- oder Spotify-App angelegt). |
+
+**Schritte**
+1. Lautsprecher mit OCT koppeln (T06) oder den Preset-Abgleich auslösen (T12).
+2. Das Spotify-Preset am Lautsprecher antippen.
+
+**Erwartet**
+- Das Preset hat danach denselben Namen und spielt dieselbe Spotify-Quelle wie vorher.
+
+**Noch kein automatischer Hardware-Test:** Dafür muss der Lautsprecher den Test-OCT erreichen
+(vorübergehende Firewall-Regel). Abgedeckt durch Unit-Tests (`test_native_items.py`).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -739,6 +831,10 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T21 Saubere Wiederherstellung | ☐ | ☐ | |
 | T22 Bestätigung / letzte Wiederherstellung | ☐ | ☐ | |
 | T23 Notfall-Anleitung | ☐ | ☐ | |
+| T24 Lautstärke nach Standby | ☐ | ☐ | |
+| T25 Antwort auf Taste | ☐ | ☐ | |
+| T26 Zone außerhalb aufgelöst | ☐ | ☐ | |
+| T27 Presets anderer Dienste | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -780,6 +876,8 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wizard-household.spec.ts` | 2026-12-05 | grün |
 | `tests/hardware/recents.cy.ts` | 2026-12-05 | erst rot (Preset-Verlust, behoben; Spec las die falsche Adresse, korrigiert), dann grün |
 | `tests/hardware-pw/restore-clean.spec.ts` | 2026-12-05 | grün (zweiter Lauf nach Korrektur der Warte-Logik im Aufräumteil) |
+| `tests/hardware/wake-volume.cy.ts` | 2026-12-05 | erst rot (Spec wartete auf Wiedergabe statt auf das Aufwachen, korrigiert), dann grün |
+| `tests/hardware-pw/zone-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-05 | erst rot (leere Zone galt als „Master nicht erreichbar“, behoben), dann grün |
 
 **Bekannte Fehler aus diesen Läufen**
 
