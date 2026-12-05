@@ -351,6 +351,15 @@ class DeviceRepository(BaseRepository):
         await db.commit()
         return cursor.rowcount > 0
 
+    async def update_ip(self, device_id: str, ip: str) -> None:
+        """Store a new IP address for a device."""
+        db = self._ensure_initialized()
+        await db.execute(
+            "UPDATE devices SET ip = ?, updated_at = CURRENT_TIMESTAMP WHERE device_id = ?",
+            (ip, device_id),
+        )
+        await db.commit()
+
     async def get_by_account_uuid(self, account_uuid: str) -> Optional[Device]:
         """Get device by marge_account_uuid."""
         db = self._ensure_initialized()

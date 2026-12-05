@@ -76,5 +76,6 @@ and expects the same account, presets and sources and, in the container log sinc
 DB). It then sends `setMargeAccount` with the same account to the speaker (AddDevice 201 with
 `Credentials`, still resolved by token), sets the device's IP in the test DB to `192.0.2.1` (one
 UPDATE), reboots through OCT's wizard reboot endpoint and expects resolution by token with the
-same presets; the IP is restored in any case. Ends in standby with volume 1. Reboots the speaker
-twice; writes the test DB row's IP (restored).
+same presets; OCT must store the speaker's real IP again (asserted, plus an "IP updated" log line);
+the IP is restored only as a safety net. Ends in standby with volume 1. Reboots the speaker
+twice; writes the test DB row's IP.

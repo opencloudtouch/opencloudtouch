@@ -68,7 +68,7 @@ class TestRepository:
 class TestResolveCaller:
     async def test_valid_token_wins_over_ip_and_is_not_resent(self, marge, repo):
         token = await repo.ensure_marge_token("BB")
-        got = await marge.resolve_caller("acc", "192.0.2.1", token)
+        got = await marge.resolve_caller("acc", "192.0.2.2", token)
         assert got == ("BB", None)
 
     @pytest.mark.parametrize("auth", [None, "", "null", "unknown-token"])
@@ -90,7 +90,7 @@ class TestResolveCaller:
     async def test_token_is_not_logged_in_full(self, marge, repo, caplog):
         caplog.set_level(logging.DEBUG)
         token = await repo.ensure_marge_token("BB")
-        await marge.resolve_caller("acc", "192.0.2.1", token)
+        await marge.resolve_caller("acc", "192.0.2.2", token)
         await marge.resolve_caller("acc", "192.0.2.1", "null")
         refresh = await repo.ensure_marge_token("AA")
         ours = " ".join(
@@ -105,7 +105,7 @@ class TestResolveCaller:
     async def test_each_resolution_logs_its_path(self, marge, repo, caplog):
         caplog.set_level(logging.INFO, logger="opencloudtouch.marge.service")
         token = await repo.ensure_marge_token("BB")
-        await marge.resolve_caller("acc", "192.0.2.1", token)
+        await marge.resolve_caller("acc", "192.0.2.2", token)
         await marge.resolve_caller("acc", "192.0.2.1", "null")
         await marge.resolve_caller("acc", "192.0.2.99", "null")
         lines = [
@@ -119,3 +119,32 @@ class TestResolveCaller:
             "[MARGE] Caller of account acc resolved by none: answering 503",
         ]
         assert token not in " ".join(lines) and aa not in " ".join(lines)
+
+
+class TestCallerIpUpdate:
+    async def test_token_from_new_ip_stores_it_and_logs(self, marge, repo, caplog):
+        caplog.set_level(logging.INFO, logger="opencloudtouch.marge.service")
+        token = await repo.ensure_marge_token("BB")
+        assert await marge.resolve_caller("acc", "192.0.2.77", token) == ("BB", None)
+        assert (await repo.get_by_device_id("BB")).ip == "192.0.2.77"
+        lines = [
+            r.getMessage() for r in caplog.records if "IP updated" in r.getMessage()
+        ]
+        assert len(lines) == 1 and "resolved by token" in lines[0]
+        assert "BB" in lines[0] and token not in lines[0]
+
+    async def test_same_ip_writes_nothing(self, marge, repo):
+        token = await repo.ensure_marge_token("BB")
+        repo.update_ip = AsyncMock()
+        await marge.resolve_caller("acc", "192.0.2.2", token)
+        repo.update_ip.assert_not_called()
+
+    @pytest.mark.parametrize("client_ip,auth", [("192.0.2.1", "null"), (None, "tok")])
+    async def test_ip_path_or_no_client_ip_writes_nothing(
+        self, marge, repo, client_ip, auth
+    ):
+        if auth == "tok":
+            auth = await repo.ensure_marge_token("BB")
+        repo.update_ip = AsyncMock()
+        await marge.resolve_caller("acc", client_ip, auth)
+        repo.update_ip.assert_not_called()

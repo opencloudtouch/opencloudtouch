@@ -103,6 +103,13 @@ class MargeService:
                 account_id,
             )
             return None, None
+        if path == "token" and client_ip and client_ip != device.ip:
+            await self._device_repo.update_ip(device.device_id, client_ip)
+            logger.info(
+                "[MARGE] Caller of account %s resolved by token: device %s IP updated",
+                account_id,
+                device.device_id,
+            )
         token = await self._device_repo.ensure_marge_token(device.device_id)
         logger.info(
             "[MARGE] Caller of account %s resolved by %s: device %s, token %s",

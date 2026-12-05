@@ -11,8 +11,8 @@
  * since the reboot, "resolved by token" for the device, no "Handing token", no clear-text token.
  * setMargeAccount with the same account: AddDevice 201 with Credentials, still resolved by token.
  * Device IP in the test DB set to a wrong value (single UPDATE), reboot via OCT's wizard reboot
- * endpoint (the header button would use the wrong IP): still resolved by token, own presets; IP
- * restored in finally. Ends in STANDBY with volume 1. The log and DB are read and written with
+ * endpoint (the header button would use the wrong IP): still resolved by token, own presets; OCT
+ * stores the real IP again (asserted); the finally block only restores it if that failed. Ends in STANDBY with volume 1. The log and DB are read and written with
  * "docker logs" / "docker exec"; nothing on the speaker is written over SSH.
  */
 import { execSync } from "node:child_process";
@@ -167,7 +167,7 @@ test("the Marge token identifies the speaker after reboots, AddDevice and a wron
   checkLog(text, token(), new RegExp(`POST /streaming/account/${acc}/device/ HTTP/1.1" 201`));
   await same();
 
-  // e. wrong IP in OCT's DB: only the token can identify the caller
+  // e. wrong IP in OCT's DB: the token identifies the caller, OCT corrects the IP
   try {
     sql("UPDATE devices SET ip = ? WHERE device_id = ?", [WRONG_IP, deviceId]);
     since = new Date(Date.now() - 5000);
@@ -176,12 +176,13 @@ test("the Marge token identifies the speaker after reboots, AddDevice and a wron
     text = await waitBoot(ip, since, resolved);
     expect(
       sql("SELECT ip FROM devices WHERE device_id = ?", [deviceId])[0]?.[0],
-      "IP still wrong"
-    ).toBe(WRONG_IP);
+      "OCT stored the speaker's real IP again"
+    ).toBe(ip);
+    expect(text, "IP update logged").toContain("IP updated");
     checkLog(text, token(), resolved);
     await same();
   } finally {
-    sql("UPDATE devices SET ip = ? WHERE device_id = ?", [ip, deviceId]);
+    sql("UPDATE devices SET ip = ? WHERE device_id = ?", [ip, deviceId]); // safety net
   }
 
   // f. STANDBY and volume 1
