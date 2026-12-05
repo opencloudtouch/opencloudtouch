@@ -376,6 +376,34 @@ class StereoPairLifecycle:
 
     repair = dissolve  # repair means: end in a clean standalone state
 
+    async def reconcile(self) -> int:
+        """Drop active pairs whose master no longer reports their group (GAP-34).
+
+        A pair dissolved on the speakers (key, another app) never calls OCT's Marge, so only
+        the speaker's own /getGroup tells. An unreachable master is no proof of a dissolve:
+        such a pair stays. Returns the number of pairs dropped.
+        """
+        dropped = 0
+        async with self._lock:
+            for pair in await self._repo.list_active():
+                if pair.status != "active":
+                    continue  # pending/degraded pairs belong to a running or failed operation
+                device = await self._device_repo.get_by_device_id(pair.master_device_id)
+                if device is None:
+                    continue
+                try:
+                    group = await self._factory(device.ip).get_group()
+                except GroupClientError:
+                    continue
+                if group is None or group.id != str(pair.id):
+                    logger.info(
+                        "Stereo pair %d is no longer on its speakers: removed from OCT",
+                        pair.id,
+                    )
+                    await self._repo.dissolve(pair.id)
+                    dropped += 1
+        return dropped
+
     async def rename(self, pair_id: int, name: str) -> StereoPair:
         name = name.strip()
         if not name:

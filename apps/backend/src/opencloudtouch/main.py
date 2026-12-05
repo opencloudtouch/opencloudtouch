@@ -361,6 +361,16 @@ def _make_preset_lookup(
     return _lookup
 
 
+def _multiroom_reconcile(app: FastAPI):
+    """zoneUpdated/groupUpdated: reconcile zones and stereo pairs right away (GAP-33/34)."""
+
+    async def reconcile(device_id: str) -> None:
+        await app.state.health_check.sync_zones_now()
+        await app.state.stereo_lifecycle.reconcile()
+
+    return reconcile
+
+
 def _ws_state_hook(app: FastAPI):
     """Speaker WebSocket state hook: browsers learn the speaker's connection state (SSE
     ``connection`` event), and a (re)connected speaker runs its pending migrations
@@ -417,6 +427,7 @@ async def _init_websocket_pipeline(
     app.state.device_state_manager.set_now_selection_callback(
         app.state.device_service.get_now_playing
     )
+    app.state.device_state_manager.set_multiroom_callback(_multiroom_reconcile(app))
     logger.info("DeviceStateManager initialized (with ICY worker + periodic polling)")
 
     # WebSocket manager — connects to SoundTouch device WS ports

@@ -69,6 +69,7 @@ class DeviceStateManager:
             None
         )
         self._on_presets: Callable[[str, str], Awaitable[None]] | None = None
+        self._on_multiroom: Callable[[str], Awaitable[None]] | None = None
         self._fetch_now_playing: Callable[[str], Awaitable[NowPlayingInfo]] | None = (
             None
         )
@@ -102,6 +103,10 @@ class DeviceStateManager:
             event.not_set_up = await self._not_set_up(event.device_id)
         except Exception:
             logger.warning("Set-up check for %s failed", event.device_id, exc_info=True)
+
+    def set_multiroom_callback(self, callback: Callable[[str], Awaitable[None]]) -> None:
+        """Set the reconcile (device_id) run on a zoneUpdated/groupUpdated event (GAP-33)."""
+        self._on_multiroom = callback
 
     def set_now_selection_callback(
         self, callback: Callable[[str], Awaitable[NowPlayingInfo]]
@@ -374,6 +379,11 @@ class DeviceStateManager:
             if self._fetch_now_playing is not None:
                 self._spawn(self._handle_now_selection(event.device_id))
             return
+        elif event.event_type in (EventType.ZONE, EventType.GROUP):
+            if self._on_multiroom is not None:
+                # Reconcile OCT's zones/pairs first, so a browser's refetch reads fresh state
+                self._spawn(self._handle_multiroom(event))
+                return
         elif event.event_type == EventType.UNKNOWN:
             logger.debug(
                 "Device %s dropping unknown event (not forwarded to SSE)",
@@ -406,6 +416,14 @@ class DeviceStateManager:
             state = self.get_state(event.device_id)
             generation = state.playback_generation if state else 0
             self._spawn(self._run_enrichment_pipeline(event, generation))
+
+    async def _handle_multiroom(self, event: DeviceEvent) -> None:
+        try:
+            if self._on_multiroom is not None:
+                await self._on_multiroom(event.device_id)
+        except Exception as exc:
+            logger.warning("Multiroom reconcile after %s failed: %s", event.event_type.value, exc)
+        await self.publish(event)
 
     def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
         """Run *coro* in the background, keeping a reference until it ends."""

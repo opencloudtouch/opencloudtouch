@@ -686,3 +686,24 @@ async def test_ws_state_hook_reconciles_presets_even_if_a_migration_fails():
         await _ws_state_hook(app)("DEV1", ConnectionState.CONNECTED)
 
     app.state.preset_service.on_connection_state.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_multiroom_event_reconciles_zones_and_pairs():
+    """GAP-33/34: a zone/group event runs both reconciles, zones first."""
+    from fastapi import FastAPI
+
+    from opencloudtouch.main import _multiroom_reconcile
+
+    app = FastAPI()
+    calls = []
+    app.state.health_check = MagicMock(
+        sync_zones_now=AsyncMock(side_effect=lambda: calls.append("zones"))
+    )
+    app.state.stereo_lifecycle = MagicMock(
+        reconcile=AsyncMock(side_effect=lambda: calls.append("pairs"))
+    )
+
+    await _multiroom_reconcile(app)("DEV1")
+
+    assert calls == ["zones", "pairs"]

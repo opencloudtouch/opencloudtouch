@@ -346,3 +346,28 @@ async def test_pair_list_stays_responsive_when_a_speaker_hangs(
     described = await asyncio.wait_for(lifecycle.describe(pair), 1.0)
 
     assert all(member["reachable"] is False for member in described["members"])
+
+
+@pytest.mark.asyncio
+class TestReconcile:
+    """GAP-34 (Milestone 5, task 23): a pair dissolved on the speakers leaves OCT's DB."""
+
+    async def test_pair_the_master_no_longer_reports_is_dropped(self, lifecycle, network, repo):
+        pair = await _create(lifecycle)
+        network.speakers[L_IP].group = None  # dissolved on the speaker (key, other app)
+
+        assert await lifecycle.reconcile() == 1
+        assert await repo.get(pair.id) is None or (await repo.get_by_device("L1")) is None
+
+    async def test_pair_the_master_still_reports_is_kept(self, lifecycle, repo):
+        pair = await _create(lifecycle)
+
+        assert await lifecycle.reconcile() == 0
+        assert (await repo.get_by_device("L1")).id == pair.id
+
+    async def test_unreachable_master_is_no_proof_of_a_dissolve(self, lifecycle, network, repo):
+        pair = await _create(lifecycle)
+        network.speakers[L_IP].reachable = False
+
+        assert await lifecycle.reconcile() == 0
+        assert (await repo.get_by_device("L1")).id == pair.id

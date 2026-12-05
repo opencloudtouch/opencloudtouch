@@ -1260,3 +1260,36 @@ class TestEventIdsAndConnectionState:
         assert event.event_type == EventType.CONNECTION
         assert event.connection_state == ConnectionState.RECONNECTING
         assert queue.empty()
+
+
+class TestMultiroomEvents:
+    """GAP-33 (Milestone 5, task 23): a zone/group event reconciles OCT's DB before browsers
+    are told, so their refetch reads the fresh state."""
+
+    @pytest.mark.asyncio
+    async def test_reconcile_runs_before_the_event_is_published(self):
+        mgr = DeviceStateManager()
+        order: list[str] = []
+        queue = mgr.subscribe()
+
+        async def reconcile(device_id: str) -> None:
+            order.append(f"reconcile:{device_id}")
+
+        mgr.set_multiroom_callback(reconcile)
+        await mgr.on_event(DeviceEvent(device_id="D1", event_type=EventType.ZONE))
+        await asyncio.gather(*mgr._background_tasks)
+
+        event = queue.get_nowait()
+        order.append(f"published:{event.event_type.value}")
+        assert order == ["reconcile:D1", "published:zone"]
+
+    @pytest.mark.asyncio
+    async def test_a_failing_reconcile_still_publishes(self):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+        mgr.set_multiroom_callback(AsyncMock(side_effect=RuntimeError("db")))
+
+        await mgr.on_event(DeviceEvent(device_id="D1", event_type=EventType.GROUP))
+        await asyncio.gather(*mgr._background_tasks)
+
+        assert queue.get_nowait().event_type == EventType.GROUP

@@ -67,6 +67,20 @@ class ZoneService:
                     params={"device_id": device_id},
                 )
 
+    async def _release_from_other_zones(self, master_id: str, slave_ids: list[str]) -> None:
+        """A slave the speaker just moved leaves its old zone in OCT's DB too (GAP-35).
+
+        The firmware re-homes a slave to the new master without telling the old one, so
+        the old zone would keep a ghost member. Called after the speaker accepted the move.
+        """
+        for slave_id in slave_ids:
+            old = await self.zone_repo.get_active_zone_by_device(slave_id)
+            if old is not None and old.id is not None and old.master_device_id != master_id:
+                logger.info(
+                    "Zone %d loses %s: it moved to the zone of %s", old.id, slave_id, master_id
+                )
+                await self.zone_repo.remove_member(old.id, slave_id)
+
     async def _get_device_or_raise(self, device_id: str):
         """Get device from repo or raise DeviceNotFoundError."""
         device = await self.device_repo.get_by_device_id(device_id)
@@ -175,6 +189,7 @@ class ZoneService:
             logger.exception("Failed to create zone master=%s", master_id)
             raise DeviceConnectionError(master.ip, str(e))
 
+        await self._release_from_other_zones(master.device_id, slave_ids)
         # Persist to database
         try:
             zone_db = await self.zone_repo.create_zone(master.device_id)
@@ -214,6 +229,8 @@ class ZoneService:
             await client.add_zone_members(members)
         except Exception as e:
             raise DeviceConnectionError(master.ip, str(e))
+
+        await self._release_from_other_zones(master.device_id, slave_ids)
 
         # Update database
         zone_db = await self.zone_repo.get_active_zone_by_master(master.device_id)

@@ -59,6 +59,15 @@ class DeviceHealthCheck:
         self._running = False
         self._ssh_fail_count: dict[str, int] = {}
         self._zone_fail_count: dict[int, int] = {}
+        self._zone_sync_lock = asyncio.Lock()
+
+    async def sync_zones_now(self) -> None:
+        """Reconcile zones with the speakers at once (GAP-33: on a zoneUpdated event).
+
+        Serialised: master and members report the same change within seconds.
+        """
+        async with self._zone_sync_lock:
+            await self._zone_sync_all()
 
     def _cleanup_fail_counters(self, valid_device_ids: set[str]) -> None:
         """Remove failure counters for devices no longer in DB.
@@ -119,7 +128,7 @@ class DeviceHealthCheck:
                     self._last_ssh_verify = now
 
                 if self._zone_repo and now - self._last_zone_sync >= ZONE_SYNC_INTERVAL:
-                    await self._zone_sync_all()
+                    await self.sync_zones_now()  # backstop for missed events
                     self._last_zone_sync = now
 
                 # Cleanup fail counters every 60 ping cycles (~60 min with 1 min ping)
