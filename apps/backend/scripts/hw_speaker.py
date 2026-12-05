@@ -39,6 +39,8 @@ RESTORE_FILES = (
 )
 # Created by OCT's setup steps; removed when the backup did not have them
 CREATED_BY_SETUP = ("mnt/nv/ntpservers_backup",)
+# Always present on a speaker, so never removed
+_SYSTEM_FILES = ("etc/hosts", "etc/ntpservers.txt")
 
 
 def speaker_ip() -> str:
@@ -64,7 +66,7 @@ async def backup(ssh: SoundTouchSSHClient, out: pathlib.Path) -> None:
     sums = await run(
         ssh,
         "md5sum /etc/hosts /etc/ntpservers.txt /mnt/nv/OverrideSdkPrivateCfg.xml "
-        "/mnt/nv/BoseApp-Persistence/1/*.xml 2>/dev/null",
+        "/mnt/nv/BoseApp-Persistence/1/*.xml 2>/dev/null; true",  # a reset speaker lacks some
     )
     (out / "md5-before.txt").write_text(sums)
     print(len(data), "bytes", hashlib.sha256(data).hexdigest())
@@ -86,6 +88,13 @@ def backup_files(tar_path: pathlib.Path) -> dict[str, bytes]:
     return files
 
 
+def files_to_remove(in_backup: set[str]) -> list[str]:
+    """OCT files the backup did not hold: the setup created them, so the restore deletes them
+    (a speaker backed up after a reset has no override; keeping one would leave it on OCT)."""
+    candidates = [n for n in RESTORE_FILES + CREATED_BY_SETUP if n not in _SYSTEM_FILES]
+    return [n for n in candidates if n not in in_backup]
+
+
 async def restore(ssh: SoundTouchSSHClient, src: pathlib.Path) -> None:
     files = backup_files(src / "testgeraet-backup.tar")
     if not files:
@@ -105,9 +114,8 @@ async def restore(ssh: SoundTouchSSHClient, src: pathlib.Path) -> None:
         await run(ssh, "sync; mount -o remount,ro /")
     with tarfile.open(src / "testgeraet-backup.tar") as tar:
         names = set(tar.getnames())
-    for name in CREATED_BY_SETUP:
-        if name not in names:
-            await run(ssh, f"rm -f /{name}; sync")
+    for name in files_to_remove(names):
+        await run(ssh, f"rm -f /{name}; sync")
     print(await run(ssh, "md5sum " + " ".join("/" + n for n in files)))
     print(
         await run(

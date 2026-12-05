@@ -51,3 +51,16 @@ def test_no_speaker_address_means_no_connection(monkeypatch):
     monkeypatch.delenv("OCT_HW_SPEAKER_IP", raising=False)
     with pytest.raises(SystemExit, match="OCT_HW_SPEAKER_IP"):
         hw_speaker.speaker_ip()
+
+
+def test_restore_removes_oct_files_the_backup_did_not_have():
+    """A speaker backed up after a reset has no override: the restore must delete the one the
+    wizard created, or the speaker keeps pointing at the test OCT."""
+    in_backup = {"etc/hosts", "etc/ntpservers.txt", "mnt/nv/hosts_backup"}
+
+    assert hw_speaker.files_to_remove(in_backup) == [
+        "mnt/nv/OverrideSdkPrivateCfg.xml",
+        "mnt/nv/OverrideSdkPrivateCfg.xml.oct-backup",
+        "mnt/nv/ntpservers_backup",
+    ]
+    assert hw_speaker.files_to_remove(set()) and "etc/hosts" not in hw_speaker.files_to_remove(set())
