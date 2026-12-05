@@ -180,7 +180,8 @@ describe("DlnaServerList", () => {
 
     finish(list([native("g", "Gerbera", "ready")]));
     expect(await screen.findByRole("button", { name: "Open Gerbera" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Remove Gerbera" })).not.toBeInTheDocument();
+    // Ready: removable for the whole household (14.D).
+    expect(screen.getByRole("button", { name: "Remove Gerbera" })).toBeInTheDocument();
   });
 
   it("enable calls the API and refreshes the list", async () => {
@@ -369,6 +370,17 @@ describe("DlnaServerList", () => {
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Remove Gamma" }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Remove Gamma?");
+  });
+
+  it("a ready household server can be removed for every speaker, presets kept", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(list([native("a", "Alpha", "ready")]));
+    setup();
+    expect(await screen.findByRole("button", { name: "Open Alpha" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Alpha" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Remove Alpha?");
+    expect(dialog).toHaveTextContent(/all speakers/i);
+    expect(dialog).toHaveTextContent(/presets stay/i);
   });
   it("starts the full search only after the quick list has settled", async () => {
     const { calls, pending } = deferred();

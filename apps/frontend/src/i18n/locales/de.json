@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Zwei Server auf einer IP-Adresse",
       "sameHostText": "Der Lautsprecher sieht eventuell nur einen von zwei Servern, die sich eine IP-Adresse teilen. Nutze besser einen Server pro IP.",
       "removeTitle": "{{name}} entfernen?",
-      "removeText": "Der Lautsprecher nutzt diesen Medienserver dann nicht mehr.",
+      "removeText": "Der Medienserver wird auf allen Lautsprechern dieses Haushalts entfernt. Die Presets bleiben unverändert.",
       "removeSlots": "Presets auf den Plätzen {{slots}} spielen noch von diesem Server. Sie bleiben gespeichert, spielen aber erst wieder, wenn der Server erneut eingerichtet ist.",
       "removeAnyway": "Trotzdem entfernen",
       "removeFailed": "Der Server konnte nicht entfernt werden. Versuche es erneut."

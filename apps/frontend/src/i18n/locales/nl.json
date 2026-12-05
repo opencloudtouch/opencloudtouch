@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Twee servers op één IP-adres",
       "sameHostText": "De speaker ziet mogelijk maar één van twee servers die een IP-adres delen. Gebruik liever één server per IP.",
       "removeTitle": "{{name}} verwijderen?",
-      "removeText": "De speaker gebruikt deze mediaserver dan niet meer.",
+      "removeText": "De mediaserver wordt van alle speakers van dit huishouden verwijderd. Presets blijven ongewijzigd.",
       "removeSlots": "Presets op plaatsen {{slots}} spelen nog af van deze server. Ze blijven bewaard, maar spelen pas weer als de server opnieuw is ingesteld.",
       "removeAnyway": "Toch verwijderen",
       "removeFailed": "De server kon niet worden verwijderd. Probeer het opnieuw."

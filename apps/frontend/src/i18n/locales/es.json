@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Dos servidores en una dirección IP",
       "sameHostText": "El altavoz puede ver solo uno de dos servidores que comparten una dirección IP. Mejor usa un servidor por IP.",
       "removeTitle": "¿Quitar {{name}}?",
-      "removeText": "El altavoz dejará de usar este servidor multimedia.",
+      "removeText": "El servidor multimedia se elimina de todos los altavoces de este hogar. Los presets no cambian.",
       "removeSlots": "Los presets de las posiciones {{slots}} aún reproducen desde este servidor. Se quedan guardados, pero no sonarán hasta que el servidor se configure de nuevo.",
       "removeAnyway": "Quitar de todos modos",
       "removeFailed": "No se pudo quitar el servidor. Inténtalo de nuevo."

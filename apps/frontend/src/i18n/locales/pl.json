@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Dwa serwery pod jednym adresem IP",
       "sameHostText": "Głośnik może widzieć tylko jeden z dwóch serwerów, które dzielą adres IP. Lepiej używaj jednego serwera na IP.",
       "removeTitle": "Usunąć {{name}}?",
-      "removeText": "Głośnik przestanie korzystać z tego serwera multimediów.",
+      "removeText": "Serwer multimediów zostanie usunięty ze wszystkich głośników tego gospodarstwa. Presety pozostaną bez zmian.",
       "removeSlots": "Presety na miejscach {{slots}} nadal odtwarzają z tego serwera. Pozostaną zapisane, ale nie zagrają, dopóki serwer nie zostanie ponownie skonfigurowany.",
       "removeAnyway": "Usuń mimo to",
       "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie."

@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Två servrar på en IP-adress",
       "sameHostText": "Högtalaren kan se bara en av två servrar som delar en IP-adress. Använd helst en server per IP.",
       "removeTitle": "Ta bort {{name}}?",
-      "removeText": "Högtalaren kommer inte längre att använda den här mediaservern.",
+      "removeText": "Medieservern tas bort från alla högtalare i det här hushållet. Förinställningarna förblir oförändrade.",
       "removeSlots": "Förinställningar på platserna {{slots}} spelar fortfarande från den här servern. De förblir sparade men spelas inte förrän servern har konfigurerats igen.",
       "removeAnyway": "Ta bort ändå",
       "removeFailed": "Servern kunde inte tas bort. Försök igen."

@@ -105,6 +105,27 @@ describe("DLNA media server list", () => {
     cy.get(`button[aria-label="Open ${MOCK}"]`, { timeout: 15000 }).should("exist");
   });
 
+  it("removes a ready server for the household and leaves the presets alone", () => {
+    setUpMockServer();
+    let presetWrites = 0;
+    cy.intercept("**/api/presets/**", (request) => {
+      if (request.method !== "GET") presetWrites += 1;
+    });
+    cy.intercept("DELETE", "**/api/dlna/native/*/servers/*").as("remove");
+    openDialog(2);
+    row(MOCK).should("have.attr", "data-state", "ready");
+    row(MOCK).find(`button[aria-label="Remove ${MOCK}"]`).click();
+    cy.get('[data-testid="confirm-dialog-message"]').should(
+      "contain.text",
+      "removed from all speakers of this household"
+    );
+    cy.get('[data-testid="confirm-dialog-confirm"]').click();
+    cy.wait("@remove").its("response.statusCode").should("eq", 204);
+    row(MOCK).should("have.attr", "data-state", "not_enabled").and("contain.text", "Not set up");
+    row(MOCK).find(`button[aria-label="Set up ${MOCK}"]`).should("exist");
+    cy.then(() => expect(presetWrites).to.eq(0));
+  });
+
   it("keeps the quick list with a retry row when the full search fails", () => {
     setUpMockServer();
     let fail = true;

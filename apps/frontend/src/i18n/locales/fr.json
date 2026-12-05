@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Deux serveurs sur une même adresse IP",
       "sameHostText": "L'enceinte peut ne voir qu'un des deux serveurs qui partagent une adresse IP. Préfère un serveur par IP.",
       "removeTitle": "Retirer {{name}} ?",
-      "removeText": "L'enceinte n'utilisera plus ce serveur multimédia.",
+      "removeText": "Le serveur multimédia est retiré de toutes les enceintes de ce foyer. Les préréglages restent inchangés.",
       "removeSlots": "Les préréglages des emplacements {{slots}} lisent encore depuis ce serveur. Ils restent enregistrés mais ne fonctionneront plus tant que le serveur n'est pas reconfiguré.",
       "removeAnyway": "Retirer quand même",
       "removeFailed": "Le serveur n'a pas pu être retiré. Réessaie."

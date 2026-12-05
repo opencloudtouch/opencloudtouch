@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Due server sullo stesso indirizzo IP",
       "sameHostText": "L'altoparlante potrebbe vedere solo uno dei due server che condividono un indirizzo IP. Meglio un server per IP.",
       "removeTitle": "Rimuovere {{name}}?",
-      "removeText": "L'altoparlante non userà più questo server multimediale.",
+      "removeText": "Il server multimediale viene rimosso da tutti gli altoparlanti di questa casa. I preset restano invariati.",
       "removeSlots": "I preset nelle posizioni {{slots}} riproducono ancora da questo server. Restano salvati, ma non suoneranno finché il server non verrà configurato di nuovo.",
       "removeAnyway": "Rimuovi comunque",
       "removeFailed": "Impossibile rimuovere il server. Riprova."

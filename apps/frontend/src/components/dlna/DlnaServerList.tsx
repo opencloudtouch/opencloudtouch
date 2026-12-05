@@ -140,7 +140,6 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           const pending = searching && !s.discovered;
           return (
             <li key={s.server_id} className="dsl-row" data-state={pending ? "searching" : state}>
-              {/* One action per row: the Open button below opens a ready server. */}
               <span className="dsl-name">{s.name}</span>
               <span className="dsl-state ui-small">
                 {pending ? t("dlna.servers.stillSearching") : t(`dlna.servers.${STATE_KEY[state]}`)}
@@ -168,7 +167,8 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
                   {t("dlna.servers.open")}
                 </button>
               )}
-              {!pending && (state === "unavailable" || !s.discovered) && (
+              {/* A ready server is removable too: it leaves every speaker of the household. */}
+              {!pending && (state === "unavailable" || state === "ready" || !s.discovered) && (
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"

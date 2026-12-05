@@ -1183,7 +1183,7 @@
       "sameHostTitle": "Two servers on one IP address",
       "sameHostText": "The speaker may see only one of two servers that share an IP address. Prefer one server per IP.",
       "removeTitle": "Remove {{name}}?",
-      "removeText": "The speaker will no longer use this media server.",
+      "removeText": "The media server is removed from all speakers of this household. Presets stay unchanged.",
       "removeSlots": "Presets on slots {{slots}} still play from this server. They stay saved but will not play until the server is set up again.",
       "removeAnyway": "Remove anyway",
       "removeFailed": "The server could not be removed. Try again."
