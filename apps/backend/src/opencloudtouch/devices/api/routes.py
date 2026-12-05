@@ -345,7 +345,9 @@ async def press_key(
     """
     Simulate a key press on a device.
 
-    Used for E2E testing to trigger preset playback without physical button press.
+    The answer means the speaker accepted the key, not that it acted: transport keys are
+    no-ops on AUX, Bluetooth and in standby (GAP-42). The effect shows in the SSE
+    ``now_playing`` events; shuffle/repeat keys add the settings read back.
 
     Args:
         device_id: Device ID
@@ -363,7 +365,7 @@ async def press_key(
     Example:
         POST /api/devices/AABBCC112233/key?key=PRESET_1&state=both
     """
-    message = {"message": f"Key {key} pressed successfully", "device_id": device_id}
+    message = {"message": f"Key {key} accepted by the speaker", "device_id": device_id}
     if key not in SHUFFLE_REPEAT_KEYS:
         await _device_op(
             device_id, "press key", device_service.press_key(device_id, key, state)

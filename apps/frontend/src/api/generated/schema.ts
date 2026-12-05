@@ -504,7 +504,9 @@ export interface paths {
      * Press Key
      * @description Simulate a key press on a device.
      *
-     *     Used for E2E testing to trigger preset playback without physical button press.
+     *     The answer means the speaker accepted the key, not that it acted: transport keys are
+     *     no-ops on AUX, Bluetooth and in standby (GAP-42). The effect shows in the SSE
+     *     ``now_playing`` events; shuffle/repeat keys add the settings read back.
      *
      *     Args:
      *         device_id: Device ID

@@ -710,8 +710,10 @@ paths:
       tags:
       - Devices
       summary: Press Key
-      description: "Simulate a key press on a device.\n\nUsed for E2E testing to trigger\
-        \ preset playback without physical button press.\n\nArgs:\n    device_id:\
+      description: "Simulate a key press on a device.\n\nThe answer means the speaker\
+        \ accepted the key, not that it acted: transport keys are\nno-ops on AUX,\
+        \ Bluetooth and in standby (GAP-42). The effect shows in the SSE\n``now_playing``\
+        \ events; shuffle/repeat keys add the settings read back.\n\nArgs:\n    device_id:\
         \ Device ID\n    key: Key name (e.g., \"PRESET_1\", \"PRESET_2\", \"PRESET_3\"\
         , ...)\n    state: Key state (\"press\", \"release\", or \"both\"). Default:\
         \ \"both\"\n\nReturns:\n    Success message\n\nRaises:\n    DeviceNotFoundError:\
