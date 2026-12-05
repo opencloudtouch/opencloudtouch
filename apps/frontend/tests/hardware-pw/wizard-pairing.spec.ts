@@ -17,6 +17,10 @@
  * Optional CYPRESS_HW_NATIVE_SLOT=<1-6>: a slot holding a preset of a source OCT does not model
  * (e.g. SPOTIFY); its ContentItem must be byte-identical after the pairing's /full replace
  * (GAP-36, re-test guide T27).
+ *
+ * Optional CYPRESS_HW_STAY_PAIRED=1: after a green run the speaker stays set up with this OCT
+ * (for stereo-pair-event.spec.ts, which restores it from the same backup). A failed run is
+ * always restored.
  */
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -60,6 +64,7 @@ async function speaker(ip: string, p: string): Promise<string> {
 }
 const margeUrl = (info: string) => /<margeURL>([^<]*)/.exec(info)?.[1] ?? "";
 const nativeSlot = process.env.CYPRESS_HW_NATIVE_SLOT ?? "";
+const stayPaired = process.env.CYPRESS_HW_STAY_PAIRED === "1";
 const slotItem = (presets: string) =>
   new RegExp(`<preset id="${nativeSlot}"[^>]*>(<ContentItem[\\s\\S]*?</ContentItem>)`).exec(
     presets
@@ -83,6 +88,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     if (m) calls.push(m[1]);
   });
 
+  let paired = false;
   try {
     await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
     await page.getByRole("button", { name: /Setup-Assistent/ }).click();
@@ -145,15 +151,20 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     expect(margeUrl(await speaker(ip, "/info"))).toContain(new URL(oct).host);
     // GAP-36: the speaker took OCT's /full list; the non-radio slot came back unchanged
     if (nativeSlot) expect(slotItem(await speaker(ip, "/presets"))).toBe(nativeBefore);
+    paired = true;
   } finally {
-    hw("restore", backupDir);
-    hw("restore-reboot");
-    await expect
-      .poll(async () => margeUrl(await speaker(ip, "/info")), {
-        timeout: BOOT_MS,
-        intervals: [10000],
-      })
-      .toBe(margeBefore);
+    if (paired && stayPaired) {
+      console.log(`Left set up with this OCT; backup in ${backupDir}`);
+    } else {
+      hw("restore", backupDir);
+      hw("restore-reboot");
+      await expect
+        .poll(async () => margeUrl(await speaker(ip, "/info")), {
+          timeout: BOOT_MS,
+          intervals: [10000],
+        })
+        .toBe(margeBefore);
+    }
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     // A booted speaker comes up in standby; switch it off only if it is not
     const playing = await (await request.get(`${oct}/api/devices/${deviceId}/now-playing`)).json();

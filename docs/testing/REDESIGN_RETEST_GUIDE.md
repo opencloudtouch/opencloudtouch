@@ -750,9 +750,20 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Innerhalb weniger Sekunden ist die Zone in OCT verschwunden (gemessen: 1,2 s).
 - Am Ende: Zone in OCT auflösen, Lautstärke 1, beide Lautsprecher in Standby.
 
-**Nicht geprüft auf echter Hardware:** das Entfernen eines Stereopaars außerhalb von OCT (braucht
-zwei über OCT gekoppelte Lautsprecher) und das Umziehen eines Lautsprechers zwischen zwei Zonen
-(braucht drei Lautsprecher). Beides ist durch Unit-Tests abgedeckt.
+**Stereopaar (GAP-34), noch nicht auf echter Hardware gelaufen:** `tests/hardware-pw/stereo-pair-event.spec.ts`.
+Ein Stereopaar meldet sich beim Server an, darum müssen **beide** Lautsprecher den Test-OCT
+erreichen (Firewall-Regel für beide Adressen). Ablauf:
+1. Beide Lautsprecher mit `wizard-pairing.spec.ts` und `CYPRESS_HW_STAY_PAIRED=1` einrichten, jeder
+   mit eigenem `CYPRESS_HW_BACKUP_DIR` und seinem `OCT_HW_SPEAKER_IP`.
+2. `stereo-pair-event.spec.ts` mit beiden Geräte-IDs, `CYPRESS_HW_STEREO=1` und beiden
+   Sicherungsordnern (`CYPRESS_HW_BACKUP_DIR`, `CYPRESS_HW_OTHER_BACKUP_DIR`) starten.
+
+**Erwartet:** OCT legt das Paar an; nach `/removeGroup` am Master ist es in OCT innerhalb weniger
+Sekunden verschwunden. Danach stellt die Spec beide Lautsprecher aus ihren Sicherungen wieder her
+(Neustart), Lautstärke 1, Standby.
+
+**Nicht prüfbar:** das Umziehen eines Lautsprechers zwischen zwei Zonen (braucht drei
+Lautsprecher); durch Unit-Tests abgedeckt.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
