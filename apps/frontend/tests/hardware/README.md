@@ -65,8 +65,11 @@ expected account id). Writes the speaker's account file only when it differs. Wi
 set up on neither speaker and used by no preset. It clicks "Einrichten" for the server on the first
 speaker and expects the second one to list it READY in its own `/sources` (live, logs the time) or
 to show the "Für alle Lautsprecher eingerichtet" text in its list. It then removes the server on
-the first speaker (OCT API; the list offers no remove for a ready server) and expects both speakers
-to drop it with unchanged presets.
+the first speaker (OCT API) and expects both speakers to drop it with unchanged presets.
+`household-media-server-remove.spec.ts` needs the same variables (the server used by no preset). It
+sets the server up on the first speaker through the UI if it is not READY there, clicks
+"<server> entfernen" in that speaker's list and confirms, then expects both speakers to drop it from
+their own `/sources`, both lists to show "Nicht eingerichtet" and both preset lists to be unchanged.
 `marge-token.spec.ts` checks that the speaker's Marge token identifies it on `/full` (needs
 `CYPRESS_HW_REBOOT=1` and `CYPRESS_HW_DOCKER`, a command prefix that runs docker on the TEST OCT's
 host, e.g. `ssh <user>@<host> docker`; `CYPRESS_HW_CONTAINER` defaults to `opencloudtouch-test`).

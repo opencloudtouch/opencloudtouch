@@ -8,8 +8,8 @@
  * account) and CYPRESS_HW_DLNA_SERVER (a server set up on neither speaker and used by no preset).
  * Clicks "Einrichten" for the server on speaker A ("Durchsuchen" > DLNA), then expects speaker B
  * either to list it READY in its own /sources (live) or to show the "pending" text in its list.
- * Restores by removing the server on speaker A (OCT API: the list offers no remove for a ready
- * server) and expects both speakers to drop it, with both preset lists unchanged.
+ * Restores by removing the server on speaker A (OCT API) and expects both speakers to drop it,
+ * with both preset lists unchanged.
  * Writes to the speakers: the server's source on A (and through the household on B), removed again.
  */
 import { expect, test, type Page } from "@playwright/test";
