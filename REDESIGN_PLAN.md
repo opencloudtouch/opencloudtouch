@@ -78,6 +78,13 @@ Confirmed-live data-loss (treated at class-A priority): GAP-16 `recents/reposito
 - [x] **23. Multiroom freshness (GAP-33/34/35).** Consume `zoneUpdated`/`groupUpdated` for an immediate reconcile (15-min poll stays as backstop), reconcile stereo pairs from `/getGroup`, and check "already another zone's slave" before creating/extending a zone (reconcile the losing zone). **Verify:** pytest. **Deps:** none.
 - [x] **24. Re-test entries and hardware specs for 20-23.** Testgerät for 20-22; multiroom specs on the Testgerät plus the maintainer-approved second speaker "Zweitgerät" (address found by read-only discovery, name checked against its `/info` before every write). **Deps:** T20-T23.
 
+### Milestone 6 (Firmware feasibility, research only)
+
+- [x] **25. Firmware evidence inventory.** Collect the firmware research (pkg-10 update, pkg-12 boot/recovery, pkg-15 hardware, OCT_GAPS security notes) and classify each claim as verified live / static / hypothesis / unknown. **Deps:** none.
+- [x] **26. Feasibility barriers.** Boot chain and signing, A/B slots and rollback, the USB route back, licence and redistribution limits. **Deps:** T25.
+- [x] **27. Research result.** Conclusion and a bounded future research plan (sacrificial device, stop conditions) in `docs/firmware/FEASIBILITY.md`; progress entry. No firmware payloads, keys or binaries in the repository. **Deps:** T26.
+- [ ] **28. Milestone 5 hardware follow-ups.** GAP-34 (stereo pair removed outside OCT) on the Testgerät and the Zweitgerät; GAP-36 (SPOTIFY preset through pairing/reconcile) on the Testgerät once the maintainer placed a SPOTIFY preset. GAP-35 stays open (needs three speakers). **Deps:** T24.
+
 ## Exclusions (require separate, explicitly named authorization)
 
 Any real-device read/write, SSH to real speakers, AP-mode/BLE live, firmware flashing, recovery/factory-reset execution, boot-slot changes, credential changes; **push/PR/merge/deploy**; GitHub issue/PR writes; **deletion of old code** (per-area retirement comes after proven parity and is separately authorized); custom-firmware development (Firmware area stays research-gated). Hardware verification of every class-A correction (GAP-01/02/03/04/07) is a separate named gate, not part of this grant.
@@ -98,7 +105,7 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 ## Maintainer approval
 
 - [x] **Plan approved:** Implementation, necessary docs, verification, routine repairs, local staging/commits and automatic execution of the listed tasks.
-- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 - **Approval branch:** `oct-redesign`
 - **Basis:** maintainer chat approval 2026-12-02 ("Python, leg los" + fresh-start/Python clarification). Scope is this named Milestone-1 plan only; exclusions above are not granted.
 - **Extension 2026-12-02:** maintainer chat "GAP-03 im neuen Onboarding lösen, passt so. Zwingend alle umgebauten Funktionen auf dem Testgerät verproben" grants tasks 6 and 7, including real-device reads/writes/reboots on the Testgerät only. Push/PR/merge/deploy and any other speaker remain excluded.
@@ -106,3 +113,4 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 - **Extension 2026-12-04 (Milestone 3):** maintainer approved tasks 13, 14 and 15 ("Alles freigeben"). Guide in German. Hardware specs may write on the Testgerät only (volume 1, playback, standby, one preset slot written and restored, reboots, the full wizard with prior backup and byte-exact restore; ends on the previous OCT host, standby, volume 1). The temporary inbound firewall rule for pairing specs is created and deleted by the maintainer on request. Push/PR/merge/deploy, any other speaker, Recovery and Firmware work remain excluded.
 - **Extension 2026-12-05 (Milestone 4):** maintainer approved tasks 16-19 ("Freigeben"). Writes and reboots on the Testgerät only, for the restore spec, with a backup before and a byte-exact restore after. The USB emergency update is documented, never executed. Flashing, factory reset, boot slots, TFTP, the Firmware area, push/PR and any other speaker remain excluded.
 - **Extension 2026-12-05 (Milestone 5):** maintainer approved tasks 20-24 ("Freigeben"). Real-device writes, reboots and multiroom changes on the Testgerät and on the second speaker named "Zweitgerät" only (volume 1, end in standby, zones/pairs dissolved again; backups before writes). Firewall rule on request by the maintainer. Model-specific controls without an available model, push/PR/merge/deploy, Firmware work and any other speaker remain excluded.
+- **Extension 2026-12-05 (Milestone 6):** maintainer approved tasks 25-27 ("Freigeben": Firmware feasibility as documents only; no flashing, no device access, no firmware files in the repository, no push/PR) and the Milestone 5 hardware follow-ups GAP-34 and GAP-36 (task 28: writes, pairing and multiroom changes on the Testgerät and the Zweitgerät only, backups before writes, volume 1, standby at the end; firewall rule on request). GAP-35 not testable (three speakers).
