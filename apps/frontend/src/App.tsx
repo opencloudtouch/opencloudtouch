@@ -15,6 +15,7 @@ import Settings from "./pages/Settings";
 import About from "./pages/About";
 import Licenses from "./pages/Licenses";
 import Diagnostics from "./pages/Diagnostics";
+import EmergencyRecovery from "./pages/EmergencyRecovery";
 import SetupWizard from "./pages/SetupWizard";
 import NotFound from "./pages/NotFound";
 import { Device } from "./api/devices";
@@ -181,6 +182,7 @@ function AppRouter({
                         />
                         <Route path="/settings" element={<Settings />} />
                         <Route path="/diagnostics" element={<Diagnostics />} />
+                        <Route path="/recovery/emergency" element={<EmergencyRecovery />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/licenses" element={<Licenses />} />
                         <Route path="*" element={<NotFound />} />

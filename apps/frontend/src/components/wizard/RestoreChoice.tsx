@@ -109,6 +109,9 @@ export default function RestoreChoice({
           </p>
         </motion.button>
       </div>
+      <p className="ui-small">
+        <a href="/recovery/emergency">{t("emergency.linkHint")}</a>
+      </p>
     </WizardStep>
   );
 }

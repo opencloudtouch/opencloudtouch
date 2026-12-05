@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { getDiagnostics, DiagnosticsResponse } from "../api/diagnostics";
 import { downloadDiagnostics } from "../api/bugReport";
 import { getLogEntries } from "../utils/logBuffer";
@@ -185,6 +186,9 @@ export default function Diagnostics() {
           </button>
         </div>
       </div>
+      <p className="ui-small">
+        <Link to="/recovery/emergency">{t("emergency.linkHint")}</Link>
+      </p>
 
       {/* Server Info */}
       <div className="dg-pair">
