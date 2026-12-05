@@ -13,6 +13,10 @@
  * .out/hw-wizard-backup in the repository). After, in every case: the OCT files are written
  * back byte-exact, the speaker reboots through OCT's restore step and reports its previous
  * margeURL again, volume 1, standby.
+ *
+ * Optional CYPRESS_HW_NATIVE_SLOT=<1-6>: a slot holding a preset of a source OCT does not model
+ * (e.g. SPOTIFY); its ContentItem must be byte-identical after the pairing's /full replace
+ * (GAP-36, re-test guide T27).
  */
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -55,6 +59,11 @@ async function speaker(ip: string, p: string): Promise<string> {
   }
 }
 const margeUrl = (info: string) => /<margeURL>([^<]*)/.exec(info)?.[1] ?? "";
+const nativeSlot = process.env.CYPRESS_HW_NATIVE_SLOT ?? "";
+const slotItem = (presets: string) =>
+  new RegExp(`<preset id="${nativeSlot}"[^>]*>(<ContentItem[\\s\\S]*?</ContentItem>)`).exec(
+    presets
+  )?.[1] ?? "";
 
 test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
   const row = await (await request.get(`${oct}/api/devices/${deviceId}`)).json();
@@ -63,6 +72,8 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
   const now = await (await request.get(`${oct}/api/devices/${deviceId}/now-playing`)).json();
   test.skip(now?.state === "PLAY_STATE", "speaker plays: not setting it up now");
   const margeBefore = margeUrl(await speaker(ip, "/info"));
+  const nativeBefore = nativeSlot ? slotItem(await speaker(ip, "/presets")) : "";
+  if (nativeSlot) expect(nativeBefore, `preset ${nativeSlot} on the speaker`).not.toBe("");
   const sourcesBefore = hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim();
   hw("backup", backupDir);
 
@@ -132,6 +143,8 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     expect(state).toContain("<acctMode>global");
     expect(state).toContain("<isMultiDeviceAccount>false");
     expect(margeUrl(await speaker(ip, "/info"))).toContain(new URL(oct).host);
+    // GAP-36: the speaker took OCT's /full list; the non-radio slot came back unchanged
+    if (nativeSlot) expect(slotItem(await speaker(ip, "/presets"))).toBe(nativeBefore);
   } finally {
     hw("restore", backupDir);
     hw("restore-reboot");

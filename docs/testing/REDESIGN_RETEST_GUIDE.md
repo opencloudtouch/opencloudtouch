@@ -773,8 +773,11 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 **Erwartet**
 - Das Preset hat danach denselben Namen und spielt dieselbe Spotify-Quelle wie vorher.
 
-**Noch kein automatischer Hardware-Test:** Dafür muss der Lautsprecher den Test-OCT erreichen
-(vorübergehende Firewall-Regel). Abgedeckt durch Unit-Tests (`test_native_items.py`).
+**Automatisch:** `tests/hardware-pw/wizard-pairing.spec.ts` mit `CYPRESS_HW_NATIVE_SLOT=<Platz>`
+vergleicht den Eintrag dieses Platzes vor und nach der Kopplung. Der Lautsprecher muss den Test-OCT
+erreichen (vorübergehende Firewall-Regel). Auf echter Hardware lief er mit einem Preset im
+Spotify-Format, das über die Geräte-API angelegt wurde, nicht mit einem Preset eines echten
+Spotify-Kontos; ob ein echtes Spotify-Preset danach abspielt, ist damit nicht geprüft.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -878,6 +881,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/restore-clean.spec.ts` | 2026-12-05 | grün (zweiter Lauf nach Korrektur der Warte-Logik im Aufräumteil) |
 | `tests/hardware/wake-volume.cy.ts` | 2026-12-05 | erst rot (Spec wartete auf Wiedergabe statt auf das Aufwachen, korrigiert), dann grün |
 | `tests/hardware-pw/zone-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-05 | erst rot (leere Zone galt als „Master nicht erreichbar“, behoben), dann grün |
+| `tests/hardware-pw/wizard-pairing.spec.ts` mit `CYPRESS_HW_NATIVE_SLOT=2` (Spotify-förmiges Preset) | 2026-12-05 | erst rot (Spec mit `localhost` statt LAN-Adresse aufgerufen, kein Produktfehler), dann grün (3,8 min); Lautsprecher holte `/full` von OCT, Platz 2 danach byte-gleich |
 
 **Bekannte Fehler aus diesen Läufen**
 

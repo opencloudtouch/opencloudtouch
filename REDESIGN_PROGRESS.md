@@ -487,3 +487,15 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
 - Task 28 (GAP-34/GAP-36 hardware follow-ups) open: GAP-34 needs a Marge account on the second
   speaker (OCT's stereo preflight requires one; it has none), GAP-36 needs a SPOTIFY preset placed
   by the maintainer. Both are maintainer decisions.
+- Task 28, GAP-36 (2026-12-05): `wizard-pairing.spec.ts` gained an optional
+  `CYPRESS_HW_NATIVE_SLOT` check. On the Testgerät a SPOTIFY-shaped preset was stored in the empty
+  slot 2 through `storePreset` (the firmware accepted it; no real Spotify account item), then the
+  spec ran: the speaker fetched `/streaming/account/<id>/full` from the test OCT (200) and slot 2
+  was byte-identical afterwards; green in 3.8 min (a first run failed on the spec's own margeURL
+  check because it was called with `localhost` instead of the LAN address). Clean-up: restore to
+  the Bose address with reboot, slot 2 removed, volume 1, standby, test OCT stopped. Playability
+  of a real Spotify preset is not covered.
+- Task 28, GAP-34 still open: the Windows firewall blocks inbound by default and the temporary rule
+  only admits the Testgerät; the second speaker needs it for the wizard and for the Marge group
+  request a stereo pair makes (research package 8). The maintainer is away; changing the rule needs
+  local admin rights. Waits for the maintainer.
