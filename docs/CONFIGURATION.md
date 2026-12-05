@@ -14,6 +14,8 @@ OpenCloudTouch is configured via `OCT_`-prefixed environment variables (case-ins
 | `OCT_PERF_LOG` | unset | Optional file path; every device-operation timing (SSH connect, command, backup step) is appended as one JSON line, in addition to the `PERF` lines in the backend log |
 | `OCT_LOG_DIR` | unset | Directory for persistent clustered log files (e.g. `/logs`); if set, each log cluster writes a `RotatingFileHandler` here |
 
+The server runs uvicorn with the h11 HTTP protocol (`python -m opencloudtouch` does this). If you start the uvicorn CLI yourself, pass `--http h11`: the default httptools protocol lowercases response header names, and the speaker ignores the Marge `Refresh`/`Credentials` headers unless their casing is exact.
+
 ## CORS
 
 | Variable | Default | Description |
