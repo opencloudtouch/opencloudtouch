@@ -16,20 +16,22 @@ const card = '[data-test="device-card"]';
 
 const locations = (xml: string) => [...xml.matchAll(/location="([^"]*)"/g)].map((m) => m[1]);
 
-function waitForLocation(location: string, triesLeft = 30) {
-  cy.request(`${device}/now-playing`).then(({ body }) => {
-    if (body?.state === "PLAY_STATE" && body?.location === location) return;
-    expect(triesLeft, `waiting for ${location}, speaker ${body?.state}`).to.be.greaterThan(0);
+/** The speaker's own /now_playing (OCT's now-playing reports a location for DLNA only). */
+function waitForLocation(ip: string, location: string, triesLeft = 30) {
+  cy.request(`http://${ip}:8090/now_playing`).then(({ body }) => {
+    const xml = String(body);
+    if (xml.includes("PLAY_STATE") && locations(xml).includes(location)) return;
+    expect(triesLeft, `waiting for ${location}`).to.be.greaterThan(0);
     cy.wait(1000);
-    waitForLocation(location, triesLeft - 1);
+    waitForLocation(ip, location, triesLeft - 1);
   });
 }
 
 /** Volume 1 right after a start: the firmware raises the volume when it wakes. */
-function play(slot: number, location: string) {
+function play(ip: string, slot: number, location: string) {
   cy.get(`[data-testid="preset-play-${slot}"]`).click();
   cy.request("PUT", `${device}/volume`, { level: 1 });
-  waitForLocation(location);
+  waitForLocation(ip, location);
   cy.request("PUT", `${device}/volume`, { level: 1 });
 }
 
@@ -70,9 +72,9 @@ function play(slot: number, location: string) {
     cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
     cy.get('[data-testid="preset-list"]', { timeout: 20000 }).should("exist");
     const [a, b] = slots;
-    play(a.slot, a.location);
-    play(b.slot, b.location);
-    play(a.slot, a.location);
+    play(ip, a.slot, a.location);
+    play(ip, b.slot, b.location);
+    play(ip, a.slot, a.location);
     cy.wait(3000); // the speaker posts its recent to OCT a moment after the start
 
     for (const url of [`http://${ip}:8090/recents`, `${octUrl}/v1/systems/devices/${deviceId}/recents`]) {

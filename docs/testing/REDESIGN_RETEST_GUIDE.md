@@ -697,15 +697,18 @@ dafür bereits bereinigt.
 | `apps/backend/scripts/hw_sse_slow_consumer.py` | 2026-12-05 | grün |
 | `tests/hardware-pw/wizard-pairing.spec.ts` | 2026-12-05 | erst rot (Prüfung zu früh nach der Kopplung, behoben), dann grün |
 | `tests/hardware-pw/wizard-household.spec.ts` | 2026-12-05 | grün |
-| `tests/hardware/recents.cy.ts` | 2026-12-05 | **rot**: bekannter Fehler, siehe unten |
+| `tests/hardware/recents.cy.ts` | 2026-12-05 | erst rot (Preset-Verlust, behoben; Spec las die falsche Adresse, korrigiert), dann grün |
 
 **Bekannte Fehler aus diesen Läufen**
 
-- **Preset geht beim Koppeln verloren:** Ein TuneIn-Preset, das ein anderer OCT angelegt hat
-  (Senderdaten ohne Stream-Adresse), kann dieser Stand nicht einlesen. OCT behält dann für diesen
-  Platz einen alten Eintrag und spielt ihn beim Koppeln (`/full`) auf den Lautsprecher. Das
-  ursprüngliche Preset ist danach auf dem Lautsprecher weg. Beim Nachtest von T06 und T12 auf
-  einem Gerät mit TuneIn-Presets darauf achten.
+- **Preset ging beim Koppeln verloren (behoben 2026-12-05):** Ein TuneIn-Preset, das ein anderer
+  OCT angelegt hat, wurde nicht eingelesen; OCT behielt einen alten Eintrag und schrieb ihn beim
+  Koppeln auf den Lautsprecher. Jetzt wird es mit seiner eigenen Adresse übernommen und bleibt
+  erhalten. Nachtest: T06 und T12 auf einem Gerät mit einem TuneIn-Preset eines anderen OCT; das
+  Preset muss danach unverändert auf dem Lautsprecher sein.
+- **Andere nicht lesbare Presets:** Für Presets, die OCT gar nicht lesen kann (z. B. defekte
+  Senderdaten), behält OCT weiterhin seinen alten Eintrag. Das betrifft keinen beobachteten Fall
+  mehr, ist aber noch nicht gelöst.
 - **Quellenliste veraltet bis zur nächsten Suche:** OCT speichert die Quellenliste eines Geräts
   und erneuert sie erst bei der nächsten Gerätesuche. Nach einem Zurücksetzen des Lautsprechers
   zeigt die Diagnose „Quellenliste erfasst“, obwohl sich die Liste geändert hat.

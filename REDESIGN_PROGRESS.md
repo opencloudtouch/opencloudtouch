@@ -395,3 +395,16 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   ignored by git in this repository, so `CLAUDE.md` carries the shared rule.
 - Verification: `pytest tests/unit` 3218 passed; setup 659 passed; hw_speaker tests 3 passed;
   ruff clean; new specs type-checked with tsc (outside the project's tsc scope).
+- 2026-12-05, maintainer decisions: fix the preset loss now; leave account 7345043 on the
+  Testgerät.
+- Preset fix: `fix(presets): keep a TuneIn Orion preset instead of skipping it` (Orion payload
+  with tuneinId and no streamUrl is imported with its own location; `/full` hands it back
+  unchanged; round-trip unit tests). Verified live: after a fresh pairing and the speaker's
+  `/full` from the test OCT, "ON Relax" stayed on slot 1. Residual: other unreadable items still
+  keep a stale OCT row (rule L3); no observed case left, documented in the guide.
+- recents spec fixed (it read OCT's now-playing `location`, which is DLNA-only; now the
+  speaker's own /now_playing) and green. Task 14 complete: all 10 hardware specs green.
+- End state: files restored byte-exact from the backup taken before the pairing round, rebooted
+  through the restore step: Bose address, account 7345043 (kept by decision), standby, volume 1,
+  preset 1 "ON Relax", test slot 2 cleared, test OCT stopped. Full `pytest tests/unit` 3220.
+- Milestone 3 boundary reached. The temporary firewall rule is to be deleted by the maintainer.
