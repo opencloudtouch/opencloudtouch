@@ -681,3 +681,32 @@ Anhänge:             Bildschirmfoto; Diagnose-Bericht (T18) des Geräts;
 **Niemals** in eine Fehlermeldung kopieren: Passwörter, WLAN-Daten, Zugangstoken, vollständige
 Adressen mit `token=` oder ähnlichem. Der Diagnose-Bericht (T18) und das Support-Bundle sind
 dafür bereits bereinigt.
+
+---
+
+## 7. Stand der automatischen Läufe (Testgerät SoundTouch 10, Firmware 27.0.6)
+
+| Spec | Datum | Ergebnis |
+|---|---|---|
+| `tests/hardware/diagnosis.cy.ts` | 2026-12-05 | grün |
+| `tests/hardware/source-keys.cy.ts` | 2026-12-05 | grün (nach einer Gerätesynchronisierung, siehe Hinweis) |
+| `tests/hardware/firmware-index.cy.ts` | 2026-12-05 | grün |
+| `tests/hardware/preset-rename.cy.ts` | 2026-12-05 | grün (Platz mit einem von OCT gespeicherten Sender) |
+| `tests/hardware-pw/connection-state.spec.ts` | 2026-12-05 | grün |
+| `tests/hardware-pw/preset-reconcile.spec.ts` | 2026-12-05 | grün |
+| `apps/backend/scripts/hw_sse_slow_consumer.py` | 2026-12-05 | grün |
+| `tests/hardware-pw/wizard-pairing.spec.ts` | 2026-12-05 | erst rot (Prüfung zu früh nach der Kopplung, behoben), dann grün |
+| `tests/hardware-pw/wizard-household.spec.ts` | 2026-12-05 | grün |
+| `tests/hardware/recents.cy.ts` | 2026-12-05 | **rot**: bekannter Fehler, siehe unten |
+
+**Bekannte Fehler aus diesen Läufen**
+
+- **Preset geht beim Koppeln verloren:** Ein TuneIn-Preset, das ein anderer OCT angelegt hat
+  (Senderdaten ohne Stream-Adresse), kann dieser Stand nicht einlesen. OCT behält dann für diesen
+  Platz einen alten Eintrag und spielt ihn beim Koppeln (`/full`) auf den Lautsprecher. Das
+  ursprüngliche Preset ist danach auf dem Lautsprecher weg. Beim Nachtest von T06 und T12 auf
+  einem Gerät mit TuneIn-Presets darauf achten.
+- **Quellenliste veraltet bis zur nächsten Suche:** OCT speichert die Quellenliste eines Geräts
+  und erneuert sie erst bei der nächsten Gerätesuche. Nach einem Zurücksetzen des Lautsprechers
+  zeigt die Diagnose „Quellenliste erfasst“, obwohl sich die Liste geändert hat.
+

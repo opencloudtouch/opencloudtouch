@@ -24,7 +24,7 @@ const enabled =
   process.env.CYPRESS_HW_WIZARD === "1" &&
   process.env.CYPRESS_HW_REBOOT === "1" &&
   !!process.env.OCT_HW_SPEAKER_IP;
-const backendDir = path.resolve(__dirname, "../../../backend");
+const backendDir = path.resolve(import.meta.dirname, "../../../backend");
 const backupDir = path.resolve(
   process.env.CYPRESS_HW_BACKUP_DIR ?? path.join(backendDir, "../../.out/hw-wizard-backup")
 );

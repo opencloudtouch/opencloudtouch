@@ -353,3 +353,45 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
 - Milestone 2 boundary reached. Not granted / next: push/PR; Recovery and Firmware areas
   (need their own plans; recovery execution needs named hardware approval); finding 4
   (firmware volume raise) is documented, not changeable by OCT.
+
+## Milestone 3 (2026-12-04/05)
+
+- Approval: tasks 13-15, guide in German, hardware specs may write on the Testgerät only.
+- [x] Task 13: `docs/testing/REDESIGN_RETEST_GUIDE.md` (20 test cases T01-T20 with old and new
+  behaviour, UI/terminal/E2E steps, expected result, feedback and bug template). `docs/testing/`
+  added to the `.gitignore` allowlist (docs/* is ignored by default).
+- [ ] Task 14 (specs written, run on the Testgerät; one red):
+  - New: Cypress `diagnosis`, `source-keys`, `firmware-index`, `preset-rename`, `recents`;
+    Playwright `connection-state`, `preset-reconcile`, `wizard-pairing`; `wizard-household`
+    adapted to pairing after the reboot; `apps/backend/scripts/hw_speaker.py` (backup/restore/
+    run/restore-reboot, refuses without `OCT_HW_SPEAKER_IP`) and `hw_sse_slow_consumer.py`.
+  - Starting state 2026-12-05: someone had reset the Testgerät the day before at 07:55 (no
+    override, no account, Bose address, one TuneIn preset "ON Relax"); maintainer confirmed the
+    device was free. Fresh backups taken before the writing runs.
+  - Green: diagnosis, source-keys, firmware-index, preset-rename, connection-state,
+    preset-reconcile, slow-consumer script, wizard-pairing (second run), wizard-household.
+  - Found and fixed on the way: (1) the dev server serves `apps/frontend/dist`, while vite builds
+    to `.out/dist`, so UI specs saw a March build (rebuilt into `dist` for the runs; not a code
+    change); (2) `hw_speaker.py` failed to back up a reset speaker and its restore would have left
+    the wizard's override on it (fixed, unit-tested); (3) **verify ran within a second of the
+    speaker's `/full`, before BoseApp wrote Sources.xml and SystemConfigurationDB.xml**, so the
+    wizard reported a correct setup as failed (fixed: bounded re-read of those two checks; the
+    second run passed, but the speaker already had its account then, so the wait path itself was
+    not exercised live); (4) source-keys compared against stale stored capabilities (spec now
+    syncs first).
+  - **Red: recents.** Root cause is a data-loss bug, not the spec: this branch's preset importer
+    skips an Orion preset with an empty `streamUrl` (a TuneIn preset another OCT created), so OCT
+    kept its stale row for that slot ("The Fray", DLNA). Pairing made the speaker fetch `/full`
+    and replace its "ON Relax" with that stale row. Pre-existing importer gap (the live tree has
+    uncommitted work on TuneIn Orion presets in another workstream); it defeats the GAP-19 "speaker
+    wins" rule for unreadable items. Preset restored on the speaker by hand (storePreset with the
+    original ContentItem). Needs a maintainer decision before a fix.
+  - End state: files restored byte-exact, speaker rebooted through the restore step: Bose
+    address, standby, volume 1, preset 1 "ON Relax". Deviation: the speaker keeps account
+    7345043 in its firmware-written SystemConfigurationDB.xml (written by the first wizard run's
+    pairing; the restore does not touch firmware files). Test OCT stopped.
+- [x] Task 15: Definition of Done section 10 and `CLAUDE.md` require a re-test guide entry and a
+  green real-hardware spec for every visible change. `AGENTS.md` got the same rule locally; it is
+  ignored by git in this repository, so `CLAUDE.md` carries the shared rule.
+- Verification: `pytest tests/unit` 3218 passed; setup 659 passed; hw_speaker tests 3 passed;
+  ruff clean; new specs type-checked with tsc (outside the project's tsc scope).
