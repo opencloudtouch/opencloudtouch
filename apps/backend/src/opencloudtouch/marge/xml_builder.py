@@ -7,6 +7,8 @@ from datetime import UTC
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from defusedxml.ElementTree import fromstring as parse_xml_string
+
 from opencloudtouch.core.config import get_config
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.marge.source_repository import MediaServerSource
@@ -47,6 +49,17 @@ def build_preset_xml(preset: Any) -> ET.Element:
     Returns:
         XML Element for <preset>
     """
+    native_item = getattr(preset, "native_item", None)
+    if isinstance(native_item, str) and native_item:
+        # A source OCT does not model (SPOTIFY, ...): the speaker's own ContentItem
+        # verbatim, so /full never replaces its slot with a radio-shaped item (GAP-36).
+        preset_elem = ET.Element("preset")
+        preset_elem.set("id", str(preset.preset_number))
+        preset_elem.set("createdOn", str(int(preset.created_at.timestamp())))
+        preset_elem.set("updatedOn", str(int(preset.updated_at.timestamp())))
+        preset_elem.append(parse_xml_string(native_item))
+        return preset_elem
+
     native = getattr(preset, "is_dlna", False) is True
     # Determine preset type and extract attributes
     if native:
@@ -151,9 +164,14 @@ def build_recents_xml(recents: list[Any] | None = None) -> ET.Element:
 
             content_item = ET.SubElement(recent_elem, "ContentItem")
             content_item.set("source", recent.source)
-            # A DLNA item has no type and needs its account (T22 5c), like presets.
+            # A DLNA item has no type and needs its account (T22 5c), like presets; any
+            # other type the speaker reported (e.g. SPOTIFY's DO_NOT_RESUME) is kept (GAP-36).
             account = getattr(recent, "source_account", None) or ""
-            content_item.set("type", "" if account else "stationurl")
+            # (OCT's own track/folder marker of a DLNA item never goes to the speaker)
+            item_type = getattr(recent, "item_type", None)
+            if not isinstance(item_type, str) or recent.source == "STORED_MUSIC":
+                item_type = None
+            content_item.set("type", item_type or ("" if account else "stationurl"))
             content_item.set("location", recent.location)
             if account:
                 content_item.set("sourceAccount", account)

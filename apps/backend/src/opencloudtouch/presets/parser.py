@@ -93,6 +93,7 @@ class DevicePresetParser:
             content_item.get("sourceAccount", ""),
             station_name,
             (content_item.findtext("containerArt") or "").strip() or None,
+            native_item=ET.tostring(content_item, encoding="unicode"),
         )
 
     # ------------------------------------------------------------------
@@ -261,6 +262,10 @@ def orion_station(location: str) -> dict[str, str]:
     return decoded if isinstance(decoded, dict) else {}
 
 
+# Sources OCT models itself; any other item is kept as the speaker's own ContentItem (GAP-36)
+_MODELLED_SOURCES = {"LOCAL_INTERNET_RADIO", "TUNEIN", "INTERNET_RADIO", "STORED_MUSIC"}
+
+
 def preset_from_content_item(
     device_id: str,
     slot: int,
@@ -269,6 +274,7 @@ def preset_from_content_item(
     source_account: str,
     name: str,
     artwork: str | None,
+    native_item: str | None = None,
 ) -> Optional[Preset]:
     """Turn a speaker-reported ContentItem into a preset row (the one importer).
 
@@ -290,6 +296,7 @@ def preset_from_content_item(
     if resolved is None:
         return None
     station_uuid, station_url, preset_source, resolved_name = resolved
+    native = source not in _MODELLED_SOURCES
     return Preset(
         device_id=device_id,
         preset_number=slot,
@@ -297,4 +304,6 @@ def preset_from_content_item(
         station_name=resolved_name or "Unknown",
         station_url=station_url,
         source=preset_source,
+        source_account=(source_account or None) if native else None,
+        native_item=native_item if native else None,
     )
