@@ -97,7 +97,7 @@ describe("DLNA media server list", () => {
     openDialog(2);
     row(MOCK)
       .should("have.attr", "data-state", "pending")
-      .and("contain.text", "Available on this speaker after a restart");
+      .and("contain.text", "Becomes available once this speaker is reachable again");
     row(MOCK).find(`button[aria-label="Remove ${MOCK}"]`).should("not.exist");
     row(MOCK).find(`button[aria-label="Set up ${MOCK}"]`).click();
     cy.wait("@setUp");

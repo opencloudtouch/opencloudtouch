@@ -1162,7 +1162,7 @@
       "ready": "準備完了",
       "notEnabled": "未設定",
       "unavailable": "利用不可",
-      "pendingRestart": "すべてのスピーカーに設定済みです。このスピーカーでは再起動後に使用できます。今ここで設定することもできます。",
+      "pendingRestart": "このスピーカーに再び接続できるようになり次第、使用できます。今ここで設定することもできます。",
       "enable": "設定",
       "enableLabel": "{{name}}を設定",
       "openLabel": "{{name}}を開く",

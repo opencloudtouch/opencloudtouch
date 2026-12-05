@@ -214,7 +214,7 @@ describe("DlnaServerList", () => {
     setup();
     expect(
       await screen.findByText(
-        "Set up for all speakers. Available on this speaker after a restart, or set it up here now."
+        "Becomes available once this speaker is reachable again, or set it up here now."
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove Beta" })).not.toBeInTheDocument();

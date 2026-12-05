@@ -1162,7 +1162,7 @@
       "ready": "Pronto",
       "notEnabled": "Non configurato",
       "unavailable": "Non disponibile",
-      "pendingRestart": "Configurato per tutti gli altoparlanti. Disponibile su questo altoparlante dopo un riavvio, oppure configuralo qui ora.",
+      "pendingRestart": "Sarà disponibile non appena questo altoparlante sarà di nuovo raggiungibile, oppure configuralo qui ora.",
       "enable": "Configura",
       "enableLabel": "Configura {{name}}",
       "openLabel": "Apri {{name}}",

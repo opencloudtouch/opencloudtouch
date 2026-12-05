@@ -1162,7 +1162,7 @@
       "ready": "Gotowy",
       "notEnabled": "Nieskonfigurowany",
       "unavailable": "Niedostępny",
-      "pendingRestart": "Skonfigurowano dla wszystkich głośników. Dostępny na tym głośniku po ponownym uruchomieniu lub skonfiguruj go tutaj teraz.",
+      "pendingRestart": "Będzie dostępny, gdy ten głośnik znów będzie osiągalny, lub skonfiguruj go tutaj teraz.",
       "enable": "Skonfiguruj",
       "enableLabel": "Skonfiguruj {{name}}",
       "openLabel": "Otwórz {{name}}",

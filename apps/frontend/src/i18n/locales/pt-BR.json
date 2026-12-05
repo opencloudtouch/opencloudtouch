@@ -1162,7 +1162,7 @@
       "ready": "Pronto",
       "notEnabled": "Não configurado",
       "unavailable": "Indisponível",
-      "pendingRestart": "Configurado para todas as caixas de som. Disponível nesta caixa após reiniciar, ou configure aqui agora.",
+      "pendingRestart": "Ficará disponível quando esta caixa de som estiver acessível novamente, ou configure aqui agora.",
       "enable": "Configurar",
       "enableLabel": "Configurar {{name}}",
       "openLabel": "Abrir {{name}}",

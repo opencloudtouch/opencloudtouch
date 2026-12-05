@@ -1162,7 +1162,7 @@
       "ready": "Prêt",
       "notEnabled": "Non configuré",
       "unavailable": "Indisponible",
-      "pendingRestart": "Configuré pour toutes les enceintes. Disponible sur cette enceinte après un redémarrage, ou configure-le ici maintenant.",
+      "pendingRestart": "Sera disponible dès que cette enceinte sera de nouveau joignable, ou configure-le ici maintenant.",
       "enable": "Configurer",
       "enableLabel": "Configurer {{name}}",
       "openLabel": "Ouvrir {{name}}",

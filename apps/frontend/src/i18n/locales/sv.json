@@ -1162,7 +1162,7 @@
       "ready": "Redo",
       "notEnabled": "Inte konfigurerad",
       "unavailable": "Inte tillgänglig",
-      "pendingRestart": "Konfigurerad för alla högtalare. Tillgänglig på den här högtalaren efter en omstart, eller konfigurera den här nu.",
+      "pendingRestart": "Blir tillgänglig när den här högtalaren kan nås igen, eller konfigurera den här nu.",
       "enable": "Konfigurera",
       "enableLabel": "Konfigurera {{name}}",
       "openLabel": "Öppna {{name}}",

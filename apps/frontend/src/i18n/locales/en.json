@@ -1162,7 +1162,7 @@
       "ready": "Ready",
       "notEnabled": "Not set up",
       "unavailable": "Not available",
-      "pendingRestart": "Set up for all speakers. Available on this speaker after a restart, or set it up here now.",
+      "pendingRestart": "Becomes available once this speaker is reachable again, or set it up here now.",
       "enable": "Set up",
       "enableLabel": "Set up {{name}}",
       "openLabel": "Open {{name}}",

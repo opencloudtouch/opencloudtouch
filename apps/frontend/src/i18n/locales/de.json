@@ -1162,7 +1162,7 @@
       "ready": "Bereit",
       "notEnabled": "Nicht eingerichtet",
       "unavailable": "Nicht verfügbar",
-      "pendingRestart": "Für alle Lautsprecher eingerichtet. Auf diesem Lautsprecher nach einem Neustart verfügbar, oder jetzt hier einrichten.",
+      "pendingRestart": "Wird verfügbar, sobald dieser Lautsprecher wieder erreichbar ist, oder jetzt hier einrichten.",
       "enable": "Einrichten",
       "enableLabel": "{{name}} einrichten",
       "openLabel": "{{name}} öffnen",
