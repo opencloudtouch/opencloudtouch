@@ -408,3 +408,41 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   through the restore step: Bose address, account 7345043 (kept by decision), standby, volume 1,
   preset 1 "ON Relax", test slot 2 cleared, test OCT stopped. Full `pytest tests/unit` 3220.
 - Milestone 3 boundary reached. The temporary firewall rule is to be deleted by the maintainer.
+
+## Milestone 4: Recovery, first slice (2026-12-05)
+
+- Read-only survey first (RECOVERY.md, OCT_GAPS GAP-40, restore code). Confirmed: the restore
+  never rebooted (GAP-40), extracted the override with `tar` in place (GAP-01 risk in the restore
+  path) and wrote Presets.xml while BoseApp ran (re-persisted from memory on the firmware
+  reboot). Old OCT versions did write `/opt/Bose/etc/SoundTouchSdkPrivateCfg.xml` (history), so
+  its restore stays, made safe. Approval: tasks 16-19.
+- [x] Task 16 `fix(restore): restore safely and reboot through the firmware afterwards`: config
+  members extracted to `/tmp/oct-restore`, validated (`validate_override_config`), written with
+  the atomic writer, overrides missing from the backup removed; presets through `removePreset`/
+  `storePreset` (persisted format = API format, p2-03g); after successful steps `sync` + `sys
+  reboot`, `device_rebooted`; a failed restore is not rebooted. Preset message now counts
+  (10 locales), `presets_clean` and the unused template removed.
+- [x] Task 17 `feat(restore): confirm a restore by the observed reboot and record each state`:
+  every step and the outcome go to the wizard audit log (`restore_operation`); new
+  `GET /api/wizard/audit-log` (newest entries of a category, its own query so a long log cannot
+  hide the newest run); the restore choice shows the last run. `RestoreVerification` follows the
+  live connection state (offline, then connected), then the diagnosis; clean = Bose address
+  again (reported only after a reboot, so "Jetzt prüfen" cannot confirm early); backup without an
+  observed reboot = outcome unknown; 240 s bound. Mocked Cypress restore flow updated and run
+  green (2/2) against a vite preview.
+- [x] Task 18 `feat(recovery): explain the USB emergency update ...`: page `/recovery/emergency`
+  (links from Diagnostics and the restore choice), all claims from RECOVERY.md; no buttons, no
+  requests; 10 locales.
+- [x] Task 19: guide entries T21-T23; `tests/hardware-pw/restore-clean.spec.ts` run on the
+  Testgerät: green (2.1 min). The spec's own cleanup had a race (it waited for "old margeURL",
+  which the speaker still reports for a few seconds after `sys reboot`, so presets and volume were
+  set before the reboot and the boot raised the volume to 10); fixed to wait for the speaker to go
+  away first, second run green with a clean end state.
+- End state: previous OCT-less state (Bose address), account 7345043 kept, standby, volume 1,
+  preset 1 "ON Relax", files byte-identical to the backup, test OCT stopped. No firewall rule used.
+- Verification: `pytest tests/unit` 3224; `test_api_contract` 27; vitest 1585 (123 files); tsc and
+  eslint clean; Cypress restore-wizard 2/2.
+- Not done / boundary: the USB emergency update itself is never executed (excluded); the `backup`
+  restore path is unit-tested only (it needs a USB backup on the speaker); a speaker set up by an
+  old OCT that modified the stock config keeps that change after a *clean* restore (only a backup
+  restore brings the stock file back) - documented, unchanged. Milestone 4 boundary reached.

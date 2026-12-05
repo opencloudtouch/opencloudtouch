@@ -610,6 +610,84 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4a. Testfälle Milestone 4 (Wiederherstellung)
+
+### T21 — Saubere Wiederherstellung startet den Lautsprecher neu und wirkt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach der Wiederherstellung startet OCT den Lautsprecher über den Firmware-Befehl neu. Presets werden über die Schnittstelle des Lautsprechers geleert bzw. zurückgespielt, nicht mehr als Datei geschrieben. Eine Konfiguration aus einer Sicherung wird erst geprüft und dann ohne halbe Zwischenstände geschrieben. |
+| **Altes Verhalten** | Kein Neustart: Die Änderungen wirkten erst beim nächsten Neustart, und die Firmware konnte ihre alten Presets aus dem Speicher wieder zurückschreiben. Die Konfiguration aus einer Sicherung wurde direkt an Ort und Stelle entpackt (halbe Datei = Boot-Schleife möglich). |
+| **Vorher** | Kapitel 2 (Sicherung); das Testgerät ist auf den Test-OCT eingerichtet (z. B. nach T03–T06). |
+
+**Schritte (Oberfläche)**
+1. **Setup-Assistent** öffnen, **Wiederherstellungs-Assistent**, **Saubere Wiederherstellung**.
+2. Warten auf **Alle Schritte erfolgreich abgeschlossen**, dann **Weiter**.
+
+**Erwartet**
+- Der Lautsprecher startet von selbst neu (Anzeigen gehen aus und wieder an).
+- Danach (siehe T22) meldet er wieder die Bose-Adresse; seine Presets sind leer.
+
+**Schritte (Terminal)**, nach dem Neustart:
+```sh
+curl -s http://<IP>:8090/info | grep -o "<margeURL>[^<]*"
+python scripts/hw_speaker.py run "ls /mnt/nv | grep -c OverrideSdkPrivateCfg.xml$; grep -c OCT-START /etc/hosts; mount | grep ubi0:rootfs"
+```
+**Erwartet:** `https://streaming.bose.com`; zweimal `0`; die letzte Zeile enthält `(ro,`.
+
+**Automatisch:** `tests/hardware-pw/restore-clean.spec.ts` (nur mit `CYPRESS_HW_RESTORE=1`, `CYPRESS_HW_REBOOT=1`, `OCT_HW_SPEAKER_IP`; sichert vorher, stellt danach wieder her und spielt die Presets zurück)
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T22 — Bestätigung erst nach dem beobachteten Neustart, letzte Wiederherstellung sichtbar
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Schritt „Warte auf Gerät“ bestätigt die Wiederherstellung erst, wenn der Lautsprecher wirklich neu gestartet ist (kurz offline, dann wieder verbunden) und die Diagnose passt. Jeder Schritt wird gespeichert; die Auswahl des Wiederherstellungs-Assistenten zeigt die **letzte Wiederherstellung** mit Ergebnis. |
+| **Altes Verhalten** | „Gerät ist wieder online“ erschien, sobald das Gerät in der Geräteliste stand, auch ohne Neustart. Nach dem Neuladen der Seite war nicht mehr zu sehen, wie die letzte Wiederherstellung ausging. |
+| **Vorher** | T21 |
+
+**Schritte (Oberfläche)**
+1. Im Schritt **Warte auf Gerät** beobachten, ohne etwas zu klicken.
+2. Danach die Seite neu laden, erneut **Wiederherstellungs-Assistent** öffnen.
+
+**Erwartet**
+- Zuerst **Warte auf den Neustart des Lautsprechers…**, dann **Der Lautsprecher startet neu…**, dann
+  **Wiederherstellung bestätigt: … nutzt wieder die Bose-Adressen.**
+- Nach dem Neuladen: **Letzte Wiederherstellung: bestätigt (<Datum, Uhrzeit>)**.
+- Gegenprobe: **Jetzt prüfen** vor dem Neustart zeigt **Der Lautsprecher ist noch nicht neu gestartet**.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T23 — Anleitung zur Notfall-Wiederherstellung
+
+| | |
+|---|---|
+| **Was wurde geändert** | Neue Seite **Notfall-Wiederherstellung** (Link auf der Seite **Diagnose** und in der Auswahl des Wiederherstellungs-Assistenten): erklärt das Notfall-Update vom USB-Stick für einen Lautsprecher, der nicht mehr startet. OCT führt dabei nichts aus. |
+| **Altes Verhalten** | Gab es nicht. |
+
+**Schritte (Oberfläche)**
+1. **Info → Diagnose**, Link **Lautsprecher startet nicht mehr? Notfall-Wiederherstellung**.
+
+**Erwartet**
+- Hinweis, dass OCT den Vorgang nicht ausführt und keine Firmware bereitstellt.
+- Erprobt nur auf SoundTouch 10; andere Modelle „nicht geprüft“.
+- Zwei Varianten (Lautstärke minus + Preset 4 = Daten behalten; + Preset 1 = alles löschen) und der
+  Hinweis, dass „Daten behalten“ eine fehlerhafte OCT-Konfiguration nicht behebt.
+- Fünf Schritte, der Hinweis „nur Prüfsummen, keine Signatur“, am Ende ein Link zur Diagnose.
+- Auf der Seite gibt es keine Schaltfläche, die etwas am Lautsprecher auslöst.
+
+**Nicht auf echter Hardware ausführen:** Das Notfall-Update selbst nur auf einem ausdrücklich dafür
+freigegebenen Gerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -658,6 +736,9 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T18 Bericht exportieren | ☐ | ☐ | |
 | T19 Diagnose offline | ☐ | ☐ | |
 | T20 Fähigkeiten-API | ☐ | ☐ | |
+| T21 Saubere Wiederherstellung | ☐ | ☐ | |
+| T22 Bestätigung / letzte Wiederherstellung | ☐ | ☐ | |
+| T23 Notfall-Anleitung | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -698,6 +779,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wizard-pairing.spec.ts` | 2026-12-05 | erst rot (Prüfung zu früh nach der Kopplung, behoben), dann grün |
 | `tests/hardware-pw/wizard-household.spec.ts` | 2026-12-05 | grün |
 | `tests/hardware/recents.cy.ts` | 2026-12-05 | erst rot (Preset-Verlust, behoben; Spec las die falsche Adresse, korrigiert), dann grün |
+| `tests/hardware-pw/restore-clean.spec.ts` | 2026-12-05 | grün (zweiter Lauf nach Korrektur der Warte-Logik im Aufräumteil) |
 
 **Bekannte Fehler aus diesen Läufen**
 

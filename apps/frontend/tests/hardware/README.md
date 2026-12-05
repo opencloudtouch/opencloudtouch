@@ -88,6 +88,12 @@ the whole setup wizard, expects "Alle Checks bestanden!", the order finalize, re
 pair-account, verify, an unchanged `Sources.xml`, no temp files, a read-only rootfs and the
 firmware-written `global`/`false` account, and in every case restores the files byte-exact,
 reboots and waits for the speaker's previous margeURL. The speaker must reach the test OCT.
+`restore-clean.spec.ts` is opt-in (`CYPRESS_HW_RESTORE=1`, `CYPRESS_HW_REBOOT=1`,
+`OCT_HW_SPEAKER_IP`): it backs the speaker up, points its override and hosts at the test OCT through
+the wizard API, runs the restore wizard's clean restore in the browser and expects "Wiederherstellung
+bestätigt" from the observed reboot, the Bose address, no override, no OCT hosts block, a read-only
+rootfs, empty presets and `succeeded` in the restore audit log; afterwards it restores the files
+byte-exact, waits for the real reboot and stores the presets back. No firewall rule needed.
 `wizard-household.spec.ts` follows the GAP-03 flow: finalize writes nothing account-related; with
 `CYPRESS_HW_REBOOT=1` it reboots and clicks "Vollständige Überprüfung starten", which pairs the
 speaker through `setMargeAccount`, then polls the speaker's `/info`.
