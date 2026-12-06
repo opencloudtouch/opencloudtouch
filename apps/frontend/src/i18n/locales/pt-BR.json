@@ -1041,6 +1041,13 @@
           "title": "Conta não lida"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "O OCT não consegue associar a sincronização de conta deste alto-falante",
+          "impact": "O alto-falante não consegue carregar suas predefinições e itens recentes do OCT e tenta novamente a cada minuto.",
+          "next": "Execute novamente o assistente de configuração para este alto-falante para que o OCT conheça a conta dele."
+        }
+      },
       "live": {
         "ok": {
           "title": "As atualizações ao vivo estão conectadas"

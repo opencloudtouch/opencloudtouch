@@ -1041,6 +1041,13 @@
           "title": "Konto nicht gelesen"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT kann die Kontosynchronisierung dieses Lautsprechers nicht zuordnen",
+          "impact": "Der Lautsprecher kann seine Presets und zuletzt Gespieltes nicht von OCT laden und versucht es jede Minute erneut.",
+          "next": "Den Setup-Assistenten für diesen Lautsprecher erneut ausführen, damit OCT sein Konto kennt."
+        }
+      },
       "live": {
         "ok": {
           "title": "Live-Updates sind verbunden"

@@ -1041,6 +1041,13 @@
           "title": "Cuenta no leída"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT no puede asociar la sincronización de cuenta de este altavoz",
+          "impact": "El altavoz no puede cargar sus presintonías ni lo reproducido recientemente desde OCT y lo reintenta cada minuto.",
+          "next": "Vuelve a ejecutar el asistente de configuración para este altavoz para que OCT conozca su cuenta."
+        }
+      },
       "live": {
         "ok": {
           "title": "Las actualizaciones en directo están conectadas"

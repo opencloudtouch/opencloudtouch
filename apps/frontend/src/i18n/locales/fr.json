@@ -1041,6 +1041,13 @@
           "title": "Compte non lu"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT ne peut pas associer la synchronisation de compte de cette enceinte",
+          "impact": "L'enceinte ne peut pas charger ses présélections ni ses écoutes récentes depuis OCT et réessaie chaque minute.",
+          "next": "Relancez l'assistant de configuration pour cette enceinte afin qu'OCT connaisse son compte."
+        }
+      },
       "live": {
         "ok": {
           "title": "Les mises à jour en direct sont connectées"

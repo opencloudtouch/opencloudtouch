@@ -187,3 +187,34 @@ async def test_export_is_redacted_and_bounded():
     assert "689E194F" not in text
     assert exported["device_id"] == "********7D2F"
     assert len(text.encode()) <= MAX_EXPORT_BYTES
+
+
+class TestUnmatchedMargeCaller:
+    """GAP-09: a speaker OCT cannot match on /full is reported, not silently retried."""
+
+    @respx.mock
+    async def test_unmatched_speaker_is_a_problem_finding(self):
+        respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
+        service = await _service()
+        marge = SimpleNamespace(
+            unmatched_caller=lambda ip: (
+                {"account": "999", "requests": 3, "last_at": "2026-12-06T19:52:39Z"}
+                if ip == _IP
+                else None
+            )
+        )
+        service._marge = marge
+
+        finding = _by_id(await service.device_report("689E194F7D2F"))["marge_sync"]
+
+        assert finding.code == "marge_sync.unmatched"
+        assert finding.status == "problem"
+        assert finding.evidence["requests"] == 3
+
+    @respx.mock
+    async def test_no_finding_without_unmatched_calls(self):
+        respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
+        service = await _service()
+        service._marge = SimpleNamespace(unmatched_caller=lambda ip: None)
+
+        assert "marge_sync" not in _by_id(await service.device_report("689E194F7D2F"))

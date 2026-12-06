@@ -23,6 +23,7 @@ def get_diagnostics_service(request: Request) -> DiagnosticsService:
         get_device_repo(request),
         get_device_state_manager(request),
         oct_base_url=get_config().station_descriptor_base_url,
+        marge=getattr(request.app.state, "marge_service", None),
     )
 
 

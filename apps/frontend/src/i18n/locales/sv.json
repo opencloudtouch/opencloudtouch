@@ -1041,6 +1041,13 @@
           "title": "Kontot kunde inte läsas"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT kan inte matcha den här högtalarens kontosynkronisering",
+          "impact": "Högtalaren kan inte läsa in sina förval och senast spelade från OCT och försöker igen varje minut.",
+          "next": "Kör installationsguiden igen för den här högtalaren så att OCT känner till dess konto."
+        }
+      },
       "live": {
         "ok": {
           "title": "Liveuppdateringar är anslutna"

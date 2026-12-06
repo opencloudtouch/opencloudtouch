@@ -1041,6 +1041,13 @@
           "title": "Account not read"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT cannot match this speaker's account sync",
+          "impact": "The speaker cannot load its presets and recents from OCT and retries every minute.",
+          "next": "Run the setup wizard again for this speaker so OCT knows its account."
+        }
+      },
       "live": {
         "ok": {
           "title": "Live updates are connected"

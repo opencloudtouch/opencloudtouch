@@ -218,3 +218,13 @@ class TestSpeakerPathsNeverGetTheSpa:
         from opencloudtouch.core.static_files import _is_api_path
 
         assert _is_api_path(path) is True
+
+
+class TestFirmwareOnlyPrefixes:
+    """GAP-13: firmware OAuth/proxy paths get a JSON 404, never the SPA's 200 HTML."""
+
+    @pytest.mark.parametrize("path", ["/oauth/token", "/margeproxyefe/x/y"])
+    def test_firmware_path_is_api(self, path):
+        from opencloudtouch.core.static_files import _is_api_path
+
+        assert _is_api_path(path) is True

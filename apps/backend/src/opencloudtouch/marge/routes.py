@@ -321,7 +321,11 @@ async def streaming_full_account(
             clip_for_log(account_id, 64),
             client_ip,
         )
+        if client_ip:
+            marge.note_unmatched(client_ip, account_id)
         return Response(status_code=503)
+    if client_ip:
+        marge.clear_unmatched(client_ip)
 
     presets, recents = await marge.get_full_account(device_id)
     stored = await marge.list_sources(account_id)
@@ -610,6 +614,52 @@ async def get_device_recents(
     )
 
 
+@router.delete(
+    "/streaming/account/{account_id}/device/{device_id}/recent/{recent_id}",
+    include_in_schema=False,
+)
+async def delete_device_recent(
+    account_id: str, device_id: str, recent_id: int, marge: MargeServiceDep
+) -> Response:
+    """Speaker deleted a recent (GAP-10); unknown ids still answer 200."""
+    removed = await marge.delete_recent(device_id, recent_id)
+    logger.info(
+        "[MARGE/RECENT] DELETE device %s recent %d (removed=%s)",
+        clip_for_log(device_id, 64),
+        recent_id,
+        removed,
+    )
+    return Response(status_code=200)
+
+
+@router.delete(
+    "/streaming/account/{account_id}/device/{device_id}", include_in_schema=False
+)
+async def remove_device(account_id: str, device_id: str) -> Response:
+    """Speaker left the account (RemoveDevice, path a hypothesis, GAP-10).
+
+    Acknowledged only: OCT keeps the speaker's presets, recents and sources, because
+    removing a speaker from OCT is the owner's decision.
+    """
+    logger.warning(
+        "[MARGE/DEVICE] Speaker %s reports it left account %s; OCT data kept",
+        clip_for_log(device_id, 64),
+        clip_for_log(account_id, 64),
+    )
+    return Response(status_code=200)
+
+
+@router.post("/streaming/support/customersupport", include_in_schema=False)
+async def customer_support_upload(request: Request) -> Response:
+    """Speaker's support upload (pushCustomerSupportInfoToMarge): accepted, discarded.
+
+    The body holds MAC addresses and network details, so only its size is logged.
+    """
+    size = len(await request.body())
+    logger.info("[MARGE/SUPPORT] Customer support upload of %d bytes discarded", size)
+    return Response(status_code=200)
+
+
 @router.post(
     "/streaming/account/{account_id}/device/{device_id}/recent", include_in_schema=False
 )
@@ -844,3 +894,21 @@ async def list_account_sources(
     for source in await marge.list_sources(account_id):
         stored_music_source_element(root, source, version >= 1)
     return _xml_response(root, _MEDIA_STREAMING_XML)
+
+
+# Registered last: every /streaming call not served above (GAP-10).
+@router.api_route(
+    "/streaming/{path:path}",
+    methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    include_in_schema=False,
+)
+async def unserved_streaming_call(path: str, request: Request) -> Response:
+    """Answer 404 (the firmware treats it as a handled failure) and leave a trace."""
+    size = len(await request.body())
+    logger.warning(
+        "[MARGE] Unserved firmware call %s %s (%d bytes body)",
+        request.method,
+        clip_for_log(request.url.path, 200),
+        size,
+    )
+    return Response(status_code=404)

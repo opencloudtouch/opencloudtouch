@@ -1041,6 +1041,13 @@
           "title": "Konto nie zostało odczytane"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT nie może dopasować synchronizacji konta tego głośnika",
+          "impact": "Głośnik nie może wczytać z OCT swoich presetów ani ostatnio odtwarzanych i ponawia próbę co minutę.",
+          "next": "Uruchom ponownie kreator konfiguracji dla tego głośnika, aby OCT znał jego konto."
+        }
+      },
       "live": {
         "ok": {
           "title": "Aktualizacje na żywo są połączone"
