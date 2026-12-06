@@ -119,9 +119,14 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await page.getByRole("button", { name: "Weiter" }).click();
     // 7 finalize (GAP-02), reboot (sys reboot), pair + verify (GAP-03)
     await page.getByRole("button", { name: "Geräte-Setup abschließen" }).click();
-    await page
-      .getByRole("button", { name: "Gerät jetzt neu starten" })
-      .click({ timeout: 60000 });
+    const restart = page.getByRole("button", { name: "Gerät jetzt neu starten" });
+    await expect(restart).toBeVisible({ timeout: 60000 });
+    // GAP-02: finalize leaves Sources.xml alone. Checked before pairing, because the firmware
+    // itself rewrites it when the account (and so its source list) changes.
+    expect(hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim()).toBe(
+      sourcesBefore
+    );
+    await restart.click();
     await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
@@ -133,11 +138,8 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     expect(seen, calls.join(",")).toEqual([...seen].sort((a, b) => a - b));
     expect(seen.every((i) => i >= 0), calls.join(",")).toBe(true);
 
-    // On the speaker: Sources.xml untouched (GAP-02), no temp files, rootfs read-only
-    // (GAP-04), account written by the firmware itself (GAP-03)
-    expect(hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim()).toBe(
-      sourcesBefore
-    );
+    // On the speaker: no temp files, rootfs read-only (GAP-04), account written by the
+    // firmware itself (GAP-03)
     const state = hw(
       "run",
       "ls /etc /mnt/nv | grep -c oct-new; mount | grep ubi0:rootfs; " +

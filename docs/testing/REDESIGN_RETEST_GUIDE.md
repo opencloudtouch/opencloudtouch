@@ -262,6 +262,9 @@ Prüfsumme notieren: ______________________
 **Erwartet**
 - Anzeige **Lautsprecher nutzt das gemeinsame OCT-Konto: <Nummer>** und **Sources.xml vorhanden**.
 - Den Terminal-Befehl erneut ausführen: **dieselbe** Prüfsumme wie notiert.
+- Hinweis: Nach Neustart und Kopplung darf sich die Prüfsumme ändern, wenn der Lautsprecher vorher
+  an einem anderen Konto hing. Das schreibt der Lautsprecher selbst (Quellenliste des neuen Kontos),
+  nicht OCT. Darum direkt nach **Geräte-Setup abschließen** vergleichen.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -750,7 +753,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Innerhalb weniger Sekunden ist die Zone in OCT verschwunden (gemessen: 1,2 s).
 - Am Ende: Zone in OCT auflösen, Lautstärke 1, beide Lautsprecher in Standby.
 
-**Stereopaar (GAP-34), noch nicht auf echter Hardware gelaufen:** `tests/hardware-pw/stereo-pair-event.spec.ts`.
+**Stereopaar (GAP-34), auf echter Hardware grün (2026-12-06):** `tests/hardware-pw/stereo-pair-event.spec.ts`.
 Ein Stereopaar meldet sich beim Server an, darum müssen **beide** Lautsprecher den Test-OCT
 erreichen (Firewall-Regel für beide Adressen). Ablauf:
 1. Beide Lautsprecher mit `wizard-pairing.spec.ts` und `CYPRESS_HW_STAY_PAIRED=1` einrichten, jeder
@@ -759,7 +762,7 @@ erreichen (Firewall-Regel für beide Adressen). Ablauf:
    Sicherungsordnern (`CYPRESS_HW_BACKUP_DIR`, `CYPRESS_HW_OTHER_BACKUP_DIR`) starten.
 
 **Erwartet:** OCT legt das Paar an; nach `/removeGroup` am Master ist es in OCT innerhalb weniger
-Sekunden verschwunden. Danach stellt die Spec beide Lautsprecher aus ihren Sicherungen wieder her
+Sekunden verschwunden (gemessen: 0,1 s). Danach stellt die Spec beide Lautsprecher aus ihren Sicherungen wieder her
 (Neustart), Lautstärke 1, Standby.
 
 **Nicht prüfbar:** das Umziehen eines Lautsprechers zwischen zwei Zonen (braucht drei
@@ -893,6 +896,8 @@ dafür bereits bereinigt.
 | `tests/hardware/wake-volume.cy.ts` | 2026-12-05 | erst rot (Spec wartete auf Wiedergabe statt auf das Aufwachen, korrigiert), dann grün |
 | `tests/hardware-pw/zone-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-05 | erst rot (leere Zone galt als „Master nicht erreichbar“, behoben), dann grün |
 | `tests/hardware-pw/wizard-pairing.spec.ts` mit `CYPRESS_HW_NATIVE_SLOT=2` (Spotify-förmiges Preset) | 2026-12-05 | erst rot (Spec mit `localhost` statt LAN-Adresse aufgerufen, kein Produktfehler), dann grün (3,8 min); Lautsprecher holte `/full` von OCT, Platz 2 danach byte-gleich |
+| `tests/hardware-pw/wizard-pairing.spec.ts` mit `CYPRESS_HW_STAY_PAIRED=1` (Testgerät, dann zweiter Lautsprecher) | 2026-12-06 | erst rot (Sources.xml-Prüfung erst nach der Kopplung; der Lautsprecher hing vorher an einem anderen Konto und schrieb die Datei selbst neu; OCT fasste sie laut Log nicht an; Prüfung hinter „Geräte-Setup abschließen“ verschoben), dann beide grün |
+| `tests/hardware-pw/stereo-pair-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-06 | grün (1,6 min); OCT entfernte das Paar 0,1 s nach `/removeGroup`; beide Lautsprecher danach wiederhergestellt, Lautstärke 1, Standby |
 
 **Bekannte Fehler aus diesen Läufen**
 

@@ -505,3 +505,12 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   `wizard-pairing.spec.ts` (a green run leaves the speaker set up; a failed run is still restored).
   Read-only check: the second speaker offers SSH (22) and the CLI (17000), so only the firewall
   rule is missing. Lint, tsc and a skip run are clean; the hardware run waits for the maintainer.
+- Task 28, GAP-34 done (2026-12-06): the maintainer widened the firewall rule to both speakers.
+  `wizard-pairing.spec.ts` with `CYPRESS_HW_STAY_PAIRED=1` first failed on the Testgerät: its
+  Sources.xml hash changed after pairing. The speaker had been set up with another OCT account
+  before, and the firmware rewrote Sources.xml for the new account; OCT's finalize logged "left to
+  the speaker". The spec now compares the hash right after finalize (the GAP-02 point), before
+  reboot and pairing. Both pairing runs then green; `stereo-pair-event.spec.ts` green (1.6 min):
+  OCT dropped the pair 0.095 s after `/removeGroup` on the master. Both speakers restored from
+  their backups (previous margeURL, volume 1, standby, no group); test OCT stopped. The temporary
+  firewall rule can be removed. GAP-35 stays not testable (three speakers).

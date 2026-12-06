@@ -83,7 +83,7 @@ Confirmed-live data-loss (treated at class-A priority): GAP-16 `recents/reposito
 - [x] **25. Firmware evidence inventory.** Collect the firmware research (pkg-10 update, pkg-12 boot/recovery, pkg-15 hardware, OCT_GAPS security notes) and classify each claim as verified live / static / hypothesis / unknown. **Deps:** none.
 - [x] **26. Feasibility barriers.** Boot chain and signing, A/B slots and rollback, the USB route back, licence and redistribution limits. **Deps:** T25.
 - [x] **27. Research result.** Conclusion and a bounded future research plan (sacrificial device, stop conditions) in `docs/firmware/FEASIBILITY.md`; progress entry. No firmware payloads, keys or binaries in the repository. **Deps:** T26.
-- [ ] **28. Milestone 5 hardware follow-ups.** GAP-34 (stereo pair removed outside OCT) on the Testgerät and the Zweitgerät; GAP-36 (SPOTIFY preset through pairing/reconcile) on the Testgerät once the maintainer placed a SPOTIFY preset. GAP-35 stays open (needs three speakers). **Deps:** T24.
+- [x] **28. Milestone 5 hardware follow-ups.** GAP-34 (stereo pair removed outside OCT) on the Testgerät and the Zweitgerät; GAP-36 (SPOTIFY preset through pairing/reconcile) on the Testgerät once the maintainer placed a SPOTIFY preset. GAP-35 stays open (needs three speakers). **Deps:** T24.
 
 ## Exclusions (require separate, explicitly named authorization)
 
