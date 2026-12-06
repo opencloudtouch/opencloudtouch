@@ -82,3 +82,11 @@ UPDATE), reboots through OCT's wizard reboot endpoint and expects resolution by 
 same presets; OCT must store the speaker's real IP again (asserted, plus an "IP updated" log line);
 the IP is restored only as a safety net. Ends in standby with volume 1. Reboots the speaker
 twice; writes the test DB row's IP.
+`preset-import-gate.spec.ts` checks that OCT keeps its stored presets while the speaker uses another
+Marge server (same variables as `marge-token.spec.ts`; needs stored presets in OCT and the speaker's
+margeURL pointing at this OCT). Skips when the speaker plays and sets volume 1 first. It points the
+speaker's URLs at `http://192.0.2.1:7777` with the wizard's modify-config (as step 5 does), reboots,
+opens the device page and clicks "Vom Gerät laden": OCT's presets must stay unchanged and the
+container log must show the gate line for the device without the foreign address. A finally block
+points the speaker back at its original margeURL and reboots; the presets must still be intact
+after a sync. Ends in standby with volume 1. Reboots the speaker twice; writes its SDK config.
