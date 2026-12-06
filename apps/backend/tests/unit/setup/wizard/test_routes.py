@@ -1554,6 +1554,31 @@ class TestWizardFinalize:
             assert body["uuid_source"] == "household"
             assert body["sources_written"] is True
 
+    def test_finalize_drops_uuid_was_collision(self, client):
+        """The field was removed (no client read it); a stray service value must not leak."""
+        from opencloudtouch.setup.api_models import FinalizeResponse
+
+        assert "uuid_was_collision" not in FinalizeResponse.model_fields
+        with patch.object(
+            __import__(
+                "opencloudtouch.setup.wizard", fromlist=["WizardService"]
+            ).WizardService,
+            "finalize_device",
+            new_callable=AsyncMock,
+            return_value={
+                "success": True,
+                "uuid": "1234567",
+                "had_uuid": False,
+                "uuid_was_collision": True,
+            },
+        ):
+            response = client.post(
+                "/api/setup/wizard/finalize",
+                json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+            )
+        assert response.status_code == 200
+        assert "uuid_was_collision" not in response.json()
+
     def test_finalize_failure(self, client):
         with patch.object(
             __import__(
