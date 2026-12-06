@@ -14,6 +14,7 @@ from xml.etree import ElementTree as ET
 import httpx
 import pytest
 
+from opencloudtouch.core.config import get_config
 from opencloudtouch.core.exceptions import DeviceConnectionError, DeviceNotFoundError
 from opencloudtouch.presets.models import Preset
 from opencloudtouch.presets.service import PresetService
@@ -85,8 +86,19 @@ def service(mock_repo, mock_device_repo, monkeypatch):
 
 @pytest.fixture
 def real_mode(service, monkeypatch):
-    """Sync reads the speaker only outside mock mode; runs after ``service``."""
+    """Sync reads the speaker only outside mock mode; runs after ``service``.
+
+    The speaker's /info reports this OCT as its Marge server, so imports pass the gate.
+    """
     monkeypatch.delenv("OCT_MOCK_MODE", raising=False)
+    monkeypatch.setattr(
+        service, "_fetch_marge_url", AsyncMock(return_value=_own_marge())
+    )
+
+
+def _own_marge() -> str:
+    """The Marge URL of this OCT as the wizard writes it via the hosts redirect."""
+    return f"http://content.api.bose.io:{get_config().port}"
 
 
 @pytest.mark.asyncio
@@ -1380,3 +1392,142 @@ async def test_set_preset_stores_the_source_tab(service, tab):
             source_tab=tab,
         )
     assert saved.source_tab == tab
+
+
+# ---------------------------------------------------------------------------
+# Import gate: only a speaker that uses this OCT as its Marge server is imported
+# (regression: a speaker of another Marge server with 1 preset wiped 5 OCT presets)
+# ---------------------------------------------------------------------------
+
+_FOREIGN_MARGE = "http://192.0.2.10:7777"  # TEST-NET address, never this OCT
+
+
+class TestImportGate:
+    @staticmethod
+    def _speaker_reports(service, monkeypatch, marge):
+        fetch = AsyncMock(return_value=marge)
+        if isinstance(marge, BaseException):
+            fetch = AsyncMock(side_effect=marge)
+        monkeypatch.setattr(service, "_fetch_marge_url", fetch)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "marge",
+        [
+            _FOREIGN_MARGE,
+            "http://content.api.bose.io:1",  # same host name, other OCT port
+            "https://streaming.bose.com",  # Bose's own server
+            None,  # /info without margeURL
+            DeviceConnectionError("192.168.1.100", "offline"),  # /info unreachable
+            httpx.ReadTimeout("timeout"),  # /info too slow
+        ],
+    )
+    async def test_sync_keeps_stored_presets(
+        self, service, real_mode, mock_repo, monkeypatch, marge
+    ):
+        self._speaker_reports(service, monkeypatch, marge)
+        xml = _build_presets_xml({"id": 1})
+        with patch.object(
+            service, "_fetch_device_presets", AsyncMock(return_value=xml)
+        ):
+            assert await service.sync_presets_from_device("dev-001") == 0
+
+        mock_repo.set_preset.assert_not_awaited()
+        mock_repo.clear_preset.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_gate_logs_one_line_with_the_device_id_only(
+        self, service, real_mode, monkeypatch, caplog
+    ):
+        self._speaker_reports(service, monkeypatch, _FOREIGN_MARGE + "/?token=s3cret")
+        with (
+            caplog.at_level("INFO"),
+            patch.object(
+                service, "_fetch_device_presets", AsyncMock(return_value=b"<presets/>")
+            ),
+        ):
+            await service.sync_presets_from_device("dev-001")
+
+        gate = [r.message for r in caplog.records if "Marge" in r.message]
+        assert len(gate) == 1
+        assert "dev-001" in gate[0]
+        assert all("192.0.2.10" not in r.message for r in caplog.records)
+        assert all("s3cret" not in r.message for r in caplog.records)
+
+    @pytest.mark.asyncio
+    async def test_presets_event_from_a_foreign_speaker_keeps_stored_presets(
+        self, service, real_mode, mock_repo, monkeypatch
+    ):
+        self._speaker_reports(service, monkeypatch, _FOREIGN_MARGE)
+        service.on_presets_changed = AsyncMock()
+
+        await service.apply_presets_event("dev-001", _PRESETS_EVENT)
+
+        mock_repo.set_preset.assert_not_awaited()
+        mock_repo.clear_preset.assert_not_awaited()
+        service.on_presets_changed.assert_awaited_once()  # the OCT rows, unchanged
+
+    @pytest.mark.asyncio
+    async def test_background_refresh_of_a_foreign_speaker_keeps_stored_presets(
+        self, service, real_mode, mock_repo, monkeypatch
+    ):
+        self._speaker_reports(service, monkeypatch, _FOREIGN_MARGE)
+        with patch.object(
+            service, "_fetch_device_presets", AsyncMock(return_value=b"<presets/>")
+        ):
+            await service.refresh_from_device("dev-001", [])
+
+        mock_repo.clear_preset.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "template",
+        [
+            "http://{ip}:{port}",
+            "http://{ip}:{port}/",  # trailing slash
+            "HTTP://{ip}:{port}",  # scheme case
+        ],
+    )
+    async def test_this_oct_by_its_lan_address_is_imported(
+        self, service, real_mode, mock_repo, monkeypatch, template
+    ):
+        monkeypatch.setattr(
+            "opencloudtouch.presets.service._detect_host_ip", lambda: "192.0.2.77"
+        )
+        marge = template.format(ip="192.0.2.77", port=get_config().port)
+        self._speaker_reports(service, monkeypatch, marge)
+        xml = _build_presets_xml({"id": 1})
+        with patch.object(
+            service, "_fetch_device_presets", AsyncMock(return_value=xml)
+        ):
+            assert await service.sync_presets_from_device("dev-001") == 1
+
+    @pytest.mark.asyncio
+    async def test_mock_mode_imports_without_reading_info(
+        self, service, mock_repo, monkeypatch
+    ):
+        info = AsyncMock()
+        monkeypatch.setattr(service, "_fetch_marge_url", info)
+        service.on_presets_changed = AsyncMock()
+
+        await service.apply_presets_event("dev-001", _PRESETS_EVENT)
+
+        mock_repo.set_preset.assert_awaited_once()
+        info.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_fetch_marge_url_reads_info(self):
+        response = MagicMock(text="<info><margeURL> http://oct:7777 </margeURL></info>")
+        response.raise_for_status = MagicMock()
+        with patch("opencloudtouch.presets.service.httpx.AsyncClient") as mock_cls:
+            instance = AsyncMock()
+            instance.__aenter__ = AsyncMock(return_value=instance)
+            instance.__aexit__ = AsyncMock(return_value=False)
+            instance.get = AsyncMock(return_value=response)
+            mock_cls.return_value = instance
+
+            assert (
+                await PresetService._fetch_marge_url("192.0.2.5") == "http://oct:7777"
+            )
+
+        instance.get.assert_called_once_with("http://192.0.2.5:8090/info")

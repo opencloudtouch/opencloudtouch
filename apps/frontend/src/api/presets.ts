@@ -122,7 +122,7 @@ export async function clearAllPresets(deviceId: string): Promise<MessageResponse
  * Sync presets from device to OCT database.
  *
  * Fetches presets from the physical device and imports them.
- * Useful when device was configured by another OCT instance or manually.
+ * Only a speaker that uses this OCT as its Marge server is imported; otherwise 0.
  */
 export async function syncPresetsFromDevice(deviceId: string): Promise<MessageResponse> {
   const response = await fetch(`${API_BASE_URL}/api/presets/${deviceId}/sync`, {

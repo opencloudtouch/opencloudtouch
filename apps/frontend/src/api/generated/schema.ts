@@ -828,7 +828,8 @@ export interface paths {
      * @description Sync presets from device to OCT database.
      *
      *     Fetches presets from the physical device and imports them into OCT.
-     *     Useful when a device was configured by another OCT instance or manually.
+     *     Only a speaker that uses this OCT as its Marge server is imported; for any
+     *     other speaker the stored presets stay unchanged and 0 presets are synced.
      *
      *     Returns:
      *         Message with sync count

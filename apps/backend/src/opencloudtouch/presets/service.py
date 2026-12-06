@@ -18,6 +18,7 @@ import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
 from opencloudtouch.core import error_codes
+from opencloudtouch.core.config import _detect_host_ip, get_config
 from opencloudtouch.core.exceptions import (
     DeviceConnectionError,
     DeviceNotFoundError,
@@ -26,6 +27,7 @@ from opencloudtouch.core.exceptions import (
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.client import StoredMusicItem
 from opencloudtouch.devices.repository import DeviceRepository
+from opencloudtouch.devices.startup_check import StartupCheck
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.presets.models import Preset, SourceTab
 from opencloudtouch.presets.parser import (
@@ -80,6 +82,55 @@ async def fetch_device_presets(device_ip: str) -> bytes:
     except httpx.HTTPError as e:
         raise DeviceConnectionError(device_ip, str(e)) from e
     return response.content
+
+
+# Speakers set up with the /etc/hosts redirect reach OCT under Bose's own name
+_HOSTS_REDIRECT = "content.api.bose.io"
+
+
+async def fetch_device_marge_url(device_ip: str) -> str | None:
+    """Read the margeURL from a speaker's /info; raises httpx errors when unreachable."""
+    url = f"http://{device_ip}:{SOUNDTOUCH_HTTP_PORT}/info"  # NOSONAR — Bose devices only support HTTP
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        response = await client.get(url)
+        response.raise_for_status()
+    return StartupCheck._extract_marge_url(response.text)
+
+
+async def _resolve(host: str | None) -> set[str]:
+    """The addresses of *host*; empty when it does not resolve within 2 s."""
+    if not host:
+        return set()
+    try:
+        infos = await asyncio.wait_for(
+            asyncio.get_running_loop().getaddrinfo(host, None), timeout=2.0
+        )
+    except (OSError, TimeoutError):
+        return set()
+    return {str(info[4][0]) for info in infos}
+
+
+async def points_at_this_oct(marge_url: str) -> bool:
+    """True if *marge_url* is this OCT's Marge base URL (wizard: build_marge_url).
+
+    The port must be OCT's port; the host is the hosts-redirect name, the configured
+    station base host, or a name/address that resolves to OCT's LAN address.
+    """
+    config = get_config()
+    parts = urlsplit(marge_url.strip())
+    try:
+        port = parts.port or (443 if parts.scheme.lower() == "https" else 80)
+    except ValueError:
+        return False
+    if port != config.port or not parts.hostname:
+        return False
+    own_host = urlsplit(config.station_descriptor_base_url).hostname
+    if parts.hostname in (_HOSTS_REDIRECT, own_host):
+        return True
+    # The redirect name resolves to Bose on OCT's side, so it is never looked up here.
+    own = await _resolve(own_host if own_host != _HOSTS_REDIRECT else None)
+    own |= {ip for ip in [_detect_host_ip()] if ip}
+    return bool(await _resolve(parts.hostname) & own)
 
 
 class PresetService:
@@ -549,7 +600,8 @@ class PresetService:
         """Sync presets from physical device to OCT database.
 
         Fetches presets from device's /presets endpoint and imports them into OCT.
-        This is useful when a device was configured by another OCT instance or manually.
+        Only a speaker that uses this OCT as its Marge server is imported (see
+        ``_uses_this_oct``); otherwise the stored presets stay and 0 is returned.
 
         Args:
             device_id: Device identifier
@@ -612,8 +664,31 @@ class PresetService:
         # Always publish: OCT's own save already updated the DB, so a diff hides it.
         await self._publish_all(device_id)
 
+    async def _uses_this_oct(self, device_id: str) -> bool:
+        """Import gate: only a speaker whose margeURL points at this OCT is imported.
+
+        A speaker of another Marge server (or one whose /info is unreadable) would
+        otherwise overwrite and clear the presets OCT stores for it.
+        """
+        if os.getenv("OCT_MOCK_MODE", "false").lower() == "true":
+            return True  # mock speakers have no /info
+        device = await self.device_repository.get_by_device_id(device_id)
+        try:
+            marge_url = await self._fetch_marge_url(device.ip) if device else None
+        except (httpx.HTTPError, DeviceConnectionError):
+            marge_url = None
+        if marge_url and await points_at_this_oct(marge_url):
+            return True
+        logger.info(
+            "Speaker %s does not use this OCT as its Marge server: keeping stored presets",
+            device_id,
+        )
+        return False
+
     async def _import_presets(self, device_id: str, root: Any) -> int:
         """Store a speaker's <presets> list as the device's OCT rows (the one importer)."""
+        if not await self._uses_this_oct(device_id):
+            return 0
         slots_on_device = [elem.get("id") for elem in root.findall("preset")]
         parsed_presets = [
             preset
@@ -685,6 +760,7 @@ class PresetService:
             await client.close()
 
     _fetch_device_presets = staticmethod(fetch_device_presets)
+    _fetch_marge_url = staticmethod(fetch_device_marge_url)
 
 
 async def match_stored_music_preset(

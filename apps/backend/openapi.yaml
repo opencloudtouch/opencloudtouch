@@ -1274,8 +1274,9 @@ paths:
       - presets
       summary: Sync Presets From Device
       description: "Sync presets from device to OCT database.\n\nFetches presets from\
-        \ the physical device and imports them into OCT.\nUseful when a device was\
-        \ configured by another OCT instance or manually.\n\nReturns:\n    Message\
+        \ the physical device and imports them into OCT.\nOnly a speaker that uses\
+        \ this OCT as its Marge server is imported; for any\nother speaker the stored\
+        \ presets stay unchanged and 0 presets are synced.\n\nReturns:\n    Message\
         \ with sync count\n\nRaises:\n    404: Device not found\n    502: Device unreachable\n\
         \    500: Internal error"
       operationId: sync_presets_from_device_api_presets__device_id__sync_post
