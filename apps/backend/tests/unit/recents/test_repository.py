@@ -365,3 +365,14 @@ class TestFirmwareRecentsRules:
         recents = await recents_repo.get_recents("DEV1")
 
         assert {r.item_type for r in recents} == {"stationurl", "track"}
+
+
+@pytest.mark.asyncio
+async def test_delete_recent_removes_only_that_device_entry(recents_repo, sample_recent):
+    """GAP-10: a recent the speaker deleted must not come back with the next /full."""
+    stored = await recents_repo.add_recent(sample_recent)
+
+    assert await recents_repo.delete_recent("OTHERDEVICE00", stored.id) is False
+    assert await recents_repo.delete_recent(sample_recent.device_id, stored.id) is True
+    assert await recents_repo.get_recents(sample_recent.device_id) == []
+    assert await recents_repo.delete_recent(sample_recent.device_id, stored.id) is False

@@ -115,8 +115,10 @@ class DiagnosticsService:
         state_manager: DeviceStateManager,
         oct_base_url: str,
         timeout: float = _INFO_TIMEOUT,
+        marge=None,
     ) -> None:
         self._device_repo = device_repo
+        self._marge = marge  # MargeService: /full callers OCT could not match (GAP-09)
         self._state_manager = state_manager
         self._oct_base_url = oct_base_url
         self._timeout = timeout
@@ -143,6 +145,9 @@ class DiagnosticsService:
         findings += self._from_info(device, info)
         findings.append(self._live_connection(device_id))
         findings.append(self._capabilities(device))
+        unmatched = self._marge.unmatched_caller(device.ip) if self._marge else None
+        if unmatched:
+            findings.append(self._unmatched_sync(unmatched))
         return DeviceDiagnosticReport(
             device_id=device_id, collected_at=datetime.now(UTC), findings=findings
         )
@@ -297,6 +302,19 @@ class DiagnosticsService:
             evidence,
             "None.",
             "Nothing to do.",
+        )
+
+    def _unmatched_sync(self, record: dict[str, Any]) -> Finding:
+        return _f(
+            "marge_sync",
+            "OCT cannot match this speaker's account sync",
+            "marge_sync.unmatched",
+            "problem",
+            "verified",
+            dict(record),
+            "The speaker cannot load its presets and recents from OCT and retries "
+            "every minute.",
+            "Run the setup wizard again for this speaker so OCT knows its account.",
         )
 
     def _live_connection(self, device_id: str) -> Finding:

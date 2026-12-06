@@ -1041,6 +1041,13 @@
           "title": "Account niet gelezen"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT kan de accountsynchronisatie van deze speaker niet koppelen",
+          "impact": "De speaker kan zijn presets en recent afgespeelde items niet van OCT laden en probeert het elke minuut opnieuw.",
+          "next": "Voer de installatiewizard voor deze speaker opnieuw uit zodat OCT zijn account kent."
+        }
+      },
       "live": {
         "ok": {
           "title": "Live-updates zijn verbonden"

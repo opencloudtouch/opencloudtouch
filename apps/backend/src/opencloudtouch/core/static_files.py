@@ -38,6 +38,9 @@ _API_PREFIXES = (
     # Firmware index and downloads: never answer these with the SPA's 200 HTML (GAP-07)
     "/updates/",
     "/ced/",
+    # Firmware OAuth/proxy paths (GAP-13): a 200 HTML would count as success
+    "/oauth/",
+    "/margeproxyefe/",
 )
 
 

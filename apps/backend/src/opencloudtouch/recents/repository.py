@@ -193,6 +193,15 @@ class RecentsRepository(BaseRepository):
         rows = await cursor.fetchall()
         return [self._row_to_recent(row) for row in rows]
 
+    async def delete_recent(self, device_id: str, recent_id: int) -> bool:
+        """Delete one recent of a device; False if it was not there."""
+        db = self._ensure_initialized()
+        cursor = await db.execute(
+            "DELETE FROM recents WHERE device_id = ? AND id = ?", (device_id, recent_id)
+        )
+        await db.commit()
+        return cursor.rowcount > 0
+
     async def clear_recents(self, device_id: str) -> int:
         """Clear all recent items for a device.
 

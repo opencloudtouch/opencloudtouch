@@ -1041,6 +1041,13 @@
           "title": "Account non letto"
         }
       },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT non riesce ad associare la sincronizzazione dell'account di questo altoparlante",
+          "impact": "L'altoparlante non riesce a caricare preset e ascolti recenti da OCT e riprova ogni minuto.",
+          "next": "Esegui di nuovo la procedura guidata per questo altoparlante, così OCT conosce il suo account."
+        }
+      },
       "live": {
         "ok": {
           "title": "Gli aggiornamenti in tempo reale sono connessi"

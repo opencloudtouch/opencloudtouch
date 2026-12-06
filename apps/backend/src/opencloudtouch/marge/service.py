@@ -8,7 +8,8 @@ import base64
 import hashlib
 import json
 import logging
-from typing import Callable, Optional
+from datetime import UTC, datetime
+from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, urlparse
 
 from opencloudtouch.core.logging import clip_for_log
@@ -30,6 +31,8 @@ from opencloudtouch.recents.models import RecentPlay
 from opencloudtouch.recents.repository import RecentsRepository
 
 logger = logging.getLogger(__name__)
+
+_MAX_UNMATCHED = 256
 
 
 def _station_from_location(source: str, location: str, name: str) -> tuple[str, str]:
@@ -75,6 +78,8 @@ class MargeService:
         self._device_repo = device_repo
         self._source_repo = source_repo
         self._client_factory = client_factory
+        # /full callers OCT could not match, by address (GAP-09); in memory only
+        self._unmatched: dict[str, dict[str, Any]] = {}
 
     async def resolve_caller(
         self, account_id: str, client_ip: str | None, authorization: str | None
@@ -210,6 +215,28 @@ class MargeService:
     async def add_recent(self, recent: RecentPlay) -> RecentPlay:
         """Store a recent the speaker reported (upserts by location)."""
         return await self._recents_repo.add_recent(recent)
+
+    async def delete_recent(self, device_id: str, recent_id: int) -> bool:
+        """Remove a recent the speaker deleted, so the next /full does not bring it back."""
+        return await self._recents_repo.delete_recent(device_id, recent_id)
+
+    def note_unmatched(self, client_ip: str, account_id: str) -> None:
+        """Remember a /full caller OCT could not match (GAP-09)."""
+        record = self._unmatched.pop(client_ip, None) or {"requests": 0}
+        record.update(
+            account=account_id,
+            requests=record["requests"] + 1,
+            last_at=datetime.now(UTC).isoformat(),
+        )
+        self._unmatched[client_ip] = record
+        while len(self._unmatched) > _MAX_UNMATCHED:
+            self._unmatched.pop(next(iter(self._unmatched)))  # oldest first
+
+    def clear_unmatched(self, client_ip: str) -> None:
+        self._unmatched.pop(client_ip, None)
+
+    def unmatched_caller(self, client_ip: str) -> dict[str, Any] | None:
+        return self._unmatched.get(client_ip)
 
     async def get_recents(self, device_id: str) -> list[RecentPlay]:
         """Get recently played items for a device."""
