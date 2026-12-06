@@ -16,6 +16,7 @@ import {
   getDevicePresets,
   syncPresetsFromDevice,
   type PresetResponse,
+  type PresetSyncResponse,
   type PresetSourceTab,
 } from "../api/presets";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
@@ -57,7 +58,8 @@ export interface UsePresetsResult {
   error: string | null;
   clearError: () => void;
   /** Resolves to true when the presets were synced, false when the sync failed (the error is set). */
-  syncPresets: () => Promise<boolean>;
+  /** The sync answer, or null when it failed (the error state is set). */
+  syncPresets: () => Promise<PresetSyncResponse | null>;
   assignStation: (
     presetNumber: number,
     station: RadioStation,
@@ -184,8 +186,8 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
   // ------------------------------------------------------------------
   // Manual sync
   // ------------------------------------------------------------------
-  const syncPresets = async (): Promise<boolean> => {
-    if (!deviceId) return false;
+  const syncPresets = async (): Promise<PresetSyncResponse | null> => {
+    if (!deviceId) return null;
 
     setSyncing(true);
     setError(null);
@@ -199,15 +201,15 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
       if (!Array.isArray(devicePresets)) {
         console.error("[usePresets] getDevicePresets returned non-array:", devicePresets);
         setPresets({});
-        return false;
+        return null;
       }
 
       setPresets(buildPresetsMap(devicePresets));
-      return true;
+      return result;
     } catch (err) {
       console.error("[usePresets] Failed to sync presets:", err);
       setError(getDeviceActionError(i18next.t, err, "errors.presetsSyncFailed"));
-      return false;
+      return null;
     } finally {
       setSyncing(false);
     }

@@ -9,8 +9,9 @@
  * Skips when the speaker plays; sets volume 1 first. Needs stored presets in OCT and the speaker's
  * margeURL pointing at this OCT. Steps: snapshot OCT's presets and the margeURL; point the
  * speaker's URLs at an unused address with the wizard's modify-config (as step 5 does), reboot,
- * open the device page (GET presets) and click "Vom Gerät laden" (POST sync); OCT's presets stay
- * unchanged and the container log has the gate line for the device without the foreign address.
+ * open the device page (GET presets) and click "Vom Gerät laden" (POST sync); the page shows the
+ * kept-presets hint, OCT's presets stay unchanged and the container log has the gate line for the
+ * device without the foreign address.
  * The finally block points the speaker back at the original URL and reboots; the presets are
  * still intact after a sync. Ends in STANDBY with volume 1.
  */
@@ -25,6 +26,8 @@ const container = process.env.CYPRESS_HW_CONTAINER ?? "opencloudtouch-test";
 const BOOT_MS = 300000; // reboot plus the speaker's first /info
 const FOREIGN = "http://192.0.2.1:7777"; // TEST-NET-1, never an OCT
 const GATE = `Speaker ${deviceId} does not use this OCT as its Marge server`;
+const KEPT_HINT =
+  "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.";
 
 test.use({ locale: "de-DE" });
 test.skip(
@@ -128,6 +131,9 @@ test("stored presets survive a speaker that uses another Marge server", async ({
     await pointSpeakerAt(request, ip, FOREIGN);
     const since = new Date(Date.now() - 5000);
     await loadFromSpeaker(page);
+    await expect(page.locator('[data-test="toast-message"]'), "kept-presets hint").toHaveText(
+      KEPT_HINT
+    );
     let text = "";
     await expect
       .poll(() => (text = log(since)).includes(GATE), { timeout: 30000, intervals: [2000] })

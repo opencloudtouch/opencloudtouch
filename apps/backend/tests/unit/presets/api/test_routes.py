@@ -248,13 +248,17 @@ class TestSyncPresetsFromDevice:
         r = client.post("/api/presets/DEV1/sync")
         assert r.status_code == 200
         assert "4" in r.json()["message"]
+        assert r.json()["kept_stored_presets"] is False
 
-    def test_gated_sync_returns_200_with_zero(self, client, mock_service):
-        """A speaker of another Marge server is not imported: 0 synced, no error."""
-        mock_service.sync_presets_from_device = AsyncMock(return_value=0)
+    def test_gated_sync_returns_200_with_kept_stored_presets(
+        self, client, mock_service
+    ):
+        """A speaker of another Marge server is not imported: 0 synced, presets kept."""
+        mock_service.sync_presets_from_device = AsyncMock(return_value=None)
         r = client.post("/api/presets/DEV1/sync")
         assert r.status_code == 200
         assert "Synced 0 presets" in r.json()["message"]
+        assert r.json()["kept_stored_presets"] is True
 
     def test_returns_404_when_device_not_found(self, client, mock_service):
         """ValueError from service (device not found) → 404."""

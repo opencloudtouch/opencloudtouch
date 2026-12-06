@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} usunięty.",
     "noDevices": "Nie znaleziono urządzeń",
     "syncedFromDevice": "Presety załadowane z urządzenia pomyślnie.",
+    "keptStoredPresets": "Ten głośnik korzysta z innego serwera, zapisane presety pozostają bez zmian.",
     "savedStations": "Presety",
     "syncFromDevice": "Załaduj z urządzenia",
     "syncFromDeviceSyncing": "Synchronizacja...",

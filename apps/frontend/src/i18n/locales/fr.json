@@ -72,6 +72,7 @@
     "presetDeleted": "Préréglage {{number}} supprimé.",
     "noDevices": "Aucun appareil trouvé",
     "syncedFromDevice": "Préréglages chargés avec succès depuis l'appareil.",
+    "keptStoredPresets": "Cette enceinte utilise un autre serveur, les préréglages enregistrés restent inchangés.",
     "savedStations": "Préréglages",
     "syncFromDevice": "Charger depuis l'appareil",
     "syncFromDeviceSyncing": "Sync...",

@@ -72,6 +72,7 @@
     "presetDeleted": "プリセット{{number}}を削除しました。",
     "noDevices": "デバイスが見つかりません",
     "syncedFromDevice": "デバイスからプリセットを正常に読み込みました。",
+    "keptStoredPresets": "このスピーカーは別のサーバーを使用しているため、保存済みのプリセットは変更されません。",
     "savedStations": "プリセット",
     "syncFromDevice": "デバイスから読み込む",
     "syncFromDeviceSyncing": "同期中...",

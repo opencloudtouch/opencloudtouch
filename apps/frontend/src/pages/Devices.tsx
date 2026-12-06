@@ -302,9 +302,9 @@ export default function Devices({
   const handleSyncPresets = async () => {
     try {
       // The success toast only follows a successful sync (a failure shows the inline error instead)
-      if (await syncPresets()) {
-        showToast(t("presets.syncedFromDevice"), "success");
-      }
+      const result = await syncPresets();
+      if (result?.kept_stored_presets) showToast(t("presets.keptStoredPresets"), "info");
+      else if (result) showToast(t("presets.syncedFromDevice"), "success");
     } catch {
       // Error is already set in usePresets error state
     }

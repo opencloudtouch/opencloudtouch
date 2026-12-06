@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} gelöscht.",
     "noDevices": "Keine Geräte gefunden",
     "syncedFromDevice": "Presets erfolgreich vom Gerät geladen.",
+    "keptStoredPresets": "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.",
     "savedStations": "Presets",
     "syncFromDevice": "Vom Gerät laden",
     "syncFromDeviceSyncing": "Sync...",

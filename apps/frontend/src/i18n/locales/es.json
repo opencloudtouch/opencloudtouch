@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} eliminado.",
     "noDevices": "No se encontraron dispositivos",
     "syncedFromDevice": "Presets cargados desde el dispositivo correctamente.",
+    "keptStoredPresets": "Este altavoz usa otro servidor; los presets guardados no se modifican.",
     "savedStations": "Presets",
     "syncFromDevice": "Cargar desde dispositivo",
     "syncFromDeviceSyncing": "Sincronizando...",

@@ -1430,7 +1430,8 @@ class TestImportGate:
         with patch.object(
             service, "_fetch_device_presets", AsyncMock(return_value=xml)
         ):
-            assert await service.sync_presets_from_device("dev-001") == 0
+            # None (not 0): the route tells the user the stored presets were kept
+            assert await service.sync_presets_from_device("dev-001") is None
 
         mock_repo.set_preset.assert_not_awaited()
         mock_repo.clear_preset.assert_not_awaited()

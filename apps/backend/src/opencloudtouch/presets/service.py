@@ -590,24 +590,24 @@ class PresetService:
         await self._publish_all(device_id)
         return count
 
-    async def sync_presets_from_device(self, device_id: str) -> int:
+    async def sync_presets_from_device(self, device_id: str) -> int | None:
         """Sync presets from the speaker (see ``_sync_from_device``) and publish them."""
         count = await self._sync_from_device(device_id)
         await self._publish_all(device_id)
         return count
 
-    async def _sync_from_device(self, device_id: str) -> int:
+    async def _sync_from_device(self, device_id: str) -> int | None:
         """Sync presets from physical device to OCT database.
 
         Fetches presets from device's /presets endpoint and imports them into OCT.
         Only a speaker that uses this OCT as its Marge server is imported (see
-        ``_uses_this_oct``); otherwise the stored presets stay and 0 is returned.
+        ``_uses_this_oct``); otherwise the stored presets stay and None is returned.
 
         Args:
             device_id: Device identifier
 
         Returns:
-            Number of presets synced
+            Number of presets synced, None when the stored presets were kept
 
         Raises:
             ValueError: If device not found
@@ -685,10 +685,13 @@ class PresetService:
         )
         return False
 
-    async def _import_presets(self, device_id: str, root: Any) -> int:
-        """Store a speaker's <presets> list as the device's OCT rows (the one importer)."""
+    async def _import_presets(self, device_id: str, root: Any) -> int | None:
+        """Store a speaker's <presets> list as the device's OCT rows (the one importer).
+
+        Returns the number imported, or None when the gate kept the stored presets.
+        """
         if not await self._uses_this_oct(device_id):
-            return 0
+            return None
         slots_on_device = [elem.get("id") for elem in root.findall("preset")]
         parsed_presets = [
             preset

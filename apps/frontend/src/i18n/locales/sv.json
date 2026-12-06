@@ -72,6 +72,7 @@
     "presetDeleted": "Förinställning {{number}} borttagen.",
     "noDevices": "Inga enheter hittades",
     "syncedFromDevice": "Förinställningar hämtade från enheten.",
+    "keptStoredPresets": "Den här högtalaren använder en annan server, de sparade förinställningarna förblir oförändrade.",
     "savedStations": "Förval",
     "syncFromDevice": "Hämta från enhet",
     "syncFromDeviceSyncing": "Synkroniserar...",

@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The meaningless `uuid_was_collision` field of the setup wizard finalize response (`POST /api/setup/wizard/finalize`); no client reads it
 
 ### Fixed
-- Presets: OCT no longer overwrites or clears its stored presets from a speaker whose margeURL points at another Marge server or whose `/info` cannot be read; the import logs one line and keeps the stored presets (GET presets, POST sync and the presetsUpdated event).
+- Presets: OCT no longer overwrites or clears its stored presets from a speaker whose margeURL points at another Marge server or whose `/info` cannot be read; the import logs one line and keeps the stored presets (GET presets, POST sync and the presetsUpdated event); "Vom Gerät laden" then shows a hint that the stored presets stay unchanged instead of the success message (`kept_stored_presets` in the POST sync response).
 - Renaming a stereo pair works: the speaker answers `PUT /updateGroup` with 405, so the rename is sent as `POST /updateGroup` with the whole group
 - Every action sent to a speaker (rename, volume, mute, source, key, bass, reboot, preset save/delete, preset load) answers HTTP 503 with code `device_unreachable` and a fixed, readable text (no IP address, no client library text; the details go to the log) when the speaker is offline and changes nothing in OCT; saving a preset no longer succeeds in OCT alone
 - Deleting a preset in OCT now also clears the slot on the speaker (HTTP 503 and nothing deleted when the speaker is unreachable), and "Load from device" mirrors the speaker: slots the speaker does not have are removed from OCT.

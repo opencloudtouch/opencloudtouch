@@ -829,10 +829,11 @@ export interface paths {
      *
      *     Fetches presets from the physical device and imports them into OCT.
      *     Only a speaker that uses this OCT as its Marge server is imported; for any
-     *     other speaker the stored presets stay unchanged and 0 presets are synced.
+     *     other speaker the stored presets stay unchanged, 0 presets are synced and
+     *     ``kept_stored_presets`` is true.
      *
      *     Returns:
-     *         Message with sync count
+     *         Message with sync count and whether the stored presets were kept
      *
      *     Raises:
      *         404: Device not found
@@ -4294,6 +4295,20 @@ export interface components {
       source_tab?: ("tunein" | "radiobrowser" | "stream" | "dlna") | null;
     };
     /**
+     * PresetSyncResponse
+     * @description Result of a sync from the speaker.
+     */
+    PresetSyncResponse: {
+      /** Message */
+      message: string;
+      /**
+       * Kept Stored Presets
+       * @description True when the speaker uses another Marge server and OCT kept its stored presets
+       * @default false
+       */
+      kept_stored_presets: boolean;
+    };
+    /**
      * ProbeRequest
      * @description Request model for single-device probe.
      */
@@ -6251,7 +6266,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["opencloudtouch__presets__api__routes__MessageResponse"];
+          "application/json": components["schemas"]["PresetSyncResponse"];
         };
       };
       /** @description Validation Error */

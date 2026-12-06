@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} verwijderd.",
     "noDevices": "Geen apparaten gevonden",
     "syncedFromDevice": "Presets succesvol geladen van apparaat.",
+    "keptStoredPresets": "Deze speaker gebruikt een andere server, de opgeslagen presets blijven ongewijzigd.",
     "savedStations": "Presets",
     "syncFromDevice": "Laden van apparaat",
     "syncFromDeviceSyncing": "Synchroniseren...",

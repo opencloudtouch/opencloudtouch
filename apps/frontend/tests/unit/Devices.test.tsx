@@ -429,6 +429,28 @@ describe("Devices Page", () => {
       expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.syncedFromDevice"), "success");
     });
 
+    it("shows the kept-presets hint instead of success when the speaker uses another server", async () => {
+      vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({
+        message: "Synced 0",
+        kept_stored_presets: true,
+      });
+      await act(async () => {
+        render(<Devices devices={mockDevices} />);
+      });
+      await presetsLoaded();
+      mockShowToast.mockClear();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
+      });
+
+      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.keptStoredPresets"), "info");
+      expect(mockShowToast).not.toHaveBeenCalledWith(
+        i18next.t("presets.syncedFromDevice"),
+        "success"
+      );
+    });
+
     it("does not show the success toast when the sync from the device fails", async () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);

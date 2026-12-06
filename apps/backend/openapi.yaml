@@ -1276,9 +1276,10 @@ paths:
       description: "Sync presets from device to OCT database.\n\nFetches presets from\
         \ the physical device and imports them into OCT.\nOnly a speaker that uses\
         \ this OCT as its Marge server is imported; for any\nother speaker the stored\
-        \ presets stay unchanged and 0 presets are synced.\n\nReturns:\n    Message\
-        \ with sync count\n\nRaises:\n    404: Device not found\n    502: Device unreachable\n\
-        \    500: Internal error"
+        \ presets stay unchanged, 0 presets are synced and\n``kept_stored_presets``\
+        \ is true.\n\nReturns:\n    Message with sync count and whether the stored\
+        \ presets were kept\n\nRaises:\n    404: Device not found\n    502: Device\
+        \ unreachable\n    500: Internal error"
       operationId: sync_presets_from_device_api_presets__device_id__sync_post
       parameters:
       - name: device_id
@@ -1295,7 +1296,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/opencloudtouch__presets__api__routes__MessageResponse'
+                $ref: '#/components/schemas/PresetSyncResponse'
         '422':
           description: Validation Error
           content:
@@ -5980,6 +5981,22 @@ components:
       - station_url
       title: PresetSetRequest
       description: Request model for setting a preset.
+    PresetSyncResponse:
+      properties:
+        message:
+          type: string
+          title: Message
+        kept_stored_presets:
+          type: boolean
+          title: Kept Stored Presets
+          description: True when the speaker uses another Marge server and OCT kept
+            its stored presets
+          default: false
+      type: object
+      required:
+      - message
+      title: PresetSyncResponse
+      description: Result of a sync from the speaker.
     ProbeRequest:
       properties:
         ip:
