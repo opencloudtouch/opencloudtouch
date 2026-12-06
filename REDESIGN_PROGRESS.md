@@ -514,3 +514,55 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
   OCT dropped the pair 0.095 s after `/removeGroup` on the master. Both speakers restored from
   their backups (previous margeURL, volume 1, standby, no group); test OCT stopped. The temporary
   firewall rule can be removed. GAP-35 stays not testable (three speakers).
+
+## Milestone 7 (Marge compatibility), 2026-12-06
+
+Approval: tasks 29-33 with one real-hardware baseline before each change (Testgerät used; the
+Zweitgerät was not needed). Test OCT on this branch, Testgerät paired through the wizard
+(`CYPRESS_HW_STAY_PAIRED=1`, backup `.out/hw-m7-79`), restored byte-exact at the end.
+
+- Baselines (before any code change, Testgerät, firmware 27.0.6):
+  - GAP-13: OCT started without the frontend `dist`: `GET /` answered 404, and the speaker went
+    on at once with `/streaming/sourceproviders` and `/full` (200). The static claim "a 404 ping
+    blocks the sync for ever" is **contradicted** on this firmware; no dedicated `/` route was
+    added (it would fix nothing). Remaining part: firmware OAuth/proxy paths fell through to the
+    SPA's 200 HTML.
+  - GAP-10: `GET :8090/pushCustomerSupportInfoToMarge` made the speaker POST
+    `/streaming/support/customersupport`; OCT answered 404 and the speaker logged
+    "SendCustomerSupportMessageCB Failed with status = 404". No boot request to
+    `.../devices` or `.../device/<id>/presets` (also none after the change, see below).
+  - GAP-09: with the account of the speaker's row changed in the test DB, `/full` got 503 after
+    15 s and then every 60 s; OCT logged it, the diagnosis showed nothing.
+- Task 29 (GAP-13): `/oauth/` and `/margeproxyefe/` are API prefixes (JSON 404, never HTML).
+- Task 30 (GAP-10 reads): **narrowed** after the baseline. The read paths `.../devices` and
+  `.../device/<id>/presets` have no known trigger and were never seen; inventing their XML shape
+  would hide a missing implementation behind a 200. They now get the explicit 404 with a WARNING
+  of task 31, so a real call becomes visible.
+- Task 31 (GAP-10 writes): `POST /streaming/support/customersupport` answers 200 and discards the
+  body (size logged only: it holds MAC addresses and network details); `DELETE
+  .../device/<id>/recent/<id>` removes the recent in OCT too (else `/full` brings it back; path
+  static, trigger unverified); RemoveDevice (`DELETE .../device/<id>`, path a hypothesis) is
+  acknowledged and logged, OCT data kept; every other `/streaming/...` call answers 404 with a
+  WARNING (method, path, body size).
+- Task 32 (GAP-09): `MargeService` keeps a bounded in-memory record (256 addresses) of `/full`
+  callers it could not match, cleared when the address is matched again; the diagnosis adds the
+  finding `marge_sync.unmatched` (problem, verified) with account, request count and time;
+  strings in 10 locales.
+- Verification: new tests failed first (16), then green; `pytest tests/unit` 3266 passed;
+  `test_api_contract` 27 passed; ruff on the changed files shows only findings that exist on HEAD
+  as well; bandit: no issue in the changed modules; vitest i18n + diagnosis 77 passed.
+- Hardware after the change (Testgerät): support upload "SendCustomerSupportMessageCB Success
+  with status = 200", OCT logged "828 bytes discarded"; unmatched speaker: three 503 answers and
+  the diagnosis showed `marge_sync` problem with `requests: 3`; after restoring the row and a
+  speaker reboot `/full` 200 and no finding (the clear-on-match path itself is covered by the
+  unit test only: the OCT restart in between also emptied the in-memory record); boot produced no
+  "Unserved firmware call" warning. `tests/hardware-pw/marge-compat.spec.ts` green (8.9 s).
+- Test incident (procedure, not product): the test DB was copied back without its `-wal`/`-shm`
+  files, a stale WAL file then corrupted it ("database disk image is malformed", `/full` 500 for
+  a few minutes). Recovered from the consistent backup (`integrity_check ok`) with WAL files
+  removed; the speaker's own data was never at risk (restored byte-exact from `/mnt/nv`). The
+  re-test guide T29 now says to save and restore the database with its WAL files.
+- End state: Testgerät restored from `.out/hw-m7-79` (Presets.xml and Sources.xml md5 equal to
+  before pairing), previous OCT host, volume 1, standby; test OCT stopped.
+- Open: GAP-10 music-account settings and the auth-server call stay unserved (404 + WARNING,
+  shapes unknown); GAP-11 (unused `/v1/systems` routes) and GAP-12 (`streaming_token`) unchanged.

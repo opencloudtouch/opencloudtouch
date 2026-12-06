@@ -797,6 +797,54 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4c. Testfälle Milestone 7 (Marge-Kompatibilität)
+
+### T28 — Support-Upload des Lautsprechers wird angenommen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Schickt der Lautsprecher seine Support-Daten an „Marge“ (bei OCT), antwortet OCT mit Erfolg und verwirft den Inhalt (er enthält Netzwerkdaten); im OCT-Log steht nur die Größe. Weitere Marge-Aufrufe, die OCT nicht bedient, bekommen eine klare Ablehnung (404) und eine Warnung im OCT-Log. Meldet der Lautsprecher, dass er ein gelöschtes „Zuletzt gespielt“ entfernt hat, entfernt OCT es auch; meldet er, dass er das Konto verlassen hat, behält OCT seine Daten. |
+| **Altes Verhalten** | OCT antwortete 404; der Lautsprecher meldete „SendCustomerSupportMessageCB Failed with status = 404“. Unbediente Aufrufe hinterließen keine Spur. |
+| **Vorher** | Lautsprecher mit OCT gekoppelt (T06). |
+
+**Schritte (Terminal)**
+```sh
+curl http://<Lautsprecher-IP>:8090/pushCustomerSupportInfoToMarge
+python scripts/hw_speaker.py run "logread | grep SendCustomerSupportMessageCB | tail -1"
+```
+
+**Erwartet**
+- Die letzte Zeile enthält **Success with status = 200**.
+- Im OCT-Log: „Customer support upload of … bytes discarded“, ohne den Inhalt.
+
+**Automatisch:** `tests/hardware-pw/marge-compat.spec.ts` (mit `CYPRESS_HW_MARGE=1`; prüft auch, dass
+`/oauth/…` an OCT eine JSON-Ablehnung statt der Weboberfläche bekommt).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T29 — Lautsprecher, den OCT nicht zuordnen kann, erscheint in der Diagnose
+
+| | |
+|---|---|
+| **Was wurde geändert** | Fragt ein Lautsprecher seine Kontodaten ab und OCT kann ihn keinem gespeicherten Gerät zuordnen, zeigt die Diagnose dieses Lautsprechers ein Problem „OCT kann die Kontosynchronisierung dieses Lautsprechers nicht zuordnen“ mit der Zahl der Versuche. Sobald die Zuordnung wieder klappt, verschwindet der Eintrag. |
+| **Altes Verhalten** | OCT antwortete still mit „nicht verfügbar“ (503); der Lautsprecher versuchte es endlos (nach 15 s, dann jede Minute), ohne dass es irgendwo sichtbar war. |
+| **Vorher** | Nur mit einem Test-OCT: Konto des Lautsprechers in dessen Datenbank verfälschen (nur Fachleute; OCT dafür anhalten und die Datenbank **mit** ihren `-wal`/`-shm`-Dateien sichern und zurückspielen). |
+
+**Schritte**
+1. Lautsprecher neu starten.
+2. Nach etwa zwei Minuten die Diagnose des Lautsprechers öffnen.
+
+**Erwartet**
+- Eintrag **OCT kann die Kontosynchronisierung dieses Lautsprechers nicht zuordnen** (Problem), mit Anzahl der Anfragen.
+- Nach dem Zurückspielen der Datenbank und einem Neustart des Lautsprechers ist der Eintrag weg.
+
+**Automatisch:** nur Unit-Tests (die Datenbank des Test-OCT zu verfälschen ist kein sicherer
+automatischer Schritt).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -852,6 +900,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T25 Antwort auf Taste | ☐ | ☐ | |
 | T26 Zone außerhalb aufgelöst | ☐ | ☐ | |
 | T27 Presets anderer Dienste | ☐ | ☐ | |
+| T28 Support-Upload | ☐ | ☐ | |
+| T29 Nicht zuordenbarer Lautsprecher | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -898,6 +948,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wizard-pairing.spec.ts` mit `CYPRESS_HW_NATIVE_SLOT=2` (Spotify-förmiges Preset) | 2026-12-05 | erst rot (Spec mit `localhost` statt LAN-Adresse aufgerufen, kein Produktfehler), dann grün (3,8 min); Lautsprecher holte `/full` von OCT, Platz 2 danach byte-gleich |
 | `tests/hardware-pw/wizard-pairing.spec.ts` mit `CYPRESS_HW_STAY_PAIRED=1` (Testgerät, dann zweiter Lautsprecher) | 2026-12-06 | erst rot (Sources.xml-Prüfung erst nach der Kopplung; der Lautsprecher hing vorher an einem anderen Konto und schrieb die Datei selbst neu; OCT fasste sie laut Log nicht an; Prüfung hinter „Geräte-Setup abschließen“ verschoben), dann beide grün |
 | `tests/hardware-pw/stereo-pair-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-06 | grün (1,6 min); OCT entfernte das Paar 0,1 s nach `/removeGroup`; beide Lautsprecher danach wiederhergestellt, Lautstärke 1, Standby |
+| `tests/hardware-pw/marge-compat.spec.ts` | 2026-12-06 | grün (8,9 s); vorher (Baseline) meldete der Lautsprecher „Failed with status = 404“ |
 
 **Bekannte Fehler aus diesen Läufen**
 

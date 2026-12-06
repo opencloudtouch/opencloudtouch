@@ -85,6 +85,17 @@ Confirmed-live data-loss (treated at class-A priority): GAP-16 `recents/reposito
 - [x] **27. Research result.** Conclusion and a bounded future research plan (sacrificial device, stop conditions) in `docs/firmware/FEASIBILITY.md`; progress entry. No firmware payloads, keys or binaries in the repository. **Deps:** T26.
 - [x] **28. Milestone 5 hardware follow-ups.** GAP-34 (stereo pair removed outside OCT) on the Testgerät and the Zweitgerät; GAP-36 (SPOTIFY preset through pairing/reconcile) on the Testgerät once the maintainer placed a SPOTIFY preset. GAP-35 stays open (needs three speakers). **Deps:** T24.
 
+### Milestone 7 (Marge compatibility)
+
+Each task starts with a hardware baseline: the current behaviour is observed on the Testgerät or
+the Zweitgerät before the code changes, and observed again afterwards.
+
+- [x] **29. Reachability ping and HTML fall-through (GAP-13).** `GET`/`HEAD /` answers 200 with or without the frontend `dist`; `/oauth/` and `/margeproxyefe/` answer JSON 404, never the SPA's 200 HTML. Paths: `core/static_files.py`, `main.py`. **Verify:** baseline (OCT without frontend, speaker reboot, OCT access log), failing tests first, pytest. **Deps:** none.
+- [x] **30. Missing Marge reads (GAP-10).** `GET /streaming/account/{id}/devices` and `GET .../device/{id}/presets` in the XML shape of the matching `/full` sections (shape inferred, documented as such). Paths: `marge/`. **Verify:** baseline, pytest. **Deps:** none.
+- [x] **31. Missing Marge writes, data-safe (GAP-10).** `DELETE .../device/{id}/recent/{id}` also removes the recent in OCT (else `/full` brings it back); RemoveDevice is acknowledged and logged but deletes no OCT data; `POST /streaming/support/customersupport` answers 200 and discards the body (size logged only); unknown `/streaming/` paths answer 404 with a WARNING (method, path, size). Paths: `marge/`. **Verify:** baseline, pytest. **Deps:** none.
+- [x] **32. Unmatched Marge callers in the diagnosis (GAP-09).** Count `/full` callers OCT cannot match and report them as a diagnostics finding with the caller address and a next step. Paths: `marge/`, `diagnostics/`. **Verify:** baseline, pytest. **Deps:** none.
+- [x] **33. Re-test entries and hardware specs for 29-32.** Testgerät or Zweitgerät: pairing through the wizard with backup and byte-exact restore, reboots allowed, volume 1, standby at the end. **Deps:** T29-T32.
+
 ## Exclusions (require separate, explicitly named authorization)
 
 Any real-device read/write, SSH to real speakers, AP-mode/BLE live, firmware flashing, recovery/factory-reset execution, boot-slot changes, credential changes; **push/PR/merge/deploy**; GitHub issue/PR writes; **deletion of old code** (per-area retirement comes after proven parity and is separately authorized); custom-firmware development (Firmware area stays research-gated). Hardware verification of every class-A correction (GAP-01/02/03/04/07) is a separate named gate, not part of this grant.
@@ -105,7 +116,7 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 ## Maintainer approval
 
 - [x] **Plan approved:** Implementation, necessary docs, verification, routine repairs, local staging/commits and automatic execution of the listed tasks.
-- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
+- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
 - **Approval branch:** `oct-redesign`
 - **Basis:** maintainer chat approval 2026-12-02 ("Python, leg los" + fresh-start/Python clarification). Scope is this named Milestone-1 plan only; exclusions above are not granted.
 - **Extension 2026-12-02:** maintainer chat "GAP-03 im neuen Onboarding lösen, passt so. Zwingend alle umgebauten Funktionen auf dem Testgerät verproben" grants tasks 6 and 7, including real-device reads/writes/reboots on the Testgerät only. Push/PR/merge/deploy and any other speaker remain excluded.
@@ -114,3 +125,4 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 - **Extension 2026-12-05 (Milestone 4):** maintainer approved tasks 16-19 ("Freigeben"). Writes and reboots on the Testgerät only, for the restore spec, with a backup before and a byte-exact restore after. The USB emergency update is documented, never executed. Flashing, factory reset, boot slots, TFTP, the Firmware area, push/PR and any other speaker remain excluded.
 - **Extension 2026-12-05 (Milestone 5):** maintainer approved tasks 20-24 ("Freigeben"). Real-device writes, reboots and multiroom changes on the Testgerät and on the second speaker named "Zweitgerät" only (volume 1, end in standby, zones/pairs dissolved again; backups before writes). Firewall rule on request by the maintainer. Model-specific controls without an available model, push/PR/merge/deploy, Firmware work and any other speaker remain excluded.
 - **Extension 2026-12-05 (Milestone 6):** maintainer approved tasks 25-27 ("Freigeben": Firmware feasibility as documents only; no flashing, no device access, no firmware files in the repository, no push/PR) and the Milestone 5 hardware follow-ups GAP-34 and GAP-36 (task 28: writes, pairing and multiroom changes on the Testgerät and the Zweitgerät only, backups before writes, volume 1, standby at the end; firewall rule on request). GAP-35 not testable (three speakers).
+- **Extension 2026-12-06 (Milestone 7):** maintainer approved tasks 29-33 ("Freigegeben") with the condition of one real-hardware verification before each change. Real-device reads, writes, pairing and reboots on the Testgerät or the Zweitgerät (backups before writes, volume 1, standby at the end). If a capture beyond the OCT log and `logread` is needed, the agent states beforehand what the maintainer has to do. RemoveDevice/factory reset on a device, GAP-11 removal, GAP-12, push/PR/merge/deploy and any other speaker remain excluded.
