@@ -996,6 +996,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4h. Testfälle Milestone 12 (Sicherung auf dem OCT-Server)
+
+### T37 — Lautsprecher aus einer Server-Sicherung zurückholen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Neue Seite **Sicherungen** (Link auf der Diagnose- und der Notfall-Seite): pro Lautsprecher „Jetzt sichern“, Liste der Sicherungen (Zeit, Größe, Prüfsumme), „Wiederherstellen“ mit Rückfrage und „Löschen“. Die Sicherung liegt auf dem OCT-Server, nicht auf einem USB-Stick; sie enthält Anmeldedaten von Musikdiensten und lässt sich deshalb nicht herunterladen. Beim Wiederherstellen schreibt OCT zurück, was der Setup-Assistent geändert hat (Dienstadressen, hosts, Zeitserver), und startet den Lautsprecher neu; Presets und Konto auf dem Lautsprecher bleiben. |
+| **Altes Verhalten** | Gesichert und wiederhergestellt wurde nur über einen USB-Stick am Lautsprecher. |
+| **Vorher** | Lautsprecher in OCT bekannt und per SSH erreichbar (Setup-Schritt SSH). |
+
+**Schritte**
+1. Diagnose → **Sicherungen auf dem OCT-Server** → beim Lautsprecher **Jetzt sichern**.
+2. Den Lautsprecher mit dem Setup-Assistenten einrichten (er zeigt danach auf OCT).
+3. Auf der Seite **Sicherungen** bei der Sicherung aus Schritt 1 **Wiederherstellen** und bestätigen.
+
+**Erwartet**
+- Nach Schritt 1 steht eine Sicherung mit etwa 30–50 KB in der Liste.
+- Nach Schritt 3 meldet die Seite „Wiederhergestellt“; der Lautsprecher startet neu und zeigt danach in der Diagnose wieder die Dienstadresse von vor Schritt 2.
+- Presets bleiben unverändert.
+
+**Automatisch:** `tests/hardware-pw/server-backup.spec.ts` (zwei Phasen, dazwischen `wizard-pairing.spec.ts`).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1060,6 +1086,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T34 Lautsprecher erscheint von selbst | ☐ | ☐ | |
 | T35 Diagnose Netzwerk/Dienste/Fehler | ☐ | ☐ | |
 | T36 Sleep-Timer | ☐ | ☐ | |
+| T37 Server-Sicherung | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -1108,6 +1135,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/stereo-pair-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-06 | grün (1,6 min); OCT entfernte das Paar 0,1 s nach `/removeGroup`; beide Lautsprecher danach wiederhergestellt, Lautstärke 1, Standby |
 | `tests/hardware-pw/marge-compat.spec.ts` | 2026-12-06 | grün (8,9 s); vorher (Baseline) meldete der Lautsprecher „Failed with status = 404“ |
 | `tests/hardware-pw/marge-compat.spec.ts` (3 Tests, mit HTTPS-Wiedergabe) | 2026-12-07 | grün (18,5 s) |
+| `tests/hardware-pw/server-backup.spec.ts` (vorher, Kopplung, nachher) | 2026-12-07 | grün; Wiederherstellung 1,5 min, Setup-Dateien und Presets/Sources byte-gleich, alte Dienstadresse zurück |
 | `tests/hardware-pw/sleep-timer.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-07 | erst ein Test rot (einzelner `ECONNRESET` des Test-PCs bei der Abfrage, kein Produktfehler; Abfrage robust gemacht), dann alle drei grün |
 | `tests/hardware/diagnosis.cy.ts` (Milestone 10) | 2026-12-07 | grün (9 s), 9 Befunde, kein WLAN-Name im Export |
 | `tests/hardware-pw/discovery.spec.ts` (Test 1) | 2026-12-07 | grün; Tests 2/3 liefen einmal rot (Suche über die falsche Netzwerkkarte, behoben), danach als opt-in markiert, weil sie in diesem Haushalt alle 16 Lautsprecher lesen würden; Listener-Nachweis von Hand: Zweitgerät nach 21 s zurück |

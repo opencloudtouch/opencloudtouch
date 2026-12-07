@@ -143,6 +143,18 @@ Firmware evidence: the SoundTouch 10 has no sleep timer (pkg-11 section 9: `/sle
 - [x] **58. UI.** Device card: an input with a list (15/30/60/90) that also takes any whole number of minutes 1-240 (invalid input refused with a hint), remaining time, cancel; disabled offline and on zone members; 10 locales; keyboard accessible. **Deps:** T57.
 - [x] **59. Re-test entries and hardware specs for 54-58.** **Deps:** T54-T58.
 
+### Milestone 12 (Recovery: speaker backup on the OCT server)
+
+Evidence: the test helper `hw_speaker.py` backed up `/mnt/nv`, `/etc/hosts`, `/etc/ntpservers.txt`
+over SSH (about 45 KB) and restored OCT's setup files byte-exact with a firmware reboot in every
+milestone run of 2026-12-05..07. The product so far backs up only to a USB stick on the speaker.
+
+- [x] **60. Server-side backup.** Read-only SSH tar of `/mnt/nv`, `/etc/hosts`, `/etc/ntpservers.txt` into the OCT data directory (`backups/<deviceID>/`), SHA-256 plus a per-file checksum list, size limit, the last 5 per speaker kept. Holds music-service credentials: stays on the server, never exported, logged or downloadable. Paths: `setup/` (new service), config. **Deps:** none.
+- [x] **61. API.** Create, list (time, size, checksum), delete; OpenAPI + `generate:api`. **Deps:** T60.
+- [x] **62. Restore from a server backup** through the existing restore operation (precheck, snapshot, write, reboot, wait_online, verify): only the files OCT's setup changes (override through the validated atomic writer, hosts, NTP), then the firmware reboot; firmware persistence is not overwritten (GAP-40). **Deps:** T60.
+- [x] **63. UI** in the restore area: backups per speaker, back up now, restore with a high-risk confirmation and progress, delete; 10 locales. **Deps:** T61, T62.
+- [x] **64. Re-test entry and hardware spec**: backup, pair through the wizard, restore from the server backup, byte-exact checksums, previous margeURL, volume 1, standby. **Deps:** T60-T63.
+
 ## Exclusions (require separate, explicitly named authorization)
 
 Any real-device read/write, SSH to real speakers, AP-mode/BLE live, firmware flashing, recovery/factory-reset execution, boot-slot changes, credential changes; **push/PR/merge/deploy**; GitHub issue/PR writes; **deletion of old code** (per-area retirement comes after proven parity and is separately authorized); custom-firmware development (Firmware area stays research-gated). Hardware verification of every class-A correction (GAP-01/02/03/04/07) is a separate named gate, not part of this grant.
@@ -163,7 +175,7 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 ## Maintainer approval
 
 - [x] **Plan approved:** Implementation, necessary docs, verification, routine repairs, local staging/commits and automatic execution of the listed tasks.
-- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, Milestone 10 (cut shown before start), 54, 55, 56, 57, 58, 59
+- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, Milestone 10 (cut shown before start), 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64
 - **Approval branch:** `oct-redesign`
 - **Basis:** maintainer chat approval 2026-12-02 ("Python, leg los" + fresh-start/Python clarification). Scope is this named Milestone-1 plan only; exclusions above are not granted.
 - **Extension 2026-12-02:** maintainer chat "GAP-03 im neuen Onboarding lösen, passt so. Zwingend alle umgebauten Funktionen auf dem Testgerät verproben" grants tasks 6 and 7, including real-device reads/writes/reboots on the Testgerät only. Push/PR/merge/deploy and any other speaker remain excluded.
@@ -175,3 +187,4 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 - **Extension 2026-12-06 (Milestone 7):** maintainer approved tasks 29-33 ("Freigegeben") with the condition of one real-hardware verification before each change. Real-device reads, writes, pairing and reboots on the Testgerät or the Zweitgerät (backups before writes, volume 1, standby at the end). If a capture beyond the OCT log and `logread` is needed, the agent states beforehand what the maintainer has to do. RemoveDevice/factory reset on a device, GAP-11 removal, GAP-12, push/PR/merge/deploy and any other speaker remain excluded.
 - **Extension 2026-12-07 (Milestones 8-10):** maintainer chose "Freigeben, alle drei" for the evidence-first plan: Milestone 8 tasks 38-44, Milestone 9 tasks 45-48, and Milestone 10 whose cut is presented before it starts. Each task: firmware evidence, hardware baseline before the change, re-check after. Real-device reads, writes, pairing, reboots and playback at volume 1 on the Testgerät or the Zweitgerät (backups before writes, standby at the end). mDNS (new dependency), GAP-41 (factory-fresh unit), GAP-43 (official-app surface), push/PR/merge/deploy and any other speaker remain excluded.
 - **Extension 2026-12-07 (Milestone 11):** maintainer approved the revised sleep-timer plan ("Freigeben" after asking for free minutes with preset choices, a fade-out and zone timers): tasks 54-59, branch `oct-redesign`, local only. Real-device playback at volume 1, standby, volume writes and zone creation/dissolution on the Testgerät and the Zweitgerät only; zones dissolved and both speakers in standby at the end. Timers surviving an OCT restart, alarms, push/PR/merge/deploy and any other speaker remain excluded.
+- **Extension 2026-12-07 (Milestone 12):** maintainer approved tasks 60-64 ("Freigeben"): server-side speaker backup, its API and UI, restore of OCT's setup files from it, re-test entry and hardware spec; branch `oct-redesign`, local only. Real-device SSH reads on the Testgerät and the Zweitgerät, writes/pairing/reboots on the Testgerät for the restore spec (backup before, byte-exact restore, volume 1, standby). Backup download, full-partition backups, restoring firmware persistence, push/PR/merge/deploy and any other speaker remain excluded.

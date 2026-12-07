@@ -712,3 +712,32 @@ Approved after a revision by the maintainer (free minutes with preset choices, f
   retries. Limitation: at the test volume 1 the fade can only step 1 -> 0; the step logic itself
   is unit-tested with higher volumes.
 - End state: both speakers in standby, volume 1, no zone; test OCT stopped.
+
+## Milestone 12 (Recovery: speaker backup on the OCT server), 2026-12-07
+
+- Baseline: the product's restore only knew the USB stick (`POST /api/setup/wizard/scan-backups`
+  found the wizard's 2026-12-05 stick backup on the Testgerät); OCT kept nothing itself. A tar
+  of `/mnt/nv`, `/etc/hosts`, `/etc/ntpservers.txt` is 46 KB (Testgerät, 33 entries) and 29 KB
+  (Zweitgerät), about 3.7 s including the SSH connection.
+- Task 60: `ServerBackupService` stores the tar in the data directory next to the database
+  (`backups/<deviceID>/<UTC id>.tar` + `.json` with size, SHA-256 and per-file md5), 2 MB
+  limit, the newest 5 kept, ids validated (no path escape). `chmod 600` on the tar takes effect
+  on Linux/Docker only (no effect on the Windows test host).
+- Task 61: `POST/GET /api/devices/{id}/backups`, `DELETE .../{backup_id}`; the answer lists the
+  file count, not names or checksums; there is no download route.
+- Task 62: `POST .../{backup_id}/restore` checks the stored SHA-256, validates the override with
+  the GAP-01 validator before anything is written, writes override(s), hosts and NTP through the
+  atomic writer, removes setup-created files the backup did not hold, then reboots through the
+  firmware (`sys reboot`); firmware persistence (presets, sources, account) is not written back
+  (GAP-40). Answer: the existing `RestoreWizardResponse`.
+- Task 63: page `/recovery/backups` (linked from Diagnostics and the emergency page): per
+  speaker back up now, list, restore after a destructive-style confirmation, delete; 10 locales.
+- Verification: tests failed first; `pytest tests/unit` 3304 passed; integration 118 passed;
+  vitest 1593 passed; tsc and eslint clean; OpenAPI regenerated.
+- Hardware (Testgerät): backup 46 592 bytes, 27 files; pairing through the wizard
+  (`CYPRESS_HW_STAY_PAIRED=1`); restore from the server backup succeeded with reboot in 1.5 min;
+  the speaker reported its previous service address again; the setup files matched the noted
+  checksums and `Presets.xml`/`Sources.xml` matched the pre-pairing md5. The backup content never
+  reached the log (the tar output is logged by size only; the atomic writer logs its commands
+  with the override/hosts/NTP content as before, which holds addresses, not credentials).
+- End state: Testgerät on its previous OCT host, standby, volume 1; test OCT stopped.
