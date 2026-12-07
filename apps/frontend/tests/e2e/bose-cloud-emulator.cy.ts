@@ -9,10 +9,9 @@
  *
  * Endpoints tested:
  *   marge (streaming.bose.com):
- *     GET /v1/systems/devices/{id}          → Account sync XML
- *     GET /v1/systems/devices/{id}/presets  → Preset list XML
- *     GET /v1/systems/devices/{id}/sources  → Source list XML
- *     GET /v1/systems/devices/{id}/recents  → Recent plays XML
+ *     GET /streaming/sourceproviders                 → Source provider table XML
+ *     GET /streaming/account/{id}/provider_settings  → Provider settings XML
+ *     GET /v1/systems/devices/{id}                   → 404 (no firmware calls it)
  *
  *   bmx (content.api.bose.io):
  *     GET /bmx/registry/v1/services         → Service registry JSON
@@ -29,44 +28,27 @@ describe("Bose Cloud Emulator", () => {
 
   // ─── Marge (streaming.bose.com) ───────────────────────────────────────────
 
-  describe("Marge — Account Sync", () => {
-    it("should return account XML for any device ID", () => {
-      cy.request({
-        url: `${BACKEND}/v1/systems/devices/${TEST_DEVICE_ID}`,
-        headers: { Accept: "application/xml" },
-      }).then((resp) => {
+  describe("Marge — speaker-facing paths", () => {
+    it("should return the source provider table as XML", () => {
+      cy.request(`${BACKEND}/streaming/sourceproviders`).then((resp) => {
         expect(resp.status).to.eq(200);
         expect(resp.headers["content-type"]).to.include("xml");
       });
     });
 
-    it("should return preset list XML", () => {
-      cy.request({
-        url: `${BACKEND}/v1/systems/devices/${TEST_DEVICE_ID}/presets`,
-        headers: { Accept: "application/xml" },
-      }).then((resp) => {
+    it("should return provider settings as XML", () => {
+      cy.request(`${BACKEND}/streaming/account/123/provider_settings`).then((resp) => {
         expect(resp.status).to.eq(200);
-        expect(resp.body).to.include("<presets");
+        expect(resp.body).to.include("<providerSettings");
       });
     });
 
-    it("should return source list XML", () => {
+    it("should not serve the /v1/systems paths no firmware calls (GAP-11)", () => {
       cy.request({
-        url: `${BACKEND}/v1/systems/devices/${TEST_DEVICE_ID}/sources`,
-        headers: { Accept: "application/xml" },
+        url: `${BACKEND}/v1/systems/devices/${TEST_DEVICE_ID}`,
+        failOnStatusCode: false,
       }).then((resp) => {
-        expect(resp.status).to.eq(200);
-        expect(resp.body).to.include("<sources");
-      });
-    });
-
-    it("should return recents XML", () => {
-      cy.request({
-        url: `${BACKEND}/v1/systems/devices/${TEST_DEVICE_ID}/recents`,
-        headers: { Accept: "application/xml" },
-      }).then((resp) => {
-        expect(resp.status).to.eq(200);
-        expect(resp.body).to.include("<recents");
+        expect(resp.status).to.eq(404);
       });
     });
   });
@@ -145,7 +127,7 @@ describe("Bose Cloud Emulator", () => {
   describe("Cross-Domain — Full Stack", () => {
     it("all three domains respond without errors", () => {
       // Marge
-      cy.request(`${BACKEND}/v1/systems/devices/test-device`).its("status").should("eq", 200);
+      cy.request(`${BACKEND}/streaming/sourceproviders`).its("status").should("eq", 200);
       // BMX
       cy.request(`${BACKEND}/bmx/registry/v1/services`).its("status").should("eq", 200);
       // SWUpdate

@@ -397,3 +397,36 @@ def test_parser_extracts_skip_markers():
     assert both is not None and both.now_playing is not None
     assert both.now_playing.skip_enabled is True
     assert both.now_playing.skip_previous_enabled is True
+
+
+class TestFirmwareErrorEvents:
+    """GAP-37: the error events firmware 27.0.6 actually defines (SoundTouchInterface
+    Status/SystemService/Updates schemas); there is no root errorUpdate in the firmware."""
+
+    _ERROR = '<error value="1604" name="STORED_MUSIC_RENDERER_BAD_FORMAT" severity="Unrecoverable">x</error>'
+
+    def test_error_notification_gives_source_error_event(self):
+        event = parse_event(f'<errorNotification deviceID="AABB">{self._ERROR}</errorNotification>')
+        assert event is not None
+        assert event.event_type == EventType.SOURCE_ERROR
+        assert (event.device_id, event.error_code) == ("AABB", 1604)
+
+    def test_err_inside_updates_gives_source_error_event(self):
+        xml = (
+            '<updates deviceID="AABB"><err value="1604" '
+            'name="STORED_MUSIC_RENDERER_BAD_FORMAT" severity="Unrecoverable"/></updates>'
+        )
+        event = parse_event(xml)
+        assert event is not None
+        assert event.event_type == EventType.SOURCE_ERROR
+        assert event.error_name == "STORED_MUSIC_RENDERER_BAD_FORMAT"
+
+    def test_critical_error_is_logged_not_dropped_as_unexpected(self, caplog):
+        xml = (
+            '<criticalErrorUpdate deviceID="AABB">'
+            '<criticalError type="ERROR_AMP_FAULT" desc="amp"/></criticalErrorUpdate>'
+        )
+        with caplog.at_level("WARNING"):
+            assert parse_event(xml) is None
+        assert "ERROR_AMP_FAULT" in caplog.text
+        assert "Unexpected root element" not in caplog.text

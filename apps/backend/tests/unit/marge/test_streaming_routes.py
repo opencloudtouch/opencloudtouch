@@ -7,15 +7,10 @@ from xml.etree import ElementTree
 import pytest
 
 from opencloudtouch.marge.routes import (
-    blacklist_check,
-    get_sourceproviders,
-    power_on,
     scmudc_reporting,
-    set_marge_account,
     streaming_full_account,
     streaming_power_on,
     streaming_sourceproviders,
-    streaming_token,
 )
 from opencloudtouch.marge.service import MargeService
 from opencloudtouch.marge.source_repository import MediaServerSource
@@ -24,44 +19,6 @@ from opencloudtouch.marge.source_repository import MediaServerSource
 def _request(host="192.0.2.10", authorization=None):
     headers = {"authorization": authorization} if authorization else {}
     return MagicMock(client=MagicMock(host=host), headers=headers)
-
-
-class TestPowerOnEndpoint:
-    @pytest.mark.asyncio
-    async def test_power_on_post_returns_204(self):
-        """POST power_on returns 204 No Content."""
-        result = await power_on("689E194F7D2F")
-        assert result.status_code == 204
-
-    @pytest.mark.asyncio
-    async def test_power_on_accepts_any_device_id(self):
-        result = await power_on("AABBCCDDEEFF")
-        assert result.status_code == 204
-
-
-class TestGetSourceprovidersEndpoint:
-    @pytest.mark.asyncio
-    async def test_returns_200_xml(self):
-        result = await get_sourceproviders("689E194F7D2F")
-        assert result.status_code == 200
-        assert "xml" in result.media_type
-
-    @pytest.mark.asyncio
-    async def test_contains_tunein_provider(self):
-        result = await get_sourceproviders("AABBCCDDEEFF")
-        root = ElementTree.fromstring(result.body.decode())
-        assert root.tag == "sourceproviders"
-        providers = root.findall("sourceProvider")
-        assert len(providers) >= 1
-        names = [p.get("source") for p in providers]
-        assert "TUNEIN" in names
-
-    @pytest.mark.asyncio
-    async def test_all_providers_available(self):
-        result = await get_sourceproviders("689E194F7D2F")
-        root = ElementTree.fromstring(result.body.decode())
-        for src in root.findall("sourceProvider"):
-            assert src.get("status") == "AVAILABLE"
 
 
 class TestStreamingPowerOn:
@@ -260,77 +217,6 @@ class TestScmudcReporting:
     async def test_accepts_any_device_id(self):
         result = await scmudc_reporting("ANYTHING")
         assert result.status_code == 200
-
-
-class TestStreamingToken:
-    """Tests for /streaming/device/{device_id}/streaming_token (Issue #167)."""
-
-    @pytest.mark.asyncio
-    async def test_returns_200_json(self):
-        result = await streaming_token("689E194F7D2F")
-        assert result.status_code == 200
-        assert result.media_type == "application/json"
-
-    @pytest.mark.asyncio
-    async def test_contains_access_token(self):
-        import json
-
-        result = await streaming_token("689E194F7D2F")
-        body = json.loads(result.body.decode())
-        assert "access_token" in body
-        assert body["access_token"] == "opencloudtouch"
-
-    @pytest.mark.asyncio
-    async def test_contains_expires_in(self):
-        import json
-
-        result = await streaming_token("AABBCCDDEEFF")
-        body = json.loads(result.body.decode())
-        assert body["expires_in"] == 86400
-
-    @pytest.mark.asyncio
-    async def test_accepts_any_device_id(self):
-        result = await streaming_token("ANYTHING")
-        assert result.status_code == 200
-
-
-class TestBlacklistCheck:
-    """Tests for /v1/blacklist/{device_id} (Issue #167)."""
-
-    @pytest.mark.asyncio
-    async def test_get_returns_200_json(self):
-        result = await blacklist_check("689E194F7D2F")
-        assert result.status_code == 200
-        assert result.media_type == "application/json"
-
-    @pytest.mark.asyncio
-    async def test_returns_not_blacklisted(self):
-        import json
-
-        result = await blacklist_check("689E194F7D2F")
-        body = json.loads(result.body.decode())
-        assert body["blacklisted"] is False
-        assert body["items"] == []
-
-    @pytest.mark.asyncio
-    async def test_accepts_any_device_id(self):
-        result = await blacklist_check("ANYTHING")
-        assert result.status_code == 200
-
-
-class TestSetMargeAccount:
-    """Tests for /setMargeAccount (Issue #167 — margeAccountUUID)."""
-
-    @pytest.mark.asyncio
-    async def test_returns_200_xml(self):
-        result = await set_marge_account()
-        assert result.status_code == 200
-        assert result.media_type == "application/xml"
-
-    @pytest.mark.asyncio
-    async def test_returns_status_xml(self):
-        result = await set_marge_account()
-        assert b"/setMargeAccount" in result.body
 
 
 class TestAddRecent:

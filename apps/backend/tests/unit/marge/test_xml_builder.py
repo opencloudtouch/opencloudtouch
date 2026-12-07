@@ -6,8 +6,6 @@ from xml.etree import ElementTree
 import pytest
 
 from opencloudtouch.marge.xml_builder import (
-    build_devices_xml,
-    build_full_account_xml,
     build_orion_location,
     build_preset_xml,
     build_presets_xml,
@@ -171,53 +169,6 @@ class TestBuildSourcesXml:
         elem = build_sources_xml()
         for s in elem.findall("source"):
             assert s.get("status") == "AVAILABLE"
-
-
-class TestBuildDevicesXml:
-    def test_empty_devices(self):
-        elem = build_devices_xml()
-        assert elem.tag == "devices"
-        assert len(list(elem)) == 0
-
-    def test_none_devices(self):
-        elem = build_devices_xml(None)
-        assert elem.tag == "devices"
-
-    def test_with_devices(self):
-        d1 = MagicMock()
-        d1.device_id = "AABBCCDDEEFF"
-        d1.name = "Living Room"
-        d2 = MagicMock()
-        d2.device_id = "112233445566"
-        d2.name = "Bedroom"
-
-        elem = build_devices_xml([d1, d2])
-        device_elems = elem.findall("device")
-        assert len(device_elems) == 2
-        assert device_elems[0].get("deviceId") == "AABBCCDDEEFF"
-        assert device_elems[1].get("name") == "Bedroom"
-
-
-class TestBuildFullAccountXml:
-    def test_structure(self):
-        presets = [_soundtouch_preset(slot=1)]
-        elem = build_full_account_xml(presets)
-        assert elem.tag == "boseAccount"
-        assert elem.get("version") == "1.0"
-        assert elem.find("presets") is not None
-        assert elem.find("recents") is not None
-        assert elem.find("sources") is not None
-
-    def test_with_recents(self):
-        recent = MagicMock()
-        recent.source = "TUNEIN"
-        recent.location = "/station/s1"
-        recent.name = "Radio 1"
-
-        elem = build_full_account_xml([], [recent])
-        recents = elem.find("recents")
-        assert recents is not None
-        assert len(recents.findall("recent")) == 1
 
 
 class TestBuildStreamingAccountXml:
