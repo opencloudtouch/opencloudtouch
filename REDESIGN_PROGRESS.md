@@ -620,3 +620,38 @@ Firmware evidence and outcome per gap:
 - Verification: new tests failed first; `pytest tests/unit` 3249 passed; `test_api_contract` 27
   passed; ruff F/E9 clean on the changed modules; `marge-compat.spec.ts` (3 tests) green.
 - End state: Testgerät restored from `.out/hw-m8-79`, previous OCT host, volume 1, standby.
+
+## Milestone 9 (discovery reliability), 2026-12-07
+
+Evidence: pkg-02 (speakers answer an M-SEARCH from any port; one reply per speaker for
+`MediaRenderer:1`; NOTIFY ssdp:alive x7 every 30 s, max-age 1800, no byebye; unicast probes work).
+Host: Windows dev PC with three IPv4 interfaces (LAN 192.168.178.x, WSL, Hyper-V).
+
+- Baselines (before the change): the existing M-SEARCH found **0** speakers; a passive listener
+  received **0** NOTIFY packets in 70 s (firewall, as in pkg-02 O1); a unicast M-SEARCH to each
+  speaker was answered (reply to an outbound request passes the firewall). With the second
+  speaker removed from the manual IP list, `POST /api/devices/sync` found 1 device and left the
+  known second speaker unrefreshed.
+- Task 45 (GAP-27): the sync re-probes every speaker in the database at its stored address.
+  Re-check: sync found 2 with SSDP finding 0; the second speaker's `last_seen` was refreshed.
+- Task 46 (GAP-23/26/39): M-SEARCH from an ephemeral port, no group membership, `ST:
+  MediaRenderer:1`, sent at 0/0.5/1 s, `IP_MULTICAST_IF` from `OCT_DISCOVERY_INTERFACE` or, when
+  unset, the default-route address. Hardware: with the maintainer's temporary inbound UDP rule
+  the unpinned search still found 0; pinned to the LAN address it found both test speakers (and
+  the other 14 household speakers answered the multicast search; no description or other request
+  was sent to them). The gap note "default-route detection is not the cure" is contradicted on
+  this host: Windows' multicast default was a virtual NIC, the default route was right.
+- Task 47 (GAP-25): `SsdpNotifyListener` (UDP 1900, `SO_REUSEADDR`, group joined on the LAN
+  interface) probes a speaker through the normal `/info` sync only when it is unknown or its
+  address changed; failures are retried on the next announcement; at most 256 tracked; a taken
+  port logs a warning and discovery goes on (`OCT_DISCOVERY_LISTEN`, default on; off in mock
+  mode). Hardware: after the second speaker had been removed from the test DB, the listener
+  brought it back 21 s after OCT start without any search.
+- **Scope incident, stopped at once:** the listener would probe every announcing speaker (16 in
+  this household). The test OCT was stopped about 26 s after start; its DB and log show contact
+  with the two approved speakers only. The LAN-wide spec tests are therefore opt-in
+  (`CYPRESS_HW_MULTICAST=1`, only on a network with approved speakers alone).
+- Verification: tests failed first; `pytest tests/unit` 3261 passed; integration 118 passed;
+  ruff F/E9 clean; `discovery.spec.ts` test 1 green.
+- Open: the temporary inbound UDP rule "OCT-redesign-hwtest-ssdp (temporary)" can be removed;
+  mDNS (GAP-22) not done (new dependency).

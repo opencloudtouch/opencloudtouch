@@ -111,10 +111,10 @@ Testgerät or Zweitgerät -> change with failing tests first -> hardware re-chec
 
 ### Milestone 9 (discovery reliability, OCT Core)
 
-- [ ] **45. Unicast re-probe of known speakers (GAP-27).** Stored IPs probed with `:8090/info`; identity by deviceID, an IP change is taken over. Paths: `devices/discovery/`, `devices/services/`. **Deps:** none.
-- [ ] **46. Robust M-SEARCH (GAP-23, GAP-26, GAP-39).** Ephemeral source port, LAN interface pinned, 2-3 retransmits with de-duplication. Paths: `devices/discovery/ssdp.py`, `core/config.py`. **Deps:** none.
-- [ ] **47. Passive NOTIFY listener (GAP-25).** Bounded, switchable, degrades when UDP 1900 is taken; `ssdp:alive` updates the IP by deviceID. Paths: `devices/discovery/`, `main.py`, `docs/CONFIGURATION.md`. **Deps:** T45.
-- [ ] **48. Re-test entries and hardware specs for 45-47** (read-only plus a reboot as announcement trigger). **Deps:** T45-T47.
+- [x] **45. Unicast re-probe of known speakers (GAP-27).** Stored IPs probed with `:8090/info`; identity by deviceID, an IP change is taken over. Paths: `devices/discovery/`, `devices/services/`. **Deps:** none.
+- [x] **46. Robust M-SEARCH (GAP-23, GAP-26, GAP-39).** Ephemeral source port, LAN interface pinned, 2-3 retransmits with de-duplication. Paths: `devices/discovery/ssdp.py`, `core/config.py`. **Deps:** none.
+- [x] **47. Passive NOTIFY listener (GAP-25).** Bounded, switchable, degrades when UDP 1900 is taken; `ssdp:alive` updates the IP by deviceID. Paths: `devices/discovery/`, `main.py`, `docs/CONFIGURATION.md`. **Deps:** T45.
+- [x] **48. Re-test entries and hardware specs for 45-47** (read-only plus a reboot as announcement trigger). **Deps:** T45-T47.
 
 ### Milestone 10 (Device Control and Diagnostics from pkg-11/16/18)
 
