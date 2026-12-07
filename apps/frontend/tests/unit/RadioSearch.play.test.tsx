@@ -214,6 +214,31 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(playButton()).toBeEnabled();
   });
 
+  it("says the speaker must be set up first when its source error says so", async () => {
+    const { rerender } = render(view());
+    toStreamUrl();
+    fireEvent.change(urlInput(), { target: { value: STREAM } });
+    fireEvent.click(playButton());
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(null, { code: 0, notSetUp: true }));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(i18next.t("browse.failedText"));
+    expect(alert).toHaveTextContent(i18next.t("browse.notSetUp"));
+    expect(within(alert).getByRole("button", { name: /retry|erneut/i })).toBeInTheDocument();
+  });
+
+  it("keeps the plain failure for a source error of a speaker that is set up", async () => {
+    const { rerender } = render(view());
+    toStreamUrl();
+    fireEvent.change(urlInput(), { target: { value: STREAM } });
+    fireEvent.click(playButton());
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(null, { code: 0 }));
+    expect(screen.getByRole("alert")).not.toHaveTextContent(i18next.t("browse.notSetUp"));
+  });
+
   it("shows the failure when the speaker never plays the item", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -250,6 +275,26 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(alert).toHaveTextContent(i18next.t("browse.failedTitle"));
     expect(alert).toHaveTextContent(i18next.t("browse.failedText"));
     await waitFor(() => expect(playButton()).toBeEnabled());
+  });
+
+  it("says the speaker must be set up first when it refuses the stream for that reason", async () => {
+    const body = { detail: "x", code: "speaker_not_set_up" };
+    playAnswer = async () =>
+      ({
+        ok: false,
+        status: 502,
+        text: async () => JSON.stringify(body),
+        json: async () => body,
+      }) as unknown as Response;
+    renderPlay();
+
+    toStreamUrl();
+    fireEvent.change(urlInput(), { target: { value: STREAM } });
+    fireEvent.click(playButton());
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(i18next.t("browse.failedText"));
+    expect(alert).toHaveTextContent(i18next.t("browse.notSetUp"));
   });
 
   it("offers the station providers, the stream URL and DLNA", () => {

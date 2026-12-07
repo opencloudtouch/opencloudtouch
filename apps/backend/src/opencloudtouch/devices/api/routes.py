@@ -825,7 +825,10 @@ class PlayResponse(BaseModel):
 
 _PLAY_RESPONSES: dict[int | str, dict[str, object]] = {
     404: {"description": "Device or media server not found"},
-    502: {"description": "The speaker could not play the item (play_failed)"},
+    502: {
+        "description": "The speaker could not play the item (play_failed); "
+        "its margeURL does not point at this OCT (speaker_not_set_up)"
+    },
     503: {"description": "Device unreachable"},
 }
 

@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from opencloudtouch.core import error_codes
@@ -15,6 +15,7 @@ from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.client import ContentItem, DeviceClient
 from opencloudtouch.devices.interfaces import IDeviceRepository
+from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.marge.xml_builder import build_orion_location
 from opencloudtouch.recents.models import RecentPlay
@@ -50,10 +51,12 @@ class PlayService:
         device_repository: IDeviceRepository,
         recents_repository: RecentsRepository,
         client_factory: Callable[[str], DeviceClient] = get_device_client,
+        not_set_up: Callable[[str], Awaitable[bool]] = speaker_not_set_up,
     ) -> None:
         self._devices = device_repository
         self._recents = recents_repository
         self._client_factory = client_factory
+        self._not_set_up = not_set_up
 
     async def _base_url(self, device_id: str) -> str:
         device = await self._devices.get_by_device_id(device_id)
@@ -78,11 +81,20 @@ class PlayService:
             if s.source == DLNA_SOURCE and s.status.upper() == "READY"
         }
 
-    @staticmethod
-    async def _select(client: DeviceClient, device_id: str, item: ContentItem) -> None:
+    async def _select(
+        self, client: DeviceClient, device_id: str, item: ContentItem
+    ) -> None:
         try:
             await client.select_content_item(item)
         except DeviceCommandRejectedError:
+            # Only a refused play reads the speaker's margeURL; normal plays add no request
+            device = await self._devices.get_by_device_id(device_id)
+            if device and await self._not_set_up(device.ip):
+                raise_coded(
+                    502,
+                    error_codes.SPEAKER_NOT_SET_UP,
+                    "The speaker is not set up for this OpenCloudTouch",
+                )
             raise_coded(
                 502, error_codes.PLAY_FAILED, "The speaker could not play the item"
             )

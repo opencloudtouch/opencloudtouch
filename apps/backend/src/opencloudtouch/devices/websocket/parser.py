@@ -70,6 +70,7 @@ class DeviceEvent:
     error_code: int | None = None  # SOURCE_ERROR only
     error_name: str = ""
     error_severity: str = ""
+    not_set_up: bool = False  # SOURCE_ERROR: the speaker's margeURL is not this OCT
     presets: list[dict[str, Any]] | None = None  # PRESETS: full list, REST shape
     raw_xml: str = ""
     timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))

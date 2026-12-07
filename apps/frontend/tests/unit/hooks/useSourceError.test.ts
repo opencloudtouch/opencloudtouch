@@ -28,6 +28,12 @@ describe("useSourceError", () => {
     expect(result.current.error).toEqual({ code: 1602 });
   });
 
+  it("keeps the flag of a speaker that is not set up for OCT", () => {
+    const { result } = renderHook(() => useSourceError("D1"));
+    act(() => subs.source_error({ device_id: "D1", code: 0, not_set_up: true }));
+    expect(result.current.error).toEqual({ code: 0, notSetUp: true });
+  });
+
   it("ignores events without a numeric code", () => {
     const { result } = renderHook(() => useSourceError("D1"));
     act(() => subs.source_error!({ device_id: "D1", code: "x" }));

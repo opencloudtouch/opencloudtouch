@@ -1265,6 +1265,7 @@
     "failedTitle": "Afspelen niet mogelijk",
     "failedText": "De speaker kon dit niet afspelen.",
     "failedFormat": "De speaker kan dit formaat niet afspelen. Zet het bestand op de mediaserver om naar 16 bit/48 kHz of minder.",
+    "notSetUp": "Deze speaker is nog niet ingesteld voor OpenCloudTouch. Stel hem eerst in met de installatiewizard.",
     "failedBadge": "Mislukt",
     "idleHint": "Afspelen wijzigt geen presets.",
     "playing": "Speelt",

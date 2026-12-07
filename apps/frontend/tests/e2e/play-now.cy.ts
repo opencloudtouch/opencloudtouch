@@ -168,6 +168,55 @@ ${queue.splice(0).join("")}`,
       .should("be.enabled");
   });
 
+  describe("A speaker that is not set up for OCT", () => {
+    const FAILED = "Der Lautsprecher konnte das nicht abspielen.";
+    const NOT_SET_UP =
+      "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.";
+
+    const startStream = () => {
+      openBrowse();
+      cy.get("dialog.dlg").within(() => {
+        cy.contains(".rs-src button", "Stream-URL").click();
+        cy.get('[data-test="manual-stream-url"]').type(STREAM);
+        cy.contains("button", /^Abspielen$/).click();
+      });
+      cy.wait("@play");
+    };
+
+    it("says so when the speaker refuses the stream at once", () => {
+      cy.intercept("POST", `**/api/devices/${DEVICE}/play`, {
+        statusCode: 502,
+        body: { status: 502, detail: "stubbed", code: "speaker_not_set_up" },
+      }).as("play");
+      startStream();
+      cy.get('dialog.dlg [role="alert"]')
+        .should("contain.text", FAILED)
+        .and("contain.text", NOT_SET_UP)
+        .contains("button", "Erneut versuchen");
+    });
+
+    it("says so when the speaker reports a source error after the start", () => {
+      cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
+      startStream();
+      cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+      cy.then(() => push("source_error", { code: 0, not_set_up: true }));
+      cy.get('dialog.dlg [role="alert"]')
+        .should("contain.text", FAILED)
+        .and("contain.text", NOT_SET_UP)
+        .contains("button", "Erneut versuchen");
+    });
+
+    it("keeps the plain failure text for a speaker that is set up", () => {
+      cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
+      startStream();
+      cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+      cy.then(() => push("source_error", { code: 0 }));
+      cy.get('dialog.dlg [role="alert"]')
+        .should("contain.text", FAILED)
+        .and("not.contain.text", NOT_SET_UP);
+    });
+  });
+
   it("plays a RadioBrowser station from its row; the name opens the detail view, which plays too", () => {
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
     openBrowse();

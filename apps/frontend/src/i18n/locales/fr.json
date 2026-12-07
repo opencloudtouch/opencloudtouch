@@ -1265,6 +1265,7 @@
     "failedTitle": "Lecture impossible",
     "failedText": "L'enceinte n'a pas pu lire ceci.",
     "failedFormat": "L'enceinte ne peut pas lire ce format. Convertis le fichier sur le serveur multimédia en 16 bits/48 kHz ou moins.",
+    "notSetUp": "Cette enceinte n'est pas encore configurée pour OpenCloudTouch. Configure-la d'abord avec l'assistant de configuration.",
     "failedBadge": "Échec",
     "idleHint": "La lecture ne modifie aucun préréglage.",
     "playing": "En lecture",

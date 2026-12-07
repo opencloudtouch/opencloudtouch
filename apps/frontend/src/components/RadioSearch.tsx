@@ -19,6 +19,7 @@ import { userErrorMessage } from "../utils/errorMessages";
 import { playItem, type NowPlayingState } from "../api/devices";
 import { START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
 import { getDeviceActionError } from "../utils/apiErrors";
+import { isApiErrorInstance } from "../api/types";
 
 export interface RadioStation {
   stationuuid: string;
@@ -70,7 +71,7 @@ interface RadioSearchProps {
   playOn?: string | null;
   /** The speaker's live report: a play start shows "playing" only once the speaker plays the item. */
   nowPlaying?: NowPlayingState | null;
-  /** The speaker's latest source error; a new one ends a play start as failed. */
+  /** The speaker's latest source error; a new one ends a play start as failed (`notSetUp` adds a hint). */
   sourceError?: unknown;
   /** Called when the speaker accepted a play request, to read its state at once. */
   onPlayStarted?: () => void;
@@ -175,10 +176,15 @@ function playMarkOf(play: PlayStatus | null): PlayMark | undefined {
 }
 
 /** Ends a running start as failed: a DLNA item (matched by location) gets the format limit. */
-function failedStart(play: PlayStatus | null, t: TFunction): PlayStatus | null {
+function failedStart(play: PlayStatus | null, t: TFunction, notSetUp = false): PlayStatus | null {
   if (play?.state !== "starting") return play;
   const message = t(play.location ? "browse.failedFormat" : "browse.failedText");
-  return { state: "failed", key: play.key, message };
+  return { state: "failed", key: play.key, message: withSetUpHint(message, t, notSetUp) };
+}
+
+/** A speaker whose margeURL is not this OCT cannot play OCT's items: say how to fix it. */
+function withSetUpHint(message: string, t: TFunction, notSetUp: boolean): string {
+  return notSetUp ? `${message} ${t("browse.notSetUp")}` : message;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -771,7 +777,8 @@ export default function RadioSearch({
   // Only a new source error ends a start; one already shown before the click does not.
   useEffect(() => {
     if (!sourceError) return;
-    setPlay((p) => failedStart(p, t));
+    const notSetUp = (sourceError as { notSetUp?: boolean }).notSetUp === true;
+    setPlay((p) => failedStart(p, t, notSetUp));
   }, [sourceError, t]);
   // The last start, for "Retry": its row, its request and the button that started it.
   const lastStartRef = useRef<{
@@ -954,7 +961,11 @@ export default function RadioSearch({
       setPlay({
         state: "failed",
         key,
-        message: getDeviceActionError(t, err, "browse.failedText"),
+        message: withSetUpHint(
+          getDeviceActionError(t, err, "browse.failedText"),
+          t,
+          isApiErrorInstance(err) && err.code === "speaker_not_set_up"
+        ),
       });
     }
   };

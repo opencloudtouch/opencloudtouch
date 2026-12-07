@@ -5975,7 +5975,7 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
-      /** @description The speaker could not play the item (play_failed) */
+      /** @description The speaker could not play the item (play_failed); its margeURL does not point at this OCT (speaker_not_set_up) */
       502: {
         headers: {
           [name: string]: unknown;
@@ -6027,7 +6027,7 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
-      /** @description The speaker could not play the item (play_failed) */
+      /** @description The speaker could not play the item (play_failed); its margeURL does not point at this OCT (speaker_not_set_up) */
       502: {
         headers: {
           [name: string]: unknown;

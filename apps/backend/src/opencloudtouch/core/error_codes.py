@@ -55,4 +55,6 @@ DLNA_SEARCH_UNSUPPORTED = "dlna_search_unsupported"
 
 # Play now / play recent
 PLAY_FAILED = "play_failed"
+# A refused play on a speaker whose margeURL does not point at this OCT
+SPEAKER_NOT_SET_UP = "speaker_not_set_up"
 NO_RECENT_ITEM = "no_recent_item"

@@ -198,14 +198,19 @@ def _ready(account=ACCOUNT, status="READY"):
     ]
 
 
-def _service(client, recents=None, device=True):
+def _service(client, recents=None, device=True, not_set_up=None):
     devices = MagicMock()
     devices.get_by_device_id = AsyncMock(
         return_value=SimpleNamespace(ip="192.0.2.50") if device else None
     )
     repo = MagicMock()
     repo.get_recents = AsyncMock(return_value=recents or [])
-    return PlayService(devices, repo, client_factory=lambda url: client)
+    return PlayService(
+        devices,
+        repo,
+        client_factory=lambda url: client,
+        not_set_up=not_set_up or AsyncMock(return_value=False),
+    )
 
 
 @pytest.fixture
@@ -281,6 +286,34 @@ def test_speaker_error_answer_is_502_without_speaker_text(api):
     assert response.status_code == 502
     assert response.json()["code"] == error_codes.PLAY_FAILED
     assert "1005" not in response.text
+
+
+def test_refused_play_on_a_speaker_not_set_up_names_it(api):
+    """Only a refused play reads the speaker's margeURL, once."""
+    check = AsyncMock(return_value=True)
+    client = _speaker(select_error=DeviceCommandRejectedError("192.0.2.50", "1005"))
+    response = api(client, "play", RADIO, not_set_up=check)
+
+    assert response.status_code == 502
+    assert response.json()["code"] == error_codes.SPEAKER_NOT_SET_UP
+    check.assert_awaited_once_with("192.0.2.50")
+
+
+def test_refused_play_recent_on_a_speaker_not_set_up_names_it(api):
+    client = _speaker(select_error=DeviceCommandRejectedError("192.0.2.50"))
+    recents = [_recent("LOCAL_INTERNET_RADIO", ORION)]
+    response = api(
+        client, "play-recent", recents=recents, not_set_up=AsyncMock(return_value=True)
+    )
+    assert response.json()["code"] == error_codes.SPEAKER_NOT_SET_UP
+
+
+def test_accepted_play_does_not_read_the_margeurl(api):
+    check = AsyncMock(return_value=True)
+    response = api(_speaker(), "play", RADIO, not_set_up=check)
+
+    assert response.status_code == 202
+    check.assert_not_awaited()
 
 
 def test_unreachable_speaker_is_503(api):

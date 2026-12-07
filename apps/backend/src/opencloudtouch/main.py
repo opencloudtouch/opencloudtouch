@@ -52,6 +52,7 @@ from opencloudtouch.devices.api.preset_stream_routes import (
     router as device_preset_stream_router,
 )
 from opencloudtouch.devices.health_check import DeviceHealthCheck
+from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.sync_service import DeviceSyncService
 from opencloudtouch.devices.startup_check import StartupCheck
@@ -386,6 +387,12 @@ async def _init_websocket_pipeline(
     app.state.device_state_manager.set_presets_callback(
         app.state.preset_service.apply_presets_event
     )
+
+    async def _not_set_up(device_id: str) -> bool:
+        device = await device_repo.get_by_device_id(device_id)
+        return bool(device) and await speaker_not_set_up(device.ip)
+
+    app.state.device_state_manager.set_not_set_up_callback(_not_set_up)
     app.state.device_state_manager.set_now_selection_callback(
         app.state.device_service.get_now_playing
     )

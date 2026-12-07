@@ -1493,7 +1493,7 @@ class TestImportGate:
         self, service, real_mode, mock_repo, monkeypatch, template
     ):
         monkeypatch.setattr(
-            "opencloudtouch.presets.service._detect_host_ip", lambda: "192.0.2.77"
+            "opencloudtouch.devices.marge_url._detect_host_ip", lambda: "192.0.2.77"
         )
         marge = template.format(ip="192.0.2.77", port=get_config().port)
         self._speaker_reports(service, monkeypatch, marge)
@@ -1520,7 +1520,7 @@ class TestImportGate:
     async def test_fetch_marge_url_reads_info(self):
         response = MagicMock(text="<info><margeURL> http://oct:7777 </margeURL></info>")
         response.raise_for_status = MagicMock()
-        with patch("opencloudtouch.presets.service.httpx.AsyncClient") as mock_cls:
+        with patch("opencloudtouch.devices.marge_url.httpx.AsyncClient") as mock_cls:
             instance = AsyncMock()
             instance.__aenter__ = AsyncMock(return_value=instance)
             instance.__aexit__ = AsyncMock(return_value=False)

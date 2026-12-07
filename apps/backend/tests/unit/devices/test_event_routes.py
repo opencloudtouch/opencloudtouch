@@ -114,6 +114,17 @@ class TestEventToSSE:
             "severity": "Unrecoverable",
         }
 
+    def test_source_error_of_a_speaker_not_set_up_carries_the_flag(self):
+        event = DeviceEvent(
+            device_id="D1",
+            event_type=EventType.SOURCE_ERROR,
+            error_code=0,
+            error_name="INVALID_SOURCE",
+            not_set_up=True,
+        )
+        data = json.loads(_event_to_sse(event).split("data: ")[1].strip())
+        assert data["not_set_up"] is True
+
 
 class TestSnapshotToSSE:
     def test_full_snapshot(self):

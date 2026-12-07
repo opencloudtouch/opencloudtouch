@@ -1265,6 +1265,7 @@
     "failedTitle": "Não foi possível reproduzir",
     "failedText": "O alto-falante não conseguiu reproduzir isto.",
     "failedFormat": "O alto-falante não consegue reproduzir este formato. Converta o arquivo no servidor de mídia para 16 bits/48 kHz ou menos.",
+    "notSetUp": "Este alto-falante ainda não está configurado para o OpenCloudTouch. Configure-o primeiro com o assistente de configuração.",
     "failedBadge": "Falhou",
     "idleHint": "Reproduzir não altera nenhum preset.",
     "playing": "Tocando",

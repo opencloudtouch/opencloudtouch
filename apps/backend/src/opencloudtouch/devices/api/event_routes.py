@@ -110,6 +110,8 @@ def _event_to_sse(event: DeviceEvent, preset_number: int | None = None) -> str:
                 "severity": event.error_severity,
             }
         )
+        if event.not_set_up:
+            data["not_set_up"] = True
 
     return f"event: {event.event_type.value}\ndata: {json.dumps(data)}\n\n"
 

@@ -360,6 +360,52 @@ class TestStateManagerOnEvent:
         assert mgr.get_state("D1").now_playing.source == "INVALID_SOURCE"
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("not_set_up", [True, False])
+    async def test_invalid_source_error_tells_whether_the_speaker_is_set_up(
+        self, not_set_up
+    ):
+        mgr = DeviceStateManager()
+        check = AsyncMock(return_value=not_set_up)
+        mgr.set_not_set_up_callback(check)
+        await self._press(mgr, "AUX", "PLAY_STATE")
+        check.assert_not_awaited()  # normal playback reads nothing
+        queue = mgr.subscribe()
+
+        await self._press(mgr, "INVALID_SOURCE")
+
+        errors = self._source_errors(mgr, queue)
+        assert [e.not_set_up for e in errors] == [not_set_up]
+        check.assert_awaited_once_with("D1")
+
+    @pytest.mark.asyncio
+    async def test_speaker_error_update_tells_the_speaker_is_not_set_up(self):
+        mgr = DeviceStateManager()
+        mgr.set_not_set_up_callback(AsyncMock(return_value=True))
+        queue = mgr.subscribe()
+
+        await mgr.on_event(
+            DeviceEvent(
+                device_id="D1", event_type=EventType.SOURCE_ERROR, error_code=1005
+            )
+        )
+
+        assert (await queue.get()).not_set_up is True
+
+    @pytest.mark.asyncio
+    async def test_failing_not_set_up_check_keeps_the_plain_error(self, caplog):
+        mgr = DeviceStateManager()
+        mgr.set_not_set_up_callback(AsyncMock(side_effect=RuntimeError("db")))
+        queue = mgr.subscribe()
+
+        await mgr.on_event(
+            DeviceEvent(
+                device_id="D1", event_type=EventType.SOURCE_ERROR, error_code=1005
+            )
+        )
+
+        assert (await queue.get()).not_set_up is False
+
+    @pytest.mark.asyncio
     async def test_end_of_queue_publishes_no_source_error(self):
         """A finished queue goes STOP_STATE, then INVALID_SOURCE: not a failed press."""
         mgr = DeviceStateManager()
