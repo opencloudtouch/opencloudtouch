@@ -121,6 +121,16 @@ Testgerät or Zweitgerät -> change with failing tests first -> hardware re-chec
 Cut from the research packages after Milestone 9; the cut (numbered tasks, paths, device actions)
 is shown to the maintainer before work starts. Tasks follow the same evidence-first procedure.
 
+Cut shown to the maintainer on 2026-12-07 (all device access read-only, Testgerät):
+
+- [x] **49. Empty or malformed `margeURL` is a problem finding** (GAP-01 reboot-loop signature, pkg-16 H.1/G); today it is reported as "other OCT address". Paths: `diagnostics/service.py`, i18n. **Deps:** none.
+- [x] **50. Network finding** from `/networkInfo` and `/netStats` (signal, link; SSID masked) (pkg-16 A.1). Paths: `diagnostics/`, i18n. **Deps:** none.
+- [x] **51. Service availability finding** from `/serviceAvailability` (pkg-16 A.1). Paths: `diagnostics/`, i18n. **Deps:** none.
+- [x] **52. Last device error as a finding** (`errorNotification`/`criticalErrorUpdate`, parsed since T43; benign 30034/40087 not flagged) (pkg-16 D/E). Paths: `devices/state.py`, `diagnostics/`, i18n. **Deps:** none.
+- [x] **53. Re-test entries and hardware spec for 49-52.** **Deps:** T49-T52.
+
+Not in the cut: BLE onboarding (pkg-18: a phone/laptop tool, not the server), `logread`/`logread.dat` as a diagnostic source (tokens), `net analysis` (emits traffic), sleep timer/alarm (new product function: maintainer decision).
+
 ## Exclusions (require separate, explicitly named authorization)
 
 Any real-device read/write, SSH to real speakers, AP-mode/BLE live, firmware flashing, recovery/factory-reset execution, boot-slot changes, credential changes; **push/PR/merge/deploy**; GitHub issue/PR writes; **deletion of old code** (per-area retirement comes after proven parity and is separately authorized); custom-firmware development (Firmware area stays research-gated). Hardware verification of every class-A correction (GAP-01/02/03/04/07) is a separate named gate, not part of this grant.
