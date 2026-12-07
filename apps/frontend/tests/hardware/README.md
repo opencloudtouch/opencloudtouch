@@ -90,3 +90,9 @@ opens the device page and clicks "Vom Gerät laden": OCT's presets must stay unc
 container log must show the gate line for the device without the foreign address. A finally block
 points the speaker back at its original margeURL and reboots; the presets must still be intact
 after a sync. Ends in standby with volume 1. Reboots the speaker twice; writes its SDK config.
+`play-not-set-up.spec.ts` needs `CYPRESS_HW_DEVICE_ID` set to a speaker whose margeURL does not
+point at this OCT (for example the second speaker before the wizard ran) and `CYPRESS_HW_TUNEIN_STATION`;
+it skips when the margeURL points at this OCT or the speaker plays. It sets volume 1, opens
+"Durchsuchen", starts the TuneIn station and expects the failure alert with "Der Lautsprecher konnte das
+nicht abspielen." plus the sentence that the speaker must be set up with the setup wizard first, and
+the retry button. Writes no speaker configuration; ends in standby with volume 1.
