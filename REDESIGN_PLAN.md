@@ -96,6 +96,31 @@ the Zweitgerät before the code changes, and observed again afterwards.
 - [x] **32. Unmatched Marge callers in the diagnosis (GAP-09).** Count `/full` callers OCT cannot match and report them as a diagnostics finding with the caller address and a next step. Paths: `marge/`, `diagnostics/`. **Verify:** baseline, pytest. **Deps:** none.
 - [x] **33. Re-test entries and hardware specs for 29-32.** Testgerät or Zweitgerät: pairing through the wizard with backup and byte-exact restore, reboots allowed, volume 1, standby at the end. **Deps:** T29-T32.
 
+### Milestone 8 (cloud answers from firmware evidence)
+
+Each task: firmware evidence (decompile/strings of the shipped BoseApp) -> hardware baseline on the
+Testgerät or Zweitgerät -> change with failing tests first -> hardware re-check.
+
+- [x] **38. Auth-server call (GAP-12, GAP-10).** `GET /streaming/device/{id}/streaming_token` is `MargeClient::AuthServerInfoRequest`; its callback reads only status 200 and an optional `Authorization` header (stored as `margeAuthServerToken`), never the body. Answer 200 with an empty body and no `Authorization` header. Paths: `marge/routes.py`. **Deps:** none.
+- [x] **39. Remove routes no firmware calls (GAP-11).** `/v1/systems/...`, the `POST /setMargeAccount` stub and any other route without a firmware string or a logged speaker call; own tests move to the real paths. Paths: `marge/routes.py`, `apps/frontend/tests/hardware/recents.cy.ts`, `apps/frontend/tests/e2e/bose-cloud-emulator.cy.ts`, OpenAPI + `generate:api`. **Deps:** none.
+- [x] **40. Stats blacklist (GAP-05).** Request URL and expected XML from the firmware; serve the documented form or record it as never called. Paths: `marge/routes.py`. **Deps:** none.
+- [x] **41. `/full` device entry (GAP-08).** Fields the firmware's account parser reads; add the missing ones (`name`, `macaddress`). Paths: `marge/xml_builder.py`. **Deps:** none.
+- [x] **42. BMX answers (GAP-14, GAP-15, GAP-31).** Registry fields and error answers against the firmware's BMX consumer; HTTPS stream downgrade tested with an HTTPS station on the Testgerät (volume 1). Paths: `bmx/`. **Deps:** none.
+- [x] **43. Device error events and a no-op call (GAP-37, GAP-38).** Parse `errorNotification`, `criticalErrorUpdate`, `<updates><err>`; drop `notify_sources_updated`. Paths: `devices/websocket/parser.py`, `devices/state.py`, `devices/client*.py`, `dlna/native_service.py`, `marge/service.py`. **Deps:** none.
+- [x] **44. Re-test entries and hardware specs for 38-43.** **Deps:** T38-T43.
+
+### Milestone 9 (discovery reliability, OCT Core)
+
+- [ ] **45. Unicast re-probe of known speakers (GAP-27).** Stored IPs probed with `:8090/info`; identity by deviceID, an IP change is taken over. Paths: `devices/discovery/`, `devices/services/`. **Deps:** none.
+- [ ] **46. Robust M-SEARCH (GAP-23, GAP-26, GAP-39).** Ephemeral source port, LAN interface pinned, 2-3 retransmits with de-duplication. Paths: `devices/discovery/ssdp.py`, `core/config.py`. **Deps:** none.
+- [ ] **47. Passive NOTIFY listener (GAP-25).** Bounded, switchable, degrades when UDP 1900 is taken; `ssdp:alive` updates the IP by deviceID. Paths: `devices/discovery/`, `main.py`, `docs/CONFIGURATION.md`. **Deps:** T45.
+- [ ] **48. Re-test entries and hardware specs for 45-47** (read-only plus a reboot as announcement trigger). **Deps:** T45-T47.
+
+### Milestone 10 (Device Control and Diagnostics from pkg-11/16/18)
+
+Cut from the research packages after Milestone 9; the cut (numbered tasks, paths, device actions)
+is shown to the maintainer before work starts. Tasks follow the same evidence-first procedure.
+
 ## Exclusions (require separate, explicitly named authorization)
 
 Any real-device read/write, SSH to real speakers, AP-mode/BLE live, firmware flashing, recovery/factory-reset execution, boot-slot changes, credential changes; **push/PR/merge/deploy**; GitHub issue/PR writes; **deletion of old code** (per-area retirement comes after proven parity and is separately authorized); custom-firmware development (Firmware area stays research-gated). Hardware verification of every class-A correction (GAP-01/02/03/04/07) is a separate named gate, not part of this grant.
@@ -116,7 +141,7 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 ## Maintainer approval
 
 - [x] **Plan approved:** Implementation, necessary docs, verification, routine repairs, local staging/commits and automatic execution of the listed tasks.
-- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33
+- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, Milestone 10 (cut shown before start)
 - **Approval branch:** `oct-redesign`
 - **Basis:** maintainer chat approval 2026-12-02 ("Python, leg los" + fresh-start/Python clarification). Scope is this named Milestone-1 plan only; exclusions above are not granted.
 - **Extension 2026-12-02:** maintainer chat "GAP-03 im neuen Onboarding lösen, passt so. Zwingend alle umgebauten Funktionen auf dem Testgerät verproben" grants tasks 6 and 7, including real-device reads/writes/reboots on the Testgerät only. Push/PR/merge/deploy and any other speaker remain excluded.
@@ -126,3 +151,4 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 - **Extension 2026-12-05 (Milestone 5):** maintainer approved tasks 20-24 ("Freigeben"). Real-device writes, reboots and multiroom changes on the Testgerät and on the second speaker named "Zweitgerät" only (volume 1, end in standby, zones/pairs dissolved again; backups before writes). Firewall rule on request by the maintainer. Model-specific controls without an available model, push/PR/merge/deploy, Firmware work and any other speaker remain excluded.
 - **Extension 2026-12-05 (Milestone 6):** maintainer approved tasks 25-27 ("Freigeben": Firmware feasibility as documents only; no flashing, no device access, no firmware files in the repository, no push/PR) and the Milestone 5 hardware follow-ups GAP-34 and GAP-36 (task 28: writes, pairing and multiroom changes on the Testgerät and the Zweitgerät only, backups before writes, volume 1, standby at the end; firewall rule on request). GAP-35 not testable (three speakers).
 - **Extension 2026-12-06 (Milestone 7):** maintainer approved tasks 29-33 ("Freigegeben") with the condition of one real-hardware verification before each change. Real-device reads, writes, pairing and reboots on the Testgerät or the Zweitgerät (backups before writes, volume 1, standby at the end). If a capture beyond the OCT log and `logread` is needed, the agent states beforehand what the maintainer has to do. RemoveDevice/factory reset on a device, GAP-11 removal, GAP-12, push/PR/merge/deploy and any other speaker remain excluded.
+- **Extension 2026-12-07 (Milestones 8-10):** maintainer chose "Freigeben, alle drei" for the evidence-first plan: Milestone 8 tasks 38-44, Milestone 9 tasks 45-48, and Milestone 10 whose cut is presented before it starts. Each task: firmware evidence, hardware baseline before the change, re-check after. Real-device reads, writes, pairing, reboots and playback at volume 1 on the Testgerät or the Zweitgerät (backups before writes, standby at the end). mDNS (new dependency), GAP-41 (factory-fresh unit), GAP-43 (official-app surface), push/PR/merge/deploy and any other speaker remain excluded.

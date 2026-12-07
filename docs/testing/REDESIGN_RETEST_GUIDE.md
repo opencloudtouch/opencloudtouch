@@ -845,6 +845,48 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4d. Testfälle Milestone 8 (Cloud-Antworten nach Firmware-Beleg)
+
+### T30 — Radiosender mit HTTPS-Adresse spielen unverändert
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT gibt die Adresse eines Radiosenders so weiter, wie sie ist. Eine `https://`-Adresse wird nicht mehr in `http://` umgeschrieben. |
+| **Altes Verhalten** | Jede `https://`-Adresse wurde in `http://` umgeschrieben. Sender, die es nur über HTTPS gibt, spielten nicht (leere Anzeige). |
+| **Vorher** | Lautsprecher mit OCT gekoppelt (T06); Lautstärke 1. |
+
+**Schritte**
+1. In OCT einen Radiosender mit `https://`-Adresse als Preset speichern (z. B. aus der Radiosuche).
+2. Das Preset abspielen; sofort Lautstärke 1 prüfen.
+
+**Erwartet**
+- Der Sender spielt. Im OCT-Log steht bei „Custom stream“ die `https://`-Adresse unverändert.
+
+**Automatisch:** `tests/hardware-pw/marge-compat.spec.ts` (Test „an HTTPS stream plays…“).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T31 — Neustart des Lautsprechers ohne Fehler bei OCT
+
+| | |
+|---|---|
+| **Was wurde geändert** | Antworten, die keine Firmware je abfragt, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort statt eines erfundenen JSON. |
+| **Altes Verhalten** | Für den Lautsprecher gleich; OCT lieferte erfundene Inhalte, die die Firmware nie liest. |
+| **Vorher** | Lautsprecher mit OCT gekoppelt (T06). |
+
+**Schritte**
+1. Lautsprecher neu starten (Stecker ziehen oder Assistent).
+2. Nach zwei Minuten das OCT-Protokoll ansehen (Einstellungen → Protokoll herunterladen).
+
+**Erwartet**
+- Keine Zeile „Unserved firmware call“, Presets und „Zuletzt gespielt“ unverändert.
+
+**Automatisch:** `tests/hardware-pw/marge-compat.spec.ts` (Test „auth-server answer“).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -902,6 +944,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T27 Presets anderer Dienste | ☐ | ☐ | |
 | T28 Support-Upload | ☐ | ☐ | |
 | T29 Nicht zuordenbarer Lautsprecher | ☐ | ☐ | |
+| T30 HTTPS-Sender | ☐ | ☐ | |
+| T31 Neustart ohne Fehler | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -949,6 +993,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wizard-pairing.spec.ts` mit `CYPRESS_HW_STAY_PAIRED=1` (Testgerät, dann zweiter Lautsprecher) | 2026-12-06 | erst rot (Sources.xml-Prüfung erst nach der Kopplung; der Lautsprecher hing vorher an einem anderen Konto und schrieb die Datei selbst neu; OCT fasste sie laut Log nicht an; Prüfung hinter „Geräte-Setup abschließen“ verschoben), dann beide grün |
 | `tests/hardware-pw/stereo-pair-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-06 | grün (1,6 min); OCT entfernte das Paar 0,1 s nach `/removeGroup`; beide Lautsprecher danach wiederhergestellt, Lautstärke 1, Standby |
 | `tests/hardware-pw/marge-compat.spec.ts` | 2026-12-06 | grün (8,9 s); vorher (Baseline) meldete der Lautsprecher „Failed with status = 404“ |
+| `tests/hardware-pw/marge-compat.spec.ts` (3 Tests, mit HTTPS-Wiedergabe) | 2026-12-07 | grün (18,5 s) |
 
 **Bekannte Fehler aus diesen Läufen**
 
