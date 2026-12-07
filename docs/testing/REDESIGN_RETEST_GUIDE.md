@@ -887,6 +887,64 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4e. Testfälle Milestone 9 (Lautsprecher finden)
+
+### T32 — Bekannte Lautsprecher werden auch ohne Netzwerksuche aktualisiert
+
+| | |
+|---|---|
+| **Was wurde geändert** | „Geräte suchen“ fragt jeden Lautsprecher, den OCT schon kennt, direkt unter seiner gespeicherten Adresse ab. Das klappt auch, wenn die Netzwerksuche nichts findet (Docker, VLAN, PC-Firewall). |
+| **Altes Verhalten** | Nur Lautsprecher aus der Suche oder der Liste „manuelle IPs“ wurden aktualisiert; andere blieben mit altem Stand stehen. |
+| **Vorher** | OCT kennt mindestens einen Lautsprecher, der **nicht** in den manuellen IPs steht. |
+
+**Schritte**
+1. Einstellungen → Geräte suchen.
+
+**Erwartet**
+- Alle bekannten Lautsprecher erscheinen als erreichbar; „zuletzt gesehen“ ist aktuell.
+
+**Automatisch:** `tests/hardware-pw/discovery.spec.ts` (Test „re-probed at its address“).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T33 — Netzwerksuche auf PCs mit mehreren Netzwerkkarten
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Suche läuft über die Netzwerkkarte des Heimnetzes (Einstellung `OCT_DISCOVERY_INTERFACE`, sonst die Adresse der Standardroute), von einem freien Port, mehrfach gesendet, nur nach Lautsprechern gefragt. |
+| **Altes Verhalten** | Auf einem PC mit virtuellen Netzwerkkarten (WSL, Hyper-V, Docker) fand die Suche **keinen** Lautsprecher. |
+| **Vorher** | OCT auf einem PC/Server mit mehreren Netzwerkkarten. |
+
+**Schritte**
+1. Einstellungen → Geräte suchen.
+
+**Erwartet**
+- Die Lautsprecher im Heimnetz werden gefunden.
+
+**Automatisch:** `tests/hardware-pw/discovery.spec.ts` mit `CYPRESS_HW_MULTICAST=1` (nur in einem Netz, in dem ausschließlich freigegebene Lautsprecher stehen: OCT liest jeden, der antwortet).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T34 — Neuer oder umgezogener Lautsprecher erscheint von selbst
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT hört auf die Ankündigungen der Lautsprecher (alle 30 s). Ein neuer Lautsprecher oder eine neue Adresse wird ohne „Geräte suchen“ übernommen. |
+| **Altes Verhalten** | Erst eine manuelle Suche bemerkte neue Lautsprecher oder Adresswechsel. |
+| **Vorher** | Einen Lautsprecher in OCT entfernen (oder seine Adresse im Router ändern). |
+
+**Schritte**
+1. Bis zu einer Minute warten, ohne etwas zu klicken.
+
+**Erwartet**
+- Der Lautsprecher steht wieder in der Liste (gemessen: 21 s).
+
+**Automatisch:** wie T33 (Test „announcement“, opt-in).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -946,6 +1004,9 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T29 Nicht zuordenbarer Lautsprecher | ☐ | ☐ | |
 | T30 HTTPS-Sender | ☐ | ☐ | |
 | T31 Neustart ohne Fehler | ☐ | ☐ | |
+| T32 Bekannte Lautsprecher | ☐ | ☐ | |
+| T33 Suche mehrere Netzwerkkarten | ☐ | ☐ | |
+| T34 Lautsprecher erscheint von selbst | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -994,6 +1055,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/stereo-pair-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-06 | grün (1,6 min); OCT entfernte das Paar 0,1 s nach `/removeGroup`; beide Lautsprecher danach wiederhergestellt, Lautstärke 1, Standby |
 | `tests/hardware-pw/marge-compat.spec.ts` | 2026-12-06 | grün (8,9 s); vorher (Baseline) meldete der Lautsprecher „Failed with status = 404“ |
 | `tests/hardware-pw/marge-compat.spec.ts` (3 Tests, mit HTTPS-Wiedergabe) | 2026-12-07 | grün (18,5 s) |
+| `tests/hardware-pw/discovery.spec.ts` (Test 1) | 2026-12-07 | grün; Tests 2/3 liefen einmal rot (Suche über die falsche Netzwerkkarte, behoben), danach als opt-in markiert, weil sie in diesem Haushalt alle 16 Lautsprecher lesen würden; Listener-Nachweis von Hand: Zweitgerät nach 21 s zurück |
 
 **Bekannte Fehler aus diesen Läufen**
 
