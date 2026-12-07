@@ -56,6 +56,7 @@ from opencloudtouch.devices.api.preset_stream_routes import (
 from opencloudtouch.devices.health_check import DeviceHealthCheck
 from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
+from opencloudtouch.devices.services.sleep_timer import SleepTimerService
 from opencloudtouch.devices.services.sync_service import DeviceSyncService
 from opencloudtouch.devices.startup_check import StartupCheck
 from opencloudtouch.devices.state import DeviceStateManager
@@ -224,6 +225,7 @@ async def _init_services(
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
+    app.state.sleep_timer_service = SleepTimerService(device_repo)
     if cfg.discovery_enabled and cfg.discovery_listen and not cfg.mock_mode:
         app.state.notify_listener = _notify_listener(device_repo, sync_service, cfg)
         app.state.notify_listener.start()
@@ -483,6 +485,8 @@ async def _shutdown(app: FastAPI, repos: dict, logger: logging.Logger) -> None:
     """Graceful shutdown: stop background tasks, close repositories."""
     if getattr(app.state, "notify_listener", None):
         await app.state.notify_listener.stop()
+    if getattr(app.state, "sleep_timer_service", None):
+        await app.state.sleep_timer_service.stop()
     # Stop WebSocket manager first (stops pushing events)
     if hasattr(app.state, "ws_manager"):
         await app.state.ws_manager.stop()

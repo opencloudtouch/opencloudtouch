@@ -1482,5 +1482,17 @@
     "after": "Den Lautsprecher mit der Bose-App ins WLAN bringen, in OCT suchen und auf der Diagnose-Seite „Gerät prüfen“ ausführen.",
     "diagnosticsLink": "Diagnose öffnen",
     "linkHint": "Lautsprecher startet nicht mehr? Notfall-Wiederherstellung"
+  },
+  "sleepTimer": {
+    "label": "Sleep-Timer",
+    "placeholder": "Minuten",
+    "start": "Ausschalten in",
+    "hint": "Wähle 15, 30, 60 oder 90 Minuten oder gib 1–240 ein. Die letzte Minute wird leiser; ein Neustart von OCT löscht den Timer.",
+    "invalid": "Bitte eine ganze Zahl von 1 bis 240 eingeben.",
+    "zoneMember": "Dieser Lautsprecher folgt dem Timer des Zonen-Masters.",
+    "remaining": "Aus in {{time}}",
+    "zone": "(Zone: {{count}} Lautsprecher)",
+    "fading": "– wird leiser",
+    "cancel": "Abbrechen"
   }
 }

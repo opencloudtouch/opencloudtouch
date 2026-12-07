@@ -14,6 +14,7 @@ import SetupBadge from "../components/SetupBadge";
 import DeviceOfflineBanner from "../components/DeviceOfflineBanner";
 import RadioSearch, { RadioStation } from "../components/RadioSearch";
 import VolumeSlider from "../components/VolumeSlider";
+import SleepTimer from "../components/SleepTimer";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { PresetSkeleton } from "../components/LoadingSkeleton";
 import { Icon } from "../components/Icon";
@@ -638,6 +639,14 @@ export default function Devices({
 
             {deviceRole && !deviceOffline && (
               <ZoneRow role={deviceRole} isZoneMember={isZoneMember} masterName={masterName} />
+            )}
+
+            {deviceId && (
+              <SleepTimer
+                deviceId={deviceId}
+                disabled={deviceOffline || isStandby}
+                zoneMember={isZoneMember}
+              />
             )}
 
             {stereoPairId !== null && !deviceOffline && (

@@ -714,6 +714,37 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/{device_id}/sleep-timer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Sleep Timer
+     * @description The running timer of the speaker, if any.
+     */
+    get: operations["get_sleep_timer_api_devices__device_id__sleep_timer_get"];
+    /**
+     * Set Sleep Timer
+     * @description Put the speaker (a zone master: the whole zone) into standby after *minutes*.
+     *
+     *     The last minute fades the volume down; after standby the volume is set back. A new
+     *     timer replaces a running one. Timers live in memory: an OCT restart drops them.
+     */
+    put: operations["set_sleep_timer_api_devices__device_id__sleep_timer_put"];
+    post?: never;
+    /**
+     * Cancel Sleep Timer
+     * @description Cancel the speaker's timer; a fade in progress gets its volume back.
+     */
+    delete: operations["cancel_sleep_timer_api_devices__device_id__sleep_timer_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/presets/set": {
     parameters: {
       query?: never;
@@ -4503,6 +4534,34 @@ export interface components {
        */
       ips: string[];
     };
+    /** SleepTimerRequest */
+    SleepTimerRequest: {
+      /**
+       * Minutes
+       * @description Minutes until standby
+       */
+      minutes: number;
+    };
+    /**
+     * SleepTimerResponse
+     * @description A running timer, or ``ends_at`` null when there is none.
+     */
+    SleepTimerResponse: {
+      /** Device Id */
+      device_id: string;
+      /** Ends At */
+      ends_at?: string | null;
+      /**
+       * Fading
+       * @default false
+       */
+      fading: boolean;
+      /**
+       * Devices
+       * @description The speaker, then the members of its zone
+       */
+      devices?: string[];
+    };
     /** StereoPairMemberOut */
     StereoPairMemberOut: {
       /** Device Id */
@@ -6203,6 +6262,108 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  get_sleep_timer_api_devices__device_id__sleep_timer_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SleepTimerResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_sleep_timer_api_devices__device_id__sleep_timer_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SleepTimerRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SleepTimerResponse"];
+        };
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_sleep_timer_api_devices__device_id__sleep_timer_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };

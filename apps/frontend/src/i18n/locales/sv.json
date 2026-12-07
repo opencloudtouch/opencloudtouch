@@ -1482,5 +1482,17 @@
     "after": "Anslut högtalaren till ditt wifi med Bose-appen, sök efter den i OCT och kör \"Kontrollera enhet\" på sidan Diagnostik.",
     "diagnosticsLink": "Öppna Diagnostik",
     "linkHint": "Startar högtalaren inte längre? Nödåterställning"
+  },
+  "sleepTimer": {
+    "label": "Insomningstimer",
+    "placeholder": "Minuter",
+    "start": "Stäng av om",
+    "hint": "Välj 15, 30, 60 eller 90 minuter eller ange 1–240. Sista minuten sänks volymen; en omstart av OCT rensar timern.",
+    "invalid": "Ange ett heltal från 1 till 240.",
+    "zoneMember": "Den här högtalaren följer zonmasterns timer.",
+    "remaining": "Av om {{time}}",
+    "zone": "(zon: {{count}} högtalare)",
+    "fading": "– sänker volymen",
+    "cancel": "Avbryt"
   }
 }

@@ -14,6 +14,7 @@ from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.play_service import PlayService
+from opencloudtouch.devices.services.sleep_timer import SleepTimerService
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.marge.service import MargeService
 from opencloudtouch.migrations.service import SpeakerMigrationService
@@ -115,6 +116,11 @@ def get_recents_service(request: Request) -> RecentsService:
 def get_play_service(request: Request) -> PlayService:
     """Get play service instance from app.state (FastAPI dependency)."""
     return request.app.state.play_service
+
+
+def get_sleep_timer_service(request: Request) -> SleepTimerService:
+    """Get the sleep timer service from app.state (FastAPI dependency)."""
+    return request.app.state.sleep_timer_service
 
 
 def get_marge_service(request: Request) -> MargeService:
