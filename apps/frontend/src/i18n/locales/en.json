@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Service target not read"
+        },
+        "missing": {
+          "title": "The speaker has no usable service address",
+          "impact": "After its next restart the speaker may restart again and again.",
+          "next": "Do not restart the speaker; run the restore or the setup wizard first."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Source list not recorded yet",
           "impact": "Every source key is shown, also ones this speaker may not have.",
           "next": "Run discovery again to record the speaker's sources."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "The speaker's network link is fine"
+        },
+        "weak": {
+          "title": "The speaker's Wi-Fi signal is weak",
+          "impact": "Playback may stutter or the speaker may drop off the network.",
+          "next": "Move the speaker or the router closer, or add a repeater."
+        },
+        "unknown": {
+          "title": "Network link not read"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internet radio is available on the speaker"
+        },
+        "radio_unavailable": {
+          "title": "The speaker reports internet radio as unavailable",
+          "impact": "Radio presets served by OCT cannot play.",
+          "next": "Check the speaker's internet connection, then restart it."
+        },
+        "unknown": {
+          "title": "Service availability not read"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "The speaker reported an error",
+          "impact": "The last playback or source action may have failed.",
+          "next": "Try the action again; if the same error repeats, export this report."
         }
       }
     }

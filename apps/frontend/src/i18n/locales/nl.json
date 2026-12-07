@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Servicedoel niet gelezen"
+        },
+        "missing": {
+          "title": "De speaker heeft geen bruikbaar serviceadres",
+          "impact": "Na de volgende herstart kan de speaker steeds opnieuw opstarten.",
+          "next": "Start de speaker niet opnieuw; voer eerst het herstel of de installatiewizard uit."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Bronnenlijst nog niet vastgelegd",
           "impact": "Alle brontoetsen worden getoond, ook die deze speaker misschien niet heeft.",
           "next": "Zoek opnieuw naar apparaten om de bronnen van de speaker vast te leggen."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "De netwerkverbinding van de speaker is in orde"
+        },
+        "weak": {
+          "title": "Het wifi-signaal van de speaker is zwak",
+          "impact": "Het afspelen kan haperen of de speaker kan van het netwerk vallen.",
+          "next": "Zet speaker en router dichter bij elkaar of voeg een repeater toe."
+        },
+        "unknown": {
+          "title": "Netwerkverbinding niet gelezen"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internetradio is beschikbaar op de speaker"
+        },
+        "radio_unavailable": {
+          "title": "De speaker meldt internetradio als niet beschikbaar",
+          "impact": "Radiopresets van OCT kunnen niet spelen.",
+          "next": "Controleer de internetverbinding van de speaker en start hem daarna opnieuw."
+        },
+        "unknown": {
+          "title": "Beschikbaarheid van diensten niet gelezen"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "De speaker heeft een fout gemeld",
+          "impact": "Het laatste afspelen of de laatste bronkeuze is mogelijk mislukt.",
+          "next": "Probeer het opnieuw; komt dezelfde fout terug, exporteer dan dit rapport."
         }
       }
     }

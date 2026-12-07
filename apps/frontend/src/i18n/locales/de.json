@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Dienstziel nicht gelesen"
+        },
+        "missing": {
+          "title": "Der Lautsprecher hat keine gültige Dienstadresse",
+          "impact": "Nach dem nächsten Neustart kann der Lautsprecher immer wieder neu starten.",
+          "next": "Den Lautsprecher nicht neu starten; zuerst die Wiederherstellung oder den Setup-Assistenten ausführen."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Quellenliste noch nicht erfasst",
           "impact": "Alle Quellentasten werden angezeigt, auch solche, die dieser Lautsprecher vielleicht nicht hat.",
           "next": "Die Gerätesuche erneut starten, um die Quellen des Lautsprechers zu erfassen."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "Die Netzwerkverbindung des Lautsprechers ist in Ordnung"
+        },
+        "weak": {
+          "title": "Das WLAN-Signal des Lautsprechers ist schwach",
+          "impact": "Die Wiedergabe kann stocken oder der Lautsprecher aus dem Netz fallen.",
+          "next": "Lautsprecher und Router näher zusammenstellen oder einen Repeater ergänzen."
+        },
+        "unknown": {
+          "title": "Netzwerkverbindung nicht gelesen"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internetradio ist auf dem Lautsprecher verfügbar"
+        },
+        "radio_unavailable": {
+          "title": "Der Lautsprecher meldet Internetradio als nicht verfügbar",
+          "impact": "Radio-Presets von OCT können nicht spielen.",
+          "next": "Die Internetverbindung des Lautsprechers prüfen, dann den Lautsprecher neu starten."
+        },
+        "unknown": {
+          "title": "Verfügbarkeit der Dienste nicht gelesen"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "Der Lautsprecher hat einen Fehler gemeldet",
+          "impact": "Die letzte Wiedergabe oder Quellenwahl ist möglicherweise fehlgeschlagen.",
+          "next": "Die Aktion wiederholen; tritt derselbe Fehler erneut auf, diesen Bericht exportieren."
         }
       }
     }

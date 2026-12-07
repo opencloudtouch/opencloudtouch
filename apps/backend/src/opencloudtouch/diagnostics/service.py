@@ -92,8 +92,7 @@ def _origin(url: str) -> str:
     return f"{parts.scheme}://{(parts.hostname or '').lower()}:{port}"
 
 
-def _parse_info(xml: str) -> dict[str, str]:
-    root = ET.fromstring(xml)
+def _parse_info(root: Any) -> dict[str, str]:
     version = ""
     for component in root.iter("component"):
         if component.findtext("componentCategory") == "SCM":
@@ -123,16 +122,21 @@ class DiagnosticsService:
         self._oct_base_url = oct_base_url
         self._timeout = timeout
 
-    async def _read_info(self, ip: str) -> tuple[dict[str, str] | None, str]:
-        url = f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}/info"  # NOSONAR: speakers serve HTTP only
+    async def _read(self, ip: str, path: str) -> tuple[Any | None, str]:
+        """Parsed XML root of a speaker read, or ``(None, reason)``."""
+        url = f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}{path}"  # NOSONAR: speakers serve HTTP only
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
                 response = await client.get(url)
             if response.status_code != 200:
                 return None, f"HTTP {response.status_code}"
-            return _parse_info(response.text), ""
+            return ET.fromstring(response.text), ""
         except (httpx.HTTPError, ET.ParseError) as exc:
             return None, type(exc).__name__
+
+    async def _read_info(self, ip: str) -> tuple[dict[str, str] | None, str]:
+        root, error = await self._read(ip, "/info")
+        return (_parse_info(root) if root is not None else None), error
 
     async def device_report(self, device_id: str) -> DeviceDiagnosticReport:
         """Diagnose *device_id*; raises ``LookupError`` for an unknown device."""
@@ -143,8 +147,16 @@ class DiagnosticsService:
         info, error = await self._read_info(device.ip)
         findings = [self._reachability(device, info, error)]
         findings += self._from_info(device, info)
+        if info is not None:
+            findings.append(self._network((await self._read(device.ip, "/networkInfo"))[0]))
+            findings.append(
+                self._services((await self._read(device.ip, "/serviceAvailability"))[0])
+            )
         findings.append(self._live_connection(device_id))
         findings.append(self._capabilities(device))
+        error = self._state_manager.last_error(device_id)
+        if error is not None:
+            findings.append(self._device_error(error))
         unmatched = self._marge.unmatched_caller(device.ip) if self._marge else None
         if unmatched:
             findings.append(self._unmatched_sync(unmatched))
@@ -234,6 +246,18 @@ class DiagnosticsService:
         observed, expected = info["marge_url"], self._oct_base_url
         evidence = {"observed": observed, "expected": expected}
         host = (urlsplit(observed).hostname or "").lower()
+        if not host:
+            # GAP-01: BoseApp exits at boot without a usable service address (reboot loop)
+            return _f(
+                "marge_target",
+                "The speaker has no usable service address",
+                "marge.missing",
+                "problem",
+                "verified",
+                evidence,
+                "After its next restart the speaker may restart again and again.",
+                "Do not restart the speaker; run the restore or the setup wizard first.",
+            )
         if any(host == h or host.endswith("." + h) for h in _BOSE_CLOUD_HOSTS):
             return _f(
                 "marge_target",
@@ -315,6 +339,69 @@ class DiagnosticsService:
             "The speaker cannot load its presets and recents from OCT and retries "
             "every minute.",
             "Run the setup wizard again for this speaker so OCT knows its account.",
+        )
+
+    def _network(self, root: Any | None) -> Finding:
+        """Link and Wi-Fi signal of the connected interface (no SSID, MAC or IP)."""
+        connected = None
+        if root is not None:
+            connected = next(
+                (i for i in root.iter("interface") if i.get("state", "").endswith("_CONNECTED")),
+                None,
+            )
+        if connected is None:
+            return _f(
+                "network", "Network link not read", "network.unknown", "unknown",
+                "unknown", {}, "Not known.", _UNKNOWN_STEP,
+            )
+        evidence = {"state": connected.get("state", ""), "signal": connected.get("signal", "")}
+        if evidence["signal"] in ("POOR_SIGNAL", "MARGINAL_SIGNAL"):
+            return _f(
+                "network", "The speaker's Wi-Fi signal is weak", "network.weak",
+                "warning", "verified", evidence,
+                "Playback may stutter or the speaker may drop off the network.",
+                "Move the speaker or the router closer, or add a repeater.",
+            )
+        return _f(
+            "network", "The speaker's network link is fine", "network.ok", "ok",
+            "verified", evidence, "None.", "Nothing to do.",
+        )
+
+    def _services(self, root: Any | None) -> Finding:
+        """Services the speaker reports unavailable; internet radio is what OCT relies on."""
+        if root is None:
+            return _f(
+                "services", "Service availability not read", "services.unknown",
+                "unknown", "unknown", {}, "Not known.", _UNKNOWN_STEP,
+            )
+        unavailable = [
+            s.get("type", "") for s in root.iter("service") if s.get("isAvailable") == "false"
+        ]
+        evidence = {"unavailable": unavailable}
+        if "LOCAL_INTERNET_RADIO" in unavailable:
+            return _f(
+                "services", "The speaker reports internet radio as unavailable",
+                "services.radio_unavailable", "warning", "verified", evidence,
+                "Radio presets served by OCT cannot play.",
+                "Check the speaker's internet connection, then restart it.",
+            )
+        return _f(
+            "services", "Internet radio is available on the speaker", "services.ok",
+            "ok", "verified", evidence, "None.", "Nothing to do.",
+        )
+
+    def _device_error(self, event: Any) -> Finding:
+        return _f(
+            "device_error", "The speaker reported an error", "device_error.reported",
+            "warning", "verified",
+            {
+                "code": event.error_code,
+                "name": event.error_name,
+                "severity": event.error_severity,
+                "at": event.timestamp.isoformat(),
+            },
+            "The last playback or source action may have failed.",
+            "Try the action again; if the same error repeats, export this report.",
         )
 
     def _live_connection(self, device_id: str) -> Finding:

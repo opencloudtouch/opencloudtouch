@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Tjänstemålet kunde inte läsas"
+        },
+        "missing": {
+          "title": "Högtalaren har ingen giltig tjänstadress",
+          "impact": "Efter nästa omstart kan högtalaren starta om gång på gång.",
+          "next": "Starta inte om högtalaren; kör först återställningen eller installationsguiden."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Källistan är inte registrerad ännu",
           "impact": "Alla källknappar visas, även sådana som högtalaren kanske saknar.",
           "next": "Sök efter enheter igen för att registrera högtalarens källor."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "Högtalarens nätverksanslutning är bra"
+        },
+        "weak": {
+          "title": "Högtalarens wifi-signal är svag",
+          "impact": "Uppspelningen kan hacka eller högtalaren kan tappa nätverket.",
+          "next": "Flytta högtalaren och routern närmare varandra eller lägg till en repeater."
+        },
+        "unknown": {
+          "title": "Nätverksanslutningen lästes inte"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internetradio är tillgänglig på högtalaren"
+        },
+        "radio_unavailable": {
+          "title": "Högtalaren rapporterar internetradio som otillgänglig",
+          "impact": "Radioförval från OCT kan inte spelas.",
+          "next": "Kontrollera högtalarens internetanslutning och starta sedan om den."
+        },
+        "unknown": {
+          "title": "Tjänsternas tillgänglighet lästes inte"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "Högtalaren rapporterade ett fel",
+          "impact": "Den senaste uppspelningen eller källvalet kan ha misslyckats.",
+          "next": "Försök igen; om samma fel upprepas, exportera den här rapporten."
         }
       }
     }

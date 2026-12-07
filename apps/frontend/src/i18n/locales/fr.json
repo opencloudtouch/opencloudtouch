@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Cible du service non lue"
+        },
+        "missing": {
+          "title": "L'enceinte n'a pas d'adresse de service valide",
+          "impact": "Après le prochain redémarrage, l'enceinte risque de redémarrer en boucle.",
+          "next": "Ne redémarrez pas l'enceinte ; lancez d'abord la restauration ou l'assistant de configuration."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Liste des sources pas encore enregistrée",
           "impact": "Toutes les touches de source sont affichées, même celles que l'enceinte n'a peut-être pas.",
           "next": "Relancez la recherche pour enregistrer les sources de l'enceinte."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "La connexion réseau de l'enceinte est correcte"
+        },
+        "weak": {
+          "title": "Le signal Wi-Fi de l'enceinte est faible",
+          "impact": "La lecture peut saccader ou l'enceinte peut perdre le réseau.",
+          "next": "Rapprochez l'enceinte et le routeur ou ajoutez un répéteur."
+        },
+        "unknown": {
+          "title": "Connexion réseau non lue"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "La radio Internet est disponible sur l'enceinte"
+        },
+        "radio_unavailable": {
+          "title": "L'enceinte signale la radio Internet comme indisponible",
+          "impact": "Les présélections radio d'OCT ne peuvent pas être lues.",
+          "next": "Vérifiez la connexion Internet de l'enceinte, puis redémarrez-la."
+        },
+        "unknown": {
+          "title": "Disponibilité des services non lue"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "L'enceinte a signalé une erreur",
+          "impact": "La dernière lecture ou sélection de source a peut-être échoué.",
+          "next": "Réessayez ; si la même erreur se répète, exportez ce rapport."
         }
       }
     }

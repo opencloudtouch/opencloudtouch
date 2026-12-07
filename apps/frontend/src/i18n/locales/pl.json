@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Cel usługi nie został odczytany"
+        },
+        "missing": {
+          "title": "Głośnik nie ma prawidłowego adresu usługi",
+          "impact": "Po następnym restarcie głośnik może uruchamiać się ponownie w kółko.",
+          "next": "Nie uruchamiaj ponownie głośnika; najpierw wykonaj przywracanie lub kreator konfiguracji."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Lista źródeł nie została jeszcze zapisana",
           "impact": "Wyświetlane są wszystkie przyciski źródeł, także te, których ten głośnik może nie mieć.",
           "next": "Wyszukaj urządzenia ponownie, aby zapisać źródła głośnika."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "Połączenie sieciowe głośnika jest w porządku"
+        },
+        "weak": {
+          "title": "Sygnał Wi-Fi głośnika jest słaby",
+          "impact": "Odtwarzanie może się przerywać lub głośnik może wypaść z sieci.",
+          "next": "Przysuń głośnik i router bliżej siebie lub dodaj wzmacniacz sygnału."
+        },
+        "unknown": {
+          "title": "Nie odczytano połączenia sieciowego"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Radio internetowe jest dostępne na głośniku"
+        },
+        "radio_unavailable": {
+          "title": "Głośnik zgłasza radio internetowe jako niedostępne",
+          "impact": "Presety radiowe z OCT nie mogą być odtwarzane.",
+          "next": "Sprawdź połączenie internetowe głośnika, a następnie uruchom go ponownie."
+        },
+        "unknown": {
+          "title": "Nie odczytano dostępności usług"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "Głośnik zgłosił błąd",
+          "impact": "Ostatnie odtwarzanie lub wybór źródła mogły się nie powieść.",
+          "next": "Powtórz czynność; jeśli ten sam błąd się powtórzy, wyeksportuj ten raport."
         }
       }
     }

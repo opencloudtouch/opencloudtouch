@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Destino del servicio no leído"
+        },
+        "missing": {
+          "title": "El altavoz no tiene una dirección de servicio válida",
+          "impact": "Tras el próximo reinicio, el altavoz podría reiniciarse una y otra vez.",
+          "next": "No reinicies el altavoz; ejecuta antes la restauración o el asistente de configuración."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Lista de fuentes aún no registrada",
           "impact": "Se muestran todas las teclas de fuente, también las que este altavoz quizá no tenga.",
           "next": "Vuelva a buscar dispositivos para registrar las fuentes del altavoz."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "La conexión de red del altavoz es correcta"
+        },
+        "weak": {
+          "title": "La señal Wi-Fi del altavoz es débil",
+          "impact": "La reproducción puede cortarse o el altavoz puede perder la red.",
+          "next": "Acerca el altavoz y el router o añade un repetidor."
+        },
+        "unknown": {
+          "title": "Conexión de red no leída"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "La radio por internet está disponible en el altavoz"
+        },
+        "radio_unavailable": {
+          "title": "El altavoz indica que la radio por internet no está disponible",
+          "impact": "Las presintonías de radio de OCT no pueden reproducirse.",
+          "next": "Comprueba la conexión a internet del altavoz y reinícialo."
+        },
+        "unknown": {
+          "title": "Disponibilidad de servicios no leída"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "El altavoz ha informado de un error",
+          "impact": "La última reproducción o selección de fuente puede haber fallado.",
+          "next": "Repite la acción; si el mismo error se repite, exporta este informe."
         }
       }
     }
