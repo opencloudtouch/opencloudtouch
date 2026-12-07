@@ -23,7 +23,7 @@ from opencloudtouch.devices.events import (
 )
 from opencloudtouch.devices.interfaces import IDeviceRepository
 from opencloudtouch.devices.models import SyncResult
-from opencloudtouch.discovery import DiscoveredDevice
+from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT, DiscoveredDevice
 
 if TYPE_CHECKING:
     from opencloudtouch.settings.repository import SettingsRepository
@@ -151,6 +151,10 @@ class DeviceSyncService:
             bool(self.settings_repo),
         )
 
+        # Known speakers at their stored address: unicast works where multicast does
+        # not (Docker bridge, VLAN, host firewall; GAP-27)
+        devices.extend(await self._known_devices())
+
         # SSDP Discovery
         if self.discovery_enabled:
             devices.extend(await self._discover_via_ssdp())
@@ -199,6 +203,19 @@ class DeviceSyncService:
         await self.repository.upsert(device)
         logger.info("Probed and synced device: %s (%s)", device.name, device.device_id)
         return device
+
+    async def _known_devices(self) -> List[DiscoveredDevice]:
+        """Speakers already in the database, to be re-probed at their stored address."""
+        try:
+            known = await self.repository.get_all()
+        except Exception:
+            logger.exception("Reading known devices failed")
+            return []
+        return [
+            DiscoveredDevice(ip=d.ip, port=SOUNDTOUCH_HTTP_PORT)
+            for d in known or []
+            if getattr(d, "ip", "")
+        ]
 
     async def _discover_via_ssdp(self) -> List[DiscoveredDevice]:
         """

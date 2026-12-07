@@ -163,6 +163,7 @@ async def test_init_services_skips_health_check_when_device_polling_disabled(
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -187,6 +188,7 @@ async def test_init_services_starts_health_check_when_device_polling_enabled(
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -219,6 +221,7 @@ async def test_init_services_skips_health_check_in_mock_mode_regardless_of_polli
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -605,6 +608,7 @@ async def test_init_services_wires_dlna_service_into_preset_service(
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -707,3 +711,28 @@ async def test_multiroom_event_reconciles_zones_and_pairs():
     await _multiroom_reconcile(app)("DEV1")
 
     assert calls == ["zones", "pairs"]
+
+
+@pytest.mark.asyncio
+async def test_init_services_starts_the_notify_listener_when_enabled(mock_init_services_deps):
+    """GAP-25: with discovery and listening on, the SSDP NOTIFY listener starts."""
+    from fastapi import FastAPI
+
+    from opencloudtouch.main import _init_services
+
+    app = FastAPI()
+    cfg = MagicMock()
+    cfg.mock_mode = False
+    cfg.device_polling_enabled = True
+    cfg.discovery_timeout = 3
+    cfg.manual_device_ips_list = []
+    cfg.discovery_enabled = True
+    cfg.discovery_listen = True
+    cfg.discovery_interface_ip = "192.168.1.5"
+
+    with patch(
+        "opencloudtouch.devices.discovery.notify_listener.SsdpNotifyListener.start"
+    ) as start:
+        await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
+
+    start.assert_called_once()
