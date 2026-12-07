@@ -60,12 +60,12 @@ class TestRadioBrowserPlayback:
         body = response.json()
         assert body["name"] == "1LIVE"
         assert body["streamType"] == "liveRadio"
-        assert body["audio"]["streamUrl"].startswith("http://")  # HTTPS→HTTP
+        assert body["audio"]["streamUrl"] == MOCK_STATION.url  # kept as is (GAP-15)
         assert len(body["audio"]["streams"]) == 1
 
     @patch("opencloudtouch.bmx.radiobrowser_routes.get_radio_adapter")
-    def test_stream_url_converted_https_to_http(self, mock_factory, client):
-        """Test HTTPS stream URLs are converted to HTTP for Bose compatibility."""
+    def test_https_stream_url_is_kept(self, mock_factory, client):
+        """HTTPS stream URLs are passed on unchanged (GAP-15)."""
         mock_adapter = AsyncMock()
         mock_adapter.get_station_by_uuid.return_value = MOCK_STATION
         mock_factory.return_value = mock_adapter
@@ -76,8 +76,7 @@ class TestRadioBrowserPlayback:
 
         body = response.json()
         stream_url = body["audio"]["streams"][0]["streamUrl"]
-        assert stream_url.startswith("http://")
-        assert "https://" not in stream_url
+        assert stream_url == MOCK_STATION.url
 
     @patch("opencloudtouch.bmx.radiobrowser_routes.get_radio_adapter")
     def test_response_contains_image_url(self, mock_factory, client):

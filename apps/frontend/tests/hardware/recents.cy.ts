@@ -14,7 +14,9 @@ const deviceId = String(Cypress.expose("deviceId") ?? "");
 const device = `${octUrl}/api/devices/${encodeURIComponent(deviceId)}`;
 const card = '[data-test="device-card"]';
 
-const locations = (xml: string) => [...xml.matchAll(/location="([^"]*)"/g)].map((m) => m[1]);
+// attribute on the speaker (location="..."), element in OCT's Marge answer (<location>...)
+const locations = (xml: string) =>
+  [...xml.matchAll(/location(?:="|>)([^"<]*)/g)].map((m) => m[1]);
 
 /** The speaker's own /now_playing (OCT's now-playing reports a location for DLNA only). */
 function waitForLocation(ip: string, location: string, triesLeft = 30) {
@@ -37,6 +39,7 @@ function play(ip: string, slot: number, location: string) {
 
 (octUrl && deviceId ? describe : describe.skip)("Recents on real hardware", () => {
   let ip = "";
+  let account = "";
   let slots: { slot: number; location: string }[] = [];
 
   before(() => {
@@ -44,6 +47,7 @@ function play(ip: string, slot: number, location: string) {
       ip = body.ip;
       cy.request(`http://${ip}:8090/info`).then(({ body: info }) => {
         const marge = /<margeURL>([^<]*)/.exec(String(info))?.[1] ?? "";
+        account = /<margeAccountUUID>([^<]*)/.exec(String(info))?.[1] ?? "";
         if (!marge.includes(new URL(octUrl).host)) {
           throw new Error(`Speaker reports to ${marge}, not this OCT: pair it first (T06).`);
         }
@@ -77,7 +81,9 @@ function play(ip: string, slot: number, location: string) {
     play(ip, a.slot, a.location);
     cy.wait(3000); // the speaker posts its recent to OCT a moment after the start
 
-    for (const url of [`http://${ip}:8090/recents`, `${octUrl}/v1/systems/devices/${deviceId}/recents`]) {
+    // OCT side: the Marge path the speaker itself reads its recents back from
+    const octRecents = `${octUrl}/streaming/account/${account}/device/${deviceId}/recents`;
+    for (const url of [`http://${ip}:8090/recents`, octRecents]) {
       cy.request(url).then(({ body }) => {
         const list = locations(String(body));
         expect(list[0], `${url}: newest`).to.eq(a.location);

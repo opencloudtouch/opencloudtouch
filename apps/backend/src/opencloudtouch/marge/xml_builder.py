@@ -198,57 +198,6 @@ def build_sources_xml() -> ET.Element:
     return sources_elem
 
 
-def build_devices_xml(devices: list[Any] | None = None) -> ET.Element:
-    """Build XML element for multiroom devices list.
-
-    Args:
-        devices: List of devices (optional, for multiroom)
-
-    Returns:
-        XML Element for <devices>
-    """
-    devices_elem = ET.Element("devices")
-
-    # For now, return empty list (multiroom not implemented)
-    if devices:
-        for device in devices:
-            device_elem = ET.SubElement(devices_elem, "device")
-            device_elem.set("deviceId", device.device_id)
-            device_elem.set("name", device.name)
-
-    return devices_elem
-
-
-def build_full_account_xml(
-    presets: list[Any], recents: list[Any] | None = None
-) -> ET.Element:
-    """Build XML element for full account sync.
-
-    Args:
-        presets: List of preset models
-        recents: List of recent items (optional)
-
-    Returns:
-        XML Element for <boseAccount>
-    """
-    account_elem = ET.Element("boseAccount")
-    account_elem.set("version", "1.0")
-
-    # Add presets
-    presets_xml = build_presets_xml(presets)
-    account_elem.append(presets_xml)
-
-    # Add recents
-    recents_xml = build_recents_xml(recents)
-    account_elem.append(recents_xml)
-
-    # Add sources
-    sources_xml = build_sources_xml()
-    account_elem.append(sources_xml)
-
-    return account_elem
-
-
 def _source_element(
     parent: ET.Element, src: Any, catalogue_ids: bool = False
 ) -> ET.Element:

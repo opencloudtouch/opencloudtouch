@@ -14,7 +14,6 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from opencloudtouch.bmx.models import BmxAudio, BmxPlaybackResponse, BmxStream
-from opencloudtouch.bmx.stream_utils import convert_https_to_http
 from opencloudtouch.bmx.tunein import get_oct_base_url
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.radio.adapter import get_radio_adapter
@@ -70,8 +69,7 @@ async def bmx_radiobrowser_playback(uuid: str) -> JSONResponse:
             headers={"Access-Control-Allow-Origin": "*"},
         )
 
-    # Convert HTTPS to HTTP for Bose device compatibility
-    stream_url = convert_https_to_http(station.url)
+    stream_url = station.url  # HTTPS plays on firmware 27.0.6 (GAP-15)
     logger.debug(
         "[BMX RADIOBROWSER] Station details: name=%s, url=%s, resolved=%s, codec=%s, bitrate=%s",
         station.name,
