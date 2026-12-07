@@ -566,3 +566,57 @@ Zweitgerät was not needed). Test OCT on this branch, Testgerät paired through 
   before pairing), previous OCT host, volume 1, standby; test OCT stopped.
 - Open: GAP-10 music-account settings and the auth-server call stay unserved (404 + WARNING,
   shapes unknown); GAP-11 (unused `/v1/systems` routes) and GAP-12 (`streaming_token`) unchanged.
+
+## Milestone 8 (cloud answers from firmware evidence), 2026-12-07
+
+Method per task: firmware evidence (BoseApp 27.0.6 decompiled with Ghidra through REA, rootfs
+strings, earlier boot logs), hardware baseline on the Testgerät before the change, change with
+failing tests first, hardware re-check. Testgerät paired through the wizard (backup
+`.out/hw-m8-79`), restored at the end.
+
+Firmware evidence and outcome per gap:
+- **GAP-12 + GAP-10 auth-server (task 38):** `GET /streaming/device/<id>/streaming_token` is
+  `MargeClient::AuthServerInfoRequest` (string xref 0x531b75 -> 0x2c17a4), sent by STSCertified
+  for SPOTIFY. Its callback `MargeClient::AuthServerInfoRequestCB` (0x2c561c) reads only the
+  status 200 and an optional `Authorization` response header (stored as the OAuth server token);
+  the body is never read. The OAuth URL is derived locally (an IP host gives the unusable
+  `http://192oauth.168...`). Baseline: token "" and "Spotify refresh token was an empty string";
+  OCT's invented JSON had no effect. Now: 200 with an empty body; re-check:
+  `HandleAuthServerInfoRequestSuccessCB` with token "" as before. This also resolves GAP-10's
+  "auth-server info call (path unresolved)".
+- **GAP-11 + GAP-05 (tasks 39, 40):** no rootfs binary contains `v1/systems`,
+  `stats/usage` or a blacklist path; 15 OCT access logs with all reboots of 2026-12-06/07 show
+  no speaker request to `/v1/systems/*`, `/v1/blacklist`, `/streaming/stats/usage` or
+  `POST /setMargeAccount` (the only `/v1/systems` hit came from OCT's own recents spec). The
+  firmware's blacklist fetch fails before any connection (`GET Blacklist Failed, rsp=0` at every
+  boot) and keeps its NVRAM filter. Removed: those routes, the dead builders
+  `build_devices_xml`/`build_full_account_xml` and their tests; `recents.cy.ts` and the e2e
+  emulator spec use the real Marge paths; OpenAPI regenerated. Re-check: all 9 distinct boot
+  requests answered 200, no "Unserved firmware call".
+- **GAP-08 (task 41):** `MargeAccount_ApplyFullAccount` takes the speaker **name** from its own
+  `/full` entry (p2-05b). Adding OCT's stored name would let a stale OCT name rename the speaker
+  at boot, so the entry stays without `<name>` by decision (speaker authoritative for its name);
+  `macaddress` is not in the `/full` device schema. A test pins the decision. The extra account
+  elements stay (tolerated live; removing them gains nothing).
+- **GAP-15 (task 42):** contradicted on hardware. With the rewrite disabled, HTTPS streams played
+  over TLS (radioparadise and the DLF CDN: `ESTABLISHED :443`, about 230-330 KB per 10 s,
+  PLAY_STATE, volume 1). `convert_https_to_http` removed from the Orion, RadioBrowser and TuneIn
+  paths (module deleted). **GAP-14** stays open: the firmware log reads `askAgainAfter` as
+  seconds ("setting polling time to askAgainAfter seconds: 60000"); without a reference Bose
+  value and with STSCertified only available as strings, a new value would be a guess.
+- **GAP-37 (task 43):** the firmware schemas define `errorNotification`
+  (`deviceID` + `<error value name severity>`), `<updates><err>` and `criticalErrorUpdate`
+  (`<criticalError type desc>`); the parser now maps the first two to SOURCE_ERROR and logs a
+  critical error with its type. Baseline and re-check: an unreachable stream gives
+  `INVALID_SOURCE` and no error element (as on 2026-12-05); the real elements could not be
+  provoked.
+- **GAP-38 (task 43):** **contradicted.** `POST :8090/notification` with
+  `<updates deviceID=..><sourcesUpdated/></updates>` made the paired Testgerät fetch `/full`
+  within 6 s (also seen in the DLNA experiments T21/D-2, 2026-11-26). The 2026-12-05 "no-op" was
+  measured on an unbound unit. `notify_sources_updated` stays.
+- Incident: one direct `/select` from standby raised the volume to 10 (GAP-32 firmware wake);
+  the stream was unreachable, so nothing played; reset to 1 at once. Later runs wake the speaker
+  on an unreachable stream first, then set volume 1.
+- Verification: new tests failed first; `pytest tests/unit` 3249 passed; `test_api_contract` 27
+  passed; ruff F/E9 clean on the changed modules; `marge-compat.spec.ts` (3 tests) green.
+- End state: Testgerät restored from `.out/hw-m8-79`, previous OCT host, volume 1, standby.
