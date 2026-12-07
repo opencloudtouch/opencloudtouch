@@ -280,9 +280,11 @@ class DlnaService:
                 seen |= keys
                 merged.append(item)
         more_hits = any(
-            p.total_matches > p.number_returned
-            if p.total_matches is not None
-            else p.number_returned >= SEARCH_PAGE_SIZE
+            (
+                p.total_matches > p.number_returned
+                if p.total_matches is not None
+                else p.number_returned >= SEARCH_PAGE_SIZE
+            )
             for p in pages
         )
         page = self._playable_page(

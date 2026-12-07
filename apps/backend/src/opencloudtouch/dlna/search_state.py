@@ -88,7 +88,8 @@ RetestOutcome = Literal["switched_on", "kept", "failed", "unchanged"]
 @dataclass(frozen=True)
 class RetestResult:
     """switched_on: OCT had switched it off and the test passed; kept: a user choice
-    stays; failed: no user choice and the test failed; unchanged: on before and after."""
+    stays; failed: no user choice and the test failed; unchanged: on before and after.
+    """
 
     steps: list[ProbeStep]
     outcome: RetestOutcome
