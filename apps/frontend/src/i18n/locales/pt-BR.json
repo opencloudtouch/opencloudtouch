@@ -1494,5 +1494,24 @@
     "zone": "(zona: {{count}} alto-falantes)",
     "fading": "– abaixando o volume",
     "cancel": "Cancelar"
+  },
+  "backups": {
+    "title": "Backups no servidor OCT",
+    "intro": "O OCT pode fazer backup no servidor das configurações de um alto-falante (endereços de serviço, conta, arquivos de predefinições). O backup contém logins de serviços de música e por isso fica no servidor. A restauração devolve o que o assistente de configuração alterou e reinicia o alto-falante.",
+    "linkHint": "Backups no servidor OCT",
+    "create": "Fazer backup agora",
+    "created": "Backup criado.",
+    "none": "Ainda não há backup.",
+    "loading": "Carregando …",
+    "noDevices": "Nenhum alto-falante conhecido.",
+    "restore": "Restaurar",
+    "restoreTitle": "Restaurar este backup?",
+    "restoreWarning": "O alto-falante recebe de volta os endereços de serviço e os arquivos de rede deste backup e reinicia (cerca de 2 minutos). Predefinições e conta no alto-falante permanecem como estão.",
+    "restored": "Restaurado; o alto-falante está reiniciando.",
+    "restoreFailed": "A restauração falhou; o alto-falante não foi reiniciado.",
+    "delete": "Excluir",
+    "deleteTitle": "Excluir este backup?",
+    "deleteWarning": "Este backup é excluído do servidor.",
+    "deleted": "Backup excluído."
   }
 }

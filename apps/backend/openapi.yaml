@@ -3579,6 +3579,126 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/backups:
+    post:
+      tags:
+      - Recovery
+      summary: Create Backup
+      description: Read the speaker's settings and persistence over SSH and keep them
+        on the server.
+      operationId: create_backup_api_devices__device_id__backups_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerBackupResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Recovery
+      summary: List Backups
+      description: The speaker's backups on the server, newest first (at most five
+        are kept).
+      operationId: list_backups_api_devices__device_id__backups_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServerBackupResponse'
+                title: Response List Backups Api Devices  Device Id  Backups Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/backups/{backup_id}:
+    delete:
+      tags:
+      - Recovery
+      summary: Delete Backup
+      operationId: delete_backup_api_devices__device_id__backups__backup_id__delete
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: backup_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Backup Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/backups/{backup_id}/restore:
+    post:
+      tags:
+      - Recovery
+      summary: Restore Backup
+      description: Write OCT's setup files from the backup back to the speaker and
+        reboot it.
+      operationId: restore_backup_api_devices__device_id__backups__backup_id__restore_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: backup_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Backup Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreWizardResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/devices/{device_id}/zone:
     get:
       tags:
@@ -6546,6 +6666,31 @@ components:
       - tag
       title: SearchType
       description: Search type enum.
+    ServerBackupResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        created_at:
+          type: string
+          title: Created At
+        size:
+          type: integer
+          title: Size
+        sha256:
+          type: string
+          title: Sha256
+        file_count:
+          type: integer
+          title: File Count
+      type: object
+      required:
+      - id
+      - created_at
+      - size
+      - sha256
+      - file_count
+      title: ServerBackupResponse
     SetBassRequest:
       properties:
         level:

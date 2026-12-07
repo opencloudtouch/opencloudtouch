@@ -188,6 +188,8 @@ export default function Diagnostics() {
       </div>
       <p className="ui-small">
         <Link to="/recovery/emergency">{t("emergency.linkHint")}</Link>
+        {" · "}
+        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
       </p>
 
       {/* Server Info */}

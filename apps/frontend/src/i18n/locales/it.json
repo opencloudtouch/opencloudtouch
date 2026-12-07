@@ -1494,5 +1494,24 @@
     "zone": "(zona: {{count}} altoparlanti)",
     "fading": "– volume in calo",
     "cancel": "Annulla"
+  },
+  "backups": {
+    "title": "Backup sul server OCT",
+    "intro": "OCT può salvare sul server le impostazioni di un altoparlante (indirizzi dei servizi, account, file dei preset). Un backup contiene gli accessi ai servizi musicali e quindi resta sul server. Il ripristino riporta ciò che la procedura guidata ha modificato e riavvia l'altoparlante.",
+    "linkHint": "Backup sul server OCT",
+    "create": "Esegui backup ora",
+    "created": "Backup creato.",
+    "none": "Ancora nessun backup.",
+    "loading": "Caricamento …",
+    "noDevices": "Nessun altoparlante noto.",
+    "restore": "Ripristina",
+    "restoreTitle": "Ripristinare questo backup?",
+    "restoreWarning": "L'altoparlante riceve gli indirizzi dei servizi e i file di rete di questo backup e si riavvia (circa 2 minuti). Preset e account sull'altoparlante restano invariati.",
+    "restored": "Ripristinato; l'altoparlante si riavvia.",
+    "restoreFailed": "Ripristino non riuscito; l'altoparlante non è stato riavviato.",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare questo backup?",
+    "deleteWarning": "Questo backup viene eliminato dal server.",
+    "deleted": "Backup eliminato."
   }
 }

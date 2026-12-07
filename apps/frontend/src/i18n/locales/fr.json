@@ -1494,5 +1494,24 @@
     "zone": "(zone : {{count}} enceintes)",
     "fading": "– volume en baisse",
     "cancel": "Annuler"
+  },
+  "backups": {
+    "title": "Sauvegardes sur le serveur OCT",
+    "intro": "OCT peut sauvegarder sur le serveur les réglages d'une enceinte (adresses de service, compte, fichiers de présélections). Une sauvegarde contient des identifiants de services musicaux et reste donc sur le serveur. Une restauration remet ce que l'assistant de configuration a modifié et redémarre l'enceinte.",
+    "linkHint": "Sauvegardes sur le serveur OCT",
+    "create": "Sauvegarder maintenant",
+    "created": "Sauvegarde créée.",
+    "none": "Aucune sauvegarde.",
+    "loading": "Chargement …",
+    "noDevices": "Aucune enceinte connue.",
+    "restore": "Restaurer",
+    "restoreTitle": "Restaurer cette sauvegarde ?",
+    "restoreWarning": "L'enceinte récupère les adresses de service et les fichiers réseau de cette sauvegarde et redémarre (environ 2 minutes). Les présélections et le compte de l'enceinte restent inchangés.",
+    "restored": "Restauré ; l'enceinte redémarre.",
+    "restoreFailed": "Échec de la restauration ; l'enceinte n'a pas été redémarrée.",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer cette sauvegarde ?",
+    "deleteWarning": "Cette sauvegarde est supprimée du serveur.",
+    "deleted": "Sauvegarde supprimée."
   }
 }

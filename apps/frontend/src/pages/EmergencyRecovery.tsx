@@ -35,6 +35,9 @@ export default function EmergencyRecovery() {
     <div className="dg" data-test="emergency-recovery-page">
       <h1 className="ui-h1">{k("title")}</h1>
       <p>{k("intro")}</p>
+      <p className="ui-small">
+        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
+      </p>
 
       <p className="wz-status wz-status--warning" role="note">
         <span className="wz-icon" aria-hidden="true">

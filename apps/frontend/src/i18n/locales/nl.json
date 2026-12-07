@@ -1494,5 +1494,24 @@
     "zone": "(zone: {{count}} speakers)",
     "fading": "– wordt zachter",
     "cancel": "Annuleren"
+  },
+  "backups": {
+    "title": "Back-ups op de OCT-server",
+    "intro": "OCT kan de instellingen van een speaker (serviceadressen, account, presetbestanden) op de server back-uppen. Een back-up bevat inloggegevens van muziekdiensten en blijft daarom op de server. Bij herstel zet OCT terug wat de installatiewizard heeft gewijzigd en herstart de speaker.",
+    "linkHint": "Back-ups op de OCT-server",
+    "create": "Nu back-uppen",
+    "created": "Back-up gemaakt.",
+    "none": "Nog geen back-up.",
+    "loading": "Laden …",
+    "noDevices": "Nog geen speakers bekend.",
+    "restore": "Herstellen",
+    "restoreTitle": "Deze back-up herstellen?",
+    "restoreWarning": "De speaker krijgt de serviceadressen en netwerkbestanden uit deze back-up terug en herstart (ongeveer 2 minuten). Presets en account op de speaker blijven zoals ze zijn.",
+    "restored": "Hersteld; de speaker herstart.",
+    "restoreFailed": "Herstel mislukt; de speaker is niet herstart.",
+    "delete": "Verwijderen",
+    "deleteTitle": "Deze back-up verwijderen?",
+    "deleteWarning": "Deze back-up wordt van de server verwijderd.",
+    "deleted": "Back-up verwijderd."
   }
 }

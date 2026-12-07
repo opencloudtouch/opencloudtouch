@@ -1494,5 +1494,24 @@
     "zone": "(Zone: {{count}} Lautsprecher)",
     "fading": "– wird leiser",
     "cancel": "Abbrechen"
+  },
+  "backups": {
+    "title": "Sicherungen auf dem OCT-Server",
+    "intro": "OCT kann die Einstellungen eines Lautsprechers (Dienstadressen, Konto, Presets-Dateien) auf dem Server sichern. Die Sicherung enthält Anmeldedaten von Musikdiensten und bleibt deshalb auf dem Server. Beim Wiederherstellen schreibt OCT zurück, was der Setup-Assistent geändert hat, und startet den Lautsprecher neu.",
+    "linkHint": "Sicherungen auf dem OCT-Server",
+    "create": "Jetzt sichern",
+    "created": "Sicherung erstellt.",
+    "none": "Noch keine Sicherung.",
+    "loading": "Wird geladen …",
+    "noDevices": "Noch keine Lautsprecher bekannt.",
+    "restore": "Wiederherstellen",
+    "restoreTitle": "Sicherung wiederherstellen?",
+    "restoreWarning": "Der Lautsprecher bekommt die Dienstadressen und Netzwerkdateien aus dieser Sicherung zurück und startet neu (etwa 2 Minuten). Presets und Konto auf dem Lautsprecher bleiben, wie sie sind.",
+    "restored": "Wiederhergestellt; der Lautsprecher startet neu.",
+    "restoreFailed": "Wiederherstellung fehlgeschlagen; am Lautsprecher wurde nichts neu gestartet.",
+    "delete": "Löschen",
+    "deleteTitle": "Sicherung löschen?",
+    "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
+    "deleted": "Sicherung gelöscht."
   }
 }

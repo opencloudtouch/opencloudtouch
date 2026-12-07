@@ -1494,5 +1494,24 @@
     "zone": "(strefa: {{count}} głośniki)",
     "fading": "– ściszanie",
     "cancel": "Anuluj"
+  },
+  "backups": {
+    "title": "Kopie zapasowe na serwerze OCT",
+    "intro": "OCT może zapisać na serwerze ustawienia głośnika (adresy usług, konto, pliki presetów). Kopia zawiera dane logowania do serwisów muzycznych, dlatego pozostaje na serwerze. Przywracanie zapisuje z powrotem to, co zmienił kreator konfiguracji, i uruchamia głośnik ponownie.",
+    "linkHint": "Kopie zapasowe na serwerze OCT",
+    "create": "Utwórz kopię teraz",
+    "created": "Kopia utworzona.",
+    "none": "Brak kopii.",
+    "loading": "Wczytywanie …",
+    "noDevices": "Brak znanych głośników.",
+    "restore": "Przywróć",
+    "restoreTitle": "Przywrócić tę kopię?",
+    "restoreWarning": "Głośnik odzyska adresy usług i pliki sieciowe z tej kopii i uruchomi się ponownie (około 2 minut). Presety i konto na głośniku pozostaną bez zmian.",
+    "restored": "Przywrócono; głośnik uruchamia się ponownie.",
+    "restoreFailed": "Przywracanie nie powiodło się; głośnik nie został uruchomiony ponownie.",
+    "delete": "Usuń",
+    "deleteTitle": "Usunąć tę kopię?",
+    "deleteWarning": "Ta kopia zostanie usunięta z serwera.",
+    "deleted": "Kopia usunięta."
   }
 }
