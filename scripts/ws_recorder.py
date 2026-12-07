@@ -63,7 +63,15 @@ async def record_speaker(
             error = repr(exc)
         if down_since is None:
             down_since = _now()
-            write({"speaker": label, "event": "disconnected", "error": error})
+            # one clock read: the reconnect line's down_since must equal this ts
+            write(
+                {
+                    "ts": down_since,
+                    "speaker": label,
+                    "event": "disconnected",
+                    "error": error,
+                }
+            )
         await asyncio.sleep(retry)
 
 
