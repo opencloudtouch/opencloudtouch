@@ -224,6 +224,9 @@ async def _init_services(
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
+    if cfg.discovery_enabled and cfg.discovery_listen and not cfg.mock_mode:
+        app.state.notify_listener = _notify_listener(device_repo, sync_service, cfg)
+        app.state.notify_listener.start()
     app.state.play_service = PlayService(device_repo, recents_repo)
 
     # Zone service (with injected client factory to avoid circular deps)
@@ -457,8 +460,29 @@ async def _init_websocket_pipeline(
         logger.info("WebSocketManager: no devices to connect to")
 
 
+def _notify_listener(device_repo, sync_service, cfg):
+    """SSDP NOTIFY listener: an announced new or moved speaker is synced (GAP-25)."""
+    from opencloudtouch.devices.discovery.notify_listener import SsdpNotifyListener
+    from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT, DiscoveredDevice
+
+    async def known_ip(device_id: str) -> str | None:
+        device = await device_repo.get_by_device_id(device_id)
+        return device.ip if device else None
+
+    async def probe(ip: str) -> None:
+        await sync_service.fetch_and_upsert_one(
+            DiscoveredDevice(ip=ip, port=SOUNDTOUCH_HTTP_PORT)
+        )
+
+    return SsdpNotifyListener(
+        known_ip, probe, interface=cfg.discovery_interface_ip or ""
+    )
+
+
 async def _shutdown(app: FastAPI, repos: dict, logger: logging.Logger) -> None:
     """Graceful shutdown: stop background tasks, close repositories."""
+    if getattr(app.state, "notify_listener", None):
+        await app.state.notify_listener.stop()
     # Stop WebSocket manager first (stops pushing events)
     if hasattr(app.state, "ws_manager"):
         await app.state.ws_manager.stop()

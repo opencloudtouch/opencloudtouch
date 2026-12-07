@@ -120,9 +120,27 @@ class AppConfig(BaseSettings):
         "are mostly offline and the polling noise/load is unwanted.",
     )
     discovery_timeout: int = Field(default=3, description="Discovery timeout (seconds)")
+    discovery_interface: str = Field(
+        default="",
+        description="IPv4 address of the LAN interface SSDP searches and listens on "
+        "(multi-homed hosts); empty: the routing table decides",
+    )
+    discovery_listen: bool = Field(
+        default=True,
+        description="Listen for the speakers' SSDP announcements (UDP 1900) to learn "
+        "new speakers and address changes",
+    )
     manual_device_ips: str = Field(
         default="", description="Comma-separated list of manual device IPs"
     )
+
+    @property
+    def discovery_interface_ip(self) -> str | None:
+        """LAN interface for SSDP: the setting, else the default-route address.
+
+        Windows picked a virtual NIC for multicast on a multi-homed host (GAP-39).
+        """
+        return self.discovery_interface or _detect_host_ip()
 
     @property
     def manual_device_ips_list(self) -> list[str]:

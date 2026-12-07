@@ -35,6 +35,8 @@ The server runs uvicorn with the h11 HTTP protocol (`python -m opencloudtouch` d
 |----------|---------|-------------|
 | `OCT_DISCOVERY_ENABLED` | `true` | Enable SSDP/UPnP discovery |
 | `OCT_DISCOVERY_TIMEOUT` | `3` | Discovery timeout (seconds) |
+| `OCT_DISCOVERY_INTERFACE` | `""` | IPv4 address of the LAN interface for SSDP search and listening; empty uses the default-route address (needed on hosts with virtual NICs such as WSL, Hyper-V or Docker) |
+| `OCT_DISCOVERY_LISTEN` | `true` | Listen on UDP 1900 for the speakers' announcements to pick up new speakers and address changes; a taken port only logs a warning |
 | `OCT_MANUAL_DEVICE_IPS` | `""` | Comma-separated fallback IPs, used when SSDP discovery doesn't find a device (e.g. different subnet, discovery disabled) |
 | `OCT_DEVICE_POLLING_ENABLED` | `true` | Enable the periodic background alive-polling task (ping every 5 min, SSH BMX verify every 30 min, zone sync every 15 min). Disable if your devices are mostly offline and the polling noise/load is unwanted. |
 

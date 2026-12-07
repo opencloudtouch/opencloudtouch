@@ -7,6 +7,7 @@ import logging
 import os
 from typing import List
 
+from opencloudtouch.core.config import get_config
 from opencloudtouch.core.exceptions import DiscoveryError
 from opencloudtouch.devices.client import DeviceClient
 from opencloudtouch.devices.client_adapter import BoseDeviceClientAdapter  # re-export
@@ -40,7 +41,9 @@ class BoseDeviceDiscoveryAdapter(DeviceDiscovery):
 
         try:
             # Use SSDP discovery instead of mDNS (avoids port 5353 conflicts)
-            ssdp = SSDPDiscovery(timeout=timeout)
+            ssdp = SSDPDiscovery(
+                timeout=timeout, interface=get_config().discovery_interface_ip
+            )
             devices_dict = await ssdp.discover()
 
             logger.info("Discovery completed: %d device(s) found", len(devices_dict))

@@ -11,7 +11,6 @@ import asyncio
 import logging
 import socket
 import time
-from threading import Lock
 from typing import Dict, Optional
 from xml.etree.ElementTree import Element
 
@@ -23,10 +22,6 @@ from opencloudtouch.oct_core.identity import DeviceIdentity
 
 logger = logging.getLogger(__name__)
 
-# Only one active SSDP socket on UDP 1900 per OCT process.
-_ssdp_search_lock = Lock()
-
-
 class SSDPDiscovery:
     """
     SSDP-based discovery for Bose SoundTouch devices.
@@ -37,19 +32,29 @@ class SSDPDiscovery:
 
     SSDP_MULTICAST_ADDR = "239.255.255.250"  # NOSONAR - UPnP SSDP multicast group
     SSDP_PORT = 1900
-    DEFAULT_SEARCH_TARGET = "ssdp:all"  # Broad search, filter by manufacturer later
+    # One reply per speaker (ssdp:all gives seven); other renderers are filtered later
+    DEFAULT_SEARCH_TARGET = "urn:schemas-upnp-org:device:MediaRenderer:1"
     MX_DELAY = 2  # Max delay for device responses (seconds)
+    SEND_AT = (0.0, 0.5, 1.0)  # repeated searches survive UDP loss (GAP-26)
 
-    def __init__(self, timeout: int = 10, search_target: str = DEFAULT_SEARCH_TARGET):
+    def __init__(
+        self,
+        timeout: int = 10,
+        search_target: str = DEFAULT_SEARCH_TARGET,
+        interface: str | None = None,
+    ):
         """
         Initialize SSDP discovery.
 
         Args:
             timeout: Discovery timeout in seconds
-            search_target: SSDP search target (defaults to ssdp:all)
+            search_target: SSDP search target (defaults to MediaRenderer:1)
+            interface: IPv4 address of the LAN interface to send from (GAP-39);
+                ``None`` leaves the choice to the routing table
         """
         self.timeout = timeout
         self.search_target = search_target
+        self.interface = interface
 
     async def discover(self) -> Dict[str, Dict[str, str]]:
         """
@@ -87,37 +92,31 @@ class SSDPDiscovery:
         return await asyncio.to_thread(self._ssdp_msearch)
 
     def _ssdp_msearch(self) -> list[str]:
-        """Serialize searches sharing the SSDP UDP 1900 receive port."""
-        with _ssdp_search_lock:
-            return self._ssdp_msearch_unlocked()
-
-    def _ssdp_msearch_unlocked(self) -> list[str]:
         """
         Send SSDP M-SEARCH multicast and collect device location URLs.
+
+        Speakers answer by unicast to the sending port (pkg-02 C.1), so the search uses
+        an ephemeral port and joins no group: it never competes for UDP 1900 (GAP-23).
 
         Returns:
             List of device description URLs (e.g., http://192.168.1.100:8090/device.xml)
         """
-        # Create UDP socket for multicast
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-
-        # Join multicast group (CRITICAL for receiving responses!)
-        # Binding to 0.0.0.0 required for SSDP multicast membership
-        mreq = socket.inet_aton(self.SSDP_MULTICAST_ADDR) + socket.inet_aton(
-            "0.0.0.0"
-        )  # nosec B104
-        sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
-
-        # Bind to SSDP port to receive responses
-        sock.bind(("", self.SSDP_PORT))
+        if self.interface:
+            sock.setsockopt(
+                socket.IPPROTO_IP,
+                socket.IP_MULTICAST_IF,
+                socket.inet_aton(self.interface),
+            )
+        sock.bind(("", 0))
 
         # Wall-clock deadline: ensures loop exits after exactly self.timeout seconds
         # regardless of continuous data flow from many UPnP devices.
         # socket.settimeout alone is NOT sufficient: it only catches silence gaps,
         # but in networks with 40+ UPnP devices, data flows continuously and
         # the loop never exits.
-        deadline = time.monotonic() + self.timeout
+        start = time.monotonic()
+        deadline = start + self.timeout
 
         # M-SEARCH message
         msg = (
@@ -131,18 +130,19 @@ class SSDPDiscovery:
 
         locations = set()
 
+        pending = list(self.SEND_AT)
         try:
-            # Send M-SEARCH
-            try:
-                sock.sendto(msg, (self.SSDP_MULTICAST_ADDR, self.SSDP_PORT))
-                logger.debug("Sent SSDP M-SEARCH multicast")
-            except OSError:
-                logger.exception("Failed to send SSDP M-SEARCH")
-                return []
-
-            # Collect responses until wall-clock deadline
+            # Collect responses until wall-clock deadline, repeating the search on schedule
             # Short polling intervals (0.1s) so we check deadline frequently
             while time.monotonic() < deadline:
+                if pending and time.monotonic() - start >= pending[0]:
+                    pending.pop(0)
+                    try:
+                        sock.sendto(msg, (self.SSDP_MULTICAST_ADDR, self.SSDP_PORT))
+                        logger.debug("Sent SSDP M-SEARCH multicast")
+                    except OSError:
+                        logger.exception("Failed to send SSDP M-SEARCH")
+                        return []
                 remaining = deadline - time.monotonic()
                 sock.settimeout(min(remaining, 0.1))  # poll every 100ms max
                 try:

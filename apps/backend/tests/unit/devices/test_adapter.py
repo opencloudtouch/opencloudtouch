@@ -2,7 +2,7 @@
 Tests for Device Adapter
 """
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import ANY, AsyncMock, patch
 
 import pytest
 
@@ -46,7 +46,7 @@ async def test_discovery_success():
         assert devices[1].name == "Kitchen"
 
         # Verify timeout was passed
-        mock_ssdp_class.assert_called_once_with(timeout=5)
+        mock_ssdp_class.assert_called_once_with(timeout=5, interface=ANY)
 
 
 @pytest.mark.asyncio

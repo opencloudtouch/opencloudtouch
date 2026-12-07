@@ -663,3 +663,23 @@ class TestFetchAndUpsertOne:
 
         with pytest.raises(Exception, match="Device offline"):
             await service.fetch_and_upsert_one(discovered)
+
+
+@pytest.mark.asyncio
+async def test_known_devices_are_reprobed_by_unicast(mock_repository):
+    """GAP-27: a speaker OCT already knows is probed at its stored address even when
+    multicast finds nothing and it is not in the manual list (Docker bridge, VLAN,
+    host firewall). Hardware baseline 2026-12-07: SSDP found 0 on the test host and the
+    known second speaker was skipped once it left the manual list."""
+    mock_repository.get_all = AsyncMock(
+        return_value=[MagicMock(ip="192.168.1.30"), MagicMock(ip="192.168.1.10")]
+    )
+    service = DeviceSyncService(
+        repository=mock_repository,
+        discovery_enabled=False,
+        manual_ips=["192.168.1.10"],
+    )
+
+    found = await service._discover_devices()
+
+    assert sorted(d.ip for d in found) == ["192.168.1.10", "192.168.1.30"]
