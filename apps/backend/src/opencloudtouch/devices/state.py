@@ -69,6 +69,7 @@ class DeviceStateManager:
             None
         )
         self._on_presets: Callable[[str, str], Awaitable[None]] | None = None
+        self._last_errors: dict[str, DeviceEvent] = {}  # firmware-reported, per device
         self._on_multiroom: Callable[[str], Awaitable[None]] | None = None
         self._fetch_now_playing: Callable[[str], Awaitable[NowPlayingInfo]] | None = (
             None
@@ -184,6 +185,10 @@ class DeviceStateManager:
         return self._last_event_id
 
     # -- State reads ---------------------------------------------------------
+
+    def last_error(self, device_id: str) -> DeviceEvent | None:
+        """The last error the speaker itself reported over its WebSocket."""
+        return self._last_errors.get(device_id)
 
     def get_state(self, device_id: str) -> DeviceState | None:
         """Return cached state for *device_id*, or ``None``."""
@@ -384,6 +389,8 @@ class DeviceStateManager:
                 # Reconcile OCT's zones/pairs first, so a browser's refetch reads fresh state
                 self._spawn(self._handle_multiroom(event))
                 return
+        elif event.event_type == EventType.SOURCE_ERROR:
+            self._last_errors[event.device_id] = event  # for the diagnosis
         elif event.event_type == EventType.UNKNOWN:
             logger.debug(
                 "Device %s dropping unknown event (not forwarded to SSE)",

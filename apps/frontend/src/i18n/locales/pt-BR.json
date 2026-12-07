@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Destino do serviço não lido"
+        },
+        "missing": {
+          "title": "O alto-falante não tem um endereço de serviço válido",
+          "impact": "Após a próxima reinicialização, o alto-falante pode reiniciar repetidamente.",
+          "next": "Não reinicie o alto-falante; execute primeiro a restauração ou o assistente de configuração."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Lista de fontes ainda não registrada",
           "impact": "Todas as teclas de fonte são mostradas, também as que esta caixa de som talvez não tenha.",
           "next": "Busque os dispositivos novamente para registrar as fontes da caixa de som."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "A conexão de rede do alto-falante está boa"
+        },
+        "weak": {
+          "title": "O sinal Wi-Fi do alto-falante está fraco",
+          "impact": "A reprodução pode falhar ou o alto-falante pode sair da rede.",
+          "next": "Aproxime o alto-falante e o roteador ou adicione um repetidor."
+        },
+        "unknown": {
+          "title": "Conexão de rede não lida"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "O rádio pela internet está disponível no alto-falante"
+        },
+        "radio_unavailable": {
+          "title": "O alto-falante informa o rádio pela internet como indisponível",
+          "impact": "As predefinições de rádio do OCT não podem tocar.",
+          "next": "Verifique a conexão de internet do alto-falante e reinicie-o."
+        },
+        "unknown": {
+          "title": "Disponibilidade dos serviços não lida"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "O alto-falante informou um erro",
+          "impact": "A última reprodução ou seleção de fonte pode ter falhado.",
+          "next": "Tente novamente; se o mesmo erro se repetir, exporte este relatório."
         }
       }
     }

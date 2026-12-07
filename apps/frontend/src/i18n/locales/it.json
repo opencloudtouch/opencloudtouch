@@ -1021,6 +1021,11 @@
         },
         "unknown": {
           "title": "Destinazione del servizio non letta"
+        },
+        "missing": {
+          "title": "L'altoparlante non ha un indirizzo di servizio valido",
+          "impact": "Al prossimo riavvio l'altoparlante potrebbe riavviarsi in continuazione.",
+          "next": "Non riavviare l'altoparlante; esegui prima il ripristino o la procedura guidata."
         }
       },
       "account": {
@@ -1071,6 +1076,39 @@
           "title": "Elenco sorgenti non ancora registrato",
           "impact": "Vengono mostrati tutti i tasti sorgente, anche quelli che l'altoparlante forse non ha.",
           "next": "Ripetere la ricerca per registrare le sorgenti dell'altoparlante."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "La connessione di rete dell'altoparlante è a posto"
+        },
+        "weak": {
+          "title": "Il segnale Wi-Fi dell'altoparlante è debole",
+          "impact": "La riproduzione può interrompersi o l'altoparlante può perdere la rete.",
+          "next": "Avvicina altoparlante e router o aggiungi un ripetitore."
+        },
+        "unknown": {
+          "title": "Connessione di rete non letta"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "La radio internet è disponibile sull'altoparlante"
+        },
+        "radio_unavailable": {
+          "title": "L'altoparlante segnala la radio internet come non disponibile",
+          "impact": "I preset radio di OCT non possono essere riprodotti.",
+          "next": "Controlla la connessione internet dell'altoparlante, poi riavvialo."
+        },
+        "unknown": {
+          "title": "Disponibilità dei servizi non letta"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "L'altoparlante ha segnalato un errore",
+          "impact": "L'ultima riproduzione o selezione della sorgente potrebbe non essere riuscita.",
+          "next": "Ripeti l'azione; se lo stesso errore si ripete, esporta questo rapporto."
         }
       }
     }
