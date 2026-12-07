@@ -109,21 +109,30 @@ class DlnaSearchProbeRepository(BaseRepository):
         return SearchSetting(cast(UserChoice | None, row[0]), row[1])
 
     async def set_user_choice(self, server_id: str, choice: UserChoice) -> None:
-        await self._upsert_setting(server_id, "user_choice", choice)
+        await self._upsert_setting(
+            """
+            INSERT INTO dlna_search_settings (server_id, user_choice) VALUES (?, ?)
+            ON CONFLICT(server_id) DO UPDATE SET user_choice = excluded.user_choice
+            """,
+            server_id,
+            choice,
+        )
 
     async def set_runtime_failure(self, server_id: str, at: str | None) -> None:
         """Remember (or forget, with None) that a library search failed while in use."""
-        await self._upsert_setting(server_id, "runtime_failed_at", at)
+        await self._upsert_setting(
+            """
+            INSERT INTO dlna_search_settings (server_id, runtime_failed_at)
+            VALUES (?, ?)
+            ON CONFLICT(server_id)
+            DO UPDATE SET runtime_failed_at = excluded.runtime_failed_at
+            """,
+            server_id,
+            at,
+        )
 
     async def _upsert_setting(
-        self, server_id: str, column: str, value: str | None
+        self, sql: str, server_id: str, value: str | None
     ) -> None:
-        # column is one of two literals above, never user input
-        await self._conn.execute(
-            f"""
-            INSERT INTO dlna_search_settings (server_id, {column}) VALUES (?, ?)
-            ON CONFLICT(server_id) DO UPDATE SET {column} = excluded.{column}
-            """,
-            (server_id, value),
-        )
+        await self._conn.execute(sql, (server_id, value))
         await self._conn.commit()
