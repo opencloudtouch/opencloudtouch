@@ -970,6 +970,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4g. Testfälle Milestone 11 (Sleep-Timer)
+
+### T36 — Sleep-Timer schaltet Lautsprecher oder Zone leise aus
+
+| | |
+|---|---|
+| **Was wurde geändert** | Neue Funktion in der Gerätekarte: **Sleep-Timer**. Man wählt 15, 30, 60 oder 90 Minuten aus der Liste oder tippt eine ganze Zahl von 1 bis 240. In der letzten Minute wird der Lautsprecher langsam leiser, dann geht er in Standby und bekommt seine vorherige Lautstärke zurück. Auf dem Master einer Zone gilt der Timer für die ganze Zone. Ein Neustart von OCT löscht laufende Timer. |
+| **Altes Verhalten** | Keinen Timer (der Lautsprecher hat selbst keinen). |
+| **Vorher** | Lautsprecher spielt, Lautstärke niedrig. |
+
+**Schritte**
+1. In der Gerätekarte bei „Sleep-Timer“ **2** eintippen und **Ausschalten in** drücken.
+2. Die Restzeit beobachten; nach etwa einer Minute wird es leiser.
+3. Danach einen Wert wie **300** oder **abc** eintippen.
+
+**Erwartet**
+- Nach 2 Minuten ist der Lautsprecher im Standby; beim nächsten Einschalten hat er wieder seine vorherige Lautstärke.
+- **300** oder **abc** wird mit einem Hinweis abgelehnt, der Knopf bleibt gesperrt.
+- Ist der Lautsprecher Mitglied einer Zone, ist das Feld gesperrt mit dem Hinweis auf den Master.
+
+**Automatisch:** `tests/hardware-pw/sleep-timer.spec.ts` (Einzelgerät, Gerät im Standby, Zone).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1033,6 +1059,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T33 Suche mehrere Netzwerkkarten | ☐ | ☐ | |
 | T34 Lautsprecher erscheint von selbst | ☐ | ☐ | |
 | T35 Diagnose Netzwerk/Dienste/Fehler | ☐ | ☐ | |
+| T36 Sleep-Timer | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -1081,6 +1108,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/stereo-pair-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-06 | grün (1,6 min); OCT entfernte das Paar 0,1 s nach `/removeGroup`; beide Lautsprecher danach wiederhergestellt, Lautstärke 1, Standby |
 | `tests/hardware-pw/marge-compat.spec.ts` | 2026-12-06 | grün (8,9 s); vorher (Baseline) meldete der Lautsprecher „Failed with status = 404“ |
 | `tests/hardware-pw/marge-compat.spec.ts` (3 Tests, mit HTTPS-Wiedergabe) | 2026-12-07 | grün (18,5 s) |
+| `tests/hardware-pw/sleep-timer.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-07 | erst ein Test rot (einzelner `ECONNRESET` des Test-PCs bei der Abfrage, kein Produktfehler; Abfrage robust gemacht), dann alle drei grün |
 | `tests/hardware/diagnosis.cy.ts` (Milestone 10) | 2026-12-07 | grün (9 s), 9 Befunde, kein WLAN-Name im Export |
 | `tests/hardware-pw/discovery.spec.ts` (Test 1) | 2026-12-07 | grün; Tests 2/3 liefen einmal rot (Suche über die falsche Netzwerkkarte, behoben), danach als opt-in markiert, weil sie in diesem Haushalt alle 16 Lautsprecher lesen würden; Listener-Nachweis von Hand: Zweitgerät nach 21 s zurück |
 

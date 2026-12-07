@@ -681,3 +681,34 @@ Cut shown to the maintainer before work (plan, Milestone 10). All device access 
 - Verification: tests failed first; `pytest tests/unit` 3272 passed; `test_api_contract` 27
   passed; ruff F/E9 and bandit clean on the changed modules; vitest i18n + diagnosis 77 passed;
   tsc clean.
+
+## Milestone 11 (Device Control: sleep timer), 2026-12-07
+
+Approved after a revision by the maintainer (free minutes with preset choices, fade-out, zones).
+
+- Evidence and baseline: the ST10 has no sleep timer (pkg-11 section 9). POWER is a toggle
+  (standby <-> wake, pkg-11 live 2026-12-01); a volume set in standby is kept (seen repeatedly).
+  New baseline on the Testgerät + Zweitgerät (volume 1): POWER on a playing zone master put
+  master **and** member into standby and dissolved the zone on both speakers; OCT's zone list
+  followed (GAP-33 reconcile).
+- Tasks 54-56: `SleepTimerService` (in memory, one timer per speaker, a new one replaces the
+  old). At expiry minus 60 s it reads the zone live from the speaker; master + members fade in 12
+  absolute volume steps over 60 s (a hand-made volume change stops the fade for that speaker),
+  POWER goes only to a speaker not in STANDBY (master first, the firmware takes the zone along),
+  then every speaker gets its start volume back; a cancel during the fade also restores. A timer
+  on a zone member is refused. Shutdown cancels running timers.
+- Task 57: `PUT/GET/DELETE /api/devices/{id}/sleep-timer` (`minutes` 1-240, `StrictInt`),
+  answer `ends_at`, `fading`, `devices`; OpenAPI and frontend types regenerated.
+- Task 58: `SleepTimer` component in the device card: input with a datalist 15/30/60/90 that
+  also takes any whole number 1-240 (invalid input marked and the start button locked),
+  remaining time, cancel; disabled offline/in standby and on zone members; 10 locales.
+- Verification: tests failed first; `pytest tests/unit` 3289 passed; integration 118 passed;
+  vitest 1590 passed; tsc and eslint clean.
+- Hardware (`sleep-timer.spec.ts`, Testgerät + Zweitgerät, volume 1): timer 2 min -> still
+  playing at 50 s, standby before 2.5 min, volume back to 1; a 1-min timer on a speaker in
+  standby left it in standby; a 1-min timer on the zone master put both speakers into standby,
+  restored their volume, the zone was gone; a timer on the member was refused. One first run
+  failed on a single `ECONNRESET` of the test host's HTTP client (not the product); the poll now
+  retries. Limitation: at the test volume 1 the fade can only step 1 -> 0; the step logic itself
+  is unit-tested with higher volumes.
+- End state: both speakers in standby, volume 1, no zone; test OCT stopped.
