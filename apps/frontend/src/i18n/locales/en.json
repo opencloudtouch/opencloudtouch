@@ -1494,5 +1494,24 @@
     "zone": "(zone: {{count}} speakers)",
     "fading": "– fading out",
     "cancel": "Cancel"
+  },
+  "backups": {
+    "title": "Backups on the OCT server",
+    "intro": "OCT can back up a speaker's settings (service addresses, account, preset files) on the server. A backup holds music-service logins, so it stays on the server. A restore writes back what the setup wizard changed and restarts the speaker.",
+    "linkHint": "Backups on the OCT server",
+    "create": "Back up now",
+    "created": "Backup created.",
+    "none": "No backup yet.",
+    "loading": "Loading …",
+    "noDevices": "No speakers known yet.",
+    "restore": "Restore",
+    "restoreTitle": "Restore this backup?",
+    "restoreWarning": "The speaker gets the service addresses and network files from this backup back and restarts (about 2 minutes). Presets and the account on the speaker stay as they are.",
+    "restored": "Restored; the speaker restarts.",
+    "restoreFailed": "Restore failed; the speaker was not restarted.",
+    "delete": "Delete",
+    "deleteTitle": "Delete this backup?",
+    "deleteWarning": "This backup is deleted from the server.",
+    "deleted": "Backup deleted."
   }
 }

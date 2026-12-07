@@ -1494,5 +1494,24 @@
     "zone": "(zon: {{count}} högtalare)",
     "fading": "– sänker volymen",
     "cancel": "Avbryt"
+  },
+  "backups": {
+    "title": "Säkerhetskopior på OCT-servern",
+    "intro": "OCT kan säkerhetskopiera en högtalares inställningar (tjänstadresser, konto, förvalsfiler) på servern. En säkerhetskopia innehåller inloggningar till musiktjänster och stannar därför på servern. Vid återställning skriver OCT tillbaka det som installationsguiden ändrade och startar om högtalaren.",
+    "linkHint": "Säkerhetskopior på OCT-servern",
+    "create": "Säkerhetskopiera nu",
+    "created": "Säkerhetskopia skapad.",
+    "none": "Ingen säkerhetskopia ännu.",
+    "loading": "Laddar …",
+    "noDevices": "Inga kända högtalare ännu.",
+    "restore": "Återställ",
+    "restoreTitle": "Återställa den här säkerhetskopian?",
+    "restoreWarning": "Högtalaren får tillbaka tjänstadresserna och nätverksfilerna från säkerhetskopian och startar om (cirka 2 minuter). Förval och konto på högtalaren förblir som de är.",
+    "restored": "Återställd; högtalaren startar om.",
+    "restoreFailed": "Återställningen misslyckades; högtalaren startades inte om.",
+    "delete": "Ta bort",
+    "deleteTitle": "Ta bort den här säkerhetskopian?",
+    "deleteWarning": "Säkerhetskopian tas bort från servern.",
+    "deleted": "Säkerhetskopian borttagen."
   }
 }

@@ -57,6 +57,9 @@ from opencloudtouch.devices.health_check import DeviceHealthCheck
 from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.sleep_timer import SleepTimerService
+from opencloudtouch.setup.server_backup import ServerBackupService
+from opencloudtouch.setup.server_backup_routes import backup_root
+from opencloudtouch.setup.server_backup_routes import router as server_backup_router
 from opencloudtouch.devices.services.sync_service import DeviceSyncService
 from opencloudtouch.devices.startup_check import StartupCheck
 from opencloudtouch.devices.state import DeviceStateManager
@@ -226,6 +229,9 @@ async def _init_services(
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
     app.state.sleep_timer_service = SleepTimerService(device_repo)
+    app.state.server_backup_service = ServerBackupService(
+        backup_root(cfg.effective_db_path), device_repo
+    )
     if cfg.discovery_enabled and cfg.discovery_listen and not cfg.mock_mode:
         app.state.notify_listener = _notify_listener(device_repo, sync_service, cfg)
         app.state.notify_listener.start()
@@ -583,6 +589,7 @@ app.include_router(wizard_router)  # SSH-driven wizard step endpoints
 app.include_router(swupdate_router)  # SWUpdate firmware index emulation
 app.include_router(zones_router)  # Multi-room zone management
 app.include_router(stereo_pairs_router)  # Stereo pairs (LEFT/RIGHT)
+app.include_router(server_backup_router)  # Speaker backups on the OCT server
 app.include_router(device_zone_router)  # Per-device zone status
 app.include_router(logs_router)  # Backend log download
 app.include_router(bug_report_router)  # Bug report submission

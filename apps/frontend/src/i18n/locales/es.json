@@ -1494,5 +1494,24 @@
     "zone": "(zona: {{count}} altavoces)",
     "fading": "– bajando el volumen",
     "cancel": "Cancelar"
+  },
+  "backups": {
+    "title": "Copias de seguridad en el servidor OCT",
+    "intro": "OCT puede guardar en el servidor los ajustes de un altavoz (direcciones de servicio, cuenta, archivos de presintonías). La copia contiene inicios de sesión de servicios de música, por lo que permanece en el servidor. Al restaurar, OCT devuelve lo que cambió el asistente de configuración y reinicia el altavoz.",
+    "linkHint": "Copias de seguridad en el servidor OCT",
+    "create": "Crear copia ahora",
+    "created": "Copia creada.",
+    "none": "Aún no hay copias.",
+    "loading": "Cargando …",
+    "noDevices": "Aún no hay altavoces.",
+    "restore": "Restaurar",
+    "restoreTitle": "¿Restaurar esta copia?",
+    "restoreWarning": "El altavoz recupera las direcciones de servicio y los archivos de red de esta copia y se reinicia (unos 2 minutos). Las presintonías y la cuenta del altavoz no cambian.",
+    "restored": "Restaurado; el altavoz se reinicia.",
+    "restoreFailed": "La restauración falló; el altavoz no se reinició.",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar esta copia?",
+    "deleteWarning": "Esta copia se elimina del servidor.",
+    "deleted": "Copia eliminada."
   }
 }
