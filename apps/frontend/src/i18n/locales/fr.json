@@ -1482,5 +1482,17 @@
     "after": "Connectez l'enceinte à votre Wi-Fi avec l'application Bose, recherchez-la dans OCT et lancez « Vérifier l'appareil » sur la page Diagnostic.",
     "diagnosticsLink": "Ouvrir le diagnostic",
     "linkHint": "L'enceinte ne démarre plus ? Récupération d'urgence"
+  },
+  "sleepTimer": {
+    "label": "Minuterie de mise en veille",
+    "placeholder": "Minutes",
+    "start": "Éteindre dans",
+    "hint": "Choisissez 15, 30, 60 ou 90 minutes ou saisissez 1–240. La dernière minute baisse le volume ; redémarrer OCT efface la minuterie.",
+    "invalid": "Saisissez un nombre entier de 1 à 240.",
+    "zoneMember": "Cette enceinte suit la minuterie du maître de la zone.",
+    "remaining": "Arrêt dans {{time}}",
+    "zone": "(zone : {{count}} enceintes)",
+    "fading": "– volume en baisse",
+    "cancel": "Annuler"
   }
 }

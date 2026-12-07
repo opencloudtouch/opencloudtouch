@@ -1482,5 +1482,17 @@
     "after": "Połącz głośnik z Wi-Fi w aplikacji Bose, wyszukaj go w OCT i uruchom \"Sprawdź urządzenie\" na stronie Diagnostyka.",
     "diagnosticsLink": "Otwórz Diagnostykę",
     "linkHint": "Głośnik się nie uruchamia? Odzyskiwanie awaryjne"
+  },
+  "sleepTimer": {
+    "label": "Wyłącznik czasowy",
+    "placeholder": "Minuty",
+    "start": "Wyłącz za",
+    "hint": "Wybierz 15, 30, 60 lub 90 minut albo wpisz 1–240. W ostatniej minucie głośność spada; ponowne uruchomienie OCT usuwa wyłącznik.",
+    "invalid": "Wpisz liczbę całkowitą od 1 do 240.",
+    "zoneMember": "Ten głośnik podąża za wyłącznikiem mastera strefy.",
+    "remaining": "Wyłączenie za {{time}}",
+    "zone": "(strefa: {{count}} głośniki)",
+    "fading": "– ściszanie",
+    "cancel": "Anuluj"
   }
 }

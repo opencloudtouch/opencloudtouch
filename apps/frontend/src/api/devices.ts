@@ -338,3 +338,31 @@ export async function rebootDevice(deviceId: string): Promise<void> {
   });
   await throwIfNotOk(response, "Failed to reboot device");
 }
+
+export type SleepTimer = components["schemas"]["SleepTimerResponse"];
+
+const sleepTimerUrl = (deviceId: string) =>
+  `${API_BASE_URL}/api/devices/${encodeURIComponent(deviceId)}/sleep-timer`;
+
+/** The running sleep timer of a speaker (`ends_at` null when none). */
+export async function getSleepTimer(deviceId: string): Promise<SleepTimer> {
+  const response = await fetch(sleepTimerUrl(deviceId));
+  await throwIfNotOk(response, "Failed to read sleep timer");
+  return response.json();
+}
+
+/** Standby after *minutes* (1-240); a zone master takes its zone along. */
+export async function setSleepTimer(deviceId: string, minutes: number): Promise<SleepTimer> {
+  const response = await fetch(sleepTimerUrl(deviceId), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ minutes }),
+  });
+  await throwIfNotOk(response, "Failed to set sleep timer");
+  return response.json();
+}
+
+export async function cancelSleepTimer(deviceId: string): Promise<void> {
+  const response = await fetch(sleepTimerUrl(deviceId), { method: "DELETE" });
+  await throwIfNotOk(response, "Failed to cancel sleep timer");
+}

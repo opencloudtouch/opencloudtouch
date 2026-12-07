@@ -1058,6 +1058,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/sleep-timer:
+    put:
+      tags:
+      - Devices
+      summary: Set Sleep Timer
+      description: 'Put the speaker (a zone master: the whole zone) into standby after
+        *minutes*.
+
+
+        The last minute fades the volume down; after standby the volume is set back.
+        A new
+
+        timer replaces a running one. Timers live in memory: an OCT restart drops
+        them.'
+      operationId: set_sleep_timer_api_devices__device_id__sleep_timer_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SleepTimerRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SleepTimerResponse'
+        '404':
+          description: Device not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Devices
+      summary: Get Sleep Timer
+      description: The running timer of the speaker, if any.
+      operationId: get_sleep_timer_api_devices__device_id__sleep_timer_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SleepTimerResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Devices
+      summary: Cancel Sleep Timer
+      description: Cancel the speaker's timer; a fade in progress gets its volume
+        back.
+      operationId: cancel_sleep_timer_api_devices__device_id__sleep_timer_delete
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/presets/set:
     post:
       tags:
@@ -6477,6 +6569,44 @@ components:
       - ips
       title: SetManualIPsRequest
       description: Request model for setting all manual IPs at once.
+    SleepTimerRequest:
+      properties:
+        minutes:
+          type: integer
+          maximum: 240.0
+          minimum: 1.0
+          title: Minutes
+          description: Minutes until standby
+      type: object
+      required:
+      - minutes
+      title: SleepTimerRequest
+    SleepTimerResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+        fading:
+          type: boolean
+          title: Fading
+          default: false
+        devices:
+          items:
+            type: string
+          type: array
+          title: Devices
+          description: The speaker, then the members of its zone
+      type: object
+      required:
+      - device_id
+      title: SleepTimerResponse
+      description: A running timer, or ``ends_at`` null when there is none.
     StereoPairMemberOut:
       properties:
         device_id:

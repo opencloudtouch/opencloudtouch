@@ -93,6 +93,7 @@ vi.mock("../../src/components/LoadingSkeleton", () => ({
 }));
 
 vi.mock("../../src/api/devices", () => ({
+  getSleepTimer: vi.fn().mockResolvedValue({ device_id: "", ends_at: null }),
   playPreset: vi.fn(),
   togglePlayPause: vi.fn(),
   power: vi.fn(),
