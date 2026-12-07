@@ -945,6 +945,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4f. Testfälle Milestone 10 (Diagnose)
+
+### T35 — Diagnose zeigt Netzwerk, Dienste, Fehler und eine fehlende Dienstadresse
+
+| | |
+|---|---|
+| **Was wurde geändert** | „Gerät prüfen“ zeigt zusätzlich: die WLAN-Signalstärke, ob der Lautsprecher Internetradio als verfügbar meldet, den letzten vom Lautsprecher gemeldeten Fehler und – als Problem – eine leere oder ungültige Dienstadresse (Ursache von Neustart-Schleifen). |
+| **Altes Verhalten** | Diese Punkte fehlten; eine leere Dienstadresse erschien als „andere OCT-Adresse“. |
+| **Vorher** | Lautsprecher in OCT bekannt. |
+
+**Schritte**
+1. Diagnose → beim Lautsprecher **Gerät prüfen**.
+2. **Bericht exportieren** und die Datei öffnen.
+
+**Erwartet**
+- Einträge „Die Netzwerkverbindung des Lautsprechers ist in Ordnung“ (oder „WLAN-Signal schwach“) und „Internetradio ist auf dem Lautsprecher verfügbar“.
+- Im Export stehen weder WLAN-Name noch Adressen.
+- Eine leere Dienstadresse bitte **nicht** absichtlich herstellen (sie löst die Neustart-Schleife aus); dieser Fall ist nur automatisch getestet.
+
+**Automatisch:** `tests/hardware/diagnosis.cy.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1007,6 +1032,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T32 Bekannte Lautsprecher | ☐ | ☐ | |
 | T33 Suche mehrere Netzwerkkarten | ☐ | ☐ | |
 | T34 Lautsprecher erscheint von selbst | ☐ | ☐ | |
+| T35 Diagnose Netzwerk/Dienste/Fehler | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________
@@ -1055,6 +1081,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/stereo-pair-event.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-06 | grün (1,6 min); OCT entfernte das Paar 0,1 s nach `/removeGroup`; beide Lautsprecher danach wiederhergestellt, Lautstärke 1, Standby |
 | `tests/hardware-pw/marge-compat.spec.ts` | 2026-12-06 | grün (8,9 s); vorher (Baseline) meldete der Lautsprecher „Failed with status = 404“ |
 | `tests/hardware-pw/marge-compat.spec.ts` (3 Tests, mit HTTPS-Wiedergabe) | 2026-12-07 | grün (18,5 s) |
+| `tests/hardware/diagnosis.cy.ts` (Milestone 10) | 2026-12-07 | grün (9 s), 9 Befunde, kein WLAN-Name im Export |
 | `tests/hardware-pw/discovery.spec.ts` (Test 1) | 2026-12-07 | grün; Tests 2/3 liefen einmal rot (Suche über die falsche Netzwerkkarte, behoben), danach als opt-in markiert, weil sie in diesem Haushalt alle 16 Lautsprecher lesen würden; Listener-Nachweis von Hand: Zweitgerät nach 21 s zurück |
 
 **Bekannte Fehler aus diesen Läufen**

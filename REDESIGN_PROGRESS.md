@@ -655,3 +655,29 @@ Host: Windows dev PC with three IPv4 interfaces (LAN 192.168.178.x, WSL, Hyper-V
   ruff F/E9 clean; `discovery.spec.ts` test 1 green.
 - Open: the temporary inbound UDP rule "OCT-redesign-hwtest-ssdp (temporary)" can be removed;
   mDNS (GAP-22) not done (new dependency).
+
+## Milestone 10 (Diagnostics from pkg-16), 2026-12-07
+
+Cut shown to the maintainer before work (plan, Milestone 10). All device access read-only.
+
+- Baseline (Testgerät, before the change): the diagnosis had 7 findings, nothing about the network
+  link, service availability or device-reported errors; code inspection: an empty `margeURL`
+  fell through to `marge.other_host` (warning) instead of the GAP-01 reboot-loop signature.
+- Task 49: `marge.missing` (problem) for an empty or host-less `margeURL`. Not reproduced on a
+  speaker on purpose: an empty override address is the reboot-loop trigger; unit-tested only.
+- Task 50: `network` finding from `/networkInfo`: the connected interface's state and `signal`
+  (firmware enum `INVALID/POOR/MARGINAL/GOOD/EXCELLENT`, `SoundTouchInterface__NetworkService`);
+  POOR/MARGINAL is a warning; SSID, MAC and IP are not taken over.
+- Task 51: `services` finding from `/serviceAvailability`; a warning only when
+  `LOCAL_INTERNET_RADIO` (OCT's radio path) is unavailable; the full unavailable list is evidence.
+- Task 52: `device_error` finding from the last firmware-reported SOURCE_ERROR
+  (`errorNotification`/`<updates><err>`, parsed since task 43), kept per device in memory.
+  `criticalErrorUpdate` stays a logged warning (no finding): neither kind could be provoked on
+  the speaker, so this is unit-tested only. The benign log spams 30034/40087 are log codes, not
+  WebSocket events, so they never reach this finding.
+- Hardware re-check: both speakers report `network.ok` (EXCELLENT_SIGNAL) and `services.ok`;
+  the export holds no SSID, MAC or address; `tests/hardware/diagnosis.cy.ts` green (9 s).
+  Side observation: the Zweitgerät runs firmware 27.0.1, the Testgerät 27.0.6.
+- Verification: tests failed first; `pytest tests/unit` 3272 passed; `test_api_contract` 27
+  passed; ruff F/E9 and bandit clean on the changed modules; vitest i18n + diagnosis 77 passed;
+  tsc clean.
