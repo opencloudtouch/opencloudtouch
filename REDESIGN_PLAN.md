@@ -131,6 +131,18 @@ Cut shown to the maintainer on 2026-12-07 (all device access read-only, Testger�
 
 Not in the cut: BLE onboarding (pkg-18: a phone/laptop tool, not the server), `logread`/`logread.dat` as a diagnostic source (tokens), `net analysis` (emits traffic), sleep timer/alarm (new product function: maintainer decision).
 
+### Milestone 11 (Device Control: sleep timer)
+
+Firmware evidence: the SoundTouch 10 has no sleep timer (pkg-11 section 9: `/sleepTimer`, `/sleep`
+404, no strings); OCT keeps the timer. Each task: hardware baseline before the change, re-check after.
+
+- [x] **54. Sleep timer in the backend.** 1-240 minutes per speaker, a new one replaces the old; at expiry OCT reads the state and sends `POWER` only to a speaker not in STANDBY (POWER is a toggle). In memory only: an OCT restart drops running timers (stated in UI and docs). Paths: `devices/services/sleep_timer.py`, `main.py`. **Deps:** none.
+- [x] **55. Fade-out.** Over the last minute absolute `/volume` steps down; after standby the original volume is set back (else the next wake would keep the faded level, GAP-32 wake handling); a user volume change during the fade stops the fade, standby still follows. **Deps:** T54.
+- [x] **56. Zones.** A timer on a zone master covers the zone: at expiry the current members are faded, put into standby and get their volume back; a timer on a zone member is refused with a hint to the master. **Deps:** T54, T55.
+- [x] **57. API.** `PUT/GET/DELETE /api/devices/{id}/sleep-timer` (`minutes` 1-240), answer with end time, fade state and covered speakers; OpenAPI + `generate:api`. **Deps:** T54.
+- [x] **58. UI.** Device card: an input with a list (15/30/60/90) that also takes any whole number of minutes 1-240 (invalid input refused with a hint), remaining time, cancel; disabled offline and on zone members; 10 locales; keyboard accessible. **Deps:** T57.
+- [x] **59. Re-test entries and hardware specs for 54-58.** **Deps:** T54-T58.
+
 ## Exclusions (require separate, explicitly named authorization)
 
 Any real-device read/write, SSH to real speakers, AP-mode/BLE live, firmware flashing, recovery/factory-reset execution, boot-slot changes, credential changes; **push/PR/merge/deploy**; GitHub issue/PR writes; **deletion of old code** (per-area retirement comes after proven parity and is separately authorized); custom-firmware development (Firmware area stays research-gated). Hardware verification of every class-A correction (GAP-01/02/03/04/07) is a separate named gate, not part of this grant.
@@ -151,7 +163,7 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 ## Maintainer approval
 
 - [x] **Plan approved:** Implementation, necessary docs, verification, routine repairs, local staging/commits and automatic execution of the listed tasks.
-- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, Milestone 10 (cut shown before start)
+- **Approved tasks:** 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, Milestone 10 (cut shown before start), 54, 55, 56, 57, 58, 59
 - **Approval branch:** `oct-redesign`
 - **Basis:** maintainer chat approval 2026-12-02 ("Python, leg los" + fresh-start/Python clarification). Scope is this named Milestone-1 plan only; exclusions above are not granted.
 - **Extension 2026-12-02:** maintainer chat "GAP-03 im neuen Onboarding lösen, passt so. Zwingend alle umgebauten Funktionen auf dem Testgerät verproben" grants tasks 6 and 7, including real-device reads/writes/reboots on the Testgerät only. Push/PR/merge/deploy and any other speaker remain excluded.
@@ -162,3 +174,4 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 - **Extension 2026-12-05 (Milestone 6):** maintainer approved tasks 25-27 ("Freigeben": Firmware feasibility as documents only; no flashing, no device access, no firmware files in the repository, no push/PR) and the Milestone 5 hardware follow-ups GAP-34 and GAP-36 (task 28: writes, pairing and multiroom changes on the Testgerät and the Zweitgerät only, backups before writes, volume 1, standby at the end; firewall rule on request). GAP-35 not testable (three speakers).
 - **Extension 2026-12-06 (Milestone 7):** maintainer approved tasks 29-33 ("Freigegeben") with the condition of one real-hardware verification before each change. Real-device reads, writes, pairing and reboots on the Testgerät or the Zweitgerät (backups before writes, volume 1, standby at the end). If a capture beyond the OCT log and `logread` is needed, the agent states beforehand what the maintainer has to do. RemoveDevice/factory reset on a device, GAP-11 removal, GAP-12, push/PR/merge/deploy and any other speaker remain excluded.
 - **Extension 2026-12-07 (Milestones 8-10):** maintainer chose "Freigeben, alle drei" for the evidence-first plan: Milestone 8 tasks 38-44, Milestone 9 tasks 45-48, and Milestone 10 whose cut is presented before it starts. Each task: firmware evidence, hardware baseline before the change, re-check after. Real-device reads, writes, pairing, reboots and playback at volume 1 on the Testgerät or the Zweitgerät (backups before writes, standby at the end). mDNS (new dependency), GAP-41 (factory-fresh unit), GAP-43 (official-app surface), push/PR/merge/deploy and any other speaker remain excluded.
+- **Extension 2026-12-07 (Milestone 11):** maintainer approved the revised sleep-timer plan ("Freigeben" after asking for free minutes with preset choices, a fade-out and zone timers): tasks 54-59, branch `oct-redesign`, local only. Real-device playback at volume 1, standby, volume writes and zone creation/dissolution on the Testgerät and the Zweitgerät only; zones dissolved and both speakers in standby at the end. Timers surviving an OCT restart, alarms, push/PR/merge/deploy and any other speaker remain excluded.
