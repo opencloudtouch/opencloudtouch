@@ -125,16 +125,18 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
           <span className="ui-switch-track" aria-hidden="true" />
         </button>
       </div>
-      <div className="ms-state" role="status">
+      <output className="ms-state">
         <span className="ms-ico" aria-hidden="true">
           {Ico(20)}
         </span>
-        <p className="ms-state-t">{t(`${text}.title`)}</p>
-        <p className="ms-state-d">
+        <span className="ms-state-t">{t(`${text}.title`)}</span>
+        <span className="ms-state-d">
           {t(`${text}.detail`, { date, seconds, code: setting.error_code ?? "" })}
-        </p>
-        {toggleFailed && <p className="ms-state-d">{t("settings.dlnaServers.toggleFailed")}</p>}
-      </div>
+        </span>
+        {toggleFailed && (
+          <span className="ms-state-d">{t("settings.dlnaServers.toggleFailed")}</span>
+        )}
+      </output>
       {canSearch && (
         <div className="ms-act">
           <button
@@ -177,9 +179,9 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
             </ol>
           )}
           {line && (
-            <p className="ms-result" role="status" data-tone={warn ? "warn" : undefined}>
+            <output className="ms-result" data-tone={warn ? "warn" : undefined}>
               {line}
-            </p>
+            </output>
           )}
         </div>
       )}
