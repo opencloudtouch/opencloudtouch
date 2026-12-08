@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
-import { getErrorMessage, parseApiError } from "../api/types";
+import { getErrorMessage, isApiErrorInstance, parseApiError } from "../api/types";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import StationDetail from "./StationDetail";
 import ConfirmDialog from "./ConfirmDialog";
@@ -19,7 +19,6 @@ import { userErrorMessage } from "../utils/errorMessages";
 import { playItem, type NowPlayingState } from "../api/devices";
 import { START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
 import { getDeviceActionError } from "../utils/apiErrors";
-import { isApiErrorInstance } from "../api/types";
 
 export interface RadioStation {
   stationuuid: string;
@@ -89,7 +88,7 @@ function SlotPicker({
   onCancel,
 }: Readonly<{
   title: string;
-  presets?: RadioSearchProps["presets"];
+  presets: RadioSearchProps["presets"];
   onPick: (presetNumber: number) => void;
   onCancel: () => void;
 }>) {
