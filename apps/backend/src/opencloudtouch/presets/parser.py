@@ -189,7 +189,7 @@ class DevicePresetParser:
             )
             return station_uuid, stream_url, "INTERNET_RADIO", name
 
-        except (ValueError, KeyError, json.JSONDecodeError) as e:
+        except (ValueError, KeyError) as e:
             logger.warning(
                 "Skipping preset %d: Failed to decode BMX URL: %s", preset_number, e
             )

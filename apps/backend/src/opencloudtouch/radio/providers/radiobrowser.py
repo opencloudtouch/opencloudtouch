@@ -364,8 +364,6 @@ class RadioBrowserAdapter(RadioProvider):
                         continue
                     # Exhausted retries for this server, try next
                     break
-                except httpx.HTTPStatusError:
-                    raise
 
         # All servers exhausted
         if isinstance(last_exception, httpx.TimeoutException):

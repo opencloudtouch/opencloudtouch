@@ -43,6 +43,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_UNREACHABLE_MSG = "Stream URL is not reachable"
+
 # Receives the device id and its full preset list (the GET /api/presets shape)
 PresetsListener = Callable[[str, list[dict[str, Any]]], Awaitable[None]]
 
@@ -133,8 +135,8 @@ class PresetService:
                 ),
                 timeout=3.0,
             )
-        except (OSError, TimeoutError) as exc:
-            raise ValueError("Stream URL is not reachable") from exc
+        except OSError as exc:
+            raise ValueError(_UNREACHABLE_MSG) from exc
 
         ips = [ipaddress.ip_address(address[4][0]) for address in addresses]
         if not ips or any(not ip.is_global or ip.is_multicast for ip in ips):
@@ -179,7 +181,7 @@ class PresetService:
                             if response.status_code in {301, 302, 303, 307, 308}:
                                 location = response.headers.get("location")
                                 if not location:
-                                    raise ValueError("Stream URL is not reachable")
+                                    raise ValueError(_UNREACHABLE_MSG)
                                 redirect_url = urljoin(current_url, location)
                                 break
                             response.raise_for_status()
@@ -188,10 +190,10 @@ class PresetService:
                     # Try another verified DNS address if this one cannot connect.
                     continue
                 except httpx.HTTPStatusError as exc:
-                    raise ValueError("Stream URL is not reachable") from exc
+                    raise ValueError(_UNREACHABLE_MSG) from exc
 
             if redirect_url is None:
-                raise ValueError("Stream URL is not reachable")
+                raise ValueError(_UNREACHABLE_MSG)
             current_url = redirect_url
         raise ValueError("Too many stream URL redirects")
 
