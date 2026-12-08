@@ -117,7 +117,7 @@ export default function Step6HostsModification({
                 className="hosts-input"
                 value={customIp}
                 onChange={(e) => setCustomIp(e.target.value)}
-                placeholder="192.168.1.100"
+                placeholder="192.168.1.100" // NOSONAR - example IP shown as input hint
                 inputMode="url"
                 autoCapitalize="none"
                 spellCheck={false}

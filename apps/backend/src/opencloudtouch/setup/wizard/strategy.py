@@ -62,7 +62,8 @@ async def wizard_server_info(request: Request) -> Dict[str, Any]:
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
-                s.connect(("8.8.8.8", 80))
+                # UDP connect only selects the outgoing interface; nothing is sent.
+                s.connect(("8.8.8.8", 80))  # NOSONAR
                 server_ip = s.getsockname()[0]
             finally:
                 s.close()

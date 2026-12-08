@@ -22,9 +22,9 @@ class DlnaDiscovery:
 
     SEARCH_TARGET = "urn:schemas-upnp-org:device:MediaServer:1"
     _SSDP_ADDR = (
-        "239.255.255.250",
+        "239.255.255.250",  # NOSONAR - UPnP SSDP multicast group
         1900,
-    )  # NOSONAR - SSDP multicast group fixed by UPnP
+    )
 
     def __init__(self, timeout: float = 5):
         self.timeout = timeout

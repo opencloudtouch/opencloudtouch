@@ -32,7 +32,8 @@ def _detect_host_ip() -> str | None:
     """
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("8.8.8.8", 80))
+            # UDP connect only selects the outgoing interface; nothing is sent.
+            s.connect(("8.8.8.8", 80))  # NOSONAR
             return s.getsockname()[0]
     except OSError:
         return None

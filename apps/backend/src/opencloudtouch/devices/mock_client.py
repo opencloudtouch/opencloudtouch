@@ -46,7 +46,7 @@ class MockDeviceClient(DeviceClient):
                 name="Living Room",
                 type="SoundTouch 20",
                 mac_address="AABBCC112233",
-                ip_address="192.168.1.100",
+                ip_address="192.168.1.100",  # NOSONAR - fictitious mock IP
                 firmware_version="28.0.12.46499",
                 module_type="sm2",
                 variant="spotty",
@@ -68,7 +68,7 @@ class MockDeviceClient(DeviceClient):
                 name="Kitchen",
                 type="SoundTouch 10",
                 mac_address="DDEEFF445566",
-                ip_address="192.168.1.101",
+                ip_address="192.168.1.101",  # NOSONAR - fictitious mock IP
                 firmware_version="28.0.12.46499",
                 module_type="sm2",
                 variant="spotty",
@@ -90,7 +90,7 @@ class MockDeviceClient(DeviceClient):
                 name="Bedroom",
                 type="SoundTouch 30",
                 mac_address="112233445566",
-                ip_address="192.168.1.102",
+                ip_address="192.168.1.102",  # NOSONAR - fictitious mock IP
                 firmware_version="28.0.12.46499",
                 module_type="sm2",
                 variant="ginger",

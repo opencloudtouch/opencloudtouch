@@ -34,7 +34,7 @@ class SSDPDiscovery:
     for Bose SoundTouch devices by parsing their description XML.
     """
 
-    SSDP_MULTICAST_ADDR = "239.255.255.250"
+    SSDP_MULTICAST_ADDR = "239.255.255.250"  # NOSONAR - UPnP SSDP multicast group
     SSDP_PORT = 1900
     DEFAULT_SEARCH_TARGET = "ssdp:all"  # Broad search, filter by manufacturer later
     MX_DELAY = 2  # Max delay for device responses (seconds)
