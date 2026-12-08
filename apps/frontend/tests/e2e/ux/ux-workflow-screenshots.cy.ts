@@ -212,7 +212,7 @@ function removeLightMode(): void {
  * Use for: position:fixed overlays (modals), wide viewports where height:auto breaks layout.
  */
 function screenshotViewport(name: string): void {
-  cy.wait(500);
+  cy.waitForUiSettled();
   cy.screenshot(`${name}__dark`, SCR_VIEWPORT_OPTS);
   injectLightMode();
   cy.screenshot(`${name}__light`, SCR_VIEWPORT_OPTS);
@@ -238,7 +238,7 @@ function scrFull(name: string): void {
     void doc.body.offsetHeight;
   });
   cy.document().then(() => {});
-  cy.wait(500);
+  cy.waitForUiSettled();
   cy.screenshot(name, SCR_OPTS);
   cy.document().then((doc) => { doc.getElementById("ux-fullpage-layout")?.remove(); });
 }
@@ -265,7 +265,7 @@ function screenshotBoth(name: string, opts: Partial<Cypress.ScreenshotOptions> =
     void doc.body.offsetHeight;
   });
   cy.document().then(() => {});
-  cy.wait(500);
+  cy.waitForUiSettled();
   cy.screenshot(`${name}__dark`, { ...SCR_OPTS, ...opts });
   injectLightMode();
   cy.screenshot(`${name}__light`, { ...SCR_OPTS, ...opts });
@@ -328,14 +328,12 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
 
     it("01a — Vollseite: Initialzustand", () => {
       cy.visit("/welcome");
-      cy.wait(800);
       cy.get('[data-test="discover-button"]').should("be.visible");
       screenshotBoth("01a_welcome_initial-state");
     });
 
     it("01b — Discover-Button: Normal + Fokus", () => {
       cy.visit("/welcome");
-      cy.wait(600);
 
       cy.get('[data-test="discover-button"]').should("be.visible");
       scrFull("01b_welcome_discover-button__normal__dark");
@@ -360,9 +358,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       }).as("streamStarted");
 
       cy.visit("/welcome");
-      cy.wait(500);
-      cy.get('[data-test="discover-button"]').click();
-      cy.wait(600);
+      cy.get('[data-test="discover-button"]').should("be.visible").click();
       cy.get('[data-test="discover-button"]').should("have.attr", "aria-busy", "true");
       scrFull("01c_welcome_discovering-in-progress__dark");
       injectLightMode();
@@ -372,20 +368,18 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
 
     it("01d — Manuelle IP Sektion: Details geöffnet", () => {
       cy.visit("/welcome");
-      cy.wait(500);
 
       cy.get("details").should("exist").then(($details) => {
         if (!$details.attr("open")) {
           cy.get("details summary").scrollIntoView().click();
         }
       });
-      cy.wait(400);
+      cy.get("details").should("have.attr", "open");
       screenshotBoth("01d_welcome_manual-ip-section__expanded");
     });
 
     it("01e — Manuelle IP Modal: Geöffnet", () => {
       cy.visit("/welcome");
-      cy.wait(500);
       cy.get("details").should("exist");
 
       cy.get("details").then(($details) => {
@@ -394,7 +388,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.get("body").then(($body) => {
         if ($body.find('[data-test="manual-add-button"]').length > 0) {
           cy.get('[data-test="manual-add-button"]').scrollIntoView().click({ force: true });
-          cy.wait(600);
+          cy.get('[data-test="modal-content"]').should("be.visible");
           if ($body.find('[data-test="modal-content"]').length > 0) {
             screenshotBoth("01e_welcome_manual-ip-modal__open");
           } else {
@@ -413,7 +407,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("01f — Mobile (375Ã—812): Vollseite", () => {
       cy.viewport(375, 812);
       cy.visit("/welcome");
-      cy.wait(800);
       cy.get('[data-test="discover-button"]').should("be.visible");
       screenshotBoth("01f_welcome_mobile-375px__full");
     });
@@ -427,7 +420,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("02a — Vollseite: Gemischte Presets (3 belegt, 3 leer)", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="device-card"]').should("exist");
       screenshotBoth("02a_presets_full-page__mixed-presets");
     });
@@ -438,7 +430,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
 
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="device-card"]').should("exist");
       screenshotBoth("02b_presets_full-page__all-empty");
     });
@@ -446,7 +437,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("02c — Device-Card / Swiper: Gerät 1", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600); // Allow framer-motion initial animation to complete
       cy.get('[data-test="device-card"]').should("exist");
 
       // Screenshot whole page (device card is inside swiper)
@@ -457,7 +447,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
         const $btn = $body.find("[data-test='device-next']");
         if ($btn.length > 0 && !$btn.prop("disabled")) {
           cy.get("[data-test='device-next']").click();
-          cy.wait(400);
           screenshotBoth("02c_presets_device-card__device-2");
         } else {
           cy.log("device-next not found or disabled — skipping device-2 screenshot");
@@ -468,7 +457,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("02d — Preset-Button: Alle Status-Varianten", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(800);
       cy.get('[data-test="device-card"]').should("exist");
 
       // Vollständiges Preset-Grid (belegt + leer + Cloud-Badge)
@@ -510,7 +498,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("02e — Lautstärke-Regler (Volume Slider)", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="dv-volume"]').should("exist");
 
       // Use body.then() to avoid timeout if element is inside overflow:hidden container
@@ -519,7 +506,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
           screenshotBoth("02e_presets_volume-slider__normal");
           if ($body.find(".volume-mute").length > 0) {
             cy.get(".volume-mute").click();
-            cy.wait(200);
             scrFull("02e_presets_volume-slider__muted__dark");
             injectLightMode();
             scrFull("02e_presets_volume-slider__muted__light");
@@ -535,7 +521,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("02f — RadioSearch Modal: Geöffnet + manueller Stream", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="dv-presets"]').should("exist");
 
       cy.intercept("GET", "/api/radio-browser*", { body: [] });
@@ -545,7 +530,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.get("body").then(($body) => {
         if ($body.find(".preset-empty").length > 0) {
           cy.get(".preset-empty").eq(0).scrollIntoView().click();
-          cy.wait(600);
+          cy.get("dialog.dlg").should("be.visible");
 
           // Modal is position:fixed — fullPage capture duplicates it in every viewport
           // chunk. Use viewport-only capture to get a single clean modal screenshot.
@@ -553,7 +538,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
 
           // Manuellen Stream-Modus öffnen.
           cy.get('[data-test="manual-stream-mode"]').click();
-          cy.wait(200);
+          cy.get('[data-test="manual-stream-url"]').should("be.visible");
           screenshotViewport("02f_presets_manual-stream__empty");
 
           // Felder ausfüllen und dokumentieren.
@@ -564,7 +549,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
           cy.get('[data-test="manual-favicon-url"]').type(
             "https://example.com/logo.png"
           );
-          cy.wait(200);
 
           screenshotViewport("02f_presets_manual-stream__filled");
         } else {
@@ -577,7 +561,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("02g — Navigation-Bar: Normal + aktive States", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="device-card"]').should("exist");
 
       // Use body.then() to avoid timeout — Navigation only renders when devices.length > 0
@@ -605,7 +588,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.viewport(375, 812);
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="device-card"]').should("exist");
       screenshotBoth("02h_presets_mobile-375px__full");
     });
@@ -614,7 +596,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.viewport(768, 1024);
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="device-card"]').should("exist");
       screenshotBoth("02i_presets_tablet-768px__full");
     });
@@ -628,7 +609,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.viewport(1260, 900);
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(600);
       cy.get('[data-test="device-card"]').should("exist");
       screenshotBoth("02j_presets_widescreen-1920px__full");
     });
@@ -641,7 +621,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
   describe("03 — Settings-Seite", () => {
     it("03a — Vollseite: Mit manuellen IPs", () => {
       cy.visit("/settings");
-      cy.wait(1000);
       cy.get(".st").should("exist");
       screenshotBoth("03a_settings_full-page__with-ips");
     });
@@ -649,14 +628,12 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("03b — Vollseite: Keine manuellen IPs", () => {
       cy.intercept("GET", "/api/settings/manual-ips", { body: [] });
       cy.visit("/settings");
-      cy.wait(1000);
       cy.get(".st").should("exist");
       screenshotBoth("03b_settings_full-page__empty-ips");
     });
 
     it("03c — IP-Eingabe-Formular: Fokus", () => {
       cy.visit("/settings");
-      cy.wait(1500); // Wait for Settings to load (framer-motion + React Query)
       cy.get(".st").should("exist");
 
       cy.get("body").then(($body) => {
@@ -673,14 +650,13 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
 
     it("03d — IP-Eingabe-Formular: Validierungsfehler", () => {
       cy.visit("/settings");
-      cy.wait(1500); // Wait for Settings to load (framer-motion + React Query)
       cy.get(".st").should("exist");
 
       cy.get("body").then(($body) => {
         if ($body.find(".ip-input").length > 0) {
           cy.get(".ip-input").first().type("dies-ist-keine-ip");
           cy.get("form.ip-add-form").submit();
-          cy.wait(400);
+          cy.waitForUiSettled();
           screenshotBoth("03d_settings_add-ip-form__validation-error");
         } else {
           cy.log("ip-input not in DOM — taking fallback screenshot");
@@ -692,13 +668,11 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
 
     it("03e — IP-Eintrag: Delete-Button Hover", () => {
       cy.visit("/settings");
-      cy.wait(1500); // Wait for Settings to load (framer-motion + React Query)
       cy.get(".st").should("exist");
 
       cy.get("body").then(($body) => {
         if ($body.find(".btn-delete").length > 0) {
           cy.get(".btn-delete").first().trigger("mouseover");
-          cy.wait(200);
           scrFull("03e_settings_ip-entry__delete-hover__dark");
           injectLightMode();
           scrFull("03e_settings_ip-entry__delete-hover__light");
@@ -714,7 +688,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("03f — Mobile (375Ã—812): Vollseite", () => {
       cy.viewport(375, 812);
       cy.visit("/settings");
-      cy.wait(1000);
       cy.get(".st").should("exist");
       screenshotBoth("03f_settings_mobile-375px__full");
     });
@@ -761,7 +734,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       }).as("getDevicesDelayed");
 
       cy.visit("/");
-      cy.wait(300);
       cy.get('.app-state[role="status"]').should("be.visible");
       scrFull("05a_app_loading-state__dark");
       injectLightMode();
@@ -775,8 +747,8 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
         body: { detail: "Internal Server Error" },
       });
       cy.visit("/");
-      cy.wait(1500);
-      cy.get('.app-state[role="alert"]').should("be.visible");
+      // The error state only appears after React Query has exhausted its retries
+      cy.get('.app-state[role="alert"]', { timeout: 15000 }).should("be.visible");
       screenshotBoth("05b_app_error-state__device-load-failed");
     });
 
@@ -787,7 +759,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       }).as("getPresetsLoading");
 
       cy.visit("/");
-      cy.wait(600);
       cy.get('[data-test="device-card"]').should("exist");
       scrFull("05c_presets_loading-state__dark");
       injectLightMode();
@@ -797,7 +768,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
 
     it("05d — Toast: Erfolgs-Nachricht", () => {
       cy.visit("/settings");
-      cy.wait(1500); // Wait for Settings to load (framer-motion + React Query)
       cy.get(".st").should("exist");
 
       cy.intercept("POST", "/api/settings/manual-ips", {
@@ -809,7 +779,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
         if ($body.find(".ip-input").length > 0) {
           cy.get(".ip-input").first().type("192.168.1.200");
           cy.get("form.ip-add-form").submit();
-          cy.wait(500);
+          cy.wait("@addIPSuccess");
           scrFull("05d_toast_success__dark");
           injectLightMode();
           scrFull("05d_toast_success__light");
@@ -832,7 +802,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
   describe("06 — Komponenten-Isolierung", () => {
     it("06a — Preset-Grid: 6 Buttons (gemischt, Cloud-Badge)", () => {
       cy.visit("/");
-      cy.wait(1200);
       cy.get('[data-test="device-card"]').should("exist");
 
       scrFull("06a_component_preset-grid__mixed__dark");
@@ -844,7 +813,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("06b — Lautstärke-Regler: Alle Positionen", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(800);
       cy.get('[data-test="device-card"]').should("exist");
 
       // Use body.then() to avoid timeout — volume-input may be inside overflow:hidden
@@ -852,13 +820,11 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
         if ($body.find("input[type='range'].volume-input").length > 0) {
           screenshotBoth("06b_component_volume-slider__default");
           cy.get("input[type='range'].volume-input").invoke("val", "0").trigger("input").trigger("change");
-          cy.wait(200);
           scrFull("06b_component_volume-slider__at-0__dark");
           injectLightMode();
           scrFull("06b_component_volume-slider__at-0__light");
           removeLightMode();
           cy.get("input[type='range'].volume-input").invoke("val", "100").trigger("input").trigger("change");
-          cy.wait(200);
           scrFull("06b_component_volume-slider__at-100__dark");
           injectLightMode();
           scrFull("06b_component_volume-slider__at-100__light");
@@ -888,7 +854,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       });
 
       cy.visit("/");
-      cy.wait(1200);
       cy.get('[data-test="device-card"]').should("exist");
       screenshotBoth("06c_component_device-swiper__3-devices");
     });
@@ -896,7 +861,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("06d — Leer-Zustand (EmptyState Komponente)", () => {
       cy.intercept("GET", "/api/devices", { body: [] });
       cy.visit("/welcome");
-      cy.wait(800);
       cy.get('[data-test="discover-button"]').should("be.visible");
       screenshotBoth("06d_component_empty-state__standalone");
     });
@@ -904,7 +868,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("06e — Setup-Badge auf Gerät", () => {
       cy.visit("/");
       cy.wait("@getDevices");
-      cy.wait(800);
       cy.get('[data-test="device-card"]').should("exist");
 
       // Use body.then() to avoid cy.get() timeout if badge is inside overflow:hidden
@@ -935,7 +898,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       it(`07_${name} — Presets-Seite`, () => {
         cy.viewport(width, height);
         cy.visit("/");
-        cy.wait(1200);
       cy.get('[data-test="device-card"]').should("exist");
         scrFull(`07_viewport_${name}__presets__dark`);
         injectLightMode();
@@ -946,7 +908,6 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       it(`07_${name} \u2014 Settings-Seite`, () => {
         cy.viewport(width, height);
         cy.visit("/settings");
-        cy.wait(1000);
       cy.get(".st").should("exist");
         scrFull(`07_viewport_${name}__settings__dark`);
         injectLightMode();

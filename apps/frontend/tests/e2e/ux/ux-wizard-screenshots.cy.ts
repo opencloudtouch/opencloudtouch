@@ -190,9 +190,9 @@ function screenshotBoth(name: string): void {
   });
   // Extra tick so React flushes any async state updates before the screenshot
   cy.document().then(() => {});
-  // Wait for framer-motion (transition.duration: 0.3s) to complete BEFORE
+  // Wait for framer-motion transitions to finish BEFORE
   // disableTimersAndAnimations freezes the CSS transitions on screenshot.
-  cy.wait(500);
+  cy.waitForUiSettled();
   cy.screenshot(`${name}__dark`, SCR_OPTS);
   injectLightMode();
   cy.screenshot(`${name}__light`, SCR_OPTS);
@@ -318,7 +318,7 @@ function setupWizardMocks() {
 function selectManualMode() {
   cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
   cy.contains("Setup-Assistent").click();
-  cy.wait(400);
+  cy.waitForUiSettled();
 }
 
 /** Complete USB Prep step: check all boxes → Weiter */
@@ -327,7 +327,7 @@ function completeUSBPrep() {
     cy.wrap($cb).check({ force: true });
   });
   cy.contains("button", /weiter/i).click({ force: true });
-  cy.wait(300);
+  cy.waitForUiSettled();
 }
 
 /** Complete PowerCycle+SSH step: run port check → select "nicht dauerhaft" → Weiter */
@@ -338,13 +338,13 @@ function completePowerCycleStep() {
   cy.get(".risk-decision-buttons", { timeout: 8000 }).should("exist");
   cy.get(".risk-card--temporary").click({ force: true });
   cy.contains("button", /weiter/i).click({ force: true });
-  cy.wait(300);
+  cy.waitForUiSettled();
 }
 
 /** Complete Backup step without running backup (skippable) */
 function skipBackupStep() {
   cy.contains("button", /weiter/i, { timeout: 8000 }).should("not.be.disabled").click({ force: true });
-  cy.wait(300);
+  cy.waitForUiSettled();
 }
 
 /** Complete Config step: trigger modification → Weiter */
@@ -357,7 +357,7 @@ function completeConfigStep() {
     .should("not.be.disabled")
     .scrollIntoView()
     .click();
-  cy.wait(500);
+  cy.waitForUiSettled();
 }
 
 /** Complete Hosts step: trigger modification → Weiter */
@@ -365,14 +365,14 @@ function completeHostsStep() {
   cy.contains("button", /hosts.*datei/i, { timeout: 8000 }).click({ force: true });
   cy.contains(/hosts.*geändert|einträge|erfolgreich/i, { timeout: 10000 }).should("exist");
   cy.contains("button", /weiter/i).click({ force: true });
-  cy.wait(300);
+  cy.waitForUiSettled();
 }
 
 /** Skip the optional NTP step — these screenshots cover Verification/Completion,
  * not the NTP step itself. */
 function skipNtpStep() {
   cy.contains("button", /überspringen|skip/i, { timeout: 8000 }).click({ force: true });
-  cy.wait(300);
+  cy.waitForUiSettled();
 }
 
 // =============================================================================
@@ -652,7 +652,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
 
     it("wiz_06a — Verifikation: Initialzustand (vor DNS-Check)", () => {
       cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-      cy.wait(600);
+      cy.waitForUiSettled();
       screenshotBoth("wiz_06a_verification__initial");
     });
 
@@ -689,7 +689,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       cy.wait("@finalizeDevice");
       cy.get(".reboot-btn", { timeout: 5000 }).click({ force: true });
       cy.wait("@rebootDevice").its("response.statusCode").should("eq", 200);
-      cy.wait(1000);
+      cy.waitForUiSettled();
       screenshotBoth("wiz_06e_verification__reboot-initiated");
     });
   });
@@ -729,7 +729,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
 
       // Wait for verification results, then advance
       cy.contains("button", /weiter/i, { timeout: 8000 }).should("not.be.disabled").click({ force: true });
-      cy.wait(600);
+      cy.waitForUiSettled();
 
       // Take screenshot of completion step
       screenshotBoth("wiz_07a_completion__wizard-done");
