@@ -73,7 +73,7 @@ def build_sources_xml() -> str:
     for src in BASE_SOURCES:
         lines.extend(
             [
-                f'    <source displayName="{src.display_name}" secret="" secretType="{src.secret_type}">',
+                f'    <source displayName="{src.display_name}" secret="" secretType="{src.auth_type}">',
                 f'        <sourceKey type="{src.source_type}" account="{src.account}" />',
                 "    </source>",
             ]

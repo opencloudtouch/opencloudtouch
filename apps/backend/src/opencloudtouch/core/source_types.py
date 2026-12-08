@@ -27,7 +27,8 @@ class SourceType:
     source_type: str
     display_name: str
     account: str
-    secret_type: str
+    # Value of the firmware secretType attribute ("token" or empty), never a credential.
+    auth_type: str
     created_on: str
     # Bose catalogue id (decision 14); served only once a speaker is on migration
     # version >= 1, version 0 keeps streaming_id as provider id (decision 20).

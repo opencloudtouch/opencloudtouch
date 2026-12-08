@@ -188,12 +188,11 @@ class SoundTouchSSHClient:
 
             exit_code = result.exit_status or 0
             logger.debug(
-                "SSH result [%s]: exit=%d, stdout=%d bytes, stderr=%d bytes, out=%.200s",
+                "SSH result [%s]: exit=%d, stdout=%d bytes, stderr=%d bytes",
                 self.host,
                 exit_code,
                 len(result.stdout or ""),
                 len(stderr),
-                output[:200],
             )
 
             return CommandResult(
