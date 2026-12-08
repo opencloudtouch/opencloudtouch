@@ -45,14 +45,14 @@ async def bmx_radiobrowser_playback(uuid: str) -> JSONResponse:
     except RadioBrowserTimeoutError as e:
         logger.warning("[BMX RADIOBROWSER] Timeout: %s", e)
         return JSONResponse(
-            content={"error": f"RadioBrowser timeout: {e}"},
+            content={"error": "RadioBrowser timeout"},
             status_code=504,
             headers={"Access-Control-Allow-Origin": "*"},
         )
     except RadioBrowserConnectionError as e:
         logger.warning("[BMX RADIOBROWSER] Connection error: %s", e)
         return JSONResponse(
-            content={"error": f"RadioBrowser unavailable: {e}"},
+            content={"error": "RadioBrowser unavailable"},
             status_code=503,
             headers={"Access-Control-Allow-Origin": "*"},
         )
@@ -65,7 +65,7 @@ async def bmx_radiobrowser_playback(uuid: str) -> JSONResponse:
             )
         logger.exception("[BMX RADIOBROWSER] Error: %s", e)
         return JSONResponse(
-            content={"error": str(e)},
+            content={"error": "RadioBrowser lookup failed"},
             status_code=500,
             headers={"Access-Control-Allow-Origin": "*"},
         )

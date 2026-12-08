@@ -660,6 +660,7 @@ class TestAuditTrailSection:
 
         assert response.status_code == 200
         assert "error reading audit trail" in response.text
+        assert "db broken" not in response.text
 
     def test_audit_repo_success(self, client: TestClient):
         from fastapi import FastAPI

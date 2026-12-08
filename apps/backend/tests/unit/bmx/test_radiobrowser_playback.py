@@ -141,6 +141,7 @@ class TestRadioBrowserPlayback:
         )
 
         assert response.status_code == 504
+        assert response.json() == {"error": "RadioBrowser timeout"}
 
     @patch("opencloudtouch.bmx.radiobrowser_routes.get_radio_adapter")
     def test_radiobrowser_connection_error_returns_503(self, mock_factory, client):
@@ -160,6 +161,7 @@ class TestRadioBrowserPlayback:
         )
 
         assert response.status_code == 503
+        assert response.json() == {"error": "RadioBrowser unavailable"}
 
     @patch("opencloudtouch.bmx.radiobrowser_routes.get_radio_adapter")
     def test_station_without_favicon_uses_empty_image(self, mock_factory, client):

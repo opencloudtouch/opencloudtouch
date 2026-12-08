@@ -457,7 +457,7 @@ class TestOrionTuneInResolution:
             mock_resolve.assert_called_once_with("s158432")
 
     def test_tunein_resolution_failure_returns_500(self, client):
-        """TuneIn resolution failure returns 500 with error details."""
+        """TuneIn resolution failure returns 500 without the internal error text."""
         data = encode_tunein_data("s999999", "Unknown Station")
 
         with patch(
@@ -471,8 +471,7 @@ class TestOrionTuneInResolution:
 
             assert response.status_code == 500
             body = response.json()
-            assert "error" in body
-            assert "TuneIn resolution failed" in body["error"]
+            assert body == {"error": "TuneIn resolution failed"}
 
     def test_regular_stream_still_works_with_tunein_id_absent(self, client):
         """Regular stream (no tuneinId) continues to work as before."""
