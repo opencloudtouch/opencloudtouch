@@ -17,6 +17,7 @@ from typing import Optional
 import httpx
 from defusedxml import ElementTree as ET
 
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT as _DEFAULT_DEVICE_HTTP_PORT
 from opencloudtouch.setup.persistence_service import (
     _PERSISTENCE_DIR,
@@ -92,7 +93,11 @@ async def check_marge_account_uuid(
             resp = await client.get(url)
             resp.raise_for_status()
     except (httpx.HTTPError, httpx.TimeoutException) as e:
-        logger.warning("Cannot read /info from %s: %s", device_ip, e)
+        logger.warning(
+            "Cannot read /info from %s: %s",
+            clip_for_log(device_ip, 64),
+            clip_for_log(str(e), 200),
+        )
         if raise_on_error:
             raise
         return None
@@ -100,7 +105,7 @@ async def check_marge_account_uuid(
     try:
         root = ET.fromstring(resp.text)
     except ET.ParseError:
-        logger.warning("Invalid XML from %s/info", device_ip)
+        logger.warning("Invalid XML from %s/info", clip_for_log(device_ip, 64))
         if raise_on_error:
             raise
         return None
@@ -113,8 +118,8 @@ async def check_marge_account_uuid(
     if not is_valid_account_uuid(uuid):
         logger.warning(
             "Device %s has invalid margeAccountUUID=%s (not 7+ digits), treating as missing",
-            device_ip,
-            uuid,
+            clip_for_log(device_ip, 64),
+            clip_for_log(uuid, 64),
         )
         return None
 

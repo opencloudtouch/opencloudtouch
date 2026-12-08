@@ -19,6 +19,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi import status as http_status
 
 from opencloudtouch.core.dependencies import WizardServiceDep
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.setup.account_pairing_service import (
     check_marge_account_uuid,
     ensure_account_uuid_unique,
@@ -383,7 +384,11 @@ class Step8FinalizeVerifyMixin:
                     await self._check_ntp_server(ssh, expected_ntp_server, _add)
 
         except Exception as e:
-            logger.exception("Verify setup failed for %s: %s", device_ip, e)
+            logger.exception(
+                "Verify setup failed for %s: %s",
+                clip_for_log(device_ip, 64),
+                clip_for_log(str(e), 200),
+            )
             _add("connection", False, f"Connection failed: {e}", {})
 
         passed = sum(1 for c in checks if c["passed"])
