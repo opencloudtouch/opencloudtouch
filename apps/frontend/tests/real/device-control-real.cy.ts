@@ -33,8 +33,8 @@ describe("Device Control - Real Hardware", () => {
       // Trigger discovery (will use SSDP + Manual IPs)
       cy.get('[data-test="discover-button"]').click();
 
-      // Wait for real discovery (might take longer than mocks)
-      cy.wait(15000); // Real SSDP can take 10s+
+      // Wait for real discovery (real SSDP can take 10s+): the app redirects once devices are synced
+      cy.location("pathname", { timeout: 30000 }).should("eq", "/");
 
       // Should redirect to dashboard with real devices
       cy.url().should("eq", Cypress.config().baseUrl + "/");
@@ -55,7 +55,7 @@ describe("Device Control - Real Hardware", () => {
 
       cy.visit("/welcome");
       cy.get('[data-test="discover-button"]').click();
-      cy.wait(15000); // Wait for real discovery
+      cy.location("pathname", { timeout: 30000 }).should("eq", "/");
 
       // Check devices via API
       cy.request("GET", `${apiUrl}/devices`).then((response) => {
@@ -81,8 +81,8 @@ describe("Device Control - Real Hardware", () => {
     beforeEach(() => {
       // Setup: Discover real devices first
       const apiUrl = Cypress.expose('apiUrl');
+      // POST /devices/sync responds only after the sync has finished
       cy.request("POST", `${apiUrl}/devices/sync`);
-      cy.wait(15000); // Wait for sync
 
       cy.visit("/");
     });
@@ -116,8 +116,8 @@ describe("Device Control - Real Hardware", () => {
 
       // Try to discover - might find fewer devices
       const apiUrl = Cypress.expose('apiUrl');
+      // POST /devices/sync responds only after the sync has finished
       cy.request("POST", `${apiUrl}/devices/sync`);
-      cy.wait(15000);
 
       // Should still load dashboard even if some devices offline
       cy.visit("/");

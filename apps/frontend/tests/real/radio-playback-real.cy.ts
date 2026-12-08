@@ -24,8 +24,8 @@ describe("Radio Playback - Real Hardware", () => {
     // Setup: Ensure devices are discovered
     const apiUrl = Cypress.expose('apiUrl');
     cy.request("DELETE", `${apiUrl}/devices`);
+    // POST /devices/sync responds only after the sync has finished
     cy.request("POST", `${apiUrl}/devices/sync`);
-    cy.wait(15000); // Wait for real discovery
 
     cy.visit("/");
   });
@@ -41,11 +41,9 @@ describe("Radio Playback - Real Hardware", () => {
       cy.get('[data-test="radio-search-input"]').type("BBC Radio 1");
       cy.get('[data-test="radio-search-button"]').click();
 
-      // Should get real results from RadioBrowser API
-      cy.wait(3000); // API might be slow
-
+      // Should get real results from RadioBrowser API (might be slow)
       // Verify results are NOT mock data
-      cy.get('[data-test="radio-station-result"]').should("have.length.greaterThan", 0);
+      cy.get('[data-test="radio-station-result"]', { timeout: 15000 }).should("have.length.greaterThan", 0);
 
       cy.get('[data-test="radio-station-result"]')
         .first()
@@ -64,10 +62,8 @@ describe("Radio Playback - Real Hardware", () => {
       cy.get('[data-test="radio-search-input"]').type("xyznonexistentstation12345");
       cy.get('[data-test="radio-search-button"]').click();
 
-      cy.wait(3000);
-
-      // Should show "no results" message, NOT crash
-      cy.get('[data-test="no-results-message"]').should("be.visible");
+      // Should show "no results" message, NOT crash (RadioBrowser might be slow)
+      cy.get('[data-test="no-results-message"]', { timeout: 15000 }).should("be.visible");
     });
   });
 
