@@ -862,16 +862,16 @@ describe("DlnaBrowser", () => {
     ])("keeps a disabled library scope and explains %s", async (state, reason) => {
       setupWith(status(state));
       await screen.findByText("Song");
-      const library = screen.getByRole("button", { name: "Whole library" });
+      const libraryButton = screen.getByRole("button", { name: "Whole library" });
       const folder = screen.getByRole("button", { name: "This folder" });
-      expect(library).toHaveAttribute("aria-disabled", "true");
-      expect(library).not.toBeDisabled();
+      expect(libraryButton).toHaveAttribute("aria-disabled", "true");
+      expect(libraryButton).not.toBeDisabled();
       expect(folder).toHaveAttribute("aria-pressed", "true");
-      await userEvent.click(library);
-      expect(library).toHaveAttribute("aria-pressed", "false");
+      await userEvent.click(libraryButton);
+      expect(libraryButton).toHaveAttribute("aria-pressed", "false");
       expect(folder).toHaveAttribute("aria-pressed", "true");
       const note = screen.getByRole("note");
-      expect(library).toHaveAttribute("aria-describedby", note.id);
+      expect(libraryButton).toHaveAttribute("aria-describedby", note.id);
       expect(note).toHaveTextContent("Library search is switched off");
       expect(note).toHaveTextContent(reason);
       expect(within(note).getByRole("link", { name: "Change in Settings" })).toHaveAttribute(
