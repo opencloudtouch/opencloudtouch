@@ -152,7 +152,7 @@ export default function Settings() {
     const parts = ip.split(".");
     if (parts.length !== 4) return false;
     return parts.every((part) => {
-      const num = parseInt(part, 10);
+      const num = Number.parseInt(part, 10);
       return num >= 0 && num <= 255 && part === num.toString();
     });
   };
