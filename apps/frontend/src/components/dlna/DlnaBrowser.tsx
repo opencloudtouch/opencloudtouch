@@ -80,6 +80,12 @@ const NO_SEARCH_CODES = new Set([
 ]);
 const SEARCH_DELAY_MS = 300;
 const SEARCH_MIN_LENGTH = 2;
+/** Text key of each stored reason the library search is off; others read as a runtime failure. */
+const OFF_KEYS: Readonly<Record<string, string>> = {
+  userOff: "user",
+  autoSlow: "autoSlow",
+  autoError: "autoError",
+};
 
 function Cover({ url }: Readonly<{ url?: string | null }>) {
   const [failed, setFailed] = useState(false);
@@ -364,12 +370,7 @@ export default function DlnaBrowser({
   // Why the library search is off: the stored state, or "runtime" for a search that just failed.
   const offReason = () => {
     const state = status && !status.enabled ? status.state : "runtime";
-    const key =
-      state === "userOff"
-        ? "user"
-        : state === "autoSlow" || state === "autoError"
-          ? state
-          : "runtime";
+    const key = OFF_KEYS[state] ?? "runtime";
     return t(`dlna.search.off.${key}`, {
       seconds: status?.timeout_seconds,
       date: formatDay(status?.failed_at ?? status?.probed_at, i18n.language),
