@@ -408,7 +408,7 @@ describe("About page", () => {
 
     await waitFor(() => {
       const names = container.querySelectorAll(".ab-name");
-      expect(names.length).toBe(expectedOrder.length);
+      expect(names).toHaveLength(expectedOrder.length);
       const actualOrder = Array.from(names).map((el) => el.firstChild?.textContent); // without the hidden "monthly supporter" text;
       expect(actualOrder).toEqual(expectedOrder);
     });

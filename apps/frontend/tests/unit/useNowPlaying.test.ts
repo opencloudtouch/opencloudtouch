@@ -87,7 +87,7 @@ describe("useNowPlaying – device offline", () => {
       expect(result2.current.deviceOffline).toBe(true);
     });
 
-    expect(mockFetch.mock.calls.length).toBe(callCountBefore);
+    expect(mockFetch.mock.calls).toHaveLength(callCountBefore);
   });
 
   it("resets state when deviceId changes to undefined", async () => {

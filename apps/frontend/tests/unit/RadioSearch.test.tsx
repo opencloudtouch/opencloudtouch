@@ -737,7 +737,7 @@ describe("RadioSearch Component", () => {
 
       // The provider row must still offer the manual mode with a single provider.
       const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows.length).toBe(2);
+      expect(chipRows).toHaveLength(2);
       expect(container.textContent).toContain("RadioBrowser");
       expect(container.textContent).not.toContain("TuneIn");
 
@@ -755,7 +755,7 @@ describe("RadioSearch Component", () => {
       );
 
       const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows.length).toBe(2);
+      expect(chipRows).toHaveLength(2);
 
       expect(container.textContent).toContain("TuneIn");
       expect(container.textContent).toContain("RadioBrowser");

@@ -269,7 +269,7 @@ describe("MultiRoom - Zone Display", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     const sliders = screen.getAllByTestId("volume-slider");
-    expect(sliders.length).toBe(2); // master + 1 slave
+    expect(sliders).toHaveLength(2); // master + 1 slave
   });
 
   test("should show now-playing section in zone card", () => {
@@ -565,7 +565,7 @@ describe("MultiRoom - 5+ Device Zone Display", () => {
     render(<MultiRoom devices={fiveDevices} />);
 
     const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes.length).toBe(5);
+    expect(checkboxes).toHaveLength(5);
 
     for (const cb of checkboxes) {
       await user.click(cb);
@@ -625,7 +625,7 @@ describe("MultiRoom - DeviceCard Rendering", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     const nowPlayingElements = screen.getAllByTestId("device-now-playing");
-    expect(nowPlayingElements.length).toBe(mockDevices.length);
+    expect(nowPlayingElements).toHaveLength(mockDevices.length);
   });
 
   test("should pass nowPlaying data to DeviceNowPlaying when available", () => {
@@ -710,7 +710,7 @@ describe("MultiRoom - DeviceCard Selection & CSS Classes", () => {
     const checkboxes = screen.getAllByRole("checkbox");
     // ST10-001 and ST30-002 are in the zone — their checkboxes should be disabled
     const disabledCheckboxes = checkboxes.filter((cb) => (cb as HTMLInputElement).disabled);
-    expect(disabledCheckboxes.length).toBe(2);
+    expect(disabledCheckboxes).toHaveLength(2);
   });
 });
 
@@ -797,7 +797,7 @@ describe("MultiRoom - DeviceCard Master/Slave Interaction", () => {
 
     await waitFor(() => {
       const masterBadges = screen.getAllByText("Master");
-      expect(masterBadges.length).toBe(1);
+      expect(masterBadges).toHaveLength(1);
     });
   });
 

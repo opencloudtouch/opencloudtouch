@@ -69,7 +69,7 @@ describe("useVolume – device offline", () => {
     });
 
     // No new fetch calls
-    expect(mockFetch.mock.calls.length).toBe(callCountBefore);
+    expect(mockFetch.mock.calls).toHaveLength(callCountBefore);
   });
 });
 
