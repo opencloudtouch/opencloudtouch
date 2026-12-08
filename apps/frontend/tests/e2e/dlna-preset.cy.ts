@@ -76,10 +76,15 @@ describe("DLNA in the preset dialog", () => {
     openServer();
     // The full search takes seconds on a real network (SSDP); the quick list answers at once.
     cy.intercept("GET", "**/api/dlna/native*", (request) => {
-      if (request.query.discover !== "false") request.continue((r) => { r.setDelay(6000); });
+      if (request.query.discover !== "false")
+        request.continue((r) => {
+          r.setDelay(6000);
+        });
     });
     cy.intercept("GET", "**/api/dlna/servers", (request) =>
-      request.continue((r) => { r.setDelay(6000); })
+      request.continue((r) => {
+        r.setDelay(6000);
+      })
     );
     openDialog(2);
     cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 2000 }).should("exist");
@@ -307,7 +312,10 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Albums");
       cy.get('button[aria-label="Select Album Two"]').should("exist");
       cy.intercept(BROWSE_URL, (request) => {
-        if (request.query.object_id === "album-1") request.continue((r) => { r.setDelay(2000); });
+        if (request.query.object_id === "album-1")
+          request.continue((r) => {
+            r.setDelay(2000);
+          });
       }).as("slowBrowse");
       openFolder("Album One");
       cy.get(".dlb-list.dlb-list--stale").should("have.attr", "inert");
@@ -323,7 +331,9 @@ describe("DLNA in the preset dialog", () => {
 
     it("shows a spinner while the album view loads and lets a later folder win", () => {
       cy.intercept("GET", "**/api/dlna/servers/*/album-root", (request) =>
-        request.continue((r) => { r.setDelay(2500); })
+        request.continue((r) => {
+          r.setDelay(2500);
+        })
       ).as("albumRoot");
       openDialog(1);
       openServer();
@@ -547,7 +557,10 @@ describe("DLNA in the preset dialog", () => {
       });
       nativeWithout(false);
       cy.intercept("GET", "**/api/dlna/native*", (request) => {
-        if (request.query.discover !== "false") request.continue((r) => { r.setDelay(3000); });
+        if (request.query.discover !== "false")
+          request.continue((r) => {
+            r.setDelay(3000);
+          });
       }).as("fullList");
       cy.get('[data-testid="preset-change-3"]').click();
       cy.contains("output", "Looking up the saved item").should("be.visible");
@@ -604,9 +617,11 @@ describe("DLNA in the preset dialog", () => {
     });
 
     it("closes the dialog at once and shows the saving row until the answer", () => {
-      cy.intercept("POST", SAVE_URL, (request) => request.continue((r) => { r.setDelay(3000); })).as(
-        "save"
-      );
+      cy.intercept("POST", SAVE_URL, (request) =>
+        request.continue((r) => {
+          r.setDelay(3000);
+        })
+      ).as("save");
       openManyTracks(2);
       select("Song 001");
       cy.get(".dlp").should("not.exist");
@@ -729,7 +744,9 @@ describe("DLNA in the preset dialog", () => {
           fail = false;
           request.reply({ statusCode: 500, body: { status: 500, detail: "Internal error" } });
         } else {
-          request.continue((response) => { response.setDelay(1500); });
+          request.continue((response) => {
+            response.setDelay(1500);
+          });
         }
       }).as("search");
       searchLibrary(5);

@@ -45,9 +45,7 @@ describe("Library search setting", () => {
   it("lists the mock servers with their state", () => {
     cy.visit("/settings");
     cy.get("#st-dlna-title").should("have.text", "Media servers (DLNA)");
-    rowOf("Mock Media Server")
-      .find('[role="switch"]')
-      .should("have.attr", "aria-checked", "true");
+    rowOf("Mock Media Server").find('[role="switch"]').should("have.attr", "aria-checked", "true");
     rowOf("Mock Slow Search Server").within(() => {
       cy.get('[role="switch"]').should("have.attr", "aria-checked", "false");
       cy.contains("Switched off automatically").should("be.visible");
@@ -56,7 +54,11 @@ describe("Library search setting", () => {
 
   it("shows the failed re-test of the slow server", () => {
     // The mock answers at once; hold the real answer back so the busy state is observable.
-    cy.intercept("POST", "**/search/retest", (req) => req.continue((res) => { res.setDelay(1500); }));
+    cy.intercept("POST", "**/search/retest", (req) =>
+      req.continue((res) => {
+        res.setDelay(1500);
+      })
+    );
     cy.visit("/settings");
     rowOf("Mock Slow Search Server").within(() => {
       cy.contains("button", "Test again").click();
@@ -71,9 +73,7 @@ describe("Library search setting", () => {
   it("switching off disables the library scope in the DLNA tab and links back to the row", () => {
     cy.visit("/settings");
     rowOf("Mock Media Server").find('[role="switch"]').click();
-    rowOf("Mock Media Server")
-      .find('[role="switch"]')
-      .should("have.attr", "aria-checked", "false");
+    rowOf("Mock Media Server").find('[role="switch"]').should("have.attr", "aria-checked", "false");
     cy.contains(".ms-row", "Mock Media Server").should("contain.text", "Switched off by you");
 
     openServerInDialog();
@@ -88,9 +88,7 @@ describe("Library search setting", () => {
     cy.get(`#st-dlna-${MEDIA_ID}`).should("have.focus");
 
     rowOf("Mock Media Server").find('[role="switch"]').click();
-    rowOf("Mock Media Server")
-      .find('[role="switch"]')
-      .should("have.attr", "aria-checked", "true");
+    rowOf("Mock Media Server").find('[role="switch"]').should("have.attr", "aria-checked", "true");
     openServerInDialog();
     cy.contains("button", "Whole library").should("not.have.attr", "aria-disabled");
     cy.get(".ls-note").should("not.exist");

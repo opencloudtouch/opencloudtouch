@@ -143,9 +143,15 @@ describe("Preset dialog chrome and layout", () => {
 
   it("announces folder loading and saving in live regions of the DLNA tab", () => {
     lang = "en";
-    cy.intercept("GET", "**/browse*", (req) => req.on("response", (res) => { res.setDelay(800); }));
+    cy.intercept("GET", "**/browse*", (req) =>
+      req.on("response", (res) => {
+        res.setDelay(800);
+      })
+    );
     cy.intercept("GET", "**/first-child-audio*", (req) =>
-      req.on("response", (res) => { res.setDelay(800); })
+      req.on("response", (res) => {
+        res.setDelay(800);
+      })
     );
     openEmpty(3);
     cy.get('[data-test="dlna-mode"]').click();

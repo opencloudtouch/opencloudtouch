@@ -605,7 +605,10 @@ describe("Preset Management Advanced", () => {
         "https://tunein.example/resolved.mp3"
       );
       cy.get('[data-test="manual-station-name"]').should("have.value", stationA.name);
-      cy.get('[data-test="manual-favicon-url"]').should("have.value", "https://tunein.example/logo.png");
+      cy.get('[data-test="manual-favicon-url"]').should(
+        "have.value",
+        "https://tunein.example/logo.png"
+      );
       closeDialog();
       cy.get("@setPresetSpy").should("not.have.been.called");
     });

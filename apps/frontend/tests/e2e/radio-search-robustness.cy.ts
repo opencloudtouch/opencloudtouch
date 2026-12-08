@@ -341,7 +341,9 @@ describe("Radio Search Robustness", () => {
           offsetsRequested().should("deep.equal", [0, 10]);
 
           // No manual paging button any more
-          cy.get("dialog.dlg").contains("button", /Mehr anzeigen|Mehr laden/).should("not.exist");
+          cy.get("dialog.dlg")
+            .contains("button", /Mehr anzeigen|Mehr laden/)
+            .should("not.exist");
         });
 
         it("loads past 200 results and stops when the provider has no next page", () => {
