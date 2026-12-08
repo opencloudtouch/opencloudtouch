@@ -48,7 +48,9 @@ def derive_state(
         return "userOff", False
     failed = record is not None and record.result in _AUTO_OFF
     if setting.user_choice == "on":
-        return ("userOnFailed" if failed else "ok" if record else "untested"), True
+        if failed:
+            return "userOnFailed", True
+        return ("ok" if record else "untested"), True
     if setting.runtime_failed_at and (
         record is None or setting.runtime_failed_at > record.probed_at
     ):
