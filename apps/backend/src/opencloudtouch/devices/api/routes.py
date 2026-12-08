@@ -866,7 +866,6 @@ def _play_response(device_id: str, item: ContentItem) -> PlayResponse:
 @router.post(
     "/{device_id}/play",
     status_code=202,
-    response_model=PlayResponse,
     responses=_PLAY_RESPONSES,
 )
 async def play_item(
@@ -887,7 +886,6 @@ async def play_item(
 @router.post(
     "/{device_id}/play-recent",
     status_code=202,
-    response_model=PlayResponse,
     responses={
         **_PLAY_RESPONSES,
         404: {"description": "Device not found or no playable recent item"},
