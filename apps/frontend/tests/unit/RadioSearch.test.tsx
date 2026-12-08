@@ -135,7 +135,7 @@ describe("RadioSearch Component", () => {
     const buttons = within(group).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(["TuneIn", "RadioBrowser", "Stream URL"]);
     expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(buttons[2]);
+    fireEvent.click(buttons[2]!);
     expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
     expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
   });
