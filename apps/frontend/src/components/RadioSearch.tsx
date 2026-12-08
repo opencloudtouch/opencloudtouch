@@ -249,7 +249,7 @@ interface SearchTypeTabsProps {
 }
 
 /** Name / country / genre as underlined text tabs; only the providers search this way. */
-function SearchTypeTabs({ searchType, onChange }: SearchTypeTabsProps) {
+function SearchTypeTabs({ searchType, onChange }: Readonly<SearchTypeTabsProps>) {
   const { t } = useTranslation();
   const labelId = useId();
 
