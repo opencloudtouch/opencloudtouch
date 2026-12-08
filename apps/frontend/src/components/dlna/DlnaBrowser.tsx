@@ -206,6 +206,25 @@ export default function DlnaBrowser({
   for (const page of search.data?.pages ?? []) for (const it of page.items) hits.set(it.id, it);
   const found = [...hits.values()];
   const searching = search.isFetching && !isFetchingNextPage;
+  // What the search's live region announces: too short, searching, no hits or the hit count.
+  const searchStatus = () => {
+    if (tooShort) return <span className="dlb-empty">{t("dlna.search.minLength")}</span>;
+    if (searching) {
+      return (
+        <span className="dlb-loading">
+          <span className="spinner-small" aria-hidden="true" /> {t("dlna.search.searching")}
+        </span>
+      );
+    }
+    if (search.data && found.length === 0) {
+      return <span className="dlb-empty">{t("dlna.search.noResults")}</span>;
+    }
+    return (
+      found.length > 0 && (
+        <span className="visually-hidden">{t("dlna.search.results", { count: found.length })}</span>
+      )
+    );
+  };
 
   const crumbs = [{ object_id: "0", title: serverName }, ...path];
   // A folder with tracks can be saved itself, without going back up to its parent.
@@ -336,23 +355,7 @@ export default function DlnaBrowser({
       )}
       {searchMode ? (
         <>
-          <div role="status">
-            {tooShort ? (
-              <p className="dlb-empty">{t("dlna.search.minLength")}</p>
-            ) : searching ? (
-              <div className="dlb-loading">
-                <span className="spinner-small" aria-hidden="true" /> {t("dlna.search.searching")}
-              </div>
-            ) : search.data && found.length === 0 ? (
-              <p className="dlb-empty">{t("dlna.search.noResults")}</p>
-            ) : (
-              found.length > 0 && (
-                <span className="visually-hidden">
-                  {t("dlna.search.results", { count: found.length })}
-                </span>
-              )
-            )}
-          </div>
+          <output>{searchStatus()}</output>
           {!tooShort && search.isError && !search.data && !unsupported && (
             <div className="wz-status wz-status--error" role="alert">
               <div className="wz-status-body">
