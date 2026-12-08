@@ -62,7 +62,7 @@ describe("StatusBadge", () => {
       (status, expectedLabel) => {
         render(<StatusBadge status={status as SetupStatus} showLabel />);
         expect(screen.getByText(expectedLabel)).toBeInTheDocument();
-      },
+      }
     );
   });
 
@@ -72,7 +72,7 @@ describe("StatusBadge", () => {
       (status, variant) => {
         const { container } = render(<StatusBadge status={status as SetupStatus} />);
         expect(container.firstChild).toHaveClass("ui-badge", `ui-badge--${variant}`);
-      },
+      }
     );
 
     it("applies medium size by default", () => {

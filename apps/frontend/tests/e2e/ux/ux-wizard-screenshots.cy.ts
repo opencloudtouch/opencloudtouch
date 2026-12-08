@@ -71,8 +71,7 @@ const HOSTS_SUCCESS = {
   action: "modified",
   added_entries: 7,
   backup_path: "/usb/backups/hosts_backup",
-  diff:
-    "+ 192.168.1.11 bose.vtuner.com\n+ 192.168.1.11 streaming.bose.com\n+ 192.168.1.11 update.bose.com",
+  diff: "+ 192.168.1.11 bose.vtuner.com\n+ 192.168.1.11 streaming.bose.com\n+ 192.168.1.11 update.bose.com",
   message: "Hosts-Datei erfolgreich geändert",
 };
 
@@ -88,7 +87,11 @@ const VERIFY_SUCCESS = {
 // SCREENSHOT HELPERS
 // =============================================================================
 
-const SCR_OPTS = { overwrite: true, disableTimersAndAnimations: true, capture: "fullPage" } as const;
+const SCR_OPTS = {
+  overwrite: true,
+  disableTimersAndAnimations: true,
+  capture: "fullPage",
+} as const;
 
 function injectLightMode(): void {
   cy.document().then((doc) => {
@@ -326,31 +329,44 @@ function completeUSBPrep() {
   cy.get('input[type="checkbox"]').each(($cb) => {
     cy.wrap($cb).scrollIntoView().check();
   });
-  cy.contains("button", /weiter/i).scrollIntoView().click();
+  cy.contains("button", /weiter/i)
+    .scrollIntoView()
+    .click();
   cy.waitForUiSettled();
 }
 
 /** Complete PowerCycle+SSH step: run port check → select "nicht dauerhaft" → Weiter */
 function completePowerCycleStep() {
-  cy.contains("button", /jetzt prüfen/i, { timeout: 8000 }).scrollIntoView().click();
+  cy.contains("button", /jetzt prüfen/i, { timeout: 8000 })
+    .scrollIntoView()
+    .click();
   cy.wait("@checkPorts");
   // Decision cards appear once portsAvailable is true
   cy.get(".risk-decision-buttons", { timeout: 8000 }).should("exist");
   cy.get(".risk-card--temporary").scrollIntoView().click();
-  cy.contains("button", /weiter/i).scrollIntoView().click();
+  cy.contains("button", /weiter/i)
+    .scrollIntoView()
+    .click();
   cy.waitForUiSettled();
 }
 
 /** Complete Backup step without running backup (skippable) */
 function skipBackupStep() {
-  cy.contains("button", /weiter/i, { timeout: 8000 }).should("not.be.disabled").scrollIntoView().click();
+  cy.contains("button", /weiter/i, { timeout: 8000 })
+    .should("not.be.disabled")
+    .scrollIntoView()
+    .click();
   cy.waitForUiSettled();
 }
 
 /** Complete Config step: trigger modification → Weiter */
 function completeConfigStep() {
-  cy.contains("button", /konfiguration.*ndern/i, { timeout: 8000 }).scrollIntoView().click();
-  cy.contains(/bmx\.bose\.com|konfiguration.*geändert|erfolgreich/i, { timeout: 10000 }).should("exist");
+  cy.contains("button", /konfiguration.*ndern/i, { timeout: 8000 })
+    .scrollIntoView()
+    .click();
+  cy.contains(/bmx\.bose\.com|konfiguration.*geändert|erfolgreich/i, { timeout: 10000 }).should(
+    "exist"
+  );
   // Wait explicitly for "Weiter" to be enabled (isNextDisabled=false after successful modification)
   // scrollBehavior is disabled in cypress.ux.config.ts, so the button below the fold must be scrolled to explicitly
   cy.contains("button", /weiter/i, { timeout: 8000 })
@@ -362,16 +378,22 @@ function completeConfigStep() {
 
 /** Complete Hosts step: trigger modification → Weiter */
 function completeHostsStep() {
-  cy.contains("button", /hosts.*datei/i, { timeout: 8000 }).scrollIntoView().click();
+  cy.contains("button", /hosts.*datei/i, { timeout: 8000 })
+    .scrollIntoView()
+    .click();
   cy.contains(/hosts.*geändert|einträge|erfolgreich/i, { timeout: 10000 }).should("exist");
-  cy.contains("button", /weiter/i).scrollIntoView().click();
+  cy.contains("button", /weiter/i)
+    .scrollIntoView()
+    .click();
   cy.waitForUiSettled();
 }
 
 /** Skip the optional NTP step — these screenshots cover Verification/Completion,
  * not the NTP step itself. */
 function skipNtpStep() {
-  cy.contains("button", /überspringen|skip/i, { timeout: 8000 }).scrollIntoView().click();
+  cy.contains("button", /überspringen|skip/i, { timeout: 8000 })
+    .scrollIntoView()
+    .click();
   cy.waitForUiSettled();
 }
 
@@ -460,14 +482,18 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
     });
 
     it("wiz_02b — PowerCycle: SSH verfügbar, SSH-Entscheidung sichtbar", () => {
-      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@checkPorts");
       cy.get(".power-cycle-status.success", { timeout: 6000 }).should("exist");
       screenshotBoth("wiz_02b_powercycle__ssh-available");
     });
 
     it("wiz_02c — PowerCycle: Dauerhaft-SSH gewählt (Weiter aktiv)", () => {
-      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@checkPorts");
       cy.get(".risk-card--permanent", { timeout: 6000 }).scrollIntoView().click();
       cy.contains("button", /weiter/i).should("not.be.disabled");
@@ -475,7 +501,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
     });
 
     it("wiz_02d — PowerCycle: Temporär-SSH gewählt (Weiter aktiv)", () => {
-      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@checkPorts");
       cy.get(".risk-card--temporary", { timeout: 6000 }).scrollIntoView().click();
       cy.contains("button", /weiter/i).should("not.be.disabled");
@@ -493,7 +521,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         },
       }).as("checkPortsFailed");
 
-      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@checkPortsFailed");
       cy.get(".power-cycle-status.error", { timeout: 6000 }).should("exist");
       screenshotBoth("wiz_02e_powercycle__error-no-ports");
@@ -520,7 +550,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
     });
 
     it("wiz_03b — Backup: Erfolgreich durchgeführt", () => {
-      cy.contains("button", /backup.*erstellen/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /backup.*erstellen/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.contains(/backup.*erstellt|nv|erfolgreich/i, { timeout: 10000 }).should("exist");
       screenshotBoth("wiz_03b_backup__success");
     });
@@ -535,7 +567,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         },
       });
 
-      cy.contains("button", /backup.*erstellen/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /backup.*erstellen/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.contains(/fehler|fehlgeschlagen|nicht gefunden|error/i, { timeout: 10000 }).should(
         "exist"
       );
@@ -563,7 +597,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
     });
 
     it("wiz_04b — Konfiguration: Erfolgreich geändert (zeigt alte + neue URL)", () => {
-      cy.contains("button", /konfiguration.*ndern/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /konfiguration.*ndern/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.contains("https://*.bose.com (4 URLs)", { timeout: 10000 }).should("exist");
       cy.contains("192.168.1.11").should("exist");
       screenshotBoth("wiz_04b_config__success-urls-visible");
@@ -579,10 +615,10 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         },
       });
 
-      cy.contains("button", /konfiguration.*ndern/i, { timeout: 8000 }).scrollIntoView().click();
-      cy.contains(/fehler|konnte nicht|fehlgeschlagen|error/i, { timeout: 10000 }).should(
-        "exist"
-      );
+      cy.contains("button", /konfiguration.*ndern/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
+      cy.contains(/fehler|konnte nicht|fehlgeschlagen|error/i, { timeout: 10000 }).should("exist");
       screenshotBoth("wiz_04c_config__error-ssh-failed");
     });
   });
@@ -608,10 +644,10 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
     });
 
     it("wiz_05b — Hosts: Erfolgreich geändert (Diff sichtbar)", () => {
-      cy.contains("button", /hosts.*datei/i, { timeout: 8000 }).scrollIntoView().click();
-      cy.contains(/hosts.*geändert|einträge.*hinzugefügt|7/i, { timeout: 10000 }).should(
-        "exist"
-      );
+      cy.contains("button", /hosts.*datei/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
+      cy.contains(/hosts.*geändert|einträge.*hinzugefügt|7/i, { timeout: 10000 }).should("exist");
       screenshotBoth("wiz_05b_hosts__success-diff-visible");
     });
 
@@ -625,10 +661,10 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         },
       });
 
-      cy.contains("button", /hosts.*datei/i, { timeout: 8000 }).scrollIntoView().click();
-      cy.contains(/fehler|konnte nicht|fehlgeschlagen|error/i, { timeout: 10000 }).should(
-        "exist"
-      );
+      cy.contains("button", /hosts.*datei/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
+      cy.contains(/fehler|konnte nicht|fehlgeschlagen|error/i, { timeout: 10000 }).should("exist");
       screenshotBoth("wiz_05c_hosts__error-ssh-refused");
     });
   });
@@ -658,7 +694,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
 
     it("wiz_06b — Verifikation: Reboot eingeleitet (Countdown läuft)", () => {
       // Flow: Finalize → Reboot section appears → click Reboot → countdown starts
-      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@finalizeDevice");
       // After finalize, reboot section appears
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
@@ -670,14 +708,18 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
 
     it("wiz_06c — Verifikation: Finalize-Ergebnis sichtbar", () => {
       // After finalize, result section shows UUID and success status
-      cy.contains("button", /abschließen|finalize/i, { timeout: 15000 }).scrollIntoView().click();
+      cy.contains("button", /abschließen|finalize/i, { timeout: 15000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@finalizeDevice");
       cy.get(".verify-checklist", { timeout: 5000 }).should("exist");
       screenshotBoth("wiz_06c_verification__finalize-result");
     });
 
     it("wiz_06d — Verifikation: Neustart-Button sichtbar nach Finalize", () => {
-      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@finalizeDevice");
       // After finalize, reboot button appears
       cy.get(".reboot-btn", { timeout: 5000 }).should("exist");
@@ -685,7 +727,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
     });
 
     it("wiz_06e — Verifikation: Nach Neustart-Klick", () => {
-      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@finalizeDevice");
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice").its("response.statusCode").should("eq", 200);
@@ -711,7 +755,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       skipNtpStep();
 
       // Verification step: finalize → reboot → countdown → full verify → advance
-      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /abschließen|finalize/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@finalizeDevice");
 
       // Reboot — use cy.clock to skip 60s countdown
@@ -724,11 +770,16 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       cy.clock().then((clock) => clock.restore());
 
       // Click "Run Full Verification"
-      cy.contains("button", /überprüfung starten|full verification/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /überprüfung starten|full verification/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@verifySetup");
 
       // Wait for verification results, then advance
-      cy.contains("button", /weiter/i, { timeout: 8000 }).should("not.be.disabled").scrollIntoView().click();
+      cy.contains("button", /weiter/i, { timeout: 8000 })
+        .should("not.be.disabled")
+        .scrollIntoView()
+        .click();
       cy.waitForUiSettled();
 
       // Take screenshot of completion step
@@ -764,7 +815,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       cy.wait("@getDevices");
       selectManualMode();
       completeUSBPrep();
-      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 }).scrollIntoView().click();
+      cy.contains("button", /jetzt prüfen/i, { timeout: 8000 })
+        .scrollIntoView()
+        .click();
       cy.wait("@checkPorts");
       cy.get(".power-cycle-status.success", { timeout: 6000 }).should("exist");
       screenshotBoth("wiz_mob_c_powercycle__ssh-available-mobile-375");

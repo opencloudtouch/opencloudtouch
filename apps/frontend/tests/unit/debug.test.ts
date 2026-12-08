@@ -34,11 +34,9 @@ describe("debug utilities", () => {
 
       octDebug("useNowPlaying", "incoming event", { device_id: "ST10-001" });
 
-      expect(debugSpy).toHaveBeenCalledWith(
-        "[useNowPlaying]",
-        "incoming event",
-        { device_id: "ST10-001" }
-      );
+      expect(debugSpy).toHaveBeenCalledWith("[useNowPlaying]", "incoming event", {
+        device_id: "ST10-001",
+      });
     });
   });
 

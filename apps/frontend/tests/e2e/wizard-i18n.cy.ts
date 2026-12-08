@@ -83,7 +83,12 @@ function setupWizardMocks() {
 
   cy.intercept("POST", "/api/setup/wizard/modify-config", {
     statusCode: 200,
-    body: { success: true, message: "Config modified", old_url: "https://streaming.bose.com", new_url: "http://192.168.1.100:7777" },
+    body: {
+      success: true,
+      message: "Config modified",
+      old_url: "https://streaming.bose.com",
+      new_url: "http://192.168.1.100:7777",
+    },
   }).as("modifyConfig");
 
   cy.intercept("POST", "/api/setup/wizard/modify-hosts", {
@@ -93,7 +98,13 @@ function setupWizardMocks() {
 
   cy.intercept("POST", "/api/setup/wizard/verify-redirect", {
     statusCode: 200,
-    body: { success: true, resolved_ip: "192.168.1.100", expected_ip: "192.168.1.100", matches_expected: true, message: "OK" },
+    body: {
+      success: true,
+      resolved_ip: "192.168.1.100",
+      expected_ip: "192.168.1.100",
+      matches_expected: true,
+      message: "OK",
+    },
   }).as("verifyRedirect");
 }
 
@@ -142,7 +153,9 @@ describe("Wizard i18n — English (default)", () => {
   it("Step 5 (config modification) renders English title", () => {
     visitEn(`/setup-wizard?step=5&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
-    cy.contains(/Modify configuration file|Reverse proxy detected/, { timeout: 5000 }).should("exist");
+    cy.contains(/Modify configuration file|Reverse proxy detected/, { timeout: 5000 }).should(
+      "exist"
+    );
     cy.contains("Konfigurationsdatei ändern").should("not.exist");
   });
 
@@ -170,7 +183,9 @@ describe("Wizard i18n — English (default)", () => {
   });
 
   it("Step 9 (completion) renders English title", () => {
-    visitEn(`/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
+    visitEn(
+      `/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`
+    );
     cy.wait("@getDevices");
     cy.contains("Setup complete").should("exist");
     cy.contains("Setup abgeschlossen").should("not.exist");
@@ -225,7 +240,9 @@ describe("Wizard i18n — German (language switch)", () => {
   });
 
   it("Step 9 completion title is in German", () => {
-    visitDe(`/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
+    visitDe(
+      `/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`
+    );
     cy.wait("@getDevices");
     cy.contains("Setup abgeschlossen").should("exist");
   });
@@ -245,10 +262,7 @@ describe("LanguageSelector — flag-icons rendering", () => {
   });
 
   it("flag is rendered as CSS class element (fi fi-*), not emoji text", () => {
-    cy.get("button.lang-selector")
-      .find(".fi")
-      .should("exist")
-      .and("have.class", "fi");
+    cy.get("button.lang-selector").find(".fi").should("exist").and("have.class", "fi");
   });
 
   it("opens dropdown with 10 language options", () => {
@@ -294,9 +308,7 @@ describe("MultiRoom — stale device indicator", () => {
     cy.intercept("GET", "/api/devices", {
       statusCode: 200,
       body: {
-        devices: [
-          { ...MOCK_DEVICE, last_seen: staleDate },
-        ],
+        devices: [{ ...MOCK_DEVICE, last_seen: staleDate }],
       },
     }).as("getDevicesStale");
 
@@ -313,9 +325,7 @@ describe("MultiRoom — stale device indicator", () => {
     cy.intercept("GET", "/api/devices", {
       statusCode: 200,
       body: {
-        devices: [
-          { ...MOCK_DEVICE, last_seen: freshDate },
-        ],
+        devices: [{ ...MOCK_DEVICE, last_seen: freshDate }],
       },
     }).as("getDevicesFresh");
 

@@ -91,9 +91,11 @@ describe("App Component", () => {
     });
 
     it("renders navigation when devices exist", async () => {
-      mockFetch = vi.fn().mockImplementation(
-        createFetchMock({ devices: [{ id: "1", device_id: "1", name: "Test Device" }] })
-      );
+      mockFetch = vi
+        .fn()
+        .mockImplementation(
+          createFetchMock({ devices: [{ id: "1", device_id: "1", name: "Test Device" }] })
+        );
       vi.stubGlobal("fetch", mockFetch);
 
       renderWithProviders(<App />);
@@ -105,126 +107,125 @@ describe("App Component", () => {
   });
 
   describe("Error Handling", () => {
+    it("should display error state when API fetch fails", async () => {
+      // Arrange: Mock fetch to fail for devices
+      mockFetch = vi
+        .fn()
+        .mockImplementation(createFetchMock({ devicesError: new Error("Network error") }));
+      vi.stubGlobal("fetch", mockFetch);
 
-  it("should display error state when API fetch fails", async () => {
-    // Arrange: Mock fetch to fail for devices
-    mockFetch = vi
-      .fn()
-      .mockImplementation(createFetchMock({ devicesError: new Error("Network error") }));
-    vi.stubGlobal("fetch", mockFetch);
+      // Act: Render app
+      renderWithProviders(<App />);
 
-    // Act: Render app
-    renderWithProviders(<App />);
-
-    // Assert: Should show error message and a retry button
-    await waitFor(() => {
-      expect(screen.getByText(/Error loading devices/i)).toBeInTheDocument();
-    });
-    expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
-  });
-
-  it("should display error state when API returns non-OK status", async () => {
-    // Arrange: Mock 500 error for devices endpoint
-    mockFetch = vi.fn().mockImplementation((url: string) => {
-      if (url.includes("/api/devices")) {
-        return Promise.resolve({
-          ok: false,
-          status: 500,
-          statusText: "Internal Server Error",
-        });
-      }
-      return createFetchMock()(url);
-    });
-    vi.stubGlobal("fetch", mockFetch);
-
-    // Act: Render app
-    renderWithProviders(<App />);
-
-    // Assert: Should show error message
-    await waitFor(() => {
-      expect(screen.getByText(/Error loading devices/i)).toBeInTheDocument();
-    });
-  });
-
-  it("should retry fetching devices when retry button clicked", async () => {
-    // Arrange: Mock fetch to fail once, then succeed
-    let callCount = 0;
-    mockFetch = vi.fn().mockImplementation((url: string) => {
-      if (url.includes("/api/devices")) {
-        callCount++;
-        if (callCount === 1) {
-          return Promise.reject(new Error("Network error"));
-        }
-        return Promise.resolve({
-          ok: true,
-          json: async () => ({
-            devices: [{ device_id: "123", name: "Test Device", ip: "192.168.1.100" }],
-          }),
-        });
-      }
-      return createFetchMock()(url);
-    });
-    vi.stubGlobal("fetch", mockFetch);
-
-    // Act: Render app and click retry
-    renderWithProviders(<App />);
-    await waitFor(() => {
+      // Assert: Should show error message and a retry button
+      await waitFor(() => {
+        expect(screen.getByText(/Error loading devices/i)).toBeInTheDocument();
+      });
       expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
     });
 
-    const retryButton = screen.getByRole("button", { name: /Retry/i });
-    await userEvent.click(retryButton);
-
-    // Assert: Should load devices successfully
-    await waitFor(() => {
-      expect(screen.queryByText(/Error loading devices/i)).not.toBeInTheDocument();
-    });
-
-    // Check navigation is rendered (uses data-test, not data-testid)
-    expect(screen.getByRole("navigation")).toBeInTheDocument();
-  });
-
-  it("should show loading state during retry", async () => {
-    // Arrange: Mock fetch to fail once, then delay success
-    let callCount = 0;
-    mockFetch = vi.fn().mockImplementation((url: string) => {
-      if (url.includes("/api/devices")) {
-        callCount++;
-        if (callCount === 1) {
-          return Promise.reject(new Error("Network error"));
+    it("should display error state when API returns non-OK status", async () => {
+      // Arrange: Mock 500 error for devices endpoint
+      mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes("/api/devices")) {
+          return Promise.resolve({
+            ok: false,
+            status: 500,
+            statusText: "Internal Server Error",
+          });
         }
-        return new Promise((resolve) =>
-          setTimeout(
-            () =>
-              resolve({
-                ok: true,
-                json: async () => ({ devices: [] }),
-              }),
-            100
-          )
-        );
-      }
-      return createFetchMock()(url);
-    });
-    vi.stubGlobal("fetch", mockFetch);
+        return createFetchMock()(url);
+      });
+      vi.stubGlobal("fetch", mockFetch);
 
-    // Act: Render app and click retry
-    renderWithProviders(<App />);
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+      // Act: Render app
+      renderWithProviders(<App />);
+
+      // Assert: Should show error message
+      await waitFor(() => {
+        expect(screen.getByText(/Error loading devices/i)).toBeInTheDocument();
+      });
     });
 
-    const retryButton = screen.getByRole("button", { name: /Retry/i });
-    await userEvent.click(retryButton);
+    it("should retry fetching devices when retry button clicked", async () => {
+      // Arrange: Mock fetch to fail once, then succeed
+      let callCount = 0;
+      mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes("/api/devices")) {
+          callCount++;
+          if (callCount === 1) {
+            return Promise.reject(new Error("Network error"));
+          }
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({
+              devices: [{ device_id: "123", name: "Test Device", ip: "192.168.1.100" }],
+            }),
+          });
+        }
+        return createFetchMock()(url);
+      });
+      vi.stubGlobal("fetch", mockFetch);
 
-    // Assert: Should show loading state
-    expect(screen.getByText(/OpenCloudTouch is loading/i)).toBeInTheDocument();
+      // Act: Render app and click retry
+      renderWithProviders(<App />);
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+      });
 
-    // Wait for loading to finish
-    await waitFor(() => {
-      expect(screen.queryByText(/OpenCloudTouch is loading/i)).not.toBeInTheDocument();
+      const retryButton = screen.getByRole("button", { name: /Retry/i });
+      await userEvent.click(retryButton);
+
+      // Assert: Should load devices successfully
+      await waitFor(() => {
+        expect(screen.queryByText(/Error loading devices/i)).not.toBeInTheDocument();
+      });
+
+      // Check navigation is rendered (uses data-test, not data-testid)
+      expect(screen.getByRole("navigation")).toBeInTheDocument();
     });
-  });
+
+    it("should show loading state during retry", async () => {
+      // Arrange: Mock fetch to fail once, then delay success
+      let callCount = 0;
+      mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes("/api/devices")) {
+          callCount++;
+          if (callCount === 1) {
+            return Promise.reject(new Error("Network error"));
+          }
+          return new Promise((resolve) =>
+            setTimeout(
+              () =>
+                resolve({
+                  ok: true,
+                  json: async () => ({ devices: [] }),
+                }),
+              100
+            )
+          );
+        }
+        return createFetchMock()(url);
+      });
+      vi.stubGlobal("fetch", mockFetch);
+
+      // Act: Render app and click retry
+      renderWithProviders(<App />);
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
+      });
+
+      const retryButton = screen.getByRole("button", { name: /Retry/i });
+      await userEvent.click(retryButton);
+
+      // Assert: Should show loading state
+      expect(screen.getByText(/OpenCloudTouch is loading/i)).toBeInTheDocument();
+
+      // Wait for loading to finish
+      await waitFor(() => {
+        expect(screen.queryByText(/OpenCloudTouch is loading/i)).not.toBeInTheDocument();
+      });
+    });
   });
 
   describe("Navigation on Setup Wizard", () => {

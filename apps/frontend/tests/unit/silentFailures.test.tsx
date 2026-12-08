@@ -46,7 +46,8 @@ describe("useVolume reports a failed change", () => {
     const onError = vi.fn();
     // initial read: 10; the change fails; the roll-back read answers 10 again
     mockFetch.mockImplementation(async (_url: string, init?: RequestInit) => {
-      if (init?.method === "PUT") return { ok: false, status: 500, statusText: "boom", json: async () => ({}) };
+      if (init?.method === "PUT")
+        return { ok: false, status: 500, statusText: "boom", json: async () => ({}) };
       return volumeResponse(10);
     });
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -66,7 +67,9 @@ describe("useVolume reports a failed change", () => {
 
   it("works without an onError callback", async () => {
     mockFetch.mockImplementation(async (_url: string, init?: RequestInit) =>
-      init?.method === "PUT" ? { ok: false, status: 500, statusText: "boom", json: async () => ({}) } : volumeResponse(20)
+      init?.method === "PUT"
+        ? { ok: false, status: 500, statusText: "boom", json: async () => ({}) }
+        : volumeResponse(20)
     );
     const { result } = renderHook(() => useVolume("device-2"));
     await waitFor(() => expect(result.current.volume).toBe(20));
@@ -82,7 +85,15 @@ describe("RemoveDevice reports a failed removal", () => {
 
   const open = () => {
     const onRemoved = vi.fn();
-    render(<RemoveDevice deviceId="D1" name="Werkstatt" ip="10.0.0.5" offline={false} onRemoved={onRemoved} />);
+    render(
+      <RemoveDevice
+        deviceId="D1"
+        name="Werkstatt"
+        ip="10.0.0.5"
+        offline={false}
+        onRemoved={onRemoved}
+      />
+    );
     fireEvent.click(document.querySelector('[data-test="device-remove"]') as HTMLElement);
     return onRemoved;
   };
@@ -109,6 +120,10 @@ describe("RemoveDevice reports a failed removal", () => {
     fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.removeDeviceConfirm") }));
 
     await waitFor(() => expect(onRemoved).toHaveBeenCalledWith("D1"));
-    expect(mockShow).toHaveBeenCalledWith(i18next.t("presets.deviceRemoved", { name: "Werkstatt" }), "success", 6000);
+    expect(mockShow).toHaveBeenCalledWith(
+      i18next.t("presets.deviceRemoved", { name: "Werkstatt" }),
+      "success",
+      6000
+    );
   });
 });

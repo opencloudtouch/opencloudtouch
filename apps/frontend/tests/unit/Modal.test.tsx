@@ -6,7 +6,7 @@ function renderModal(props: Partial<React.ComponentProps<typeof Modal>> = {}) {
   return render(
     <Modal open onClose={vi.fn()} labelledBy="m-title" {...props}>
       <h2 id="m-title">Title</h2>
-    </Modal>,
+    </Modal>
   );
 }
 

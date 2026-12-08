@@ -9,17 +9,13 @@ describe("DeviceOfflineBanner", () => {
   it("renders offline banner with default text", () => {
     render(<DeviceOfflineBanner />);
     expect(screen.getByText("Device unreachable")).toBeInTheDocument();
-    expect(
-      screen.getByText("The device is offline or not on the network."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("The device is offline or not on the network.")).toBeInTheDocument();
   });
 
   it("renders offline banner with device name", () => {
     render(<DeviceOfflineBanner deviceName="Wohnzimmer" />);
     expect(screen.getByText("Device unreachable")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Wohnzimmer.+is offline or not on the network/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Wohnzimmer.+is offline or not on the network/)).toBeInTheDocument();
   });
 
   it("has role=alert for accessibility", () => {

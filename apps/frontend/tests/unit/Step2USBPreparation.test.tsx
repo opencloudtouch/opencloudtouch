@@ -100,7 +100,6 @@ describe("Step2USBPreparation - BUG-17: USB connector type", () => {
     await waitFor(() => expect(getPageText()).toContain("SoundTouch 10"));
     unmount();
   });
-
 });
 
 describe("Step2USBPreparation - BUG-20: remote_services must be empty", () => {
@@ -139,7 +138,6 @@ describe("Step2USBPreparation - General functionality", () => {
     await waitFor(() => expect(getPageText()).toContain("FAT32"));
     unmount();
   });
-
 });
 
 describe("Step2USBPreparation - createFileDesc markup", () => {
@@ -158,4 +156,3 @@ describe("Step2USBPreparation - createFileDesc markup", () => {
     unmount();
   });
 });
-

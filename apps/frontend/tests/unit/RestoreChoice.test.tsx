@@ -15,7 +15,9 @@ vi.mock("framer-motion", () => ({
       const { whileHover, whileTap, ...rest } = props as Record<string, unknown>;
       void whileHover;
       void whileTap;
-      return <button {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}>{children}</button>;
+      return (
+        <button {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}>{children}</button>
+      );
     },
   },
   AnimatePresence: ({ children }: React.PropsWithChildren) => children,

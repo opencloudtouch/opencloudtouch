@@ -43,7 +43,9 @@ function setupDeviceMocks() {
     body: {
       success: true,
       message: "Backup created",
-      volumes: [{ volume: "/nv", path: "/usb/backups/nv.tar.gz", size_mb: 2.1, duration_seconds: 3 }],
+      volumes: [
+        { volume: "/nv", path: "/usb/backups/nv.tar.gz", size_mb: 2.1, duration_seconds: 3 },
+      ],
       total_size_mb: 2.1,
       total_duration_seconds: 3,
     },
@@ -159,7 +161,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
     visitDe("/setup-wizard?deviceId=DEVICE_WOHNZIMMER");
     cy.wait("@getDevices");
     // Wizard starts directly at Step 1 after clicking through WizardChoice
-    cy.get('.setup-wizard-page', { timeout: 8000 }).should('exist');
+    cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
     cy.contains("Setup-Assistent").click();
   });
 
@@ -172,7 +174,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      */
     it("should not send hardcoded 192.168.1.50 as oct_ip to backend", () => {
       // USB Prep: check all checkboxes to enable Weiter, then navigate to PowerCycle
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       // Trigger port check
       cy.contains("button", /jetzt prüfen/i).click();
@@ -181,7 +185,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /nie.*dauerhaft|nicht dauerhaft/i)
         .should("exist")
         .click();
-      cy.contains("button", /weiter/i).should("not.be.disabled").click();
+      cy.contains("button", /weiter/i)
+        .should("not.be.disabled")
+        .click();
 
       cy.wait("@enablePermanentSSH");
       cy.get("@enablePermanentSSH").its("request.body.ip").should("equal", "192.168.1.79");
@@ -196,13 +202,17 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      */
     it("should have Weiter button enabled in Step 4 even without starting backup", () => {
       // USB Prep → PowerCycle → Backup
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       // PowerCycle: port check + SSH decision
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
       cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
-      cy.contains("button", /weiter/i).should("not.be.disabled").click();
+      cy.contains("button", /weiter/i)
+        .should("not.be.disabled")
+        .click();
 
       // We're now in Step 4 (Backup) — Weiter must be enabled without backup
       cy.contains(/backup/i, { timeout: 5000 }).should("exist");
@@ -217,7 +227,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      * Korrekt: Karte speichert Auswahl, Weiter-Button aktiviert Navigation.
      */
     it("should keep Weiter disabled in Step 3 until SSH decision is made", () => {
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
 
       cy.contains("button", /jetzt prüfen/i).click();
@@ -232,7 +244,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
     });
 
     it("should NOT navigate immediately on card click (only on Weiter)", () => {
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -254,19 +268,17 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      * DOM-Reihenfolge im gerenderten HTML muss korrekt sein.
      */
     it("should render check/retry button before risk-assessment section in DOM", () => {
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
 
       // Check DOM order: button must come before .ssh-risk-assessment
       cy.get(".power-cycle-check").then(($container) => {
-        const btnIndex = $container
-          .find(".power-cycle-check-btn")
-          .index();
-        const riskIndex = $container
-          .find(".ssh-risk-assessment")
-          .index();
+        const btnIndex = $container.find(".power-cycle-check-btn").index();
+        const riskIndex = $container.find(".ssh-risk-assessment").index();
         expect(btnIndex).to.be.lessThan(riskIndex);
       });
     });
@@ -279,14 +291,18 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      * /mnt/nv/remote_services wurde nie erstellt → SSH nach Neustart verloren.
      */
     it("should POST to /api/setup/ssh/enable-permanent with make_permanent=true", () => {
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
 
       // Select "dauerhaft aktivieren" — must target button, not the h4 heading
       cy.contains("button", /dauerhaft aktivieren/i, { timeout: 5000 }).click();
-      cy.contains("button", /weiter/i).should("not.be.disabled").click();
+      cy.contains("button", /weiter/i)
+        .should("not.be.disabled")
+        .click();
 
       cy.wait("@enablePermanentSSH").then((interception) => {
         expect(interception.request.body.make_permanent).to.equal(true);
@@ -295,13 +311,17 @@ describe("Setup Wizard — Bug Regression Suite", () => {
     });
 
     it("should POST with make_permanent=false when user keeps SSH temporary", () => {
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
 
       cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
-      cy.contains("button", /weiter/i).should("not.be.disabled").click();
+      cy.contains("button", /weiter/i)
+        .should("not.be.disabled")
+        .click();
 
       cy.wait("@enablePermanentSSH").then((interception) => {
         expect(interception.request.body.make_permanent).to.equal(false);
@@ -335,7 +355,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
 
     it("should render Step 5 Weiter input with visible text color", () => {
       // Navigate: USB Prep → PowerCycle → Backup → Config
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -344,11 +366,13 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // Step 4 → 5
 
       // Config input must have non-white background
-      cy.get(".config-input").should("be.visible").then(($el) => {
-        const bg = getComputedStyle($el[0] as Element).backgroundColor;
-        // Must not be white (rgb(255, 255, 255)) or transparent
-        expect(bg).to.not.equal("rgb(255, 255, 255)");
-      });
+      cy.get(".config-input")
+        .should("be.visible")
+        .then(($el) => {
+          const bg = getComputedStyle($el[0] as Element).backgroundColor;
+          // Must not be white (rgb(255, 255, 255)) or transparent
+          expect(bg).to.not.equal("rgb(255, 255, 255)");
+        });
     });
   });
 
@@ -359,7 +383,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      */
     it("should display old and new URL after config modification", () => {
       // Navigate: USB Prep → PowerCycle → Backup → Config
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -392,13 +418,15 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       // Device details section must show MICRO-USB as port type, not USB-A.
       // Note: adapter recommendation links ("USB-A → Micro-USB OTG Adapter") naturally
       // contain "USB-A" — that's expected. We only check the device details section.
-      cy.get(".usb-device-details").invoke("text").then((text) => {
-        // The port type line should say MICRO-USB
-        expect(text.toUpperCase()).to.include("MICRO-USB");
-        // Adapter links are outside .usb-device-details — this section must not
-        // independently declare USB-A as the device's own port type.
-        // Allow "USB-A" only inside adapter link text (which lives in .usb-adapter-hint).
-      });
+      cy.get(".usb-device-details")
+        .invoke("text")
+        .then((text) => {
+          // The port type line should say MICRO-USB
+          expect(text.toUpperCase()).to.include("MICRO-USB");
+          // Adapter links are outside .usb-device-details — this section must not
+          // independently declare USB-A as the device's own port type.
+          // Allow "USB-A" only inside adapter link text (which lives in .usb-adapter-hint).
+        });
     });
   });
 
@@ -411,14 +439,27 @@ describe("Setup Wizard — Bug Regression Suite", () => {
     it("should send device_ip in check-ports request body", () => {
       // Intercept check-ports and verify the request body
       cy.intercept("POST", "/api/setup/wizard/check-ports", (req) => {
-        expect(req.body, "BUG-19: check-ports body must have device_ip, not device_id").to.have.property("device_ip");
-        expect(req.body, "BUG-19: check-ports must not send device_id (backend rejects it with 422)").not.to.have.property("device_id");
-        expect(req.body.device_ip, "BUG-19: device_ip must be the device IP address").to.equal("192.168.1.79");
+        expect(
+          req.body,
+          "BUG-19: check-ports body must have device_ip, not device_id"
+        ).to.have.property("device_ip");
+        expect(
+          req.body,
+          "BUG-19: check-ports must not send device_id (backend rejects it with 422)"
+        ).not.to.have.property("device_id");
+        expect(req.body.device_ip, "BUG-19: device_ip must be the device IP address").to.equal(
+          "192.168.1.79"
+        );
 
-        req.reply({ statusCode: 200, body: { success: true, has_ssh: true, has_telnet: false, message: "ok" } });
+        req.reply({
+          statusCode: 200,
+          body: { success: true, has_ssh: true, has_telnet: false, message: "ok" },
+        });
       }).as("checkPortsVerified");
 
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPortsVerified");
@@ -426,7 +467,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
 
     it("should read has_ssh from response (not ssh_available - BUG-19)", () => {
       // The response field is has_ssh, old frontend read ssh_available
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -462,7 +505,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      */
     it("should render backup volumes list without TypeErrors", () => {
       // Navigate to Backup: USB Prep → PowerCycle → Backup
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -489,16 +534,27 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      */
     it("should send device_ip in the backup request (Step 4)", () => {
       cy.intercept("POST", "/api/setup/wizard/backup", (req) => {
-        expect(req.body, "BUG-25: backup request must have device_ip field (was device_id)").to.have.property("device_ip");
+        expect(
+          req.body,
+          "BUG-25: backup request must have device_ip field (was device_id)"
+        ).to.have.property("device_ip");
         expect(req.body.device_ip).to.equal("192.168.1.79");
         req.reply({
           statusCode: 200,
-          body: { success: true, volumes: [], total_size_mb: 0, total_duration_seconds: 0, message: "ok" },
+          body: {
+            success: true,
+            volumes: [],
+            total_size_mb: 0,
+            total_duration_seconds: 0,
+            message: "ok",
+          },
         });
       }).as("backupVerified");
 
       // Navigate to Backup: USB Prep → PowerCycle → Backup
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -511,16 +567,27 @@ describe("Setup Wizard — Bug Regression Suite", () => {
 
     it("should send device_ip in the modify-hosts request (Step 6)", () => {
       cy.intercept("POST", "/api/setup/wizard/modify-hosts", (req) => {
-        expect(req.body, "BUG-25: modify-hosts request must have device_ip field").to.have.property("device_ip");
+        expect(req.body, "BUG-25: modify-hosts request must have device_ip field").to.have.property(
+          "device_ip"
+        );
         expect(req.body.device_ip).to.equal("192.168.1.79");
         req.reply({
           statusCode: 200,
-          body: { success: true, action: "modified", added_entries: 7, backup_path: "/backup", diff: "", message: "ok" },
+          body: {
+            success: true,
+            action: "modified",
+            added_entries: 7,
+            backup_path: "/backup",
+            diff: "",
+            message: "ok",
+          },
         });
       }).as("hostsVerified");
 
       // Navigate to Hosts: USB Prep → PowerCycle → Backup → Config
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -553,16 +620,33 @@ describe("Setup Wizard — Bug Regression Suite", () => {
 
       cy.intercept("POST", "/api/setup/wizard/finalize", {
         statusCode: 200,
-        body: { success: true, uuid: "1234567", had_uuid: false, uuid_was_collision: false, sources_written: true, sources_backup_path: "/tmp/backup", system_config_written: true, message: "Device finalized" },
+        body: {
+          success: true,
+          uuid: "1234567",
+          had_uuid: false,
+          uuid_was_collision: false,
+          sources_written: true,
+          sources_backup_path: "/tmp/backup",
+          system_config_written: true,
+          message: "Device finalized",
+        },
       }).as("finalizeDevice");
 
       cy.intercept("POST", "/api/setup/wizard/verify-setup", {
         statusCode: 200,
-        body: { success: true, checks: [{ name: "uuid", passed: true, message: "UUID set", details: {} }], passed_count: 1, failed_count: 0, message: "All checks passed" },
+        body: {
+          success: true,
+          checks: [{ name: "uuid", passed: true, message: "UUID set", details: {} }],
+          passed_count: 1,
+          failed_count: 0,
+          message: "All checks passed",
+        },
       }).as("verifySetup");
 
       // Navigate to Verify: USB Prep → PowerCycle → Backup → Config → Hosts
-      cy.get('input[type="checkbox"]').each(($cb) => { cy.wrap($cb).check(); });
+      cy.get('input[type="checkbox"]').each(($cb) => {
+        cy.wrap($cb).check();
+      });
       cy.contains("button", /weiter/i).click(); // USB Prep → PowerCycle
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
@@ -598,7 +682,18 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       // Simulate completed discovery
       cy.intercept("GET", "/api/devices", {
         statusCode: 200,
-        body: { devices: [{ device_id: "DISC1", name: "Wohnzimmer", model: "SoundTouch 10", ip: "192.168.1.79", mac: "AA:BB:CC:DD:EE:FF", type: "soundtouch" }] },
+        body: {
+          devices: [
+            {
+              device_id: "DISC1",
+              name: "Wohnzimmer",
+              model: "SoundTouch 10",
+              ip: "192.168.1.79",
+              mac: "AA:BB:CC:DD:EE:FF",
+              type: "soundtouch",
+            },
+          ],
+        },
       }).as("getDevicesAfterDisc");
 
       visitDe("/");
@@ -608,7 +703,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.url().should("not.match", /\/welcome.*\/$/);
 
       // Device list must be visible (not black screen)
-      cy.get("[data-test=\"device-swiper\"]", { timeout: 5000 }).should("exist");
+      cy.get('[data-test="device-swiper"]', { timeout: 5000 }).should("exist");
       cy.contains("Wohnzimmer", { timeout: 5000 }).should("exist");
     });
   });
@@ -642,7 +737,13 @@ describe("Setup Wizard API — Backend Smoke Tests", () => {
       // Either success or connection refused to device (500) — both are acceptable
       // The important thing: endpoint EXISTS and returns JSON with correct shape
       if (resp.status === 200) {
-        expect(resp.body).to.have.keys(["success", "domain", "resolved_ip", "matches_expected", "message"]);
+        expect(resp.body).to.have.keys([
+          "success",
+          "domain",
+          "resolved_ip",
+          "matches_expected",
+          "message",
+        ]);
       }
     });
   });

@@ -9,7 +9,7 @@ import { _resetOfflineStore } from "../../src/api/offlineDeviceStore";
 
 // Mock DeviceEventContext — useVolume now depends on it
 const mockSubscribe = vi.fn(
-  (_event: string, _deviceId: string, _cb: (data: Record<string, unknown>) => void) => () => {},
+  (_event: string, _deviceId: string, _cb: (data: Record<string, unknown>) => void) => () => {}
 );
 
 vi.mock("../../src/contexts/DeviceEventContext", () => ({
@@ -160,7 +160,8 @@ describe("useVolume – debounced volume setter", () => {
     // Exactly one PUT .../volume call fired — the three rapid changes coalesced
     // into a single request, not three.
     const volumePutCalls = mockFetch.mock.calls.filter(
-      ([url, init]) => String(url).includes("/volume") && (init as RequestInit | undefined)?.method === "PUT"
+      ([url, init]) =>
+        String(url).includes("/volume") && (init as RequestInit | undefined)?.method === "PUT"
     );
     expect(volumePutCalls).toHaveLength(1);
 

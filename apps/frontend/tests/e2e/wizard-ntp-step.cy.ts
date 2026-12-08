@@ -87,7 +87,9 @@ describe("Setup Wizard — NTP step (#469)", () => {
     cy.get(".ntp-patch-btn").click();
     cy.wait("@patchNtp");
 
-    cy.get(".ntp-error").should("contain.text", "An unexpected error occurred").and("not.contain.text", "Cannot back up");
+    cy.get(".ntp-error")
+      .should("contain.text", "An unexpected error occurred")
+      .and("not.contain.text", "Cannot back up");
     cy.contains("button", /^next/i).should("be.disabled");
     cy.contains("button", /skip/i).should("exist");
   });

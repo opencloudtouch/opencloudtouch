@@ -284,17 +284,10 @@ describe("changeLanguage — localStorage unavailable (catch branch)", () => {
 // ---------------------------------------------------------------------------
 
 describe("Translation value completeness", () => {
-  function flattenEntries(
-    obj: object,
-    prefix = "",
-  ): Array<{ key: string; value: unknown }> {
+  function flattenEntries(obj: object, prefix = ""): Array<{ key: string; value: unknown }> {
     return Object.entries(obj).flatMap(([key, value]) => {
       const fullKey = prefix ? `${prefix}.${key}` : key;
-      if (
-        value !== null &&
-        typeof value === "object" &&
-        !Array.isArray(value)
-      ) {
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
         return flattenEntries(value as object, fullKey);
       }
       return [{ key: fullKey, value }];
@@ -317,26 +310,17 @@ describe("Translation value completeness", () => {
   for (const [name, locale] of Object.entries(allLocales)) {
     it(`${name}.json — every leaf value is a non-empty string`, () => {
       const entries = flattenEntries(locale);
-      const empty = entries.filter(
-        (e) => typeof e.value !== "string" || e.value.trim() === "",
-      );
+      const empty = entries.filter((e) => typeof e.value !== "string" || e.value.trim() === "");
       expect(empty.map((e) => e.key)).toEqual([]);
     });
   }
 });
 
 describe("de ↔ en value divergence", () => {
-  function flattenEntries(
-    obj: object,
-    prefix = "",
-  ): Array<{ key: string; value: string }> {
+  function flattenEntries(obj: object, prefix = ""): Array<{ key: string; value: string }> {
     return Object.entries(obj).flatMap(([key, value]) => {
       const fullKey = prefix ? `${prefix}.${key}` : key;
-      if (
-        value !== null &&
-        typeof value === "object" &&
-        !Array.isArray(value)
-      ) {
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
         return flattenEntries(value as object, fullKey);
       }
       return [{ key: fullKey, value: String(value) }];
@@ -349,9 +333,7 @@ describe("de ↔ en value divergence", () => {
 
     // Keys where identical values are acceptable (brand names, technical terms,
     // URLs, single-word universals like "OK", "USB", numbers, etc.)
-    const identicalCount = enEntries.filter(
-      (e) => deMap.get(e.key) === e.value,
-    ).length;
+    const identicalCount = enEntries.filter((e) => deMap.get(e.key) === e.value).length;
 
     // Allow up to 20% identical — beyond that, translations are likely missing
     const maxIdenticalPercent = 20;
@@ -404,11 +386,7 @@ describe("i18n key ↔ code usage", () => {
   function flattenKeys(obj: object, prefix = ""): string[] {
     return Object.entries(obj).flatMap(([key, value]) => {
       const fullKey = prefix ? `${prefix}.${key}` : key;
-      if (
-        value !== null &&
-        typeof value === "object" &&
-        !Array.isArray(value)
-      ) {
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
         return flattenKeys(value as object, fullKey);
       }
       return [fullKey];
@@ -439,10 +417,7 @@ describe("i18n key ↔ code usage", () => {
     return results;
   }
 
-  function extractKeysFromCode(
-    files: string[],
-    topLevelKeys: Set<string>,
-  ): Set<string> {
+  function extractKeysFromCode(files: string[], topLevelKeys: Set<string>): Set<string> {
     const keys = new Set<string>();
     // 1. Direct t() calls: t("key"), t('key'), i18next.t("key")
     const tCallPattern = /(?:^|[^a-zA-Z])t\(\s*["']([^"']+)["']/gm;

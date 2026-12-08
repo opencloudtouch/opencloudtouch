@@ -118,7 +118,7 @@ describe("downloadDiagnostics", () => {
 
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/bug-report/diagnostics"),
-      expect.objectContaining({ method: "POST" }),
+      expect.objectContaining({ method: "POST" })
     );
     expect(mockAnchor.download).toBe("oct-diagnostics-20250101.log.gz");
     expect(mockAnchor.click).toHaveBeenCalled();
@@ -156,6 +156,8 @@ describe("downloadDiagnostics", () => {
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    await expect(downloadDiagnostics(mockDiagnosticsPayload)).rejects.toThrow("Diagnostics download failed");
+    await expect(downloadDiagnostics(mockDiagnosticsPayload)).rejects.toThrow(
+      "Diagnostics download failed"
+    );
   });
 });

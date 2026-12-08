@@ -31,7 +31,7 @@ Cypress.Commands.add("waitForUiSettled", () => {
       .filter(
         (a) =>
           (a.playState === "running" || a.pending) &&
-          a.effect?.getComputedTiming().iterations !== Infinity,
+          a.effect?.getComputedTiming().iterations !== Infinity
       );
     expect(pending, "unfinished animations").to.have.length(0);
   });

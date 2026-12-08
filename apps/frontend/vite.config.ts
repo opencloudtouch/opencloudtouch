@@ -1,5 +1,5 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
@@ -7,13 +7,13 @@ export default defineConfig({
     __TUNEIN_SUPPORTED__: JSON.stringify(true),
   },
   build: {
-    outDir: '../../.out/dist',
+    outDir: "../../.out/dist",
     emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
-            return 'react-vendor';
+          if (id.includes("node_modules/react-dom") || id.includes("node_modules/react/")) {
+            return "react-vendor";
           }
         },
       },
@@ -27,19 +27,19 @@ export default defineConfig({
     port: 5175,
     host: true,
     proxy: {
-      '/api': {
-        target: 'http://localhost:7777',
+      "/api": {
+        target: "http://localhost:7777",
         changeOrigin: true,
-      }
-    }
+      },
+    },
   },
   preview: {
     port: 4173,
     proxy: {
-      '/api': {
-        target: process.env.VITE_API_TARGET || 'http://localhost:7778',
+      "/api": {
+        target: process.env.VITE_API_TARGET || "http://localhost:7778",
         changeOrigin: true,
-      }
-    }
-  }
-})
+      },
+    },
+  },
+});

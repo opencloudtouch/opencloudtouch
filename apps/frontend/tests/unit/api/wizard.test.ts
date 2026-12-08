@@ -85,9 +85,7 @@ describe("Wizard API Client — Finalize & Verify", () => {
         json: () =>
           Promise.resolve({
             success: true,
-            checks: [
-              { name: "uuid_present", passed: true, message: "OK", details: {} },
-            ],
+            checks: [{ name: "uuid_present", passed: true, message: "OK", details: {} }],
             passed_count: 1,
             failed_count: 0,
             message: "1/1 checks passed",
@@ -221,8 +219,7 @@ describe("Wizard API Client — Finalize & Verify", () => {
     it("sends POST to /api/setup/wizard/check-ports with correct body", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: () =>
-          Promise.resolve({ success: true, message: "Ports checked", has_ssh: true }),
+        json: () => Promise.resolve({ success: true, message: "Ports checked", has_ssh: true }),
       });
 
       const result = await checkPorts({ device_ip: "192.168.1.100", timeout: 10 });
@@ -433,8 +430,7 @@ describe("Wizard API Client — Finalize & Verify", () => {
     it("sends POST to /api/setup/ssh/enable-permanent with correct body", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        json: () =>
-          Promise.resolve({ success: true, permanent_enabled: true, message: "Enabled" }),
+        json: () => Promise.resolve({ success: true, permanent_enabled: true, message: "Enabled" }),
       });
 
       const result = await enablePermanentSsh({

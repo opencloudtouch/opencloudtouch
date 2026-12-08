@@ -48,7 +48,11 @@ describe("Step4Backup - retry and success hint", () => {
 
   test("keeps the create button as 'retry' after a failed backup and succeeds on the second try", async () => {
     mockCreateBackup
-      .mockResolvedValueOnce({ success: false, message: "Command timeout after 180.0s", volumes: [] })
+      .mockResolvedValueOnce({
+        success: false,
+        message: "Command timeout after 180.0s",
+        volumes: [],
+      })
       .mockResolvedValueOnce({
         success: true,
         total_size_mb: 1,
@@ -59,7 +63,9 @@ describe("Step4Backup - retry and success hint", () => {
     const { container } = renderStep();
 
     await user.click(screen.getByText(/btnCreate/));
-    await waitFor(() => expect(screen.getAllByText("setup.wizard.step4.errorTitle").length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByText("setup.wizard.step4.errorTitle").length).toBeGreaterThan(0)
+    );
     expect(document.body.textContent).not.toContain("Command timeout after 180.0s"); // translated message only
 
     // The button is still there, now labelled as a retry, and the risk warning is shown.
@@ -89,6 +95,8 @@ describe("Step4Backup - retry and success hint", () => {
     renderStep();
 
     await user.click(screen.getByText(/btnCreate/));
-    await waitFor(() => expect(screen.getAllByText("setup.wizard.step4.successHint")).toHaveLength(1));
+    await waitFor(() =>
+      expect(screen.getAllByText("setup.wizard.step4.successHint")).toHaveLength(1)
+    );
   });
 });

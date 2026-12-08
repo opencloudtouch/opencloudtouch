@@ -9,7 +9,7 @@
 describe("Device Discovery", () => {
   beforeEach(() => {
     // Clear DB before each test (fresh state)
-    const apiUrl = Cypress.expose('apiUrl');
+    const apiUrl = Cypress.expose("apiUrl");
     cy.request("DELETE", `${apiUrl}/devices`);
   });
 
@@ -30,7 +30,10 @@ describe("Device Discovery", () => {
 
       // Verify devices visible (MockDiscoveryAdapter returns 3 devices)
       cy.get('[data-test="app-header"]').should("be.visible");
-      cy.get('.ds-card-shell[data-state="current"] [data-test="device-card"]').should("have.length", 1);
+      cy.get('.ds-card-shell[data-state="current"] [data-test="device-card"]').should(
+        "have.length",
+        1
+      );
 
       // Wait for ALL 3 devices to load before checking navigation
       // (progressive SSE may deliver devices incrementally)
@@ -86,7 +89,7 @@ describe("Device Discovery", () => {
     });
 
     it("should show correct number of devices based on manual IPs", () => {
-      const apiUrl = Cypress.expose('apiUrl');
+      const apiUrl = Cypress.expose("apiUrl");
       const ips = ["192.168.1.100", "192.168.1.101", "192.168.1.102"];
 
       // Add manual IPs via API

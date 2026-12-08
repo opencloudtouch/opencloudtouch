@@ -97,10 +97,9 @@ describe("useNowPlaying – device offline", () => {
       statusText: "Service Unavailable",
     });
 
-    const { result, rerender } = renderHook(
-      ({ id }) => useNowPlaying(id),
-      { initialProps: { id: "device-123" as string | undefined } },
-    );
+    const { result, rerender } = renderHook(({ id }) => useNowPlaying(id), {
+      initialProps: { id: "device-123" as string | undefined },
+    });
 
     await waitFor(() => {
       expect(result.current.deviceOffline).toBe(true);
@@ -211,15 +210,11 @@ describe("useNowPlaying – SSE push events", () => {
     renderHook(() => useNowPlaying("device-42"));
 
     await waitFor(() => {
-      expect(mockSubscribe).toHaveBeenCalledWith(
-        "now_playing",
-        "device-42",
-        expect.any(Function),
-      );
+      expect(mockSubscribe).toHaveBeenCalledWith("now_playing", "device-42", expect.any(Function));
       expect(mockSubscribe).toHaveBeenCalledWith(
         "metadata_enriched",
         "device-42",
-        expect.any(Function),
+        expect.any(Function)
       );
     });
   });
@@ -244,8 +239,7 @@ describe("useNowPlaying – SSE push events", () => {
   it("updates nowPlaying on SSE now_playing event", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve({ source: "BLUETOOTH", state: "STOP_STATE" }),
+      json: () => Promise.resolve({ source: "BLUETOOTH", state: "STOP_STATE" }),
     });
 
     const { result } = renderHook(() => useNowPlaying("device-42"));
@@ -255,9 +249,7 @@ describe("useNowPlaying – SSE push events", () => {
     });
 
     // Extract the now_playing callback from subscribe calls
-    const npCall = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "now_playing",
-    );
+    const npCall = mockSubscribe.mock.calls.find((c: unknown[]) => c[0] === "now_playing");
     const npCallback = npCall![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -294,9 +286,7 @@ describe("useNowPlaying – SSE push events", () => {
     });
 
     // Get the metadata_enriched callback
-    const meCall = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "metadata_enriched",
-    );
+    const meCall = mockSubscribe.mock.calls.find((c: unknown[]) => c[0] === "metadata_enriched");
     const meCallback = meCall![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -310,9 +300,7 @@ describe("useNowPlaying – SSE push events", () => {
 
     // Merged: source/state from initial, artwork from enriched
     expect(result.current.nowPlaying?.source).toBe("INTERNET_RADIO");
-    expect(result.current.nowPlaying?.artwork_url).toBe(
-      "https://cdn.example.com/logo.png",
-    );
+    expect(result.current.nowPlaying?.artwork_url).toBe("https://cdn.example.com/logo.png");
     expect(result.current.nowPlaying?.artist).toBe("Enriched Artist");
   });
 
@@ -333,9 +321,7 @@ describe("useNowPlaying – SSE push events", () => {
       expect(result.current.nowPlaying?.track).toBe("Original");
     });
 
-    const npCall = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "now_playing",
-    );
+    const npCall = mockSubscribe.mock.calls.find((c: unknown[]) => c[0] === "now_playing");
     const npCallback = npCall![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -361,7 +347,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(mockSubscribe).toHaveBeenCalled());
 
     const npCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "now_playing",
+      (c: unknown[]) => c[0] === "now_playing"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -392,7 +378,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(result.current.nowPlaying?.station_name).toBe("WDR 2"));
 
     const npCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "now_playing",
+      (c: unknown[]) => c[0] === "now_playing"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -428,7 +414,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(result.current.nowPlaying?.track).toBe("Old Track"));
 
     const npCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "now_playing",
+      (c: unknown[]) => c[0] === "now_playing"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -462,7 +448,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(result.current.nowPlaying?.artist).toBe("Old Artist"));
 
     const npCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "now_playing",
+      (c: unknown[]) => c[0] === "now_playing"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -498,7 +484,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(result.current.nowPlaying?.state).toBe("PLAY_STATE"));
 
     const npCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "now_playing",
+      (c: unknown[]) => c[0] === "now_playing"
     )![2] as (data: Record<string, unknown>) => void;
 
     // Same station/artist/track, no artist/track/album/artwork in the payload —
@@ -526,7 +512,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(mockSubscribe).toHaveBeenCalled());
 
     const meCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "metadata_enriched",
+      (c: unknown[]) => c[0] === "metadata_enriched"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -558,7 +544,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(result.current.nowPlaying?.artist).toBe("Existing Artist"));
 
     const meCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "metadata_enriched",
+      (c: unknown[]) => c[0] === "metadata_enriched"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -585,7 +571,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(result.current.nowPlaying).toBeTruthy());
 
     const connCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "connection",
+      (c: unknown[]) => c[0] === "connection"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -600,15 +586,14 @@ describe("useNowPlaying – SSE push events", () => {
   it("connection event with a non-FAILED state leaves nowPlaying state untouched", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
-      json: () =>
-        Promise.resolve({ source: "BLUETOOTH", state: "PLAY_STATE", track: "Untouched" }),
+      json: () => Promise.resolve({ source: "BLUETOOTH", state: "PLAY_STATE", track: "Untouched" }),
     });
 
     const { result } = renderHook(() => useNowPlaying("device-42"));
     await waitFor(() => expect(result.current.nowPlaying?.track).toBe("Untouched"));
 
     const connCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "connection",
+      (c: unknown[]) => c[0] === "connection"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {

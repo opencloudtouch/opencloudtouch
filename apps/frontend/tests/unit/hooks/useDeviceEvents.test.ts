@@ -109,9 +109,7 @@ describe("useDeviceEvents", () => {
       });
 
       expect(callback).toHaveBeenCalledTimes(1);
-      expect(callback).toHaveBeenCalledWith(
-        expect.objectContaining({ device_id: "DEVICE_001" }),
-      );
+      expect(callback).toHaveBeenCalledWith(expect.objectContaining({ device_id: "DEVICE_001" }));
     }
     unmount();
   });
@@ -127,7 +125,7 @@ describe("useDeviceEvents", () => {
       es!.emit("source_error", JSON.stringify({ device_id: "DEVICE_001", code: "1005" }));
     });
     expect(callback).toHaveBeenCalledWith(
-      expect.objectContaining({ device_id: "DEVICE_001", code: "1005" }),
+      expect.objectContaining({ device_id: "DEVICE_001", code: "1005" })
     );
     unmount();
   });
@@ -143,12 +141,15 @@ describe("useDeviceEvents", () => {
 
     // Emit a volume event
     act(() => {
-      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 42, target: 42, muted: false }));
+      es!.emit(
+        "volume",
+        JSON.stringify({ device_id: "DEVICE_001", actual: 42, target: 42, muted: false })
+      );
     });
 
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith(
-      expect.objectContaining({ device_id: "DEVICE_001", actual: 42 }),
+      expect.objectContaining({ device_id: "DEVICE_001", actual: 42 })
     );
     unmount();
   });
@@ -164,7 +165,10 @@ describe("useDeviceEvents", () => {
 
     // Emit event for different device
     act(() => {
-      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_999", actual: 10, target: 10, muted: false }));
+      es!.emit(
+        "volume",
+        JSON.stringify({ device_id: "DEVICE_999", actual: 10, target: 10, muted: false })
+      );
     });
 
     expect(callback).not.toHaveBeenCalled();
@@ -201,7 +205,10 @@ describe("useDeviceEvents", () => {
 
     // First event — should receive
     act(() => {
-      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 30, target: 30, muted: false }));
+      es!.emit(
+        "volume",
+        JSON.stringify({ device_id: "DEVICE_001", actual: 30, target: 30, muted: false })
+      );
     });
     expect(callback).toHaveBeenCalledTimes(1);
 
@@ -212,7 +219,10 @@ describe("useDeviceEvents", () => {
 
     // Second event — should NOT receive
     act(() => {
-      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 50, target: 50, muted: false }));
+      es!.emit(
+        "volume",
+        JSON.stringify({ device_id: "DEVICE_001", actual: 50, target: 50, muted: false })
+      );
     });
     expect(callback).toHaveBeenCalledTimes(1); // still 1
     unmount();
@@ -230,14 +240,20 @@ describe("useDeviceEvents", () => {
     });
 
     act(() => {
-      es!.emit("volume", JSON.stringify({ device_id: "DEV_A", actual: 10, target: 10, muted: false }));
+      es!.emit(
+        "volume",
+        JSON.stringify({ device_id: "DEV_A", actual: 10, target: 10, muted: false })
+      );
     });
 
     expect(cb1).toHaveBeenCalledTimes(1);
     expect(cb2).not.toHaveBeenCalled();
 
     act(() => {
-      es!.emit("volume", JSON.stringify({ device_id: "DEV_B", actual: 20, target: 20, muted: true }));
+      es!.emit(
+        "volume",
+        JSON.stringify({ device_id: "DEV_B", actual: 20, target: 20, muted: true })
+      );
     });
 
     expect(cb1).toHaveBeenCalledTimes(1);

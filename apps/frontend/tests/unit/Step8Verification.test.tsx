@@ -62,8 +62,21 @@ function mockSuccessFlow() {
   mockVerifySetup.mockResolvedValue({
     success: true,
     checks: [
-      { name: "uuid_present", passed: true, message: "Device UUID: 5522049", details: { uuid: "5522049" } },
-      { name: "sources_complete", passed: true, message: "All 5 required sources present", details: { found: ["AUX","BLUETOOTH","QPLAY","TUNEIN","STORED_MUSIC","PRODUCT"], missing: [] } },
+      {
+        name: "uuid_present",
+        passed: true,
+        message: "Device UUID: 5522049",
+        details: { uuid: "5522049" },
+      },
+      {
+        name: "sources_complete",
+        passed: true,
+        message: "All 5 required sources present",
+        details: {
+          found: ["AUX", "BLUETOOTH", "QPLAY", "TUNEIN", "STORED_MUSIC", "PRODUCT"],
+          missing: [],
+        },
+      },
     ],
     passed_count: 2,
     failed_count: 0,
@@ -198,9 +211,7 @@ describe("Step8Verification", () => {
 
     // 2. Reboot
     const buttons = screen.getAllByRole("button");
-    const rebootBtn = buttons.find((b) =>
-      (b.textContent || "").toLowerCase().includes("restart")
-    );
+    const rebootBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("restart"));
     await act(async () => {
       fireEvent.click(rebootBtn!);
     });
@@ -316,9 +327,7 @@ describe("Step8Verification", () => {
 
     // Find reboot/restart button
     const buttons = screen.getAllByRole("button");
-    const rebootBtn = buttons.find((b) =>
-      (b.textContent || "").toLowerCase().includes("restart")
-    );
+    const rebootBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("restart"));
     expect(rebootBtn).toBeTruthy();
 
     await act(async () => {
@@ -340,9 +349,7 @@ describe("Step8Verification", () => {
     });
 
     const buttons = screen.getAllByRole("button");
-    const rebootBtn = buttons.find((b) =>
-      (b.textContent || "").toLowerCase().includes("restart")
-    );
+    const rebootBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("restart"));
 
     expect(rebootBtn).toBeTruthy();
     await act(async () => {
@@ -373,9 +380,7 @@ describe("Step8Verification", () => {
 
     // Reboot
     const buttons = screen.getAllByRole("button");
-    const rebootBtn = buttons.find((b) =>
-      (b.textContent || "").toLowerCase().includes("restart")
-    );
+    const rebootBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("restart"));
     await act(async () => {
       fireEvent.click(rebootBtn!);
     });
@@ -416,9 +421,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
-      );
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -445,9 +448,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
-      );
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -468,9 +469,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
-      );
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -488,9 +487,7 @@ describe("Step8Verification", () => {
 
     mockVerifySetup.mockResolvedValue({
       success: true,
-      checks: [
-        { name: "config_bmx_url", passed: true, message: "BMX URL correct", details: {} },
-      ],
+      checks: [{ name: "config_bmx_url", passed: true, message: "BMX URL correct", details: {} }],
       passed_count: 1,
       failed_count: 0,
       message: "1/1 checks passed",
@@ -506,9 +503,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
-      );
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -544,9 +539,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
-      );
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -580,9 +573,9 @@ describe("Step8Verification", () => {
     });
 
     // Reboot
-    const rebootBtn = screen.getAllByRole("button").find((b) =>
-      (b.textContent || "").toLowerCase().includes("restart")
-    );
+    const rebootBtn = screen
+      .getAllByRole("button")
+      .find((b) => (b.textContent || "").toLowerCase().includes("restart"));
     await act(async () => {
       fireEvent.click(rebootBtn!);
     });
@@ -597,9 +590,7 @@ describe("Step8Verification", () => {
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
       const buttons = screen.getAllByRole("button");
-      verifyBtn = buttons.find((b) =>
-        (b.textContent || "").toLowerCase().includes("verification")
-      );
+      verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
 
@@ -609,15 +600,15 @@ describe("Step8Verification", () => {
 
     // Wait for skip button to appear
     await waitFor(() => {
-      const skipBtn = screen.getAllByRole("button").find((b) =>
-        (b.textContent || "").toLowerCase().includes("continue anyway")
-      );
+      const skipBtn = screen
+        .getAllByRole("button")
+        .find((b) => (b.textContent || "").toLowerCase().includes("continue anyway"));
       expect(skipBtn).toBeTruthy();
     });
 
-    const skipBtn = screen.getAllByRole("button").find((b) =>
-      (b.textContent || "").toLowerCase().includes("continue anyway")
-    );
+    const skipBtn = screen
+      .getAllByRole("button")
+      .find((b) => (b.textContent || "").toLowerCase().includes("continue anyway"));
     fireEvent.click(skipBtn!);
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
@@ -632,13 +623,24 @@ describe("Step8Verification", () => {
     mockVerifySetup.mockResolvedValue({
       success: true,
       checks: [
-        { name: "config_bmx_url", passed: true, message: "BMX URL correct", details: { bmx_url: "https://example.com:8443/api" } },
+        {
+          name: "config_bmx_url",
+          passed: true,
+          message: "BMX URL correct",
+          details: { bmx_url: "https://example.com:8443/api" },
+        },
       ],
       passed_count: 1,
       failed_count: 0,
       message: "1/1 checks passed",
     });
-    mockVerifyRedirect.mockResolvedValue({ success: true, resolved_ip: "192.168.1.50", expected_ip: "192.168.1.50", matches_expected: true, message: "OK" });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
 
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
@@ -646,7 +648,9 @@ describe("Step8Verification", () => {
       verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
-    await act(async () => { fireEvent.click(verifyBtn!); });
+    await act(async () => {
+      fireEvent.click(verifyBtn!);
+    });
 
     await waitFor(() => {
       expect(screen.getByText(/example\.com:8443/)).toBeInTheDocument();
@@ -659,13 +663,24 @@ describe("Step8Verification", () => {
     mockVerifySetup.mockResolvedValue({
       success: true,
       checks: [
-        { name: "config_bmx_url", passed: true, message: "BMX URL correct", details: { bmx_url: "https://myserver.local/path" } },
+        {
+          name: "config_bmx_url",
+          passed: true,
+          message: "BMX URL correct",
+          details: { bmx_url: "https://myserver.local/path" },
+        },
       ],
       passed_count: 1,
       failed_count: 0,
       message: "1/1 checks passed",
     });
-    mockVerifyRedirect.mockResolvedValue({ success: true, resolved_ip: "192.168.1.50", expected_ip: "192.168.1.50", matches_expected: true, message: "OK" });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
 
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
@@ -673,7 +688,9 @@ describe("Step8Verification", () => {
       verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
-    await act(async () => { fireEvent.click(verifyBtn!); });
+    await act(async () => {
+      fireEvent.click(verifyBtn!);
+    });
 
     await waitFor(() => {
       expect(screen.getByText(/myserver\.local/)).toBeInTheDocument();
@@ -686,13 +703,24 @@ describe("Step8Verification", () => {
     mockVerifySetup.mockResolvedValue({
       success: true,
       checks: [
-        { name: "config_bmx_url", passed: true, message: "BMX URL: not-a-url", details: { bmx_url: "not-a-valid-url" } },
+        {
+          name: "config_bmx_url",
+          passed: true,
+          message: "BMX URL: not-a-url",
+          details: { bmx_url: "not-a-valid-url" },
+        },
       ],
       passed_count: 1,
       failed_count: 0,
       message: "1/1 checks passed",
     });
-    mockVerifyRedirect.mockResolvedValue({ success: true, resolved_ip: "192.168.1.50", expected_ip: "192.168.1.50", matches_expected: true, message: "OK" });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
 
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
@@ -700,7 +728,9 @@ describe("Step8Verification", () => {
       verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
-    await act(async () => { fireEvent.click(verifyBtn!); });
+    await act(async () => {
+      fireEvent.click(verifyBtn!);
+    });
 
     await waitFor(() => {
       expect(screen.getByText(/BMX URL: not-a-url/)).toBeInTheDocument();
@@ -719,7 +749,13 @@ describe("Step8Verification", () => {
       failed_count: 0,
       message: "1/1 checks passed",
     });
-    mockVerifyRedirect.mockResolvedValue({ success: true, resolved_ip: "192.168.1.50", expected_ip: "192.168.1.50", matches_expected: true, message: "OK" });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
 
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
@@ -727,7 +763,9 @@ describe("Step8Verification", () => {
       verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
-    await act(async () => { fireEvent.click(verifyBtn!); });
+    await act(async () => {
+      fireEvent.click(verifyBtn!);
+    });
 
     await waitFor(() => {
       expect(screen.getByText(/192\.168\.1\.50/)).toBeInTheDocument();
@@ -740,13 +778,24 @@ describe("Step8Verification", () => {
     mockVerifySetup.mockResolvedValue({
       success: true,
       checks: [
-        { name: "ntp_server_correct", passed: true, message: "NTP server set to: pool.ntp.org", details: { ntp_server: "pool.ntp.org" } },
+        {
+          name: "ntp_server_correct",
+          passed: true,
+          message: "NTP server set to: pool.ntp.org",
+          details: { ntp_server: "pool.ntp.org" },
+        },
       ],
       passed_count: 1,
       failed_count: 0,
       message: "1/1 checks passed",
     });
-    mockVerifyRedirect.mockResolvedValue({ success: true, resolved_ip: "192.168.1.50", expected_ip: "192.168.1.50", matches_expected: true, message: "OK" });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
 
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
@@ -754,7 +803,9 @@ describe("Step8Verification", () => {
       verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
-    await act(async () => { fireEvent.click(verifyBtn!); });
+    await act(async () => {
+      fireEvent.click(verifyBtn!);
+    });
 
     await waitFor(() => {
       expect(screen.getByText(/pool\.ntp\.org/)).toBeInTheDocument();
@@ -767,14 +818,25 @@ describe("Step8Verification", () => {
     mockVerifySetup.mockResolvedValue({
       success: true,
       checks: [
-        { name: "sources_complete", passed: false, message: "Missing sources", details: { missing: ["BLUETOOTH", "TUNEIN"] } },
+        {
+          name: "sources_complete",
+          passed: false,
+          message: "Missing sources",
+          details: { missing: ["BLUETOOTH", "TUNEIN"] },
+        },
         { name: "hosts_ip_correct", passed: false, message: "IP mismatch", details: {} },
       ],
       passed_count: 0,
       failed_count: 2,
       message: "0/2 checks passed",
     });
-    mockVerifyRedirect.mockResolvedValue({ success: true, resolved_ip: "192.168.1.50", expected_ip: "192.168.1.50", matches_expected: true, message: "OK" });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
 
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
@@ -782,7 +844,9 @@ describe("Step8Verification", () => {
       verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
-    await act(async () => { fireEvent.click(verifyBtn!); });
+    await act(async () => {
+      fireEvent.click(verifyBtn!);
+    });
 
     await waitFor(() => {
       // Failed sources check with missing details rendered
@@ -796,13 +860,24 @@ describe("Step8Verification", () => {
     mockVerifySetup.mockResolvedValue({
       success: true,
       checks: [
-        { name: "config_bmx_url", passed: false, message: "BMX URL still points to Bose cloud (https://bmx.bose.com)", details: {} },
+        {
+          name: "config_bmx_url",
+          passed: false,
+          message: "BMX URL still points to Bose cloud (https://bmx.bose.com)",
+          details: {},
+        },
       ],
       passed_count: 0,
       failed_count: 1,
       message: "0/1 checks passed",
     });
-    mockVerifyRedirect.mockResolvedValue({ success: true, resolved_ip: "192.168.1.50", expected_ip: "192.168.1.50", matches_expected: true, message: "OK" });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
 
     let verifyBtn: HTMLElement | undefined;
     await waitFor(() => {
@@ -810,10 +885,14 @@ describe("Step8Verification", () => {
       verifyBtn = buttons.find((b) => (b.textContent || "").toLowerCase().includes("verification"));
       expect(verifyBtn).toBeTruthy();
     });
-    await act(async () => { fireEvent.click(verifyBtn!); });
+    await act(async () => {
+      fireEvent.click(verifyBtn!);
+    });
 
     await waitFor(() => {
-      expect(screen.getByText(i18next.t("setup.wizard.step8.checkBmxUrlWrong"))).toBeInTheDocument();
+      expect(
+        screen.getByText(i18next.t("setup.wizard.step8.checkBmxUrlWrong"))
+      ).toBeInTheDocument();
     });
     expect(screen.queryByText(/bmx\.bose\.com/)).not.toBeInTheDocument();
     await waitFor(() => {

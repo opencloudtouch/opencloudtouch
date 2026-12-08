@@ -61,7 +61,8 @@ const MOCK_PRESETS = [
     preset_number: 2,
     station_uuid: "uuid-wdr2",
     station_name: "WDR 2",
-    station_url: "http://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3",
+    station_url:
+      "http://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3",
     source: "LOCAL_INTERNET_RADIO",
     station_homepage: null,
     station_favicon: null,
@@ -127,7 +128,9 @@ const AXE_OPTIONS = {
 // =============================================================================
 
 function setupMockApiWithDevices(): void {
-  cy.intercept("GET", "/api/devices", { body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length } }).as("getDevices");
+  cy.intercept("GET", "/api/devices", {
+    body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length },
+  }).as("getDevices");
   cy.intercept("GET", `/api/presets/${DEVICE_ID_1}`, { body: MOCK_PRESETS }).as("getPresets1");
   cy.intercept("GET", `/api/presets/${DEVICE_ID_2}`, { body: [] }).as("getPresets2");
   cy.intercept("GET", "/api/settings/manual-ips", { body: MOCK_MANUAL_IPS }).as("getManualIPs");
@@ -281,9 +284,27 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
       cy.intercept("GET", "/api/dlna/native*", {
         body: {
           servers: [
-            { server_id: "srv-1", name: "Mock Media Server", state: "ready", discovered: true, host: "192.168.1.50" },
-            { server_id: "srv-2", name: "Second Server", state: "not_enabled", discovered: true, host: "192.168.1.51" },
-            { server_id: "srv-3", name: "Old Server", state: "unavailable", discovered: false, host: null },
+            {
+              server_id: "srv-1",
+              name: "Mock Media Server",
+              state: "ready",
+              discovered: true,
+              host: "192.168.1.50",
+            },
+            {
+              server_id: "srv-2",
+              name: "Second Server",
+              state: "not_enabled",
+              discovered: true,
+              host: "192.168.1.51",
+            },
+            {
+              server_id: "srv-3",
+              name: "Old Server",
+              state: "unavailable",
+              discovered: false,
+              host: null,
+            },
           ],
           migration_failed: false,
           migration_reason: null,
@@ -300,7 +321,9 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
 
     it("Presets — Leerer Zustand", () => {
       setupMockApiEmpty();
-      cy.intercept("GET", "/api/devices", { body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length } });
+      cy.intercept("GET", "/api/devices", {
+        body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length },
+      });
       cy.intercept("GET", `/api/presets/${DEVICE_ID_1}`, { body: [] });
       cy.intercept("GET", `/api/presets/${DEVICE_ID_2}`, { body: [] });
       cy.visit("/");

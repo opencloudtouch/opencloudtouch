@@ -12,14 +12,17 @@ describe("Radio Search Robustness", () => {
   let apiUrl: string;
 
   beforeEach(() => {
-    apiUrl = Cypress.expose('apiUrl') as string;
+    apiUrl = Cypress.expose("apiUrl") as string;
 
     // Clear devices
     cy.request("DELETE", `${apiUrl}/devices`);
 
     // The mock device is not reachable, so the automatic preset sync would only fail after a connection timeout and the
     // preset slots (which are hidden while loading) would not show up in time: answer it right away.
-    cy.intercept("POST", "/api/presets/*/sync", { statusCode: 200, body: { message: "Synced 0 presets" } });
+    cy.intercept("POST", "/api/presets/*/sync", {
+      statusCode: 200,
+      body: { message: "Synced 0 presets" },
+    });
 
     // Discover devices — force German locale for text assertions
     cy.visit("/welcome", {
@@ -44,7 +47,11 @@ describe("Radio Search Robustness", () => {
     cy.contains("a.nav-link", /Devices|Geräte/).click();
 
     // Open search modal by clicking preset 1 (empty)
-    cy.get(".pr--empty .pr-main", { timeout: 10000 }).first().scrollIntoView().should("be.visible").click();
+    cy.get(".pr--empty .pr-main", { timeout: 10000 })
+      .first()
+      .scrollIntoView()
+      .should("be.visible")
+      .click();
     cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
   });
 

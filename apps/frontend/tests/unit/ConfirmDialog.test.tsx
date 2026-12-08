@@ -17,9 +17,7 @@ describe("ConfirmDialog", () => {
 
   describe("Visibility", () => {
     it("renders nothing when closed", () => {
-      const { container } = render(
-        <ConfirmDialog {...defaultProps} open={false} />,
-      );
+      const { container } = render(<ConfirmDialog {...defaultProps} open={false} />);
       expect(container.firstChild).toBeNull();
     });
 
@@ -45,7 +43,7 @@ describe("ConfirmDialog", () => {
           title="Löschen"
           confirmLabel="Ja, löschen"
           cancelLabel="Nein"
-        />,
+        />
       );
       expect(screen.getByText("Löschen")).toBeInTheDocument();
       expect(screen.getByText("Ja, löschen")).toBeInTheDocument();
@@ -103,13 +101,7 @@ describe("ConfirmDialog", () => {
   });
 
   it("shows and focuses only OK for informational dialogs", () => {
-    render(
-      <ConfirmDialog
-        {...defaultProps}
-        showCancelButton={false}
-        confirmLabel="OK"
-      />,
-    );
+    render(<ConfirmDialog {...defaultProps} showCancelButton={false} confirmLabel="OK" />);
     expect(screen.queryByTestId("confirm-dialog-cancel")).not.toBeInTheDocument();
     const ok = screen.getByRole("button", { name: "OK" });
     expect(ok).toHaveFocus();
@@ -125,10 +117,7 @@ describe("ConfirmDialog", () => {
       expect(dialog).toHaveAttribute("open");
       expect(dialog).not.toHaveAttribute("aria-modal");
       expect(dialog).toHaveAttribute("aria-labelledby", "confirm-dialog-title");
-      expect(dialog).toHaveAttribute(
-        "aria-describedby",
-        "confirm-dialog-message",
-      );
+      expect(dialog).toHaveAttribute("aria-describedby", "confirm-dialog-message");
     });
 
     it("focuses cancel button on open (safe default)", () => {

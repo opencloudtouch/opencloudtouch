@@ -11,10 +11,10 @@ export default [
       "**/coverage/**",
       "**/*.min.js",
       "**/*.min.css",
-      "**/*.css",  // CSS files handled by stylelint, not ESLint
+      "**/*.css", // CSS files handled by stylelint, not ESLint
       "**/*.json",
-      "**/*.md"
-    ]
+      "**/*.md",
+    ],
   },
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
@@ -22,17 +22,17 @@ export default [
       globals: {
         ...globals.browser,
         // Node.js globals for config files (vite.config.js, cypress.config.js)
-        ...globals.node
+        ...globals.node,
       },
       parserOptions: {
         ecmaFeatures: {
-          jsx: true
-        }
-      }
+          jsx: true,
+        },
+      },
     },
     rules: {
       ...js.configs.recommended.rules,
-    }
+    },
   },
   // ESLint React recommended rules (replaces eslint-plugin-react + react-hooks)
   eslintReact.configs["recommended-typescript"],
@@ -40,7 +40,7 @@ export default [
   {
     rules: {
       "@eslint-react/set-state-in-effect": "off",
-    }
+    },
   },
   // Test files configuration
   {
@@ -57,9 +57,9 @@ export default [
         afterEach: "readonly",
         beforeAll: "readonly",
         afterAll: "readonly",
-        test: "readonly"
-      }
-    }
+        test: "readonly",
+      },
+    },
   },
   ...tseslint.configs.recommended,
   // Override: allow intentionally-unused variables prefixed with _ (TypeScript convention)
@@ -70,10 +70,10 @@ export default [
         {
           varsIgnorePattern: "^_",
           argsIgnorePattern: "^_",
-          caughtErrorsIgnorePattern: "^_"
-        }
-      ]
-    }
+          caughtErrorsIgnorePattern: "^_",
+        },
+      ],
+    },
   },
   // Typed rule, scoped to production sources: typed linting of tests is slower and noisy (mocks, awaited-less expectations)
   {
@@ -82,11 +82,11 @@ export default [
     languageOptions: {
       parserOptions: {
         projectService: true,
-        tsconfigRootDir: import.meta.dirname
-      }
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
     rules: {
-      "@typescript-eslint/no-floating-promises": "error"
-    }
-  }
+      "@typescript-eslint/no-floating-promises": "error",
+    },
+  },
 ];

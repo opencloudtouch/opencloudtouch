@@ -8,7 +8,11 @@ import { ToastProvider } from "../../src/contexts/ToastContext";
 let mockFetch: Mock;
 
 const renderWithProviders = (component: React.ReactElement) => {
-  return render(<QueryWrapper><ToastProvider>{component}</ToastProvider></QueryWrapper>);
+  return render(
+    <QueryWrapper>
+      <ToastProvider>{component}</ToastProvider>
+    </QueryWrapper>
+  );
 };
 
 describe("Settings Page", () => {
@@ -167,7 +171,12 @@ describe("Settings Page", () => {
     // Mock probe response
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ device_id: "ABC", ip: "192.168.1.10", name: "Living Room", model: "ST20" }),
+      json: async () => ({
+        device_id: "ABC",
+        ip: "192.168.1.10",
+        name: "Living Room",
+        model: "ST20",
+      }),
     });
     // Re-fetch manual-ips after probe invalidation
     mockFetch.mockResolvedValueOnce({
@@ -178,7 +187,9 @@ describe("Settings Page", () => {
     fireEvent.click(addButton);
 
     await waitFor(() => {
-      const probeCall = mockFetch.mock.calls.find((call: unknown[]) => call[0] === "/api/devices/probe");
+      const probeCall = mockFetch.mock.calls.find(
+        (call: unknown[]) => call[0] === "/api/devices/probe"
+      );
       expect(probeCall).toBeDefined();
       const body = JSON.parse((probeCall![1] as RequestInit).body as string);
       expect(body).toEqual({ ip: "192.168.1.10" });
@@ -343,7 +354,9 @@ describe("Settings Page", () => {
 
     // Find the Download Logs button in the Logging section
     const allButtons = screen.getAllByRole("button");
-    const downloadButton = allButtons.find(btn => btn.textContent?.includes("Download") || btn.textContent?.includes("downloadLogs"));
+    const downloadButton = allButtons.find(
+      (btn) => btn.textContent?.includes("Download") || btn.textContent?.includes("downloadLogs")
+    );
     expect(downloadButton).toBeDefined();
 
     // Mock the POST response for log download
@@ -367,7 +380,10 @@ describe("Settings Page", () => {
     const mockAnchor = { href: "", download: "", click: vi.fn(), remove: vi.fn() };
     // only the download anchor is faked: React creates real elements while the busy state re-renders
     const realCreateElement = document.createElement.bind(document);
-    vi.spyOn(document, "createElement").mockImplementation(((tag: string, options?: ElementCreationOptions) =>
+    vi.spyOn(document, "createElement").mockImplementation(((
+      tag: string,
+      options?: ElementCreationOptions
+    ) =>
       tag === "a" ? mockAnchor : realCreateElement(tag, options)) as typeof document.createElement);
     vi.spyOn(document.body, "appendChild").mockImplementation((node) => node);
 
@@ -376,7 +392,7 @@ describe("Settings Page", () => {
     await waitFor(() => {
       expect(mockFetch).toHaveBeenCalledWith(
         "/api/logs/backend",
-        expect.objectContaining({ method: "POST" }),
+        expect.objectContaining({ method: "POST" })
       );
     });
   });
@@ -392,7 +408,9 @@ describe("Settings Page", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 500 });
     fireEvent.click(screen.getByRole("button", { name: /download logs/i }));
 
-    const alert = await screen.findByText("Logs could not be downloaded: the server responded with status 500.");
+    const alert = await screen.findByText(
+      "Logs could not be downloaded: the server responded with status 500."
+    );
     expect(alert.closest('[role="alert"]')).toBeInTheDocument();
     expect(alert).not.toHaveTextContent("HTTP 500");
     expect(consoleSpy).toHaveBeenCalledWith("Log download failed:", expect.any(Error));

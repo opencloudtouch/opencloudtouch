@@ -30,7 +30,12 @@ describe("VolumeSlider Component", () => {
     it("should call onVolumeChange with +5 on ArrowRight", () => {
       const mockOnVolumeChange = vi.fn();
       render(
-        <VolumeSlider volume={50} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
       expect(mockOnVolumeChange).toHaveBeenCalledWith(55);
@@ -39,7 +44,12 @@ describe("VolumeSlider Component", () => {
     it("should call onVolumeChange with -5 on ArrowLeft", () => {
       const mockOnVolumeChange = vi.fn();
       render(
-        <VolumeSlider volume={50} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
       expect(mockOnVolumeChange).toHaveBeenCalledWith(45);
@@ -48,7 +58,12 @@ describe("VolumeSlider Component", () => {
     it("should clamp ArrowLeft at 0", () => {
       const mockOnVolumeChange = vi.fn();
       render(
-        <VolumeSlider volume={3} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />
+        <VolumeSlider
+          volume={3}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
       expect(mockOnVolumeChange).toHaveBeenCalledWith(0);
@@ -57,7 +72,12 @@ describe("VolumeSlider Component", () => {
     it("should clamp ArrowRight at 100", () => {
       const mockOnVolumeChange = vi.fn();
       render(
-        <VolumeSlider volume={98} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />
+        <VolumeSlider
+          volume={98}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
       expect(mockOnVolumeChange).toHaveBeenCalledWith(100);
@@ -68,7 +88,12 @@ describe("VolumeSlider Component", () => {
     it("should toggle mute when button clicked", () => {
       const mockOnMuteToggle = vi.fn();
       render(
-        <VolumeSlider volume={50} onVolumeChange={vi.fn()} muted={false} onMuteToggle={mockOnMuteToggle} />
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={vi.fn()}
+          muted={false}
+          onMuteToggle={mockOnMuteToggle}
+        />
       );
       fireEvent.click(screen.getByRole("button", { name: "Mute" }));
       expect(mockOnMuteToggle).toHaveBeenCalledTimes(1);
@@ -128,12 +153,25 @@ describe("VolumeSlider Component", () => {
     it("should call onVolumeChange after pointerdown + pointerup", () => {
       const mockOnVolumeChange = vi.fn();
       const { container } = render(
-        <VolumeSlider volume={50} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />,
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       const track = container.querySelector(".vs-track") as HTMLElement;
       // Mock getBoundingClientRect for value calculation
       vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-        left: 0, right: 200, width: 200, top: 0, bottom: 20, height: 20, x: 0, y: 0, toJSON: vi.fn(),
+        left: 0,
+        right: 200,
+        width: 200,
+        top: 0,
+        bottom: 20,
+        height: 20,
+        x: 0,
+        y: 0,
+        toJSON: vi.fn(),
       });
 
       // Simulate drag: pointerdown at 50% → pointerup at same position
@@ -146,11 +184,24 @@ describe("VolumeSlider Component", () => {
     it("should update final value based on pointerup position", () => {
       const mockOnVolumeChange = vi.fn();
       const { container } = render(
-        <VolumeSlider volume={0} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />,
+        <VolumeSlider
+          volume={0}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       const track = container.querySelector(".vs-track") as HTMLElement;
       vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-        left: 0, right: 200, width: 200, top: 0, bottom: 20, height: 20, x: 0, y: 0, toJSON: vi.fn(),
+        left: 0,
+        right: 200,
+        width: 200,
+        top: 0,
+        bottom: 20,
+        height: 20,
+        x: 0,
+        y: 0,
+        toJSON: vi.fn(),
       });
 
       fireEvent.pointerDown(track, { clientX: 10, pointerId: 1 });
@@ -163,7 +214,12 @@ describe("VolumeSlider Component", () => {
     it("should not call onVolumeChange on pointerMove without pointerDown", () => {
       const mockOnVolumeChange = vi.fn();
       const { container } = render(
-        <VolumeSlider volume={50} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />,
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       const track = container.querySelector(".vs-track") as HTMLElement;
 
@@ -175,7 +231,12 @@ describe("VolumeSlider Component", () => {
     it("should ignore pointerUp without prior pointerDown", () => {
       const mockOnVolumeChange = vi.fn();
       const { container } = render(
-        <VolumeSlider volume={50} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />,
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       const track = container.querySelector(".vs-track") as HTMLElement;
 
@@ -187,11 +248,24 @@ describe("VolumeSlider Component", () => {
     it("should clamp drag value to 0-100 range", () => {
       const mockOnVolumeChange = vi.fn();
       const { container } = render(
-        <VolumeSlider volume={50} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />,
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       const track = container.querySelector(".vs-track") as HTMLElement;
       vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-        left: 100, right: 300, width: 200, top: 0, bottom: 20, height: 20, x: 100, y: 0, toJSON: vi.fn(),
+        left: 100,
+        right: 300,
+        width: 200,
+        top: 0,
+        bottom: 20,
+        height: 20,
+        x: 100,
+        y: 0,
+        toJSON: vi.fn(),
       });
 
       // Drag past right edge
@@ -204,11 +278,24 @@ describe("VolumeSlider Component", () => {
     it("should clamp drag to 0 when dragging past left edge", () => {
       const mockOnVolumeChange = vi.fn();
       const { container } = render(
-        <VolumeSlider volume={50} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />,
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       const track = container.querySelector(".vs-track") as HTMLElement;
       vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-        left: 100, right: 300, width: 200, top: 0, bottom: 20, height: 20, x: 100, y: 0, toJSON: vi.fn(),
+        left: 100,
+        right: 300,
+        width: 200,
+        top: 0,
+        bottom: 20,
+        height: 20,
+        x: 100,
+        y: 0,
+        toJSON: vi.fn(),
       });
 
       // Drag past left edge
@@ -234,7 +321,7 @@ describe("VolumeSlider Component", () => {
           rafCallbacks.push(cb);
           rafHandle += 1;
           return rafHandle;
-        }),
+        })
       );
       vi.stubGlobal("cancelAnimationFrame", vi.fn());
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -254,12 +341,25 @@ describe("VolumeSlider Component", () => {
     function setup(volume = 50) {
       const mockOnVolumeChange = vi.fn();
       const { container, rerender } = render(
-        <VolumeSlider volume={volume} onVolumeChange={mockOnVolumeChange} muted={false} onMuteToggle={vi.fn()} />,
+        <VolumeSlider
+          volume={volume}
+          onVolumeChange={mockOnVolumeChange}
+          muted={false}
+          onMuteToggle={vi.fn()}
+        />
       );
       const track = container.querySelector(".vs-track") as HTMLElement;
       const fill = container.querySelector(".vs-track-fill") as HTMLElement;
       vi.spyOn(track, "getBoundingClientRect").mockReturnValue({
-        left: 0, right: 200, width: 200, top: 0, bottom: 20, height: 20, x: 0, y: 0, toJSON: vi.fn(),
+        left: 0,
+        right: 200,
+        width: 200,
+        top: 0,
+        bottom: 20,
+        height: 20,
+        x: 0,
+        y: 0,
+        toJSON: vi.fn(),
       });
       return { mockOnVolumeChange, track, fill, rerender };
     }
@@ -270,7 +370,9 @@ describe("VolumeSlider Component", () => {
       expect(fill.style.width).toBe("50%");
 
       // still dragging (no pointerUp yet) - parent re-renders with a new volume prop
-      rerender(<VolumeSlider volume={90} onVolumeChange={vi.fn()} muted={false} onMuteToggle={vi.fn()} />);
+      rerender(
+        <VolumeSlider volume={90} onVolumeChange={vi.fn()} muted={false} onMuteToggle={vi.fn()} />
+      );
 
       // the sync effect must have early-returned: DOM still reflects the drag value, not the new prop
       expect(fill.style.width).toBe("50%");

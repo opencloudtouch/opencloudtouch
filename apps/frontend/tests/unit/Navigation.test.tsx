@@ -49,7 +49,7 @@ describe("Navigation Component", () => {
     render(
       <MemoryRouter initialEntries={[url]}>
         <Navigation />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     const about = screen.getByText("Info").closest("a");
     if (current) {
@@ -67,7 +67,7 @@ describe("Navigation Component", () => {
     render(
       <MemoryRouter initialEntries={[url]}>
         <Navigation />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     expect(screen.getByText("Devices").closest("a")).toHaveAttribute("href", expectedHref);
   });

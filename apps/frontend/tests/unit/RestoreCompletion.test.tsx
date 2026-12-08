@@ -17,9 +17,27 @@ vi.mock("framer-motion", () => ({
 
 describe("RestoreCompletion", () => {
   const completedSteps = [
-    { name: "config", status: "completed", message: "Config files restored", error: null, duration_seconds: 2.1 },
-    { name: "presets", status: "completed", message: "Presets cleared", error: null, duration_seconds: 1.0 },
-    { name: "hosts", status: "skipped", message: "No OCT block found", error: null, duration_seconds: 0 },
+    {
+      name: "config",
+      status: "completed",
+      message: "Config files restored",
+      error: null,
+      duration_seconds: 2.1,
+    },
+    {
+      name: "presets",
+      status: "completed",
+      message: "Presets cleared",
+      error: null,
+      duration_seconds: 1.0,
+    },
+    {
+      name: "hosts",
+      status: "skipped",
+      message: "No OCT block found",
+      error: null,
+      duration_seconds: 0,
+    },
   ];
 
   it("renders title", () => {
@@ -29,7 +47,7 @@ describe("RestoreCompletion", () => {
         restoreType="clean"
         steps={completedSteps}
         onFinish={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText("Restore Complete")).toBeInTheDocument();
   });
@@ -41,7 +59,7 @@ describe("RestoreCompletion", () => {
         restoreType="clean"
         steps={completedSteps}
         onFinish={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText("Clean Restore Summary")).toBeInTheDocument();
   });
@@ -53,7 +71,7 @@ describe("RestoreCompletion", () => {
         restoreType="backup"
         steps={completedSteps}
         onFinish={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText("Backup Restore Summary")).toBeInTheDocument();
   });
@@ -65,7 +83,7 @@ describe("RestoreCompletion", () => {
         restoreType="clean"
         steps={completedSteps}
         onFinish={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText("Config files restored")).toBeInTheDocument();
     expect(screen.getByText("Presets cleared")).toBeInTheDocument();
@@ -78,7 +96,7 @@ describe("RestoreCompletion", () => {
         restoreType="clean"
         steps={completedSteps}
         onFinish={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText("No OCT block found")).toBeInTheDocument();
   });
@@ -86,7 +104,13 @@ describe("RestoreCompletion", () => {
   it("shows failed steps with the translated message only", () => {
     const stepsWithFailure = [
       ...completedSteps,
-      { name: "remote_services", status: "failed", message: "Could not remove", error: "Permission denied", duration_seconds: 0.5 },
+      {
+        name: "remote_services",
+        status: "failed",
+        message: "Could not remove",
+        error: "Permission denied",
+        duration_seconds: 0.5,
+      },
     ];
     render(
       <RestoreCompletion
@@ -94,7 +118,7 @@ describe("RestoreCompletion", () => {
         restoreType="clean"
         steps={stepsWithFailure}
         onFinish={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText(/Could not remove/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("Permission denied"); // raw device error is not shown
@@ -108,7 +132,7 @@ describe("RestoreCompletion", () => {
         restoreType="clean"
         steps={completedSteps}
         onFinish={onFinish}
-      />,
+      />
     );
     fireEvent.click(screen.getByRole("button", { name: /done/i }));
     expect(onFinish).toHaveBeenCalledOnce();

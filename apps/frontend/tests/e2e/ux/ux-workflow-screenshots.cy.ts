@@ -71,7 +71,8 @@ const MOCK_PRESETS_MIXED = [
     preset_number: 2,
     station_uuid: "uuid-wdr2",
     station_name: "WDR 2",
-    station_url: "http://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3",
+    station_url:
+      "http://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3",
     source: "LOCAL_INTERNET_RADIO",
     station_homepage: null,
     station_favicon: null,
@@ -104,10 +105,18 @@ const MOCK_MANUAL_IPS = ["192.168.1.100", "192.168.1.101"];
 // SCREENSHOT HELPERS
 // =============================================================================
 
-const SCR_OPTS = { overwrite: true, disableTimersAndAnimations: true, capture: "fullPage" } as const;
+const SCR_OPTS = {
+  overwrite: true,
+  disableTimersAndAnimations: true,
+  capture: "fullPage",
+} as const;
 // Viewport-only capture: for fixed-position overlays (modals) and wide viewports
 // where fullPage layout injection breaks flexbox centering.
-const SCR_VIEWPORT_OPTS = { overwrite: true, disableTimersAndAnimations: true, capture: "viewport" } as const;
+const SCR_VIEWPORT_OPTS = {
+  overwrite: true,
+  disableTimersAndAnimations: true,
+  capture: "viewport",
+} as const;
 
 /**
  * Injiziert helles CSS-Override (Analyse-Modus, ohne dunklen Hintergrund)
@@ -240,7 +249,9 @@ function scrFull(name: string): void {
   cy.document().then(() => {});
   cy.waitForUiSettled();
   cy.screenshot(name, SCR_OPTS);
-  cy.document().then((doc) => { doc.getElementById("ux-fullpage-layout")?.remove(); });
+  cy.document().then((doc) => {
+    doc.getElementById("ux-fullpage-layout")?.remove();
+  });
 }
 
 /**
@@ -281,7 +292,7 @@ function screenshotBoth(name: string, opts: Partial<Cypress.ScreenshotOptions> =
 
 // Prevent uncaught exceptions (Promise rejections, confirm dialogs, etc.) from failing tests
 // These are screenshot-documentation tests, not functional assertion tests
-Cypress.on('uncaught:exception', () => false);
+Cypress.on("uncaught:exception", () => false);
 
 describe("UX Screenshots — App-Workflow Dokumentation", () => {
   // Standard-Intercepts für alle Tests
@@ -301,7 +312,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     cy.intercept("GET", "/api/devices/discover/stream*", {
       statusCode: 200,
       headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
-      body: "event: error\ndata: {\"message\":\"No devices found\"}\n\n",
+      body: 'event: error\ndata: {"message":"No devices found"}\n\n',
     });
     cy.intercept("DELETE", "/api/devices", { statusCode: 200, body: { count: 0 } });
     cy.intercept("POST", "/api/presets/set", { statusCode: 200, body: { message: "OK" } });
@@ -369,11 +380,13 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("01d — Manuelle IP Sektion: Details geöffnet", () => {
       cy.visit("/welcome");
 
-      cy.get("details").should("exist").then(($details) => {
-        if (!$details.attr("open")) {
-          cy.get("details summary").scrollIntoView().click();
-        }
-      });
+      cy.get("details")
+        .should("exist")
+        .then(($details) => {
+          if (!$details.attr("open")) {
+            cy.get("details summary").scrollIntoView().click();
+          }
+        });
       cy.get("details").should("have.attr", "open");
       screenshotBoth("01d_welcome_manual-ip-section__expanded");
     });
@@ -542,13 +555,9 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
           screenshotViewport("02f_presets_manual-stream__empty");
 
           // Felder ausfüllen und dokumentieren.
-          cy.get('[data-test="manual-stream-url"]').type(
-            "https://stream.laut.fm/astounded"
-          );
+          cy.get('[data-test="manual-stream-url"]').type("https://stream.laut.fm/astounded");
           cy.get('[data-test="manual-station-name"]').type("UX Test Radio");
-          cy.get('[data-test="manual-favicon-url"]').type(
-            "https://example.com/logo.png"
-          );
+          cy.get('[data-test="manual-favicon-url"]').type("https://example.com/logo.png");
 
           screenshotViewport("02f_presets_manual-stream__filled");
         } else {
@@ -642,9 +651,11 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
           screenshotBoth("03c_settings_add-ip-form__focused");
         } else {
           cy.log("ip-input not in DOM — taking fallback screenshot");
-          scrFull("03c_settings_ip-input__not-found__dark");          injectLightMode();
+          scrFull("03c_settings_ip-input__not-found__dark");
+          injectLightMode();
           scrFull("03c_settings_ip-input__not-found__light");
-          removeLightMode();        }
+          removeLightMode();
+        }
       });
     });
 
@@ -660,9 +671,11 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
           screenshotBoth("03d_settings_add-ip-form__validation-error");
         } else {
           cy.log("ip-input not in DOM — taking fallback screenshot");
-          scrFull("03d_settings_ip-input__not-found__dark");          injectLightMode();
+          scrFull("03d_settings_ip-input__not-found__dark");
+          injectLightMode();
           scrFull("03d_settings_ip-input__not-found__light");
-          removeLightMode();        }
+          removeLightMode();
+        }
       });
     });
 
@@ -679,9 +692,11 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
           removeLightMode();
         } else {
           cy.log("No delete buttons found (no manual IPs) — taking fallback screenshot");
-          scrFull("03e_settings_ip-entry__no-entries__dark");          injectLightMode();
+          scrFull("03e_settings_ip-entry__no-entries__dark");
+          injectLightMode();
           scrFull("03e_settings_ip-entry__no-entries__light");
-          removeLightMode();        }
+          removeLightMode();
+        }
       });
     });
 
@@ -819,12 +834,18 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       cy.get("body").then(($body) => {
         if ($body.find("input[type='range'].volume-input").length > 0) {
           screenshotBoth("06b_component_volume-slider__default");
-          cy.get("input[type='range'].volume-input").invoke("val", "0").trigger("input").trigger("change");
+          cy.get("input[type='range'].volume-input")
+            .invoke("val", "0")
+            .trigger("input")
+            .trigger("change");
           scrFull("06b_component_volume-slider__at-0__dark");
           injectLightMode();
           scrFull("06b_component_volume-slider__at-0__light");
           removeLightMode();
-          cy.get("input[type='range'].volume-input").invoke("val", "100").trigger("input").trigger("change");
+          cy.get("input[type='range'].volume-input")
+            .invoke("val", "100")
+            .trigger("input")
+            .trigger("change");
           scrFull("06b_component_volume-slider__at-100__dark");
           injectLightMode();
           scrFull("06b_component_volume-slider__at-100__light");
@@ -839,18 +860,20 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
     it("06c — Gerät-Swiper: Indikator-Punkte (3 Geräte simuliert)", () => {
       // Füge drittes Mock-Gerät hinzu
       cy.intercept("GET", "/api/devices", {
-        body: { devices: [
-          ...MOCK_DEVICES,
-          {
-            device_id: "C3D4E5F6A1B2",
-            ip: "192.168.1.102",
-            name: "Bose SoundTouch Wave",
-            model: "SoundTouch Wave",
-            firmware_version: "27.0.0.00000.00",
-            mac_address: "C3:D4:E5:F6:A1:B2",
-            last_seen: NOW,
-          },
-        ] },
+        body: {
+          devices: [
+            ...MOCK_DEVICES,
+            {
+              device_id: "C3D4E5F6A1B2",
+              ip: "192.168.1.102",
+              name: "Bose SoundTouch Wave",
+              model: "SoundTouch Wave",
+              firmware_version: "27.0.0.00000.00",
+              mac_address: "C3:D4:E5:F6:A1:B2",
+              last_seen: NOW,
+            },
+          ],
+        },
       });
 
       cy.visit("/");
@@ -898,7 +921,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       it(`07_${name} — Presets-Seite`, () => {
         cy.viewport(width, height);
         cy.visit("/");
-      cy.get('[data-test="device-card"]').should("exist");
+        cy.get('[data-test="device-card"]').should("exist");
         scrFull(`07_viewport_${name}__presets__dark`);
         injectLightMode();
         scrFull(`07_viewport_${name}__presets__light`);
@@ -908,7 +931,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       it(`07_${name} \u2014 Settings-Seite`, () => {
         cy.viewport(width, height);
         cy.visit("/settings");
-      cy.get(".st").should("exist");
+        cy.get(".st").should("exist");
         scrFull(`07_viewport_${name}__settings__dark`);
         injectLightMode();
         scrFull(`07_viewport_${name}__settings__light`);

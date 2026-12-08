@@ -129,20 +129,40 @@ describe("BackupScan", () => {
 
   // corrupt or empty archives
   const files = (status: string) => [
-    { filename: "b-rootfs.tar", file_path: "/m/b-rootfs.tar", volume_type: "rootfs", validation_status: "invalid", validation_message: "Archive is corrupt or unreadable", validation_code: "archive_corrupt" },
-    { filename: "b-nv.tar", file_path: "/m/b-nv.tar", volume_type: "persistent", validation_status: status, validation_message: "" },
+    {
+      filename: "b-rootfs.tar",
+      file_path: "/m/b-rootfs.tar",
+      volume_type: "rootfs",
+      validation_status: "invalid",
+      validation_message: "Archive is corrupt or unreadable",
+      validation_code: "archive_corrupt",
+    },
+    {
+      filename: "b-nv.tar",
+      file_path: "/m/b-nv.tar",
+      volume_type: "persistent",
+      validation_status: status,
+      validation_message: "",
+    },
   ];
 
   it("shows the message of an invalid archive and disables 'Use This Backup'", async () => {
     mockScanData = {
       usb_mounted: true,
       error: null,
-      selected_set: { device_id: "ABC123", backup_date: "20261105", is_legacy: false, files: files("valid") },
+      selected_set: {
+        device_id: "ABC123",
+        backup_date: "20261105",
+        is_legacy: false,
+        files: files("valid"),
+      },
     };
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     const { container } = render(<BackupScan {...defaultProps} />);
     expect(container.querySelector(".backup-scan__mismatch--invalid")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
+    ).toBeDisabled();
   });
 
   it("keeps the button enabled when the archives are only unverified (warning)", async () => {
@@ -153,11 +173,22 @@ describe("BackupScan", () => {
         device_id: "ABC123",
         backup_date: "20261105",
         is_legacy: false,
-        files: [{ filename: "b-rootfs.tar", file_path: "/m/b-rootfs.tar", volume_type: "rootfs", validation_status: "warning", validation_message: "unverified", validation_code: "archive_unverified" }],
+        files: [
+          {
+            filename: "b-rootfs.tar",
+            file_path: "/m/b-rootfs.tar",
+            volume_type: "rootfs",
+            validation_status: "warning",
+            validation_message: "unverified",
+            validation_code: "archive_unverified",
+          },
+        ],
       },
     };
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     render(<BackupScan {...defaultProps} />);
-    expect(screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
+    ).toBeEnabled();
   });
 });

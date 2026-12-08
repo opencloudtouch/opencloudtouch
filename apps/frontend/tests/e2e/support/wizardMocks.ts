@@ -64,16 +64,56 @@ export const RESTORE_RESULT = {
   device_rebooted: true,
   total_duration_seconds: 12.5,
   steps: [
-    { name: "pre_snapshot", status: "completed", message: "Pre-restore snapshot saved", message_code: "snapshot_saved", error: null, duration_seconds: 1.2 },
-    { name: "config", status: "completed", message: "Config files restored", message_code: "config_restored", error: null, duration_seconds: 2.1 },
-    { name: "presets", status: "completed", message: "Presets restored at /mnt/nv/BoseApp-Persistence/1/Presets.xml", message_code: "presets_restored", message_params: { path: "/mnt/nv/BoseApp-Persistence/1/Presets.xml" }, error: null, duration_seconds: 0.4 },
-    { name: "hosts", status: "skipped", message: "No OCT block found in /etc/hosts (already clean)", message_code: "hosts_clean", error: null, duration_seconds: 0 },
-    { name: "ntp", status: "failed", message: "NTP restore failed: Permission denied", message_code: "ntp_restore_failed", message_params: { error: "Permission denied" }, error: "Permission denied", duration_seconds: 0.3 },
+    {
+      name: "pre_snapshot",
+      status: "completed",
+      message: "Pre-restore snapshot saved",
+      message_code: "snapshot_saved",
+      error: null,
+      duration_seconds: 1.2,
+    },
+    {
+      name: "config",
+      status: "completed",
+      message: "Config files restored",
+      message_code: "config_restored",
+      error: null,
+      duration_seconds: 2.1,
+    },
+    {
+      name: "presets",
+      status: "completed",
+      message: "Presets restored at /mnt/nv/BoseApp-Persistence/1/Presets.xml",
+      message_code: "presets_restored",
+      message_params: { path: "/mnt/nv/BoseApp-Persistence/1/Presets.xml" },
+      error: null,
+      duration_seconds: 0.4,
+    },
+    {
+      name: "hosts",
+      status: "skipped",
+      message: "No OCT block found in /etc/hosts (already clean)",
+      message_code: "hosts_clean",
+      error: null,
+      duration_seconds: 0,
+    },
+    {
+      name: "ntp",
+      status: "failed",
+      message: "NTP restore failed: Permission denied",
+      message_code: "ntp_restore_failed",
+      message_params: { error: "Permission denied" },
+      error: "Permission denied",
+      duration_seconds: 0.3,
+    },
   ],
 };
 
 export function mockApi() {
-  cy.intercept("GET", "/api/devices", { statusCode: 200, body: { count: DEVICES.length, devices: DEVICES } });
+  cy.intercept("GET", "/api/devices", {
+    statusCode: 200,
+    body: { count: DEVICES.length, devices: DEVICES },
+  });
 }
 
 export function visitDe(path: string) {
@@ -137,17 +177,29 @@ export const VERIFY_SOME_FAILED = {
       ? check(c.name, false, { missing: ["bmx.bose.com", "api.bosesoundtouch.com"] })
       : c.name === "hosts_ip_correct"
         ? check(c.name, false)
-        : c,
+        : c
   ),
 };
 
 export function mockSetupWizardApi() {
   mockApi();
-  cy.intercept("POST", "/api/setup/wizard/validate-hostname", { statusCode: 200, body: { resolvable: true, matches_expected: true, oct_reachable: true } });
+  cy.intercept("POST", "/api/setup/wizard/validate-hostname", {
+    statusCode: 200,
+    body: { resolvable: true, matches_expected: true, oct_reachable: true },
+  });
   cy.intercept("POST", "/api/setup/wizard/finalize", { statusCode: 200, body: FINALIZE_OK });
-  cy.intercept("POST", "/api/setup/wizard/reboot-device", { statusCode: 200, body: { success: true, message: "rebooting" } });
+  cy.intercept("POST", "/api/setup/wizard/reboot-device", {
+    statusCode: 200,
+    body: { success: true, message: "rebooting" },
+  });
   cy.intercept("POST", "/api/setup/wizard/verify-redirect", {
     statusCode: 200,
-    body: { success: true, resolved_ip: "192.168.1.100", expected_ip: "192.168.1.100", matches_expected: true, message: "ok" },
+    body: {
+      success: true,
+      resolved_ip: "192.168.1.100",
+      expected_ip: "192.168.1.100",
+      matches_expected: true,
+      message: "ok",
+    },
   });
 }

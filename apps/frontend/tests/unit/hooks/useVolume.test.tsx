@@ -27,7 +27,7 @@ const mockSubscribe = vi.fn(
     };
     unsubscribeFns.push(unsub);
     return unsub;
-  },
+  }
 );
 
 // Mock DeviceEventContext
@@ -98,7 +98,7 @@ describe("useVolume (push-driven)", () => {
     // Simulate SSE volume event
     act(() => {
       const sub = subscribeCallbacks.find(
-        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001",
+        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001"
       );
       sub?.callback({ device_id: "DEVICE_001", actual: 75, target: 75, muted: false });
     });
@@ -117,7 +117,7 @@ describe("useVolume (push-driven)", () => {
 
     act(() => {
       const sub = subscribeCallbacks.find(
-        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001",
+        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001"
       );
       sub?.callback({ device_id: "DEVICE_001", actual: 30, target: 30, muted: true });
     });
@@ -143,7 +143,7 @@ describe("useVolume (push-driven)", () => {
     // pendingVolumeRef is now true — SSE should be suppressed
     act(() => {
       const sub = subscribeCallbacks.find(
-        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001",
+        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001"
       );
       sub?.callback({ device_id: "DEVICE_001", actual: 99, target: 99, muted: false });
     });
@@ -173,7 +173,7 @@ describe("useVolume (push-driven)", () => {
     // Now SSE push should be accepted
     act(() => {
       const sub = subscribeCallbacks.find(
-        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001",
+        (s) => s.eventType === "volume" && s.deviceId === "DEVICE_001"
       );
       sub?.callback({ device_id: "DEVICE_001", actual: 80, target: 80, muted: false });
     });

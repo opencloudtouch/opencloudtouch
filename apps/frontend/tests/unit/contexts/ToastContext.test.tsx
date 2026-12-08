@@ -3,7 +3,11 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, render, act } from "@testing-library/react";
-import { ToastProvider, useToast, type ToastContextValue } from "../../../src/contexts/ToastContext";
+import {
+  ToastProvider,
+  useToast,
+  type ToastContextValue,
+} from "../../../src/contexts/ToastContext";
 
 vi.mock("../../../src/components/Toast", () => ({
   default: ({ message, type }: { message: string; type: string }) => (

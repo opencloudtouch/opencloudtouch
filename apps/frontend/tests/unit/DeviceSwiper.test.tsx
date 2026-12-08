@@ -32,7 +32,9 @@ vi.mock("framer-motion", () => ({
       exit,
       /* eslint-enable @typescript-eslint/no-unused-vars */
       ...rest
-    }: { children: ReactNode } & Handlers & Record<string, unknown> & HTMLAttributes<HTMLDivElement>) => {
+    }: { children: ReactNode } & Handlers &
+      Record<string, unknown> &
+      HTMLAttributes<HTMLDivElement>) => {
       handlers = { onPan, onPanEnd, onPointerDownCapture };
       return <div {...(rest as HTMLAttributes<HTMLDivElement>)}>{children}</div>;
     },
@@ -82,11 +84,11 @@ describe("DeviceSwiper Component", () => {
       </DeviceSwiper>
     );
 
-    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole("button");
+    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole(
+      "button"
+    );
     expect(dots).toHaveLength(3);
   });
-
-
 
   it("keyboard: only the two arrows are tab stops, the dots are not", () => {
     render(
@@ -95,7 +97,9 @@ describe("DeviceSwiper Component", () => {
       </DeviceSwiper>
     );
 
-    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole("button");
+    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole(
+      "button"
+    );
     for (const dot of dots) expect(dot).toHaveAttribute("tabindex", "-1");
     expect(screen.getByLabelText("Previous device")).not.toHaveAttribute("tabindex");
     expect(screen.getByLabelText("Next device")).not.toHaveAttribute("tabindex");
@@ -125,8 +129,6 @@ describe("DeviceSwiper Component", () => {
     const nextButton = screen.getByLabelText("Next device");
     expect(nextButton).toBeDisabled();
   });
-
-
 
   it("calls onIndexChange with previous index when previous arrow clicked", () => {
     render(
@@ -161,13 +163,13 @@ describe("DeviceSwiper Component", () => {
       </DeviceSwiper>
     );
 
-    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole("button");
+    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole(
+      "button"
+    );
     fireEvent.click(dots[2]!);
 
     expect(mockOnIndexChange).toHaveBeenCalledWith(2);
   });
-
-
 
   it("renders children content", () => {
     render(
@@ -199,13 +201,13 @@ describe("DeviceSwiper Component", () => {
       </DeviceSwiper>
     );
 
-    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole("button");
+    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole(
+      "button"
+    );
     expect(dots[0]).not.toHaveAttribute("aria-current");
     expect(dots[1]).toHaveAttribute("aria-current", "true");
     expect(dots[2]).not.toHaveAttribute("aria-current");
   });
-
-
 
   it("handles single device gracefully", () => {
     const singleDevice = [{ device_id: "1", name: "Solo", ip: "192.168.1.10" }];
@@ -287,7 +289,11 @@ describe("DeviceSwiper Component", () => {
 
   it("a mouse never swipes", () => {
     renderAt(1);
-    handlers.onPointerDownCapture!({ currentTarget: document.body, target: document.body, pointerType: "mouse" });
+    handlers.onPointerDownCapture!({
+      currentTarget: document.body,
+      target: document.body,
+      pointerType: "mouse",
+    });
     const info = { offset: { x: -200, y: 0 }, velocity: { x: -900, y: 0 } };
     handlers.onPan!({} as PointerEvent, info);
     handlers.onPanEnd!({} as PointerEvent, info);
@@ -311,7 +317,9 @@ describe("DeviceSwiper Component", () => {
       </DeviceSwiper>
     );
 
-    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole("button");
+    const dots = within(screen.getByRole("group", { name: "Device selection" })).getAllByRole(
+      "button"
+    );
     fireEvent.click(dots[0]!);
 
     expect(mockOnIndexChange).toHaveBeenCalledWith(0);
@@ -336,7 +344,7 @@ describe("DeviceSwiper dots and leaving card", () => {
     render(
       <DeviceSwiper devices={many} currentIndex={6} onIndexChange={vi.fn()}>
         <div>Card</div>
-      </DeviceSwiper>,
+      </DeviceSwiper>
     );
 
     const group = screen.getByRole("group", { name: "Device selection" });
@@ -351,7 +359,7 @@ describe("DeviceSwiper dots and leaving card", () => {
     render(
       <DeviceSwiper devices={many} currentIndex={0} onIndexChange={vi.fn()}>
         <div>Card</div>
-      </DeviceSwiper>,
+      </DeviceSwiper>
     );
     const group = screen.getByRole("group", { name: "Device selection" });
     expect(within(group).getAllByRole("button")).toHaveLength(12);
@@ -363,7 +371,7 @@ describe("DeviceSwiper dots and leaving card", () => {
     const { container } = render(
       <DeviceSwiper devices={many} currentIndex={0} onIndexChange={vi.fn()}>
         <div>Card</div>
-      </DeviceSwiper>,
+      </DeviceSwiper>
     );
     const shell = container.querySelector(".ds-card-shell")!;
     expect(shell).toHaveAttribute("aria-hidden", "true");

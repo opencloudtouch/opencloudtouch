@@ -21,7 +21,7 @@ describe("createWizardAudit", () => {
       expect.objectContaining({
         method: "POST",
         headers: { "Content-Type": "application/json" },
-      }),
+      })
     );
 
     const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
@@ -67,7 +67,7 @@ describe("createWizardAudit", () => {
 
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/wizard/audit-log/batch"),
-      expect.objectContaining({ method: "POST" }),
+      expect.objectContaining({ method: "POST" })
     );
 
     const body = JSON.parse(mockFetch.mock.calls[0]![1].body);

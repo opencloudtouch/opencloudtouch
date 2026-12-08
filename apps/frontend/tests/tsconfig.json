@@ -13,7 +13,5 @@
     "../src/vite-env.d.ts",
     "../src/jest-dom-vitest.d.ts"
   ],
-  "files": [
-    "e2e/support/commands.d.ts"
-  ]
+  "files": ["e2e/support/commands.d.ts"]
 }

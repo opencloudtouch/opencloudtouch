@@ -18,9 +18,15 @@ import type { ZoneInfo } from "../../src/api/zones";
 // ---- Mock framer-motion ----
 vi.mock("framer-motion", () => ({
   motion: {
-    div: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
-    section: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLElement>) => <section {...props}>{children}</section>,
-    label: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLLabelElement>) => <label {...props}>{children}</label>,
+    div: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLDivElement>) => (
+      <div {...props}>{children}</div>
+    ),
+    section: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLElement>) => (
+      <section {...props}>{children}</section>
+    ),
+    label: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLLabelElement>) => (
+      <label {...props}>{children}</label>
+    ),
   },
   AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -104,7 +110,11 @@ vi.mock("../../src/components/NowPlaying", () => ({
 // ---- Mock DeviceNowPlaying ----
 vi.mock("../../src/components/DeviceNowPlaying", () => ({
   DeviceNowPlaying: ({ nowPlaying, loading }: { nowPlaying: unknown; loading?: boolean }) => (
-    <div data-testid="device-now-playing" data-loading={loading ? "true" : "false"} data-has-data={nowPlaying ? "true" : "false"}>
+    <div
+      data-testid="device-now-playing"
+      data-loading={loading ? "true" : "false"}
+      data-has-data={nowPlaying ? "true" : "false"}
+    >
       DeviceNowPlaying
     </div>
   ),
@@ -211,7 +221,9 @@ describe("MultiRoom - Zone Creation", () => {
     await user.click(checkboxes[1]!);
     await user.click(screen.getByRole("button", { name: /Create Zone/i }));
 
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Zone could not be created", "error"));
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith("Zone could not be created", "error")
+    );
     expect(screen.queryByText(/Error loading/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Simulated failure/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(checkboxes.length);
@@ -351,19 +363,28 @@ describe("MultiRoom - Zone Management", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     await user.click(screen.getByRole("button", { name: /Edit/i }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /Update Zone/i })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Update Zone/i })).toBeInTheDocument()
+    );
     for (const box of screen.getAllByRole("checkbox")) {
-      if (!(box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled) await user.click(box);
+      if (!(box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled)
+        await user.click(box);
     }
     for (const box of screen.getAllByRole("checkbox")) {
-      if ((box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled && screen.getAllByRole("checkbox").filter((b) => (b as HTMLInputElement).checked).length > 2) {
+      if (
+        (box as HTMLInputElement).checked &&
+        !(box as HTMLInputElement).disabled &&
+        screen.getAllByRole("checkbox").filter((b) => (b as HTMLInputElement).checked).length > 2
+      ) {
         await user.click(box);
         break;
       }
     }
     await user.click(screen.getByRole("button", { name: /Update Zone/i }));
 
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Zone could not be updated", "error"));
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith("Zone could not be updated", "error")
+    );
     expect(mockShowToast).not.toHaveBeenCalledWith("Zone could not be created", "error");
   });
 
@@ -481,12 +502,8 @@ describe("MultiRoom - User Guidance", () => {
     expect(
       screen.getByText(/first selected device automatically becomes the master/i)
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Volume can be adjusted individually per device/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Click the zone name to rename it/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Volume can be adjusted individually per device/i)).toBeInTheDocument();
+    expect(screen.getByText(/Click the zone name to rename it/i)).toBeInTheDocument();
   });
 });
 

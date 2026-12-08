@@ -77,32 +77,25 @@ describe("Bose Cloud Emulator", () => {
     it("should return service registry with TUNEIN", () => {
       cy.request(`${BACKEND}/bmx/registry/v1/services`).then((resp) => {
         expect(resp.status).to.eq(200);
-        const body =
-          typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+        const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
-        const tuneIn = services.find(
-          (s: { id: { name: string } }) => s.id.name === "TUNEIN"
-        );
+        const tuneIn = services.find((s: { id: { name: string } }) => s.id.name === "TUNEIN");
         expect(tuneIn).to.not.equal(undefined);
       });
     });
 
     it("should return RADIOBROWSER service", () => {
       cy.request(`${BACKEND}/bmx/registry/v1/services`).then((resp) => {
-        const body =
-          typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+        const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
-        const rb = services.find(
-          (s: { id: { name: string } }) => s.id.name === "RADIOBROWSER"
-        );
+        const rb = services.find((s: { id: { name: string } }) => s.id.name === "RADIOBROWSER");
         expect(rb).to.not.equal(undefined);
       });
     });
 
     it("should include baseUrl in each service", () => {
       cy.request(`${BACKEND}/bmx/registry/v1/services`).then((resp) => {
-        const body =
-          typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+        const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
         services.forEach((s: { baseUrl: string }) => {
           expect(s.baseUrl).to.be.a("string");

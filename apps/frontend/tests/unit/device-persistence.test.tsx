@@ -73,9 +73,7 @@ vi.mock("../../src/components/DeviceOfflineBanner", () => ({
   default: () => null,
 }));
 vi.mock("../../src/components/DeviceNameEditor", () => ({
-  default: ({ name }: { name: string }) => (
-    <h2 data-testid="device-name">{name}</h2>
-  ),
+  default: ({ name }: { name: string }) => <h2 data-testid="device-name">{name}</h2>,
 }));
 vi.mock("../../src/components/RadioSearch", () => ({
   default: () => null,
@@ -164,10 +162,7 @@ describe("Device persistence via URL parameter", () => {
       fireEvent.click(screen.getByTestId("swipe-to-1"));
     });
 
-    expect(mockSetSearchParams).toHaveBeenCalledWith(
-      { device: "DDEEFF222222" },
-      { replace: true }
-    );
+    expect(mockSetSearchParams).toHaveBeenCalledWith({ device: "DDEEFF222222" }, { replace: true });
   });
 
   test("swiping back to first device updates URL parameter", async () => {
@@ -185,9 +180,6 @@ describe("Device persistence via URL parameter", () => {
       fireEvent.click(screen.getByTestId("swipe-to-0"));
     });
 
-    expect(mockSetSearchParams).toHaveBeenCalledWith(
-      { device: "AABBCC111111" },
-      { replace: true }
-    );
+    expect(mockSetSearchParams).toHaveBeenCalledWith({ device: "AABBCC111111" }, { replace: true });
   });
 });

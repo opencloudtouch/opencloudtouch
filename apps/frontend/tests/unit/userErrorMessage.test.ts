@@ -24,7 +24,10 @@ describe("userErrorMessage", () => {
   });
 
   it.each([
-    ["an Error with technical text", new Error("touch: /mnt/nv/remote_services: Read-only file system")],
+    [
+      "an Error with technical text",
+      new Error("touch: /mnt/nv/remote_services: Read-only file system"),
+    ],
     ["a string", "boom-string"],
     ["a plain object", { message: "internal detail 0xDEADBEEF" }],
     ["undefined", undefined],
@@ -106,7 +109,8 @@ describe("restore messages never include the raw device error", () => {
     const { resolve } = await import("node:path");
     const dir = resolve(__dirname, "../../src/i18n/locales");
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-      const messages = JSON.parse(readFileSync(resolve(dir, file), "utf-8")).restore.messages as Record<string, string>;
+      const messages = JSON.parse(readFileSync(resolve(dir, file), "utf-8")).restore
+        .messages as Record<string, string>;
       const withError = Object.entries(messages).filter(([, v]) => v.includes("{{error}}"));
       expect(withError, file).toEqual([]);
     }

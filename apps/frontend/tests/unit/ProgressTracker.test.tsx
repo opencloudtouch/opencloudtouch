@@ -12,13 +12,28 @@ import ProgressTracker, { WizardStep } from "../../src/components/wizard/Progres
 // fallback and the icon selection (checkmark / cross / number).
 const steps: WizardStep[] = [
   { id: 1, label: "Prepare USB", status: "pending" },
-  { id: 2, label: "Detect Device", description: "Detect the SoundTouch on the network", status: "pending" },
+  {
+    id: 2,
+    label: "Detect Device",
+    description: "Detect the SoundTouch on the network",
+    status: "pending",
+  },
   { id: 3, label: "Backup Config", status: "in-progress" },
-  { id: 4, label: "Modify Config", description: "Point the device at the new server", status: "in-progress" },
+  {
+    id: 4,
+    label: "Modify Config",
+    description: "Point the device at the new server",
+    status: "in-progress",
+  },
   { id: 5, label: "Verify Setup", status: "completed" },
   { id: 6, label: "Finalize", description: "Write the final configuration", status: "completed" },
   { id: 7, label: "Reboot Device", status: "error" },
-  { id: 8, label: "Confirm Redirect", description: "Confirm DNS redirect resolves", status: "error" },
+  {
+    id: 8,
+    label: "Confirm Redirect",
+    description: "Confirm DNS redirect resolves",
+    status: "error",
+  },
 ];
 
 describe("ProgressTracker", () => {

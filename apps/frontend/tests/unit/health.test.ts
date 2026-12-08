@@ -10,10 +10,13 @@ describe("getHealth API client", () => {
   });
 
   it("returns parsed HealthResponse on 200 OK", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ status: "ok", version: "1.2.3" }),
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ status: "ok", version: "1.2.3" }),
+      })
+    );
 
     const result = await getHealth();
 
@@ -22,10 +25,13 @@ describe("getHealth API client", () => {
   });
 
   it("throws when response is not ok", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce({
-      ok: false,
-      status: 503,
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+      })
+    );
 
     await expect(getHealth()).rejects.toThrow("Health check failed: 503");
   });

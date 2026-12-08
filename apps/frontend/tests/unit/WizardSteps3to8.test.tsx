@@ -12,16 +12,27 @@ import { i18next } from "../../src/i18n";
 
 // Mock the wizard API to prevent async state updates during render
 vi.mock("../../src/api/wizard", () => ({
-  checkPorts: vi.fn().mockResolvedValue({ success: true, has_ssh: true, message: "SSH access enabled" }),
+  checkPorts: vi
+    .fn()
+    .mockResolvedValue({ success: true, has_ssh: true, message: "SSH access enabled" }),
   detectStrategy: vi.fn().mockResolvedValue({ strategy: "hosts", details: "" }),
   modifyConfig: vi.fn().mockResolvedValue({}),
-  getServerInfo: vi.fn().mockResolvedValue({ server_url: "http://192.168.1.50:7777", server_ip: "192.168.1.50", default_port: 7777 }),
+  getServerInfo: vi.fn().mockResolvedValue({
+    server_url: "http://192.168.1.50:7777",
+    server_ip: "192.168.1.50",
+    default_port: 7777,
+  }),
   verifyRedirect: vi.fn().mockResolvedValue({ success: true }),
   rebootDevice: vi.fn().mockResolvedValue({}),
   createBackup: vi.fn().mockResolvedValue({ path: "/backup/file.bak" }),
   modifyHosts: vi.fn().mockResolvedValue({}),
   patchNtp: vi.fn().mockResolvedValue({}),
-  validateHostname: vi.fn().mockResolvedValue({ resolvable: true, resolved_ip: "192.168.1.50", matches_expected: true, error: null }),
+  validateHostname: vi.fn().mockResolvedValue({
+    resolvable: true,
+    resolved_ip: "192.168.1.50",
+    matches_expected: true,
+    error: null,
+  }),
 }));
 
 // Mock framer-motion
@@ -48,9 +59,7 @@ vi.mock("framer-motion", () => ({
 // ------------------------------------------------------------------
 describe("Step3PowerCycle — render", () => {
   it("renders the restart instructions and the initial waiting status", async () => {
-    const { default: Step3 } = await import(
-      "../../src/components/wizard/Step3PowerCycle"
-    );
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
     render(
       <Step3
         deviceIp="192.168.1.1"
@@ -77,9 +86,7 @@ describe("Step3PowerCycle — render", () => {
       message: "SSH access enabled",
     });
 
-    const { default: Step3 } = await import(
-      "../../src/components/wizard/Step3PowerCycle"
-    );
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
     render(
       <Step3
         deviceIp="192.168.1.1"
@@ -96,12 +103,8 @@ describe("Step3PowerCycle — render", () => {
 
     // Not "at least one button exists" — the exact SSH-decision buttons must
     // expose their real, translated accessible names.
-    expect(
-      screen.getByRole("button", { name: /Enable SSH permanently/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Do not keep permanently/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Do not keep permanently/i })).toBeInTheDocument();
   });
 });
 
@@ -117,9 +120,7 @@ describe("Step3PowerCycle — handleCheckPorts", () => {
       message: "SSH access enabled",
     });
 
-    const { default: Step3 } = await import(
-      "../../src/components/wizard/Step3PowerCycle"
-    );
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
     render(
       <Step3
         deviceIp="192.168.1.1"
@@ -146,9 +147,7 @@ describe("Step3PowerCycle — handleCheckPorts", () => {
       message: "SSH not accessible",
     });
 
-    const { default: Step3 } = await import(
-      "../../src/components/wizard/Step3PowerCycle"
-    );
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
     render(
       <Step3
         deviceIp="192.168.1.1"
@@ -168,13 +167,9 @@ describe("Step3PowerCycle — handleCheckPorts", () => {
 
   it("shows error message on API failure", async () => {
     const { checkPorts } = await import("../../src/api/wizard");
-    (checkPorts as ReturnType<typeof vi.fn>).mockRejectedValue(
-      new Error("Network timeout")
-    );
+    (checkPorts as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Network timeout"));
 
-    const { default: Step3 } = await import(
-      "../../src/components/wizard/Step3PowerCycle"
-    );
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
     render(
       <Step3
         deviceIp="192.168.1.1"
@@ -205,9 +200,7 @@ describe("Step3PowerCycle — SSH decision", () => {
       message: "SSH access enabled",
     });
 
-    const { default: Step3 } = await import(
-      "../../src/components/wizard/Step3PowerCycle"
-    );
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
     render(
       <Step3
         deviceIp="192.168.1.1"
@@ -270,9 +263,7 @@ describe("Step4Backup — render", () => {
     const { createBackup } = await import("../../src/api/wizard");
     (createBackup as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
 
-    const { default: Step4 } = await import(
-      "../../src/components/wizard/Step4Backup"
-    );
+    const { default: Step4 } = await import("../../src/components/wizard/Step4Backup");
     render(
       <Step4
         deviceId="device-1"
@@ -306,9 +297,7 @@ describe("Step4Backup — render", () => {
       total_duration_seconds: 2.0,
     });
 
-    const { default: Step4 } = await import(
-      "../../src/components/wizard/Step4Backup"
-    );
+    const { default: Step4 } = await import("../../src/components/wizard/Step4Backup");
     render(
       <Step4
         deviceId="device-1"
@@ -335,9 +324,7 @@ describe("Step4Backup — render", () => {
 // ------------------------------------------------------------------
 describe("Step6HostsModification — render", () => {
   it("renders the pre-filled server IP and the required domain list", async () => {
-    const { default: Step6 } = await import(
-      "../../src/components/wizard/Step6HostsModification"
-    );
+    const { default: Step6 } = await import("../../src/components/wizard/Step6HostsModification");
     render(
       <Step6
         deviceId="device-1"
@@ -354,9 +341,7 @@ describe("Step6HostsModification — render", () => {
     expect(screen.getByLabelText(/OpenCloudTouch server IP/i)).toHaveValue("192.168.1.100");
     // A required (non-deselectable) domain from the real domain list must be shown.
     expect(screen.getByText("bose.vtuner.com")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Modify hosts file now/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Modify hosts file now/i })).toBeInTheDocument();
   });
 
   it("calls onHostsModified with result and trimmed custom IP", async () => {
@@ -365,9 +350,7 @@ describe("Step6HostsModification — render", () => {
     (modifyHosts as ReturnType<typeof vi.fn>).mockResolvedValue(mockResult);
 
     const onHostsModified = vi.fn();
-    const { default: Step6 } = await import(
-      "../../src/components/wizard/Step6HostsModification"
-    );
+    const { default: Step6 } = await import("../../src/components/wizard/Step6HostsModification");
 
     render(
       <Step6
@@ -398,16 +381,12 @@ describe("Step6HostsModification — render", () => {
 // ------------------------------------------------------------------
 describe("Step7NtpPatch — render", () => {
   it("renders the optional-step notice and a pre-filled server field", async () => {
-    const { default: Step7 } = await import(
-      "../../src/components/wizard/Step7NtpPatch"
-    );
+    const { default: Step7 } = await import("../../src/components/wizard/Step7NtpPatch");
     render(<Step7 deviceIp="192.168.1.1" onNext={vi.fn()} onPrevious={vi.fn()} />);
 
     expect(screen.getByText(/optional/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/NTP server/i)).toHaveValue("pool.ntp.org");
-    expect(
-      screen.getByRole("button", { name: /Apply NTP server/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Apply NTP server/i })).toBeInTheDocument();
   });
 
   it("calls onNext with the trimmed server after a successful patch", async () => {
@@ -418,9 +397,7 @@ describe("Step7NtpPatch — render", () => {
     });
 
     const onNext = vi.fn();
-    const { default: Step7 } = await import(
-      "../../src/components/wizard/Step7NtpPatch"
-    );
+    const { default: Step7 } = await import("../../src/components/wizard/Step7NtpPatch");
     render(<Step7 deviceIp="192.168.1.1" onNext={onNext} onPrevious={vi.fn()} />);
 
     const patchBtn = screen.getByRole("button", { name: /Apply NTP server/i });
@@ -441,9 +418,7 @@ describe("Step7NtpPatch — render", () => {
 
   it("calls onNext(null) when the step is skipped", async () => {
     const onNext = vi.fn();
-    const { default: Step7 } = await import(
-      "../../src/components/wizard/Step7NtpPatch"
-    );
+    const { default: Step7 } = await import("../../src/components/wizard/Step7NtpPatch");
     render(<Step7 deviceIp="192.168.1.1" onNext={onNext} onPrevious={vi.fn()} />);
 
     const skipBtn = screen.getByRole("button", { name: /skip/i });
@@ -460,9 +435,7 @@ describe("Step7NtpPatch — render", () => {
       message: "NTP server set to pool.ntp.org",
     });
 
-    const { default: Step7 } = await import(
-      "../../src/components/wizard/Step7NtpPatch"
-    );
+    const { default: Step7 } = await import("../../src/components/wizard/Step7NtpPatch");
     render(<Step7 deviceIp="192.168.1.1" onNext={vi.fn()} onPrevious={vi.fn()} />);
 
     const patchBtn = screen.getByRole("button", { name: /Apply NTP server/i });
@@ -482,9 +455,7 @@ describe("Step7NtpPatch — render", () => {
       message: "ntpd sync failed",
     });
 
-    const { default: Step7 } = await import(
-      "../../src/components/wizard/Step7NtpPatch"
-    );
+    const { default: Step7 } = await import("../../src/components/wizard/Step7NtpPatch");
     render(<Step7 deviceIp="192.168.1.1" onNext={vi.fn()} onPrevious={vi.fn()} />);
 
     const patchBtn = screen.getByRole("button", { name: /Apply NTP server/i });
@@ -494,7 +465,9 @@ describe("Step7NtpPatch — render", () => {
 
     await waitFor(() => {
       expectNoRawText(document, "ntpd sync failed");
-      expect(screen.getByText(i18next.t("errors.unknown"), { selector: "p, span, div" })).toBeInTheDocument();
+      expect(
+        screen.getByText(i18next.t("errors.unknown"), { selector: "p, span, div" })
+      ).toBeInTheDocument();
     });
   });
 });
@@ -504,9 +477,7 @@ describe("Step7NtpPatch — render", () => {
 // ------------------------------------------------------------------
 describe("Step9Completion — render", () => {
   it("shows the backup location when a backup was created", async () => {
-    const { default: Step9 } = await import(
-      "../../src/components/wizard/Step9Completion"
-    );
+    const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
     render(
       <Step9
         deviceName="SoundTouch 10"
@@ -525,9 +496,7 @@ describe("Step9Completion — render", () => {
   });
 
   it("shows the patched NTP server in the summary when set", async () => {
-    const { default: Step9 } = await import(
-      "../../src/components/wizard/Step9Completion"
-    );
+    const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
     render(
       <Step9
         deviceName="SoundTouch 10"
@@ -541,22 +510,13 @@ describe("Step9Completion — render", () => {
   });
 
   it("shows a no-backup warning when backupPath is null", async () => {
-    const { default: Step9 } = await import(
-      "../../src/components/wizard/Step9Completion"
-    );
+    const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
     render(
-      <Step9
-        deviceName="SoundTouch 10"
-        backupPath={null}
-        ntpServer={null}
-        onFinish={vi.fn()}
-      />
+      <Step9 deviceName="SoundTouch 10" backupPath={null} ntpServer={null} onFinish={vi.fn()} />
     );
 
     expect(screen.getByText("No backup created")).toBeInTheDocument();
-    expect(
-      screen.getByText(/No backup of your device was created/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/No backup of your device was created/i)).toBeInTheDocument();
     expect(screen.queryByText("/backup/remote_services.bak")).not.toBeInTheDocument();
   });
 });
