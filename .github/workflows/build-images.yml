@@ -221,6 +221,8 @@ jobs:
             OCT_BUILD_SIGNATURE=${{ steps.sign.outputs.signature }}
           cache-from: type=gha,scope=trivy-scan
           cache-to: type=gha,mode=max,scope=trivy-scan
+          # Rebuild the runtime stage so `apt-get upgrade` picks up current Debian security fixes.
+          no-cache-filters: backend
 
       - name: Check if ignored CVEs have fixes available
         continue-on-error: true
@@ -429,6 +431,8 @@ jobs:
             type=gha,scope=build-${{ matrix.platform }}
             type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:buildcache-aligned-debs-armv7
           cache-to: type=gha,mode=max,scope=build-${{ matrix.platform }}
+          # Rebuild the runtime stage so `apt-get upgrade` picks up current Debian security fixes.
+          no-cache-filters: backend
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true
 
       - name: Verify armv7 image (ELF page-size scan, smoke test)
