@@ -35,7 +35,7 @@ def _make_device(
     )
 
 
-@pytest.fixture()
+@pytest.fixture
 def mock_repos():
     """Set up mocked device_repo and preset_repo on app.state."""
     device_repo = AsyncMock()
@@ -47,7 +47,7 @@ def mock_repos():
     return device_repo, preset_repo
 
 
-@pytest.fixture()
+@pytest.fixture
 def client(mock_repos):
     """FastAPI TestClient with mocked repos."""
     return TestClient(app)

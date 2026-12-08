@@ -59,7 +59,7 @@ class TestStationDescriptorEndpoint:
         response = client.get("/stations/preset/DEV123/3.json")
 
         assert response.status_code == 404
-        assert "Preset 3 not configured for device DEV123" == response.json()["detail"]
+        assert response.json()["detail"] == "Preset 3 not configured for device DEV123"
 
     def test_returns_500_on_unexpected_exception(self, client, mock_preset_service):
         """Returns 500 on generic runtime error (covers lines 78-82).
