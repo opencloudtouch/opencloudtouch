@@ -31,7 +31,7 @@ async def _resolve(host: str | None) -> set[str]:
         infos = await asyncio.wait_for(
             asyncio.get_running_loop().getaddrinfo(host, None), timeout=2.0
         )
-    except (OSError, TimeoutError):
+    except OSError:  # TimeoutError of wait_for is an OSError
         return set()
     return {str(info[4][0]) for info in infos}
 
