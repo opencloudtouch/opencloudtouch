@@ -145,7 +145,7 @@ class SSDPDiscovery:
                 remaining = deadline - time.monotonic()
                 sock.settimeout(min(remaining, 0.1))  # poll every 100ms max
                 try:
-                    data, addr = sock.recvfrom(8192)
+                    data, _ = sock.recvfrom(8192)
                     response = data.decode("utf-8", errors="ignore")
 
                     # Extract LOCATION header
