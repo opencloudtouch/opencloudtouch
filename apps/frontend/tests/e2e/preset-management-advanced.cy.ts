@@ -63,6 +63,19 @@ describe("Preset Management Advanced", () => {
       body: { message: 'Synced 0 presets from device' },
     });
 
+    // Serve radio search from the fixtures above: the UI calls apiUrl cross-origin, so the result
+    // would otherwise depend on the backend's radio provider and CORS settings (or the internet).
+    cy.intercept("GET", "**/api/radio/search*", (req) => {
+      const q = (new URL(req.url).searchParams.get("q") ?? "").toLowerCase();
+      const stations = [stationA, stationB, stationC].filter((s) => s.name.toLowerCase().includes(q));
+      req.reply({ stations, has_more: false });
+    });
+    cy.intercept("GET", "**/api/radio/station/*", (req) => {
+      const uuid = decodeURIComponent(new URL(req.url).pathname.split("/").pop() ?? "");
+      const station = [stationA, stationB, stationC].find((s) => s.uuid === uuid);
+      req.reply(station ? { ...station, tags: [], codec: "mp3", bitrate: 128, provider: "mock" } : { statusCode: 404, body: {} });
+    });
+
     // Clear devices
     cy.request("DELETE", `${apiUrl}/devices`);
 
@@ -104,7 +117,7 @@ describe("Preset Management Advanced", () => {
           const slotNumber = testId?.split("-")[2] || "1";
 
           // Click the first empty slot
-          cy.get(".pr--empty .pr-main").first().scrollIntoView().click({ force: true });
+          cy.get(".pr--empty .pr-main").first().scrollIntoView().click();
           cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
 
           // Search and select
@@ -139,7 +152,7 @@ describe("Preset Management Advanced", () => {
       cy.get(".pr-list [data-testid^='preset-play-']").eq(0).should("contain", stationA.name);
 
       // Clear preset: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-2"]').click({ force: true });
+      cy.get('[data-testid="preset-change-2"]').click();
       cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
 
       // Confirm deletion via ConfirmDialog
@@ -164,13 +177,13 @@ describe("Preset Management Advanced", () => {
       waitForPresetsReady();
 
       // Clear preset 3: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-3"]').click({ force: true });
+      cy.get('[data-testid="preset-change-3"]').click();
       cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
 
       // Now assign new station to cleared preset
       waitForPresetsReady();
-      cy.get('[data-testid="preset-empty-3"]').scrollIntoView().click({ force: true });
+      cy.get('[data-testid="preset-empty-3"]').scrollIntoView().click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
       cy.get(".rs-search").type("NPR");
       cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
@@ -205,13 +218,13 @@ describe("Preset Management Advanced", () => {
         .and("contain", stationA.name);
 
       // Clear preset first: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-4"]').click({ force: true });
+      cy.get('[data-testid="preset-change-4"]').click();
       cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
       waitForPresetsReady();
 
       // Click on empty preset 4 to reassign
-      cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click({ force: true });
+      cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
 
       // Select new station
@@ -232,7 +245,7 @@ describe("Preset Management Advanced", () => {
       stations.forEach((station, index) => {
         if (index > 0) {
           // Clear previous preset: click filled preset to open modal, then click delete
-          cy.get(`[data-testid="preset-change-${presetNumber}"]`).click({ force: true });
+          cy.get(`[data-testid="preset-change-${presetNumber}"]`).click();
           cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
           cy.get('[data-testid="confirm-dialog-confirm"]').click();
           waitForPresetsReady();
@@ -241,7 +254,7 @@ describe("Preset Management Advanced", () => {
         // Click preset button (should be empty after clear, or initially empty)
         cy.get(`[data-testid="preset-empty-${presetNumber}"]`)
           .scrollIntoView()
-          .click({ force: true });
+          .click();
         cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
 
         cy.get(".rs-search").clear().type(station.name);
@@ -273,14 +286,14 @@ describe("Preset Management Advanced", () => {
       cy.reload();
 
       // Attempt to overwrite by clearing first: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-6"]').click({ force: true });
+      cy.get('[data-testid="preset-change-6"]').click();
       cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
 
       waitForPresetsReady();
 
       // Now reassign
-      cy.get(".pr--empty .pr-main").eq(5).scrollIntoView().click({ force: true });
+      cy.get(".pr--empty .pr-main").eq(5).scrollIntoView().click();
       cy.get("dialog.dlg").should("be.visible");
     });
   });
@@ -329,7 +342,7 @@ describe("Preset Management Advanced", () => {
         .and("contain", stationA.name);
 
       // Should have delete option accessible via modal
-      cy.get('[data-testid="preset-change-3"]').click({ force: true });
+      cy.get('[data-testid="preset-change-3"]').click();
       cy.get('dialog.dlg', { timeout: 10000 }).should('be.visible');
       cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible');
       // Close modal without deleting (Escape): Chrome ignores synthetic keys on a native <dialog>, so fire its cancel event
