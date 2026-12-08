@@ -109,7 +109,7 @@ class MockDeviceClient(DeviceClient):
     }
 
     # device_id -> registered server ids; class-level because the app builds a client per request
-    _MEDIA_SERVERS: ClassVar[dict[str, set[str]]] = {}
+    _MEDIA_SERVERS_BY_DEVICE: ClassVar[dict[str, set[str]]] = {}
     # device_id -> (shuffle, repeat); class-level for the same reason
     _SETTINGS: ClassVar[dict[str, tuple[str, str]]] = {}
 
@@ -130,7 +130,7 @@ class MockDeviceClient(DeviceClient):
         self._bass = 0
         self._muted = False
         self._zone: ZoneStatus | None = None
-        self._media_servers = self._MEDIA_SERVERS.setdefault(device_id, set())
+        self._media_servers = self._MEDIA_SERVERS_BY_DEVICE.setdefault(device_id, set())
         self.native_presets: list[tuple[int, StoredMusicItem, str]] = []
 
         if device_id not in self.MOCK_DEVICES:

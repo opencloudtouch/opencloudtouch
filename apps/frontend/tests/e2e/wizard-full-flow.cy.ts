@@ -323,7 +323,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.document().then((doc) => {
         const style = getComputedStyle(doc.documentElement);
         const textPrimary = style.getPropertyValue("--text-primary").trim();
-        expect(textPrimary).to.not.be.empty;
+        expect(textPrimary).to.not.equal("");
         expect(textPrimary).to.not.equal("initial");
       });
     });
@@ -332,7 +332,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.document().then((doc) => {
         const style = getComputedStyle(doc.documentElement);
         const surfaceColor = style.getPropertyValue("--surface-color").trim();
-        expect(surfaceColor).to.not.be.empty;
+        expect(surfaceColor).to.not.equal("");
       });
     });
 
@@ -667,8 +667,8 @@ describe("Setup Wizard API — Backend Smoke Tests", () => {
       if (resp.status === 200) {
         expect(resp.body).to.have.property("old_url");
         expect(resp.body).to.have.property("new_url");
-        expect(resp.body.old_url).to.not.be.undefined;
-        expect(resp.body.new_url).to.not.be.undefined;
+        expect(resp.body.old_url).to.not.equal(undefined);
+        expect(resp.body.new_url).to.not.equal(undefined);
       }
     });
   });

@@ -36,10 +36,10 @@ class SSDPDiscovery:
 
     SSDP_MULTICAST_ADDR = "239.255.255.250"
     SSDP_PORT = 1900
-    SEARCH_TARGET = "ssdp:all"  # Broad search, filter by manufacturer later
+    DEFAULT_SEARCH_TARGET = "ssdp:all"  # Broad search, filter by manufacturer later
     MX_DELAY = 2  # Max delay for device responses (seconds)
 
-    def __init__(self, timeout: int = 10, search_target: str = SEARCH_TARGET):
+    def __init__(self, timeout: int = 10, search_target: str = DEFAULT_SEARCH_TARGET):
         """
         Initialize SSDP discovery.
 

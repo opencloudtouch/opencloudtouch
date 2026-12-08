@@ -28,7 +28,7 @@ DEVICE_ID = "AABBCC112233"
 @pytest.fixture
 async def client(monkeypatch, tmp_path):
     monkeypatch.setenv("OCT_MOCK_MODE", "true")
-    monkeypatch.setattr(MockDeviceClient, "_MEDIA_SERVERS", {})
+    monkeypatch.setattr(MockDeviceClient, "_MEDIA_SERVERS_BY_DEVICE", {})
     db = tmp_path / "oct.db"
     device_repo = DeviceRepository(db)
     source_repo = MargeSourceRepository(db)

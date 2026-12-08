@@ -82,7 +82,7 @@ describe("Bose Cloud Emulator", () => {
         const tuneIn = services.find(
           (s: { id: { name: string } }) => s.id.name === "TUNEIN"
         );
-        expect(tuneIn).to.not.be.undefined;
+        expect(tuneIn).to.not.equal(undefined);
       });
     });
 
@@ -94,7 +94,7 @@ describe("Bose Cloud Emulator", () => {
         const rb = services.find(
           (s: { id: { name: string } }) => s.id.name === "RADIOBROWSER"
         );
-        expect(rb).to.not.be.undefined;
+        expect(rb).to.not.equal(undefined);
       });
     });
 
@@ -151,11 +151,11 @@ describe("Bose Cloud Emulator", () => {
   describe("Cross-Domain — Full Stack", () => {
     it("all three domains respond without errors", () => {
       // Marge
-      cy.request(`${BACKEND}/v1/systems/devices/test-device`);
+      cy.request(`${BACKEND}/v1/systems/devices/test-device`).its("status").should("eq", 200);
       // BMX
-      cy.request(`${BACKEND}/bmx/registry/v1/services`);
+      cy.request(`${BACKEND}/bmx/registry/v1/services`).its("status").should("eq", 200);
       // SWUpdate
-      cy.request(`${BACKEND}/updates/soundtouch`);
+      cy.request(`${BACKEND}/updates/soundtouch`).its("status").should("eq", 200);
     });
   });
 });
