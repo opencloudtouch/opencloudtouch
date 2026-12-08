@@ -312,7 +312,7 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Album One");
       cy.get(".dlb-list.dlb-list--stale").should("have.attr", "inert");
       cy.get('.dlb-list--stale button[aria-label="Select Album Two"]').should("exist");
-      cy.contains('.dlb-loading[role="status"]', "Loading folder").should("be.visible");
+      cy.contains("output.dlb-loading", "Loading folder").should("be.visible");
       cy.get(".dlb-empty").should("not.exist");
       cy.wait("@slowBrowse");
       cy.get('button[aria-label="Select Album One Track 1"]').should("exist");
@@ -508,7 +508,7 @@ describe("DLNA in the preset dialog", () => {
       });
       cy.get('[data-testid="preset-change-3"]').click();
       cy.contains(
-        '[role="status"]',
+        "output",
         "The saved item no longer exists on the server. You are at the top level.",
         { timeout: 15000 }
       ).should("be.visible");
@@ -525,7 +525,7 @@ describe("DLNA in the preset dialog", () => {
       nativeWithout(true);
       cy.get('[data-testid="preset-change-3"]').click();
       cy.contains(
-        '[role="status"]',
+        "output",
         "The media server of this preset is no longer available. Pick a server below.",
         { timeout: 15000 }
       ).should("be.visible");
@@ -550,7 +550,7 @@ describe("DLNA in the preset dialog", () => {
         if (request.query.discover !== "false") request.continue((r) => { r.setDelay(3000); });
       }).as("fullList");
       cy.get('[data-testid="preset-change-3"]').click();
-      cy.contains('[role="status"]', "Looking up the saved item").should("be.visible");
+      cy.contains("output", "Looking up the saved item").should("be.visible");
       cy.contains("no longer available").should("not.exist");
       cy.wait("@fullList");
       cy.focused({ timeout: 15000 }).should("have.attr", "aria-label", "Select Album One");

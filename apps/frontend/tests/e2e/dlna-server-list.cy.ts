@@ -56,9 +56,7 @@ describe("DLNA media server list", () => {
     setUpMockServer();
     rewriteLists(() => undefined, { delay: 5000 });
     openDialog(2);
-    cy.contains('.dsl-loading[role="status"]', "Searching for more media servers").should(
-      "be.visible"
-    );
+    cy.contains("output.dsl-loading", "Searching for more media servers").should("be.visible");
     cy.get(`button[aria-label="Open ${MOCK}"]`).should("be.enabled");
     cy.get(".dsl-loading", { timeout: 15000 }).should("not.exist");
     cy.get(`button[aria-label="Open ${MOCK}"]`).click();

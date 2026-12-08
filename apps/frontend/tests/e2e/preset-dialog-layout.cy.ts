@@ -157,10 +157,10 @@ describe("Preset dialog chrome and layout", () => {
     });
     cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 15000 }).click();
     cy.get('button[aria-label="Open folder Albums"]').click();
-    // role=status is an implicit polite live region
-    cy.get(".rs-dlna .dlb-loading[role=status]").should("contain.text", "Loading folder");
+    // <output> is an implicit polite live region (role status)
+    cy.get(".rs-dlna output.dlb-loading").should("contain.text", "Loading folder");
     cy.get('button[aria-label="Select Album One"]', { timeout: 15000 }).click();
-    cy.get(".rs-dlna .dlp-loading[role=status][aria-live=polite]").should(
+    cy.get(".rs-dlna output.dlp-loading[aria-live=polite]").should(
       "contain.text",
       "Saving to preset 3"
     );
