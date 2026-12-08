@@ -59,7 +59,6 @@ class DlnaDiscovery:
         sock = None
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-            sock.bind(("", 0))
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
             sock.sendto(msg, self._SSDP_ADDR)
         except OSError:

@@ -105,11 +105,12 @@ def _response(location: str) -> bytes:
     return f"HTTP/1.1 200 OK\r\nLOCATION: {location}\r\n\r\n".encode()
 
 
-def test_msearch_binds_ephemeral_port_not_1900():
+def test_msearch_leaves_the_ephemeral_port_to_sendto():
     sock = _fake_socket()
     with patch("opencloudtouch.dlna.discovery.socket.socket", return_value=sock):
         assert DlnaDiscovery(timeout=0.01)._msearch() == []
-    sock.bind.assert_called_once_with(("", 0))
+    # sendto binds an unbound UDP socket to an ephemeral port, never to 1900.
+    sock.bind.assert_not_called()
     sock.setsockopt.assert_called_once_with(
         socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2
     )
