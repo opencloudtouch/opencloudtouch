@@ -16,8 +16,6 @@ It runs in the same environment as the E2E runner (PYTHONPATH-based, not pip ins
 import sys
 from pathlib import Path
 
-import pytest
-
 
 class TestModuleImportability:
     """Verify opencloudtouch module can be imported without editable install."""
@@ -31,28 +29,16 @@ class TestModuleImportability:
 
         Without PYTHONPATH=src, this fails with ModuleNotFoundError.
         """
-        try:
-            import opencloudtouch
+        import opencloudtouch
 
-            assert opencloudtouch is not None
-        except ModuleNotFoundError as e:
-            pytest.fail(
-                f"Failed to import opencloudtouch: {e}\n"
-                "Ensure PYTHONPATH includes 'src' directory or package is installed."
-            )
+        assert opencloudtouch is not None
 
     def test_main_module_importable(self):
         """Verify opencloudtouch.main (FastAPI app) is importable."""
-        try:
-            from opencloudtouch.main import app
+        from opencloudtouch.main import app
 
-            assert app is not None
-            assert hasattr(app, "routes")  # FastAPI app has routes
-        except ModuleNotFoundError as e:
-            pytest.fail(
-                f"Failed to import opencloudtouch.main: {e}\n"
-                "E2E runner cannot start backend without this!"
-            )
+        assert app is not None
+        assert hasattr(app, "routes")  # FastAPI app has routes
 
     def test_pythonpath_includes_src(self):
         """
@@ -95,16 +81,10 @@ class TestModuleImportability:
         """
         import importlib
 
-        try:
-            # Simulate uvicorn's import_from_string
-            module_path, app_name = "opencloudtouch.main", "app"
-            module = importlib.import_module(module_path)
-            app = getattr(module, app_name)
+        # Simulate uvicorn's import_from_string
+        module_path, app_name = "opencloudtouch.main", "app"
+        module = importlib.import_module(module_path)
+        app = getattr(module, app_name)
 
-            assert app is not None
-            assert callable(getattr(app, "routes", None)) or hasattr(app, "routes")
-        except (ModuleNotFoundError, AttributeError) as e:
-            pytest.fail(
-                f"uvicorn cannot import app: {e}\n"
-                "E2E runner will fail to start backend!"
-            )
+        assert app is not None
+        assert callable(getattr(app, "routes", None)) or hasattr(app, "routes")

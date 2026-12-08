@@ -23,8 +23,9 @@ def _preset(source="STORED_MUSIC", account="uuid:abc/0") -> Preset:
 
 
 def test_guard_rejects_dlna_preset():
+    preset = _preset()
     with pytest.raises(CodedApiError) as exc:
-        reject_dlna_preset(_preset())
+        reject_dlna_preset(preset)
     assert exc.value.status_code == 409
     assert exc.value.code == "dlna_preset_not_streamable"
 

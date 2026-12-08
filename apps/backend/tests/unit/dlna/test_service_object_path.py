@@ -48,8 +48,9 @@ async def test_path_of_root_is_empty():
 @pytest.mark.asyncio
 async def test_path_cycle_is_error():
     objs = {"1": _item("1", "2"), "2": _item("2", "1")}
+    service = _service(objs)
     with pytest.raises(DlnaBrowseError) as exc:
-        await _service(objs).get_object_path("s1", "1")
+        await service.get_object_path("s1", "1")
     assert exc.value.error_code is None
 
 

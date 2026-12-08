@@ -4,6 +4,8 @@ These tests are marked with @pytest.mark.integration and require internet access
 They can be skipped with: pytest -m "not integration"
 """
 
+import asyncio
+
 import pytest
 
 from opencloudtouch.bmx.routes import resolve_tunein_station
@@ -41,13 +43,12 @@ class TestTuneInIntegration:
         station_id = "s999999999"  # Very unlikely to exist
 
         # Act
-        try:
-            result = await resolve_tunein_station(station_id)
-            # If it succeeds, it should return minimal data
-            assert result is not None
-        except Exception:
-            # If it raises an error, that's also acceptable
-            pass
+        (outcome,) = await asyncio.gather(
+            resolve_tunein_station(station_id), return_exceptions=True
+        )
+
+        # Assert - an error is acceptable, otherwise a real response is required
+        assert isinstance(outcome, Exception) or outcome is not None
 
     @pytest.mark.asyncio
     async def test_resolve_multiple_stations(self):
@@ -62,11 +63,7 @@ class TestTuneInIntegration:
         # Act
         results = []
         for station_id in station_ids:
-            try:
-                result = await resolve_tunein_station(station_id)
-                results.append(result)
-            except Exception as e:
-                pytest.fail(f"Failed to resolve {station_id}: {e}")
+            results.append(await resolve_tunein_station(station_id))
 
         # Assert
         assert len(results) == 3
