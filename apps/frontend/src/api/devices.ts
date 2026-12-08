@@ -268,9 +268,7 @@ export async function togglePlayPause(deviceId: string): Promise<void> {
 }
 
 /** Plays the newest playable recent item; a 404 `no_recent_item` means there is none. */
-export async function playRecent(
-  deviceId: string
-): Promise<components["schemas"]["PlayResponse"]> {
+export async function playRecent(deviceId: string): Promise<components["schemas"]["PlayResponse"]> {
   const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/play-recent`, {
     method: "POST",
   });

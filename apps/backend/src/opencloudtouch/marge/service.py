@@ -288,7 +288,9 @@ class MargeService:
                 await client.notify_sources_updated(device.device_id)
             finally:
                 await client.close()
-        except Exception as exc:  # noqa: BLE001 - a failed push must not fail the request
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - a failed push must not fail the request
             logger.warning(
                 "[MARGE/SOURCE] sourcesUpdated push failed: %s", type(exc).__name__
             )
