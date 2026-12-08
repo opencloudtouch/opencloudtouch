@@ -1158,7 +1158,7 @@ export default function RadioSearch({
                       className="ls-clear"
                       aria-label={t("dlna.search.clear")}
                       onClick={() => {
-                        void handleSearch("");
+                        handleSearch("");
                         searchInputRef.current?.focus();
                       }}
                     >
