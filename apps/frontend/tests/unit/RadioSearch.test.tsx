@@ -264,13 +264,7 @@ describe("RadioSearch Component", () => {
     const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
     fireEvent.change(searchInput, { target: { value: "BBC" } });
 
-    await waitFor(
-      () => {
-        const stationButton = screen.getByText("BBC Radio 1");
-        fireEvent.click(stationButton);
-      },
-      { timeout: 700 }
-    );
+    fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 700 }));
 
     // Should show detail view (station name from fetch)
     await waitFor(() => {
@@ -286,13 +280,7 @@ describe("RadioSearch Component", () => {
     const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
     fireEvent.change(searchInput, { target: { value: "BBC" } });
 
-    await waitFor(
-      () => {
-        const stationButton = screen.getByText("BBC Radio 1");
-        fireEvent.click(stationButton);
-      },
-      { timeout: 700 }
-    );
+    fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 700 }));
 
     // Search input should be hidden, detail view visible
     expect(screen.queryByPlaceholderText("e.g. SWR3, BBC Radio\u2026")).not.toBeInTheDocument();
