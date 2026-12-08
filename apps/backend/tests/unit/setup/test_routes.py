@@ -125,6 +125,14 @@ class TestCheckConnectivity:
         response = client.post("/api/setup/check-connectivity", json={})
         assert response.status_code == 422
 
+    def test_check_connectivity_rejects_invalid_ip(self, client, mock_setup_service):
+        """A value that is not an IP address is rejected before any connection."""
+        response = client.post(
+            "/api/setup/check-connectivity", json={"ip": "evil.example; reboot"}
+        )
+        assert response.status_code == 422
+        mock_setup_service.check_device_connectivity.assert_not_called()
+
     def test_check_connectivity_with_valid_ip(self, client, mock_setup_service):
         """Test connectivity check with valid IP."""
         mock_setup_service.check_device_connectivity = AsyncMock(
@@ -201,6 +209,17 @@ class TestVerifySetup:
         data = response.json()
         assert data["verified"] is True
         assert data["ssh_accessible"] is True
+        mock_setup_service.verify_setup.assert_awaited_once_with("192.168.1.100")
+
+    @pytest.mark.parametrize("ip", ["not-an-ip", "192.168.1.300", "localhost"])
+    def test_verify_setup_rejects_invalid_ip(self, client, mock_setup_service, ip):
+        """The ip query parameter is validated like WizardDeviceRequest.device_ip."""
+        mock_setup_service.verify_setup = AsyncMock()
+
+        response = client.post(f"/api/setup/verify/DEVICE123?ip={ip}")
+
+        assert response.status_code == 422
+        mock_setup_service.verify_setup.assert_not_called()
 
 
 class TestListSupportedModels:
@@ -385,6 +404,13 @@ class TestEnablePermanentSSH:
         response = client.post(
             "/api/setup/ssh/enable-permanent",
             json={"ip": "192.168.1.100", "make_permanent": True},
+        )
+        assert response.status_code == 422
+
+        # Invalid IP
+        response = client.post(
+            "/api/setup/ssh/enable-permanent",
+            json={"device_id": "DEVICE123", "ip": "not-an-ip"},
         )
         assert response.status_code == 422
 

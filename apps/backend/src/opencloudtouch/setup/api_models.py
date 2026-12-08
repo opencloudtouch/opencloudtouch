@@ -7,9 +7,9 @@ setup/models.py; this file holds only the request/response DTOs.
 
 import ipaddress
 import re
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 from opencloudtouch.core.config import DEFAULT_PORT
 
@@ -25,6 +25,9 @@ def _validate_ip_field(v: str) -> str:
         return str(ipaddress.ip_address(v.strip()))
     except ValueError:
         raise ValueError(f"Invalid IP address: {v!r}")
+
+
+DeviceIP = Annotated[str, AfterValidator(_validate_ip_field)]
 
 
 class WizardDeviceRequest(BaseModel):
@@ -46,7 +49,7 @@ class EnablePermanentSSHRequest(BaseModel):
     """Request to enable permanent SSH access on device."""
 
     device_id: str = Field(..., description="Device ID")
-    ip: str = Field(..., description=_DEVICE_IP_DESC)
+    ip: DeviceIP = Field(..., description=_DEVICE_IP_DESC)
     make_permanent: bool = Field(
         default=True, description="Copy remote_services to /mnt/nv/ for persistence"
     )
@@ -55,7 +58,7 @@ class EnablePermanentSSHRequest(BaseModel):
 class ConnectivityCheckRequest(BaseModel):
     """Request to check device connectivity."""
 
-    ip: str
+    ip: DeviceIP
 
 
 # === Manual Modification Request/Response Models ===

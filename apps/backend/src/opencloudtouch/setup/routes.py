@@ -14,6 +14,7 @@ from fastapi import status as http_status
 from opencloudtouch.core.dependencies import DeviceRepoDep, get_setup_service
 from opencloudtouch.setup.api_models import (
     ConnectivityCheckRequest,
+    DeviceIP,
     EnablePermanentSSHRequest,
 )
 from opencloudtouch.setup.service import SetupService
@@ -162,7 +163,7 @@ async def enable_permanent_ssh(
 @router.post("/verify/{device_id}")
 async def verify_setup(
     device_id: str,
-    ip: str,
+    ip: DeviceIP,
     setup_service: Annotated[SetupService, Depends(get_setup_service)],
 ) -> Dict[str, Any]:
     """
