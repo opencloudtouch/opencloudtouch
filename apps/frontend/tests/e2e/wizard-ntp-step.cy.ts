@@ -6,9 +6,8 @@
  * the emoji rendering of the step lives in wizard-ui-rendering.cy.ts.
  */
 
-const FRONTEND_BASE = "http://localhost:4173";
 const DEVICE_IP = "192.168.1.79";
-const NTP_STEP_URL = `${FRONTEND_BASE}/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=${DEVICE_IP}`;
+const NTP_STEP_URL = `/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=${DEVICE_IP}`;
 
 const MOCK_DEVICE = {
   device_id: "DEVICE_WOHNZIMMER",
@@ -105,7 +104,7 @@ describe("Setup Wizard — NTP step (#469)", () => {
 });
 
 describe("Setup Wizard API — patch-ntp input validation", () => {
-  const API = "http://localhost:4173/api/setup";
+  const API = `${Cypress.config("baseUrl")}/api/setup`;
 
   it("rejects an NTP server containing shell metacharacters (422)", () => {
     cy.request({

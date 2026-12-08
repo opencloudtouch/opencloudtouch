@@ -5,8 +5,6 @@
  * 2. Wizard pages — verifies emoji/symbols render correctly (not as mojibake)
  */
 
-const FRONTEND_BASE = "http://localhost:4173";
-
 const MOCK_DEVICE = {
   device_id: "DEVICE_WOHNZIMMER",
   name: "Wohnzimmer",
@@ -71,7 +69,7 @@ function setupWizardMocks() {
 describe("Preset Search Modal — layout", () => {
   beforeEach(() => {
     setupBasicMocks();
-    cy.visit(FRONTEND_BASE);
+    cy.visit("/");
     cy.wait("@getDevices");
     cy.wait("@getPresets");
   });
@@ -87,7 +85,7 @@ describe("Preset Search Modal — layout", () => {
   it("modal overlay has correct flexbox centering styles", () => {
     cy.get(".pr--empty .pr-main").first().click();
     cy.get(".dlg-overlay").should("exist").then(($overlay) => {
-      const styles = window.getComputedStyle($overlay[0]);
+      const styles = window.getComputedStyle($overlay[0]!);
       expect(styles.display).to.equal("flex");
       expect(styles.alignItems).to.equal("center");
       expect(styles.justifyContent).to.equal("center");
@@ -97,7 +95,7 @@ describe("Preset Search Modal — layout", () => {
   it("modal is visually centered (left edge > 0)", () => {
     cy.get(".pr--empty .pr-main").first().click();
     cy.get(".dlg-panel").should("exist").then(($modal) => {
-      const rect = $modal[0].getBoundingClientRect();
+      const rect = $modal[0]!.getBoundingClientRect();
       // Must not be at the very left edge
       expect(rect.left).to.be.greaterThan(10);
       // Must be roughly centered: left > 10% of viewport width
@@ -117,7 +115,7 @@ describe("Preset Search Modal — layout", () => {
     cy.get("dialog.dlg").should("exist");
     // Chrome ignores synthetic Esc key events on a native <dialog>, so fire the event it would dispatch itself
     cy.get("dialog.dlg").then(($dialog) => {
-      $dialog[0].dispatchEvent(new Event("cancel", { cancelable: true }));
+      $dialog[0]!.dispatchEvent(new Event("cancel", { cancelable: true }));
     });
     cy.get("dialog.dlg").should("not.exist");
   });
@@ -155,7 +153,7 @@ function assertNoMojibake() {
 describe("Wizard Step 2 — USB Preparation (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -180,7 +178,7 @@ describe("Wizard Step 2 — USB Preparation (emoji rendering)", () => {
 describe("Wizard Step 3 — Power Cycle (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=3&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=3&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -196,7 +194,7 @@ describe("Wizard Step 4 — Backup (emoji rendering)", () => {
       statusCode: 200,
       body: { success: true, message: "Backup OK", volumes: [], total_size_mb: 0, total_duration_seconds: 0, backup_path: "/usb/backup" },
     }).as("backup");
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=4&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=4&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -208,7 +206,7 @@ describe("Wizard Step 4 — Backup (emoji rendering)", () => {
 describe("Wizard Step 5 — Config Modification (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=5&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=5&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -233,7 +231,7 @@ describe("Wizard Step 5 — Config Modification (emoji rendering)", () => {
 describe("Wizard Step 6 — Hosts Modification (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -245,7 +243,7 @@ describe("Wizard Step 6 — Hosts Modification (emoji rendering)", () => {
 describe("Wizard Step 7 — NTP Patch (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -281,7 +279,7 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
       statusCode: 200,
       body: { success: true, resolved_ip: "192.168.1.100", expected_ip: "192.168.1.100", matches_expected: true, message: "OK" },
     }).as("verifyRedirect");
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=8&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=8&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     // Click Finalize to transition setupPhase from idle to done_finalize
     cy.contains("button", /finalize|abschließen/i).click();
@@ -309,7 +307,7 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
 describe("Wizard Step 9 — Completion (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
+    cy.visit(`/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
     cy.wait("@getDevices");
   });
 
@@ -335,7 +333,7 @@ describe("Wizard Step 9 — Completion (emoji rendering)", () => {
 describe("WizardStep base — warning icon rendering", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 

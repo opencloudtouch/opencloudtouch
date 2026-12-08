@@ -23,7 +23,8 @@
  *     GET /ced/eup/downloads/rel/{file}     → Firmware download (blocked)
  */
 describe("Bose Cloud Emulator", () => {
-  const BACKEND = "http://localhost:7778";
+  // The emulator routes are served by the backend itself, not by the vite preview proxy.
+  const BACKEND = new URL(Cypress.expose("apiUrl") as string).origin;
   const TEST_DEVICE_ID = "MOCK_DEVICE_001";
 
   // ─── Marge (streaming.bose.com) ───────────────────────────────────────────

@@ -12,7 +12,7 @@ describe("Radio Search Robustness", () => {
   let apiUrl: string;
 
   beforeEach(() => {
-    apiUrl = (Cypress.expose('apiUrl') as string) ?? 'http://localhost:7778/api';
+    apiUrl = Cypress.expose('apiUrl') as string;
 
     // Clear devices
     cy.request("DELETE", `${apiUrl}/devices`);
