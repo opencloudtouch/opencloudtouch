@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
 import { Icon } from "./Icon";
@@ -90,6 +90,25 @@ export default function PresetRow({
       ? t("device.presetPause", { n: number, name })
       : t("device.presetPlay", { n: number, name });
   const changeLabel = t("device.presetChange", { n: number });
+  let logoContent: ReactNode;
+  if (showLogo) {
+    logoContent = (
+      <img src={logo} alt="" className="pb-favicon" onError={() => setFailedLogo(logo)} />
+    );
+  } else if (preset.dlna) {
+    logoContent = (
+      <span className="pb-dlna">
+        <span aria-hidden="true">{Icon.HardDrive(22)}</span>
+        <span className="visually-hidden">{t("presets.dlnaBadge")}</span>
+      </span>
+    );
+  } else {
+    logoContent = (
+      <span className="pb-avatar" style={{ backgroundColor: getAvatarColor(name) }}>
+        {getStationInitials(name)}
+      </span>
+    );
+  }
   const rowClass = ["pr", state !== "idle" && `pr--${state}`, disabled && "pr--dis"]
     .filter(Boolean)
     .join(" ");
@@ -110,18 +129,7 @@ export default function PresetRow({
           {number}
         </span>
         <div className="pb-logo" aria-hidden={preset.dlna ? undefined : true}>
-          {showLogo ? (
-            <img src={logo} alt="" className="pb-favicon" onError={() => setFailedLogo(logo)} />
-          ) : preset.dlna ? (
-            <span className="pb-dlna">
-              <span aria-hidden="true">{Icon.HardDrive(22)}</span>
-              <span className="visually-hidden">{t("presets.dlnaBadge")}</span>
-            </span>
-          ) : (
-            <span className="pb-avatar" style={{ backgroundColor: getAvatarColor(name) }}>
-              {getStationInitials(name)}
-            </span>
-          )}
+          {logoContent}
         </div>
         <span className="pr-txt">
           <span className="pr-name">{name}</span>

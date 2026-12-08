@@ -448,13 +448,11 @@ export default function Devices({
       if (key === "PREV_TRACK") await prevTrack(deviceId);
       else if (key === "NEXT_TRACK") await nextTrack(deviceId);
       else if (key === "SHUFFLE" || key === "REPEAT") {
-        const next =
-          key === "REPEAT"
-            ? (REPEAT_CYCLE[(REPEAT_CYCLE.indexOf(repeat ?? "") + 1) % REPEAT_CYCLE.length] ??
-              "REPEAT_OFF")
-            : shuffle === "SHUFFLE_ON"
-              ? "SHUFFLE_OFF"
-              : "SHUFFLE_ON";
+        let next = shuffle === "SHUFFLE_ON" ? "SHUFFLE_OFF" : "SHUFFLE_ON";
+        if (key === "REPEAT") {
+          const index = (REPEAT_CYCLE.indexOf(repeat ?? "") + 1) % REPEAT_CYCLE.length;
+          next = REPEAT_CYCLE[index] ?? "REPEAT_OFF";
+        }
         const answer = await sendKey(deviceId, next);
         setKeyAnswer({
           np: npState,

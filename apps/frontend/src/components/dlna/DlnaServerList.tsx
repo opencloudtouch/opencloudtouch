@@ -31,6 +31,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
 
   // The last full list shows at once; a newer quick list refreshes its known servers. Without a
   // full list the quick list shows until the search answers; an empty one waits.
+  const quickData = quick.data?.servers.length ? quick.data : undefined;
   const data =
     native.data && quick.data && quick.dataUpdatedAt > native.dataUpdatedAt
       ? {
@@ -42,12 +43,12 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
             ),
           ],
         }
-      : (native.data ?? (quick.data?.servers.length ? quick.data : undefined));
+      : (native.data ?? quickData);
   if (!data && (native.isPending || quick.isPending)) {
     return (
-      <div role="status" aria-busy="true" className="dsl-loading">
+      <output aria-busy="true" className="dsl-loading">
         <span className="spinner-small" aria-hidden="true" /> {t("dlna.servers.loading")}
-      </div>
+      </output>
     );
   }
   if (!data && native.error) {
@@ -180,9 +181,9 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
         })}
       </ul>
       {searching && (
-        <div role="status" aria-live="polite" className="dsl-loading">
+        <output aria-live="polite" className="dsl-loading">
           <span className="spinner-small" aria-hidden="true" /> {t("dlna.servers.searching")}
-        </div>
+        </output>
       )}
       {searchFailed && (
         <div className="dsl-loading">

@@ -28,7 +28,6 @@ export default function SourceErrorAlert({ code, onDismiss }: Readonly<SourceErr
       className={`wz-status wz-status--${warning ? "warning" : "error"}`}
       role="alert"
       data-testid="source-error"
-      onKeyDown={(e) => e.key === "Escape" && onDismiss()}
     >
       <span className="wz-icon" aria-hidden="true">
         {warning ? Icon.Alert(20) : Icon.CircleX(20)}
@@ -37,7 +36,13 @@ export default function SourceErrorAlert({ code, onDismiss }: Readonly<SourceErr
         <span className="wz-status-title">{t(`devices.sourceError.${name}.title`)}</span>
         <span className="wz-status-text">{t(`devices.sourceError.${name}.body`)}</span>
       </div>
-      <button className="ui-alert-close" onClick={onDismiss} aria-label={t("common.close")}>
+      {/* The close button is the alert's only focusable element, so Escape is handled on it. */}
+      <button
+        className="ui-alert-close"
+        onClick={onDismiss}
+        onKeyDown={(e) => e.key === "Escape" && onDismiss()}
+        aria-label={t("common.close")}
+      >
         {Icon.X(18)}
       </button>
     </div>

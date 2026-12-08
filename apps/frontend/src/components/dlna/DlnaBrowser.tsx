@@ -213,19 +213,19 @@ export default function DlnaBrowser({
         onBusyChange={setAlbumBusy}
       />
       {notice && (
-        <div className="wz-status wz-status--warning" role="status">
+        <output className="wz-status wz-status--warning">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Info(18)}
           </span>
-          <div className="wz-status-body">
-            <p className="wz-status-text">{t("dlna.browser.objectGone")}</p>
-          </div>
-        </div>
+          <span className="wz-status-body">
+            <span className="wz-status-text">{t("dlna.browser.objectGone")}</span>
+          </span>
+        </output>
       )}
       {(folder.isLoading || startPath.isLoading) && !albumBusy && (
-        <div className="dlb-loading" role="status" aria-busy="true">
+        <output className="dlb-loading" aria-busy="true">
           <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
-        </div>
+        </output>
       )}
       {folder.isError && !folder.data && !gone && (
         <div className="wz-status wz-status--error" role="alert">
@@ -285,14 +285,12 @@ export default function DlnaBrowser({
         </span>
       )}
       {list.length > 0 && shown.length === 0 && (!hasNextPage || pageFailed) && (
-        <p className="dlb-empty" role="status">
-          {t("dlna.browser.noMatches")}
-        </p>
+        <output className="dlb-empty">{t("dlna.browser.noMatches")}</output>
       )}
       {stale && !albumBusy && (
-        <div className="dlb-loading" role="status" aria-live="polite">
+        <output className="dlb-loading" aria-live="polite">
           <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
-        </div>
+        </output>
       )}
       {shown.length > 0 && (
         <ul
@@ -333,9 +331,9 @@ export default function DlnaBrowser({
         </ul>
       )}
       {isFetchingNextPage && (
-        <div className="dlb-loading" role="status" aria-live="polite">
+        <output className="dlb-loading" aria-live="polite">
           <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
-        </div>
+        </output>
       )}
       {pageFailed && (
         <p className="ui-small" role="alert">

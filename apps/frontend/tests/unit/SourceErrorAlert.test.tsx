@@ -43,7 +43,7 @@ describe("SourceErrorAlert", () => {
   it("Escape dismisses", () => {
     const onDismiss = vi.fn();
     render(<SourceErrorAlert code={1608} onDismiss={onDismiss} />);
-    fireEvent.keyDown(screen.getByRole("alert"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("button"), { key: "Escape" });
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

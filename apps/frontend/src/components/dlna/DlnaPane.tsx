@@ -66,9 +66,9 @@ export default function DlnaPane({
 
   if (!prefill) {
     return (
-      <div className="dlp-loading" role="status" aria-busy="true">
+      <output className="dlp-loading" aria-busy="true">
         <span className="spinner-small" aria-hidden="true" /> {t("dlna.pane.loading")}
-      </div>
+      </output>
     );
   }
 
@@ -113,14 +113,14 @@ export default function DlnaPane({
     <div className="dlp">
       <p className="ui-small">{t("dlna.pane.hint", { number: presetNumber })}</p>
       {prefill.notice && (
-        <div className="wz-status" role="status">
+        <output className="wz-status">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Info(18)}
           </span>
-          <div className="wz-status-body">
-            <p className="wz-status-text">{t(`dlna.pane.${prefill.notice}`)}</p>
-          </div>
-        </div>
+          <span className="wz-status-body">
+            <span className="wz-status-text">{t(`dlna.pane.${prefill.notice}`)}</span>
+          </span>
+        </output>
       )}
       {server ? (
         <>
@@ -148,10 +148,10 @@ export default function DlnaPane({
         <DlnaServerList deviceId={deviceId} onOpenServer={(id, name) => setServer({ id, name })} />
       )}
       {busy && (
-        <div className="dlp-loading" role="status" aria-live="polite">
+        <output className="dlp-loading" aria-live="polite">
           <span className="spinner-small" aria-hidden="true" />{" "}
           {t("dlna.save.saving", { number: presetNumber })}
-        </div>
+        </output>
       )}
       {warn && (
         <div className="wz-status wz-status--warning" role="alert">
