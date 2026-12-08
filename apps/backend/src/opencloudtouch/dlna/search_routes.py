@@ -1,7 +1,7 @@
 """Library search on/off per media server (Settings, design round 3)."""
 
 from dataclasses import asdict
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Body, Query
@@ -66,20 +66,20 @@ async def _setting(service: DlnaServiceDep, server_id: str) -> DlnaSearchSetting
     )
 
 
-@router.get("/search-settings", response_model=list[DlnaSearchSetting])
+@router.get("/search-settings")
 async def list_search_settings(
-    service: DlnaServiceDep, discover: bool = Query(default=False)
+    service: DlnaServiceDep, discover: Annotated[bool, Query()] = False
 ) -> list[DlnaSearchSetting]:
     """Known media servers with their library search state; ``discover`` scans first."""
     servers = await service.get_servers() if discover else service.known_servers()
     return [await _setting(service, s.id) for s in servers]
 
 
-@router.put("/servers/{server_id}/search", response_model=DlnaSearchSetting)
+@router.put("/servers/{server_id}/search")
 async def set_search(
     server_id: str,
     service: DlnaServiceDep,
-    enabled: bool = Body(embed=True),
+    enabled: Annotated[bool, Body(embed=True)],
 ) -> DlnaSearchSetting:
     """The user switches the library search on or off; saved at once."""
     server = await service.resolve(server_id)
@@ -87,7 +87,7 @@ async def set_search(
     return await _setting(service, server.id)
 
 
-@router.post("/servers/{server_id}/search/retest", response_model=DlnaRetestResponse)
+@router.post("/servers/{server_id}/search/retest")
 async def retest_search(server_id: str, service: DlnaServiceDep) -> DlnaRetestResponse:
     """Run the small staggered test again (title, album, artist; 3 s each)."""
     server = await service.resolve(server_id)
