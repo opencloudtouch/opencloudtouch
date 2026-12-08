@@ -16,9 +16,6 @@
  *   BUG-12  Hardcodierte OCT-URL 192.168.1.50 statt window.location
  */
 
-const API_BASE = Cypress.expose('apiUrl') || "http://localhost:7778/api";
-const FRONTEND_BASE = "http://localhost:4173";
-
 // ─── Shared Fixtures ──────────────────────────────────────────────────────────
 
 const MOCK_DEVICE = {
@@ -414,12 +411,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
     it("should send device_ip in check-ports request body", () => {
       // Intercept check-ports and verify the request body
       cy.intercept("POST", "/api/setup/wizard/check-ports", (req) => {
-        expect(req.body).to.have.property("device_ip"),
-          "BUG-19: check-ports body must have device_ip, not device_id";
-        expect(req.body).not.to.have.property("device_id"),
-          "BUG-19: check-ports must not send device_id (backend rejects it with 422)";
-        expect(req.body.device_ip).to.equal("192.168.1.79"),
-          "BUG-19: device_ip must be the device IP address";
+        expect(req.body, "BUG-19: check-ports body must have device_ip, not device_id").to.have.property("device_ip");
+        expect(req.body, "BUG-19: check-ports must not send device_id (backend rejects it with 422)").not.to.have.property("device_id");
+        expect(req.body.device_ip, "BUG-19: device_ip must be the device IP address").to.equal("192.168.1.79");
 
         req.reply({ statusCode: 200, body: { success: true, has_ssh: true, has_telnet: false, message: "ok" } });
       }).as("checkPortsVerified");
@@ -495,8 +489,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
      */
     it("should send device_ip in the backup request (Step 4)", () => {
       cy.intercept("POST", "/api/setup/wizard/backup", (req) => {
-        expect(req.body).to.have.property("device_ip"),
-          "BUG-25: backup request must have device_ip field (was device_id)";
+        expect(req.body, "BUG-25: backup request must have device_ip field (was device_id)").to.have.property("device_ip");
         expect(req.body.device_ip).to.equal("192.168.1.79");
         req.reply({
           statusCode: 200,
@@ -518,8 +511,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
 
     it("should send device_ip in the modify-hosts request (Step 6)", () => {
       cy.intercept("POST", "/api/setup/wizard/modify-hosts", (req) => {
-        expect(req.body).to.have.property("device_ip"),
-          "BUG-25: modify-hosts request must have device_ip field";
+        expect(req.body, "BUG-25: modify-hosts request must have device_ip field").to.have.property("device_ip");
         expect(req.body.device_ip).to.equal("192.168.1.79");
         req.reply({
           statusCode: 200,
@@ -628,7 +620,7 @@ describe("Setup Wizard API — Backend Smoke Tests", () => {
   /**
    * Diese Tests prüfen die Backend-Endpunkte direkt via cy.request().
    * Kein Frontend nötig — testet nur den API-Contract.
-   * Laufen gegen http://localhost:7778 (OCT_MOCK_MODE=true).
+   * Laufen gegen den Mock-Backend-Server (OCT_MOCK_MODE=true).
    */
 
   const API = `${Cypress.config("baseUrl")}/api/setup`; // via the vite preview proxy to the mock backend

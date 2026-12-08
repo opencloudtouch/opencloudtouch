@@ -16,7 +16,7 @@ describe("Radio Playback - Real Hardware", () => {
     cy.request("GET", `${apiUrl}/../health`)
       .its("body")
       .then((health) => {
-        expect(health.mock_mode).to.be.false;
+        expect(health.mock_mode).to.equal(false);
       });
   });
 

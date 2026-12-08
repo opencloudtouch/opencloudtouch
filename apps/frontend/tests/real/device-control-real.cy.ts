@@ -16,7 +16,7 @@ describe("Device Control - Real Hardware", () => {
     cy.request("GET", `${apiUrl}/../health`)
       .its("body")
       .then((health) => {
-        expect(health.mock_mode).to.be.false;
+        expect(health.mock_mode).to.equal(false);
       });
   });
 
@@ -66,9 +66,9 @@ describe("Device Control - Real Hardware", () => {
           expect(device.ip).to.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/);
 
           // Verify device has real data
-          expect(device.device_id).to.not.be.empty;
-          expect(device.name).to.not.be.empty;
-          expect(device.model).to.not.be.empty;
+          expect(device.device_id).to.have.length.greaterThan(0);
+          expect(device.name).to.have.length.greaterThan(0);
+          expect(device.model).to.have.length.greaterThan(0);
 
           // Verify NOT mock device IDs
           expect(device.device_id).to.not.match(/^AABBCC|^DDEEFF|^112233/);

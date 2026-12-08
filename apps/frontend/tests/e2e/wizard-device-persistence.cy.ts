@@ -24,8 +24,6 @@ function visitDe(url: string, options?: Partial<Cypress.VisitOptions>) {
 }
 
 describe('Wizard Device Persistence', () => {
-  const apiUrl = Cypress.expose('apiUrl') || 'http://localhost:7778/api';
-
   beforeEach(() => {
     // Mock device discovery with multiple devices — matches actual API contract {count, devices: [...]}
     cy.intercept('GET', '/api/devices', {

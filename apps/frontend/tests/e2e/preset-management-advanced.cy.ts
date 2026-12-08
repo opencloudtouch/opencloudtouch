@@ -54,7 +54,7 @@ describe("Preset Management Advanced", () => {
   };
 
   beforeEach(() => {
-    apiUrl = (Cypress.expose('apiUrl') as string) ?? 'http://localhost:7778/api';
+    apiUrl = Cypress.expose('apiUrl') as string;
 
     // Mock preset sync-from-device to prevent 10-second HTTP timeout
     // (sync endpoint tries real HTTP to 192.168.1.x which is unreachable in test env)
@@ -347,7 +347,7 @@ describe("Preset Management Advanced", () => {
       cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible');
       // Close modal without deleting (Escape): Chrome ignores synthetic keys on a native <dialog>, so fire its cancel event
       cy.get('dialog.dlg').then(($dialog) => {
-        $dialog[0].dispatchEvent(new Event('cancel', { cancelable: true }));
+        $dialog[0]!.dispatchEvent(new Event('cancel', { cancelable: true }));
       });
       cy.get('dialog.dlg', { timeout: 10000 }).should('not.exist');
 
@@ -441,7 +441,7 @@ describe("Preset Management Advanced", () => {
         waitForPresetsReady();
 
         // Should show device 1 preset
-        cy.get('[data-testid=\"preset-play-1\"]', { timeout: 10000 })
+        cy.get('[data-testid="preset-play-1"]', { timeout: 10000 })
           .should("exist")
           .and("contain", stationA.name);
 
@@ -450,7 +450,7 @@ describe("Preset Management Advanced", () => {
         waitForPresetsReady();
 
         // Should show device 2 preset
-        cy.get('[data-testid=\"preset-play-1\"]', { timeout: 10000 })
+        cy.get('[data-testid="preset-play-1"]', { timeout: 10000 })
           .should("exist")
           .and("contain", stationB.name);
       });

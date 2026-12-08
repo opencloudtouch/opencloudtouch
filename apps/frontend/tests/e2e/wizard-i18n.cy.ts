@@ -8,8 +8,6 @@
  * the most important visible strings are translated and not hardcoded German.
  */
 
-const FRONTEND_BASE = "http://localhost:4173";
-
 function visitEn(url: string) {
   cy.visit(url, {
     onBeforeLoad(win) {
@@ -99,24 +97,17 @@ function setupWizardMocks() {
   }).as("verifyRedirect");
 }
 
-function navigateToWizard() {
-  cy.visit(FRONTEND_BASE);
-  cy.wait("@getDevices");
-  cy.contains("Settings").click();
-  cy.contains("Setup Wizard", { timeout: 5000 }).click();
-}
-
 // ─── English (default) ────────────────────────────────────────────────────────
 
 describe("Wizard i18n — English (default)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    visitEn(FRONTEND_BASE);
+    visitEn("/");
     cy.wait("@getDevices");
   });
 
   it("Step 1 — USB preparation renders in English", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER`);
+    visitEn(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER`);
     cy.wait("@getDevices");
     cy.contains("Step 1").should("exist");
     cy.contains("Prepare USB drive").should("exist");
@@ -125,7 +116,7 @@ describe("Wizard i18n — English (default)", () => {
   });
 
   it("Step 2 (USB preparation) renders English title and descriptions", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitEn(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("Prepare USB drive").should("exist");
     cy.contains("SOUNDTOUCH").should("exist");
@@ -134,7 +125,7 @@ describe("Wizard i18n — English (default)", () => {
   });
 
   it("Step 3 (power cycle) renders English title", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=3&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitEn(`/setup-wizard?step=3&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("Restart device").should("exist");
     cy.contains("USB drive").should("exist");
@@ -142,21 +133,21 @@ describe("Wizard i18n — English (default)", () => {
   });
 
   it("Step 4 (backup) renders English title", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=4&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitEn(`/setup-wizard?step=4&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("Create backup").should("exist");
     cy.contains("Backup erstellen").should("not.exist");
   });
 
   it("Step 5 (config modification) renders English title", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=5&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitEn(`/setup-wizard?step=5&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains(/Modify configuration file|Reverse proxy detected/, { timeout: 5000 }).should("exist");
     cy.contains("Konfigurationsdatei ändern").should("not.exist");
   });
 
   it("Step 6 (hosts modification) renders English title and domain labels", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitEn(`/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("Modify hosts file").should("exist");
     cy.contains("Required").should("exist");
@@ -165,28 +156,28 @@ describe("Wizard i18n — English (default)", () => {
   });
 
   it("Step 7 (NTP patch, optional) renders English title", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitEn(`/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("Patch NTP Server").should("exist");
     cy.contains("NTP-Server patchen").should("not.exist");
   });
 
   it("Step 8 (verification) renders English title", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=8&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitEn(`/setup-wizard?step=8&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("Verification & Test").should("exist");
     cy.contains("Überprüfung & Test").should("not.exist");
   });
 
   it("Step 9 (completion) renders English title", () => {
-    visitEn(`${FRONTEND_BASE}/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
+    visitEn(`/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
     cy.wait("@getDevices");
     cy.contains("Setup complete").should("exist");
     cy.contains("Setup abgeschlossen").should("not.exist");
   });
 
   it("navigation bar renders English labels", () => {
-    cy.visit(FRONTEND_BASE);
+    cy.visit("/");
     cy.wait("@getDevices");
     cy.get("nav").contains("Devices").should("exist");
     cy.get("nav").contains("Zones").should("exist");
@@ -202,7 +193,7 @@ describe("Wizard i18n — German (language switch)", () => {
   });
 
   it("navigation bar switches to German", () => {
-    visitDe(FRONTEND_BASE);
+    visitDe("/");
     cy.wait("@getDevices");
     // check the nav labels that differ between EN and DE
     cy.get("nav").contains("Devices").should("not.exist");
@@ -214,27 +205,27 @@ describe("Wizard i18n — German (language switch)", () => {
   });
 
   it("Step 2 title switches to German after language change", () => {
-    visitDe(`${FRONTEND_BASE}/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitDe(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("USB-Stick vorbereiten").should("exist");
     cy.contains("Prepare USB drive").should("not.exist");
   });
 
   it("Step 6 domain labels are in German", () => {
-    visitDe(`${FRONTEND_BASE}/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitDe(`/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("Hosts-Datei ändern").should("exist");
     cy.contains("Erforderlich").should("exist");
   });
 
   it("Step 7 NTP patch title is in German", () => {
-    visitDe(`${FRONTEND_BASE}/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    visitDe(`/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     cy.contains("NTP-Server patchen").should("exist");
   });
 
   it("Step 9 completion title is in German", () => {
-    visitDe(`${FRONTEND_BASE}/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
+    visitDe(`/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
     cy.wait("@getDevices");
     cy.contains("Setup abgeschlossen").should("exist");
   });
@@ -245,7 +236,7 @@ describe("Wizard i18n — German (language switch)", () => {
 describe("LanguageSelector — flag-icons rendering", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(FRONTEND_BASE);
+    cy.visit("/");
     cy.wait("@getDevices");
   });
 
@@ -309,7 +300,7 @@ describe("MultiRoom — stale device indicator", () => {
       },
     }).as("getDevicesStale");
 
-    visitDe(FRONTEND_BASE);
+    visitDe("/");
     cy.wait("@getDevicesStale");
     cy.contains("Zonen").click();
 
@@ -328,7 +319,7 @@ describe("MultiRoom — stale device indicator", () => {
       },
     }).as("getDevicesFresh");
 
-    visitDe(FRONTEND_BASE);
+    visitDe("/");
     cy.wait("@getDevicesFresh");
     cy.contains("Zonen").click();
 

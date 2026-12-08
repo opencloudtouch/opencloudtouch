@@ -9,9 +9,6 @@ export default [
       "**/node_modules/**",
       "**/dist/**",
       "**/coverage/**",
-      "**/tests/e2e/**",      // Keep e2e tests ignored (Cypress)
-      "**/tests/real/**",     // Keep real hardware tests ignored
-      "**/*.cy.*",            // Keep Cypress files ignored
       "**/*.min.js",
       "**/*.min.css",
       "**/*.css",  // CSS files handled by stylelint, not ESLint
