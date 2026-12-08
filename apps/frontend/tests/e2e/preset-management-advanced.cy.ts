@@ -557,7 +557,7 @@ describe("Preset Management Advanced", () => {
       cy.reload();
       waitForPresetsReady();
 
-      cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click({ force: true });
+      cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
       cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "false");
       cy.contains(".rs-src button", "TuneIn").should("have.attr", "aria-pressed", "true");
@@ -587,7 +587,7 @@ describe("Preset Management Advanced", () => {
       cy.reload();
       waitForPresetsReady();
 
-      cy.get('[data-testid="preset-change-2"]', { timeout: 10000 }).click({ force: true });
+      cy.get('[data-testid="preset-change-2"]', { timeout: 10000 }).click();
       cy.get('[data-test="manual-stream-mode"]').click();
       cy.get('[data-test="manual-stream-url"]').should("have.value", stationB.url);
       cy.get('[data-test="manual-station-name"]').should("have.value", stationB.name);
@@ -597,7 +597,7 @@ describe("Preset Management Advanced", () => {
       );
       closeDialog();
 
-      cy.get('[data-testid="preset-change-1"]').click({ force: true });
+      cy.get('[data-testid="preset-change-1"]').click();
       cy.wait("@resolveTunein");
       cy.get('[data-test="manual-stream-mode"]').click();
       cy.get('[data-test="manual-stream-url"]').should(

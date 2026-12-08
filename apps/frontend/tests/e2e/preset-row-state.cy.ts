@@ -5,6 +5,7 @@
  * (every 500 ms), and GET now-playing answers the last pushed state, like the backend does. The hold and
  * timeout rules of useSettledPresetState run on cy.clock, so no test waits for real seconds.
  */
+import { tick } from "./support/react";
 import { DEVICES, mockApi, visitDe } from "./support/wizardMocks";
 
 const DEVICE = DEVICES[0]!;
@@ -68,30 +69,6 @@ function mockCard(initial: Record<string, unknown>, presets: object[] = PRESETS)
 }
 
 const row = (n: number) => cy.get(`[data-testid="preset-${n}"]`);
-
-/** Waits for two MessageChannel tasks: React commits renders and runs effects (timers) in such tasks. */
-function flushReact() {
-  for (let i = 0; i < 2; i++) {
-    cy.window().then(
-      (win) =>
-        new Cypress.Promise<void>((resolve) => {
-          const channel = new win.MessageChannel();
-          channel.port1.onmessage = () => resolve();
-          channel.port2.postMessage(0);
-        })
-    );
-  }
-}
-
-/**
- * Advances the frozen clock once React has started its timers, then lets React commit what they changed:
- * a "still the same" check right after cy.tick would otherwise pass on the old DOM.
- */
-function tick(ms: number) {
-  flushReact();
-  cy.tick(ms);
-  flushReact();
-}
 
 function expectRow(n: number, state: "starting" | "playing" | "paused" | "idle") {
   const text = { starting: "Startet…", playing: "Läuft", paused: "Pausiert", idle: null }[state];
@@ -240,7 +217,7 @@ describe("Preset row state", () => {
     visitDe(`/?device=${DEVICE.device_id}`);
     expectRow(1, "playing");
 
-    cy.get('[data-testid="preset-change-1"]').click({ force: true });
+    cy.get('[data-testid="preset-change-1"]').click();
     cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
     cy.get('[data-test="manual-stream-mode"]').click();
     cy.get('[data-test="manual-stream-url"]').clear().type("https://neu.example/live.mp3");
@@ -271,7 +248,7 @@ describe("Preset row state", () => {
       delay: 15000,
     });
 
-    cy.get('[data-testid="preset-change-1"]').click({ force: true });
+    cy.get('[data-testid="preset-change-1"]').click();
     cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
     cy.get('[data-test="manual-stream-mode"]').click();
     cy.get('[data-test="manual-stream-url"]').clear().type("https://neu.example/live.mp3");
@@ -291,7 +268,7 @@ describe("Preset row state", () => {
     visitDe(`/?device=${DEVICE.device_id}`);
     // Open after the page's own preset load, so only the pushed event can reset the dialog
     cy.wait("@presets");
-    cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click({ force: true });
+    cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click();
     cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
     cy.get('[data-test="manual-stream-mode"]').click();
     cy.get('[data-test="manual-stream-url"]').clear().type("https://typed.example/live.mp3");

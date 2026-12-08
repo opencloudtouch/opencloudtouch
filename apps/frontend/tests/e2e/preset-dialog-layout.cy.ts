@@ -61,7 +61,7 @@ describe("Preset dialog chrome and layout", () => {
       station_url: "https://stream.bbc.co.uk/radio1",
     });
     cy.visit("/");
-    cy.get('[data-testid="preset-change-3"]', { timeout: 15000 }).click({ force: true });
+    cy.get('[data-testid="preset-change-3"]', { timeout: 15000 }).click();
     cy.get("dialog.dlg").should("be.visible");
     cy.get("#rs-title").should("have.text", "Preset 3 belegen");
   });
