@@ -90,7 +90,7 @@ async def get_full_account(
     Returns:
         XML Response with <boseAccount> structure
     """
-    logger.info("[MARGE] Full account sync for device %s", device_id)
+    logger.info("[MARGE] Full account sync for device %s", clip_for_log(device_id, 64))
 
     presets, recents = await marge.get_full_account(device_id)
 
@@ -98,7 +98,7 @@ async def get_full_account(
         "[MARGE] Returning %d presets, %d recents for %s",
         len(presets),
         len(recents),
-        device_id,
+        clip_for_log(device_id, 64),
     )
     for p in presets:
         logger.debug(
@@ -126,7 +126,7 @@ async def get_presets(
     Returns:
         XML Response with <presets> structure
     """
-    logger.info("[MARGE] Get presets for device %s", device_id)
+    logger.info("[MARGE] Get presets for device %s", clip_for_log(device_id, 64))
 
     presets = await marge.get_presets(device_id)
 
@@ -147,7 +147,7 @@ async def get_recents(
     Returns:
         XML Response with <recents> structure
     """
-    logger.info("[MARGE] Get recents for device %s", device_id)
+    logger.info("[MARGE] Get recents for device %s", clip_for_log(device_id, 64))
 
     recents = await marge.get_recents(device_id)
 
@@ -164,7 +164,7 @@ async def get_sources(device_id: str) -> Response:
     Returns:
         XML Response with <sources> structure
     """
-    logger.info("[MARGE] Get sources for device %s", device_id)
+    logger.info("[MARGE] Get sources for device %s", clip_for_log(device_id, 64))
 
     sources_xml = build_sources_xml()
 
@@ -181,7 +181,7 @@ async def get_devices(device_id: str) -> Response:
     Returns:
         XML Response with <devices> structure
     """
-    logger.info("[MARGE] Get devices for device %s", device_id)
+    logger.info("[MARGE] Get devices for device %s", clip_for_log(device_id, 64))
 
     # TODO: Implement multiroom device discovery
     devices: list[Any] = []
@@ -202,7 +202,7 @@ async def power_on(device_id: str) -> Response:
     Returns:
         204 No Content (acknowledgement)
     """
-    logger.info("[MARGE] Device %s powered on", device_id)
+    logger.info("[MARGE] Device %s powered on", clip_for_log(device_id, 64))
 
     return Response(status_code=204)
 
@@ -217,7 +217,9 @@ async def get_sourceproviders(device_id: str) -> Response:
     Returns:
         XML Response with <sourceproviders> structure
     """
-    logger.info("[MARGE] Get sourceproviders for device %s", device_id)
+    logger.info(
+        "[MARGE] Get sourceproviders for device %s", clip_for_log(device_id, 64)
+    )
 
     root = ET.Element("sourceproviders")
 
@@ -292,13 +294,16 @@ async def streaming_full_account(
     The device is resolved from the account id (margeAccountUUID stored during
     discovery); an unknown account gets an account without devices.
     """
-    logger.info("[MARGE/STREAMING] Full account sync for account %s", account_id)
+    logger.info(
+        "[MARGE/STREAMING] Full account sync for account %s",
+        clip_for_log(account_id, 64),
+    )
 
     device_id = await marge.resolve_device_id_for_account(account_id)
     if not device_id:
         logger.warning(
             "[MARGE/STREAMING] No device mapped to account %s - returning empty presets",
-            account_id,
+            clip_for_log(account_id, 64),
         )
         return _xml_response(
             build_streaming_account_xml(account_id), _MEDIA_STREAMING_XML
@@ -315,7 +320,7 @@ async def streaming_full_account(
         len(recents),
         len(stored),
         device_id,
-        account_id,
+        clip_for_log(account_id, 64),
         version,
     )
     return _xml_response(
@@ -381,7 +386,10 @@ async def streaming_token(device_id: str) -> Response:
     Returns:
         JSON with a dummy access token
     """
-    logger.info("[MARGE/COMPAT] Streaming token requested for device %s", device_id)
+    logger.info(
+        "[MARGE/COMPAT] Streaming token requested for device %s",
+        clip_for_log(device_id, 64),
+    )
 
     return Response(
         content='{"access_token":"opencloudtouch","token":"opencloudtouch","expires_in":86400}',

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from opencloudtouch.core.dependencies import get_preset_service
 from opencloudtouch.core.exceptions import DeviceConnectionError, DeviceNotFoundError
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.presets.service import PresetService
 
 logger = logging.getLogger(__name__)
@@ -186,7 +187,7 @@ async def get_preset(
         logger.debug(
             "Retrieved preset %d for device %s: %s",
             preset_number,
-            device_id,
+            clip_for_log(device_id, 64),
             preset.station_name,
         )
 
@@ -196,7 +197,10 @@ async def get_preset(
         raise
     except Exception as e:
         logger.error(
-            "Error getting preset %d for device %s: %s", preset_number, device_id, e
+            "Error getting preset %d for device %s: %s",
+            preset_number,
+            clip_for_log(device_id, 64),
+            e,
         )
         raise HTTPException(status_code=500, detail="Failed to get preset")
 
@@ -232,7 +236,10 @@ async def clear_preset(
         raise
     except Exception as e:
         logger.error(
-            "Error clearing preset %d for device %s: %s", preset_number, device_id, e
+            "Error clearing preset %d for device %s: %s",
+            preset_number,
+            clip_for_log(device_id, 64),
+            e,
         )
         raise HTTPException(status_code=500, detail="Failed to clear preset")
 

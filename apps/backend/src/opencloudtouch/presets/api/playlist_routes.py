@@ -26,6 +26,7 @@ from fastapi.responses import PlainTextResponse
 
 from opencloudtouch.core.dependencies import get_preset_service
 from opencloudtouch.core.exceptions import CodedApiError
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.presets.api.dlna_guard import reject_dlna_preset
 from opencloudtouch.presets.service import PresetService
 
@@ -59,7 +60,7 @@ async def _get_preset_content(
 
     if not preset:
         logger.warning(
-            f"{format_name}: Preset not found for device {device_id}, preset {preset_number}"
+            f"{format_name}: Preset not found for device {clip_for_log(device_id, 64)}, preset {preset_number}"
         )
         raise HTTPException(
             status_code=404,
@@ -70,7 +71,7 @@ async def _get_preset_content(
     stream_url = preset.station_url
     if not stream_url:
         logger.error(
-            f"{format_name}: No stream URL for device {device_id}, preset {preset_number}"
+            f"{format_name}: No stream URL for device {clip_for_log(device_id, 64)}, preset {preset_number}"
         )
         raise HTTPException(
             status_code=500,
@@ -129,7 +130,7 @@ async def get_playlist_m3u(
         m3u_content = f"#EXTM3U\n#EXTINF:-1,{station_name}\n{stream_url}\n"
 
         logger.info(
-            f"Serving M3U for {device_id} preset {preset_number}: {station_name}",
+            f"Serving M3U for {clip_for_log(device_id, 64)} preset {preset_number}: {station_name}",
             extra={
                 "device_id": device_id,
                 "preset_number": preset_number,
@@ -151,7 +152,7 @@ async def get_playlist_m3u(
         raise
     except Exception as e:
         logger.error(
-            f"Error generating M3U for {device_id} preset {preset_number}: {e}",
+            f"Error generating M3U for {clip_for_log(device_id, 64)} preset {preset_number}: {e}",
             exc_info=True,
         )
         raise HTTPException(
@@ -219,7 +220,7 @@ async def get_playlist_pls(
         )
 
         logger.info(
-            f"Serving PLS for {device_id} preset {preset_number}: {station_name}",
+            f"Serving PLS for {clip_for_log(device_id, 64)} preset {preset_number}: {station_name}",
             extra={
                 "device_id": device_id,
                 "preset_number": preset_number,
@@ -241,7 +242,7 @@ async def get_playlist_pls(
         raise
     except Exception as e:
         logger.error(
-            f"Error generating PLS for {device_id} preset {preset_number}: {e}",
+            f"Error generating PLS for {clip_for_log(device_id, 64)} preset {preset_number}: {e}",
             exc_info=True,
         )
         raise HTTPException(

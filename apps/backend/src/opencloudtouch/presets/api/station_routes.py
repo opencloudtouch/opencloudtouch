@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from opencloudtouch.core.dependencies import get_preset_service
 from opencloudtouch.core.exceptions import CodedApiError
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.presets.api.descriptor_service import StationDescriptorService
 from opencloudtouch.presets.service import PresetService
 
@@ -58,7 +59,7 @@ async def get_station_descriptor(
 
         if not descriptor:
             logger.warning(
-                f"Station descriptor not found for device {device_id}, "
+                f"Station descriptor not found for device {clip_for_log(device_id, 64)}, "
                 f"preset {preset_number}"
             )
             raise HTTPException(
@@ -67,7 +68,7 @@ async def get_station_descriptor(
             )
 
         logger.debug(
-            f"Serving descriptor for {device_id} preset {preset_number}: "
+            f"Serving descriptor for {clip_for_log(device_id, 64)} preset {preset_number}: "
             f"{descriptor['stationName']}"
         )
 
@@ -77,6 +78,6 @@ async def get_station_descriptor(
         raise
     except Exception as e:
         logger.error(
-            f"Error getting descriptor for {device_id} preset {preset_number}: {e}"
+            f"Error getting descriptor for {clip_for_log(device_id, 64)} preset {preset_number}: {e}"
         )
         raise HTTPException(status_code=500, detail="Failed to get station descriptor")

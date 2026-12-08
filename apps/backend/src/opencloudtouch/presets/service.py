@@ -23,6 +23,7 @@ from opencloudtouch.core.exceptions import (
     DeviceNotFoundError,
     raise_coded,
 )
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.client import StoredMusicItem
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
@@ -253,7 +254,9 @@ class PresetService:
         finally:
             await client.close()
         logger.info(
-            "Bose device programmed: Preset %d = %s", preset_number, station_name
+            "Bose device programmed: Preset %d = %s",
+            preset_number,
+            clip_for_log(station_name, 64),
         )
 
         # 2. Save to the OpenCloudTouch database
@@ -271,8 +274,8 @@ class PresetService:
         logger.info(
             "Set preset %d in database for device %s: %s",
             preset_number,
-            device_id,
-            station_name,
+            clip_for_log(device_id, 64),
+            clip_for_log(station_name, 64),
         )
         await self._publish_all(device_id)
         return saved_preset
@@ -554,7 +557,7 @@ class PresetService:
 
         logger.info(
             "Syncing presets from device %s (%s)",
-            device_id,
+            clip_for_log(device_id, 64),
             device.ip,
             extra={"device_id": device_id, "device_ip": device.ip},
         )
@@ -643,7 +646,7 @@ class PresetService:
         logger.info(
             "Synced %d presets from device %s",
             synced_count,
-            device_id,
+            clip_for_log(device_id, 64),
             extra={"device_id": device_id, "synced_count": synced_count},
         )
         return synced_count

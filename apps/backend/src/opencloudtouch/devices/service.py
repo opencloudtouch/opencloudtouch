@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator, Callable, List, Optional, Union
 
 from opencloudtouch.core.exceptions import DeviceNotFoundError, DomainValidationError
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.db import Device
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.capabilities import (
@@ -252,7 +253,10 @@ class DeviceService:
 
         # Backward-compatible fallback for devices stored before capability
         # persistence was introduced. Re-discovery will persist the result.
-        logger.info("No stored capabilities for %s; querying device", device_id)
+        logger.info(
+            "No stored capabilities for %s; querying device",
+            clip_for_log(device_id, 64),
+        )
         detected = await get_capabilities_for_ip(device.ip)
         flags = get_feature_flags_for_ui(detected)
 
@@ -264,7 +268,7 @@ class DeviceService:
         except Exception:
             logger.debug(
                 "Could not fetch bass capabilities for %s",
-                device_id,
+                clip_for_log(device_id, 64),
                 exc_info=True,
             )
         else:
@@ -381,7 +385,9 @@ class DeviceService:
 
         await self.repository.delete_by_device_id(device_id)
 
-        logger.info("Successfully deleted device with id %s", device_id)
+        logger.info(
+            "Successfully deleted device with id %s", clip_for_log(device_id, 64)
+        )
 
     async def send_key(
         self, device_id: str, key: Union[KeyType, str], state: str = "both"
