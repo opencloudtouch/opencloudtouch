@@ -270,6 +270,8 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
         }
       });
 
+      // The audited state is the open modal
+      cy.get('[data-test="modal-content"]').should("be.visible");
       cy.injectAxe();
       cy.checkA11y(
         undefined,
@@ -317,6 +319,8 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
       cy.intercept("GET", `/api/presets/${DEVICE_ID_2}`, { body: [] });
       cy.visit("/");
       cy.wait(800);
+      // The audited state is the presets page with all preset slots empty
+      cy.get('[data-testid="preset-empty-1"]', { timeout: 8000 }).should("exist");
       cy.injectAxe();
       cy.checkA11y(
         undefined,

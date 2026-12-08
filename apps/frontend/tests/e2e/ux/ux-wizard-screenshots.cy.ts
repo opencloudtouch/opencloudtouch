@@ -424,7 +424,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
     });
 
     it("wiz_01a — USB-Vorbereitung: Initialzustand (Weiter gesperrt)", () => {
-      // Before checking any boxes
+      // Before checking any boxes the "Weiter" button must be locked
+      cy.contains("button", /weiter/i).should("be.disabled");
       screenshotBoth("wiz_01a_usb-prep__initial-locked");
     });
 
@@ -683,7 +684,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       cy.contains("button", /abschließen|finalize/i, { timeout: 8000 }).click({ force: true });
       cy.wait("@finalizeDevice");
       cy.get(".reboot-btn", { timeout: 5000 }).click({ force: true });
-      cy.wait("@rebootDevice");
+      cy.wait("@rebootDevice").its("response.statusCode").should("eq", 200);
       cy.wait(1000);
       screenshotBoth("wiz_06e_verification__reboot-initiated");
     });
