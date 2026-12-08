@@ -11,6 +11,7 @@ import logging
 from typing import Callable, Optional
 from urllib.parse import parse_qs, urlparse
 
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.client import DeviceClient
@@ -100,20 +101,20 @@ class MargeService:
         if device is None:
             logger.info(
                 "[MARGE] Caller of account %s resolved by none: answering 503",
-                account_id,
+                clip_for_log(account_id, 64),
             )
             return None, None
         if path == "token" and client_ip and client_ip != device.ip:
             await self._device_repo.update_ip(device.device_id, client_ip)
             logger.info(
                 "[MARGE] Caller of account %s resolved by token: device %s IP updated",
-                account_id,
+                clip_for_log(account_id, 64),
                 device.device_id,
             )
         token = await self._device_repo.ensure_marge_token(device.device_id)
         logger.info(
             "[MARGE] Caller of account %s resolved by %s: device %s, token %s",
-            account_id,
+            clip_for_log(account_id, 64),
             path,
             device.device_id,
             token_tag(token),

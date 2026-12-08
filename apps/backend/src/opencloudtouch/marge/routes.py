@@ -502,7 +502,11 @@ async def add_device(
     token = await marge.issue_token(device_id)
     if not token:
         return Response(status_code=404)
-    logger.info("[MARGE/DEVICE] AddDevice %s in account %s", device_id, account_id)
+    logger.info(
+        "[MARGE/DEVICE] AddDevice %s in account %s",
+        clip_for_log(device_id, 64),
+        clip_for_log(account_id, 64),
+    )
     response = Response(status_code=201)
     _set_token_header(response, "Credentials", token)
     return response

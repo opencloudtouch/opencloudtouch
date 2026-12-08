@@ -631,7 +631,7 @@ class PresetService:
             return True
         logger.info(
             "Speaker %s does not use this OCT as its Marge server: keeping stored presets",
-            device_id,
+            clip_for_log(device_id, 64),
         )
         return False
 
