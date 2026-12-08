@@ -71,6 +71,10 @@ export default function EmptyState() {
     }
   }, [completed, devicesFound.length, discoveryError, showToast, t]);
 
+  let discoverLabel = t("discovery.searchNow");
+  if (isDiscovering) discoverLabel = t("discovery.searchingWithCount", { count: stats.synced });
+  else if (hasManualIPs) discoverLabel = t("discovery.searchingWithManualIPs");
+
   return (
     <div className="es" data-test="empty-state">
       {/* No navigation bar on this page: the language must still be changeable */}
@@ -136,11 +140,7 @@ export default function EmptyState() {
             ) : (
               Icon.Search(20)
             )}
-            {isDiscovering
-              ? t("discovery.searchingWithCount", { count: stats.synced })
-              : hasManualIPs
-                ? t("discovery.searchingWithManualIPs")
-                : t("discovery.searchNow")}
+            {discoverLabel}
           </button>
 
           {/* Progressive discovery results */}

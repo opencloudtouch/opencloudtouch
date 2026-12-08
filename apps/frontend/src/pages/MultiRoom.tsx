@@ -245,7 +245,7 @@ function EditableZoneName({
             }
           }}
           maxLength={30}
-          autoFocus
+          autoFocus // NOSONAR S9379: focus follows the user's explicit "rename" action, not page load
           aria-label={t("multiroom.zoneNameEdit")}
         />
       </h3>
@@ -363,6 +363,10 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
       </div>
     );
   }
+
+  let zoneActionLabel = t("multiroom.createZone");
+  if (operationLoading) zoneActionLabel = t("multiroom.creating");
+  else if (editingZone) zoneActionLabel = t("multiroom.updateZone");
 
   return (
     <div className="mr">
@@ -538,11 +542,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
                   Icon.Plus(18)
                 )}
                 <span>
-                  {operationLoading
-                    ? t("multiroom.creating")
-                    : editingZone
-                      ? t("multiroom.updateZone")
-                      : t("multiroom.createZone")}
+                  {zoneActionLabel}
                 </span>
               </button>
               {editingZone && (
