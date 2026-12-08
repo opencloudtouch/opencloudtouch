@@ -25,7 +25,7 @@ const emit = (type: string, data: Record<string, unknown> & { device_id: string 
 const ctx = {
   subscribe: (type: string, _id: string, cb: Cb) => {
     (subs[type] ??= new Set()).add(cb);
-    return () => subs[type].delete(cb);
+    return () => subs[type]!.delete(cb);
   },
   connected: true,
 };
@@ -109,7 +109,7 @@ describe("usePresets", () => {
 
     expect(result.current.loading).toBe(false);
     expect(mockSyncPresetsFromDevice).toHaveBeenCalledWith("ST10-001");
-    expect(result.current.presets[1].station_name).toBe("Radio X");
+    expect(result.current.presets[1]!.station_name).toBe("Radio X");
   });
 
   it("sets an error and clears loading when the initial fetch fails", async () => {
@@ -158,7 +158,7 @@ describe("usePresets", () => {
     });
 
     expect(mockSyncPresetsFromDevice).toHaveBeenCalledWith("ST10-001");
-    expect(result.current.presets[1].station_name).toBe("Radio X");
+    expect(result.current.presets[1]!.station_name).toBe("Radio X");
   });
 
   it("assignStation calls the API, updates state, and rethrows on failure", async () => {
@@ -174,6 +174,7 @@ describe("usePresets", () => {
     const station = {
       stationuuid: "uuid-1",
       name: "Radio Y",
+      country: "DE",
       url: "http://stream.example/y",
       homepage: "http://example.com",
       favicon: "http://favicon.example/y.png",
@@ -193,7 +194,7 @@ describe("usePresets", () => {
       station_homepage: "http://example.com",
       station_favicon: "http://favicon.example/y.png",
     });
-    expect(result.current.presets[2].station_name).toBe("Radio Y");
+    expect(result.current.presets[2]!.station_name).toBe("Radio Y");
 
     mockSetPresetAPI.mockRejectedValueOnce(new Error("save failed"));
     await act(async () => {

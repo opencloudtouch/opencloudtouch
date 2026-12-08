@@ -33,7 +33,7 @@ function stubFetch(status: number, body: unknown) {
   return f;
 }
 
-const calledUrl = (f: ReturnType<typeof vi.fn>) => String(f.mock.calls[0][0]);
+const calledUrl = (f: ReturnType<typeof vi.fn>) => String(f.mock.calls[0]![0]);
 
 async function rejection(promise: Promise<unknown>): Promise<ApiError> {
   try {
@@ -73,7 +73,7 @@ describe("dlna api", () => {
     expect(err.code).toBe("dlna_folder_no_audio_first");
     expect(err.extra).toEqual({ title: "Album" });
     expect(calledUrl(f)).toContain("/api/presets/dlna");
-    expect(f.mock.calls[0][1]).toMatchObject({ method: "POST" });
+    expect(f.mock.calls[0]![1]).toMatchObject({ method: "POST" });
   });
 
   it("disableNativeServer surfaces slots", async () => {
@@ -82,7 +82,7 @@ describe("dlna api", () => {
     expect(err.code).toBe("dlna_native_slots_affected");
     expect(err.extra?.slots).toEqual([1, 3]);
     expect(calledUrl(f)).toContain("/api/dlna/native/d/servers/s?force=false");
-    expect(f.mock.calls[0][1]).toMatchObject({ method: "DELETE" });
+    expect(f.mock.calls[0]![1]).toMatchObject({ method: "DELETE" });
   });
 
   it("disableNativeServer sends force=true", async () => {
@@ -118,7 +118,7 @@ describe("dlna api", () => {
     };
     const f = stubFetch(200, server);
     expect(await enableNativeServer("d", "s")).toEqual(server);
-    expect(f.mock.calls[0][1]).toMatchObject({ method: "PUT" });
+    expect(f.mock.calls[0]![1]).toMatchObject({ method: "PUT" });
   });
 
   it("small getters unwrap their bodies", async () => {

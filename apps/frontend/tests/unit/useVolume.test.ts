@@ -165,7 +165,7 @@ describe("useVolume – debounced volume setter", () => {
     expect(volumePutCalls).toHaveLength(1);
 
     // And that single request carries the LAST value (80), not an intermediate one.
-    const [, requestInit] = volumePutCalls[0];
+    const [, requestInit] = volumePutCalls[0]!;
     expect(JSON.parse((requestInit as RequestInit).body as string)).toEqual({ level: 80 });
   });
 });

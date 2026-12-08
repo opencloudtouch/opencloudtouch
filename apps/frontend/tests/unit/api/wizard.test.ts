@@ -132,6 +132,7 @@ describe("Wizard API Client — Finalize & Verify", () => {
 
       const result = await validateHostname({
         hostname: "myserver.local",
+        port: 7777,
         expected_ip: "192.168.1.50",
       });
 
@@ -142,6 +143,7 @@ describe("Wizard API Client — Finalize & Verify", () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             hostname: "myserver.local",
+            port: 7777,
             expected_ip: "192.168.1.50",
           }),
         })
@@ -166,15 +168,17 @@ describe("Wizard API Client — Finalize & Verify", () => {
 
       const result = await validateHostname({
         hostname: "example.com",
+        port: 7777,
         expected_ip: null,
       });
 
       // Inspect the actual outgoing request body — a dropped or renamed
       // `expected_ip` field would still pass if we only checked the
       // (mocked) response, so assert on what was actually sent.
-      const [, requestInit] = mockFetch.mock.calls[0];
+      const [, requestInit] = mockFetch.mock.calls[0]!;
       expect(JSON.parse(requestInit.body)).toEqual({
         hostname: "example.com",
+        port: 7777,
         expected_ip: null,
       });
 

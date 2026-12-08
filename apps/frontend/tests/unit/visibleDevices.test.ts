@@ -24,6 +24,6 @@ describe("visibleDevices", () => {
   });
 
   it("treats a missing role as a single speaker", () => {
-    expect(visibleDevices([{ device_id: "A" }])).toHaveLength(1);
+    expect(visibleDevices([{}])).toHaveLength(1);
   });
 });

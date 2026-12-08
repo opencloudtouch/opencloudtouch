@@ -78,7 +78,7 @@ describe("useDeviceEvents", () => {
   it("connects to SSE endpoint on mount", () => {
     const { unmount } = renderHook(() => useDeviceEvents());
     expect(ControllableEventSource.instances).toHaveLength(1);
-    expect(ControllableEventSource.instances[0].url).toContain("/api/events/device-stream");
+    expect(ControllableEventSource.instances[0]!.url).toContain("/api/events/device-stream");
     unmount();
   });
 
@@ -86,7 +86,7 @@ describe("useDeviceEvents", () => {
     const { unmount } = renderHook(() => useDeviceEvents());
     const es = ControllableEventSource.instances[0];
     unmount();
-    expect(es.close).toHaveBeenCalled();
+    expect(es!.close).toHaveBeenCalled();
   });
 
   it("registers listeners for all event types", () => {
@@ -105,7 +105,7 @@ describe("useDeviceEvents", () => {
       });
 
       act(() => {
-        es.emit(type, JSON.stringify({ device_id: "DEVICE_001" }));
+        es!.emit(type, JSON.stringify({ device_id: "DEVICE_001" }));
       });
 
       expect(callback).toHaveBeenCalledTimes(1);
@@ -124,7 +124,7 @@ describe("useDeviceEvents", () => {
       result.current.subscribe("source_error", "DEVICE_001", callback);
     });
     act(() => {
-      es.emit("source_error", JSON.stringify({ device_id: "DEVICE_001", code: "1005" }));
+      es!.emit("source_error", JSON.stringify({ device_id: "DEVICE_001", code: "1005" }));
     });
     expect(callback).toHaveBeenCalledWith(
       expect.objectContaining({ device_id: "DEVICE_001", code: "1005" }),
@@ -143,7 +143,7 @@ describe("useDeviceEvents", () => {
 
     // Emit a volume event
     act(() => {
-      es.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 42, target: 42, muted: false }));
+      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 42, target: 42, muted: false }));
     });
 
     expect(callback).toHaveBeenCalledTimes(1);
@@ -164,7 +164,7 @@ describe("useDeviceEvents", () => {
 
     // Emit event for different device
     act(() => {
-      es.emit("volume", JSON.stringify({ device_id: "DEVICE_999", actual: 10, target: 10, muted: false }));
+      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_999", actual: 10, target: 10, muted: false }));
     });
 
     expect(callback).not.toHaveBeenCalled();
@@ -182,7 +182,7 @@ describe("useDeviceEvents", () => {
 
     // Emit now_playing event (not volume)
     act(() => {
-      es.emit("now_playing", JSON.stringify({ device_id: "DEVICE_001", source: "TUNEIN" }));
+      es!.emit("now_playing", JSON.stringify({ device_id: "DEVICE_001", source: "TUNEIN" }));
     });
 
     expect(callback).not.toHaveBeenCalled();
@@ -201,7 +201,7 @@ describe("useDeviceEvents", () => {
 
     // First event — should receive
     act(() => {
-      es.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 30, target: 30, muted: false }));
+      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 30, target: 30, muted: false }));
     });
     expect(callback).toHaveBeenCalledTimes(1);
 
@@ -212,7 +212,7 @@ describe("useDeviceEvents", () => {
 
     // Second event — should NOT receive
     act(() => {
-      es.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 50, target: 50, muted: false }));
+      es!.emit("volume", JSON.stringify({ device_id: "DEVICE_001", actual: 50, target: 50, muted: false }));
     });
     expect(callback).toHaveBeenCalledTimes(1); // still 1
     unmount();
@@ -230,14 +230,14 @@ describe("useDeviceEvents", () => {
     });
 
     act(() => {
-      es.emit("volume", JSON.stringify({ device_id: "DEV_A", actual: 10, target: 10, muted: false }));
+      es!.emit("volume", JSON.stringify({ device_id: "DEV_A", actual: 10, target: 10, muted: false }));
     });
 
     expect(cb1).toHaveBeenCalledTimes(1);
     expect(cb2).not.toHaveBeenCalled();
 
     act(() => {
-      es.emit("volume", JSON.stringify({ device_id: "DEV_B", actual: 20, target: 20, muted: true }));
+      es!.emit("volume", JSON.stringify({ device_id: "DEV_B", actual: 20, target: 20, muted: true }));
     });
 
     expect(cb1).toHaveBeenCalledTimes(1);
@@ -257,7 +257,7 @@ describe("useDeviceEvents", () => {
 
     // Emit malformed JSON
     act(() => {
-      es.emit("volume", "not-json{{{");
+      es!.emit("volume", "not-json{{{");
     });
 
     expect(callback).not.toHaveBeenCalled();
@@ -270,13 +270,13 @@ describe("useDeviceEvents", () => {
     vi.useFakeTimers();
     try {
       const { unmount } = renderHook(() => useDeviceEvents());
-      act(() => ControllableEventSource.instances[0].simulateError());
+      act(() => ControllableEventSource.instances[0]!.simulateError());
       expect(ControllableEventSource.instances).toHaveLength(1);
       act(() => {
         vi.advanceTimersByTime(3000);
       });
       expect(ControllableEventSource.instances).toHaveLength(2);
-      expect(ControllableEventSource.instances[0].close).toHaveBeenCalled();
+      expect(ControllableEventSource.instances[0]!.close).toHaveBeenCalled();
       unmount();
     } finally {
       vi.useRealTimers();
@@ -285,7 +285,7 @@ describe("useDeviceEvents", () => {
 
   it("reconnects immediately when the tab becomes visible with a closed source", () => {
     const { unmount } = renderHook(() => useDeviceEvents());
-    act(() => ControllableEventSource.instances[0].simulateError());
+    act(() => ControllableEventSource.instances[0]!.simulateError());
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });

@@ -93,7 +93,7 @@ describe("every font-size token that is used is defined", () => {
       for (const name of readdirSync(dir)) {
         const full = join(dir, name);
         if (statSync(full).isDirectory()) walk(full);
-        else if (name.endsWith(".css")) for (const m of readFileSync(full, "utf-8").matchAll(/var\((--fs-[a-z0-9]+)/g)) used.add(m[1]);
+        else if (name.endsWith(".css")) for (const m of readFileSync(full, "utf-8").matchAll(/var\((--fs-[a-z0-9]+)/g)) used.add(m[1]!);
       }
     };
     walk(resolve(__dirname, "../../src"));

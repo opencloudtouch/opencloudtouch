@@ -147,7 +147,7 @@ describe("RadioSearch Component", () => {
     await waitFor(() => {
       const fetchCalls = (fetch as ReturnType<typeof vi.fn>).mock.calls;
       const lastCall = fetchCalls[fetchCalls.length - 1];
-      expect(String(lastCall[0])).toContain("search_type=country");
+      expect(String(lastCall![0])).toContain("search_type=country");
     }, { timeout: 700 });
   });
 

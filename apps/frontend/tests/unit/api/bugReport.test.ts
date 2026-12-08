@@ -65,7 +65,7 @@ describe("submitBugReport", () => {
 
     await submitBugReport(mockPayload);
 
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
     expect(body.description).toBe("App crashes on preset page");
     expect(body.installation_type).toBe("docker");
     expect(body.soundtouch_devices).toEqual(["SoundTouch 10"]);

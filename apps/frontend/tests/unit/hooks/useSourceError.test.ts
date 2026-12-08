@@ -22,51 +22,51 @@ describe("useSourceError", () => {
 
   it("stores the code and a new error replaces the old one", () => {
     const { result } = renderHook(() => useSourceError("D1"));
-    act(() => subs.source_error({ device_id: "D1", code: 1608 }));
+    act(() => subs.source_error!({ device_id: "D1", code: 1608 }));
     expect(result.current.error).toEqual({ code: 1608 });
-    act(() => subs.source_error({ device_id: "D1", code: 1602 }));
+    act(() => subs.source_error!({ device_id: "D1", code: 1602 }));
     expect(result.current.error).toEqual({ code: 1602 });
   });
 
   it("ignores events without a numeric code", () => {
     const { result } = renderHook(() => useSourceError("D1"));
-    act(() => subs.source_error({ device_id: "D1", code: "x" }));
+    act(() => subs.source_error!({ device_id: "D1", code: "x" }));
     expect(result.current.error).toBeNull();
   });
 
   it("dismiss clears the error", () => {
     const { result } = renderHook(() => useSourceError("D1"));
-    act(() => subs.source_error({ device_id: "D1", code: 1604 }));
+    act(() => subs.source_error!({ device_id: "D1", code: 1604 }));
     act(() => result.current.dismiss());
     expect(result.current.error).toBeNull();
   });
 
   it("clears when playback starts", () => {
     const { result } = renderHook(() => useSourceError("D1"));
-    act(() => subs.source_error({ device_id: "D1", code: 1604 }));
-    act(() => subs.now_playing({ device_id: "D1", state: "BUFFERING_STATE" }));
+    act(() => subs.source_error!({ device_id: "D1", code: 1604 }));
+    act(() => subs.now_playing!({ device_id: "D1", state: "BUFFERING_STATE" }));
     expect(result.current.error).toEqual({ code: 1604 });
-    act(() => subs.now_playing({ device_id: "D1", state: "PLAY_STATE" }));
+    act(() => subs.now_playing!({ device_id: "D1", state: "PLAY_STATE" }));
     expect(result.current.error).toBeNull();
   });
 
   it("shows INVALID_SOURCE (code 0) when no specific error is shown", () => {
     const { result } = renderHook(() => useSourceError("D1"));
-    act(() => subs.source_error({ device_id: "D1", code: 0, name: "INVALID_SOURCE" }));
+    act(() => subs.source_error!({ device_id: "D1", code: 0, name: "INVALID_SOURCE" }));
     expect(result.current.error).toEqual({ code: 0 });
   });
 
   it("keeps a specific error when INVALID_SOURCE follows it", () => {
     const { result } = renderHook(() => useSourceError("D1"));
-    act(() => subs.source_error({ device_id: "D1", code: 1036 }));
-    act(() => subs.source_error({ device_id: "D1", code: 0, name: "INVALID_SOURCE" }));
+    act(() => subs.source_error!({ device_id: "D1", code: 1036 }));
+    act(() => subs.source_error!({ device_id: "D1", code: 0, name: "INVALID_SOURCE" }));
     expect(result.current.error).toEqual({ code: 1036 });
   });
 
   it("a specific error replaces a shown INVALID_SOURCE", () => {
     const { result } = renderHook(() => useSourceError("D1"));
-    act(() => subs.source_error({ device_id: "D1", code: 0, name: "INVALID_SOURCE" }));
-    act(() => subs.source_error({ device_id: "D1", code: 1608 }));
+    act(() => subs.source_error!({ device_id: "D1", code: 0, name: "INVALID_SOURCE" }));
+    act(() => subs.source_error!({ device_id: "D1", code: 1608 }));
     expect(result.current.error).toEqual({ code: 1608 });
   });
 });

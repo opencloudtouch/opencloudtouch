@@ -123,7 +123,7 @@ describe("DlnaBrowser album view", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Nas" }));
 
-    const signal = vi.mocked(api.getAlbumRoot).mock.calls[0][1];
+    const signal = vi.mocked(api.getAlbumRoot).mock.calls[0]![1];
     expect(signal?.aborted).toBe(true);
     await waitFor(() => expect(album).toHaveAttribute("aria-busy", "false"));
     expect(album).not.toBeDisabled();

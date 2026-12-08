@@ -69,7 +69,7 @@ Cypress.Commands.add("waitForModalClose", () => {
 // UX Screenshot Commands
 // =============================================================================
 
-const UX_SCREENSHOT_OPTS: Cypress.ScreenshotOptions = {
+const UX_SCREENSHOT_OPTS: Partial<Cypress.ScreenshotOptions> = {
   overwrite: true,
   disableTimersAndAnimations: true,
 };

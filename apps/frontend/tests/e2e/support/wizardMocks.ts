@@ -15,7 +15,7 @@ export const DEVICES = Array.from({ length: 12 }, (_, i) => ({
   firmware_version: "27.0.6",
   setup_status: "configured",
 }));
-export const DEVICE = DEVICES[0];
+export const DEVICE = DEVICES[0]!;
 
 export const SCAN_RESULT = {
   usb_mounted: true,

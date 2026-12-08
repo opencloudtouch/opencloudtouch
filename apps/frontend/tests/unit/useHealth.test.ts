@@ -15,7 +15,14 @@ describe("useHealth", () => {
 
   it("returns data when health fetch succeeds", async () => {
     const { getHealth } = await import("../../src/api/health");
-    vi.mocked(getHealth).mockResolvedValueOnce({ status: "ok", version: "1.1.5" });
+    vi.mocked(getHealth).mockResolvedValueOnce({
+      status: "ok",
+      service: "oct",
+      version: "1.1.5",
+      build: "official",
+      uptime: 1,
+      config: { discovery_enabled: true },
+    });
 
     const { result } = renderHook(() => useHealth(), { wrapper: QueryWrapper });
 

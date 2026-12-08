@@ -24,7 +24,7 @@ describe("createWizardAudit", () => {
       }),
     );
 
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
     expect(body.device_id).toBe("DEVICE_001");
     expect(body.category).toBe("user_action");
     expect(body.event).toBe("button_click:next");
@@ -36,7 +36,7 @@ describe("createWizardAudit", () => {
     const audit = createWizardAudit("DEV_X");
     audit.log("error", "crash");
 
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
     expect(body.step).toBeUndefined();
   });
 
@@ -44,7 +44,7 @@ describe("createWizardAudit", () => {
     const audit = createWizardAudit("DEV_X");
     audit.logDetail("dropdown", "platform_change", 1, { value: "windows" });
 
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
     expect(body.category).toBe("dropdown");
     expect(body.event).toBe("platform_change");
     expect(body.detail).toBe(JSON.stringify({ value: "windows" }));
@@ -54,7 +54,7 @@ describe("createWizardAudit", () => {
     const audit = createWizardAudit("DEV_X");
     audit.logDetail("checkbox", "toggle", 2);
 
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
     expect(body.detail).toBeUndefined();
   });
 
@@ -70,7 +70,7 @@ describe("createWizardAudit", () => {
       expect.objectContaining({ method: "POST" }),
     );
 
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
     expect(body.entries).toHaveLength(2);
     expect(body.entries[0].device_id).toBe("DEV_BATCH");
     expect(body.entries[1].device_id).toBe("DEV_BATCH");

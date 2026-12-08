@@ -107,7 +107,7 @@ describe("useZones – SSE push events", () => {
     });
 
     expect(result.current.zones).toHaveLength(1);
-    expect(result.current.zones[0].master_id).toBe("ST10-001");
+    expect(result.current.zones[0]!.master_id).toBe("ST10-001");
   });
 
   it("performs initial fetch via HTTP on mount", async () => {

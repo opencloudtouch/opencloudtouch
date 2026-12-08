@@ -454,14 +454,14 @@ describe("i18n key ↔ code usage", () => {
       const content = fs.readFileSync(file, "utf-8");
       let match;
       while ((match = tCallPattern.exec(content)) !== null) {
-        keys.add(match[1]);
+        keys.add(match[1]!);
       }
       // Reset lastIndex for second pass
       while ((match = stringLiteralPattern.exec(content)) !== null) {
         const candidate = match[1];
-        const topLevel = candidate.split(".")[0];
-        if (topLevelKeys.has(topLevel)) {
-          keys.add(candidate);
+        const topLevel = candidate!.split(".")[0];
+        if (topLevelKeys.has(topLevel!)) {
+          keys.add(candidate!);
         }
       }
     }
@@ -476,7 +476,7 @@ describe("i18n key ↔ code usage", () => {
       const content = fs.readFileSync(file, "utf-8");
       let match;
       while ((match = dynamicPattern.exec(content)) !== null) {
-        prefixes.push(match[1]);
+        prefixes.push(match[1]!);
       }
     }
     return prefixes;

@@ -42,35 +42,35 @@ describe("ProgressTracker", () => {
     // description fallback (`description || ""`) is exercised by the
     // no-description sibling in the same status pair. Assert on the parts
     // that come straight from props, not on exact translated punctuation.
-    const pendingNoDesc = circles[0].getAttribute("aria-label") ?? "";
+    const pendingNoDesc = circles[0]!.getAttribute("aria-label") ?? "";
     expect(pendingNoDesc).toContain("Prepare USB");
     expect(pendingNoDesc).not.toContain("undefined");
 
-    const pendingWithDesc = circles[1].getAttribute("aria-label") ?? "";
+    const pendingWithDesc = circles[1]!.getAttribute("aria-label") ?? "";
     expect(pendingWithDesc).toContain("Detect Device");
     expect(pendingWithDesc).toContain("Detect the SoundTouch on the network");
 
-    const inProgressNoDesc = circles[2].getAttribute("aria-label") ?? "";
+    const inProgressNoDesc = circles[2]!.getAttribute("aria-label") ?? "";
     expect(inProgressNoDesc).toContain("Backup Config");
     expect(inProgressNoDesc).not.toContain("undefined");
 
-    const inProgressWithDesc = circles[3].getAttribute("aria-label") ?? "";
+    const inProgressWithDesc = circles[3]!.getAttribute("aria-label") ?? "";
     expect(inProgressWithDesc).toContain("Modify Config");
     expect(inProgressWithDesc).toContain("Point the device at the new server");
 
-    const completedNoDesc = circles[4].getAttribute("aria-label") ?? "";
+    const completedNoDesc = circles[4]!.getAttribute("aria-label") ?? "";
     expect(completedNoDesc).toContain("Verify Setup");
     expect(completedNoDesc).not.toContain("undefined");
 
-    const completedWithDesc = circles[5].getAttribute("aria-label") ?? "";
+    const completedWithDesc = circles[5]!.getAttribute("aria-label") ?? "";
     expect(completedWithDesc).toContain("Finalize");
     expect(completedWithDesc).toContain("Write the final configuration");
 
-    const errorNoDesc = circles[6].getAttribute("aria-label") ?? "";
+    const errorNoDesc = circles[6]!.getAttribute("aria-label") ?? "";
     expect(errorNoDesc).toContain("Reboot Device");
     expect(errorNoDesc).not.toContain("undefined");
 
-    const errorWithDesc = circles[7].getAttribute("aria-label") ?? "";
+    const errorWithDesc = circles[7]!.getAttribute("aria-label") ?? "";
     expect(errorWithDesc).toContain("Confirm Redirect");
     expect(errorWithDesc).toContain("Confirm DNS redirect resolves");
 
@@ -88,18 +88,18 @@ describe("ProgressTracker", () => {
     expect(stepDivs).toHaveLength(8);
 
     // pending (index 0) and in-progress (index 2) show the plain step number.
-    expect(stepDivs[0].querySelector(".step-number")?.textContent).toBe("1");
-    expect(stepDivs[0].querySelector(".step-icon")).toBeNull();
-    expect(stepDivs[2].querySelector(".step-number")?.textContent).toBe("3");
-    expect(stepDivs[2].querySelector(".step-icon")).toBeNull();
+    expect(stepDivs[0]!.querySelector(".step-number")?.textContent).toBe("1");
+    expect(stepDivs[0]!.querySelector(".step-icon")).toBeNull();
+    expect(stepDivs[2]!.querySelector(".step-number")?.textContent).toBe("3");
+    expect(stepDivs[2]!.querySelector(".step-icon")).toBeNull();
 
     // completed (index 4) shows the checkmark icon (Lucide "check" path).
-    expect(stepDivs[4].querySelector('.step-icon svg path[d="M20 6 9 17l-5-5"]')).not.toBeNull();
-    expect(stepDivs[4].querySelector(".step-number")).toBeNull();
+    expect(stepDivs[4]!.querySelector('.step-icon svg path[d="M20 6 9 17l-5-5"]')).not.toBeNull();
+    expect(stepDivs[4]!.querySelector(".step-number")).toBeNull();
 
     // error (index 6) shows the cross icon (Lucide "x" path).
-    expect(stepDivs[6].querySelector('.step-icon svg path[d="M18 6 6 18"]')).not.toBeNull();
-    expect(stepDivs[6].querySelector(".step-number")).toBeNull();
+    expect(stepDivs[6]!.querySelector('.step-icon svg path[d="M18 6 6 18"]')).not.toBeNull();
+    expect(stepDivs[6]!.querySelector(".step-number")).toBeNull();
   });
 
   it("marks only the step matching currentStep as active, and omits the connector before the first step", () => {
@@ -108,13 +108,13 @@ describe("ProgressTracker", () => {
     const stepDivs = container.querySelectorAll(".progress-step");
 
     // currentStep=3 → only the third step (id 3, index 2) gets the "active" class.
-    expect(stepDivs[2].className).toContain("active");
-    expect(stepDivs[0].className).not.toContain("active");
-    expect(stepDivs[7].className).not.toContain("active");
+    expect(stepDivs[2]!.className).toContain("active");
+    expect(stepDivs[0]!.className).not.toContain("active");
+    expect(stepDivs[7]!.className).not.toContain("active");
 
     // Every step except the first renders a connector (drawn between the previous circle and its own).
-    expect(stepDivs[0].querySelector(".step-connector")).toBeNull();
-    expect(stepDivs[1].querySelector(".step-connector")).not.toBeNull();
-    expect(stepDivs[7].querySelector(".step-connector")).not.toBeNull();
+    expect(stepDivs[0]!.querySelector(".step-connector")).toBeNull();
+    expect(stepDivs[1]!.querySelector(".step-connector")).not.toBeNull();
+    expect(stepDivs[7]!.querySelector(".step-connector")).not.toBeNull();
   });
 });

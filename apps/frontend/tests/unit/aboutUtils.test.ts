@@ -62,7 +62,7 @@ describe("getRandomThankYou", () => {
     // Exercises `categoryPhrases?.[currentLang] ?? categoryPhrases?.["en"]` — "xx"
     // has no phrase list of its own, so the result must come from the `en` list.
     const result = getRandomThankYou(false, "xx");
-    expect(THANK_YOU_PHRASES.regular.en).toContain(result);
+    expect(THANK_YOU_PHRASES.regular!.en).toContain(result);
   });
 
   it("strips the region code so en-US resolves the same phrase list as en", () => {
@@ -75,7 +75,7 @@ describe("getRandomThankYou", () => {
     vi.restoreAllMocks();
 
     expect(resultRegionCoded).toBe(resultPlainEn);
-    expect(resultRegionCoded).toBe(THANK_YOU_PHRASES.regular.en[0]);
+    expect(resultRegionCoded).toBe(THANK_YOU_PHRASES.regular!.en![0]);
   });
 
   it("returns German phrases for de", () => {

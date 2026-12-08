@@ -1362,7 +1362,7 @@ describe("Devices Page", () => {
       await waitFor(() => expect(screen.getByTestId("preset-2-name")).toHaveTextContent("NDR 2"));
 
       act(() =>
-        sseSubs.presets({
+        sseSubs.presets!({
           device_id: "AABBCC123456",
           presets: [presetRows[0], { ...presetRows[1], station_name: "Radio Neu" }],
         })
@@ -1754,10 +1754,10 @@ describe("Devices Page", () => {
 
     describe("stereo pair shown as one device", () => {
       const left = {
-        ...mockDevices[1],
+        ...mockDevices[1]!,
         name: "Office left",
         ip: "10.0.0.5",
-        stereo_role: "LEFT",
+        stereo_role: "LEFT" as const,
         stereo_master: true,
         stereo_pair_id: 7,
         stereo_pair_name: "Office Stereo",
@@ -1765,11 +1765,11 @@ describe("Devices Page", () => {
         stereo_master_name: "Office left",
       };
       const right = {
-        ...mockDevices[1],
+        ...mockDevices[1]!,
         device_id: "RIGHT00000001",
         name: "Office right",
         ip: "10.0.0.6",
-        stereo_role: "RIGHT",
+        stereo_role: "RIGHT" as const,
         stereo_master: false,
         stereo_pair_id: 7,
         stereo_pair_name: "Office Stereo",
@@ -1826,7 +1826,7 @@ describe("Devices Page", () => {
         await renderPair();
 
         expect(screen.queryByRole("button", { name: /Remove device/ })).toBeNull();
-        fireEvent.click(q("device-remove"));
+        fireEvent.click(q("device-remove")!);
         fireEvent.click(
           within(screen.getByRole("alertdialog")).getByRole("button", { name: "Dissolve" })
         );
@@ -1838,7 +1838,7 @@ describe("Devices Page", () => {
       it("does not announce that presets are lost when the pair is dissolved", async () => {
         await renderPair();
 
-        fireEvent.click(q("device-remove"));
+        fireEvent.click(q("device-remove")!);
 
         expect(screen.getByRole("alertdialog")).not.toHaveTextContent(/preset/i);
       });

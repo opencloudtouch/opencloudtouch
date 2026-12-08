@@ -96,7 +96,7 @@ describe("RadioSearch DLNA tab", () => {
   it("cancel changes nothing", async () => {
     const { onClose, onDlnaSave } = setup();
     await userEvent.click(screen.getByRole("button", { name: "DLNA" }));
-    await userEvent.click(screen.getAllByRole("button", { name: /close/i })[0]);
+    await userEvent.click(screen.getAllByRole("button", { name: /close/i })[0]!);
     expect(onClose).toHaveBeenCalled();
     expect(api.saveDlnaPreset).not.toHaveBeenCalled();
     expect(onDlnaSave).not.toHaveBeenCalled();

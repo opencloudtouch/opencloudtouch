@@ -170,7 +170,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         if (width > 400) {
           cy.get(".progress-step .step-connector").should("have.length", 4);
           cy.get(".progress-step .step-connector").each(($c) => {
-            expect(getComputedStyle($c[0]).backgroundColor, "connector colour").to.equal("rgb(76, 175, 80)");
+            expect(getComputedStyle($c[0]!).backgroundColor, "connector colour").to.equal("rgb(76, 175, 80)");
           });
         }
       });
@@ -213,7 +213,7 @@ describe("Responsive layout", { retries: 0 }, () => {
           // skipped step 2 and completed steps: every connector is green
           cy.get(".progress-step .step-connector").should("have.length", 4);
           cy.get(".progress-step .step-connector").each(($c) => {
-            expect(getComputedStyle($c[0]).backgroundColor, "connector colour").to.equal("rgb(76, 175, 80)");
+            expect(getComputedStyle($c[0]!).backgroundColor, "connector colour").to.equal("rgb(76, 175, 80)");
           });
         }
       });
@@ -246,7 +246,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         if (width >= 414) {
           // A long German label must stay on one line (it once broke mid-word because the duration shared its row).
           cy.contains(".restore-execution__label", "Konfigurationsdateien").then(($label) => {
-            expect($label[0].getBoundingClientRect().height, "label height (one line)").to.be.lessThan(30);
+            expect($label[0]!.getBoundingClientRect().height, "label height (one line)").to.be.lessThan(30);
           });
         }
         // There is no Next button after a failed restore (onNext is only set on success); Back is available to try again

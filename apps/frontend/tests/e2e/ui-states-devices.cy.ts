@@ -10,7 +10,7 @@ import { DEVICES } from "./support/wizardMocks";
 
 const STATUSES = ["configured", "pending", "unconfigured", "outdated", "failed"] as const;
 const devices = STATUSES.map((status, i) => ({ ...DEVICES[i], setup_status: status }));
-const id = (i: number) => devices[i].device_id;
+const id = (i: number) => devices[i]!.device_id;
 
 const PRESET = {
   id: 1,
@@ -113,18 +113,18 @@ describe("Devices page states", () => {
         zones: [
           {
             master_id: id(1),
-            master_ip: devices[1].ip,
+            master_ip: devices[1]!.ip,
             is_master: false,
             members: [
-              { device_id: id(1), ip_address: devices[1].ip, role: "master", name: devices[1].name },
-              { device_id: id(0), ip_address: devices[0].ip, role: "slave", name: devices[0].name },
+              { device_id: id(1), ip_address: devices[1]!.ip, role: "master", name: devices[1]!.name },
+              { device_id: id(0), ip_address: devices[0]!.ip, role: "slave", name: devices[0]!.name },
             ],
           },
         ],
       });
       visitDevice(0);
       cy.get(".pr.pr--dis .pr-main").should("have.attr", "aria-disabled", "true");
-      cy.get(".dv-zone-hint").should("be.visible").and("contain.text", devices[1].name);
+      cy.get(".dv-zone-hint").should("be.visible").and("contain.text", devices[1]!.name);
     });
   });
 
