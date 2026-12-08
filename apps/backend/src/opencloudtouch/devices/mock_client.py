@@ -4,8 +4,8 @@ Mock device client for testing and development without real devices.
 Provides deterministic responses that simulate device HTTP API.
 """
 
+import copy
 import logging
-from dataclasses import replace
 from typing import ClassVar, Optional
 
 from opencloudtouch.devices.client import (
@@ -166,7 +166,10 @@ class MockDeviceClient(DeviceClient):
         shuffle, repeat = self._SETTINGS.get(
             self.device_id, ("SHUFFLE_OFF", "REPEAT_OFF")
         )
-        return replace(now_playing, shuffle_setting=shuffle, repeat_setting=repeat)
+        # A copy keeps the shared mock data unchanged; copy() keeps the NowPlayingInfo type.
+        result = copy.copy(now_playing)
+        result.shuffle_setting, result.repeat_setting = shuffle, repeat
+        return result
 
     @classmethod
     def reset_settings(cls) -> None:

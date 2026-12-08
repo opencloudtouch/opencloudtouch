@@ -41,8 +41,8 @@ class NowPlayingInfo:
     artwork_url: Optional[str] = None
     location: Optional[str] = None  # ContentItem location (DLNA preset match)
     source_account: Optional[str] = None  # ContentItem sourceAccount
-    shuffle_setting: Optional[str] = None  # SHUFFLE_ON/OFF; None = not supported
-    repeat_setting: Optional[str] = None  # REPEAT_OFF/ALL/ONE; None = not supported
+    shuffle_setting: Optional[str] = None  # SHUFFLE_ON/OFF; None if not supported
+    repeat_setting: Optional[str] = None  # REPEAT_OFF/ALL/ONE; None if not supported
     skip_enabled: bool = False  # <skipEnabled /> marker: Next is possible
     skip_previous_enabled: bool = False  # <skipPreviousEnabled /> marker
 

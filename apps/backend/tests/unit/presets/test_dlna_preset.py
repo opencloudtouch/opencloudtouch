@@ -254,7 +254,7 @@ async def test_paging_over_time_budget_is_504(service, speaker, repo):
         _page(0, 50), total=5000
     )
     clock = iter([0.0, 10.0, 61.0])
-    with patch("opencloudtouch.presets.service.time.monotonic", lambda: next(clock)):
+    with patch("opencloudtouch.presets.service.time.monotonic", side_effect=clock):
         with pytest.raises(CodedApiError) as exc:
             await _save(service, object_id="999")
     assert (exc.value.status_code, exc.value.code) == (504, "dlna_server_timeout")
