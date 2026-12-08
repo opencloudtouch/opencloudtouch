@@ -6,6 +6,8 @@
  * "Mock Slow Search Server" times out on every field, that of "Mock Title Search Server" on every
  * field but the title, so their one-time search probe fails or passes only the title.
  */
+import { tick } from "./support/react";
+
 describe("DLNA in the preset dialog", () => {
   const apiUrl = Cypress.expose("apiUrl");
   const SERVER_ID = "4d696e69-0000-0000-0000-00000000c0de";
@@ -322,7 +324,7 @@ describe("DLNA in the preset dialog", () => {
     it("shows a spinner while the album view loads and lets a later folder win", () => {
       cy.intercept("GET", "**/api/dlna/servers/*/album-root", (request) =>
         request.continue((r) => { r.setDelay(2500); })
-      );
+      ).as("albumRoot");
       openDialog(1);
       openServer();
       cy.contains("button", "Open album view").click();
@@ -339,7 +341,7 @@ describe("DLNA in the preset dialog", () => {
         .and("have.attr", "aria-busy", "false")
         .find(".spinner-small")
         .should("not.exist");
-      cy.wait(3000); // past the delayed answer
+      cy.wait("@albumRoot"); // the delayed answer arrived
       current().should("have.text", "Photos");
       cy.get('button[aria-label="Select Twin Song"]').should("exist");
     });
@@ -355,7 +357,7 @@ describe("DLNA in the preset dialog", () => {
       cy.get('button[aria-label="Select Album Two Track 2"]').should("exist");
       cy.get(".dlb-row--folder").should("not.exist");
       cy.get(FILTER).clear().type("zzzz");
-      cy.contains('.dlb-empty[role="status"]', "No items match the filter.").should("be.visible");
+      cy.contains("output.dlb-empty", "No items match the filter.").should("be.visible");
       cy.get(".dlb-list").should("not.exist");
     });
 
@@ -674,23 +676,26 @@ describe("DLNA in the preset dialog", () => {
       openDialog(5);
       openServer();
       cy.contains("button", "This folder").should("have.attr", "aria-pressed", "true");
+      cy.clock();
       cy.get('input[aria-label="Filter this folder"]').type("single");
       cy.get('button[aria-label="Select Single Track"]').should("exist");
       cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
-      cy.wait(1000); // longer than the search debounce
+      tick(1000); // longer than the search debounce
       cy.get("@search.all").should("have.length", 0);
     });
 
     it("searches only from two characters, once after typing stops", () => {
       cy.intercept("GET", SEARCH_URL).as("search");
       searchLibrary(5);
+      cy.clock();
       cy.get(SEARCH).type("s");
       cy.contains("Enter at least 2 characters.").should("be.visible");
-      cy.wait(1000);
+      tick(1000); // longer than the search debounce
       cy.get("@search.all").should("have.length", 0);
       cy.get(SEARCH).type("ong 00");
+      tick(1000);
       cy.wait("@search").its("request.query.q").should("eq", "song 00");
-      cy.wait(1000);
+      tick(1000);
       cy.get("@search.all").should("have.length", 1);
     });
 
@@ -733,8 +738,8 @@ describe("DLNA in the preset dialog", () => {
         .should("contain.text", "The search failed.")
         .contains("button", "Retry")
         .click();
-      cy.contains('[role="status"]', "Searching").should("be.visible");
-      cy.contains('[role="status"]', "No results.", { timeout: 15000 }).should("be.visible");
+      cy.contains("output", "Searching").should("be.visible");
+      cy.contains("output", "No results.", { timeout: 15000 }).should("be.visible");
       cy.get("@search.all").should("have.length", 2);
     });
 
