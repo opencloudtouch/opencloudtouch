@@ -53,6 +53,7 @@ async function waitForServer(): Promise<void> {
   throw new Error("OCT did not answer within 90 s after the restart");
 }
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(!oct || !deviceId || !(slot >= 1 && slot <= 6) || !restartCmd, "hardware env missing");
 
 test("shows a preset change made after a server restart without a reload", async ({ page }) => {
@@ -60,14 +61,21 @@ test("shows a preset change made after a server restart without a reload", async
   const original = presets.find((p) => p.preset_number === slot);
   if (!original || original.dlna) throw new Error(`Slot ${slot} must hold a radio preset.`);
   const row = page.locator(`[data-testid="preset-${slot}"]`);
+  // The page's device event stream answered: opened on load, reopened after the restart.
+  const streamOpen = () =>
+    page.waitForResponse((r) => r.url().includes("/api/events/device-stream") && r.ok(), {
+      timeout: 120000,
+    });
   try {
+    const opened = streamOpen();
     await page.goto(`/?device=${encodeURIComponent(deviceId)}`);
+    await opened;
     await expect(row).toContainText(original.station_name, { timeout: 20000 });
 
+    const reopened = streamOpen();
     execSync(restartCmd, { stdio: "inherit", timeout: 60000 });
     await waitForServer();
-    // The browser's own retry needs a few seconds after the server answers again.
-    await page.waitForTimeout(15000);
+    await reopened;
 
     const renamed = `${original.station_name} (restart check)`;
     expect((await save(original, renamed)).status).toBe(201);

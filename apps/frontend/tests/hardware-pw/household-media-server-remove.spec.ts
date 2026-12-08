@@ -20,6 +20,7 @@ const server = process.env.CYPRESS_HW_DLNA_SERVER ?? "";
 const SYNC_MS = 30000; // speaker callback, OCT push, the speaker's /full
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceA || !deviceB || !server,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_OTHER_DEVICE_ID, _HW_DLNA_SERVER"

@@ -88,6 +88,7 @@ async function bothShow(
   console.log(`${label}: both pages after ${Date.now() - t0} ms`);
 }
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(!oct || !deviceId || !(slot >= 1 && slot <= 6), "hardware env missing");
 
 test("pages follow the speaker and each other; the power button acts like the power key", async ({

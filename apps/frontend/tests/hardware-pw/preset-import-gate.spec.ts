@@ -30,6 +30,7 @@ const KEPT_HINT =
   "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.";
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !reboot || !docker,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_REBOOT=1, _HW_DOCKER"
@@ -114,6 +115,7 @@ test("stored presets survive a speaker that uses another Marge server", async ({
 
   // a. idle check, volume 1, snapshot
   const playing = /playStatus>(PLAY|BUFFERING)_STATE/.test(await speaker(ip, "/now_playing"));
+  // Never starts over someone's playback: skipped while the speaker plays.
   test.skip(playing, "the speaker plays; run it when idle");
   await speaker(ip, "/volume", "<volume>1</volume>");
   await expect

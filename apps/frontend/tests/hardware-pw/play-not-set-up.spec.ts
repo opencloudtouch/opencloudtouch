@@ -20,6 +20,7 @@ const NOT_SET_UP =
   "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.";
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !station,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_TUNEIN_STATION"
@@ -71,8 +72,10 @@ test("a speaker not set up for OCT names the setup wizard when it cannot play", 
       return false;
     }
   })();
+  // Needs a speaker whose Marge URL does not point at this OCT yet: skipped otherwise.
   test.skip(pointsHere, "the speaker's margeURL points at this OCT; use a speaker not set up");
   const playing = /playStatus>(PLAY|BUFFERING)_STATE/.test(await speaker(ip, "/now_playing"));
+  // Never starts over someone's playback: skipped while the speaker plays.
   test.skip(playing, "the speaker plays; run it when idle");
   await volumeOne(ip);
 

@@ -27,6 +27,7 @@ const BOOT_MS = 300000; // reboot plus the speaker's first /full
 const WRONG_IP = "192.0.2.1"; // TEST-NET-1, never a speaker
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !reboot || !docker,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_REBOOT=1, _HW_DOCKER"
@@ -130,6 +131,7 @@ test("the Marge token identifies the speaker after reboots, AddDevice and a wron
 
   // a. idle check and snapshot
   const playing = /playStatus>(PLAY|BUFFERING)_STATE/.test(await speaker(ip, "/now_playing"));
+  // Never starts over someone's playback: skipped while the speaker plays.
   test.skip(playing, "the speaker plays; run it when idle");
   const acc = account(await speaker(ip, "/info"));
   const presets = presetKey(await speaker(ip, "/presets"));

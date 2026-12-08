@@ -19,6 +19,7 @@ const reboot = process.env.CYPRESS_HW_REBOOT === "1";
 const BOOT_MS = 240000; // reboot plus the speaker's first /full
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(!oct || !deviceId || !household, "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_HOUSEHOLD");
 test.setTimeout(BOOT_MS + 120000);
 
