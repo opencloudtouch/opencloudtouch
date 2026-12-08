@@ -155,7 +155,7 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
         }
       };
 
-      loadPresets();
+      void loadPresets();
     }, SYNC_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);

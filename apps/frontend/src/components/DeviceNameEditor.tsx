@@ -105,7 +105,7 @@ export default function DeviceNameEditor({
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      save();
+      void save();
     } else if (e.key === "Escape") {
       cancel();
     }
@@ -115,7 +115,7 @@ export default function DeviceNameEditor({
     if (saving) return;
     const trimmed = editValue.trim();
     if (trimmed && trimmed !== name) {
-      save();
+      void save();
     } else {
       cancel();
     }

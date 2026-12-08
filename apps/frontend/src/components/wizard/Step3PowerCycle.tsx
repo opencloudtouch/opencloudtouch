@@ -67,7 +67,7 @@ export default function Step3PowerCycle({
     // Auto-check after 30 seconds
     if (checkAttempts === 0) {
       const timer = setTimeout(() => {
-        handleCheckPorts();
+        void handleCheckPorts();
       }, 30000);
       return () => clearTimeout(timer);
     }
@@ -272,11 +272,11 @@ export default function Step3PowerCycle({
 
             {sshClient === "terminal" && (
               <CopyableCommand
-                command={`ssh \\
-  -o HostKeyAlgorithms=ssh-rsa \\
-  -o PubkeyAcceptedKeyTypes=ssh-rsa \\
-  -o KexAlgorithms=diffie-hellman-group1-sha1 \\
-  -o Ciphers=aes128-cbc \\
+                command={String.raw`ssh \
+  -o HostKeyAlgorithms=ssh-rsa \
+  -o PubkeyAcceptedKeyTypes=ssh-rsa \
+  -o KexAlgorithms=diffie-hellman-group1-sha1 \
+  -o Ciphers=aes128-cbc \
   root@${deviceIp || "<IP>"}`}
               />
             )}

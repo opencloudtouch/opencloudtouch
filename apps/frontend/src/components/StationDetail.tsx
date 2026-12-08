@@ -77,7 +77,7 @@ export default function StationDetail({
       }
     }
 
-    fetchDetail();
+    void fetchDetail();
     return () => controller.abort();
   }, [stationUuid, provider, t]);
 

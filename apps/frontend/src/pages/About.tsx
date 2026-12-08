@@ -132,7 +132,7 @@ export default function About() {
       }
     };
 
-    loadSupporters();
+    void loadSupporters();
   }, []);
 
   // Check for updates

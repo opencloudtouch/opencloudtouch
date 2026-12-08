@@ -24,7 +24,6 @@ import { isApiErrorInstance } from "../../api/types";
 interface Step5Props {
   deviceId: string;
   deviceIp: string;
-  deviceName: string;
   octUrl: string;
   onNext: () => void;
   onPrevious: () => void;
@@ -39,7 +38,7 @@ function validateTargetAddr(
   value: string,
   t: (key: string) => string
 ): { valid: boolean; error?: string } {
-  if (!value || !value.trim()) {
+  if (!value?.trim()) {
     return { valid: false, error: t("setup.wizard.step5.validationEmpty") };
   }
 
@@ -57,7 +56,6 @@ function validateTargetAddr(
 export default function Step5ConfigModification({
   deviceId: _deviceId,
   deviceIp,
-  // deviceName,
   octUrl,
   onNext,
   onPrevious,
@@ -99,7 +97,7 @@ export default function Step5ConfigModification({
         setDetecting(false);
       }
     };
-    init();
+    void init();
   }, []); // eslint-disable-line @eslint-react/exhaustive-deps
 
   const handleInputChange = (value: string) => {
@@ -392,7 +390,7 @@ export default function Step5ConfigModification({
                       onClick={() => {
                         setDnsWarning(null);
                         setBypassDnsCheck(true);
-                        handleModifyConfig({ bypassDns: true });
+                        void handleModifyConfig({ bypassDns: true });
                       }}
                       data-test="dns-proceed"
                     >
