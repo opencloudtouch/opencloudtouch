@@ -268,7 +268,7 @@ describe("DLNA in the preset dialog", () => {
         cy.get(".dlb").then(($dlb) => {
           let el = $dlb[0]!.parentElement;
           while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
-          expect(el, "scrolling ancestor").to.not.equal(null);
+          assert.isNotNull(el, "scrolling ancestor");
           return cy.wrap(Cypress.$(el as HTMLElement));
         });
       scroller().then(($el) => {
