@@ -352,7 +352,11 @@ function completeConfigStep() {
   cy.contains("button", /konfiguration.*ndern/i, { timeout: 8000 }).click({ force: true });
   cy.contains(/bmx\.bose\.com|konfiguration.*geändert|erfolgreich/i, { timeout: 10000 }).should("exist");
   // Wait explicitly for "Weiter" to be enabled (isNextDisabled=false after successful modification)
-  cy.contains("button", /weiter/i, { timeout: 8000 }).should("not.be.disabled").click();
+  // scrollBehavior is disabled in cypress.ux.config.ts, so the button below the fold must be scrolled to explicitly
+  cy.contains("button", /weiter/i, { timeout: 8000 })
+    .should("not.be.disabled")
+    .scrollIntoView()
+    .click();
   cy.wait(500);
 }
 
