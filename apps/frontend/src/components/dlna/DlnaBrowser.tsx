@@ -319,8 +319,8 @@ export default function DlnaBrowser({
             onChange={(e) => setFilter(e.target.value)}
           />
           {unsupported ? (
-            <p className="ui-small" role="status">
-              {t("dlna.search.unsupported")}
+            <p className="ui-small">
+              <output>{t("dlna.search.unsupported")}</output>
             </p>
           ) : (
             <div className="rs-sub">
