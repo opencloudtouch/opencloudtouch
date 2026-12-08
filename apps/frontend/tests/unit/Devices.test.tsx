@@ -1953,6 +1953,7 @@ describe("Devices Page", () => {
       station_favicon: null,
       source: "STORED_MUSIC",
       source_account: "s1/0",
+      source_tab: "dlna" as const,
       dlna: true,
     };
     const startSave = async () => {

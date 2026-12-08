@@ -467,7 +467,7 @@ describe("Preset Management Advanced", () => {
     const closeDialog = () => {
       // Chrome ignores synthetic keys on a native <dialog>, so fire its cancel event
       cy.get("dialog.dlg").then(($dialog) => {
-        $dialog[0].dispatchEvent(new Event("cancel", { cancelable: true }));
+        $dialog[0]!.dispatchEvent(new Event("cancel", { cancelable: true }));
       });
       cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
     };

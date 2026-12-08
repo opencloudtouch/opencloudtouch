@@ -659,7 +659,7 @@ describe("DlnaBrowser", () => {
       expect(await screen.findByText("Searching")).toBeInTheDocument();
       await userEvent.type(box(), "c");
       await waitFor(() => expect(signals).toHaveLength(2));
-      expect(signals[0].aborted).toBe(true);
+      expect(signals[0]!.aborted).toBe(true);
     });
 
     it("saves a result with its own parent id", async () => {
