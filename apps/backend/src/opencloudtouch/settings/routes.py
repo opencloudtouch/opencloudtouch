@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from opencloudtouch.core.dependencies import get_settings_service
 from opencloudtouch.core.exceptions import DomainValidationError
 from opencloudtouch.settings.service import SettingsService
+from opencloudtouch.setup.api_models import DeviceIP
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,7 @@ async def set_manual_ips(
 
 @router.delete("/manual-ips/{ip}")
 async def delete_manual_ip(
-    ip: str,
+    ip: DeviceIP,
     service: Annotated[SettingsService, Depends(get_settings_service)],
 ) -> MessageResponse:
     """

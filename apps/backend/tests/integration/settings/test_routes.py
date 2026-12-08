@@ -84,6 +84,19 @@ class TestManualIPsEndpoints:
         data = response.json()
         assert data == {"message": "IP removed successfully", "ip": ip_to_delete}
 
+    @pytest.mark.parametrize("ip", ["not-an-ip", "192.168.1.300", "localhost"])
+    def test_delete_manual_ip_rejects_invalid_ip(
+        self, client, mock_settings_service, ip
+    ):
+        """The ip path parameter is validated as an IP address: 422 on garbage."""
+        mock_settings_service.remove_manual_ip = AsyncMock()
+
+        response = client.delete(f"/api/settings/manual-ips/{ip}")
+
+        assert response.status_code == 422
+        assert response.json()["code"] == "validation_error"
+        mock_settings_service.remove_manual_ip.assert_not_called()
+
     def test_add_manual_ips_success(self, client, mock_settings_service):
         """Test POST /api/settings/manual-ips with valid IPs."""
         # Arrange

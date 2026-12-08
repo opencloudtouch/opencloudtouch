@@ -5,7 +5,6 @@ SSE stream endpoints live here so routes.py stays focused on CRUD + capabilities
 """
 
 import asyncio
-import ipaddress
 import logging
 from typing import Annotated, Any, Dict
 
@@ -24,6 +23,7 @@ from opencloudtouch.devices.events import (
 )
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.settings.service import SettingsService
+from opencloudtouch.setup.api_models import DeviceIP
 
 logger = logging.getLogger(__name__)
 
@@ -199,7 +199,7 @@ async def discover_devices_stream(
 class ProbeRequest(BaseModel):
     """Request model for single-device probe."""
 
-    ip: str = Field(..., description="IP address of the device to probe")
+    ip: DeviceIP = Field(..., description="IP address of the device to probe")
 
 
 @discovery_router.post(
@@ -227,16 +227,7 @@ async def probe_device(
         422: Invalid IP format
         404: Device not reachable at the given IP
     """
-    ip = request.ip.strip()
-
-    # Validate IP format
-    try:
-        ip = str(ipaddress.ip_address(ip))
-    except ValueError:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Invalid IP address format: {ip}",
-        )
+    ip = request.ip
 
     # Probe device
     try:
