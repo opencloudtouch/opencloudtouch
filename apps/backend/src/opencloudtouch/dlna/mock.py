@@ -160,7 +160,9 @@ def mock_object(object_id: str) -> DlnaItem:
 
 
 MOCK_SEARCH_CAPABILITIES = ["dc:title", "upnp:artist", "upnp:class"]
-_CONTAINS = re.compile(r'(\S+) contains "((?:[^"\\]|\\.)*)"')
+_CONTAINS = re.compile(
+    r'(dc:title|upnp:artist|upnp:album) contains "((?:[^"\\]|\\.)*)"'
+)
 _FIELD_ATTR = {"dc:title": "title", "upnp:artist": "artist", "upnp:album": "album"}
 _DERIVED = re.compile(r'upnp:class derivedfrom "([^"]*)"')
 
