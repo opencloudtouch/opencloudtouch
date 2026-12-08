@@ -256,7 +256,7 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
       cy.visit("/welcome");
       cy.get("details summary").scrollIntoView().click();
       cy.get("details").should("have.attr", "open");
-      cy.get('[data-test="manual-add-button"]').scrollIntoView().click({ force: true });
+      cy.get('[data-test="manual-add-button"]').scrollIntoView().click();
       cy.waitForUiSettled();
       cy.injectAxe();
       cy.checkA11y(
