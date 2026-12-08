@@ -206,7 +206,7 @@ jobs:
         run: |
           VERSION="${{ inputs.version }}"
           SIG=$(echo -n "$VERSION" | openssl dgst -sha256 -hmac "${{ secrets.BUILD_SIGNING_KEY }}" | awk '{print $NF}' | cut -c1-16)
-          echo "signature=$SIG" >> $GITHUB_OUTPUT
+          echo "signature=$SIG" >> "$GITHUB_OUTPUT"
 
       - name: Build test image for scanning
         uses: docker/build-push-action@v7
@@ -400,7 +400,7 @@ jobs:
         run: |
           VERSION="${{ inputs.version }}"
           SIG=$(echo -n "$VERSION" | openssl dgst -sha256 -hmac "${{ secrets.BUILD_SIGNING_KEY }}" | awk '{print $NF}' | cut -c1-16)
-          echo "signature=$SIG" >> $GITHUB_OUTPUT
+          echo "signature=$SIG" >> "$GITHUB_OUTPUT"
 
       - name: Build aligned-debs stage (cached in GHCR)
         if: matrix.platform == 'linux/arm/v7'
@@ -499,6 +499,7 @@ jobs:
       - name: Create manifest list and push
         working-directory: /tmp/digests
         run: |
+          # shellcheck disable=SC2046 # the tag and digest lists must split into separate arguments
           docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
             $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
 
