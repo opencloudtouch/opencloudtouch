@@ -1,6 +1,6 @@
 """Per-speaker media server routes; every state is read live from the speaker."""
 
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Query, Response
@@ -52,13 +52,13 @@ def _undiscovered(
     )
 
 
-@router.get("", response_model=NativeServerList)
+@router.get("")
 async def list_native_servers(
     native: DlnaNativeServiceDep,
     dlna: DlnaServiceDep,
     migrations: SpeakerMigrationServiceDep,
-    device_id: str = Query(...),
-    discover: bool = Query(default=True),
+    device_id: Annotated[str, Query()],
+    discover: Annotated[bool, Query()] = True,
 ) -> NativeServerList:
     """Discovered servers plus registered ones, with live states (decision 32).
 
@@ -86,7 +86,7 @@ async def list_native_servers(
     )
 
 
-@router.put("/{device_id}/servers/{server_id}", response_model=NativeServer)
+@router.put("/{device_id}/servers/{server_id}")
 async def enable_native_server(
     device_id: str,
     server_id: str,
@@ -121,7 +121,7 @@ async def remove_native_server(
     device_id: str,
     server_id: str,
     native: DlnaNativeServiceDep,
-    force: bool = Query(default=False),
+    force: Annotated[bool, Query()] = False,
 ) -> Response:
     """Remove a server; 409 with the live slot list unless ``force`` (decision 29)."""
     await native.remove(device_id, server_id, force)

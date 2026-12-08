@@ -2,6 +2,7 @@
 
 from dataclasses import asdict
 
+from typing import Annotated
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
@@ -58,9 +59,9 @@ async def get_dlna_servers(service: DlnaServiceDep) -> list[dict]:
 async def browse_dlna_server(
     server_id: str,
     service: DlnaServiceDep,
-    object_id: str = Query(default="0", max_length=512),
-    starting_index: int = Query(default=0, ge=0),
-    requested_count: int = Query(default=50, ge=1, le=200),
+    object_id: Annotated[str, Query(max_length=512)] = "0",
+    starting_index: Annotated[int, Query(ge=0)] = 0,
+    requested_count: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> DlnaBrowseResponse:
     """Browse one page of a media server folder."""
     try:
@@ -92,7 +93,7 @@ async def browse_dlna_server(
 async def first_child_audio(
     server_id: str,
     service: DlnaServiceDep,
-    object_id: str = Query(max_length=512),
+    object_id: Annotated[str, Query(max_length=512)],
 ) -> FirstChildAudio:
     """Tell whether a folder starts with an audio item (playable as preset)."""
     try:
@@ -109,7 +110,7 @@ async def first_child_audio(
 async def get_dlna_object_path(
     server_id: str,
     service: DlnaServiceDep,
-    object_id: str = Query(min_length=1, max_length=512),
+    object_id: Annotated[str, Query(min_length=1, max_length=512)],
 ) -> DlnaObjectPath:
     """Ancestor folders of a saved object, read live (edit prefill)."""
     try:

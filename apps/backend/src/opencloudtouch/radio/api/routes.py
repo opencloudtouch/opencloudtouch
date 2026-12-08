@@ -85,17 +85,17 @@ class ProviderType(str, Enum):
 # Endpoints
 @router.get("/search", response_model=RadioSearchResponse)
 async def search_stations(
-    q: str = Query(..., min_length=1, description="Search query"),
-    search_type: SearchType = Query(
-        SearchType.NAME, description="Search type: name, country, or tag"
-    ),
+    q: Annotated[str, Query(min_length=1, description="Search query")],
+    search_type: Annotated[
+        SearchType, Query(description="Search type: name, country, or tag")
+    ] = SearchType.NAME,
     limit: Annotated[
         int, Query(ge=1, le=50, description="Maximum number of results")
     ] = 10,
     offset: Annotated[int, Query(ge=0, description="Offset for pagination")] = 0,
-    provider: ProviderType = Query(
-        ProviderType.RADIOBROWSER, description="Radio provider: radiobrowser or tunein"
-    ),
+    provider: Annotated[
+        ProviderType, Query(description="Radio provider: radiobrowser or tunein")
+    ] = ProviderType.RADIOBROWSER,
 ):
     """
     Search radio stations.
@@ -153,9 +153,9 @@ async def search_stations(
 @router.get("/station/{uuid}", response_model=RadioStationResponse)
 async def get_station_detail(
     uuid: str,
-    provider: ProviderType = Query(
-        ProviderType.RADIOBROWSER, description="Radio provider: radiobrowser or tunein"
-    ),
+    provider: Annotated[
+        ProviderType, Query(description="Radio provider: radiobrowser or tunein")
+    ] = ProviderType.RADIOBROWSER,
 ):
     """
     Get radio station detail by UUID.

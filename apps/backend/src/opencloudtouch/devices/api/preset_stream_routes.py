@@ -13,6 +13,7 @@ acts as an HTTP proxy to fetch HTTPS streams from RadioBrowser.
 import logging
 
 import httpx
+from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Path as FastAPIPath
 from fastapi.responses import Response, StreamingResponse
@@ -55,9 +56,11 @@ descriptor_router = APIRouter(prefix="/descriptor/device", tags=["device-descrip
 @router.get("/{device_id}/preset/{preset_id}")
 async def stream_device_preset(
     state_manager: DeviceStateManagerDep,
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_id: int = FastAPIPath(..., ge=1, le=6, description="Preset number (1-6)"),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description="Device identifier")],
+    preset_id: Annotated[
+        int, FastAPIPath(ge=1, le=6, description="Preset number (1-6)")
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Stream proxy endpoint for Bose SoundTouch custom presets.
@@ -276,9 +279,11 @@ async def stream_device_preset(
 
 @descriptor_router.get("/{device_id}/preset/{preset_id}")
 async def get_preset_descriptor(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_id: int = FastAPIPath(..., ge=1, le=6, description="Preset number (1-6)"),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description="Device identifier")],
+    preset_id: Annotated[
+        int, FastAPIPath(ge=1, le=6, description="Preset number (1-6)")
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Get preset descriptor XML for Bose SoundTouch device.

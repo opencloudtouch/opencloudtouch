@@ -35,7 +35,7 @@ _discovery_lock = asyncio.Lock()
 
 @discovery_router.get("/discover")
 async def discover_devices(
-    device_service: DeviceService = Depends(get_device_service),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ) -> Dict[str, Any]:
     """
     Trigger device discovery.
@@ -68,7 +68,7 @@ async def discover_devices(
 
 @discovery_router.post("/sync")
 async def sync_devices(
-    device_service: DeviceService = Depends(get_device_service),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """
     Discover devices and sync to database.
@@ -94,7 +94,7 @@ async def sync_devices(
 
 @discovery_router.get("/discover/stream")
 async def discover_devices_stream(
-    device_service: DeviceService = Depends(get_device_service),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """
     Discover devices and stream results via Server-Sent Events (SSE).

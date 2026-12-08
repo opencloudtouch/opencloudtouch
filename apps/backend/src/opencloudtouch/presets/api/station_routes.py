@@ -7,6 +7,7 @@ to determine which stream to play.
 
 import logging
 
+from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Path as FastAPIPath
 from fastapi.responses import JSONResponse
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/stations/preset", tags=["stations"])
 
 
 async def get_descriptor_service(
-    preset_service: PresetService = Depends(get_preset_service),
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ) -> StationDescriptorService:
     """Dependency: Get StationDescriptorService instance."""
     return StationDescriptorService(preset_service)
@@ -31,11 +32,13 @@ async def get_descriptor_service(
 
 @router.get("/{device_id}/{preset_number}.json")
 async def get_station_descriptor(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_number: int = FastAPIPath(
-        ..., ge=1, le=6, description="Preset number (1-6)"
-    ),
-    descriptor_service: StationDescriptorService = Depends(get_descriptor_service),
+    device_id: Annotated[str, FastAPIPath(description="Device identifier")],
+    preset_number: Annotated[
+        int, FastAPIPath(ge=1, le=6, description="Preset number (1-6)")
+    ],
+    descriptor_service: Annotated[
+        StationDescriptorService, Depends(get_descriptor_service)
+    ],
 ):
     """
     Get station descriptor for a device preset.

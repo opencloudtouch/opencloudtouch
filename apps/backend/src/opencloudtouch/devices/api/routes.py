@@ -147,8 +147,8 @@ async def get_devices(
 
 @router.delete("")
 async def delete_all_devices(
-    device_service: DeviceService = Depends(get_device_service),
-    cfg: AppConfig = Depends(get_config),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
+    cfg: Annotated[AppConfig, Depends(get_config)],
 ):
     """
     Delete all devices from database.
@@ -176,7 +176,7 @@ async def delete_all_devices(
 @router.delete("/{device_id}")
 async def delete_by_device_id(
     device_id: str,
-    device_service: DeviceService = Depends(get_device_service),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """
     Delete device by id from database.
@@ -193,7 +193,8 @@ async def delete_by_device_id(
 
 @router.get("/{device_id}", response_model=DeviceResponse)
 async def get_device(
-    device_id: str, device_service: DeviceService = Depends(get_device_service)
+    device_id: str,
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """
     Get single device by device_id.
@@ -217,7 +218,8 @@ async def get_device(
 
 @router.get("/{device_id}/capabilities")
 async def get_device_capabilities_endpoint(
-    device_id: str, device_service: DeviceService = Depends(get_device_service)
+    device_id: str,
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """
     Get device capabilities for UI feature detection.
@@ -266,8 +268,8 @@ class SetBassRequest(BaseModel):
 @router.get("/{device_id}/settings/bass")
 async def get_device_bass(
     device_id: str,
-    device_service: DeviceService = Depends(get_device_service),
-    state_manager: DeviceStateManager = Depends(get_device_state_manager),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
+    state_manager: Annotated[DeviceStateManager, Depends(get_device_state_manager)],
 ):
     """Get the current bass state reported by a SoundTouch device."""
     bass = await _device_op(
@@ -329,8 +331,8 @@ class KeyPressResponse(BaseModel):
 async def press_key(
     device_id: str,
     key: str,
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
     state: str = "both",
-    device_service: DeviceService = Depends(get_device_service),
 ):
     """
     Simulate a key press on a device.
@@ -742,8 +744,8 @@ async def get_volume(
 @router.put("/{device_id}/volume")
 async def set_volume(
     device_id: str,
-    level: int = Body(..., embed=True, ge=0, le=100),
-    device_service: DeviceService = Depends(get_device_service),
+    level: Annotated[int, Body(embed=True, ge=0, le=100)],
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """Set volume level (0-100)."""
     vol = await _device_op(
@@ -757,8 +759,8 @@ async def set_volume(
 @router.put("/{device_id}/mute")
 async def set_mute(
     device_id: str,
-    muted: bool = Body(..., embed=True),
-    device_service: DeviceService = Depends(get_device_service),
+    muted: Annotated[bool, Body(embed=True)],
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """Set mute state."""
     vol = await _device_op(
@@ -799,8 +801,8 @@ async def select_source(
 )
 async def reboot_device(
     device_id: str,
-    device_service: DeviceService = Depends(get_device_service),
-    state_manager: DeviceStateManager = Depends(get_device_state_manager),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
+    state_manager: Annotated[DeviceStateManager, Depends(get_device_state_manager)],
 ):
     """Reboot a device."""
     await _device_op(

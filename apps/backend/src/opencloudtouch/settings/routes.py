@@ -34,7 +34,7 @@ class MessageResponse(BaseModel):
     ip: str
 
 
-@router.get("/manual-ips", response_model=ManualIPsResponse)
+@router.get("/manual-ips")
 async def get_manual_ips(
     service: Annotated[SettingsService, Depends(get_settings_service)],
 ) -> ManualIPsResponse:
@@ -50,7 +50,6 @@ async def get_manual_ips(
 
 @router.post(
     "/manual-ips",
-    response_model=ManualIPsResponse,
     status_code=status.HTTP_200_OK,
 )
 async def set_manual_ips(
@@ -78,7 +77,7 @@ async def set_manual_ips(
         ) from e
 
 
-@router.delete("/manual-ips/{ip}", response_model=MessageResponse)
+@router.delete("/manual-ips/{ip}")
 async def delete_manual_ip(
     ip: str,
     service: Annotated[SettingsService, Depends(get_settings_service)],

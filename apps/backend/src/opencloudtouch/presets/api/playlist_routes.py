@@ -20,6 +20,7 @@ Created: 2026-02-15 (Playlist-File Hypothesis Test)
 
 import logging
 
+from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Path as FastAPIPath
 from fastapi.responses import PlainTextResponse
@@ -93,11 +94,11 @@ async def _get_preset_content(
     },
 )
 async def get_playlist_m3u(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_number: int = FastAPIPath(
-        ..., ge=1, le=6, description="Preset number (1-6)"
-    ),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description="Device identifier")],
+    preset_number: Annotated[
+        int, FastAPIPath(ge=1, le=6, description="Preset number (1-6)")
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Get M3U playlist file for a device preset.
@@ -172,11 +173,11 @@ async def get_playlist_m3u(
     },
 )
 async def get_playlist_pls(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_number: int = FastAPIPath(
-        ..., ge=1, le=6, description="Preset number (1-6)"
-    ),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description="Device identifier")],
+    preset_number: Annotated[
+        int, FastAPIPath(ge=1, le=6, description="Preset number (1-6)")
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Get PLS playlist file for a device preset.
