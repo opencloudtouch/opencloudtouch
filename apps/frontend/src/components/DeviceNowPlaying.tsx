@@ -42,7 +42,7 @@ function Art({ url, icon }: { readonly url: string; readonly icon?: () => ReactE
 /** The row keeps its height when nothing plays: the card must not grow when the data arrives. */
 const PLACEHOLDER = <div className="dnp dnp--empty" aria-hidden="true" />;
 
-export function DeviceNowPlaying({ nowPlaying, loading, presetName }: DeviceNowPlayingProps) {
+export function DeviceNowPlaying({ nowPlaying, loading, presetName }: Readonly<DeviceNowPlayingProps>) {
   const { t } = useTranslation();
   // Only show if actually playing
   if (loading || nowPlaying?.state !== "PLAY_STATE") {

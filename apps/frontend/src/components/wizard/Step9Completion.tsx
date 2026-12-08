@@ -23,7 +23,7 @@ export default function Step9Completion({
   backupPath,
   ntpServer,
   onFinish,
-}: Step9Props) {
+}: Readonly<Step9Props>) {
   const navigate = useNavigate();
   const { t } = useTranslation();
 

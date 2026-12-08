@@ -29,7 +29,7 @@ export default function Step3PowerCycle({
   deviceName,
   onSSHDecision,
   onPrevious,
-}: Step3Props) {
+}: Readonly<Step3Props>) {
   const { t } = useTranslation();
   const [checking, setChecking] = useState(false);
   const [portsAvailable, setPortsAvailable] = useState(false);

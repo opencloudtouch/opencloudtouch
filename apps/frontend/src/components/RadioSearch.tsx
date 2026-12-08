@@ -200,7 +200,7 @@ function SearchChips({
   onProviderChange,
   onManualMode,
   onDlnaMode,
-}: SearchChipsProps) {
+}: Readonly<SearchChipsProps>) {
   const { t } = useTranslation();
   const canSearch = query.trim().length >= 2;
 
@@ -281,7 +281,7 @@ function SearchResults({
   loadingMore,
   onOpenDetail,
   onLoadMore,
-}: SearchResultsProps) {
+}: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
 
   return (
@@ -396,7 +396,7 @@ export default function RadioSearch({
   existingPreset,
   deviceId,
   onDlnaSave,
-}: RadioSearchProps) {
+}: Readonly<RadioSearchProps>) {
   const { t } = useTranslation();
   // The dialog sets a slot from a station search, a stream URL or DLNA, not just a search
   const title = _presetNumber

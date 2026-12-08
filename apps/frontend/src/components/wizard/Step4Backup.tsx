@@ -44,7 +44,7 @@ export default function Step4Backup({
   onNext,
   onPrevious,
   onBackupComplete,
-}: Step4Props) {
+}: Readonly<Step4Props>) {
   const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
   const [backupData, setBackupData] = useState<BackupResponse | null>(null);

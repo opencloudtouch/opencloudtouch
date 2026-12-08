@@ -12,7 +12,7 @@ interface CopyableCommandProps {
   command: string;
 }
 
-export default function CopyableCommand({ command }: CopyableCommandProps) {
+export default function CopyableCommand({ command }: Readonly<CopyableCommandProps>) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 

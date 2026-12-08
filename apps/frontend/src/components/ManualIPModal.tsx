@@ -19,7 +19,7 @@ interface ManualIPModalProps {
   onClose: () => void;
 }
 
-export default function ManualIPModal({ isOpen, onClose }: ManualIPModalProps) {
+export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModalProps>) {
   const { t } = useTranslation();
   const [ipList, setIpList] = useState("");
   const [error, setError] = useState<string | null>(null);

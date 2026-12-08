@@ -247,7 +247,7 @@ function MarqueeText({
   );
 }
 
-export default function NowPlaying({ nowPlaying, headerLabel, headerAction }: NowPlayingProps) {
+export default function NowPlaying({ nowPlaying, headerLabel, headerAction }: Readonly<NowPlayingProps>) {
   const { t } = useTranslation();
   const [trackOverflows, setTrackOverflows] = useState(false);
   const [artistOverflows, setArtistOverflows] = useState(false);

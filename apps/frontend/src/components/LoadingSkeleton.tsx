@@ -19,7 +19,7 @@ export function Skeleton({
   height = "20px",
   borderRadius = "4px",
   className = "",
-}: SkeletonProps) {
+}: Readonly<SkeletonProps>) {
   return (
     <div
       className={`ui-skeleton ${className}`}
@@ -86,7 +86,7 @@ interface SkeletonListProps {
   SkeletonComponent: React.ComponentType;
 }
 
-export function SkeletonList({ count, SkeletonComponent }: SkeletonListProps) {
+export function SkeletonList({ count, SkeletonComponent }: Readonly<SkeletonListProps>) {
   return (
     <>
       {Array.from({ length: count }).map((_, index) => (

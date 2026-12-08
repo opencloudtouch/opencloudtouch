@@ -47,7 +47,7 @@ export default function Step6HostsModification({
   onNext,
   onPrevious,
   onHostsModified,
-}: Step6Props) {
+}: Readonly<Step6Props>) {
   const { t } = useTranslation();
   const [customIp, setCustomIp] = useState(octIp);
   const [selectedDomains, setSelectedDomains] = useState<string[]>([...REQUIRED_DOMAINS]);

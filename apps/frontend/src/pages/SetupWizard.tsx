@@ -43,7 +43,7 @@ interface SetupWizardProps {
   isLoading?: boolean;
 }
 
-export default function SetupWizard({ devices, isLoading = false }: SetupWizardProps) {
+export default function SetupWizard({ devices, isLoading = false }: Readonly<SetupWizardProps>) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 

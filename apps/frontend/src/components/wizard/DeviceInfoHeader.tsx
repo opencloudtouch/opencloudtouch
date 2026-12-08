@@ -13,7 +13,7 @@ interface DeviceInfoHeaderProps {
   readonly rebootLocked?: boolean;
 }
 
-export default function DeviceInfoHeader({ device, rebootLocked = false }: DeviceInfoHeaderProps) {
+export default function DeviceInfoHeader({ device, rebootLocked = false }: Readonly<DeviceInfoHeaderProps>) {
   const { t } = useTranslation();
   const [rebootState, setRebootState] = useState<"idle" | "sent" | "error">("idle");
   const [confirmOpen, setConfirmOpen] = useState(false);

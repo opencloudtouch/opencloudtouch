@@ -47,7 +47,7 @@ interface ToastProviderProps {
   children: ReactNode;
 }
 
-export function ToastProvider({ children }: ToastProviderProps) {
+export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
   const [toast, setToast] = useState<ToastData | null>(null);
 
   const show = useCallback(

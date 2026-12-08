@@ -19,7 +19,7 @@ interface Step7Props {
 
 const DEFAULT_NTP_SERVER = "pool.ntp.org";
 
-export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Step7Props) {
+export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly<Step7Props>) {
   const { t } = useTranslation();
   const [ntpServer, setNtpServer] = useState(DEFAULT_NTP_SERVER);
   const [patching, setPatching] = useState(false);

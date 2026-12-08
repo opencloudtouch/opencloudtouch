@@ -82,7 +82,7 @@ export default function Step8Verification({
   onNext,
   onPrevious,
   onSkip,
-}: Step8Props) {
+}: Readonly<Step8Props>) {
   const { t } = useTranslation();
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [allTestsPassed, setAllTestsPassed] = useState(false);

@@ -61,7 +61,7 @@ export default function Step5ConfigModification({
   onPrevious,
   onConfigModified,
   onStrategyDetected,
-}: Step5Props) {
+}: Readonly<Step5Props>) {
   const { t } = useTranslation();
   const [customUrl, setCustomUrl] = useState(octUrl);
   const [validationError, setValidationError] = useState("");
