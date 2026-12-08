@@ -11,6 +11,7 @@ from opencloudtouch.core.exceptions import (
     DeviceNotFoundError,
     raise_coded,
 )
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.client import ContentItem, DeviceClient
 from opencloudtouch.devices.interfaces import IDeviceRepository
@@ -85,7 +86,11 @@ class PlayService:
             raise_coded(
                 502, error_codes.PLAY_FAILED, "The speaker could not play the item"
             )
-        logger.info("Playing a %s item on device %s", item.source, device_id)
+        logger.info(
+            "Playing a %s item on device %s",
+            clip_for_log(item.source),
+            clip_for_log(device_id),
+        )
 
     async def play_radio(
         self, device_id: str, name: str, stream_url: str, logo_url: str | None
