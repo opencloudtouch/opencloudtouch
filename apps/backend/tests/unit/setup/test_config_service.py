@@ -471,7 +471,9 @@ class TestModifyBmxUrl:
 
         assert "https://content.api.bose.io/bmx" in result.diff  # old
         assert "http://192.168.1.50:7777/bmx" in result.diff  # new (uses provided host)
-        assert "https://streaming.bose.com" in result.diff  # old marge
+        assert (
+            result.diff.splitlines().count("  - https://streaming.bose.com") == 1
+        )  # old marge
         assert "http://192.168.1.50:7777" in result.diff  # new marge
 
     @pytest.mark.asyncio
@@ -752,7 +754,7 @@ class TestModifyAlwaysUsesOverride:
         result = await service.modify_bmx_url("192.168.1.50")
         assert result.success is True
         assert "https://content.api.bose.io/bmx" in result.diff
-        assert "https://streaming.bose.com" in result.diff
+        assert result.diff.splitlines().count("  - https://streaming.bose.com") == 1
 
     @pytest.mark.asyncio
     async def test_never_writes_to_opt_bose(self, service, mock_ssh):
