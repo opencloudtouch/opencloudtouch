@@ -271,6 +271,12 @@ describe("DeviceNameEditor", () => {
     await waitFor(() => {
       expect(mockRenameDevice).toHaveBeenCalledTimes(1);
     });
+
+    // Let the delayed save settle so it cannot outlive the test environment
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Device name")).not.toBeInTheDocument();
+    });
+    expect(mockRenameDevice).toHaveBeenCalledTimes(1);
   });
 
   // REGRESSION TEST for edit icon visibility (updated 2026-06-06)
