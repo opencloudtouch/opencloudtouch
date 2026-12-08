@@ -25,10 +25,11 @@ class _ReadResult:
         self.rowcount = rowcount
         self.lastrowid = lastrowid
 
-    async def fetchone(self) -> Any:
+    # async keeps the aiosqlite cursor interface that callers await.
+    async def fetchone(self) -> Any:  # NOSONAR
         return next(self._rows, None)
 
-    async def fetchall(self) -> list[Any]:
+    async def fetchall(self) -> list[Any]:  # NOSONAR
         return list(self._rows)
 
     async def close(self) -> None:
