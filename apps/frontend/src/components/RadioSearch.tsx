@@ -721,7 +721,7 @@ export default function RadioSearch({
                   searchType={searchType}
                   onChange={(type) => {
                     setSearchType(type);
-                    if (query.trim().length >= 2) handleSearch(query, radioProvider, type);
+                    if (query.trim().length >= 2) void handleSearch(query, radioProvider, type);
                   }}
                 />
                 <input
