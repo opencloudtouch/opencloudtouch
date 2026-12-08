@@ -3,7 +3,6 @@
 from dataclasses import asdict
 from typing import Annotated
 
-from typing import Annotated
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, StringConstraints
 
