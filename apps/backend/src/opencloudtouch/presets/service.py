@@ -127,7 +127,8 @@ class PresetService:
         ):
             raise ValueError("Stream URL must use HTTP or HTTPS")
 
-        port = port if port is not None else (443 if parsed.scheme == "https" else 80)
+        if port is None:
+            port = 443 if parsed.scheme == "https" else 80
         try:
             addresses = await asyncio.wait_for(
                 asyncio.get_running_loop().getaddrinfo(
@@ -169,23 +170,25 @@ class PresetService:
                     )
                 )
                 try:
-                    async with httpx.AsyncClient(
-                        timeout=timeout, follow_redirects=False, trust_env=False
-                    ) as client:
-                        async with client.stream(
+                    async with (
+                        httpx.AsyncClient(
+                            timeout=timeout, follow_redirects=False, trust_env=False
+                        ) as client,
+                        client.stream(
                             "GET",
                             pinned_url,
                             headers={"Host": parsed.netloc},
                             extensions=extensions,
-                        ) as response:
-                            if response.status_code in {301, 302, 303, 307, 308}:
-                                location = response.headers.get("location")
-                                if not location:
-                                    raise ValueError(_UNREACHABLE_MSG)
-                                redirect_url = urljoin(current_url, location)
-                                break
-                            response.raise_for_status()
-                            return
+                        ) as response,
+                    ):
+                        if response.status_code in {301, 302, 303, 307, 308}:
+                            location = response.headers.get("location")
+                            if not location:
+                                raise ValueError(_UNREACHABLE_MSG)
+                            redirect_url = urljoin(current_url, location)
+                            break
+                        response.raise_for_status()
+                        return
                 except httpx.RequestError:
                     # Try another verified DNS address if this one cannot connect.
                     continue

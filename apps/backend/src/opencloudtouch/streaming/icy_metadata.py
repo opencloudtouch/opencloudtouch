@@ -221,30 +221,32 @@ async def probe_stream(
         support ICY or no metadata block was found within limits.
     """
     try:
-        async with asyncio.timeout(_DEFAULT_PROBE_TIMEOUT):
-            async with httpx.AsyncClient(
+        async with (
+            asyncio.timeout(_DEFAULT_PROBE_TIMEOUT),
+            httpx.AsyncClient(
                 timeout=httpx.Timeout(_DEFAULT_PROBE_TIMEOUT, connect=3.0),
                 follow_redirects=True,
-            ) as client:
-                async with client.stream(
-                    "GET",
+            ) as client,
+            client.stream(
+                "GET",
+                url,
+                headers={
+                    "Icy-MetaData": "1",
+                    "User-Agent": "OCT-ICY-Probe/1.0",
+                },
+            ) as response,
+        ):
+            result = await _read_icy_stream(response, station_name)
+            if result:
+                logger.debug(
+                    "ICY probe %s: artist=%r track=%r logo=%r (raw=%r)",
                     url,
-                    headers={
-                        "Icy-MetaData": "1",
-                        "User-Agent": "OCT-ICY-Probe/1.0",
-                    },
-                ) as response:
-                    result = await _read_icy_stream(response, station_name)
-                    if result:
-                        logger.debug(
-                            "ICY probe %s: artist=%r track=%r logo=%r (raw=%r)",
-                            url,
-                            result.artist,
-                            result.track,
-                            result.station_logo_url,
-                            result.raw_title,
-                        )
-                        return result
+                    result.artist,
+                    result.track,
+                    result.station_logo_url,
+                    result.raw_title,
+                )
+                return result
 
         logger.debug("ICY probe found no metadata for %s", url)
         return None

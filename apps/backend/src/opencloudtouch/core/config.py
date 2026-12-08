@@ -283,16 +283,12 @@ def clear_config() -> None:
     get_config.cache_clear()
 
 
-def init_config(yaml_path: Optional[Path] = None) -> AppConfig:
+def init_config() -> AppConfig:
     """Re-initialise and return the config singleton.
 
     Clears the :func:`lru_cache` so that the next :func:`get_config` call
     creates a fresh :class:`AppConfig`.  Kept for backward compatibility with
     callers that reload config after changing environment variables.
-
-    Args:
-        yaml_path: Optional YAML path (reserved — ``AppConfig`` may also be
-                   configured via environment variables directly).
 
     Returns:
         Fresh :class:`AppConfig` instance.

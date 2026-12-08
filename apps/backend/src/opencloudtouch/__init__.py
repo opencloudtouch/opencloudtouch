@@ -4,7 +4,7 @@ import os
 from importlib.metadata import PackageNotFoundError, version
 
 
-def _verify_build_signature(pkg_version: str) -> bool:
+def _verify_build_signature() -> bool:
     """Verify the build signature matches the version.
 
     CI signs the version with HMAC-SHA256 using a secret key.
@@ -58,8 +58,7 @@ def _resolve_version() -> str:
 
 def is_official_build() -> bool:
     """Check if this is a signed official build."""
-    sig = os.environ.get("OCT_BUILD_SIGNATURE", "")
-    return bool(sig) and _verify_build_signature(sig)
+    return _verify_build_signature()
 
 
 __version__ = _resolve_version()

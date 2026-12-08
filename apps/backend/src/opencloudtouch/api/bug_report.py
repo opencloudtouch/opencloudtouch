@@ -81,7 +81,7 @@ async def create_bug_report(request_body: BugReportRequest, request: Request):
             detail="Bug reporting is not configured. Set OCT_GITHUB_TOKEN.",
         )
 
-    diagnostics = await _collect_diagnostics(request, request_body.click_timestamp)
+    diagnostics = await _collect_diagnostics(request)
     body = _build_issue_body(request_body, diagnostics)
 
     # Truncate to GitHub's 65536 char limit
@@ -148,7 +148,7 @@ async def download_diagnostics(
 
     The user can drag-drop the .log.gz file into a manually created GitHub issue.
     """
-    diagnostics = await _collect_diagnostics(request, request_body.click_timestamp)
+    diagnostics = await _collect_diagnostics(request)
     log_text = github_client.build_log_text(
         diagnostics=diagnostics,
         frontend_logs=request_body.frontend_logs,
@@ -182,7 +182,7 @@ async def download_diagnostics(
 # ---------------------------------------------------------------------------
 
 
-async def _collect_diagnostics(request: Request, click_timestamp: float = 0.0) -> dict:
+async def _collect_diagnostics(request: Request) -> dict:
     """Collect backend diagnostic data (anonymized, no secrets)."""
     from opencloudtouch import __version__
 

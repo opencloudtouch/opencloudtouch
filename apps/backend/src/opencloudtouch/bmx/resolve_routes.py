@@ -78,7 +78,7 @@ def _build_oct_resolved_xml(
 
 def _is_pass_through(source: str, location: str, station_id: str) -> bool:
     """Return True if the ContentItem should be forwarded as-is to the device."""
-    if location.startswith("http://") or location.startswith("https://"):
+    if location.startswith(("http://", "https://")):
         logger.info("[BMX RESOLVE] Direct URL or OCT proxy - pass through")
         return True
     if source == "TUNEIN" and station_id:

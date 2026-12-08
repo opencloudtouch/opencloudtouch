@@ -71,13 +71,13 @@ def build_sources_xml() -> str:
     """
     lines = ['<?xml version="1.0" encoding="UTF-8" ?>', "<sources>"]
     for src in BASE_SOURCES:
-        lines.append(
-            f'    <source displayName="{src.display_name}" secret="" secretType="{src.secret_type}">'
+        lines.extend(
+            [
+                f'    <source displayName="{src.display_name}" secret="" secretType="{src.secret_type}">',
+                f'        <sourceKey type="{src.source_type}" account="{src.account}" />',
+                "    </source>",
+            ]
         )
-        lines.append(
-            f'        <sourceKey type="{src.source_type}" account="{src.account}" />'
-        )
-        lines.append("    </source>")
     lines.append("</sources>")
     return "\n".join(lines) + "\n"
 

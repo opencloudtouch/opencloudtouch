@@ -65,9 +65,9 @@ class DlnaService:
         now = self._clock()
         self._last_discovery_empty = not servers
         # Expired unknown IDs must not accumulate across refreshes.
-        for server_id, expires_at in list(self._missing_ids.items()):
-            if now >= expires_at:
-                del self._missing_ids[server_id]
+        self._missing_ids = {
+            sid: exp for sid, exp in self._missing_ids.items() if now < exp
+        }
         for server in servers:
             self._servers[server.id] = server
             self._last_seen[server.id] = now
@@ -75,10 +75,14 @@ class DlnaService:
 
         # One missed UDP response must not evict a previously found server.
         # Yet old entries must eventually disappear, even if scans stay empty.
-        for server_id, last_seen in list(self._last_seen.items()):
-            if now - last_seen >= self._stale_ttl:
-                self._servers.pop(server_id, None)
-                del self._last_seen[server_id]
+        stale = [
+            sid
+            for sid, seen in self._last_seen.items()
+            if now - seen >= self._stale_ttl
+        ]
+        for server_id in stale:
+            self._servers.pop(server_id, None)
+            del self._last_seen[server_id]
 
         # Do not retry every incoming request after a failed/empty scan.
         self._cache_expires_at = now + (self.cache_ttl if servers else self.missing_ttl)

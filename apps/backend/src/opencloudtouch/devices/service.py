@@ -7,7 +7,7 @@ Separates HTTP layer (routes) from business logic from data layer (repository).
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, Callable, List, Optional, Union
+from typing import Any, AsyncIterator, Callable, List, Optional
 
 from opencloudtouch.core.exceptions import DeviceNotFoundError, DomainValidationError
 from opencloudtouch.core.logging import clip_for_log
@@ -390,7 +390,7 @@ class DeviceService:
         )
 
     async def send_key(
-        self, device_id: str, key: Union[KeyType, str], state: str = "both"
+        self, device_id: str, key: KeyType | str, state: str = "both"
     ) -> NowPlayingInfo:
         """Send playback key and return now playing info.
 

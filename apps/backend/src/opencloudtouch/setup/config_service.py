@@ -101,9 +101,7 @@ class ConfigDiff:
     def __str__(self) -> str:
         lines = []
         for tag, old, new in self.changes:
-            lines.append(f"<{tag}>")
-            lines.append(f"  - {old}")
-            lines.append(f"  + {new}")
+            lines.extend([f"<{tag}>", f"  - {old}", f"  + {new}"])
         return "\n".join(lines)
 
 
@@ -273,8 +271,7 @@ class SoundTouchConfigService:
             len(b64),
         )
         write_cmd = (
-            f"echo '{b64}' | base64 -d > /tmp/config.new && "
-            f"mv /tmp/config.new {path}"
+            f"echo '{b64}' | base64 -d > /tmp/config.new && mv /tmp/config.new {path}"
         )
         result = await self.ssh.execute(write_cmd)
         if not result.success:

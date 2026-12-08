@@ -147,9 +147,13 @@ def build_log_text(
     """Build combined plain-text log content from diagnostics."""
     parts: list[str] = []
 
-    parts.append("=== OCT Diagnostic Bundle ===")
-    parts.append(f"Version: {diagnostics.get('backend_version', '?')}")
-    parts.append(f"Timestamp: {diagnostics.get('timestamp', '?')}")
+    parts.extend(
+        [
+            "=== OCT Diagnostic Bundle ===",
+            f"Version: {diagnostics.get('backend_version', '?')}",
+            f"Timestamp: {diagnostics.get('timestamp', '?')}",
+        ]
+    )
     if extra_info:
         parts.extend(f"{k}: {v}" for k, v in extra_info.items() if v)
     parts.append("")

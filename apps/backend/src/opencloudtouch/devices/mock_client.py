@@ -281,7 +281,6 @@ class MockDeviceClient(DeviceClient):
     async def close(self) -> None:
         """Mock close (no-op)."""
         logger.debug("[MOCK] close() for device %s", self.device_id)
-        pass
 
     async def store_preset(
         self,
