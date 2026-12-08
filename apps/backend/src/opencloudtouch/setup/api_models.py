@@ -317,53 +317,6 @@ class DetectStrategyResponse(BaseModel):
     message: str
 
 
-class AccountPairingRequest(BaseModel):
-    """Request to ensure device has a margeAccountUUID."""
-
-    device_ip: str = Field(..., description=_DEVICE_IP_DESC)
-    device_id: str = Field(..., description=_DEVICE_ID_DESC)
-
-
-class AccountPairingResponse(BaseModel):
-    """Response from account pairing."""
-
-    success: bool
-    had_uuid: bool = Field(
-        default=False, description="True if UUID was already present"
-    )
-    uuid: str = Field(default="", description="The current or newly set UUID")
-    message: str = ""
-
-
-class InitPersistenceRequest(BaseModel):
-    """Request to initialize persistence files on a factory-reset device."""
-
-    device_ip: str = Field(..., description=_DEVICE_IP_DESC)
-    device_name: str = Field(
-        max_length=100,
-        description="Device name from GET :8090/info <name>",
-    )
-    account_uuid: str = Field(
-        pattern=r"^\d{1,10}$",
-        description="margeAccountUUID (7-digit numeric, from account pairing)",
-    )
-
-
-class InitPersistenceResponse(BaseModel):
-    """Response from persistence initialization."""
-
-    success: bool
-    created_files: list[str] = Field(default_factory=list)
-    skipped_files: list[str] = Field(default_factory=list)
-    message: str = ""
-    error: Optional[str] = None
-
-
-# Aliases for backward compatibility with main's naming
-EnsureAccountRequest = AccountPairingRequest
-EnsureAccountResponse = AccountPairingResponse
-
-
 # ============================================================================
 # Restore Wizard Models
 # ============================================================================
