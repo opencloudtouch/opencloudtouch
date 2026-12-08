@@ -541,9 +541,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
                 ) : (
                   Icon.Plus(18)
                 )}
-                <span>
-                  {zoneActionLabel}
-                </span>
+                <span>{zoneActionLabel}</span>
               </button>
               {editingZone && (
                 <button type="button" className="btn btn-secondary" onClick={cancelEdit}>

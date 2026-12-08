@@ -32,7 +32,12 @@ interface AppRouterProps {
   onRetry: () => void;
 }
 
-function AppRouter({ devices: initialDevices, isLoading, error, onRetry }: Readonly<AppRouterProps>) {
+function AppRouter({
+  devices: initialDevices,
+  isLoading,
+  error,
+  onRetry,
+}: Readonly<AppRouterProps>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const devices = initialDevices;

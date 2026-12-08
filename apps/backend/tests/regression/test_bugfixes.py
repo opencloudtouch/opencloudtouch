@@ -86,9 +86,9 @@ class TestBugfix001MockRadioStationFieldMismatch:
         ]
 
         for field in radiobrowser_only_fields:
-            assert not hasattr(station, field), (
-                f"RadioStation should not have RadioBrowser-only field: {field}"
-            )
+            assert not hasattr(
+                station, field
+            ), f"RadioStation should not have RadioBrowser-only field: {field}"
 
     @pytest.mark.asyncio
     async def test_mock_stations_have_provider_field(self):
@@ -232,9 +232,9 @@ class TestBugfix002ManualIpNotUsedAfterStartup:
         result = await service.sync()
 
         # The runtime-added IP must have been discovered and synced
-        assert result.discovered == 1, (
-            "Device added via UI must be discovered in the next sync"
-        )
+        assert (
+            result.discovered == 1
+        ), "Device added via UI must be discovered in the next sync"
         assert result.synced == 1
         mock_settings_repo.get_manual_ips.assert_called_once()
 
@@ -317,12 +317,12 @@ class TestBugfix002ManualIpNotUsedAfterStartup:
 
         assert result.discovered == 1
         # Only the DB IP must have been contacted, not the stale env-var IP
-        assert any("192.168.1.60" in url for url in contacted_ips), (
-            "DB IP must be contacted"
-        )
-        assert not any("192.168.1.99" in url for url in contacted_ips), (
-            "Stale startup IP must NOT be contacted when settings_repo is present"
-        )
+        assert any(
+            "192.168.1.60" in url for url in contacted_ips
+        ), "DB IP must be contacted"
+        assert not any(
+            "192.168.1.99" in url for url in contacted_ips
+        ), "Stale startup IP must NOT be contacted when settings_repo is present"
 
 
 # BUGFIX 002 / 003 (2026-02-11): frontend-only regressions (parseApiError missing in
@@ -436,9 +436,9 @@ class TestBugfix188HardcodedDeviceIdInStreamingAccount:
         from opencloudtouch.marge.routes import streaming_full_account
 
         source = inspect.getsource(streaming_full_account)
-        assert "689E194F7D2F" not in source, (
-            "streaming_full_account must not contain hardcoded device ID"
-        )
+        assert (
+            "689E194F7D2F" not in source
+        ), "streaming_full_account must not contain hardcoded device ID"
         assert "# TODO: Get from account mapping" not in source
 
     @pytest.mark.asyncio

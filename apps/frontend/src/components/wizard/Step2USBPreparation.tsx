@@ -46,7 +46,11 @@ function getAmazonSearchUrl(query: string, lang: string): string {
   return `https://www.${domain}/s?k=${encodeURIComponent(query)}`;
 }
 
-export default function Step2USBPreparation({ deviceModel, onNext, onPrevious }: Readonly<Step2Props>) {
+export default function Step2USBPreparation({
+  deviceModel,
+  onNext,
+  onPrevious,
+}: Readonly<Step2Props>) {
   const { t, i18n } = useTranslation();
   const [platform, setPlatform] = useState<Platform>(detectPlatform);
   const [usbReady, setUsbReady] = useState(false);

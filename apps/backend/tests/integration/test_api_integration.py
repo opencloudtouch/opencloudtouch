@@ -397,9 +397,9 @@ async def test_sync_uses_manual_ips_from_database(monkeypatch):
         data = response.json()
 
         # CRITICAL: Must discover 1 device (from DB manual IP)
-        assert data["discovered"] == 1, (
-            f"Expected 1 device from DB manual IP, got {data['discovered']}"
-        )
+        assert (
+            data["discovered"] == 1
+        ), f"Expected 1 device from DB manual IP, got {data['discovered']}"
         assert data["synced"] == 1
         assert data["failed"] == 0
 

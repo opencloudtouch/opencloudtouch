@@ -771,9 +771,9 @@ class TestModifyAlwaysUsesOverride:
         all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]
         write_cmds = [c for c in all_cmds if "base64" in c]
         for cmd in write_cmds:
-            assert "/opt/Bose/etc/" not in cmd, (
-                f"Write to /opt/Bose/etc/ detected: {cmd}"
-            )
+            assert (
+                "/opt/Bose/etc/" not in cmd
+            ), f"Write to /opt/Bose/etc/ detected: {cmd}"
 
     @pytest.mark.asyncio
     async def test_write_targets_override_directly(self, service, mock_ssh):
@@ -1218,9 +1218,9 @@ class TestConfigSafetyOverride:
         all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]
         write_cmds = [c for c in all_cmds if "base64" in c or "mv " in c]
         for cmd in write_cmds:
-            assert "/opt/Bose/etc/" not in cmd, (
-                f"Write to /opt/Bose/etc/ detected in: {cmd}"
-            )
+            assert (
+                "/opt/Bose/etc/" not in cmd
+            ), f"Write to /opt/Bose/etc/ detected in: {cmd}"
 
     @pytest.mark.asyncio
     async def test_modify_creates_override_then_modifies(self, fresh, mock_ssh):

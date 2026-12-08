@@ -10,11 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Device } from "../api/devices";
-import {
-  getServerInfo,
-  enablePermanentSsh,
-  completeWizard,
-} from "../api/wizard";
+import { getServerInfo, enablePermanentSsh, completeWizard } from "../api/wizard";
 import { createWizardAudit, WizardAuditLogger } from "../hooks/useWizardAudit";
 import DeviceInfoHeader from "../components/wizard/DeviceInfoHeader";
 import ProgressTracker, { WizardStep } from "../components/wizard/ProgressTracker";
