@@ -64,7 +64,7 @@ class DlnaClient:
         starting_index: int,
         requested_count: int,
     ) -> BrowsePage:
-        if server.control_url.startswith("mock://"):
+        if server.control_url.startswith(mock.MOCK_SCHEME):
             try:
                 if browse_flag == "BrowseMetadata":
                     return BrowsePage([mock.mock_object(object_id)], 1, 1)

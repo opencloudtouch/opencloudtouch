@@ -35,6 +35,8 @@ from opencloudtouch.zones.models import ZoneMemberInfo, ZoneStatus
 
 logger = logging.getLogger(__name__)
 
+_XML_HEADERS = {"Content-Type": "application/xml"}
+
 # Transient speaker-side failures, retried once: 1602 service lookup (hardware
 # T13), 1608 "media server temporarily unavailable, please try again" (T29).
 BROWSE_RETRY_ERRORS = frozenset({1602, 1608})
@@ -357,7 +359,7 @@ class BoseDeviceClientAdapter(DeviceClient):
                 response = await client.post(
                     store_url,
                     content=xml_payload,
-                    headers={"Content-Type": "application/xml"},
+                    headers=_XML_HEADERS,
                 )
                 response.raise_for_status()
 
@@ -396,7 +398,7 @@ class BoseDeviceClientAdapter(DeviceClient):
                 response = await client.post(
                     f"{self.base_url}/removePreset",
                     content=f'<preset id="{preset_number}"/>',
-                    headers={"Content-Type": "application/xml"},
+                    headers=_XML_HEADERS,
                 )
                 response.raise_for_status()
         except Exception as e:
@@ -506,7 +508,7 @@ class BoseDeviceClientAdapter(DeviceClient):
                 response = await client.post(
                     f"{self.base_url}/bass",
                     content=f"<bass>{level}</bass>",
-                    headers={"Content-Type": "application/xml"},
+                    headers=_XML_HEADERS,
                 )
                 response.raise_for_status()
         except httpx.HTTPStatusError as e:
@@ -544,7 +546,7 @@ class BoseDeviceClientAdapter(DeviceClient):
                 response = await client.post(
                     f"{self.base_url}/name",
                     content=xml_payload,
-                    headers={"Content-Type": "application/xml"},
+                    headers=_XML_HEADERS,
                 )
                 response.raise_for_status()
 
@@ -734,7 +736,7 @@ class BoseDeviceClientAdapter(DeviceClient):
                 return await client.post(
                     f"{self.base_url}{path}",
                     content=body,
-                    headers={"Content-Type": "application/xml"},
+                    headers=_XML_HEADERS,
                 )
         except Exception as e:
             logger.warning("Request %s failed on %s: %s", path, self.ip, e)

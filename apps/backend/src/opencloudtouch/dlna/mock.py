@@ -2,11 +2,12 @@
 
 from opencloudtouch.dlna.models import BrowsePage, DlnaItem, DlnaServer
 
-MOCK_CONTROL_URL = "mock://media-server/control"
+MOCK_SCHEME = "mock://"
+MOCK_CONTROL_URL = f"{MOCK_SCHEME}media-server/control"
 MOCK_SERVER = DlnaServer(
     id="4d696e69-0000-0000-0000-00000000c0de",
     name="Mock Media Server",
-    location="mock://media-server/description.xml",
+    location=f"{MOCK_SCHEME}media-server/description.xml",
     control_url=MOCK_CONTROL_URL,
 )
 
@@ -25,7 +26,7 @@ def _track(item_id: str, parent: str, title: str) -> DlnaItem:
         parent,
         title,
         False,
-        resource_url=f"mock://media-server/{item_id}.mp3",
+        resource_url=f"{MOCK_SCHEME}media-server/{item_id}.mp3",
         media_class=_AUDIO,
         protocol_info="http-get:*:audio/mpeg:*",
     )
@@ -36,7 +37,7 @@ _IMAGE = DlnaItem(
     "photos",
     "Cover scan",
     False,
-    resource_url="mock://media-server/photo-1.jpg",
+    resource_url=f"{MOCK_SCHEME}media-server/photo-1.jpg",
     media_class="object.item.imageItem.photo",
     protocol_info="http-get:*:image/jpeg:*",
 )

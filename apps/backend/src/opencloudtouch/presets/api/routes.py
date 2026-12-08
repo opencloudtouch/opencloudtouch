@@ -14,6 +14,9 @@ from opencloudtouch.presets.service import PresetService
 
 logger = logging.getLogger(__name__)
 
+_DEVICE_ID_DESC = "Device identifier"
+_PRESET_NUMBER_DESC = "Preset number (1-6)"
+
 router = APIRouter(prefix="/api/presets", tags=["presets"])
 
 
@@ -21,8 +24,8 @@ router = APIRouter(prefix="/api/presets", tags=["presets"])
 class PresetSetRequest(BaseModel):
     """Request model for setting a preset."""
 
-    device_id: str = Field(..., description="Device identifier")
-    preset_number: int = Field(..., ge=1, le=6, description="Preset number (1-6)")
+    device_id: str = Field(..., description=_DEVICE_ID_DESC)
+    preset_number: int = Field(..., ge=1, le=6, description=_PRESET_NUMBER_DESC)
     station_uuid: str = Field(..., description="RadioBrowser station UUID")
     station_name: str = Field(..., description="Station name")
     station_url: str = Field(..., description="Stream URL")
@@ -34,7 +37,7 @@ class PresetDlnaRequest(BaseModel):
     """Request model for saving a DLNA folder/track as a native preset."""
 
     device_id: str
-    preset_number: int = Field(..., ge=1, le=6, description="Preset number (1-6)")
+    preset_number: int = Field(..., ge=1, le=6, description=_PRESET_NUMBER_DESC)
     server_id: str
     parent_id: str = "0"
     object_id: str
@@ -133,7 +136,7 @@ async def set_dlna_preset(
 @router.get("/{device_id}", response_model=List[PresetResponse])
 async def get_device_presets(
     background_tasks: BackgroundTasks,
-    device_id: str = FastAPIPath(..., description="Device identifier"),
+    device_id: str = FastAPIPath(..., description=_DEVICE_ID_DESC),
     preset_service: PresetService = Depends(get_preset_service),
 ):
     """
@@ -164,10 +167,8 @@ async def get_device_presets(
     responses={404: {"description": "Preset not found"}},
 )
 async def get_preset(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_number: int = FastAPIPath(
-        ..., ge=1, le=6, description="Preset number (1-6)"
-    ),
+    device_id: str = FastAPIPath(..., description=_DEVICE_ID_DESC),
+    preset_number: int = FastAPIPath(..., ge=1, le=6, description=_PRESET_NUMBER_DESC),
     preset_service: PresetService = Depends(get_preset_service),
 ):
     """
@@ -195,22 +196,19 @@ async def get_preset(
 
     except HTTPException:
         raise
-    except Exception as e:
-        logger.error(
-            "Error getting preset %d for device %s: %s",
+    except Exception:
+        logger.exception(
+            "Error getting preset %d for device %s",
             preset_number,
             clip_for_log(device_id, 64),
-            e,
         )
         raise HTTPException(status_code=500, detail="Failed to get preset")
 
 
 @router.delete("/{device_id}/{preset_number}", response_model=MessageResponse)
 async def clear_preset(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_number: int = FastAPIPath(
-        ..., ge=1, le=6, description="Preset number (1-6)"
-    ),
+    device_id: str = FastAPIPath(..., description=_DEVICE_ID_DESC),
+    preset_number: int = FastAPIPath(..., ge=1, le=6, description=_PRESET_NUMBER_DESC),
     preset_service: PresetService = Depends(get_preset_service),
 ):
     """
@@ -246,7 +244,7 @@ async def clear_preset(
 
 @router.delete("/{device_id}", response_model=MessageResponse)
 async def clear_all_presets(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
+    device_id: str = FastAPIPath(..., description=_DEVICE_ID_DESC),
     preset_service: PresetService = Depends(get_preset_service),
 ):
     """
@@ -270,7 +268,7 @@ async def clear_all_presets(
 
 @router.post("/{device_id}/sync", response_model=MessageResponse)
 async def sync_presets_from_device(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
+    device_id: str = FastAPIPath(..., description=_DEVICE_ID_DESC),
     preset_service: PresetService = Depends(get_preset_service),
 ):
     """
