@@ -499,8 +499,9 @@ class TestUploadScreenshot:
                 issue_number=1,
                 data_url="data:image/jpeg;base64,/9j/AAAA",
             )
-        assert result is not None
-        assert "raw.githubusercontent.com" in result
+        assert result == (
+            "https://raw.githubusercontent.com/test/repo/main/.github/bug-screenshots/issue-1.jpg"
+        )
 
 
 # ---------------------------------------------------------------------------

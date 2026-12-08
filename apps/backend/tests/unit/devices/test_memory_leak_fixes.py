@@ -222,7 +222,7 @@ class TestMetadataCacheExpiredEviction:
         result = cache.get("http://stream.example.com")
         assert result is MISSING
         # Entry should still be in cache (stale data still valid)
-        assert "http://stream.example.com" in cache._cache
+        assert cache._cache.keys() == {"http://stream.example.com"}
 
 
 class TestEventThrottleTaskCleanup:

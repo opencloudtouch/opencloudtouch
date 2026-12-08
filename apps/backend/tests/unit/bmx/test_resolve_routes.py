@@ -75,7 +75,7 @@ class TestBmxResolve:
         )
 
         assert response.status_code == 200
-        assert "stream.example.com" in response.text
+        assert response.text == self.DIRECT_URL_CONTENT_ITEM
 
     def test_tunein_station_passes_through(self, client):
         """TuneIn stations with stationId are passed through (not supported yet)."""

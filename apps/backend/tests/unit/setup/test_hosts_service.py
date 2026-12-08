@@ -206,7 +206,7 @@ class TestVTunerDomainsPresent:
 
     def test_vtuner_hosts_contains_primary_vtuner_domain(self):
         """bose.vtuner.com must be in VTUNER_HOSTS."""
-        assert "bose.vtuner.com" in SoundTouchHostsService.VTUNER_HOSTS, (
+        assert SoundTouchHostsService.VTUNER_HOSTS.count("bose.vtuner.com") == 1, (
             "BUG-02: 'bose.vtuner.com' missing from VTUNER_HOSTS. "
             "Internet Radio will fail after cloud shutdown."
         )
@@ -214,19 +214,19 @@ class TestVTunerDomainsPresent:
     def test_vtuner_hosts_contains_bose2_vtuner_domain(self):
         """bose2.vtuner.com must be in VTUNER_HOSTS."""
         assert (
-            "bose2.vtuner.com" in SoundTouchHostsService.VTUNER_HOSTS
+            SoundTouchHostsService.VTUNER_HOSTS.count("bose2.vtuner.com") == 1
         ), "BUG-02: 'bose2.vtuner.com' missing from VTUNER_HOSTS."
 
     def test_vtuner_hosts_contains_primary5_domain(self):
         """primary5.vtuner.com must be in VTUNER_HOSTS."""
         assert (
-            "primary5.vtuner.com" in SoundTouchHostsService.VTUNER_HOSTS
+            SoundTouchHostsService.VTUNER_HOSTS.count("primary5.vtuner.com") == 1
         ), "BUG-02: 'primary5.vtuner.com' missing from VTUNER_HOSTS."
 
     def test_vtuner_hosts_contains_primary6_domain(self):
         """primary6.vtuner.com must be in VTUNER_HOSTS."""
         assert (
-            "primary6.vtuner.com" in SoundTouchHostsService.VTUNER_HOSTS
+            SoundTouchHostsService.VTUNER_HOSTS.count("primary6.vtuner.com") == 1
         ), "BUG-02: 'primary6.vtuner.com' missing from VTUNER_HOSTS."
 
     def test_vtuner_hosts_contains_all_four_domains(self):
@@ -336,7 +336,9 @@ class TestContentApiBoseIoPresent:
 
     def test_content_api_bose_io_in_required_hosts(self):
         """content.api.bose.io must be in REQUIRED_HOSTS."""
-        assert "content.api.bose.io" in SoundTouchHostsService.REQUIRED_HOSTS, (
+        assert (
+            SoundTouchHostsService.REQUIRED_HOSTS.count("content.api.bose.io") == 1
+        ), (
             "BUG-04: 'content.api.bose.io' missing from REQUIRED_HOSTS. "
             "Preset playback will fail — device cannot reach Orion adapter."
         )
@@ -350,7 +352,9 @@ class TestContentApiBoseIoPresent:
         result = await service.modify_hosts(oct_ip=oct_ip)
 
         assert result.success is True
-        assert "content.api.bose.io" in result.diff, (
+        assert (
+            result.diff.splitlines().count(f"+ {oct_ip}\tcontent.api.bose.io") == 1
+        ), (
             "BUG-04: content.api.bose.io not in hosts diff. "
             "Preset playback will fail after setup wizard completes."
         )
@@ -498,10 +502,7 @@ class TestBuildCleanLines:
         )
         result = service._build_clean_lines(content, all_domains)
 
-        assert "127.0.0.1 localhost" in result
-        assert "::1 localhost" in result
-        assert not any("OCT-START" in line for line in result)
-        assert not any("bose.vtuner.com" in line for line in result)
+        assert result == ["127.0.0.1 localhost", "::1 localhost"]
 
     def test_removes_bare_bose_domain_entries(self, service):
         """Bare Bose domain entries outside OCT block are also removed."""
