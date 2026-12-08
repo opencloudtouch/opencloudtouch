@@ -21,7 +21,7 @@ class DlnaDiscovery:
     """Discover UPnP MediaServer devices and their ContentDirectory service."""
 
     SEARCH_TARGET = "urn:schemas-upnp-org:device:MediaServer:1"
-    _SSDP_ADDR = ("239.255.255.250", 1900)
+    _SSDP_ADDR = ("239.255.255.250", 1900)  # NOSONAR - SSDP multicast group fixed by UPnP
 
     def __init__(self, timeout: float = 5):
         self.timeout = timeout
