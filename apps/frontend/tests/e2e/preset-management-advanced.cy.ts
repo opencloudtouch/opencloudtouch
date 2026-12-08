@@ -521,8 +521,14 @@ describe("Preset Management Advanced", () => {
       cy.get('[data-testid="preset-change-3"]').click();
       cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "true");
       cy.get('[data-test="manual-station-name"]').should("have.value", "Stream Test");
-      cy.get('[data-test="manual-stream-url"]').should("have.value", "https://stream.example/live.mp3");
-      cy.get('[data-test="manual-favicon-url"]').should("have.value", "https://stream.example/logo.png");
+      cy.get('[data-test="manual-stream-url"]').should(
+        "have.value",
+        "https://stream.example/live.mp3"
+      );
+      cy.get('[data-test="manual-favicon-url"]').should(
+        "have.value",
+        "https://stream.example/logo.png"
+      );
       closeDialog();
     });
 
