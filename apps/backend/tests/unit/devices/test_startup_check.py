@@ -172,3 +172,17 @@ async def test_startup_check_handles_malformed_xml(mock_repo):
         await checker.run()
 
     mock_repo.update_setup_status.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("marge_url", "expected"),
+    [
+        ("http://content.api.bose.io:7777", "configured"),
+        ("https://streaming.bose.com", "unconfigured"),
+        ("http://content.api.bose.io.example.net:7777", None),
+        ("https://example.net/streaming.bose.com", None),
+    ],
+)
+def test_determine_status_compares_the_marge_host(marge_url, expected):
+    """Only the exact host counts, not a host or path that merely contains it."""
+    assert StartupCheck._determine_status(marge_url) == expected

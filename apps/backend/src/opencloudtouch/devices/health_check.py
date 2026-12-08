@@ -7,7 +7,9 @@ Periodically pings devices via the SoundTouch API (port 8090) to update
 
 import asyncio
 import logging
+import re
 from datetime import UTC, datetime
+from urllib.parse import urlparse
 
 import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
@@ -32,6 +34,17 @@ PING_TIMEOUT = 5  # HTTP timeout per device
 OFFLINE_THRESHOLD = 15 * 60  # 15 min without response → offline
 SSH_FAIL_THRESHOLD = 2  # consecutive failures before resetting ssh_permanent
 ZONE_FAIL_THRESHOLD = 3  # consecutive failures before dissolving zone
+
+_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+
+
+def _points_to_bose_cloud(text: str) -> bool:
+    """True if a URL in ``text`` (the grepped bmxRegistryUrl line) has a bose.com host."""
+    for url in _URL_RE.findall(text):
+        host = urlparse(url).hostname or ""
+        if host == "bose.com" or host.endswith(".bose.com"):
+            return True
+    return False
 
 
 class DeviceHealthCheck:
@@ -330,7 +343,7 @@ class DeviceHealthCheck:
 
             if our_server in bmx_output or has_hosts_redirect:
                 new_status = "configured"
-            elif "bose.com" in bmx_output.lower():
+            elif _points_to_bose_cloud(bmx_output):
                 new_status = "unconfigured"
             elif "bmxRegistryUrl" in bmx_output:
                 new_status = "outdated"

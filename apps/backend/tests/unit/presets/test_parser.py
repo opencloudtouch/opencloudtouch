@@ -337,3 +337,13 @@ class TestSharedImporter:
             preset_from_content_item("d", 1, "LOCAL_INTERNET_RADIO", bmx, "", "X", None)
             is None
         )
+
+
+def test_bose_host_only_as_subdomain_is_not_treated_as_bmx_preset(parser):
+    """A host that merely starts with content.api.bose.io is an OCT URL, not BMX."""
+    location = "http://content.api.bose.io.example.net/stations/preset/abc-uuid.mp3"
+    elem = _build_preset_xml("1", "LOCAL_INTERNET_RADIO", location)
+    result = parser.parse_element(elem, "dev-001")
+
+    assert result is not None
+    assert result.source == "LOCAL_INTERNET_RADIO"

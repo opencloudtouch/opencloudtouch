@@ -18,6 +18,7 @@ import pytest
 from opencloudtouch.devices.health_check import (
     OFFLINE_THRESHOLD,
     DeviceHealthCheck,
+    _points_to_bose_cloud,
 )
 from opencloudtouch.devices.repository import Device
 
@@ -1224,3 +1225,19 @@ class TestHealthCheckRunLoop:
         hc._task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await hc._task
+
+
+@pytest.mark.parametrize(
+    ("bmx_output", "expected"),
+    [
+        ("<bmxRegistryUrl>https://streaming.bose.com/bmx</bmxRegistryUrl>", True),
+        ("bmxRegistryUrl=HTTPS://BMX.BOSE.COM/registry", True),
+        ("<bmxRegistryUrl>http://myserver:7777/bmx</bmxRegistryUrl>", False),
+        ("<bmxRegistryUrl>http://bose.com.example.net/bmx</bmxRegistryUrl>", False),
+        ("<bmxRegistryUrl>http://example.net/bose.com</bmxRegistryUrl>", False),
+        ("", False),
+    ],
+)
+def test_points_to_bose_cloud_compares_the_url_host(bmx_output, expected):
+    """Only a bose.com host counts, not a host or path that merely contains it."""
+    assert _points_to_bose_cloud(bmx_output) is expected

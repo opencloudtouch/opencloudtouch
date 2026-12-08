@@ -144,7 +144,8 @@ class DevicePresetParser:
         - Bose BMX cloud URL (base64-encoded JSON payload)
         - OCT-managed URL (UUID embedded in path)
         """
-        if "content.api.bose.io" in location or "bmx-adapter" in location:
+        parsed = urlparse(location)
+        if parsed.hostname == "content.api.bose.io" or "bmx-adapter" in parsed.path:
             return self._decode_bmx_preset(location, preset_number, station_name)
         return self._decode_oct_preset(location, preset_number, station_name)
 
