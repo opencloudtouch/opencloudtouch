@@ -406,9 +406,10 @@ class TestRecentSource:
             return_value=stored
             and MediaServerSource(20000001, "acct", stored, "Server", now, now)
         )
-        return MargeService(
-            AsyncMock(), AsyncMock(), devices, source_repo=sources
-        ), sources
+        return (
+            MargeService(AsyncMock(), AsyncMock(), devices, source_repo=sources),
+            sources,
+        )
 
     @pytest.mark.asyncio
     async def test_media_server_id_resolves_to_stored_music_and_account(self):
