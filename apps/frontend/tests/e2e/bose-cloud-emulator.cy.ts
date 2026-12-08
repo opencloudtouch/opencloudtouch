@@ -80,7 +80,7 @@ describe("Bose Cloud Emulator", () => {
         const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
         const tuneIn = services.find((s: { id: { name: string } }) => s.id.name === "TUNEIN");
-        expect(tuneIn).to.not.equal(undefined);
+        assert.isDefined(tuneIn, "TUNEIN service");
       });
     });
 
@@ -89,7 +89,7 @@ describe("Bose Cloud Emulator", () => {
         const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
         const rb = services.find((s: { id: { name: string } }) => s.id.name === "RADIOBROWSER");
-        expect(rb).to.not.equal(undefined);
+        assert.isDefined(rb, "RADIOBROWSER service");
       });
     });
 

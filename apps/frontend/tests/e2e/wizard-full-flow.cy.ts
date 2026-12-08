@@ -760,8 +760,8 @@ describe("Setup Wizard API — Backend Smoke Tests", () => {
       if (resp.status === 200) {
         expect(resp.body).to.have.property("old_url");
         expect(resp.body).to.have.property("new_url");
-        expect(resp.body.old_url).to.not.equal(undefined);
-        expect(resp.body.new_url).to.not.equal(undefined);
+        expect(resp.body.old_url).to.be.a("string");
+        expect(resp.body.new_url).to.be.a("string");
       }
     });
   });
