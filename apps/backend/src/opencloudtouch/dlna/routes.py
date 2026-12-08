@@ -83,10 +83,10 @@ async def search_dlna_server(
         StringConstraints(strip_whitespace=True, min_length=2, max_length=100),
         Query(),
     ],
-    container_id: str = Query(default="0", max_length=512),
+    container_id: Annotated[str, Query(max_length=512)] = "0",
     kind: SearchKind = "all",
-    starting_index: int = Query(default=0, ge=0),
-    requested_count: int = Query(default=50, ge=1, le=50),
+    starting_index: Annotated[int, Query(ge=0)] = 0,
+    requested_count: Annotated[int, Query(ge=1, le=50)] = 50,
 ) -> DlnaBrowseResponse:
     """Search the media server's library (UPnP ContentDirectory Search)."""
     try:
