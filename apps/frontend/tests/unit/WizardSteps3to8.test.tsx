@@ -342,7 +342,6 @@ describe("Step6HostsModification — render", () => {
       <Step6
         deviceId="device-1"
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         octIp="192.168.1.100"
         onNext={vi.fn()}
         onPrevious={vi.fn()}
@@ -374,7 +373,6 @@ describe("Step6HostsModification — render", () => {
       <Step6
         deviceId="device-1"
         deviceIp="192.168.1.1"
-        deviceName="SoundTouch 10"
         octIp="  10.0.0.5  "
         onNext={vi.fn()}
         onPrevious={vi.fn()}

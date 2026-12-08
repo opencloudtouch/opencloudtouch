@@ -11,7 +11,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Device } from "../api/devices";
 import {
-  DetectStrategyResponse,
   getServerInfo,
   enablePermanentSsh,
   completeWizard,
@@ -164,7 +163,6 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
   }, [t, restoreStep, restoreType]);
   const [backupPath, setBackupPath] = useState<string>("");
   const [ntpServer, setNtpServer] = useState<string | null>(null);
-  const [_detectedStrategy, setDetectedStrategy] = useState<DetectStrategyResponse | null>(null);
   const [serverIp, setServerIp] = useState<string>(window.location.hostname);
   const [audit, setAudit] = useState<WizardAuditLogger | null>(null);
 
@@ -284,10 +282,6 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
     audit?.logDetail("config", "config_modified", 4, { data: JSON.stringify(data) });
     octDebug("wizard", "Config modified:", data);
     // In Phase 3+: Store modification details
-  };
-
-  const handleStrategyDetected = (strategy: DetectStrategyResponse) => {
-    setDetectedStrategy(strategy);
   };
 
   const handleHostsModified = (data: unknown, effectiveIp: string) => {
@@ -468,12 +462,10 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
           <Step5ConfigModification
             deviceId={selectedDevice?.device_id || ""}
             deviceIp={selectedDevice?.ip || ""}
-            deviceName={selectedDevice?.name || "Device"}
             octUrl={octUrl}
             onNext={handleNext}
             onPrevious={handlePrevious}
             onConfigModified={handleConfigModified}
-            onStrategyDetected={handleStrategyDetected}
           />
         );
 
@@ -482,7 +474,6 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
           <Step6HostsModification
             deviceId={selectedDevice?.device_id || ""}
             deviceIp={selectedDevice?.ip || ""}
-            deviceName={selectedDevice?.name || "Device"}
             octIp={octIp}
             onNext={handleNext}
             onPrevious={handlePrevious}

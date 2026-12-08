@@ -48,7 +48,6 @@ vi.mock("framer-motion", () => ({
 const defaultProps = {
   deviceId: "AABBCCDDEEFF",
   deviceIp: "192.168.1.100",
-  deviceName: "SoundTouch 10",
   octUrl: "http://myserver.local:7777",
   onNext: vi.fn(),
   onPrevious: vi.fn(),

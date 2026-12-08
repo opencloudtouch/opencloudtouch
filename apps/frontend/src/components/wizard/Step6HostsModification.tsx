@@ -17,7 +17,6 @@ import { userErrorMessage } from "../../utils/errorMessages";
 interface Step6Props {
   deviceId: string;
   deviceIp: string;
-  deviceName: string;
   /** Pre-filled OCT server IP from /server-info (may be overridden by user). */
   octIp: string;
   onNext: () => void;
@@ -44,7 +43,6 @@ const OPTIONAL_DOMAINS = ["update.bose.com", "analytics.bose.com", "telemetry.bo
 export default function Step6HostsModification({
   deviceId: _deviceId,
   deviceIp,
-  // deviceName,
   octIp,
   onNext,
   onPrevious,
