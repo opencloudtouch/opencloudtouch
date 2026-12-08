@@ -185,7 +185,7 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
         if (page.waitFor) {
           cy.get(page.waitFor, { timeout: 8000 }).should("exist");
         }
-        cy.wait(500);
+        cy.waitForUiSettled();
         cy.injectAxe();
 
         cy.checkA11y(
@@ -223,7 +223,7 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
         if (page.waitFor) {
           cy.get(page.waitFor, { timeout: 8000 }).should("exist");
         }
-        cy.wait(500);
+        cy.waitForUiSettled();
         cy.injectAxe();
 
         cy.checkA11y(
@@ -254,24 +254,10 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
     it("Manuelle IP Modal — Geöffnet", () => {
       setupMockApiEmpty();
       cy.visit("/welcome");
-      cy.wait(500);
-
-      cy.get("body").then(($body) => {
-        if ($body.find("details").length > 0) {
-          cy.get("details summary").scrollIntoView().click();
-          cy.wait(400);
-        }
-      });
-
-      cy.get("body").then(($body) => {
-        if ($body.find('[data-test="manual-add-button"]').length > 0) {
-          cy.get('[data-test="manual-add-button"]').scrollIntoView().click({ force: true });
-          cy.wait(400);
-        }
-      });
-
-      // The audited state is the open modal
-      cy.get('[data-test="modal-content"]').should("be.visible");
+      cy.get("details summary").scrollIntoView().click();
+      cy.get("details").should("have.attr", "open");
+      cy.get('[data-test="manual-add-button"]').scrollIntoView().click({ force: true });
+      cy.waitForUiSettled();
       cy.injectAxe();
       cy.checkA11y(
         undefined,
@@ -318,9 +304,9 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
       cy.intercept("GET", `/api/presets/${DEVICE_ID_1}`, { body: [] });
       cy.intercept("GET", `/api/presets/${DEVICE_ID_2}`, { body: [] });
       cy.visit("/");
-      cy.wait(800);
       // The audited state is the presets page with all preset slots empty
       cy.get('[data-testid="preset-empty-1"]', { timeout: 8000 }).should("exist");
+      cy.waitForUiSettled();
       cy.injectAxe();
       cy.checkA11y(
         undefined,
