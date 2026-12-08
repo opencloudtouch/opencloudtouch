@@ -36,7 +36,7 @@ const tag = (xml: string, name: string) =>
 let speaker = "";
 let presetsBefore = "";
 let sent: Record<string, unknown> = {};
-let stationLocation = "";
+let stationLocation: string | undefined = "";
 const report: Record<string, number> = {};
 
 /** The speaker's own now playing (not OCT's view of it). */
@@ -205,7 +205,7 @@ const openDlna = (folders: string[]) => {
       `${title} abspielen`,
       (np) => {
         expect(np.source).to.eq("STORED_MUSIC");
-        expect(np.track.trim(), "track on the speaker").to.eq(title);
+        expect(np.track?.trim(), "track on the speaker").to.eq(title);
         expect(np.location, "location on the speaker").to.eq(`${sent.object_id} TRACK`);
       },
       "dlnaTrack"

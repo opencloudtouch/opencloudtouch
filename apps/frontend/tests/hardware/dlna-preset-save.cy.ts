@@ -135,8 +135,8 @@ const expectOnSpeaker = (title: string) => {
     // Otherwise the dialog closes at once and the slot shows the progress.
     const WARNING = '.dlp [role="alert"]';
     cy.get("body", { timeout: 30000 }).should(($body) => {
-      expect($body.find(WARNING).length || !$body.find(".dlp").length, "warning or closed").to.be
-        .ok;
+      const warned = $body.find(WARNING).length > 0;
+      expect(warned || $body.find(".dlp").length === 0, "warning or closed").to.equal(true);
     });
     cy.get("body").then(($body) => {
       const box = $body.find(WARNING).get(0)?.getBoundingClientRect();

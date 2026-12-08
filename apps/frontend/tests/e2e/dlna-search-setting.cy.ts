@@ -56,7 +56,7 @@ describe("Library search setting", () => {
 
   it("shows the failed re-test of the slow server", () => {
     // The mock answers at once; hold the real answer back so the busy state is observable.
-    cy.intercept("POST", "**/search/retest", (req) => req.continue((res) => res.setDelay(1500)));
+    cy.intercept("POST", "**/search/retest", (req) => req.continue((res) => { res.setDelay(1500); }));
     cy.visit("/settings");
     rowOf("Mock Slow Search Server").within(() => {
       cy.contains("button", "Test again").click();

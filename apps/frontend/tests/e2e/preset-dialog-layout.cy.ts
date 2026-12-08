@@ -114,10 +114,10 @@ describe("Preset dialog chrome and layout", () => {
 
       rects().then((before) => {
         cy.get(".rs-dlna").then(($s) => {
-          expect($s[0].scrollHeight, "list scrolls").to.be.greaterThan($s[0].clientHeight + 100);
+          expect($s[0]!.scrollHeight, "list scrolls").to.be.greaterThan($s[0]!.clientHeight + 100);
         });
         cy.get(".rs-dlna").scrollTo("bottom", { ensureScrollable: false });
-        cy.get(".rs-dlna").should(($s) => expect($s[0].scrollTop).to.be.greaterThan(100));
+        cy.get(".rs-dlna").should(($s) => expect($s[0]!.scrollTop).to.be.greaterThan(100));
         rects().then((after) => {
           expect(after.head, "head").to.eq(before.head);
           expect(after.bar, "source switch").to.eq(before.bar);
@@ -125,7 +125,7 @@ describe("Preset dialog chrome and layout", () => {
           // Sticky filter: pinned to the top of the scroller, not scrolled away.
           cy.get(".rs-dlna").then(($s) => {
             expect(after.filter, "filter pinned").to.be.closeTo(
-              $s[0].getBoundingClientRect().top,
+              $s[0]!.getBoundingClientRect().top,
               2
             );
           });
@@ -143,9 +143,9 @@ describe("Preset dialog chrome and layout", () => {
 
   it("announces folder loading and saving in live regions of the DLNA tab", () => {
     lang = "en";
-    cy.intercept("GET", "**/browse*", (req) => req.on("response", (res) => res.setDelay(800)));
+    cy.intercept("GET", "**/browse*", (req) => req.on("response", (res) => { res.setDelay(800); }));
     cy.intercept("GET", "**/first-child-audio*", (req) =>
-      req.on("response", (res) => res.setDelay(800))
+      req.on("response", (res) => { res.setDelay(800); })
     );
     openEmpty(3);
     cy.get('[data-test="dlna-mode"]').click();

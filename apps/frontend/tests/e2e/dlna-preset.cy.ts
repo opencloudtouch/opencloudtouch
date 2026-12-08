@@ -74,10 +74,10 @@ describe("DLNA in the preset dialog", () => {
     openServer();
     // The full search takes seconds on a real network (SSDP); the quick list answers at once.
     cy.intercept("GET", "**/api/dlna/native*", (request) => {
-      if (request.query.discover !== "false") request.continue((r) => r.setDelay(6000));
+      if (request.query.discover !== "false") request.continue((r) => { r.setDelay(6000); });
     });
     cy.intercept("GET", "**/api/dlna/servers", (request) =>
-      request.continue((r) => r.setDelay(6000))
+      request.continue((r) => { r.setDelay(6000); })
     );
     openDialog(2);
     cy.get('button[aria-label="Open Mock Media Server"]', { timeout: 2000 }).should("exist");
@@ -259,15 +259,16 @@ describe("DLNA in the preset dialog", () => {
       // Scroll the root down, then open a folder: it starts at the top.
       const scroller = () =>
         cy.get(".dlb").then(($dlb) => {
-          let el = $dlb[0].parentElement;
+          let el = $dlb[0]!.parentElement;
           while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
-          expect(el, "scrolling ancestor").to.exist;
-          return cy.wrap(el);
+          expect(el, "scrolling ancestor").to.not.equal(null);
+          return cy.wrap(Cypress.$(el as HTMLElement));
         });
       scroller().then(($el) => {
-        expect($el[0].scrollHeight).to.be.greaterThan($el[0].clientHeight);
-        $el[0].scrollTop = $el[0].scrollHeight;
-        expect($el[0].scrollTop).to.be.greaterThan(0);
+        const el = $el[0]!;
+        expect(el.scrollHeight).to.be.greaterThan(el.clientHeight);
+        el.scrollTop = el.scrollHeight;
+        expect(el.scrollTop).to.be.greaterThan(0);
       });
       openFolder("Photos");
       current().should("have.text", "Photos");
@@ -304,7 +305,7 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Albums");
       cy.get('button[aria-label="Select Album Two"]').should("exist");
       cy.intercept(BROWSE_URL, (request) => {
-        if (request.query.object_id === "album-1") request.continue((r) => r.setDelay(2000));
+        if (request.query.object_id === "album-1") request.continue((r) => { r.setDelay(2000); });
       }).as("slowBrowse");
       openFolder("Album One");
       cy.get(".dlb-list.dlb-list--stale").should("have.attr", "inert");
@@ -320,7 +321,7 @@ describe("DLNA in the preset dialog", () => {
 
     it("shows a spinner while the album view loads and lets a later folder win", () => {
       cy.intercept("GET", "**/api/dlna/servers/*/album-root", (request) =>
-        request.continue((r) => r.setDelay(2500))
+        request.continue((r) => { r.setDelay(2500); })
       );
       openDialog(1);
       openServer();
@@ -368,7 +369,7 @@ describe("DLNA in the preset dialog", () => {
         .should("be.visible")
         .and("have.attr", "aria-label", "Clear search field")
         .then(($b) => {
-          const r = $b[0].getBoundingClientRect();
+          const r = $b[0]!.getBoundingClientRect();
           expect(r.width, "width").to.equal(44);
           expect(r.height, "height").to.equal(44);
         })
@@ -544,7 +545,7 @@ describe("DLNA in the preset dialog", () => {
       });
       nativeWithout(false);
       cy.intercept("GET", "**/api/dlna/native*", (request) => {
-        if (request.query.discover !== "false") request.continue((r) => r.setDelay(3000));
+        if (request.query.discover !== "false") request.continue((r) => { r.setDelay(3000); });
       }).as("fullList");
       cy.get('[data-testid="preset-change-3"]').click();
       cy.contains('[role="status"]', "Looking up the saved item").should("be.visible");
@@ -593,7 +594,7 @@ describe("DLNA in the preset dialog", () => {
       // The first row of 50: the warning follows the whole list, far below the visible part.
       select("Hi-Res FLAC");
       cy.get('.dlp [role="alert"]').should(($alert) => {
-        const box = $alert[0].getBoundingClientRect();
+        const box = $alert[0]!.getBoundingClientRect();
         expect(box.top, "warning top").to.be.at.least(0);
         expect(box.bottom, "warning bottom").to.be.at.most(Cypress.config("viewportHeight"));
       });
@@ -601,7 +602,7 @@ describe("DLNA in the preset dialog", () => {
     });
 
     it("closes the dialog at once and shows the saving row until the answer", () => {
-      cy.intercept("POST", SAVE_URL, (request) => request.continue((r) => r.setDelay(3000))).as(
+      cy.intercept("POST", SAVE_URL, (request) => request.continue((r) => { r.setDelay(3000); })).as(
         "save"
       );
       openManyTracks(2);
@@ -723,7 +724,7 @@ describe("DLNA in the preset dialog", () => {
           fail = false;
           request.reply({ statusCode: 500, body: { status: 500, detail: "Internal error" } });
         } else {
-          request.continue((response) => response.setDelay(1500));
+          request.continue((response) => { response.setDelay(1500); });
         }
       }).as("search");
       searchLibrary(5);

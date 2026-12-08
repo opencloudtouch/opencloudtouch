@@ -1136,7 +1136,7 @@ describe("RadioSearch Component", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Use station" }));
       await waitFor(() => expect(mockOnStationSelect).toHaveBeenCalledTimes(1));
-      const [station, tab] = mockOnStationSelect.mock.calls[0];
+      const [station, tab] = mockOnStationSelect.mock.calls[0]!;
       expect(tab).toBe("stream");
       expect(station.stationuuid).toMatch(/^manual-/);
       expect(station.url).toBe("https://tunein.example/resolved.mp3");

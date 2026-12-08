@@ -315,7 +315,7 @@ describe("Preset row state", () => {
       headers: { "Content-Type": "image/svg+xml" },
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="red"/></svg>',
     });
-    const withBroken = [{ ...PRESETS[0], station_favicon: LOGO_BROKEN }, PRESETS[1]];
+    const withBroken = [{ ...PRESETS[0]!, station_favicon: LOGO_BROKEN }, PRESETS[1]!];
     const { push } = mockCard(
       { source: "INTERNET_RADIO", state: "PLAY_STATE", station_name: "NDR 2", preset_number: 2 },
       withBroken

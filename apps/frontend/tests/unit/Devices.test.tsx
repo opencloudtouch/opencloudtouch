@@ -361,7 +361,7 @@ describe("Devices Page", () => {
       updated_at: "2024-01-01T00:00:00Z",
     });
     vi.mocked(presetsApi.clearPreset).mockResolvedValue({ message: "Preset cleared" });
-    vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({ message: "Synced" });
+    vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({ message: "Synced", kept_stored_presets: false });
   });
 
   // Helper function to render and wait for initial load to complete

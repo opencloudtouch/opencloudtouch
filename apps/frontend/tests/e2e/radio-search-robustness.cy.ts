@@ -413,7 +413,7 @@ describe("Radio Search Robustness", () => {
         .should("be.visible")
         .and("have.attr", "aria-label", "Suchfeld leeren")
         .then(($b) => {
-          const r = $b[0].getBoundingClientRect();
+          const r = $b[0]!.getBoundingClientRect();
           expect(r.width, "width").to.equal(44);
           expect(r.height, "height").to.equal(44);
         })

@@ -243,7 +243,7 @@ ${queue.splice(0).join("")}`,
       .and("contain.text", "BBC Radio 1");
     // A slow answer keeps the next start running long enough to see the lock
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`, (req) =>
-      req.on("response", (res) => res.setDelay(2000))
+      req.on("response", (res) => { res.setDelay(2000); })
     ).as("play");
 
     cy.get("dialog.dlg").within(() => {
@@ -407,7 +407,7 @@ ${queue.splice(0).join("")}`,
       // The focus stays in the picker; Esc closes the picker, not the dialog. Chrome ignores
       // synthetic keys on a native <dialog>, so fire its cancel event.
       cy.focused().closest(sheet).should("exist");
-      cy.get(sheet).then(($d) => $d[0].dispatchEvent(new Event("cancel", { cancelable: true })));
+      cy.get(sheet).then(($d) => $d[0]!.dispatchEvent(new Event("cancel", { cancelable: true })));
       cy.get(sheet).should("not.exist");
       cy.contains("h2", /^Auf .+ abspielen$/).should("be.visible");
 
