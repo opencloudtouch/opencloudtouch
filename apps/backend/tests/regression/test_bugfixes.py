@@ -12,6 +12,18 @@ import pytest
 from opencloudtouch.radio.providers.mock import MockRadioAdapter
 
 
+@pytest.fixture(autouse=True)
+def no_device_network(monkeypatch):
+    """Keep sync tests off the network: the speaker IPs here may exist on the LAN."""
+    sync = "opencloudtouch.devices.services.sync_service.DeviceSyncService"
+    monkeypatch.setattr(
+        f"{sync}._fetch_device_capabilities", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(
+        f"{sync}._fetch_marge_account_uuid", AsyncMock(return_value=None)
+    )
+
+
 class TestBugfix001MockRadioStationFieldMismatch:
     """
     BUGFIX 001: MockRadioAdapter used RadioBrowser-specific fields.
