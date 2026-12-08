@@ -817,7 +817,7 @@ jobs:
 
           # Frontend
           cd apps/frontend
-          npx prettier --write "src/**/*.{js,jsx,ts,tsx,json,css}"
+          npx prettier --write "{src,tests}/**/*.{js,jsx,ts,tsx,json,css}" "*.{js,ts}"
           cd ..
 
       - name: Fix trailing whitespace & line endings
