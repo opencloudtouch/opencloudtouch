@@ -444,7 +444,7 @@ export default function RadioSearch({
     setManualFavicon(manualFields?.favicon ?? "");
   }, [isOpen, existingPreset]);
 
-  const handleSearch = async (
+  const handleSearch = (
     searchQuery: string,
     provider: RadioProviderType = radioProvider,
     type: SearchType = searchType

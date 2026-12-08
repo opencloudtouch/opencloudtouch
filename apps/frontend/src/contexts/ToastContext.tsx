@@ -1,4 +1,4 @@
-import { createContext, use, useState, useCallback, ReactNode } from "react";
+import { createContext, use, useState, useCallback, useMemo, ReactNode } from "react";
 import Toast from "../components/Toast";
 
 /**
@@ -62,8 +62,10 @@ export function ToastProvider({ children }: ToastProviderProps) {
     setToast(null);
   }, []);
 
+  const value = useMemo(() => ({ show, hide }), [show, hide]);
+
   return (
-    <ToastContext value={{ show, hide }}>
+    <ToastContext value={value}>
       {children}
       {toast && (
         <Toast

@@ -263,28 +263,26 @@ function RunningPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
   const current = create.steps.find((s) => s.state === "running");
   return (
     <>
-      <>
-        <div className="sp-run-head">
-          <h3 className="ui-h3">{t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}</h3>
-          <p className="sp-reason">
-            {t("stereo.dlg.runningHint", "Lass beide Lautsprecher eingeschaltet.")}
-          </p>
-        </div>
-        <progress
-          className="sp-bar"
-          aria-label={t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}
-          max={STEP_KEYS.length}
-          value={doneCount}
-        />
-        <output className="visually-hidden">
-          {current
-            ? t("stereo.dlg.stepAnn", "Schritt {{n}} von 4: {{label}}", {
-                n: STEP_KEYS.indexOf(current.key) + 1,
-                label: t(`stereo.step.${current.key}`, STEP_DEFAULTS[current.key]),
-              })
-            : ""}
-        </output>
-      </>
+      <div className="sp-run-head">
+        <h3 className="ui-h3">{t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}</h3>
+        <p className="sp-reason">
+          {t("stereo.dlg.runningHint", "Lass beide Lautsprecher eingeschaltet.")}
+        </p>
+      </div>
+      <progress
+        className="sp-bar"
+        aria-label={t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}
+        max={STEP_KEYS.length}
+        value={doneCount}
+      />
+      <output className="visually-hidden">
+        {current
+          ? t("stereo.dlg.stepAnn", "Schritt {{n}} von 4: {{label}}", {
+              n: STEP_KEYS.indexOf(current.key) + 1,
+              label: t(`stereo.step.${current.key}`, STEP_DEFAULTS[current.key]),
+            })
+          : ""}
+      </output>
     </>
   );
 }
