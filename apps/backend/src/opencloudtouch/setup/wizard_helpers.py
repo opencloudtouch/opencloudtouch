@@ -110,6 +110,7 @@ def check_port_443(hostname: str) -> bool:
     """
     try:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)  # NOSONAR - intentional
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.check_hostname = False  # NOSONAR - port detection only
         ctx.verify_mode = ssl.CERT_NONE  # NOSONAR - no sensitive data sent
 
