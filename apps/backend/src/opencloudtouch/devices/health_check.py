@@ -80,7 +80,12 @@ class DeviceHealthCheck:
                 await self._task
             except asyncio.CancelledError:
                 logger.debug("Health-check task cancelled")
-            self._task = None
+                # Swallow only our own cancel(); propagate if the caller is cancelled.
+                current = asyncio.current_task()
+                if current is not None and current.cancelling():
+                    raise
+            finally:
+                self._task = None
             logger.info("Device health-check stopped")
 
     async def _run(self) -> None:
