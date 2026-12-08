@@ -614,6 +614,10 @@ async def test_lifespan_runs_shutdown_when_the_app_body_raises():
     """Shutdown and executor cleanup must run even if the serving phase fails."""
     from opencloudtouch.main import app, lifespan
 
+    async def serve_and_fail():
+        async with lifespan(app):
+            raise RuntimeError("boom")
+
     with (
         patch("opencloudtouch.main.setup_logging"),
         patch("opencloudtouch.main.get_config"),
@@ -628,8 +632,7 @@ async def test_lifespan_runs_shutdown_when_the_app_body_raises():
         patch("opencloudtouch.main._shutdown", new_callable=AsyncMock) as shutdown,
     ):
         with pytest.raises(RuntimeError, match="boom"):
-            async with lifespan(app):
-                raise RuntimeError("boom")
+            await serve_and_fail()
 
     shutdown.assert_awaited_once()
     executor_shutdown.assert_called_once_with(wait=True)
