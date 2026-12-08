@@ -607,3 +607,29 @@ async def test_init_services_wires_dlna_service_into_preset_service(
 
     kwargs = mock_init_services_deps["preset"].call_args.kwargs
     assert kwargs["dlna_service"] is app.state.dlna_service
+
+
+@pytest.mark.asyncio
+async def test_lifespan_runs_shutdown_when_the_app_body_raises():
+    """Shutdown and executor cleanup must run even if the serving phase fails."""
+    from opencloudtouch.main import app, lifespan
+
+    with (
+        patch("opencloudtouch.main.setup_logging"),
+        patch("opencloudtouch.main.get_config"),
+        patch("opencloudtouch.main._log_startup_info"),
+        patch("concurrent.futures.ThreadPoolExecutor.shutdown") as executor_shutdown,
+        patch(
+            "opencloudtouch.main._init_repositories",
+            new_callable=AsyncMock,
+            return_value={},
+        ),
+        patch("opencloudtouch.main._init_services", new_callable=AsyncMock),
+        patch("opencloudtouch.main._shutdown", new_callable=AsyncMock) as shutdown,
+    ):
+        with pytest.raises(RuntimeError, match="boom"):
+            async with lifespan(app):
+                raise RuntimeError("boom")
+
+    shutdown.assert_awaited_once()
+    executor_shutdown.assert_called_once_with(wait=True)

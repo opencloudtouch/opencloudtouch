@@ -115,12 +115,12 @@ async def lifespan(app: FastAPI):
     repos = await _init_repositories(app, cfg, logger)
     await _init_services(app, cfg, repos, logger)
 
-    yield
-
-    # Shutdown
-    await _shutdown(app, repos, logger)
-    executor.shutdown(wait=True)
-    logger.info("Thread pool shutdown complete")
+    try:
+        yield
+    finally:
+        await _shutdown(app, repos, logger)
+        executor.shutdown(wait=True)
+        logger.info("Thread pool shutdown complete")
 
 
 def _log_startup_info(logger: logging.Logger, cfg) -> None:
