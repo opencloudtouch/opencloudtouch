@@ -284,8 +284,8 @@ ${queue.splice(0).join("")}`,
         station_name: "BBC Radio 1",
       })
     );
-    // The stream reconnects every 500 ms: let the dock see BUFFERING before PLAY follows
-    cy.wait(1500);
+    // The stream reconnects every 500 ms: PLAY follows once the stream has delivered BUFFERING
+    cy.wrap(queue).should("be.empty");
     cy.then(() =>
       push("now_playing", {
         source: "LOCAL_INTERNET_RADIO",
