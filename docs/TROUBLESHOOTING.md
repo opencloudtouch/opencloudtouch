@@ -7,7 +7,7 @@
 | Container won't start | `docker compose -f deployment/docker-compose.yml logs opencloudtouch` |
 | Devices not found | Ensure `network_mode: host` and same network; use `OCT_MANUAL_DEVICE_IPS` as fallback (see [Configuration](CONFIGURATION.md#discovery--device-polling)) |
 | Port 7777 in use | `OCT_PORT=8080 docker compose -f deployment/docker-compose.yml up -d` |
-| Health check fails | `docker exec opencloudtouch curl -f http://localhost:7777/health` — check the response and container logs for the actual error |
+| Health check fails | `curl -f http://<your-host>:7777/health` from another machine, or `docker inspect --format '{{json .State.Health}}' opencloudtouch` for the last probe results — check the response and container logs for the actual error |
 | Devices mostly offline, polling noise in logs | Set `OCT_DEVICE_POLLING_ENABLED=false` (see [Configuration](CONFIGURATION.md#discovery--device-polling)) |
 | "Update available" shown for a self-built image | Expected to no longer happen — self-built images report `build: "community"` on `/health` and the update check is skipped entirely for them. If you still see it, check that you're on a build that includes the fix (>= the release that closed the negative-dentry-growth issue). |
 

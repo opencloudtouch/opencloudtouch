@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Playback errors reported by the speaker (`errorUpdate`) are forwarded as a `source_error` event on the device event stream
 - Now-playing shows the preset number of a playing DLNA preset (matched by location and account), and shuffle/repeat are read from the speaker and set with its keys; previous/next follow the speaker's skip markers (`skip_enabled`, `skip_previous_enabled`), the preset row state no longer jumps while the speaker restarts a track, and the preset of any source is matched by its ContentItem
 
+### Security
+- The container image is based on the current `python:3.11-slim` (3.11.18, Debian 13) and no longer ships curl and its 21 dependent libraries (Kerberos, LDAP, SASL, GnuTLS, ...) or pip/setuptools/wheel; the health check uses bash instead of curl. Release builds no longer reuse a cached `apt-get upgrade` layer, so every release ships the Debian security fixes available at build time
+
 ---
 
 ## [2.1.0] - 2026-11-16
