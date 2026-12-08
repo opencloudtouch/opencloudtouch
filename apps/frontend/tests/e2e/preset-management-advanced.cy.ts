@@ -507,7 +507,7 @@ describe("Preset Management Advanced", () => {
         { slot: 2, provider: "RadioBrowser", station: stationB },
       ];
       providerCases.forEach(({ slot, provider, station }) => {
-        cy.get(`[data-testid="preset-change-${slot}"]`, { timeout: 10000 }).click({ force: true });
+        cy.get(`[data-testid="preset-change-${slot}"]`, { timeout: 10000 }).click();
         cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
         cy.contains(".rs-src button", provider).should("have.attr", "aria-pressed", "true");
         cy.get(".rs-search").should("have.value", station.name);
@@ -518,7 +518,7 @@ describe("Preset Management Advanced", () => {
         closeDialog();
       });
 
-      cy.get('[data-testid="preset-change-3"]').click({ force: true });
+      cy.get('[data-testid="preset-change-3"]').click();
       cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "true");
       cy.get('[data-test="manual-station-name"]').should("have.value", "Stream Test");
       cy.get('[data-test="manual-stream-url"]').should("have.value", "https://stream.example/live.mp3");
@@ -529,7 +529,7 @@ describe("Preset Management Advanced", () => {
     it("saves the tab a station was picked in and reopens it there", () => {
       cy.intercept("POST", "/api/presets/set").as("setPreset");
 
-      cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click({ force: true });
+      cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
       cy.contains(".rs-src button", "RadioBrowser").click();
       cy.get(".rs-search").type("France");
@@ -539,7 +539,7 @@ describe("Preset Management Advanced", () => {
 
       cy.reload();
       waitForPresetsReady();
-      cy.get('[data-testid="preset-change-4"]', { timeout: 10000 }).click({ force: true });
+      cy.get('[data-testid="preset-change-4"]', { timeout: 10000 }).click();
       cy.contains(".rs-src button", "RadioBrowser").should("have.attr", "aria-pressed", "true");
       cy.get(".rs-search").should("have.value", stationC.name);
       cy.get('.rs-item[aria-current="true"]', { timeout: 10000 }).should("contain", stationC.name);
