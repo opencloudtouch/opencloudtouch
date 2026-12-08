@@ -30,9 +30,12 @@ MOCK_TITLE_ONLY_SERVER = replace(
     control_url="mock://title-search-server/control",
 )
 MOCK_SERVERS = [MOCK_SERVER, MOCK_NO_SEARCH_SERVER, MOCK_TITLE_ONLY_SERVER]
+# Searchable fields and the DlnaItem attribute each one matches.
+_TITLE = "dc:title"
+_FIELD_ATTR = {_TITLE: "title", "upnp:artist": "artist", "upnp:album": "album"}
 _SLOW_FIELDS = {
-    MOCK_NO_SEARCH_SERVER.control_url: {"dc:title", "upnp:artist", "upnp:album"},
-    MOCK_TITLE_ONLY_SERVER.control_url: {"upnp:artist", "upnp:album"},
+    MOCK_NO_SEARCH_SERVER.control_url: set(_FIELD_ATTR),
+    MOCK_TITLE_ONLY_SERVER.control_url: set(_FIELD_ATTR) - {_TITLE},
 }
 
 _ALBUM = "object.container.album.musicAlbum"
@@ -65,7 +68,12 @@ def _track(
 
 
 def _flac(
-    item_id: str, title: str, mime: str, bits: int, channels: int, rate: int
+    item_id: str,
+    title: str,
+    bits: int,
+    channels: int,
+    rate: int,
+    mime: str = "audio/flac",
 ) -> DlnaItem:
     return DlnaItem(
         item_id,
@@ -115,10 +123,10 @@ _CHILDREN: dict[str, list[DlnaItem]] = {
     # More than two browse pages of 50; FLAC first for the pre-save warning, which
     # passes only 16-bit stereo FLAC (T31, SoundTouch 10).
     "many": [
-        _flac("hires-flac", "Hi-Res FLAC", "audio/flac", 24, 2, 96000),
-        _flac("hires-x-flac", "Hi-Res X-FLAC", "audio/x-flac", 24, 2, 96000),
-        _flac("cd-flac", "CD FLAC", "audio/flac", 16, 2, 44100),
-        _flac("mono-flac", "Mono FLAC", "audio/flac", 16, 1, 44100),
+        _flac("hires-flac", "Hi-Res FLAC", 24, 2, 96000),
+        _flac("hires-x-flac", "Hi-Res X-FLAC", 24, 2, 96000, "audio/x-flac"),
+        _flac("cd-flac", "CD FLAC", 16, 2, 44100),
+        _flac("mono-flac", "Mono FLAC", 16, 1, 44100),
         *(_track(f"song-{n:03}", "many", f"Song {n:03}") for n in range(1, 121)),
     ],
     # First child is not audio: exercises the pre-save warning.
@@ -159,11 +167,10 @@ def mock_object(object_id: str) -> DlnaItem:
     return _BY_ID[object_id]
 
 
-MOCK_SEARCH_CAPABILITIES = ["dc:title", "upnp:artist", "upnp:class"]
+MOCK_SEARCH_CAPABILITIES = [_TITLE, "upnp:artist", "upnp:class"]
 _CONTAINS = re.compile(
     r'(dc:title|upnp:artist|upnp:album) contains "((?:[^"\\]|\\.)*)"'
 )
-_FIELD_ATTR = {"dc:title": "title", "upnp:artist": "artist", "upnp:album": "album"}
 _DERIVED = re.compile(r'upnp:class derivedfrom "([^"]*)"')
 
 

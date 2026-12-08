@@ -43,9 +43,10 @@ SEARCH_PAGE_SIZE = 200
 SEARCH_FIELD_TIMEOUT = 3.0  # seconds per field query; slower fields are skipped
 
 SearchKind = Literal["all", "tracks", "folders"]
-_SEARCH_FIELDS = ("dc:title", "upnp:artist", "upnp:album")
+_TITLE = "dc:title"
+_SEARCH_FIELDS = (_TITLE, "upnp:artist", "upnp:album")
 # Staggered probe (B2a): each field only after the previous one answered in time.
-_PROBE_FIELDS = ("dc:title", "upnp:album", "upnp:artist")
+_PROBE_FIELDS = (_TITLE, "upnp:album", "upnp:artist")
 _PROBE_TERM = "e"  # frequent and language-neutral
 _KIND_CLASS = {"tracks": "object.item.audioItem", "folders": "object.container"}
 # UPnP errors for an optional action the server does not implement.
@@ -236,10 +237,10 @@ class DlnaService:
         """
         server = await self.resolve(server_id)
         caps = await self._search_caps_for(server)
-        if not _listed("dc:title", caps):
+        if not _listed(_TITLE, caps):
             raise DlnaSearchUnsupportedError("Media server cannot search by title")
         fields = await self._probed_fields(server, caps)
-        if "dc:title" not in fields:
+        if _TITLE not in fields:
             raise DlnaSearchUnsupportedError("Media server library search is off")
         results = await asyncio.gather(
             *(
@@ -345,7 +346,7 @@ class DlnaService:
         steps: list[ProbeStep] = []
         result: ProbeResult = "passed"
         code: str | None = None
-        if not _listed("dc:title", caps):
+        if not _listed(_TITLE, caps):
             result = "unsupported"
         else:
             for field in _PROBE_FIELDS:
@@ -362,7 +363,7 @@ class DlnaService:
                         "slow" if isinstance(exc, DlnaTimeoutError) else "error"
                     )
                     steps.append(ProbeStep(field, failed, _since(start)))
-                    if field == "dc:title":
+                    if field == _TITLE:
                         result, code = failed, exc.error_code
                     break
                 steps.append(ProbeStep(field, "passed", _since(start)))
