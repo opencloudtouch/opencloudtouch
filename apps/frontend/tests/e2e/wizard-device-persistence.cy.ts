@@ -147,13 +147,13 @@ describe('Wizard Device Persistence', () => {
 
     // Check the "USB-Stick ist bereit" checkbox (last checkbox in Step 1)
     // to enable the Weiter button
-    cy.get('input[type="checkbox"]').last().check({ force: true });
+    cy.get('input[type="checkbox"]').last().check();
 
     // Navigate to Step 2 (Power Cycle = Step3PowerCycle, which has port check)
-    cy.contains('button', /weiter/i, { timeout: 5000 }).click({ force: true });
+    cy.contains('button', /weiter/i, { timeout: 5000 }).click();
 
     // Trigger port check in Step 2 (Step3PowerCycle)
-    cy.contains('button', /jetzt pr\u00fcfen/i, { timeout: 5000 }).click({ force: true });
+    cy.contains('button', /jetzt pr\u00fcfen/i, { timeout: 5000 }).click();
 
     // Verify API was called with correct device IP
     cy.wait('@checkPorts');
@@ -178,7 +178,7 @@ describe('Wizard Device Persistence', () => {
     cy.contains('Setup-Assistent').click();
 
     // Click back button on first step
-    cy.contains('button', 'Zurück').click({ force: true });
+    cy.contains('button', 'Zurück').click();
 
     // Should be back on preset page - reload to bypass v7_startTransition on back navigation
     cy.url().should('match', /\/(presets)?\?device=DEVICE_BEDROOM$/);
@@ -215,7 +215,7 @@ describe('Wizard Device Persistence', () => {
     cy.get('.device-info-header').should('contain', '192.168.1.84');
 
     // Go back - reload to bypass v7_startTransition on back navigation
-    cy.contains('button', 'Zurück').click({ force: true });
+    cy.contains('button', 'Zurück').click();
     cy.url().should('include', '?device=DEVICE_KITCHEN');
     cy.reload();
     cy.wait('@getDevices');
@@ -238,7 +238,7 @@ describe('Wizard Device Persistence', () => {
     cy.get('.device-info-header').should('contain', '192.168.1.84');
 
     // Go back to presets - reload to bypass v7_startTransition on back navigation
-    cy.contains('button', 'Zurück').click({ force: true });
+    cy.contains('button', 'Zurück').click();
     cy.url().should('include', 'device=DEVICE_KITCHEN');
     cy.reload();
     cy.wait('@getDevices');
