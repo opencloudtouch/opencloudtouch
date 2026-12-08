@@ -320,7 +320,11 @@ async def ensure_household_account_uuid(
                 await source_repo.upsert(household, row.server_id, row.display_name)
 
     if existing == household:
-        logger.info("Device %s already uses household account %s", device_id, household)
+        logger.info(
+            "Device %s already uses household account %s",
+            clip_for_log(device_id, 64),
+            household,
+        )
         return AccountPairingResult(
             success=True,
             had_uuid=True,
@@ -329,7 +333,11 @@ async def ensure_household_account_uuid(
             uuid_source="household",
         )
 
-    logger.info("Moving device %s into household account %s", device_id, household)
+    logger.info(
+        "Moving device %s into household account %s",
+        clip_for_log(device_id, 64),
+        household,
+    )
     try:
         if ssh:
             result = await set_account_uuid_via_ssh(ssh, household, device_name)
