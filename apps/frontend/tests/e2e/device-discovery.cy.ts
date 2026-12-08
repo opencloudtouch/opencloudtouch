@@ -62,7 +62,7 @@ describe("Device Discovery", () => {
 
       // Swipe right 2x → device 2 (last device)
       cy.get(".ds-arrow--next").click();
-      cy.wait(150); // Animation (Phase 2 optimization)
+      cy.waitForUiSettled();
       cy.get('.ds-card-shell[data-state="current"] [data-test="device-card"]')
         .find('[data-test="device-ip"]')
         .invoke("text")
@@ -74,13 +74,13 @@ describe("Device Discovery", () => {
 
       // Swipe left 1x → back to device 1
       cy.get(".ds-arrow--prev").click();
-      cy.wait(150); // Animation (Phase 2 optimization)
+      cy.waitForUiSettled();
       cy.get(".ds-arrow--prev").should("not.be.disabled");
       cy.get(".ds-arrow--next").should("not.be.disabled");
 
       // Swipe left 2x → back to device 0 (first device)
       cy.get(".ds-arrow--prev").click();
-      cy.wait(150); // Animation (Phase 2 optimization)
+      cy.waitForUiSettled();
       cy.get(".ds-arrow--prev").should("be.disabled"); // Start of list
       cy.get(".ds-arrow--next").should("not.be.disabled");
     });
@@ -108,16 +108,16 @@ describe("Device Discovery", () => {
 
       // Swipe to last device (2x right)
       cy.get(".ds-arrow--next").click();
-      cy.wait(150); // Phase 2 optimization
+      cy.waitForUiSettled();
       cy.get(".ds-arrow--next").click();
-      cy.wait(150); // Phase 2 optimization
+      cy.waitForUiSettled();
       cy.get(".ds-arrow--next").should("be.disabled"); // End reached
 
       // Swipe back to first device (2x left)
       cy.get(".ds-arrow--prev").click();
-      cy.wait(150); // Phase 2 optimization
+      cy.waitForUiSettled();
       cy.get(".ds-arrow--prev").click();
-      cy.wait(150); // Phase 2 optimization
+      cy.waitForUiSettled();
       cy.get(".ds-arrow--prev").should("be.disabled"); // Start reached
     });
   });

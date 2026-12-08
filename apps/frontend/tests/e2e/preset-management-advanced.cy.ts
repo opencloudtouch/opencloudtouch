@@ -115,10 +115,7 @@ describe("Preset Management Advanced", () => {
           // Wait for API call to complete and modal to close
           cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
 
-          // Wait for preset to be saved (loading indicator may not appear with fast mock API)
-          cy.wait(500); // Give API call time to complete
-
-          // Verify preset saved in UI (should show station name in the slot we clicked)
+          // Verify preset saved in UI (retries until the slot we clicked shows the station name)
           cy.get(`[data-testid="preset-play-${slotNumber}"]`).should("contain", stationA.name);
         });
     });

@@ -13,11 +13,29 @@
  */
 
 /**
- * Wait for devices to load from API
+ * Wait for the discovery sync to finish: the app redirects to the dashboard once devices exist.
  */
 Cypress.Commands.add("waitForDevices", () => {
-  // Wait for app to fetch devices
-  cy.wait(500); // Small delay for API call
+  cy.location("pathname", { timeout: 10000 }).should("eq", "/");
+});
+
+/**
+ * Wait until the UI has settled: every finite CSS/WAAPI animation or transition
+ * (framer-motion included) has finished and web fonts are loaded.
+ * Endless animations (spinners) are ignored.
+ */
+Cypress.Commands.add("waitForUiSettled", () => {
+  cy.document({ log: false }).should((doc) => {
+    const pending = doc
+      .getAnimations()
+      .filter(
+        (a) =>
+          (a.playState === "running" || a.pending) &&
+          a.effect?.getComputedTiming().iterations !== Infinity,
+      );
+    expect(pending, "unfinished animations").to.have.length(0);
+  });
+  cy.document({ log: false }).its("fonts.status").should("eq", "loaded");
 });
 
 /**

@@ -7,10 +7,16 @@
 declare namespace Cypress {
   interface Chainable {
     /**
-     * Wait for devices to load from API
+     * Wait for the discovery sync to finish (redirect to the dashboard)
      * @example cy.waitForDevices()
      */
     waitForDevices(): Chainable<void>;
+
+    /**
+     * Wait until all finite animations/transitions have finished and fonts are loaded
+     * @example cy.waitForUiSettled()
+     */
+    waitForUiSettled(): Chainable<void>;
 
     /**
      * Open manual IP configuration modal
