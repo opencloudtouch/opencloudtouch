@@ -151,9 +151,8 @@ async def get_playlist_m3u(
     except (HTTPException, CodedApiError):
         raise
     except Exception as e:
-        logger.error(
-            f"Error generating M3U for {clip_for_log(device_id, 64)} preset {preset_number}: {e}",
-            exc_info=True,
+        logger.exception(
+            f"Error generating M3U for {clip_for_log(device_id, 64)} preset {preset_number}",
         )
         raise HTTPException(
             status_code=500,
@@ -241,9 +240,8 @@ async def get_playlist_pls(
     except (HTTPException, CodedApiError):
         raise
     except Exception as e:
-        logger.error(
-            f"Error generating PLS for {clip_for_log(device_id, 64)} preset {preset_number}: {e}",
-            exc_info=True,
+        logger.exception(
+            f"Error generating PLS for {clip_for_log(device_id, 64)} preset {preset_number}",
         )
         raise HTTPException(
             status_code=500,

@@ -172,7 +172,7 @@ class ZoneService:
         try:
             status = await client.create_zone(master.ip, members)
         except Exception as e:
-            logger.error("Failed to create zone master=%s: %s", master_id, e)
+            logger.exception("Failed to create zone master=%s", master_id)
             raise DeviceConnectionError(master.ip, str(e))
 
         # Persist to database

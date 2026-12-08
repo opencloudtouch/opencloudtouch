@@ -116,9 +116,9 @@ async def resolve_tunein_station(station_id: str) -> BmxPlaybackResponse:
             )
             return _build_tunein_playback_response(station_id, stream_urls, name, logo)
 
-    except Exception as e:
-        logger.error(
-            "[BMX TUNEIN] Error resolving %s: %s", clip_for_log(station_id, 64), e
+    except Exception:
+        logger.exception(
+            "[BMX TUNEIN] Error resolving %s", clip_for_log(station_id, 64)
         )
         raise
 

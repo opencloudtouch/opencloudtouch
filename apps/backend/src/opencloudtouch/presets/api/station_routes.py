@@ -76,8 +76,8 @@ async def get_station_descriptor(
 
     except (HTTPException, CodedApiError):
         raise
-    except Exception as e:
-        logger.error(
-            f"Error getting descriptor for {clip_for_log(device_id, 64)} preset {preset_number}: {e}"
+    except Exception:
+        logger.exception(
+            f"Error getting descriptor for {clip_for_log(device_id, 64)} preset {preset_number}"
         )
         raise HTTPException(status_code=500, detail="Failed to get station descriptor")
