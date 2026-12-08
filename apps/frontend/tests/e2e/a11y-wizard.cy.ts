@@ -69,6 +69,13 @@ describe("Accessibility: wizard screens", { retries: 0 }, () => {
         cy.viewport(width, 800);
         visitDe(screen.path);
         cy.get(".wizard-step, .wizard-choice__cards", { timeout: 10000 }).should("exist");
+        // The step fades in; axe would measure the text contrast through a half-transparent parent.
+        cy.get(".wizard-step, .wizard-choice__cards")
+          .parents()
+          .should(($parents) => {
+            const faded = $parents.toArray().filter((el) => getComputedStyle(el).opacity !== "1");
+            expect(faded, "half-transparent parents").to.have.length(0);
+          });
         assertNoAxeViolations(`${screen.name}@${width}`);
       });
     }
