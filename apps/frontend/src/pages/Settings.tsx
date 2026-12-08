@@ -240,7 +240,7 @@ export default function Settings() {
           <button
             className="btn btn-primary"
             onClick={() => {
-              refetch();
+              void refetch();
             }}
           >
             {t("common.retry")}

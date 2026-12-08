@@ -29,7 +29,7 @@ export default function Step9Completion({
 
   const handleGoHome = () => {
     onFinish();
-    navigate("/");
+    void navigate("/");
   };
 
   const summaryItems = [

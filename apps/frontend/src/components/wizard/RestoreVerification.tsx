@@ -50,7 +50,7 @@ export default function RestoreVerification({
 
     const timer = setInterval(() => {
       setCountdown((c) => c - 5);
-      checkDevice();
+      void checkDevice();
     }, 5000);
 
     return () => clearInterval(timer);

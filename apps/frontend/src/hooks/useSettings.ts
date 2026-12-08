@@ -32,7 +32,7 @@ export function useSetManualIPs() {
   return useMutation<string[], Error, string[]>({
     mutationFn: setManualIPs,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
+      void queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
     },
   });
 }
@@ -55,7 +55,7 @@ export function useAddManualIP() {
       return currentIPs;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
+      void queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
     },
   });
 }
@@ -69,7 +69,7 @@ export function useDeleteManualIP() {
   return useMutation<void, Error, string>({
     mutationFn: deleteManualIP,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
+      void queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
     },
   });
 }
@@ -84,8 +84,8 @@ export function useProbeDevice() {
   return useMutation<ProbeResult, Error, string>({
     mutationFn: probeDevice,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
-      queryClient.invalidateQueries({ queryKey: ["devices"] });
+      void queryClient.invalidateQueries({ queryKey: ["manual-ips"] });
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
     },
   });
 }

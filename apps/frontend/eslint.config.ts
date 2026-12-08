@@ -74,5 +74,19 @@ export default [
         }
       ]
     }
+  },
+  // Typed rule, scoped to production sources: typed linting of tests is slower and noisy (mocks, awaited-less expectations)
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname
+      }
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": "error"
+    }
   }
 ];

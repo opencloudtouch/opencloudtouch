@@ -135,7 +135,7 @@ export function useVolume(
     offlineRef.current = false;
 
     setLoading(true);
-    fetchVolume().finally(() => setLoading(false));
+    void fetchVolume().finally(() => setLoading(false));
   }, [deviceId, fetchVolume]);
 
   // SSE subscription for volume push events

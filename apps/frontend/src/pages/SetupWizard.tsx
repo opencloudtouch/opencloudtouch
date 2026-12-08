@@ -220,9 +220,9 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const handleBackToPresets = () => {
     // Navigate back to presets page with device parameter
     if (selectedDevice) {
-      navigate(`/?device=${selectedDevice.device_id}`);
+      void navigate(`/?device=${selectedDevice.device_id}`);
     } else {
-      navigate("/");
+      void navigate("/");
     }
   };
 
@@ -274,7 +274,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
     // Navigate to dashboard after brief delay
     setTimeout(() => {
-      navigate("/");
+      void navigate("/");
     }, 500);
   };
 
@@ -510,7 +510,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
               audit?.logDetail("wizard", "verification_skipped", 7, {
                 device_id: selectedDevice?.device_id,
               });
-              navigate(selectedDevice ? `/?device=${selectedDevice.device_id}` : "/");
+              void navigate(selectedDevice ? `/?device=${selectedDevice.device_id}` : "/");
             }}
           />
         );

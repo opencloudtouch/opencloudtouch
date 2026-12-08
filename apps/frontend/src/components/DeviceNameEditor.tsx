@@ -94,7 +94,7 @@ export default function DeviceNameEditor({
       const result = await (rename ?? ((n: string) => renameDevice(deviceId, n)))(trimmed);
       setEditing(false);
       onRenamed?.(result.name);
-      queryClient.invalidateQueries({ queryKey: ["devices"] });
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
     } catch (err) {
       setError(getDeviceActionError(t, err, "deviceRename.failed"));
     } finally {

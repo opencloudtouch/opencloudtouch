@@ -591,7 +591,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
         onConfirm={() => {
           const masterId = dissolving?.masterId;
           setDissolving(null);
-          if (masterId) handleDissolveZone(masterId);
+          if (masterId) void handleDissolveZone(masterId);
         }}
         onCancel={() => setDissolving(null)}
       />

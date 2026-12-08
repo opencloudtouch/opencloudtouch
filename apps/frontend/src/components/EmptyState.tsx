@@ -49,7 +49,7 @@ export default function EmptyState() {
   // Navigate when devices found (must be in useEffect, not render phase)
   useEffect(() => {
     if (completed && devicesFound.length > 0) {
-      navigate("/");
+      void navigate("/");
     }
   }, [completed, devicesFound.length, navigate]);
 

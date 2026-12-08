@@ -61,12 +61,12 @@ export function useZones(): UseZonesResult {
   // Initial fetch + SSE subscription
   useEffect(() => {
     if (zonesCache === null) setIsLoading(true);
-    fetchZones().finally(() => setIsLoading(false));
+    void fetchZones().finally(() => setIsLoading(false));
 
     // Zone SSE events are notifications — refetch full zone list on change
     const onZoneEvent = (_data: Record<string, unknown>) => {
       octDebug("Zones", "← SSE zone event → refetching", _data);
-      fetchZones();
+      void fetchZones();
     };
 
     // Subscribe to zone events from all devices (device_id = "*")
