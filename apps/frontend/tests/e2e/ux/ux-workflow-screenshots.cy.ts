@@ -387,7 +387,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       });
       cy.get("body").then(($body) => {
         if ($body.find('[data-test="manual-add-button"]').length > 0) {
-          cy.get('[data-test="manual-add-button"]').scrollIntoView().click({ force: true });
+          cy.get('[data-test="manual-add-button"]').scrollIntoView().click();
           cy.get('[data-test="modal-content"]').should("be.visible");
           if ($body.find('[data-test="modal-content"]').length > 0) {
             screenshotBoth("01e_welcome_manual-ip-modal__open");
