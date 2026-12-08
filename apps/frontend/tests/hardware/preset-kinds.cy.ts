@@ -100,9 +100,8 @@ const setVolumeOne = () => cy.request("PUT", api("/volume"), { level: 1 });
   for (const kind of KINDS) {
     const slot = slots.get(kind);
     if (!slot) {
-      it(`${kind}: skipped (not in CYPRESS_HW_PRESET_KINDS)`, () => {
-        cy.log(`${kind} skipped`);
-      });
+      // A kind without a slot in CYPRESS_HW_PRESET_KINDS is reported pending instead of passing.
+      it.skip(`starts ${kind} (not in CYPRESS_HW_PRESET_KINDS)`);
       continue;
     }
     const row = `[data-testid="preset-${slot}"]`;

@@ -105,6 +105,9 @@ const expectOnSpeaker = (title: string) => {
   });
 };
 
+/** The case's body when its CYPRESS_HW_* value is set; without one, Mocha reports the case pending. */
+const when = (ready: unknown, body: () => void) => (ready ? body : undefined);
+
 (configured ? describe : describe.skip)("DLNA preset save on real hardware", () => {
   before(() => {
     cy.request({ url: `${presetsApi}/${preset}`, failOnStatusCode: false }).then(({ status }) => {
@@ -128,29 +131,35 @@ const expectOnSpeaker = (title: string) => {
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));
   });
 
-  (folderPath ? it : it.skip)("saves a folder as preset", () => {
-    openServerRoot();
-    selectPath(folderPath);
-    // A folder whose first item is no song asks first: the question must be in view.
-    // Otherwise the dialog closes at once and the slot shows the progress.
-    const WARNING = '.dlp [role="alert"]';
-    cy.get("body", { timeout: 30000 }).should(($body) => {
-      const warned = $body.find(WARNING).length > 0;
-      expect(warned || $body.find(".dlp").length === 0, "warning or closed").to.equal(true);
-    });
-    cy.get("body").then(($body) => {
-      const box = $body.find(WARNING).get(0)?.getBoundingClientRect();
-      if (!box) return;
-      expect(box.top, "warning top").to.be.at.least(0);
-      expect(box.bottom, "warning bottom").to.be.at.most(Cypress.config("viewportHeight"));
-      cy.contains("button", "Save anyway").click();
-    });
-    expectOnSpeaker(segments(folderPath).at(-1) ?? "");
-  });
+  it(
+    "saves a folder as preset",
+    when(folderPath, () => {
+      openServerRoot();
+      selectPath(folderPath);
+      // A folder whose first item is no song asks first: the question must be in view.
+      // Otherwise the dialog closes at once and the slot shows the progress.
+      const WARNING = '.dlp [role="alert"]';
+      cy.get("body", { timeout: 30000 }).should(($body) => {
+        const warned = $body.find(WARNING).length > 0;
+        expect(warned || $body.find(".dlp").length === 0, "warning or closed").to.equal(true);
+      });
+      cy.get("body").then(($body) => {
+        const box = $body.find(WARNING).get(0)?.getBoundingClientRect();
+        if (!box) return;
+        expect(box.top, "warning top").to.be.at.least(0);
+        expect(box.bottom, "warning bottom").to.be.at.most(Cypress.config("viewportHeight"));
+        cy.contains("button", "Save anyway").click();
+      });
+      expectOnSpeaker(segments(folderPath).at(-1) ?? "");
+    })
+  );
 
-  (trackPath ? it : it.skip)("saves a track as preset", () => {
-    openServerRoot();
-    selectPath(trackPath);
-    expectOnSpeaker(segments(trackPath).at(-1) ?? "");
-  });
+  it(
+    "saves a track as preset",
+    when(trackPath, () => {
+      openServerRoot();
+      selectPath(trackPath);
+      expectOnSpeaker(segments(trackPath).at(-1) ?? "");
+    })
+  );
 });

@@ -130,6 +130,9 @@ const openDlna = (folders: string[]) => {
   });
 };
 
+/** The case's body when its CYPRESS_HW_* value is set; without one, Mocha reports the case pending. */
+const when = (ready: unknown, body: () => void) => (ready ? body : undefined);
+
 (configured ? describe : describe.skip)("Play now from the browse entry on real hardware", () => {
   before(() => {
     cy.request(`${octUrl}/api/devices`).then(({ body }) => {
@@ -175,17 +178,23 @@ const openDlna = (folders: string[]) => {
     );
   });
 
-  (tunein ? it : it.skip)("plays a TuneIn station from its row", () => {
-    playStation("TuneIn", tunein);
-  });
+  it(
+    "plays a TuneIn station from its row",
+    when(tunein, () => {
+      playStation("TuneIn", tunein);
+    })
+  );
 
-  (radiobrowser ? it : it.skip)("plays a RadioBrowser station from its row", () => {
-    playStation("RadioBrowser", radiobrowser);
-  });
+  it(
+    "plays a RadioBrowser station from its row",
+    when(radiobrowser, () => {
+      playStation("RadioBrowser", radiobrowser);
+    })
+  );
 
-  (tunein && tunein === radiobrowser ? it : it.skip)(
+  it(
     "starts the station that already plays again, from the other provider and the same row",
-    () => {
+    when(tunein && tunein === radiobrowser, () => {
       playStation("TuneIn", tunein);
       playStation("RadioBrowser", radiobrowser, false);
       // Same row again: the speaker plays exactly this item already.
@@ -194,39 +203,45 @@ const openDlna = (folders: string[]) => {
         (np) => expect(np.location, "same stream").to.eq(stationLocation),
         "sameRowRestart"
       );
-    }
+    })
   );
 
-  (server && trackPath ? it : it.skip)("plays a DLNA track from its row", () => {
-    const parts = segments(trackPath);
-    const title = parts.at(-1) ?? "";
-    openDlna(parts.slice(0, -1));
-    playAndExpect(
-      `${title} abspielen`,
-      (np) => {
-        expect(np.source).to.eq("STORED_MUSIC");
-        expect(np.track?.trim(), "track on the speaker").to.eq(title);
-        expect(np.location, "location on the speaker").to.eq(`${sent.object_id} TRACK`);
-      },
-      "dlnaTrack"
-    );
-    cy.get(`dialog.dlg button[aria-label="${title} abspielen"]`)
-      .closest("li")
-      .should("have.attr", "data-play", "now");
-  });
+  it(
+    "plays a DLNA track from its row",
+    when(server && trackPath, () => {
+      const parts = segments(trackPath);
+      const title = parts.at(-1) ?? "";
+      openDlna(parts.slice(0, -1));
+      playAndExpect(
+        `${title} abspielen`,
+        (np) => {
+          expect(np.source).to.eq("STORED_MUSIC");
+          expect(np.track?.trim(), "track on the speaker").to.eq(title);
+          expect(np.location, "location on the speaker").to.eq(`${sent.object_id} TRACK`);
+        },
+        "dlnaTrack"
+      );
+      cy.get(`dialog.dlg button[aria-label="${title} abspielen"]`)
+        .closest("li")
+        .should("have.attr", "data-play", "now");
+    })
+  );
 
-  (server && folderPath ? it : it.skip)("plays a whole DLNA folder", () => {
-    const parts = segments(folderPath);
-    const title = parts.at(-1) ?? "";
-    openDlna(parts);
-    playAndExpect(
-      `Ganzen Ordner ${title} abspielen`,
-      (np) => {
-        expect(np.source).to.eq("STORED_MUSIC");
-        expect(np.album, "album on the speaker").to.eq(title);
-        expect(np.location, "location on the speaker").to.eq(sent.object_id);
-      },
-      "dlnaFolder"
-    );
-  });
+  it(
+    "plays a whole DLNA folder",
+    when(server && folderPath, () => {
+      const parts = segments(folderPath);
+      const title = parts.at(-1) ?? "";
+      openDlna(parts);
+      playAndExpect(
+        `Ganzen Ordner ${title} abspielen`,
+        (np) => {
+          expect(np.source).to.eq("STORED_MUSIC");
+          expect(np.album, "album on the speaker").to.eq(title);
+          expect(np.location, "location on the speaker").to.eq(sent.object_id);
+        },
+        "dlnaFolder"
+      );
+    })
+  );
 });
