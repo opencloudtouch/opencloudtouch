@@ -637,7 +637,8 @@ jobs:
           ")
           
           echo "Shard $SHARD/10 ($(echo "$SELECTED" | tr ',' '\n' | wc -l) specs) — running: $SELECTED"
-          npx cypress run --spec "$SELECTED" --browser chrome --headless
+          # Electron, as locally: Cypress 16.1 cannot connect to the runner's Chrome 158.
+          npx cypress run --spec "$SELECTED" --browser electron --headless
         env:
           CYPRESS_BASE_URL: http://localhost:4173
           CYPRESS_API_URL: http://localhost:7778/api
@@ -816,7 +817,7 @@ jobs:
 
           # Frontend
           cd apps/frontend
-          npx prettier --write "src/**/*.{js,jsx,ts,tsx,json,css}"
+          npx prettier --write "{src,tests}/**/*.{js,jsx,ts,tsx,json,css}" "*.{js,ts}"
           cd ..
 
       - name: Fix trailing whitespace & line endings

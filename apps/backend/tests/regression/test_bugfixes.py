@@ -12,6 +12,18 @@ import pytest
 from opencloudtouch.radio.providers.mock import MockRadioAdapter
 
 
+@pytest.fixture(autouse=True)
+def no_device_network(monkeypatch):
+    """Keep sync tests off the network: the speaker IPs here may exist on the LAN."""
+    sync = "opencloudtouch.devices.services.sync_service.DeviceSyncService"
+    monkeypatch.setattr(
+        f"{sync}._fetch_device_capabilities", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(
+        f"{sync}._fetch_marge_account_uuid", AsyncMock(return_value=None)
+    )
+
+
 class TestBugfix001MockRadioStationFieldMismatch:
     """
     BUGFIX 001: MockRadioAdapter used RadioBrowser-specific fields.
@@ -325,30 +337,9 @@ class TestBugfix002ManualIpNotUsedAfterStartup:
         ), "Stale startup IP must NOT be contacted when settings_repo is present"
 
 
-class TestBugfix002ParseApiErrorMissingFunction:
-    """
-    BUGFIX 002: parseApiError() function missing in types.ts.
-
-    Date: 2026-02-11
-    Symptom: E2E test failure "parseApiError is not defined"
-    Root Cause: RadioSearch.tsx called parseApiError() but function
-                didn't exist in types.ts
-    Fix: Added parseApiError() function to types.ts (lines 90-110)
-         with JSON content-type check and isApiError validation
-    Impact: E2E radio-search-robustness tests failed before fix
-
-    NOTE: This is a frontend (TypeScript) bug - cannot write Python
-          unit test for it. E2E test coverage exists in:
-          apps/frontend/cypress/e2e/radio/radio-search-robustness.cy.ts
-    """
-
-    def test_frontend_regression_tracked_in_e2e(self):
-        """Document that parseApiError() is tested in E2E suite."""
-        # This bugfix is tested in E2E tests:
-        # - apps/frontend/cypress/e2e/radio/radio-search-robustness.cy.ts
-        # - Tests verify ERROR_503/504/500 error messages display correctly
-        # - Tests verify parseApiError extracts ErrorDetail from responses
-        assert True, "parseApiError() regression coverage exists in E2E suite"
+# BUGFIX 002 / 003 (2026-02-11): frontend-only regressions (parseApiError missing in
+# types.ts / missing import in RadioSearch.tsx). They are covered by the Cypress suite
+# apps/frontend/cypress/e2e/radio/radio-search-robustness.cy.ts, not by Python tests.
 
 
 class TestNoDeviceCountLimit:
@@ -429,31 +420,6 @@ class TestNoDeviceCountLimit:
         """6 devices must all be discovered and synced."""
         synced = await self._run_sync(6, monkeypatch)
         assert synced == 6, f"Expected 6 synced devices, got {synced}"
-
-
-class TestBugfix003RadioSearchImportIncomplete:
-    """
-    BUGFIX 003: RadioSearch.tsx missing parseApiError import.
-
-    Date: 2026-02-11
-    Symptom: Runtime error when error handling code executes
-    Root Cause: RadioSearch.tsx line 88 called parseApiError(response)
-                but function was not imported from types.ts
-    Fix: Added parseApiError to import statement (line 2)
-    Impact: Radio search error handling failed at runtime
-
-    NOTE: This is a frontend (TypeScript) bug - cannot write Python
-          unit test for it. E2E test coverage exists in:
-          apps/frontend/cypress/e2e/radio/radio-search-robustness.cy.ts
-    """
-
-    def test_frontend_import_regression_tracked_in_e2e(self):
-        """Document that RadioSearch error handling is tested in E2E suite."""
-        # This bugfix is tested in E2E tests:
-        # - apps/frontend/cypress/e2e/radio/radio-search-robustness.cy.ts
-        # - Tests verify error handling executes without import errors
-        # - Tests verify ERROR_503 displays "Dienst nicht verfügbar"
-        assert True, "RadioSearch error handling coverage exists in E2E suite"
 
 
 class TestBugfix188HardcodedDeviceIdInStreamingAccount:

@@ -1,4 +1,4 @@
-﻿"""
+"""
 Unit tests for SoundTouchConfigService.
 
 Regression tests for:
@@ -177,7 +177,7 @@ class TestReplaceTagValue:
         assert old == "https://old.url"
 
     def test_replaces_only_first_occurrence(self):
-        xml = "<bmxRegistryUrl>A</bmxRegistryUrl>" "<bmxRegistryUrl>B</bmxRegistryUrl>"
+        xml = "<bmxRegistryUrl>A</bmxRegistryUrl><bmxRegistryUrl>B</bmxRegistryUrl>"
         result, old = SoundTouchConfigService._replace_tag_value(
             xml, "bmxRegistryUrl", "C"
         )
@@ -471,7 +471,9 @@ class TestModifyBmxUrl:
 
         assert "https://content.api.bose.io/bmx" in result.diff  # old
         assert "http://192.168.1.50:7777/bmx" in result.diff  # new (uses provided host)
-        assert "https://streaming.bose.com" in result.diff  # old marge
+        assert (
+            result.diff.splitlines().count("  - https://streaming.bose.com") == 1
+        )  # old marge
         assert "http://192.168.1.50:7777" in result.diff  # new marge
 
     @pytest.mark.asyncio
@@ -507,7 +509,6 @@ class TestModifyBmxUrl:
 
 
 class TestRestoreConfig:
-
     @pytest.mark.asyncio
     async def test_restore_success(self, service, mock_ssh):
         """Happy path: backup exists → cp → verify → success."""
@@ -593,7 +594,6 @@ class TestRestoreConfig:
 
 
 class TestListBackups:
-
     @pytest.mark.asyncio
     async def test_list_backups_returns_paths(self, service, mock_ssh):
         """Happy path: ls returns backup files."""
@@ -653,7 +653,6 @@ class TestListBackups:
 
 
 class TestRemountHelpers:
-
     @pytest.mark.asyncio
     async def test_remount_rw_calls_ssh(self, service, mock_ssh):
         mock_ssh.execute.return_value = _ok()
@@ -755,7 +754,7 @@ class TestModifyAlwaysUsesOverride:
         result = await service.modify_bmx_url("192.168.1.50")
         assert result.success is True
         assert "https://content.api.bose.io/bmx" in result.diff
-        assert "https://streaming.bose.com" in result.diff
+        assert result.diff.splitlines().count("  - https://streaming.bose.com") == 1
 
     @pytest.mark.asyncio
     async def test_never_writes_to_opt_bose(self, service, mock_ssh):
@@ -1176,7 +1175,7 @@ class TestConfigSafetyOverride:
         assert path == OVERRIDE_PATH
         # Verify cp was called with correct args
         cp_cmd = mock_ssh.execute.call_args_list[2][0][0]
-        assert f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}" == cp_cmd
+        assert cp_cmd == f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}"
 
     @pytest.mark.asyncio
     async def test_ensure_override_uses_existing(self, fresh, mock_ssh):
@@ -1250,7 +1249,7 @@ class TestConfigSafetyOverride:
 
         # Verify cp from base was first meaningful operation
         cp_cmd = mock_ssh.execute.call_args_list[2][0][0]
-        assert f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}" == cp_cmd
+        assert cp_cmd == f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}"
 
         # Verify write targets override, not base
         all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]

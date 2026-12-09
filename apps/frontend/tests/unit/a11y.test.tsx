@@ -8,7 +8,9 @@ import { MemoryRouter } from "react-router";
 import React from "react";
 import { i18next } from "../../src/i18n";
 import Navigation from "../../src/components/Navigation";
-import ProgressTracker, { type WizardStep as TrackerStep } from "../../src/components/wizard/ProgressTracker";
+import ProgressTracker, {
+  type WizardStep as TrackerStep,
+} from "../../src/components/wizard/ProgressTracker";
 
 const mockRestore = vi.fn();
 let mockRestoreData: unknown = null;
@@ -115,9 +117,8 @@ describe("RestoreExecution status icons", () => {
         { name: "ntp", status: "failed", message: "boom", error: "boom", duration_seconds: 1 },
       ],
     };
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     const { container } = render(
       <RestoreExecution
         stepNumber={3}

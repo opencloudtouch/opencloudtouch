@@ -21,7 +21,7 @@ export default function DeviceImage({
   className = "",
   showLabel = false,
   size = "medium",
-}: DeviceImageProps) {
+}: Readonly<DeviceImageProps>) {
   const imagePath = getDeviceImage(deviceType);
   const displayName = getDeviceDisplayName(deviceType);
   const aspectRatio = getDeviceAspectRatio(deviceType);

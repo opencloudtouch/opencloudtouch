@@ -5,8 +5,6 @@
  * 2. Wizard pages — verifies emoji/symbols render correctly (not as mojibake)
  */
 
-const FRONTEND_BASE = "http://localhost:4173";
-
 const MOCK_DEVICE = {
   device_id: "DEVICE_WOHNZIMMER",
   name: "Wohnzimmer",
@@ -36,7 +34,12 @@ function setupBasicMocks() {
     statusCode: 200,
     body: {
       presets: [
-        { preset_number: 1, station_name: "Radio 1", station_url: "http://r1.com", source_account: null },
+        {
+          preset_number: 1,
+          station_name: "Radio 1",
+          station_url: "http://r1.com",
+          source_account: null,
+        },
         { preset_number: 2, station_name: null, station_url: null, source_account: null },
         { preset_number: 3, station_name: null, station_url: null, source_account: null },
       ],
@@ -71,7 +74,7 @@ function setupWizardMocks() {
 describe("Preset Search Modal — layout", () => {
   beforeEach(() => {
     setupBasicMocks();
-    cy.visit(FRONTEND_BASE);
+    cy.visit("/");
     cy.wait("@getDevices");
     cy.wait("@getPresets");
   });
@@ -86,23 +89,27 @@ describe("Preset Search Modal — layout", () => {
 
   it("modal overlay has correct flexbox centering styles", () => {
     cy.get(".pr--empty .pr-main").first().click();
-    cy.get(".dlg-overlay").should("exist").then(($overlay) => {
-      const styles = window.getComputedStyle($overlay[0]);
-      expect(styles.display).to.equal("flex");
-      expect(styles.alignItems).to.equal("center");
-      expect(styles.justifyContent).to.equal("center");
-    });
+    cy.get(".dlg-overlay")
+      .should("exist")
+      .then(($overlay) => {
+        const styles = window.getComputedStyle($overlay[0]!);
+        expect(styles.display).to.equal("flex");
+        expect(styles.alignItems).to.equal("center");
+        expect(styles.justifyContent).to.equal("center");
+      });
   });
 
   it("modal is visually centered (left edge > 0)", () => {
     cy.get(".pr--empty .pr-main").first().click();
-    cy.get(".dlg-panel").should("exist").then(($modal) => {
-      const rect = $modal[0].getBoundingClientRect();
-      // Must not be at the very left edge
-      expect(rect.left).to.be.greaterThan(10);
-      // Must be roughly centered: left > 10% of viewport width
-      expect(rect.left).to.be.greaterThan(window.innerWidth * 0.1);
-    });
+    cy.get(".dlg-panel")
+      .should("exist")
+      .then(($modal) => {
+        const rect = $modal[0]!.getBoundingClientRect();
+        // Must not be at the very left edge
+        expect(rect.left).to.be.greaterThan(10);
+        // Must be roughly centered: left > 10% of viewport width
+        expect(rect.left).to.be.greaterThan(window.innerWidth * 0.1);
+      });
   });
 
   it("modal closes on overlay click", () => {
@@ -117,7 +124,7 @@ describe("Preset Search Modal — layout", () => {
     cy.get("dialog.dlg").should("exist");
     // Chrome ignores synthetic Esc key events on a native <dialog>, so fire the event it would dispatch itself
     cy.get("dialog.dlg").then(($dialog) => {
-      $dialog[0].dispatchEvent(new Event("cancel", { cancelable: true }));
+      $dialog[0]!.dispatchEvent(new Event("cancel", { cancelable: true }));
     });
     cy.get("dialog.dlg").should("not.exist");
   });
@@ -134,28 +141,30 @@ describe("Preset Search Modal — layout", () => {
  */
 
 const MOJIBAKE_PATTERNS = [
-  "ðŸ",   // emoji mojibake prefix
-  "âœ",   // ✅ mojibake
-  "âš",   // ⚠️ / ⚙️ mojibake
-  "âž",   // ➕ mojibake
-  "â†",   // → / ← mojibake
-  "â³",   // ⏳ mojibake
+  "ðŸ", // emoji mojibake prefix
+  "âœ", // ✅ mojibake
+  "âš", // ⚠️ / ⚙️ mojibake
+  "âž", // ➕ mojibake
+  "â†", // → / ← mojibake
+  "â³", // ⏳ mojibake
   "ðŸ\u201DŒ", // 🔌 exact
   "âš ï¸", // ⚠️ exact
 ];
 
 function assertNoMojibake() {
-  cy.get("body").invoke("text").then((text) => {
-    for (const pattern of MOJIBAKE_PATTERNS) {
-      expect(text, `Page should not contain mojibake: "${pattern}"`).not.to.include(pattern);
-    }
-  });
+  cy.get("body")
+    .invoke("text")
+    .then((text) => {
+      for (const pattern of MOJIBAKE_PATTERNS) {
+        expect(text, `Page should not contain mojibake: "${pattern}"`).not.to.include(pattern);
+      }
+    });
 }
 
 describe("Wizard Step 2 — USB Preparation (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -166,9 +175,11 @@ describe("Wizard Step 2 — USB Preparation (emoji rendering)", () => {
   // Icons are inline SVG since the wizard redesign (no emoji, so no emoji encoding to break).
   it("USB plug icon renders as an SVG icon without stray text", () => {
     cy.get(".usb-icon svg").should("exist");
-    cy.get(".usb-icon").invoke("text").then((text) => {
-      expect(text.trim()).to.equal("");
-    });
+    cy.get(".usb-icon")
+      .invoke("text")
+      .then((text) => {
+        expect(text.trim()).to.equal("");
+      });
   });
 
   it("device info shows USB-A for SoundTouch 300", () => {
@@ -180,7 +191,7 @@ describe("Wizard Step 2 — USB Preparation (emoji rendering)", () => {
 describe("Wizard Step 3 — Power Cycle (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=3&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=3&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -194,9 +205,16 @@ describe("Wizard Step 4 — Backup (emoji rendering)", () => {
     setupWizardMocks();
     cy.intercept("POST", "/api/setup/wizard/backup", {
       statusCode: 200,
-      body: { success: true, message: "Backup OK", volumes: [], total_size_mb: 0, total_duration_seconds: 0, backup_path: "/usb/backup" },
+      body: {
+        success: true,
+        message: "Backup OK",
+        volumes: [],
+        total_size_mb: 0,
+        total_duration_seconds: 0,
+        backup_path: "/usb/backup",
+      },
     }).as("backup");
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=4&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=4&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -208,7 +226,7 @@ describe("Wizard Step 4 — Backup (emoji rendering)", () => {
 describe("Wizard Step 5 — Config Modification (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=5&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=5&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -224,16 +242,18 @@ describe("Wizard Step 5 — Config Modification (emoji rendering)", () => {
   });
 
   it("gear icon on apply button renders correctly (⚙️ not âš™ï¸)", () => {
-    cy.get(".config-modify-btn").invoke("text").then((text) => {
-      expect(text).not.to.include("âš");
-    });
+    cy.get(".config-modify-btn")
+      .invoke("text")
+      .then((text) => {
+        expect(text).not.to.include("âš");
+      });
   });
 });
 
 describe("Wizard Step 6 — Hosts Modification (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=6&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -245,7 +265,7 @@ describe("Wizard Step 6 — Hosts Modification (emoji rendering)", () => {
 describe("Wizard Step 7 — NTP Patch (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=7&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
@@ -255,10 +275,12 @@ describe("Wizard Step 7 — NTP Patch (emoji rendering)", () => {
 
   it("clock icon on the patch button renders as an SVG icon next to the label", () => {
     cy.get(".ntp-patch-btn svg").should("exist");
-    cy.get(".ntp-patch-btn").invoke("text").then((text) => {
-      expect(text.trim().length).to.be.greaterThan(0);
-      expect(text).not.to.include("ðŸ");
-    });
+    cy.get(".ntp-patch-btn")
+      .invoke("text")
+      .then((text) => {
+        expect(text.trim().length).to.be.greaterThan(0);
+        expect(text).not.to.include("ðŸ");
+      });
   });
 });
 
@@ -267,7 +289,16 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
     setupWizardMocks();
     cy.intercept("POST", "/api/setup/wizard/finalize", {
       statusCode: 200,
-      body: { success: true, uuid: "test-uuid-1234", had_uuid: false, uuid_was_collision: false, sources_written: true, sources_backup_path: "/tmp/backup", system_config_written: true, message: "Device finalized" },
+      body: {
+        success: true,
+        uuid: "test-uuid-1234",
+        had_uuid: false,
+        uuid_was_collision: false,
+        sources_written: true,
+        sources_backup_path: "/tmp/backup",
+        system_config_written: true,
+        message: "Device finalized",
+      },
     }).as("finalizeDevice");
     cy.intercept("POST", "/api/setup/wizard/reboot-device", {
       statusCode: 200,
@@ -275,13 +306,25 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
     }).as("rebootDevice");
     cy.intercept("POST", "/api/setup/wizard/verify-setup", {
       statusCode: 200,
-      body: { success: true, checks: [{ name: "uuid", passed: true, message: "UUID set", details: {} }], passed_count: 1, failed_count: 0, message: "All checks passed" },
+      body: {
+        success: true,
+        checks: [{ name: "uuid", passed: true, message: "UUID set", details: {} }],
+        passed_count: 1,
+        failed_count: 0,
+        message: "All checks passed",
+      },
     }).as("verifySetup");
     cy.intercept("POST", "/api/setup/wizard/verify-redirect", {
       statusCode: 200,
-      body: { success: true, resolved_ip: "192.168.1.100", expected_ip: "192.168.1.100", matches_expected: true, message: "OK" },
+      body: {
+        success: true,
+        resolved_ip: "192.168.1.100",
+        expected_ip: "192.168.1.100",
+        matches_expected: true,
+        message: "OK",
+      },
     }).as("verifyRedirect");
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=8&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=8&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
     // Click Finalize to transition setupPhase from idle to done_finalize
     cy.contains("button", /finalize|abschließen/i).click();
@@ -295,9 +338,11 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
   it("reboot icon renders correctly (🔄 not mojibake)", () => {
     // After finalize, reboot section becomes visible with 🔄 icon
     cy.get(".reboot-section", { timeout: 5000 }).should("exist");
-    cy.get(".reboot-icon").invoke("text").then((text) => {
-      expect(text).not.to.include("ðŸ");
-    });
+    cy.get(".reboot-icon")
+      .invoke("text")
+      .then((text) => {
+        expect(text).not.to.include("ðŸ");
+      });
   });
 
   it("success icon renders as an SVG icon after finalize", () => {
@@ -309,7 +354,9 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
 describe("Wizard Step 9 — Completion (emoji rendering)", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`);
+    cy.visit(
+      `/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`
+    );
     cy.wait("@getDevices");
   });
 
@@ -326,25 +373,30 @@ describe("Wizard Step 9 — Completion (emoji rendering)", () => {
   });
 
   it("done button renders with correct text", () => {
-    cy.get(".completion-btn-done").invoke("text").then((text) => {
-      expect(text.trim()).to.match(/Done|Fertig/);
-    });
+    cy.get(".completion-btn-done")
+      .invoke("text")
+      .then((text) => {
+        expect(text.trim()).to.match(/Done|Fertig/);
+      });
   });
 });
 
 describe("WizardStep base — warning icon rendering", () => {
   beforeEach(() => {
     setupWizardMocks();
-    cy.visit(`${FRONTEND_BASE}/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
+    cy.visit(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79`);
     cy.wait("@getDevices");
   });
 
   it("warning icon in WizardStep header renders correctly (⚠️ not âš ï¸)", () => {
     // Step 2 has a warning prop set → WizardStep renders the warning section
-    cy.get(".wizard-warning, .step-warning").should("exist").invoke("text").then((text) => {
-      expect(text).not.to.include("âš");
-      expect(text).not.to.include("ï¸");
-    });
+    cy.get(".wizard-warning, .step-warning")
+      .should("exist")
+      .invoke("text")
+      .then((text) => {
+        expect(text).not.to.include("âš");
+        expect(text).not.to.include("ï¸");
+      });
   });
 
   it("back arrow in navigation renders correctly (← not â†)", () => {
@@ -357,8 +409,11 @@ describe("WizardStep base — warning icon rendering", () => {
   });
 
   it("forward arrow in navigation renders correctly (→ not â†')", () => {
-    cy.get(".wizard-nav-next, .btn-next, button").contains(/Next|Weiter/).invoke("text").then((text) => {
-      expect(text).not.to.include("â†");
-    });
+    cy.get(".wizard-nav-next, .btn-next, button")
+      .contains(/Next|Weiter/)
+      .invoke("text")
+      .then((text) => {
+        expect(text).not.to.include("â†");
+      });
   });
 });

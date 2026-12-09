@@ -25,9 +25,6 @@ vi.mock("react-router", async () => {
   };
 });
 
-// Capture onIndexChange from DeviceSwiper
-let _capturedOnIndexChange: ((index: number) => void) | null = null;
-
 vi.mock("../../src/components/DeviceSwiper", () => ({
   default: ({
     children,
@@ -36,7 +33,6 @@ vi.mock("../../src/components/DeviceSwiper", () => ({
     children: React.ReactNode;
     onIndexChange: (index: number) => void;
   }) => {
-    _capturedOnIndexChange = onIndexChange;
     return (
       <div data-testid="device-swiper">
         <button data-testid="swipe-to-0" onClick={() => onIndexChange(0)}>
@@ -77,9 +73,7 @@ vi.mock("../../src/components/DeviceOfflineBanner", () => ({
   default: () => null,
 }));
 vi.mock("../../src/components/DeviceNameEditor", () => ({
-  default: ({ name }: { name: string }) => (
-    <h2 data-testid="device-name">{name}</h2>
-  ),
+  default: ({ name }: { name: string }) => <h2 data-testid="device-name">{name}</h2>,
 }));
 vi.mock("../../src/components/RadioSearch", () => ({
   default: () => null,
@@ -124,6 +118,9 @@ vi.mock("../../src/hooks/useVolume", () => ({
     toggleMute: vi.fn(),
   }),
 }));
+vi.mock("../../src/hooks/useSourceError", () => ({
+  useSourceError: () => ({ error: null, dismiss: vi.fn() }),
+}));
 vi.mock("../../src/hooks/useNowPlaying", () => ({
   useNowPlaying: () => ({
     nowPlaying: null,
@@ -155,7 +152,6 @@ const mockDevices = [
 describe("Device persistence via URL parameter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    _capturedOnIndexChange = null;
   });
 
   test("swiping to second device updates URL with ?device= parameter", async () => {
@@ -166,10 +162,7 @@ describe("Device persistence via URL parameter", () => {
       fireEvent.click(screen.getByTestId("swipe-to-1"));
     });
 
-    expect(mockSetSearchParams).toHaveBeenCalledWith(
-      { device: "DDEEFF222222" },
-      { replace: true }
-    );
+    expect(mockSetSearchParams).toHaveBeenCalledWith({ device: "DDEEFF222222" }, { replace: true });
   });
 
   test("swiping back to first device updates URL parameter", async () => {
@@ -187,9 +180,6 @@ describe("Device persistence via URL parameter", () => {
       fireEvent.click(screen.getByTestId("swipe-to-0"));
     });
 
-    expect(mockSetSearchParams).toHaveBeenCalledWith(
-      { device: "AABBCC111111" },
-      { replace: true }
-    );
+    expect(mockSetSearchParams).toHaveBeenCalledWith({ device: "AABBCC111111" }, { replace: true });
   });
 });

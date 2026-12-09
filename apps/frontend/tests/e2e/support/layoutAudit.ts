@@ -199,6 +199,7 @@ export function collectLayoutIssues(win: Window): LayoutIssue[] {
     for (let j = i + 1; j < leaves.length; j++) {
       const a = leaves[i];
       const b = leaves[j];
+      if (!a || !b) continue;
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       // A pinned (fixed/sticky) bar such as the navigation overlays scrolled content by design.
       if (isPinned(a.el) !== isPinned(b.el)) continue;

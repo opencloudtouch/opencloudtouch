@@ -111,11 +111,16 @@ describe("RadioSearch Component", () => {
     const { container } = render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
-    const order = (el: Element | null) => Array.from(container.querySelectorAll(".rs-chips, .rs-field")).indexOf(el!);
+    const order = (el: Element | null) =>
+      Array.from(container.querySelectorAll(".rs-chips, .rs-field")).indexOf(el!);
 
-    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(order(container.querySelector(".rs-field")));
+    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(
+      order(container.querySelector(".rs-field"))
+    );
     fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
-    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(order(container.querySelector(".rs-field")));
+    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(
+      order(container.querySelector(".rs-field"))
+    );
   });
 
   it("renders search type chips", () => {
@@ -144,11 +149,14 @@ describe("RadioSearch Component", () => {
     fireEvent.click(screen.getByText("Country"));
     const searchInput = screen.getByPlaceholderText("e.g. Germany, Austria\u2026");
     fireEvent.change(searchInput, { target: { value: "Germany" } });
-    await waitFor(() => {
-      const fetchCalls = (fetch as ReturnType<typeof vi.fn>).mock.calls;
-      const lastCall = fetchCalls[fetchCalls.length - 1];
-      expect(String(lastCall[0])).toContain("search_type=country");
-    }, { timeout: 700 });
+    await waitFor(
+      () => {
+        const fetchCalls = (fetch as ReturnType<typeof vi.fn>).mock.calls;
+        const lastCall = fetchCalls[fetchCalls.length - 1];
+        expect(String(lastCall![0])).toContain("search_type=country");
+      },
+      { timeout: 700 }
+    );
   });
 
   it("calls onClose when close button clicked", () => {
@@ -264,13 +272,7 @@ describe("RadioSearch Component", () => {
     const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
     fireEvent.change(searchInput, { target: { value: "BBC" } });
 
-    await waitFor(
-      () => {
-        const stationButton = screen.getByText("BBC Radio 1");
-        fireEvent.click(stationButton);
-      },
-      { timeout: 700 }
-    );
+    fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 700 }));
 
     // Should show detail view (station name from fetch)
     await waitFor(() => {
@@ -286,13 +288,7 @@ describe("RadioSearch Component", () => {
     const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
     fireEvent.change(searchInput, { target: { value: "BBC" } });
 
-    await waitFor(
-      () => {
-        const stationButton = screen.getByText("BBC Radio 1");
-        fireEvent.click(stationButton);
-      },
-      { timeout: 700 }
-    );
+    fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 700 }));
 
     // Search input should be hidden, detail view visible
     expect(screen.queryByPlaceholderText("e.g. SWR3, BBC Radio\u2026")).not.toBeInTheDocument();
@@ -342,11 +338,17 @@ describe("RadioSearch Component", () => {
   it("shows the translated reason when the search endpoint answers with a problem document", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({ type: "service_unavailable", title: "Service Unavailable", status: 503, detail: "x" }),
-          { status: 503, headers: { "content-type": "application/json" } }
-        )
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              type: "service_unavailable",
+              title: "Service Unavailable",
+              status: 503,
+              detail: "x",
+            }),
+            { status: 503, headers: { "content-type": "application/json" } }
+          )
       )
     );
     render(
@@ -367,10 +369,7 @@ describe("RadioSearch Component", () => {
 
   it("handles network errors gracefully", async () => {
     // Override fetch to throw network error
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockRejectedValue(new Error("Network error"))
-    );
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network error")));
 
     render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
@@ -406,7 +405,7 @@ describe("RadioSearch Component", () => {
 
   it("calls onClose when the native dialog is cancelled (Escape)", () => {
     render(
-      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />,
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
 
     const dialog = document.querySelector("dialog")!;
@@ -419,7 +418,7 @@ describe("RadioSearch Component", () => {
 
   it("does not close on non-Escape key on overlay", () => {
     render(
-      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />,
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
 
     const overlay = document.querySelector(".dlg-overlay")!;
@@ -430,7 +429,7 @@ describe("RadioSearch Component", () => {
 
   it("overlay is presentational for a11y", () => {
     render(
-      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />,
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
 
     const overlay = document.querySelector(".dlg-overlay")!;
@@ -439,7 +438,7 @@ describe("RadioSearch Component", () => {
 
   it("modal uses the native dialog element labelled by its title", () => {
     render(
-      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />,
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
 
     // Shared Modal: native <dialog> (focus trap, inert background, Esc), reset by Modal.css
@@ -451,6 +450,19 @@ describe("RadioSearch Component", () => {
     expect(modal).toHaveAttribute("open");
     expect(modal).toHaveAttribute("aria-labelledby", "rs-title");
     expect(document.getElementById("rs-title")).toBeInTheDocument();
+  });
+
+  it("titles the dialog with the slot it sets", () => {
+    render(
+      <RadioSearch
+        isOpen={true}
+        presetNumber={3}
+        onStationSelect={mockOnStationSelect}
+        onClose={mockOnClose}
+      />
+    );
+
+    expect(document.getElementById("rs-title")).toHaveTextContent("Set preset 3");
   });
 
   it("uses the newly selected provider immediately when switching providers", async () => {
@@ -527,7 +539,6 @@ describe("RadioSearch Component", () => {
     });
   });
 
-
   it("updates results when switching search queries in the same dialog", async () => {
     render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
@@ -538,10 +549,13 @@ describe("RadioSearch Component", () => {
       timeout: 700,
     });
     fireEvent.change(searchInput, { target: { value: "NPR" } });
-    await waitFor(() => {
-      expect(screen.getByText("NPR (National Public Radio)")).toBeInTheDocument();
-      expect(screen.queryByText("BBC Radio 1")).not.toBeInTheDocument();
-    }, { timeout: 700 });
+    await waitFor(
+      () => {
+        expect(screen.getByText("NPR (National Public Radio)")).toBeInTheDocument();
+        expect(screen.queryByText("BBC Radio 1")).not.toBeInTheDocument();
+      },
+      { timeout: 700 }
+    );
   });
 
   describe("Manual stream URL mode", () => {
@@ -615,16 +629,10 @@ describe("RadioSearch Component", () => {
     });
 
     it("Escape closes only the stream error, not RadioSearch", async () => {
-      mockOnStationSelect.mockRejectedValueOnce(
-        new Error("Stream URL is not reachable"),
-      );
+      mockOnStationSelect.mockRejectedValueOnce(new Error("Stream URL is not reachable"));
 
       render(
-        <RadioSearch
-          isOpen={true}
-          onStationSelect={mockOnStationSelect}
-          onClose={mockOnClose}
-        />,
+        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
 
       fireEvent.click(screen.getByText("Stream URL"));
@@ -642,13 +650,9 @@ describe("RadioSearch Component", () => {
 
       fireEvent.keyDown(okButton, { key: "Escape" });
 
-      await waitFor(() =>
-        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-      );
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
       expect(mockOnClose).not.toHaveBeenCalled();
-      expect(
-        screen.getByDisplayValue("https://example.com/broken.mp3"),
-      ).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://example.com/broken.mp3")).toBeInTheDocument();
     });
 
     it("prefills an existing manual preset", () => {
@@ -671,7 +675,6 @@ describe("RadioSearch Component", () => {
       expect(screen.getByDisplayValue("https://example.com/logo.png")).toBeInTheDocument();
     });
   });
-
 
   describe("Manual preset identity", () => {
     it("preserves the UUID when saving an existing manual preset", async () => {
@@ -731,12 +734,16 @@ describe("RadioSearch Component", () => {
       const { default: RadioSearchGated } = await import("../../src/components/RadioSearch");
 
       const { container } = render(
-        <RadioSearchGated isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+        <RadioSearchGated
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+        />
       );
 
       // The provider row must still offer the manual mode with a single provider.
       const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows.length).toBe(2);
+      expect(chipRows).toHaveLength(2);
       expect(container.textContent).toContain("RadioBrowser");
       expect(container.textContent).not.toContain("TuneIn");
 
@@ -754,7 +761,7 @@ describe("RadioSearch Component", () => {
       );
 
       const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows.length).toBe(2);
+      expect(chipRows).toHaveLength(2);
 
       expect(container.textContent).toContain("TuneIn");
       expect(container.textContent).toContain("RadioBrowser");
@@ -785,11 +792,14 @@ describe("RadioSearch Component", () => {
     it("shows Load More button when has_more is true", async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => ({
-          ok: true,
-          status: 200,
-          json: async () => makePage(10, 0, true),
-        } as Response))
+        vi.fn(
+          async () =>
+            ({
+              ok: true,
+              status: 200,
+              json: async () => makePage(10, 0, true),
+            }) as Response
+        )
       );
 
       render(
@@ -855,11 +865,14 @@ describe("RadioSearch Component", () => {
     it("hides Load More button when has_more is false", async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => ({
-          ok: true,
-          status: 200,
-          json: async () => makePage(5, 0, false),
-        } as Response))
+        vi.fn(
+          async () =>
+            ({
+              ok: true,
+              status: 200,
+              json: async () => makePage(5, 0, false),
+            }) as Response
+        )
       );
 
       render(
@@ -882,11 +895,14 @@ describe("RadioSearch Component", () => {
     it("shows max reached message when results >= 200", async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => ({
-          ok: true,
-          status: 200,
-          json: async () => makePage(200, 0, true),
-        } as Response))
+        vi.fn(
+          async () =>
+            ({
+              ok: true,
+              status: 200,
+              json: async () => makePage(200, 0, true),
+            }) as Response
+        )
       );
 
       render(

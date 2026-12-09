@@ -20,7 +20,9 @@ describe("getDotLayout", () => {
     for (let width = 160; width <= 600; width += 8) {
       for (let count = 1; count <= 20; count++) {
         const { pitch } = getDotLayout(count, width, 44);
-        expect(pitch, `count=${count} width=${width}`).toBeGreaterThanOrEqual(width >= 3 * 44 ? 44 : 0);
+        expect(pitch, `count=${count} width=${width}`).toBeGreaterThanOrEqual(
+          width >= 3 * 44 ? 44 : 0
+        );
       }
     }
   });

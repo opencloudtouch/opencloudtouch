@@ -18,6 +18,7 @@ import pytest
 from opencloudtouch.devices.health_check import (
     OFFLINE_THRESHOLD,
     DeviceHealthCheck,
+    _points_to_bose_cloud,
 )
 from opencloudtouch.devices.repository import Device
 
@@ -90,6 +91,29 @@ class TestLifecycle:
 
         assert health_check._running is False
         assert health_check._task is None
+
+    async def test_stop_propagates_cancellation_of_the_caller(self, health_check):
+        """If the task awaiting stop() is itself cancelled, CancelledError must propagate."""
+        import asyncio
+
+        async def slow_cleanup():
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                await asyncio.sleep(60)  # cleanup that outlasts the cancel
+
+        inner = asyncio.create_task(slow_cleanup())
+        health_check._task = inner
+        await asyncio.sleep(0)  # let it reach its first await
+
+        stopper = asyncio.create_task(health_check.stop())
+        await asyncio.sleep(0.01)  # stop() is now waiting for the slow cleanup
+        stopper.cancel()
+
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(stopper, timeout=1)
+        assert stopper.cancelled()
+        inner.cancel()
 
     async def test_stop_when_not_running_is_safe(self, health_check):
         """Stopping when not running doesn't raise."""
@@ -1201,3 +1225,19 @@ class TestHealthCheckRunLoop:
         hc._task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await hc._task
+
+
+@pytest.mark.parametrize(
+    ("bmx_output", "expected"),
+    [
+        ("<bmxRegistryUrl>https://streaming.bose.com/bmx</bmxRegistryUrl>", True),
+        ("bmxRegistryUrl=HTTPS://BMX.BOSE.COM/registry", True),
+        ("<bmxRegistryUrl>http://myserver:7777/bmx</bmxRegistryUrl>", False),
+        ("<bmxRegistryUrl>http://bose.com.example.net/bmx</bmxRegistryUrl>", False),
+        ("<bmxRegistryUrl>http://example.net/bose.com</bmxRegistryUrl>", False),
+        ("", False),
+    ],
+)
+def test_points_to_bose_cloud_compares_the_url_host(bmx_output, expected):
+    """Only a bose.com host counts, not a host or path that merely contains it."""
+    assert _points_to_bose_cloud(bmx_output) is expected

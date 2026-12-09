@@ -23,7 +23,8 @@
  *     GET /ced/eup/downloads/rel/{file}     → Firmware download (blocked)
  */
 describe("Bose Cloud Emulator", () => {
-  const BACKEND = "http://localhost:7778";
+  // The emulator routes are served by the backend itself, not by the vite preview proxy.
+  const BACKEND = new URL(Cypress.expose("apiUrl") as string).origin;
   const TEST_DEVICE_ID = "MOCK_DEVICE_001";
 
   // ─── Marge (streaming.bose.com) ───────────────────────────────────────────
@@ -76,32 +77,25 @@ describe("Bose Cloud Emulator", () => {
     it("should return service registry with TUNEIN", () => {
       cy.request(`${BACKEND}/bmx/registry/v1/services`).then((resp) => {
         expect(resp.status).to.eq(200);
-        const body =
-          typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+        const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
-        const tuneIn = services.find(
-          (s: { id: { name: string } }) => s.id.name === "TUNEIN"
-        );
-        expect(tuneIn).to.not.be.undefined;
+        const tuneIn = services.find((s: { id: { name: string } }) => s.id.name === "TUNEIN");
+        assert.isDefined(tuneIn, "TUNEIN service");
       });
     });
 
     it("should return RADIOBROWSER service", () => {
       cy.request(`${BACKEND}/bmx/registry/v1/services`).then((resp) => {
-        const body =
-          typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+        const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
-        const rb = services.find(
-          (s: { id: { name: string } }) => s.id.name === "RADIOBROWSER"
-        );
-        expect(rb).to.not.be.undefined;
+        const rb = services.find((s: { id: { name: string } }) => s.id.name === "RADIOBROWSER");
+        assert.isDefined(rb, "RADIOBROWSER service");
       });
     });
 
     it("should include baseUrl in each service", () => {
       cy.request(`${BACKEND}/bmx/registry/v1/services`).then((resp) => {
-        const body =
-          typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+        const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
         services.forEach((s: { baseUrl: string }) => {
           expect(s.baseUrl).to.be.a("string");
@@ -151,11 +145,11 @@ describe("Bose Cloud Emulator", () => {
   describe("Cross-Domain — Full Stack", () => {
     it("all three domains respond without errors", () => {
       // Marge
-      cy.request(`${BACKEND}/v1/systems/devices/test-device`);
+      cy.request(`${BACKEND}/v1/systems/devices/test-device`).its("status").should("eq", 200);
       // BMX
-      cy.request(`${BACKEND}/bmx/registry/v1/services`);
+      cy.request(`${BACKEND}/bmx/registry/v1/services`).its("status").should("eq", 200);
       // SWUpdate
-      cy.request(`${BACKEND}/updates/soundtouch`);
+      cy.request(`${BACKEND}/updates/soundtouch`).its("status").should("eq", 200);
     });
   });
 });

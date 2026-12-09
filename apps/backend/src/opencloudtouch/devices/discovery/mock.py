@@ -29,21 +29,21 @@ class MockDiscoveryAdapter(DeviceDiscovery):
     # Predefined mock devices (matches real device schema)
     MOCK_DEVICES = {
         "AABBCC112233": {
-            "ip": "192.168.1.100",
+            "ip": "192.168.1.100",  # NOSONAR - fictitious mock IP
             "mac": "AABBCC112233",
             "name": "Living Room",
             "model": "SoundTouch 20",
             "firmware_version": "28.0.12.46499",
         },
         "DDEEFF445566": {
-            "ip": "192.168.1.101",
+            "ip": "192.168.1.101",  # NOSONAR - fictitious mock IP
             "mac": "DDEEFF445566",
             "name": "Kitchen",
             "model": "SoundTouch 10",
             "firmware_version": "28.0.12.46499",
         },
         "112233445566": {
-            "ip": "192.168.1.102",
+            "ip": "192.168.1.102",  # NOSONAR - fictitious mock IP
             "mac": "112233445566",
             "name": "Bedroom",
             "model": "SoundTouch 30",

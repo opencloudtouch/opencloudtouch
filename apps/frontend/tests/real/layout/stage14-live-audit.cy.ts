@@ -6,7 +6,11 @@
  * Run: npx cypress run --spec tests/real/layout/stage14-live-audit.cy.ts --config baseUrl=http://hera:7778
  * Output: tests/e2e/reports/stage14-live-audit.json and screenshots/stage14.
  */
-import { collectLayoutIssues, waitForStableLayout, LayoutIssue } from "../../e2e/support/layoutAudit";
+import {
+  collectLayoutIssues,
+  waitForStableLayout,
+  LayoutIssue,
+} from "../../e2e/support/layoutAudit";
 
 const DEVICE = "68C90B32AF6E";
 const LANGS = ["en", "de", "fr", "it", "es", "nl", "pt-BR", "ja", "pl", "sv"];

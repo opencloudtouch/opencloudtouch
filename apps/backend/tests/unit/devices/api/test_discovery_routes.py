@@ -133,15 +133,15 @@ class TestProbeEndpoint:
 
         mock_settings_service.set_manual_ips.assert_not_called()
 
-    def test_probe_invalid_ip_returns_422(self, client):
-        """Probe with invalid IP returns 422."""
-        response = client.post(
-            "/api/devices/probe",
-            json={"ip": "not-an-ip"},
-        )
+    @pytest.mark.parametrize("ip", ["not-an-ip", "192.168.1.300", "localhost", ""])
+    def test_probe_invalid_ip_returns_422(self, client, mock_device_service, ip):
+        """The ip field uses the shared DeviceIP check: 422 before any connection."""
+        mock_device_service.probe_single_device = AsyncMock()
+
+        response = client.post("/api/devices/probe", json={"ip": ip})
 
         assert response.status_code == 422
-        assert "Invalid IP address format" in response.json()["detail"]
+        mock_device_service.probe_single_device.assert_not_called()
 
     def test_probe_unreachable_device_returns_404(self, client, mock_device_service):
         """Probe returns 404 when device is not reachable."""

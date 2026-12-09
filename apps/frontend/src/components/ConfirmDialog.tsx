@@ -53,7 +53,7 @@ export default function ConfirmDialog({
   showCancelButton = true,
   destructive = false,
   children,
-}: ConfirmDialogProps) {
+}: Readonly<ConfirmDialogProps>) {
   const { t } = useTranslation();
   const resolvedTitle = title ?? t("common.confirm");
   const resolvedConfirmLabel = confirmLabel ?? t("common.confirm");

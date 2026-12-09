@@ -21,7 +21,7 @@ export default function RestoreVerification({
   deviceIp,
   onVerified,
   onPrevious,
-}: RestoreVerificationProps) {
+}: Readonly<RestoreVerificationProps>) {
   const { t } = useTranslation();
   const [countdown, setCountdown] = useState(120);
   const [deviceOnline, setDeviceOnline] = useState(false);
@@ -50,7 +50,7 @@ export default function RestoreVerification({
 
     const timer = setInterval(() => {
       setCountdown((c) => c - 5);
-      checkDevice();
+      void checkDevice();
     }, 5000);
 
     return () => clearInterval(timer);

@@ -5,7 +5,6 @@ SSE stream endpoints live here so routes.py stays focused on CRUD + capabilities
 """
 
 import asyncio
-import ipaddress
 import logging
 from typing import Annotated, Any, Dict
 
@@ -24,6 +23,7 @@ from opencloudtouch.devices.events import (
 )
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.settings.service import SettingsService
+from opencloudtouch.setup.api_models import DeviceIP
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ _discovery_lock = asyncio.Lock()
 
 @discovery_router.get("/discover")
 async def discover_devices(
-    device_service: DeviceService = Depends(get_device_service),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ) -> Dict[str, Any]:
     """
     Trigger device discovery.
@@ -61,14 +61,14 @@ async def discover_devices(
             ],
         }
     except Exception as e:
-        logger.error("Discovery failed: %s", e)
+        logger.exception("Discovery failed")
         # Wrap generic exceptions in DiscoveryError
         raise DiscoveryError(f"Device discovery failed: {str(e)}") from e
 
 
 @discovery_router.post("/sync")
 async def sync_devices(
-    device_service: DeviceService = Depends(get_device_service),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """
     Discover devices and sync to database.
@@ -87,14 +87,14 @@ async def sync_devices(
             result = await device_service.sync_devices()
             return result.to_dict()
         except Exception as e:
-            logger.error("Sync failed: %s", e)
+            logger.exception("Sync failed")
             # Wrap generic exceptions in DiscoveryError
             raise DiscoveryError(f"Device sync failed: {str(e)}") from e
 
 
 @discovery_router.get("/discover/stream")
 async def discover_devices_stream(
-    device_service: DeviceService = Depends(get_device_service),
+    device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):
     """
     Discover devices and stream results via Server-Sent Events (SSE).
@@ -199,7 +199,7 @@ async def discover_devices_stream(
 class ProbeRequest(BaseModel):
     """Request model for single-device probe."""
 
-    ip: str = Field(..., description="IP address of the device to probe")
+    ip: DeviceIP = Field(..., description="IP address of the device to probe")
 
 
 @discovery_router.post(
@@ -227,16 +227,7 @@ async def probe_device(
         422: Invalid IP format
         404: Device not reachable at the given IP
     """
-    ip = request.ip.strip()
-
-    # Validate IP format
-    try:
-        ip = str(ipaddress.ip_address(ip))
-    except ValueError:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Invalid IP address format: {ip}",
-        )
+    ip = request.ip
 
     # Probe device
     try:

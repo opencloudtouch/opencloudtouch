@@ -94,7 +94,7 @@ export default function DeviceNameEditor({
       const result = await (rename ?? ((n: string) => renameDevice(deviceId, n)))(trimmed);
       setEditing(false);
       onRenamed?.(result.name);
-      queryClient.invalidateQueries({ queryKey: ["devices"] });
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
     } catch (err) {
       setError(getDeviceActionError(t, err, "deviceRename.failed"));
     } finally {
@@ -105,7 +105,7 @@ export default function DeviceNameEditor({
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      save();
+      void save();
     } else if (e.key === "Escape") {
       cancel();
     }
@@ -115,7 +115,7 @@ export default function DeviceNameEditor({
     if (saving) return;
     const trimmed = editValue.trim();
     if (trimmed && trimmed !== name) {
-      save();
+      void save();
     } else {
       cancel();
     }

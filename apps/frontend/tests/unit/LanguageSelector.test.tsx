@@ -53,7 +53,7 @@ describe("LanguageSelector", () => {
     fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
 
     const options = screen.getAllByRole("option");
-    expect(options.length).toBe(10); // en, de, fr, it, es, nl, pt-BR, ja, pl, sv
+    expect(options).toHaveLength(10); // en, de, fr, it, es, nl, pt-BR, ja, pl, sv
   });
 
   it("shows checkmark on active locale option", () => {
@@ -89,7 +89,9 @@ describe("LanguageSelector", () => {
     fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
 
     const options = screen.getAllByRole("option");
-    const frOption = options.find((o) => o.textContent?.includes("FR") || o.textContent?.includes("Français"));
+    const frOption = options.find(
+      (o) => o.textContent?.includes("FR") || o.textContent?.includes("Français")
+    );
     expect(frOption).toBeDefined();
     fireEvent.click(frOption!);
 

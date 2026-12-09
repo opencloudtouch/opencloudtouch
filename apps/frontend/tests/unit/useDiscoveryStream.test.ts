@@ -149,9 +149,9 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
         ["C", "Büro"],
         ["A", "arbeitszimmer"],
       ]) {
-        es.emit("device_synced", JSON.stringify({ device_id: id, name, ip: `10.0.0.${id}` }));
+        es!.emit("device_synced", JSON.stringify({ device_id: id, name, ip: `10.0.0.${id}` }));
       }
-      es.emit("completed", JSON.stringify({ discovered: 3, synced: 3, failed: 0 }));
+      es!.emit("completed", JSON.stringify({ discovered: 3, synced: 3, failed: 0 }));
     });
 
     const cached = queryClient.getQueryData<Device[]>(["devices"]) ?? [];
@@ -182,11 +182,11 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     };
 
     act(() => {
-      es.emit("device_synced", JSON.stringify(device));
+      es!.emit("device_synced", JSON.stringify(device));
     });
 
     act(() => {
-      es.emit("completed", JSON.stringify({ discovered: 1, synced: 1, failed: 0 }));
+      es!.emit("completed", JSON.stringify({ discovered: 1, synced: 1, failed: 0 }));
     });
 
     expect(result.current.isDiscovering).toBe(false);
@@ -214,7 +214,7 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit("started", JSON.stringify({ message: "Discovery started" }));
+      es!.emit("started", JSON.stringify({ message: "Discovery started" }));
     });
 
     expect(result.current.isDiscovering).toBe(true);
@@ -232,7 +232,7 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit("device_found", JSON.stringify({ ip: "10.0.0.99" }));
+      es!.emit("device_found", JSON.stringify({ ip: "10.0.0.99" }));
     });
 
     expect(result.current.stats.discovered).toBe(1);
@@ -251,7 +251,7 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
 
     expect(() => {
       act(() => {
-        es.emit("device_found", "{not valid json");
+        es!.emit("device_found", "{not valid json");
       });
     }).not.toThrow();
 
@@ -272,7 +272,7 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit("device_failed", JSON.stringify({ ip: "10.0.0.5", reason: "timeout" }));
+      es!.emit("device_failed", JSON.stringify({ ip: "10.0.0.5", reason: "timeout" }));
     });
 
     expect(result.current.stats.failed).toBe(1);
@@ -290,12 +290,12 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit("error", JSON.stringify({ message: "Backend discovery process crashed" }));
+      es!.emit("error", JSON.stringify({ message: "Backend discovery process crashed" }));
     });
 
     expect(result.current.isDiscovering).toBe(false);
     expect(result.current.error).toBe("Backend discovery process crashed");
-    expect(es.close).toHaveBeenCalled();
+    expect(es!.close).toHaveBeenCalled();
   });
 
   it("falls back to a default error message when the error event payload isn't JSON", () => {
@@ -310,12 +310,12 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit("error", "not valid json");
+      es!.emit("error", "not valid json");
     });
 
     expect(result.current.isDiscovering).toBe(false);
     expect(result.current.error).toBe("Discovery failed");
-    expect(es.close).toHaveBeenCalled();
+    expect(es!.close).toHaveBeenCalled();
   });
 
   it("keeps the server's error message when onerror fires for the same failure", () => {
@@ -326,8 +326,8 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit("error", JSON.stringify({ message: "Backend discovery process crashed" }));
-      es.onerror!({ target: es } as unknown as Event);
+      es!.emit("error", JSON.stringify({ message: "Backend discovery process crashed" }));
+      es!.onerror!({ target: es } as unknown as Event);
     });
 
     expect(result.current.error).toBe("Backend discovery process crashed");
@@ -341,7 +341,7 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit(
+      es!.emit(
         "error",
         JSON.stringify({ message: "Discovery already in progress", code: "discovery_in_progress" })
       );
@@ -359,7 +359,7 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
 
     act(() => {
-      es.emit("error", JSON.stringify({ message: "Backend discovery process crashed" }));
+      es!.emit("error", JSON.stringify({ message: "Backend discovery process crashed" }));
     });
 
     expect(result.current.errorKind).toBe("failed");
@@ -375,16 +375,16 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     });
 
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
-    es.readyState = ControllableEventSource.CLOSED;
+    es!.readyState = ControllableEventSource.CLOSED;
 
     act(() => {
-      es.onerror!({ target: es } as unknown as Event);
+      es!.onerror!({ target: es } as unknown as Event);
     });
 
     expect(result.current.isDiscovering).toBe(false);
     expect(result.current.error).toBe("Connection lost");
     expect(result.current.errorKind).toBe("failed");
-    expect(es.close).toHaveBeenCalled();
+    expect(es!.close).toHaveBeenCalled();
   });
 
   it("reports 'Connection lost' when onerror fires without readyState CLOSED", () => {
@@ -397,14 +397,14 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     });
 
     const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
-    es.readyState = ControllableEventSource.CONNECTING;
+    es!.readyState = ControllableEventSource.CONNECTING;
 
     act(() => {
-      es.onerror!({ target: es } as unknown as Event);
+      es!.onerror!({ target: es } as unknown as Event);
     });
 
     expect(result.current.isDiscovering).toBe(false);
     expect(result.current.error).toBe("Connection lost");
-    expect(es.close).toHaveBeenCalled();
+    expect(es!.close).toHaveBeenCalled();
   });
 });

@@ -202,7 +202,7 @@ describe("About page", () => {
 
     const githubCalls = fetchSpy.mock.calls.filter(([input]) => {
       const url = typeof input === "string" ? input : (input as URL | Request).toString();
-      return url.includes("api.github.com");
+      return new URL(url, "http://localhost").hostname === "api.github.com";
     });
     expect(githubCalls).toHaveLength(0);
   });
@@ -222,7 +222,9 @@ describe("About page", () => {
     const links = screen.getAllByRole("link");
     const hrefs = links.map((l) => l.getAttribute("href"));
     expect(hrefs.some((h) => h?.includes("github.com/opencloudtouch"))).toBe(true);
-    expect(hrefs.some((h) => h?.includes("buymeacoffee.com"))).toBe(true);
+    expect(
+      hrefs.some((h) => h && new URL(h, "http://localhost").hostname === "buymeacoffee.com")
+    ).toBe(true);
   });
 
   it("links to the Licenses page and the diagnostics page (internal links)", () => {
@@ -408,7 +410,7 @@ describe("About page", () => {
 
     await waitFor(() => {
       const names = container.querySelectorAll(".ab-name");
-      expect(names.length).toBe(expectedOrder.length);
+      expect(names).toHaveLength(expectedOrder.length);
       const actualOrder = Array.from(names).map((el) => el.firstChild?.textContent); // without the hidden "monthly supporter" text;
       expect(actualOrder).toEqual(expectedOrder);
     });

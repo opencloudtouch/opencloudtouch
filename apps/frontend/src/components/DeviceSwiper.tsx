@@ -101,7 +101,7 @@ export default function DeviceSwiper({
   currentIndex,
   onIndexChange,
   children,
-}: DeviceSwiperProps) {
+}: Readonly<DeviceSwiperProps>) {
   const { t } = useTranslation();
   const [dragDirection, setDragDirection] = useState(0);
   const dotsRef = useRef<HTMLFieldSetElement>(null);

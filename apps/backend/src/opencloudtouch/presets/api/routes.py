@@ -1,17 +1,21 @@
 """FastAPI routes for preset management."""
 
 import logging
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi import Path as FastAPIPath
 from pydantic import BaseModel, Field
 
 from opencloudtouch.core.dependencies import get_preset_service
 from opencloudtouch.core.exceptions import DeviceConnectionError, DeviceNotFoundError
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.presets.service import PresetService
 
 logger = logging.getLogger(__name__)
+
+_DEVICE_ID_DESC = "Device identifier"
+_PRESET_NUMBER_DESC = "Preset number (1-6)"
 
 router = APIRouter(prefix="/api/presets", tags=["presets"])
 
@@ -20,13 +24,33 @@ router = APIRouter(prefix="/api/presets", tags=["presets"])
 class PresetSetRequest(BaseModel):
     """Request model for setting a preset."""
 
-    device_id: str = Field(..., description="Device identifier")
-    preset_number: int = Field(..., ge=1, le=6, description="Preset number (1-6)")
+    device_id: str = Field(..., description=_DEVICE_ID_DESC)
+    preset_number: int = Field(..., ge=1, le=6, description=_PRESET_NUMBER_DESC)
     station_uuid: str = Field(..., description="RadioBrowser station UUID")
     station_name: str = Field(..., description="Station name")
     station_url: str = Field(..., description="Stream URL")
     station_homepage: Optional[str] = Field(None, description="Station homepage URL")
     station_favicon: Optional[str] = Field(None, description="Station favicon URL")
+
+
+class PresetDlnaRequest(BaseModel):
+    """Request model for saving a DLNA folder/track as a native preset."""
+
+    device_id: str
+    preset_number: int = Field(..., ge=1, le=6, description=_PRESET_NUMBER_DESC)
+    server_id: str
+    parent_id: str = "0"
+    object_id: str
+    confirm: bool = Field(False, description="Save a folder without audio first")
+    index: int | None = Field(
+        None, ge=0, description="0-based position in OCT's browse of the parent (hint)"
+    )
+    artwork_url: str | None = Field(
+        None, description="album_art_url from OCT's browse; skips the path lookup"
+    )
+    artist: str | None = Field(
+        None, max_length=500, description="Artist of the item from OCT's browse"
+    )
 
 
 class PresetResponse(BaseModel):
@@ -41,6 +65,9 @@ class PresetResponse(BaseModel):
     station_homepage: Optional[str]
     station_favicon: Optional[str]
     source: Optional[str]
+    source_account: Optional[str] = None
+    station_artist: Optional[str] = None
+    dlna: bool = False
     created_at: str
     updated_at: str
 
@@ -54,7 +81,7 @@ class MessageResponse(BaseModel):
 @router.post("/set", response_model=PresetResponse, status_code=201)
 async def set_preset(
     request: PresetSetRequest,
-    preset_service: PresetService = Depends(get_preset_service),
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Set a preset for a device.
@@ -73,7 +100,7 @@ async def set_preset(
             station_favicon=request.station_favicon,
         )
 
-        return PresetResponse(**saved_preset.to_dict())
+        return PresetResponse(**saved_preset.to_dict(), dlna=saved_preset.is_dlna)
 
     except DeviceConnectionError:
         raise
@@ -86,23 +113,48 @@ async def set_preset(
         raise HTTPException(status_code=500, detail="Failed to set preset")
 
 
+@router.post("/dlna", response_model=PresetResponse, status_code=201)
+async def set_dlna_preset(
+    request: PresetDlnaRequest,
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
+):
+    """Save a DLNA folder/track as a native preset (409 unless confirmed)."""
+    preset = await preset_service.set_dlna_preset(
+        request.device_id,
+        request.preset_number,
+        request.server_id,
+        request.parent_id,
+        request.object_id,
+        request.confirm,
+        index=request.index,
+        artwork_url=request.artwork_url,
+        artist=request.artist,
+    )
+    return PresetResponse(**preset.to_dict(), dlna=preset.is_dlna)
+
+
 @router.get("/{device_id}", response_model=List[PresetResponse])
 async def get_device_presets(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_service: PresetService = Depends(get_preset_service),
+    background_tasks: BackgroundTasks,
+    device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Get all presets for a device.
 
-    Returns all configured presets (1-6) for the specified device.
-    Empty slots are not included in the response.
+    Answers at once from the OCT database; empty slots are not included. After
+    the response OCT reads the speaker's presets and, if they differ, pushes the
+    new list as SSE event ``presets`` on /api/events/device-stream.
     """
     try:
         presets = await preset_service.get_all_presets(device_id)
+        background_tasks.add_task(
+            preset_service.refresh_from_device, device_id, presets
+        )
 
         logger.debug("Retrieved %d presets for device %s", len(presets), device_id)
 
-        return [PresetResponse(**p.to_dict()) for p in presets]
+        return [PresetResponse(**p.to_dict(), dlna=p.is_dlna) for p in presets]
 
     except Exception:
         logger.exception("Error getting presets for device %s", device_id)
@@ -115,11 +167,11 @@ async def get_device_presets(
     responses={404: {"description": "Preset not found"}},
 )
 async def get_preset(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_number: int = FastAPIPath(
-        ..., ge=1, le=6, description="Preset number (1-6)"
-    ),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
+    preset_number: Annotated[
+        int, FastAPIPath(ge=1, le=6, description=_PRESET_NUMBER_DESC)
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Get a specific preset.
@@ -138,28 +190,30 @@ async def get_preset(
         logger.debug(
             "Retrieved preset %d for device %s: %s",
             preset_number,
-            device_id,
+            clip_for_log(device_id, 64),
             preset.station_name,
         )
 
-        return PresetResponse(**preset.to_dict())
+        return PresetResponse(**preset.to_dict(), dlna=preset.is_dlna)
 
     except HTTPException:
         raise
-    except Exception as e:
-        logger.error(
-            "Error getting preset %d for device %s: %s", preset_number, device_id, e
+    except Exception:
+        logger.exception(
+            "Error getting preset %d for device %s",
+            preset_number,
+            clip_for_log(device_id, 64),
         )
         raise HTTPException(status_code=500, detail="Failed to get preset")
 
 
 @router.delete("/{device_id}/{preset_number}", response_model=MessageResponse)
 async def clear_preset(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_number: int = FastAPIPath(
-        ..., ge=1, le=6, description="Preset number (1-6)"
-    ),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
+    preset_number: Annotated[
+        int, FastAPIPath(ge=1, le=6, description=_PRESET_NUMBER_DESC)
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Clear a specific preset.
@@ -184,15 +238,18 @@ async def clear_preset(
         raise
     except Exception as e:
         logger.error(
-            "Error clearing preset %d for device %s: %s", preset_number, device_id, e
+            "Error clearing preset %d for device %s: %s",
+            preset_number,
+            clip_for_log(device_id, 64),
+            e,
         )
         raise HTTPException(status_code=500, detail="Failed to clear preset")
 
 
 @router.delete("/{device_id}", response_model=MessageResponse)
 async def clear_all_presets(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Clear all presets for a device.
@@ -215,8 +272,8 @@ async def clear_all_presets(
 
 @router.post("/{device_id}/sync", response_model=MessageResponse)
 async def sync_presets_from_device(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Sync presets from device to OCT database.

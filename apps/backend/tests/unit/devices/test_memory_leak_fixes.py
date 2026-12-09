@@ -170,20 +170,30 @@ class TestSSEQueueBackpressure:
 class TestMetadataCacheExpiredEviction:
     """Test eviction of fully expired entries in MetadataCache.get() (#366)."""
 
-    def test_expired_entry_without_stale_data_is_deleted(self):
+    @pytest.fixture
+    def clock(self):
+        """Fake monotonic clock: real sleeps are flaky with Windows' 15.6 ms timer."""
+        now = [1000.0]
+        with patch(
+            "opencloudtouch.streaming.metadata_cache.time.monotonic",
+            side_effect=lambda: now[0],
+        ):
+            yield now
+
+    def test_expired_entry_without_stale_data_is_deleted(self, clock):
         """get() should delete entry expired past TTL with no stale data."""
         cache = MetadataCache(ttl=0.01, stale_ttl=0.01)
         cache.put("http://stream.example.com", None)
 
         # Wait for both TTL and stale_ttl to expire
-        time.sleep(0.02)
+        clock[0] += 0.02
 
         result = cache.get("http://stream.example.com")
         assert result is MISSING
         # Entry should be evicted from internal cache
         assert "http://stream.example.com" not in cache._cache
 
-    def test_expired_entry_with_expired_stale_data_is_deleted(self):
+    def test_expired_entry_with_expired_stale_data_is_deleted(self, clock):
         """get() should delete entry when both TTL and stale_ttl expired."""
         cache = MetadataCache(ttl=0.01, stale_ttl=0.02)
         metadata = IcyMetadata(
@@ -192,13 +202,13 @@ class TestMetadataCacheExpiredEviction:
         cache.put("http://stream.example.com", metadata)
 
         # Wait for both TTL and stale_ttl to expire
-        time.sleep(0.03)
+        clock[0] += 0.03
 
         result = cache.get("http://stream.example.com")
         assert result is MISSING
         assert "http://stream.example.com" not in cache._cache
 
-    def test_expired_entry_with_valid_stale_data_is_kept(self):
+    def test_expired_entry_with_valid_stale_data_is_kept(self, clock):
         """get() should keep entry when TTL expired but stale data still valid."""
         cache = MetadataCache(ttl=0.01, stale_ttl=10.0)
         metadata = IcyMetadata(
@@ -207,12 +217,12 @@ class TestMetadataCacheExpiredEviction:
         cache.put("http://stream.example.com", metadata)
 
         # Wait for TTL but not stale_ttl
-        time.sleep(0.02)
+        clock[0] += 0.02
 
         result = cache.get("http://stream.example.com")
         assert result is MISSING
         # Entry should still be in cache (stale data still valid)
-        assert "http://stream.example.com" in cache._cache
+        assert cache._cache.keys() == {"http://stream.example.com"}
 
 
 class TestEventThrottleTaskCleanup:

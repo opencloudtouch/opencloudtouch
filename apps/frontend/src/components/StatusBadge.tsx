@@ -33,7 +33,7 @@ export default function StatusBadge({
   status,
   size = "medium",
   showLabel = false,
-}: StatusBadgeProps) {
+}: Readonly<StatusBadgeProps>) {
   const { t } = useTranslation();
   const config = STATUS_CONFIG[status];
   const label = t(config.labelKey);

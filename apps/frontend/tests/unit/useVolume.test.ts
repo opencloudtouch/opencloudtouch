@@ -9,7 +9,7 @@ import { _resetOfflineStore } from "../../src/api/offlineDeviceStore";
 
 // Mock DeviceEventContext — useVolume now depends on it
 const mockSubscribe = vi.fn(
-  (_event: string, _deviceId: string, _cb: (data: Record<string, unknown>) => void) => () => {},
+  (_event: string, _deviceId: string, _cb: (data: Record<string, unknown>) => void) => () => {}
 );
 
 vi.mock("../../src/contexts/DeviceEventContext", () => ({
@@ -69,7 +69,7 @@ describe("useVolume – device offline", () => {
     });
 
     // No new fetch calls
-    expect(mockFetch.mock.calls.length).toBe(callCountBefore);
+    expect(mockFetch.mock.calls).toHaveLength(callCountBefore);
   });
 });
 
@@ -160,12 +160,13 @@ describe("useVolume – debounced volume setter", () => {
     // Exactly one PUT .../volume call fired — the three rapid changes coalesced
     // into a single request, not three.
     const volumePutCalls = mockFetch.mock.calls.filter(
-      ([url, init]) => String(url).includes("/volume") && (init as RequestInit | undefined)?.method === "PUT"
+      ([url, init]) =>
+        String(url).includes("/volume") && (init as RequestInit | undefined)?.method === "PUT"
     );
     expect(volumePutCalls).toHaveLength(1);
 
     // And that single request carries the LAST value (80), not an intermediate one.
-    const [, requestInit] = volumePutCalls[0];
+    const [, requestInit] = volumePutCalls[0]!;
     expect(JSON.parse((requestInit as RequestInit).body as string)).toEqual({ level: 80 });
   });
 });

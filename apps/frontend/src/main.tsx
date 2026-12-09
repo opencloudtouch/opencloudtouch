@@ -6,7 +6,7 @@ import { StrictMode } from "react";
 // Install console interceptors ASAP so all logs are captured
 initLogBuffer();
 // Sync frontend debug flag from backend log level
-initDebugFromBackend();
+void initDebugFromBackend();
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";

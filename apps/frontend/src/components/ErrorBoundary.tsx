@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     // Log error to console in development
     console.error("ErrorBoundary caught an error:", error, errorInfo);
 
-    // TODO: In production, log to error reporting service (e.g., Sentry)
+    // No remote error reporting by design: trusted-LAN app, console only.
     // logErrorToService(error, errorInfo);
   }
 

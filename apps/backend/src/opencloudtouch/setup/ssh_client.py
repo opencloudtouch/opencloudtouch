@@ -188,12 +188,11 @@ class SoundTouchSSHClient:
 
             exit_code = result.exit_status or 0
             logger.debug(
-                "SSH result [%s]: exit=%d, stdout=%d bytes, stderr=%d bytes, out=%.200s",
+                "SSH result [%s]: exit=%d, stdout=%d bytes, stderr=%d bytes",
                 self.host,
                 exit_code,
                 len(result.stdout or ""),
                 len(stderr),
-                output[:200],
             )
 
             return CommandResult(
@@ -205,9 +204,7 @@ class SoundTouchSSHClient:
         except TimeoutError:
             raise  # the deadline set by execute()
         except Exception as e:
-            logger.error(
-                "SSH command failed on %s: %s: %s", self.host, type(e).__name__, e
-            )
+            logger.exception("SSH command failed on %s", self.host)
             return CommandResult(
                 success=False, error=f"Command execution failed: {str(e)}"
             )
@@ -406,7 +403,7 @@ async def check_ssh_port(host: str, timeout: float = 5.0) -> bool:
             writer.close()
             await writer.wait_closed()
             return True
-        except (asyncio.TimeoutError, ConnectionRefusedError, OSError):
+        except OSError:
             return False
 
     try:
@@ -425,7 +422,7 @@ async def check_ssh_port(host: str, timeout: float = 5.0) -> bool:
         )
         conn.close()
         return True
-    except (asyncio.TimeoutError, ConnectionRefusedError, OSError, asyncssh.Error):
+    except (OSError, asyncssh.Error):
         return False
 
 
@@ -442,5 +439,5 @@ async def check_telnet_port(host: str, timeout: float = 5.0) -> bool:
         writer.close()
         await writer.wait_closed()
         return True
-    except (asyncio.TimeoutError, ConnectionRefusedError, OSError):
+    except OSError:
         return False

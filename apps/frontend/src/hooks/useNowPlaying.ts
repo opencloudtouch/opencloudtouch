@@ -213,7 +213,7 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
 
     // Initial fetch
     setLoading(true);
-    fetchNowPlaying().finally(() => setLoading(false));
+    void fetchNowPlaying().finally(() => setLoading(false));
 
     return () => {
       unsubNowPlaying();

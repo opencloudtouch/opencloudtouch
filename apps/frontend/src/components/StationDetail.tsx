@@ -42,7 +42,7 @@ export default function StationDetail({
   provider,
   onBack,
   onSelect,
-}: StationDetailProps) {
+}: Readonly<StationDetailProps>) {
   const { t } = useTranslation();
   const [station, setStation] = useState<StationDetailData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,7 +77,7 @@ export default function StationDetail({
       }
     }
 
-    fetchDetail();
+    void fetchDetail();
     return () => controller.abort();
   }, [stationUuid, provider, t]);
 

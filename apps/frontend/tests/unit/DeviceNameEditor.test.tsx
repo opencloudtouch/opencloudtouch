@@ -43,7 +43,7 @@ vi.stubGlobal(
     observe = vi.fn();
     disconnect = vi.fn();
     unobserve = vi.fn();
-  },
+  }
 );
 
 describe("DeviceNameEditor", () => {
@@ -89,9 +89,7 @@ describe("DeviceNameEditor", () => {
     });
     const onRenamed = vi.fn();
 
-    render(
-      <DeviceNameEditor deviceId="ABC123" name="Living Room" onRenamed={onRenamed} />
-    );
+    render(<DeviceNameEditor deviceId="ABC123" name="Living Room" onRenamed={onRenamed} />);
 
     await userEvent.click(screen.getByText("Living Room"));
     const input = screen.getByLabelText("Device name");
@@ -196,9 +194,7 @@ describe("DeviceNameEditor", () => {
     });
     const onRenamed = vi.fn();
 
-    render(
-      <DeviceNameEditor deviceId="ABC123" name="Living Room" onRenamed={onRenamed} />
-    );
+    render(<DeviceNameEditor deviceId="ABC123" name="Living Room" onRenamed={onRenamed} />);
 
     await userEvent.click(screen.getByText("Living Room"));
     const input = screen.getByLabelText("Device name");
@@ -271,6 +267,12 @@ describe("DeviceNameEditor", () => {
     await waitFor(() => {
       expect(mockRenameDevice).toHaveBeenCalledTimes(1);
     });
+
+    // Let the delayed save settle so it cannot outlive the test environment
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Device name")).not.toBeInTheDocument();
+    });
+    expect(mockRenameDevice).toHaveBeenCalledTimes(1);
   });
 
   // REGRESSION TEST for edit icon visibility (updated 2026-06-06)
@@ -297,7 +299,9 @@ describe("DeviceNameEditor", () => {
         value: 320,
       });
       try {
-        render(<DeviceNameEditor deviceId="ABC123" name="A very long device name that does not fit" />);
+        render(
+          <DeviceNameEditor deviceId="ABC123" name="A very long device name that does not fit" />
+        );
         const text = screen.getByText("A very long device name that does not fit");
         expect(text).toHaveClass("dne-text--scrolling");
         expect(text.style.getPropertyValue("--marquee-distance")).toBe("-120px");

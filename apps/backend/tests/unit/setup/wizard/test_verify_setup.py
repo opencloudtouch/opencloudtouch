@@ -555,4 +555,4 @@ class TestVerifyNtpServer:
             c for c in result["checks"] if c["name"] == "ntp_server_correct"
         )
         assert ntp_check["passed"] is False
-        assert "bose.pool.ntp.org" in ntp_check["message"]
+        assert ntp_check["details"] == {"ntp_server": "0.bose.pool.ntp.org"}

@@ -67,11 +67,7 @@ describe("useZones – SSE push events", () => {
   it("subscribes to zone events on mount", async () => {
     renderHook(() => useZones());
     await waitFor(() => {
-      expect(mockSubscribe).toHaveBeenCalledWith(
-        "zone",
-        "*",
-        expect.any(Function),
-      );
+      expect(mockSubscribe).toHaveBeenCalledWith("zone", "*", expect.any(Function));
     });
   });
 
@@ -95,9 +91,7 @@ describe("useZones – SSE push events", () => {
     expect(result.current.zones).toHaveLength(0);
 
     // Trigger zone SSE event
-    const zoneCall = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "zone",
-    );
+    const zoneCall = mockSubscribe.mock.calls.find((c: unknown[]) => c[0] === "zone");
     const zoneCallback = zoneCall![2] as (data: Record<string, unknown>) => void;
 
     await act(async () => {
@@ -107,7 +101,7 @@ describe("useZones – SSE push events", () => {
     });
 
     expect(result.current.zones).toHaveLength(1);
-    expect(result.current.zones[0].master_id).toBe("ST10-001");
+    expect(result.current.zones[0]!.master_id).toBe("ST10-001");
   });
 
   it("performs initial fetch via HTTP on mount", async () => {
@@ -183,9 +177,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.createZone("ST10-001", ["ST30-002"]),
-      ).rejects.toThrow("Network error");
+      await expect(result.current.createZone("ST10-001", ["ST30-002"])).rejects.toThrow(
+        "Network error"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -198,9 +192,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.createZone("ST10-001", ["ST30-002"]),
-      ).rejects.toBe("plain string failure");
+      await expect(result.current.createZone("ST10-001", ["ST30-002"])).rejects.toBe(
+        "plain string failure"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -232,9 +226,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.dissolveZone("ST10-001"),
-      ).rejects.toThrow("Dissolve failed on device");
+      await expect(result.current.dissolveZone("ST10-001")).rejects.toThrow(
+        "Dissolve failed on device"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -248,16 +242,20 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.dissolveZone("ST10-001"),
-      ).rejects.toBe("plain string failure");
+      await expect(result.current.dissolveZone("ST10-001")).rejects.toBe("plain string failure");
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
   });
 
   it("addMembers delegates to API and refetches", async () => {
-    const updatedZone = { ...MOCK_ZONE, members: [...MOCK_ZONE.members, { device_id: "ST10-003", ip_address: "192.168.1.30", role: "slave" as const }] };
+    const updatedZone = {
+      ...MOCK_ZONE,
+      members: [
+        ...MOCK_ZONE.members,
+        { device_id: "ST10-003", ip_address: "192.168.1.30", role: "slave" as const },
+      ],
+    };
     mockAddMembers.mockResolvedValue(updatedZone);
 
     const { result } = renderHook(() => useZones());
@@ -277,9 +275,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.addMembers("ST10-001", ["ST10-003"]),
-      ).rejects.toThrow("Add members failed");
+      await expect(result.current.addMembers("ST10-001", ["ST10-003"])).rejects.toThrow(
+        "Add members failed"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -292,9 +290,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.addMembers("ST10-001", ["ST10-003"]),
-      ).rejects.toBe("plain string failure");
+      await expect(result.current.addMembers("ST10-001", ["ST10-003"])).rejects.toBe(
+        "plain string failure"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -307,9 +305,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.removeMembers("ST10-001", ["ST30-002"]),
-      ).rejects.toThrow("Remove failed");
+      await expect(result.current.removeMembers("ST10-001", ["ST30-002"])).rejects.toThrow(
+        "Remove failed"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -322,9 +320,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.removeMembers("ST10-001", ["ST30-002"]),
-      ).rejects.toBe("plain string failure");
+      await expect(result.current.removeMembers("ST10-001", ["ST30-002"])).rejects.toBe(
+        "plain string failure"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -352,9 +350,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.changeMaster("ST10-001", "ST30-002"),
-      ).rejects.toThrow("Change master failed");
+      await expect(result.current.changeMaster("ST10-001", "ST30-002")).rejects.toThrow(
+        "Change master failed"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -367,9 +365,9 @@ describe("useZones – mutation operations", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     await act(async () => {
-      await expect(
-        result.current.changeMaster("ST10-001", "ST30-002"),
-      ).rejects.toBe("plain string failure");
+      await expect(result.current.changeMaster("ST10-001", "ST30-002")).rejects.toBe(
+        "plain string failure"
+      );
     });
 
     expect(result.current.error).toBeNull(); // a failed mutation is a toast, not the list error
@@ -379,7 +377,9 @@ describe("useZones – mutation operations", () => {
 describe("useZones – zones kept across page visits", () => {
   it("starts with the zones of the last visit and without a loading state", async () => {
     _resetZonesCache();
-    mockGetZones.mockResolvedValueOnce([{ master_id: "M", master_ip: "1.1.1.1", is_master: true, members: [] }]);
+    mockGetZones.mockResolvedValueOnce([
+      { master_id: "M", master_ip: "1.1.1.1", is_master: true, members: [] },
+    ]);
     const first = renderHook(() => useZones());
     await waitFor(() => expect(first.result.current.zones).toHaveLength(1));
     first.unmount();

@@ -82,7 +82,7 @@ export default function Step8Verification({
   onNext,
   onPrevious,
   onSkip,
-}: Step8Props) {
+}: Readonly<Step8Props>) {
   const { t } = useTranslation();
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [allTestsPassed, setAllTestsPassed] = useState(false);
@@ -260,6 +260,7 @@ export default function Step8Verification({
       const dnsResults: TestResult[] = [];
       for (const { domain } of TEST_DOMAINS) {
         try {
+          // NOSONAR(S9382): sequential on purpose, each check runs a dig over SSH on the speaker
           const result = await verifyRedirect({
             device_ip: deviceIp,
             domain,

@@ -10,12 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Device } from "../api/devices";
-import {
-  DetectStrategyResponse,
-  getServerInfo,
-  enablePermanentSsh,
-  completeWizard,
-} from "../api/wizard";
+import { getServerInfo, enablePermanentSsh, completeWizard } from "../api/wizard";
 import { createWizardAudit, WizardAuditLogger } from "../hooks/useWizardAudit";
 import DeviceInfoHeader from "../components/wizard/DeviceInfoHeader";
 import ProgressTracker, { WizardStep } from "../components/wizard/ProgressTracker";
@@ -44,7 +39,7 @@ interface SetupWizardProps {
   isLoading?: boolean;
 }
 
-export default function SetupWizard({ devices, isLoading = false }: SetupWizardProps) {
+export default function SetupWizard({ devices, isLoading = false }: Readonly<SetupWizardProps>) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -164,7 +159,6 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
   }, [t, restoreStep, restoreType]);
   const [backupPath, setBackupPath] = useState<string>("");
   const [ntpServer, setNtpServer] = useState<string | null>(null);
-  const [_detectedStrategy, setDetectedStrategy] = useState<DetectStrategyResponse | null>(null);
   const [serverIp, setServerIp] = useState<string>(window.location.hostname);
   const [audit, setAudit] = useState<WizardAuditLogger | null>(null);
 
@@ -222,9 +216,9 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
   const handleBackToPresets = () => {
     // Navigate back to presets page with device parameter
     if (selectedDevice) {
-      navigate(`/?device=${selectedDevice.device_id}`);
+      void navigate(`/?device=${selectedDevice.device_id}`);
     } else {
-      navigate("/");
+      void navigate("/");
     }
   };
 
@@ -276,7 +270,7 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
     }
     // Navigate to dashboard after brief delay
     setTimeout(() => {
-      navigate("/");
+      void navigate("/");
     }, 500);
   };
 
@@ -284,10 +278,6 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
     audit?.logDetail("config", "config_modified", 4, { data: JSON.stringify(data) });
     octDebug("wizard", "Config modified:", data);
     // In Phase 3+: Store modification details
-  };
-
-  const handleStrategyDetected = (strategy: DetectStrategyResponse) => {
-    setDetectedStrategy(strategy);
   };
 
   const handleHostsModified = (data: unknown, effectiveIp: string) => {
@@ -468,12 +458,10 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
           <Step5ConfigModification
             deviceId={selectedDevice?.device_id || ""}
             deviceIp={selectedDevice?.ip || ""}
-            deviceName={selectedDevice?.name || "Device"}
             octUrl={octUrl}
             onNext={handleNext}
             onPrevious={handlePrevious}
             onConfigModified={handleConfigModified}
-            onStrategyDetected={handleStrategyDetected}
           />
         );
 
@@ -482,7 +470,6 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
           <Step6HostsModification
             deviceId={selectedDevice?.device_id || ""}
             deviceIp={selectedDevice?.ip || ""}
-            deviceName={selectedDevice?.name || "Device"}
             octIp={octIp}
             onNext={handleNext}
             onPrevious={handlePrevious}
@@ -519,7 +506,7 @@ export default function SetupWizard({ devices, isLoading = false }: SetupWizardP
               audit?.logDetail("wizard", "verification_skipped", 7, {
                 device_id: selectedDevice?.device_id,
               });
-              navigate(selectedDevice ? `/?device=${selectedDevice.device_id}` : "/");
+              void navigate(selectedDevice ? `/?device=${selectedDevice.device_id}` : "/");
             }}
           />
         );

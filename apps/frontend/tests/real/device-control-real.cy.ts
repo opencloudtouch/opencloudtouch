@@ -12,17 +12,17 @@
 describe("Device Control - Real Hardware", () => {
   before(() => {
     // Verify we're NOT in mock mode
-    const apiUrl = Cypress.expose('apiUrl');
+    const apiUrl = Cypress.expose("apiUrl");
     cy.request("GET", `${apiUrl}/../health`)
       .its("body")
       .then((health) => {
-        expect(health.mock_mode).to.be.false;
+        expect(health.mock_mode).to.equal(false);
       });
   });
 
   beforeEach(() => {
     // Clear DB before each test
-    const apiUrl = Cypress.expose('apiUrl');
+    const apiUrl = Cypress.expose("apiUrl");
     cy.request("DELETE", `${apiUrl}/devices`);
   });
 
@@ -33,8 +33,8 @@ describe("Device Control - Real Hardware", () => {
       // Trigger discovery (will use SSDP + Manual IPs)
       cy.get('[data-test="discover-button"]').click();
 
-      // Wait for real discovery (might take longer than mocks)
-      cy.wait(15000); // Real SSDP can take 10s+
+      // Wait for real discovery (real SSDP can take 10s+): the app redirects once devices are synced
+      cy.location("pathname", { timeout: 30000 }).should("eq", "/");
 
       // Should redirect to dashboard with real devices
       cy.url().should("eq", Cypress.config().baseUrl + "/");
@@ -51,28 +51,30 @@ describe("Device Control - Real Hardware", () => {
     });
 
     it("should verify discovered devices have valid IP addresses", () => {
-      const apiUrl = Cypress.expose('apiUrl');
+      const apiUrl = Cypress.expose("apiUrl");
 
       cy.visit("/welcome");
       cy.get('[data-test="discover-button"]').click();
-      cy.wait(15000); // Wait for real discovery
+      cy.location("pathname", { timeout: 30000 }).should("eq", "/");
 
       // Check devices via API
       cy.request("GET", `${apiUrl}/devices`).then((response) => {
         expect(response.body.count).to.be.greaterThan(0);
 
-        response.body.devices.forEach((device: { ip: string; device_id: string; name: string; model: string }) => {
-          // Verify IP format
-          expect(device.ip).to.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/);
+        response.body.devices.forEach(
+          (device: { ip: string; device_id: string; name: string; model: string }) => {
+            // Verify IP format
+            expect(device.ip).to.match(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/);
 
-          // Verify device has real data
-          expect(device.device_id).to.not.be.empty;
-          expect(device.name).to.not.be.empty;
-          expect(device.model).to.not.be.empty;
+            // Verify device has real data
+            expect(device.device_id).to.have.length.greaterThan(0);
+            expect(device.name).to.have.length.greaterThan(0);
+            expect(device.model).to.have.length.greaterThan(0);
 
-          // Verify NOT mock device IDs
-          expect(device.device_id).to.not.match(/^AABBCC|^DDEEFF|^112233/);
-        });
+            // Verify NOT mock device IDs
+            expect(device.device_id).to.not.match(/^AABBCC|^DDEEFF|^112233/);
+          }
+        );
       });
     });
   });
@@ -80,9 +82,9 @@ describe("Device Control - Real Hardware", () => {
   describe("Real Device Interaction", () => {
     beforeEach(() => {
       // Setup: Discover real devices first
-      const apiUrl = Cypress.expose('apiUrl');
+      const apiUrl = Cypress.expose("apiUrl");
+      // POST /devices/sync responds only after the sync has finished
       cy.request("POST", `${apiUrl}/devices/sync`);
-      cy.wait(15000); // Wait for sync
 
       cy.visit("/");
     });
@@ -115,9 +117,9 @@ describe("Device Control - Real Hardware", () => {
       cy.log("⚠️  To test offline handling: Power off a device and re-run");
 
       // Try to discover - might find fewer devices
-      const apiUrl = Cypress.expose('apiUrl');
+      const apiUrl = Cypress.expose("apiUrl");
+      // POST /devices/sync responds only after the sync has finished
       cy.request("POST", `${apiUrl}/devices/sync`);
-      cy.wait(15000);
 
       // Should still load dashboard even if some devices offline
       cy.visit("/");

@@ -119,16 +119,19 @@ describe("restore message translation", () => {
     expect(text).toBe("Erwartete Pfade mit mnt/update/ wurden im Archiv nicht gefunden");
   });
 
-  it.each(Object.entries(LOCALES))("%s has a translation for every backend code", (_name, locale) => {
-    const restore = locale.restore as unknown as {
-      step_labels: Record<string, string>;
-      messages: Record<string, string>;
-      validation: Record<string, string>;
-    };
-    for (const name of STEP_NAMES) expect(restore.step_labels[name], name).toBeTruthy();
-    for (const code of MESSAGE_CODES) expect(restore.messages[code], code).toBeTruthy();
-    for (const code of VALIDATION_CODES) expect(restore.validation[code], code).toBeTruthy();
-  });
+  it.each(Object.entries(LOCALES))(
+    "%s has a translation for every backend code",
+    (_name, locale) => {
+      const restore = locale.restore as unknown as {
+        step_labels: Record<string, string>;
+        messages: Record<string, string>;
+        validation: Record<string, string>;
+      };
+      for (const name of STEP_NAMES) expect(restore.step_labels[name], name).toBeTruthy();
+      for (const code of MESSAGE_CODES) expect(restore.messages[code], code).toBeTruthy();
+      for (const code of VALIDATION_CODES) expect(restore.validation[code], code).toBeTruthy();
+    }
+  );
 
   it.each(Object.entries(LOCALES))(
     "%s keeps the {{placeholders}} of the English message",

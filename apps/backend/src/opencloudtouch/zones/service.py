@@ -10,6 +10,7 @@ from opencloudtouch.core.exceptions import (
     DeviceConnectionError,
     DeviceNotFoundError,
 )
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
@@ -171,7 +172,7 @@ class ZoneService:
         try:
             status = await client.create_zone(master.ip, members)
         except Exception as e:
-            logger.error("Failed to create zone master=%s: %s", master_id, e)
+            logger.exception("Failed to create zone master=%s", master_id)
             raise DeviceConnectionError(master.ip, str(e))
 
         # Persist to database
@@ -273,7 +274,7 @@ class ZoneService:
 
     async def dissolve_zone(self, master_id: str) -> None:
         """Dissolve zone by removing all slaves in parallel, then master."""
-        logger.info("Dissolving zone with master_id=%s", master_id)
+        logger.info("Dissolving zone with master_id=%s", clip_for_log(master_id, 64))
         master = await self._get_device_or_raise(master_id)
         client = self._get_client(master.ip)
 
@@ -282,7 +283,8 @@ class ZoneService:
 
         if not zone_status or not zone_status.members:
             logger.warning(
-                "No zone found for master_id=%s, nothing to dissolve", master_id
+                "No zone found for master_id=%s, nothing to dissolve",
+                clip_for_log(master_id, 64),
             )
             # Remove stale zone from database
             zone_db = await self.zone_repo.get_active_zone_by_master(master.device_id)
@@ -297,13 +299,16 @@ class ZoneService:
         # Now dissolve the zone on master (all slaves are removed)
         try:
             await client.remove_zone()
-            logger.info("Zone dissolved successfully for master_id=%s", master_id)
+            logger.info(
+                "Zone dissolved successfully for master_id=%s",
+                clip_for_log(master_id, 64),
+            )
         except Exception:
             # Bose devices sometimes throw errors even when operation succeeds
             # Zone events will confirm if zone was actually dissolved
             logger.exception(
                 "remove_zone() raised exception but zone may be dissolved (master_id=%s)",
-                master_id,
+                clip_for_log(master_id, 64),
             )
         finally:
             # Remove database entry ALWAYS (even if remove_zone() threw exception)

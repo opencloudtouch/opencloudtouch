@@ -1,16 +1,17 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "types": ["cypress"],
+    "types": ["cypress", "node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
+    "moduleDetection": "force",
     "isolatedModules": false,
     "noEmit": true
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "e2e/support/**/*.ts"
+    "e2e/support/**/*.ts",
+    "../src/vite-env.d.ts",
+    "../src/jest-dom-vitest.d.ts"
   ],
-  "files": [
-    "e2e/support/commands.d.ts"
-  ]
+  "files": ["e2e/support/commands.d.ts"]
 }

@@ -45,16 +45,12 @@ describe("StationDetail Component", () => {
   });
 
   it("shows loading state initially", () => {
-    render(
-      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
-    );
+    render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
   it("displays station details after loading", async () => {
-    render(
-      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
-    );
+    render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
 
     await waitFor(() => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
@@ -69,9 +65,7 @@ describe("StationDetail Component", () => {
   });
 
   it("renders favicon image", async () => {
-    render(
-      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
-    );
+    render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
 
     await waitFor(() => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
@@ -83,9 +77,7 @@ describe("StationDetail Component", () => {
   });
 
   it("renders homepage link with target _blank", async () => {
-    render(
-      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
-    );
+    render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
 
     await waitFor(() => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
@@ -98,9 +90,7 @@ describe("StationDetail Component", () => {
   });
 
   it("calls onBack when back button clicked", async () => {
-    render(
-      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
-    );
+    render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
 
     await waitFor(() => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
@@ -111,9 +101,7 @@ describe("StationDetail Component", () => {
   });
 
   it("calls onSelect with station data when preset button clicked", async () => {
-    render(
-      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
-    );
+    render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
 
     await waitFor(() => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
@@ -139,13 +127,11 @@ describe("StationDetail Component", () => {
   it("shows error on network failure", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network error")));
 
-    render(
-      <StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />
-    );
+    render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
 
     await waitFor(() => {
       expect(screen.getByText(i18next.t("errors.networkFailed"))).toBeInTheDocument();
-        expect(document.body.textContent).not.toContain("Network error"); // translated message only
+      expect(document.body.textContent).not.toContain("Network error"); // translated message only
     });
   });
 });

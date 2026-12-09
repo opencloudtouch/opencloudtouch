@@ -14,6 +14,8 @@ from typing import Any, Dict, List, Optional
 
 from opencloudtouch.core.config import get_config
 
+_LOG_FORMAT = "%(asctime)s - %(levelname)-8s - %(name)-30s - %(message)s"
+
 # ---------------------------------------------------------------------------
 # Clustered ring buffer: each category gets its own 1000-entry deque.
 # This prevents noisy loggers (aiosqlite, bosesoundtouchapi) from
@@ -95,7 +97,7 @@ class ClusterFileHandler(logging.Handler):
         log_dir.mkdir(parents=True, exist_ok=True)
 
         formatter = ContextFormatter(
-            fmt="%(asctime)s - %(levelname)-8s - %(name)-30s - %(message)s",
+            fmt=_LOG_FORMAT,
             datefmt="%Y-%m-%d %H:%M:%S",
         )
 
@@ -215,7 +217,7 @@ def setup_logging() -> None:
     else:
         console_handler.setFormatter(
             ContextFormatter(
-                fmt="%(asctime)s - %(levelname)-8s - %(name)-30s - %(message)s",
+                fmt=_LOG_FORMAT,
                 datefmt="%Y-%m-%d %H:%M:%S",
             )
         )
@@ -227,7 +229,7 @@ def setup_logging() -> None:
     memory_handler.setLevel(config.log_level)
     memory_handler.setFormatter(
         ContextFormatter(
-            fmt="%(asctime)s - %(levelname)-8s - %(name)-30s - %(message)s",
+            fmt=_LOG_FORMAT,
             datefmt="%Y-%m-%d %H:%M:%S",
         )
     )

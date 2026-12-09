@@ -10,6 +10,7 @@ import VolumeSlider from "../components/VolumeSlider";
 import NowPlaying from "../components/NowPlaying";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { DeviceNowPlaying } from "../components/DeviceNowPlaying";
+import { getCachedDeviceData } from "../utils/deviceDataCache";
 import StereoPairSection from "../components/StereoPairSection";
 import { Icon } from "../components/Icon";
 import "./MultiRoom.css";
@@ -175,7 +176,15 @@ function DeviceCard({
             )}
           </div>
         )}
-        <DeviceNowPlaying nowPlaying={nowPlaying} loading={loading} />
+        <DeviceNowPlaying
+          nowPlaying={nowPlaying}
+          loading={loading}
+          presetName={
+            // shortcut: reads the prefetched presets cache; until it is filled the slot number shows
+            getCachedDeviceData(device.device_id)?.presets?.[nowPlaying?.preset_number ?? 0]
+              ?.station_name
+          }
+        />
       </div>
       {showSlave && (
         <button
@@ -236,7 +245,7 @@ function EditableZoneName({
             }
           }}
           maxLength={30}
-          autoFocus
+          autoFocus // NOSONAR S9379: focus follows the user's explicit "rename" action, not page load
           aria-label={t("multiroom.zoneNameEdit")}
         />
       </h3>
@@ -354,6 +363,10 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
       </div>
     );
   }
+
+  let zoneActionLabel = t("multiroom.createZone");
+  if (operationLoading) zoneActionLabel = t("multiroom.creating");
+  else if (editingZone) zoneActionLabel = t("multiroom.updateZone");
 
   return (
     <div className="mr">
@@ -528,13 +541,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
                 ) : (
                   Icon.Plus(18)
                 )}
-                <span>
-                  {operationLoading
-                    ? t("multiroom.creating")
-                    : editingZone
-                      ? t("multiroom.updateZone")
-                      : t("multiroom.createZone")}
-                </span>
+                <span>{zoneActionLabel}</span>
               </button>
               {editingZone && (
                 <button type="button" className="btn btn-secondary" onClick={cancelEdit}>
@@ -582,7 +589,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
         onConfirm={() => {
           const masterId = dissolving?.masterId;
           setDissolving(null);
-          if (masterId) handleDissolveZone(masterId);
+          if (masterId) void handleDissolveZone(masterId);
         }}
         onCancel={() => setDissolving(null)}
       />

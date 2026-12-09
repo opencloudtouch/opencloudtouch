@@ -32,7 +32,12 @@ interface AppRouterProps {
   onRetry: () => void;
 }
 
-function AppRouter({ devices: initialDevices, isLoading, error, onRetry }: AppRouterProps) {
+function AppRouter({
+  devices: initialDevices,
+  isLoading,
+  error,
+  onRetry,
+}: Readonly<AppRouterProps>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const devices = initialDevices;
@@ -59,12 +64,9 @@ function AppRouter({ devices: initialDevices, isLoading, error, onRetry }: AppRo
   }, [isLoading]);
 
   if (isLoading) {
-    const loadingMessage =
-      loadingSeconds < 4
-        ? t("common.openCloudTouchLoading")
-        : loadingSeconds < 10
-          ? t("common.connectingToServer")
-          : t("common.loadingTimeout");
+    let loadingMessage = t("common.loadingTimeout");
+    if (loadingSeconds < 4) loadingMessage = t("common.openCloudTouchLoading");
+    else if (loadingSeconds < 10) loadingMessage = t("common.connectingToServer");
     return (
       <div className="app">
         <main id="main-content" tabIndex={-1} className="app-main app-main--center">

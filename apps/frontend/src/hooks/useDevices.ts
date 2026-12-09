@@ -31,7 +31,7 @@ export function useSyncDevices() {
     mutationFn: syncDevices,
     onSuccess: () => {
       // Invalidate and refetch devices after sync
-      queryClient.invalidateQueries({ queryKey: ["devices"] });
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
     },
   });
 }

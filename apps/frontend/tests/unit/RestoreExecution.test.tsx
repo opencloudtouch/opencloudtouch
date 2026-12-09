@@ -48,9 +48,8 @@ describe("RestoreExecution", () => {
   });
 
   it("triggers restore on mount", async () => {
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     expect(mockRestore).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -59,24 +58,22 @@ describe("RestoreExecution", () => {
         restore_type: "clean",
         backup_set: null,
         skip_snapshot: false,
-      }),
+      })
     );
   });
 
   it("shows loading state during restore", async () => {
     mockIsPending = true;
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     expect(screen.getByText("Restore in progress...")).toBeInTheDocument();
   });
 
   it("shows error when restore fails", async () => {
     mockError = new Error("SSH timeout");
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     expectNoRawText(document, "SSH timeout");
     expect(screen.getByRole("alert")).toBeInTheDocument();
@@ -87,14 +84,31 @@ describe("RestoreExecution", () => {
       success: true,
       total_duration_seconds: 12.5,
       steps: [
-        { name: "config", status: "completed", message: "Config restored", error: null, duration_seconds: 3.2 },
-        { name: "presets", status: "completed", message: "Presets cleared", error: null, duration_seconds: 1.1 },
-        { name: "hosts", status: "completed", message: "/etc/hosts cleaned", error: null, duration_seconds: 0.8 },
+        {
+          name: "config",
+          status: "completed",
+          message: "Config restored",
+          error: null,
+          duration_seconds: 3.2,
+        },
+        {
+          name: "presets",
+          status: "completed",
+          message: "Presets cleared",
+          error: null,
+          duration_seconds: 1.1,
+        },
+        {
+          name: "hosts",
+          status: "completed",
+          message: "/etc/hosts cleaned",
+          error: null,
+          duration_seconds: 0.8,
+        },
       ],
     };
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     await waitFor(() => {
       expect(screen.getByText("Config restored")).toBeInTheDocument();
@@ -108,12 +122,17 @@ describe("RestoreExecution", () => {
       success: true,
       total_duration_seconds: 4.0,
       steps: [
-        { name: "ntp", status: "completed", message: "NTP servers restored from backup", error: null, duration_seconds: 0.3 },
+        {
+          name: "ntp",
+          status: "completed",
+          message: "NTP servers restored from backup",
+          error: null,
+          duration_seconds: 0.3,
+        },
       ],
     };
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     await waitFor(() => {
       expect(screen.getByText("/etc/ntpservers.txt")).toBeInTheDocument();
@@ -126,12 +145,17 @@ describe("RestoreExecution", () => {
       success: true,
       total_duration_seconds: 8.3,
       steps: [
-        { name: "config", status: "completed", message: "Done", error: null, duration_seconds: 8.3 },
+        {
+          name: "config",
+          status: "completed",
+          message: "Done",
+          error: null,
+          duration_seconds: 8.3,
+        },
       ],
     };
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     const { container } = render(<RestoreExecution {...defaultProps} />);
     expect(container.textContent).toContain("8.3s");
   });
@@ -141,12 +165,17 @@ describe("RestoreExecution", () => {
       success: false,
       total_duration_seconds: 5.0,
       steps: [
-        { name: "hosts", status: "failed", message: "Failed to clean hosts", error: "Permission denied", duration_seconds: 0.5 },
+        {
+          name: "hosts",
+          status: "failed",
+          message: "Failed to clean hosts",
+          error: "Permission denied",
+          duration_seconds: 0.5,
+        },
       ],
     };
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     render(<RestoreExecution {...defaultProps} />);
     await waitFor(() => {
       expect(screen.getByText("Failed to clean hosts")).toBeInTheDocument();
@@ -157,11 +186,10 @@ describe("RestoreExecution", () => {
   it("reports the running state and shows the do-not-restart warning", async () => {
     mockIsPending = true;
     const onRunningChange = vi.fn();
-    const { default: RestoreExecution } = await import(
-      "../../src/components/wizard/RestoreExecution"
-    );
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
     const { unmount } = render(
-      <RestoreExecution {...defaultProps} onRunningChange={onRunningChange} />,
+      <RestoreExecution {...defaultProps} onRunningChange={onRunningChange} />
     );
     expect(onRunningChange).toHaveBeenLastCalledWith(true);
     expect(screen.getByText(/do not restart the device/i)).toBeInTheDocument();

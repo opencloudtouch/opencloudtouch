@@ -58,7 +58,7 @@ export default function RestoreExecution({
   onComplete,
   onPrevious,
   onRunningChange,
-}: RestoreExecutionProps) {
+}: Readonly<RestoreExecutionProps>) {
   const { t } = useTranslation();
   const { mutate: restore, data, isPending, error } = useExecuteRestore();
 

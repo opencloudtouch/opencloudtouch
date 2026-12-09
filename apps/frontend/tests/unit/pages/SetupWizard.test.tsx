@@ -19,7 +19,7 @@ const renderWizard = (ui: React.ReactElement) =>
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>{ui}</MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 
 // tests/setup.ts mocks react-router's useNavigate with `() => vi.fn()`, which
@@ -40,14 +40,9 @@ vi.mock("react-router", async () => {
 vi.mock("framer-motion", () => ({
   motion: {
     /* eslint-disable @typescript-eslint/no-unused-vars */
-    div: ({
-      children,
-      initial,
-      animate,
-      exit,
-      transition,
-      ...props
-    }: Record<string, unknown>) => <div {...props}>{children as React.ReactNode}</div>,
+    div: ({ children, initial, animate, exit, transition, ...props }: Record<string, unknown>) => (
+      <div {...props}>{children as React.ReactNode}</div>
+    ),
     /* eslint-enable @typescript-eslint/no-unused-vars */
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -61,13 +56,7 @@ vi.mock("../../../src/components/wizard/DeviceInfoHeader", () => ({
 }));
 
 vi.mock("../../../src/components/wizard/ProgressTracker", () => ({
-  default: ({
-    currentStep,
-    steps,
-  }: {
-    currentStep: number;
-    steps: { label: string }[];
-  }) => (
+  default: ({ currentStep, steps }: { currentStep: number; steps: { label: string }[] }) => (
     <div data-testid="progress-tracker">
       Step {currentStep}
       <span data-testid="tracker-labels">{steps.map((s) => s.label).join("|")}</span>
@@ -108,10 +97,18 @@ vi.mock("../../../src/components/wizard/Step5ConfigModification", () => ({
 }));
 
 vi.mock("../../../src/components/wizard/Step6HostsModification", () => ({
-  default: ({ onNext, onHostsModified }: { onNext: () => void; onHostsModified: (data: unknown, ip: string) => void }) => (
+  default: ({
+    onNext,
+    onHostsModified,
+  }: {
+    onNext: () => void;
+    onHostsModified: (data: unknown, ip: string) => void;
+  }) => (
     <div data-testid="step6-hosts">
       <button onClick={onNext}>Hosts weiter</button>
-      <button onClick={() => onHostsModified({ success: true }, "10.0.0.42")}>Hosts modify with IP</button>
+      <button onClick={() => onHostsModified({ success: true }, "10.0.0.42")}>
+        Hosts modify with IP
+      </button>
       <button onClick={() => onHostsModified({ success: true }, "")}>Hosts modify empty IP</button>
     </div>
   ),
@@ -126,7 +123,15 @@ vi.mock("../../../src/components/wizard/Step7NtpPatch", () => ({
 }));
 
 vi.mock("../../../src/components/wizard/Step8Verification", () => ({
-  default: ({ onNext, onSkip, octIp }: { onNext: () => void; onSkip?: () => void; octIp?: string }) => (
+  default: ({
+    onNext,
+    onSkip,
+    octIp,
+  }: {
+    onNext: () => void;
+    onSkip?: () => void;
+    octIp?: string;
+  }) => (
     <div data-testid="step8-verify">
       <button onClick={onNext}>Verify weiter</button>
       {onSkip && <button onClick={onSkip}>Verify überspringen</button>}
@@ -207,9 +212,7 @@ describe("SetupWizard (pages/SetupWizard)", () => {
 
     it("shows back-to-home button in empty state", () => {
       renderWizard(<SetupWizard devices={[]} />);
-      expect(
-        screen.getByRole("button", { name: /back to home page/i })
-      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /back to home page/i })).toBeInTheDocument();
     });
   });
 

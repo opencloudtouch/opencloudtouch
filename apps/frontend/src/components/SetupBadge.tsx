@@ -62,7 +62,7 @@ export default function SetupBadge({ deviceId, setupStatus }: Readonly<SetupBadg
   const { t } = useTranslation();
 
   const handleClick = () => {
-    navigate(`/setup-wizard?deviceId=${deviceId}`);
+    void navigate(`/setup-wizard?deviceId=${deviceId}`);
   };
 
   const displayStatus: DisplayStatus =

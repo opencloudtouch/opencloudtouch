@@ -25,11 +25,28 @@ type Outcome = { name: string; reply: (url: string) => void };
 
 /** Request outcomes R4..R11 of the matrix that apply to a wizard POST. */
 const OUTCOMES: Outcome[] = [
-  { name: "success=false", reply: (url) => cy.intercept("POST", url, { statusCode: 200, body: { success: false, error: RAW, message: RAW } }) },
-  { name: "HTTP 500", reply: (url) => cy.intercept("POST", url, { statusCode: 500, body: { detail: RAW } }) },
+  {
+    name: "success=false",
+    reply: (url) =>
+      cy.intercept("POST", url, {
+        statusCode: 200,
+        body: { success: false, error: RAW, message: RAW },
+      }),
+  },
+  {
+    name: "HTTP 500",
+    reply: (url) => cy.intercept("POST", url, { statusCode: 500, body: { detail: RAW } }),
+  },
   { name: "HTTP 504", reply: (url) => cy.intercept("POST", url, { statusCode: 504, body: RAW }) },
-  { name: "HTTP 422", reply: (url) => cy.intercept("POST", url, { statusCode: 422, body: { detail: [{ msg: RAW }] } }) },
-  { name: "network failure", reply: (url) => cy.intercept("POST", url, { forceNetworkError: true }) },
+  {
+    name: "HTTP 422",
+    reply: (url) =>
+      cy.intercept("POST", url, { statusCode: 422, body: { detail: [{ msg: RAW }] } }),
+  },
+  {
+    name: "network failure",
+    reply: (url) => cy.intercept("POST", url, { forceNetworkError: true }),
+  },
 ];
 
 const ACTION_STEPS = [
@@ -48,7 +65,9 @@ function assertNoOverflow() {
 }
 
 function assertNoRawText() {
-  cy.get("body").invoke("text").should("not.match", /RAWSECRET|Permission denied|Failed to fetch|NetworkError/);
+  cy.get("body")
+    .invoke("text")
+    .should("not.match", /RAWSECRET|Permission denied|Failed to fetch|NetworkError/);
 }
 
 describe("Wizard action steps: failures are translated", () => {
@@ -113,9 +132,16 @@ describe("Wizard verification step", () => {
         passed_count: 5,
         failed_count: 5,
         checks: VERIFY_ALL_PASSED.checks.map((c) =>
-          c.passed && ["config_bmx_url", "sources_complete", "config_files_identical", "hosts_oct_block", "system_config_uuid_match"].includes(c.name)
+          c.passed &&
+          [
+            "config_bmx_url",
+            "sources_complete",
+            "config_files_identical",
+            "hosts_oct_block",
+            "system_config_uuid_match",
+          ].includes(c.name)
             ? { ...check(c.name, false, { missing: ["TUNEIN"] }), message: "BACKEND ENGLISH TEXT" }
-            : c,
+            : c
         ),
       },
     });
@@ -129,8 +155,14 @@ describe("Wizard verification step", () => {
 
   it("shows failing DNS redirects without raw text", () => {
     mockSetupWizardApi();
-    cy.intercept("POST", "/api/setup/wizard/verify-setup", { statusCode: 200, body: VERIFY_ALL_PASSED });
-    cy.intercept("POST", "/api/setup/wizard/verify-redirect", { statusCode: 500, body: { detail: RAW } });
+    cy.intercept("POST", "/api/setup/wizard/verify-setup", {
+      statusCode: 200,
+      body: VERIFY_ALL_PASSED,
+    });
+    cy.intercept("POST", "/api/setup/wizard/verify-redirect", {
+      statusCode: 500,
+      body: { detail: RAW },
+    });
     reachVerification();
     cy.get(".verification-failed").should("be.visible");
     assertNoRawText();
@@ -143,9 +175,14 @@ describe("SSH step without SSH", () => {
     it(`keeps Next disabled and explains the problem at ${width}px`, () => {
       cy.viewport(width, 900);
       mockSetupWizardApi();
-      cy.intercept("POST", "/api/setup/wizard/check-ports", { statusCode: 200, body: { has_ssh: false, has_telnet: false } });
+      cy.intercept("POST", "/api/setup/wizard/check-ports", {
+        statusCode: 200,
+        body: { has_ssh: false, has_telnet: false },
+      });
       visitDe(`/setup-wizard?deviceId=${DEVICE!.device_id}&step=3`);
-      cy.contains("button", /Status|prüfen/i).first().click();
+      cy.contains("button", /Status|prüfen/i)
+        .first()
+        .click();
       cy.get("body").should("contain.text", "SSH");
       cy.contains("button", /Weiter/).should("be.disabled");
       assertNoOverflow();
@@ -158,7 +195,13 @@ describe("Zones: stale device badge", () => {
     const old = new Date(Date.now() - 3 * 864e5).toISOString();
     cy.intercept("GET", "/api/devices", {
       statusCode: 200,
-      body: { count: DEVICES.length, devices: DEVICES.map((d, i) => ({ ...d, last_seen: i < 2 ? old : new Date().toISOString() })) },
+      body: {
+        count: DEVICES.length,
+        devices: DEVICES.map((d, i) => ({
+          ...d,
+          last_seen: i < 2 ? old : new Date().toISOString(),
+        })),
+      },
     });
     cy.intercept("GET", "/api/zones", { statusCode: 200, body: [] });
     visitDe("/multiroom");

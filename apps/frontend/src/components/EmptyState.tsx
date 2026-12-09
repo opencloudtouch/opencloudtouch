@@ -49,7 +49,7 @@ export default function EmptyState() {
   // Navigate when devices found (must be in useEffect, not render phase)
   useEffect(() => {
     if (completed && devicesFound.length > 0) {
-      navigate("/");
+      void navigate("/");
     }
   }, [completed, devicesFound.length, navigate]);
 
@@ -70,6 +70,10 @@ export default function EmptyState() {
       showToast(t("discovery.noDevicesNetwork"), "warning");
     }
   }, [completed, devicesFound.length, discoveryError, showToast, t]);
+
+  let discoverLabel = t("discovery.searchNow");
+  if (isDiscovering) discoverLabel = t("discovery.searchingWithCount", { count: stats.synced });
+  else if (hasManualIPs) discoverLabel = t("discovery.searchingWithManualIPs");
 
   return (
     <div className="es" data-test="empty-state">
@@ -136,11 +140,7 @@ export default function EmptyState() {
             ) : (
               Icon.Search(20)
             )}
-            {isDiscovering
-              ? t("discovery.searchingWithCount", { count: stats.synced })
-              : hasManualIPs
-                ? t("discovery.searchingWithManualIPs")
-                : t("discovery.searchNow")}
+            {discoverLabel}
           </button>
 
           {/* Progressive discovery results */}

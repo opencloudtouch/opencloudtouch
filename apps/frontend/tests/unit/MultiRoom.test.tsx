@@ -18,9 +18,15 @@ import type { ZoneInfo } from "../../src/api/zones";
 // ---- Mock framer-motion ----
 vi.mock("framer-motion", () => ({
   motion: {
-    div: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
-    section: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLElement>) => <section {...props}>{children}</section>,
-    label: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLLabelElement>) => <label {...props}>{children}</label>,
+    div: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLDivElement>) => (
+      <div {...props}>{children}</div>
+    ),
+    section: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLElement>) => (
+      <section {...props}>{children}</section>
+    ),
+    label: ({ children, ...props }: { children: ReactNode } & HTMLAttributes<HTMLLabelElement>) => (
+      <label {...props}>{children}</label>
+    ),
   },
   AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -104,7 +110,11 @@ vi.mock("../../src/components/NowPlaying", () => ({
 // ---- Mock DeviceNowPlaying ----
 vi.mock("../../src/components/DeviceNowPlaying", () => ({
   DeviceNowPlaying: ({ nowPlaying, loading }: { nowPlaying: unknown; loading?: boolean }) => (
-    <div data-testid="device-now-playing" data-loading={loading ? "true" : "false"} data-has-data={nowPlaying ? "true" : "false"}>
+    <div
+      data-testid="device-now-playing"
+      data-loading={loading ? "true" : "false"}
+      data-has-data={nowPlaying ? "true" : "false"}
+    >
       DeviceNowPlaying
     </div>
   ),
@@ -211,7 +221,9 @@ describe("MultiRoom - Zone Creation", () => {
     await user.click(checkboxes[1]!);
     await user.click(screen.getByRole("button", { name: /Create Zone/i }));
 
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Zone could not be created", "error"));
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith("Zone could not be created", "error")
+    );
     expect(screen.queryByText(/Error loading/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Simulated failure/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(checkboxes.length);
@@ -269,7 +281,7 @@ describe("MultiRoom - Zone Display", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     const sliders = screen.getAllByTestId("volume-slider");
-    expect(sliders.length).toBe(2); // master + 1 slave
+    expect(sliders).toHaveLength(2); // master + 1 slave
   });
 
   test("should show now-playing section in zone card", () => {
@@ -351,19 +363,28 @@ describe("MultiRoom - Zone Management", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     await user.click(screen.getByRole("button", { name: /Edit/i }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /Update Zone/i })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Update Zone/i })).toBeInTheDocument()
+    );
     for (const box of screen.getAllByRole("checkbox")) {
-      if (!(box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled) await user.click(box);
+      if (!(box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled)
+        await user.click(box);
     }
     for (const box of screen.getAllByRole("checkbox")) {
-      if ((box as HTMLInputElement).checked && !(box as HTMLInputElement).disabled && screen.getAllByRole("checkbox").filter((b) => (b as HTMLInputElement).checked).length > 2) {
+      if (
+        (box as HTMLInputElement).checked &&
+        !(box as HTMLInputElement).disabled &&
+        screen.getAllByRole("checkbox").filter((b) => (b as HTMLInputElement).checked).length > 2
+      ) {
         await user.click(box);
         break;
       }
     }
     await user.click(screen.getByRole("button", { name: /Update Zone/i }));
 
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Zone could not be updated", "error"));
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith("Zone could not be updated", "error")
+    );
     expect(mockShowToast).not.toHaveBeenCalledWith("Zone could not be created", "error");
   });
 
@@ -481,12 +502,8 @@ describe("MultiRoom - User Guidance", () => {
     expect(
       screen.getByText(/first selected device automatically becomes the master/i)
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Volume can be adjusted individually per device/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Click the zone name to rename it/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Volume can be adjusted individually per device/i)).toBeInTheDocument();
+    expect(screen.getByText(/Click the zone name to rename it/i)).toBeInTheDocument();
   });
 });
 
@@ -565,7 +582,7 @@ describe("MultiRoom - 5+ Device Zone Display", () => {
     render(<MultiRoom devices={fiveDevices} />);
 
     const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes.length).toBe(5);
+    expect(checkboxes).toHaveLength(5);
 
     for (const cb of checkboxes) {
       await user.click(cb);
@@ -625,7 +642,7 @@ describe("MultiRoom - DeviceCard Rendering", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     const nowPlayingElements = screen.getAllByTestId("device-now-playing");
-    expect(nowPlayingElements.length).toBe(mockDevices.length);
+    expect(nowPlayingElements).toHaveLength(mockDevices.length);
   });
 
   test("should pass nowPlaying data to DeviceNowPlaying when available", () => {
@@ -710,7 +727,7 @@ describe("MultiRoom - DeviceCard Selection & CSS Classes", () => {
     const checkboxes = screen.getAllByRole("checkbox");
     // ST10-001 and ST30-002 are in the zone — their checkboxes should be disabled
     const disabledCheckboxes = checkboxes.filter((cb) => (cb as HTMLInputElement).disabled);
-    expect(disabledCheckboxes.length).toBe(2);
+    expect(disabledCheckboxes).toHaveLength(2);
   });
 });
 
@@ -797,7 +814,7 @@ describe("MultiRoom - DeviceCard Master/Slave Interaction", () => {
 
     await waitFor(() => {
       const masterBadges = screen.getAllByText("Master");
-      expect(masterBadges.length).toBe(1);
+      expect(masterBadges).toHaveLength(1);
     });
   });
 

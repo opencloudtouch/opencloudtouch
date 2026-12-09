@@ -116,7 +116,12 @@ describe("useProbeDevice", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("probes a device and invalidates both manual-ips and devices queries", async () => {
-    const probeResult = { device_id: "ST10-001", ip: "192.168.1.70", name: "Kitchen", model: "SoundTouch 10" };
+    const probeResult = {
+      device_id: "ST10-001",
+      ip: "192.168.1.70",
+      name: "Kitchen",
+      model: "SoundTouch 10",
+    };
     mockProbeDevice.mockResolvedValue(probeResult);
     const { wrapper, queryClient } = createQueryClientWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");

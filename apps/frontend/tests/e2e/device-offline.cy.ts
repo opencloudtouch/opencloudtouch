@@ -23,7 +23,7 @@ function visitDe(url: string, options?: Partial<Cypress.VisitOptions>) {
 }
 
 describe("Device Offline Display", () => {
-  const apiUrl = "http://localhost:7778/api";
+  const apiUrl = Cypress.expose("apiUrl");
 
   beforeEach(() => {
     // Clear DB and discover devices (normal path)

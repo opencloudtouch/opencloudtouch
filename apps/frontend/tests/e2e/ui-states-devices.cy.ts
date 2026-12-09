@@ -10,7 +10,7 @@ import { DEVICES } from "./support/wizardMocks";
 
 const STATUSES = ["configured", "pending", "unconfigured", "outdated", "failed"] as const;
 const devices = STATUSES.map((status, i) => ({ ...DEVICES[i], setup_status: status }));
-const id = (i: number) => devices[i].device_id;
+const id = (i: number) => devices[i]!.device_id;
 
 const PRESET = {
   id: 1,
@@ -31,7 +31,10 @@ interface Setup {
 }
 
 function mockDevicesPage({ nowPlaying, volume, zones }: Setup = {}) {
-  cy.intercept("GET", "/api/devices", { statusCode: 200, body: { count: devices.length, devices } });
+  cy.intercept("GET", "/api/devices", {
+    statusCode: 200,
+    body: { count: devices.length, devices },
+  });
   cy.intercept("GET", "/api/zones", { statusCode: 200, body: zones ?? [] });
   cy.intercept("GET", /\/api\/presets\/[^/]+$/, (req) => {
     const deviceId = req.url.split("/").pop();
@@ -39,7 +42,12 @@ function mockDevicesPage({ nowPlaying, volume, zones }: Setup = {}) {
   });
   cy.intercept("GET", "/api/devices/*/now-playing", {
     statusCode: 200,
-    body: nowPlaying ?? { source: "INTERNET_RADIO", state: "PLAY_STATE", station_name: "Radio X", online: true },
+    body: nowPlaying ?? {
+      source: "INTERNET_RADIO",
+      state: "PLAY_STATE",
+      station_name: "Radio X",
+      online: true,
+    },
   });
   cy.intercept("GET", "/api/devices/*/volume", {
     statusCode: 200,
@@ -55,7 +63,10 @@ describe("Devices page states", () => {
       it(`shows the ${status} badge with its own title`, () => {
         mockDevicesPage();
         visitDevice(STATUSES.indexOf(status));
-        cy.get(`.sb.sb--${status}`).should("be.visible").and("have.attr", "title").and("not.be.empty");
+        cy.get(`.sb.sb--${status}`)
+          .should("be.visible")
+          .and("have.attr", "title")
+          .and("not.be.empty");
         // the state must not depend on colour alone: an icon is drawn next to it
         cy.get(`.sb.sb--${status} svg`).should("exist");
       });
@@ -93,7 +104,14 @@ describe("Devices page states", () => {
 
   describe("preset rows", () => {
     it("marks the station that is paused", () => {
-      mockDevicesPage({ nowPlaying: { source: "INTERNET_RADIO", state: "PAUSE_STATE", station_name: "Radio X", online: true } });
+      mockDevicesPage({
+        nowPlaying: {
+          source: "INTERNET_RADIO",
+          state: "PAUSE_STATE",
+          station_name: "Radio X",
+          online: true,
+        },
+      });
       visitDevice(0);
       cy.get(".pr.pr--paused").should("be.visible");
       cy.get(".pr--paused .pr-state").should("be.visible");
@@ -113,18 +131,28 @@ describe("Devices page states", () => {
         zones: [
           {
             master_id: id(1),
-            master_ip: devices[1].ip,
+            master_ip: devices[1]!.ip,
             is_master: false,
             members: [
-              { device_id: id(1), ip_address: devices[1].ip, role: "master", name: devices[1].name },
-              { device_id: id(0), ip_address: devices[0].ip, role: "slave", name: devices[0].name },
+              {
+                device_id: id(1),
+                ip_address: devices[1]!.ip,
+                role: "master",
+                name: devices[1]!.name,
+              },
+              {
+                device_id: id(0),
+                ip_address: devices[0]!.ip,
+                role: "slave",
+                name: devices[0]!.name,
+              },
             ],
           },
         ],
       });
       visitDevice(0);
       cy.get(".pr.pr--dis .pr-main").should("have.attr", "aria-disabled", "true");
-      cy.get(".dv-zone-hint").should("be.visible").and("contain.text", devices[1].name);
+      cy.get(".dv-zone-hint").should("be.visible").and("contain.text", devices[1]!.name);
     });
   });
 

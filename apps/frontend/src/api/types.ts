@@ -178,7 +178,7 @@ export function getErrorMessage(error: unknown): string {
 export async function parseApiError(response: Response): Promise<ApiErrorBody | null> {
   try {
     const contentType = response.headers.get("content-type");
-    if (contentType && contentType.includes("application/json")) {
+    if (contentType?.includes("application/json")) {
       const errorData = await response.json();
       if (isApiError(errorData)) {
         return errorData;

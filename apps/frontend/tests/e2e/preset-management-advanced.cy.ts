@@ -54,13 +54,32 @@ describe("Preset Management Advanced", () => {
   };
 
   beforeEach(() => {
-    apiUrl = (Cypress.expose('apiUrl') as string) ?? 'http://localhost:7778/api';
+    apiUrl = Cypress.expose("apiUrl") as string;
 
     // Mock preset sync-from-device to prevent 10-second HTTP timeout
     // (sync endpoint tries real HTTP to 192.168.1.x which is unreachable in test env)
-    cy.intercept('POST', '/api/presets/*/sync', {
+    cy.intercept("POST", "/api/presets/*/sync", {
       statusCode: 200,
-      body: { message: 'Synced 0 presets from device' },
+      body: { message: "Synced 0 presets from device" },
+    });
+
+    // Serve radio search from the fixtures above: the UI calls apiUrl cross-origin, so the result
+    // would otherwise depend on the backend's radio provider and CORS settings (or the internet).
+    cy.intercept("GET", "**/api/radio/search*", (req) => {
+      const q = (new URL(req.url).searchParams.get("q") ?? "").toLowerCase();
+      const stations = [stationA, stationB, stationC].filter((s) =>
+        s.name.toLowerCase().includes(q)
+      );
+      req.reply({ stations, has_more: false });
+    });
+    cy.intercept("GET", "**/api/radio/station/*", (req) => {
+      const uuid = decodeURIComponent(new URL(req.url).pathname.split("/").pop() ?? "");
+      const station = [stationA, stationB, stationC].find((s) => s.uuid === uuid);
+      req.reply(
+        station
+          ? { ...station, tags: [], codec: "mp3", bitrate: 128, provider: "mock" }
+          : { statusCode: 404, body: {} }
+      );
     });
 
     // Clear devices
@@ -104,7 +123,7 @@ describe("Preset Management Advanced", () => {
           const slotNumber = testId?.split("-")[2] || "1";
 
           // Click the first empty slot
-          cy.get(".pr--empty .pr-main").first().scrollIntoView().click({ force: true });
+          cy.get(".pr--empty .pr-main").first().scrollIntoView().click();
           cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
 
           // Search and select
@@ -115,10 +134,7 @@ describe("Preset Management Advanced", () => {
           // Wait for API call to complete and modal to close
           cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
 
-          // Wait for preset to be saved (loading indicator may not appear with fast mock API)
-          cy.wait(500); // Give API call time to complete
-
-          // Verify preset saved in UI (should show station name in the slot we clicked)
+          // Verify preset saved in UI (retries until the slot we clicked shows the station name)
           cy.get(`[data-testid="preset-play-${slotNumber}"]`).should("contain", stationA.name);
         });
     });
@@ -138,12 +154,14 @@ describe("Preset Management Advanced", () => {
       // Reload to see preset
       cy.reload();
       waitForPresetsReady();
-      cy.contains(".pr-list [data-testid^='preset-play-']", stationA.name, { timeout: 10000 }).should("exist");
+      cy.contains(".pr-list [data-testid^='preset-play-']", stationA.name, {
+        timeout: 10000,
+      }).should("exist");
       cy.get(".pr-list [data-testid^='preset-play-']").eq(0).should("contain", stationA.name);
 
       // Clear preset: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-2"]').click({ force: true });
-      cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
+      cy.get('[data-testid="preset-change-2"]').click();
+      cy.get(".rs-delete-btn", { timeout: 10000 }).should("be.visible").click();
 
       // Confirm deletion via ConfirmDialog
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
@@ -167,13 +185,13 @@ describe("Preset Management Advanced", () => {
       waitForPresetsReady();
 
       // Clear preset 3: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-3"]').click({ force: true });
-      cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
+      cy.get('[data-testid="preset-change-3"]').click();
+      cy.get(".rs-delete-btn", { timeout: 10000 }).should("be.visible").click();
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
 
       // Now assign new station to cleared preset
       waitForPresetsReady();
-      cy.get('[data-testid="preset-empty-3"]').scrollIntoView().click({ force: true });
+      cy.get('[data-testid="preset-empty-3"]').scrollIntoView().click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
       cy.get(".rs-search").type("NPR");
       cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
@@ -208,13 +226,13 @@ describe("Preset Management Advanced", () => {
         .and("contain", stationA.name);
 
       // Clear preset first: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-4"]').click({ force: true });
-      cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
+      cy.get('[data-testid="preset-change-4"]').click();
+      cy.get(".rs-delete-btn", { timeout: 10000 }).should("be.visible").click();
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
       waitForPresetsReady();
 
       // Click on empty preset 4 to reassign
-      cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click({ force: true });
+      cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
 
       // Select new station
@@ -235,16 +253,14 @@ describe("Preset Management Advanced", () => {
       stations.forEach((station, index) => {
         if (index > 0) {
           // Clear previous preset: click filled preset to open modal, then click delete
-          cy.get(`[data-testid="preset-change-${presetNumber}"]`).click({ force: true });
-          cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
+          cy.get(`[data-testid="preset-change-${presetNumber}"]`).click();
+          cy.get(".rs-delete-btn", { timeout: 10000 }).should("be.visible").click();
           cy.get('[data-testid="confirm-dialog-confirm"]').click();
           waitForPresetsReady();
         }
 
         // Click preset button (should be empty after clear, or initially empty)
-        cy.get(`[data-testid="preset-empty-${presetNumber}"]`)
-          .scrollIntoView()
-          .click({ force: true });
+        cy.get(`[data-testid="preset-empty-${presetNumber}"]`).scrollIntoView().click();
         cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
 
         cy.get(".rs-search").clear().type(station.name);
@@ -276,14 +292,14 @@ describe("Preset Management Advanced", () => {
       cy.reload();
 
       // Attempt to overwrite by clearing first: click filled preset to open modal, then click delete
-      cy.get('[data-testid="preset-change-6"]').click({ force: true });
-      cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
+      cy.get('[data-testid="preset-change-6"]').click();
+      cy.get(".rs-delete-btn", { timeout: 10000 }).should("be.visible").click();
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
 
       waitForPresetsReady();
 
       // Now reassign
-      cy.get(".pr--empty .pr-main").eq(5).scrollIntoView().click({ force: true });
+      cy.get(".pr--empty .pr-main").eq(5).scrollIntoView().click();
       cy.get("dialog.dlg").should("be.visible");
     });
   });
@@ -332,26 +348,25 @@ describe("Preset Management Advanced", () => {
         .and("contain", stationA.name);
 
       // Should have delete option accessible via modal
-      cy.get('[data-testid="preset-change-3"]').click({ force: true });
-      cy.get('dialog.dlg', { timeout: 10000 }).should('be.visible');
-      cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible');
+      cy.get('[data-testid="preset-change-3"]').click();
+      cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
+      cy.get(".rs-delete-btn", { timeout: 10000 }).should("be.visible");
       // Close modal without deleting (Escape): Chrome ignores synthetic keys on a native <dialog>, so fire its cancel event
-      cy.get('dialog.dlg').then(($dialog) => {
-        $dialog[0].dispatchEvent(new Event('cancel', { cancelable: true }));
+      cy.get("dialog.dlg").then(($dialog) => {
+        $dialog[0]!.dispatchEvent(new Event("cancel", { cancelable: true }));
       });
-      cy.get('dialog.dlg', { timeout: 10000 }).should('not.exist');
+      cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
 
       // Should have play button
       cy.get('[data-testid="preset-play-3"]').should("exist");
     });
 
     it("should disable interactions during loading", () => {
-      cy.intercept("POST", `/api/presets/set`, (req) => {
-        // Delay response by 1 second to simulate slow network
-        req.on("response", (res) => {
-          res.setDelay(1000);
-        });
-      }).as("slowSetPreset");
+      cy.intercept("POST", `/api/presets/set`, (req) =>
+        // Delay the request, not the response: the server pushes the new preset list over SSE
+        // as soon as it writes, which would end the loading state before a delayed response
+        new Promise<void>((resolve) => setTimeout(resolve, 1000)).then(() => req.continue())
+      ).as("slowSetPreset");
 
       // Start preset assignment
       cy.get(".pr--empty .pr-main").first().scrollIntoView().should("be.visible").click();
@@ -432,7 +447,7 @@ describe("Preset Management Advanced", () => {
         waitForPresetsReady();
 
         // Should show device 1 preset
-        cy.get('[data-testid=\"preset-play-1\"]', { timeout: 10000 })
+        cy.get('[data-testid="preset-play-1"]', { timeout: 10000 })
           .should("exist")
           .and("contain", stationA.name);
 
@@ -441,7 +456,7 @@ describe("Preset Management Advanced", () => {
         waitForPresetsReady();
 
         // Should show device 2 preset
-        cy.get('[data-testid=\"preset-play-1\"]', { timeout: 10000 })
+        cy.get('[data-testid="preset-play-1"]', { timeout: 10000 })
           .should("exist")
           .and("contain", stationB.name);
       });
@@ -453,8 +468,14 @@ describe("Preset Management Advanced", () => {
       // Intercept BEFORE reload so first polls on fresh page hit these, not the real backend.
       // offlineDeviceStore is in-memory: cy.reload() clears it, preventing stale offline state
       // from previous tests from hiding the error-message div ({error && !deviceOffline && ...}).
-      cy.intercept("GET", "/api/devices/*/now-playing", { statusCode: 200, body: { source: "STANDBY" } });
-      cy.intercept("GET", "/api/devices/*/volume", { statusCode: 200, body: { actual_volume: 20, muted: false } });
+      cy.intercept("GET", "/api/devices/*/now-playing", {
+        statusCode: 200,
+        body: { source: "STANDBY" },
+      });
+      cy.intercept("GET", "/api/devices/*/volume", {
+        statusCode: 200,
+        body: { actual_volume: 20, muted: false },
+      });
       cy.reload();
       waitForPresetsReady();
     });
@@ -501,12 +522,14 @@ describe("Preset Management Advanced", () => {
       }).as("clearPresetFail");
 
       cy.get('[data-testid="preset-change-2"]').scrollIntoView().click();
-      cy.get('.rs-delete-btn', { timeout: 10000 }).should('be.visible').click();
+      cy.get(".rs-delete-btn", { timeout: 10000 }).should("be.visible").click();
       cy.get('[data-testid="confirm-dialog-confirm"]').click();
       cy.wait("@clearPresetFail");
 
       // Should show error (scroll into view to ensure visibility)
-      cy.get('[data-testid="error-message"]', { timeout: 10000 }).scrollIntoView().should("be.visible");
+      cy.get('[data-testid="error-message"]', { timeout: 10000 })
+        .scrollIntoView()
+        .should("be.visible");
 
       // Preset should still be visible (not optimistically removed)
       cy.get('[data-testid="preset-play-2"]').should("contain", stationA.name);
@@ -527,7 +550,9 @@ describe("Preset Management Advanced", () => {
 
       // Modal closes, error message appears in page
       cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
-      cy.get('[data-testid="error-message"]', { timeout: 10000 }).scrollIntoView().should("be.visible");
+      cy.get('[data-testid="error-message"]', { timeout: 10000 })
+        .scrollIntoView()
+        .should("be.visible");
 
       // Dismiss error
       cy.get('[data-testid="error-message"] button').click();

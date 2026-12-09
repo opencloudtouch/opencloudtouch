@@ -1,5 +1,7 @@
 """Unit tests for swupdate firmware index endpoints."""
 
+import re
+
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -67,8 +69,8 @@ class TestLoadIndexXml:
 
     def test_contains_downloads_bose_com(self):
         """Real index references downloads.bose.com for firmware files."""
-        xml = _load_index_xml()
-        assert "downloads.bose.com" in xml
+        hosts = set(re.findall(r'HTTPHOST="([^"]*)"', _load_index_xml()))
+        assert {h.removeprefix("https://") for h in hosts} == {"downloads.bose.com"}
 
 
 # ---------------------------------------------------------------------------

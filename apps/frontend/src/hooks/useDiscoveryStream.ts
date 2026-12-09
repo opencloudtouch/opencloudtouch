@@ -177,7 +177,7 @@ export function useDiscoveryStream() {
       }));
 
       // Final refetch to ensure consistency
-      queryClient.invalidateQueries({ queryKey: ["devices"] });
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
 
       // Close connection
       eventSource.close();

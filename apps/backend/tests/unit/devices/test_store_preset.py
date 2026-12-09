@@ -486,63 +486,8 @@ class TestOrionAdapterBase64RoundTrip:
         assert "/" not in base64_data
 
 
-class TestWhyLibraryFails:
-    """Documentation tests explaining why BoseSoundTouchAPI library fails.
-
-    **CRITICAL**: These tests document the library bug we discovered on 2026-02-22.
-    The BoseSoundTouchAPI library's StorePreset() method does NOT work correctly.
-
-    Symptoms:
-    - Library logs "Stored preset successfully"
-    - Device's /presets endpoint still shows OLD data
-    - UI shows success but preset doesn't work
-
-    Root cause: Unknown library implementation issue
-    Solution: Use direct httpx POST to /storePreset endpoint
-    """
-
-    def test_documentation_library_fails_silently(self):
-        """Document that BoseSoundTouchAPI.StorePreset silently fails.
-
-        This test exists purely for documentation. The actual behavior is:
-
-        ```python
-        # This looks like it works but DOESN'T:
-        from bosesoundtouchapi import SoundTouchDevice
-        device = SoundTouchDevice("192.168.1.79")
-        preset = Preset(...)
-        device.StorePreset(preset)  # Returns without error but doesn't work!
-
-        # This is what actually works:
-        import httpx
-        xml = '<preset id="1">...</preset>'
-        httpx.post(f"http://{ip}:8090/storePreset", content=xml)  # ✅ Works!
-        ```
-        """
-        # This test always passes - it's documentation
-        assert True, "See docstring for explanation of library bug"
-
-    def test_documentation_direct_http_works(self):
-        """Document that direct HTTP POST to /storePreset works.
-
-        **Working XML format:**
-        ```xml
-        <preset id="3" createdOn="0" updatedOn="0">
-            <ContentItem source="LOCAL_INTERNET_RADIO" type="stationurl"
-                location="http://oct-server:7777/core02/svc-bmx-adapter-orion/prod/orion/station?data={base64}"
-                sourceAccount="" isPresetable="true">
-                <itemName>Station Name</itemName>
-            </ContentItem>
-        </preset>
-        ```
-
-        **Request:**
-        ```
-        POST /storePreset HTTP/1.1
-        Host: 192.168.1.79:8090
-        Content-Type: application/xml
-
-        {xml payload}
-        ```
-        """
-        assert True, "See docstring for working XML format"
+# Why direct HTTP instead of BoseSoundTouchAPI.StorePreset() (discovered 2026-02-22):
+# the library logs "Stored preset successfully" but the device's /presets endpoint
+# still shows the OLD data, so the UI reports success while the preset does not work.
+# Root cause unknown; solution: POST the preset XML to /storePreset directly with httpx
+# (Content-Type: application/xml, body <preset id="N" ...><ContentItem .../></preset>).

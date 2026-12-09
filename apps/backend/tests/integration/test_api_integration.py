@@ -24,12 +24,12 @@ def mock_config():
 
 
 @pytest.fixture
-def mock_settings_repo():
+def mock_settings_repo(monkeypatch):
     """Mock settings repository and register it in app.state."""
     mock_repo = AsyncMock(spec=SettingsRepository)
     mock_repo.get_manual_ips = AsyncMock(return_value=[])
-    app.state.settings_repo = mock_repo
-    yield mock_repo
+    monkeypatch.setattr(app.state, "settings_repo", mock_repo, raising=False)
+    return mock_repo
 
 
 @pytest.mark.asyncio
@@ -355,7 +355,7 @@ async def test_get_device_by_id_not_found():
 
 
 @pytest.mark.asyncio
-async def test_sync_uses_manual_ips_from_database():
+async def test_sync_uses_manual_ips_from_database(monkeypatch):
     """
     Regression test: /sync must use manual IPs from database, not just ENV vars.
 
@@ -376,7 +376,7 @@ async def test_sync_uses_manual_ips_from_database():
     # Mock settings repo to return DB IP
     mock_settings = AsyncMock(spec=SettingsRepository)
     mock_settings.get_manual_ips = AsyncMock(return_value=[db_manual_ip])
-    app.state.settings_repo = mock_settings
+    monkeypatch.setattr(app.state, "settings_repo", mock_settings, raising=False)
 
     # Mock DeviceService to return successful sync
     mock_service = AsyncMock(spec=DeviceService)

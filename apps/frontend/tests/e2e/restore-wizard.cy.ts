@@ -6,8 +6,6 @@
  * - T060: Backup restore happy path (choice → scan → execution → verification → completion)
  */
 
-const FRONTEND_BASE = "http://localhost:4173";
-
 function visitDe(url: string) {
   cy.visit(url, {
     onBeforeLoad(win) {
@@ -48,11 +46,41 @@ describe("Restore Wizard — Clean Restore Happy Path (T059)", () => {
         success: true,
         restore_type: "clean",
         steps: [
-          { name: "pre_snapshot", status: "completed", message: "Pre-restore snapshot saved", error: null, duration_seconds: 3.2 },
-          { name: "config", status: "completed", message: "Config files restored", error: null, duration_seconds: 2.0 },
-          { name: "presets", status: "completed", message: "Presets cleared", error: null, duration_seconds: 1.0 },
-          { name: "hosts", status: "completed", message: "OCT block removed from /etc/hosts", error: null, duration_seconds: 0.8 },
-          { name: "remote_services", status: "completed", message: "/mnt/nv/remote_services deleted", error: null, duration_seconds: 0.3 },
+          {
+            name: "pre_snapshot",
+            status: "completed",
+            message: "Pre-restore snapshot saved",
+            error: null,
+            duration_seconds: 3.2,
+          },
+          {
+            name: "config",
+            status: "completed",
+            message: "Config files restored",
+            error: null,
+            duration_seconds: 2.0,
+          },
+          {
+            name: "presets",
+            status: "completed",
+            message: "Presets cleared",
+            error: null,
+            duration_seconds: 1.0,
+          },
+          {
+            name: "hosts",
+            status: "completed",
+            message: "OCT block removed from /etc/hosts",
+            error: null,
+            duration_seconds: 0.8,
+          },
+          {
+            name: "remote_services",
+            status: "completed",
+            message: "/mnt/nv/remote_services deleted",
+            error: null,
+            duration_seconds: 0.3,
+          },
         ],
         total_duration_seconds: 7.3,
         snapshot_skipped: false,
@@ -70,7 +98,7 @@ describe("Restore Wizard — Clean Restore Happy Path (T059)", () => {
   });
 
   it("completes clean restore from choice screen to completion", () => {
-    visitDe(`${FRONTEND_BASE}/setup-wizard?deviceId=${MOCK_DEVICE.device_id}`);
+    visitDe(`/setup-wizard?deviceId=${MOCK_DEVICE.device_id}`);
     cy.wait("@getDevices");
 
     // Step 1: Choose Restore Wizard
@@ -139,11 +167,41 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
         success: true,
         restore_type: "backup",
         steps: [
-          { name: "pre_snapshot", status: "completed", message: "Pre-restore snapshot saved", error: null, duration_seconds: 3.0 },
-          { name: "config", status: "completed", message: "Config restored from backup", error: null, duration_seconds: 4.5 },
-          { name: "presets", status: "completed", message: "Presets restored from backup", error: null, duration_seconds: 1.2 },
-          { name: "hosts", status: "completed", message: "OCT block removed from /etc/hosts", error: null, duration_seconds: 0.9 },
-          { name: "remote_services", status: "completed", message: "/mnt/nv/remote_services deleted", error: null, duration_seconds: 0.3 },
+          {
+            name: "pre_snapshot",
+            status: "completed",
+            message: "Pre-restore snapshot saved",
+            error: null,
+            duration_seconds: 3.0,
+          },
+          {
+            name: "config",
+            status: "completed",
+            message: "Config restored from backup",
+            error: null,
+            duration_seconds: 4.5,
+          },
+          {
+            name: "presets",
+            status: "completed",
+            message: "Presets restored from backup",
+            error: null,
+            duration_seconds: 1.2,
+          },
+          {
+            name: "hosts",
+            status: "completed",
+            message: "OCT block removed from /etc/hosts",
+            error: null,
+            duration_seconds: 0.9,
+          },
+          {
+            name: "remote_services",
+            status: "completed",
+            message: "/mnt/nv/remote_services deleted",
+            error: null,
+            duration_seconds: 0.3,
+          },
         ],
         total_duration_seconds: 9.9,
         snapshot_skipped: false,
@@ -153,7 +211,7 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
   });
 
   it("completes backup restore from scan to completion", () => {
-    visitDe(`${FRONTEND_BASE}/setup-wizard?deviceId=${MOCK_DEVICE.device_id}`);
+    visitDe(`/setup-wizard?deviceId=${MOCK_DEVICE.device_id}`);
     cy.wait("@getDevices");
 
     // Step 1: Choose Restore Wizard

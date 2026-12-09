@@ -31,6 +31,7 @@ function makeDiscoveryState(overrides: Partial<DiscoveryState> = {}): DiscoveryS
     devicesFound: [],
     completed: false,
     error: null,
+    errorKind: null,
     stats: { discovered: 0, synced: 0, failed: 0 },
     ...overrides,
   };

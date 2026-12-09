@@ -34,12 +34,12 @@ class SSDPDiscovery:
     for Bose SoundTouch devices by parsing their description XML.
     """
 
-    SSDP_MULTICAST_ADDR = "239.255.255.250"
+    SSDP_MULTICAST_ADDR = "239.255.255.250"  # NOSONAR - UPnP SSDP multicast group
     SSDP_PORT = 1900
-    SEARCH_TARGET = "ssdp:all"  # Broad search, filter by manufacturer later
+    DEFAULT_SEARCH_TARGET = "ssdp:all"  # Broad search, filter by manufacturer later
     MX_DELAY = 2  # Max delay for device responses (seconds)
 
-    def __init__(self, timeout: int = 10, search_target: str = SEARCH_TARGET):
+    def __init__(self, timeout: int = 10, search_target: str = DEFAULT_SEARCH_TARGET):
         """
         Initialize SSDP discovery.
 
@@ -145,7 +145,7 @@ class SSDPDiscovery:
                 remaining = deadline - time.monotonic()
                 sock.settimeout(min(remaining, 0.1))  # poll every 100ms max
                 try:
-                    data, addr = sock.recvfrom(8192)
+                    data, _ = sock.recvfrom(8192)
                     response = data.decode("utf-8", errors="ignore")
 
                     # Extract LOCATION header

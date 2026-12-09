@@ -7,9 +7,9 @@ setup/models.py; this file holds only the request/response DTOs.
 
 import ipaddress
 import re
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 from opencloudtouch.core.config import DEFAULT_PORT
 
@@ -25,6 +25,9 @@ def _validate_ip_field(v: str) -> str:
         return str(ipaddress.ip_address(v.strip()))
     except ValueError:
         raise ValueError(f"Invalid IP address: {v!r}")
+
+
+DeviceIP = Annotated[str, AfterValidator(_validate_ip_field)]
 
 
 class WizardDeviceRequest(BaseModel):
@@ -46,7 +49,7 @@ class EnablePermanentSSHRequest(BaseModel):
     """Request to enable permanent SSH access on device."""
 
     device_id: str = Field(..., description="Device ID")
-    ip: str = Field(..., description=_DEVICE_IP_DESC)
+    ip: DeviceIP = Field(..., description=_DEVICE_IP_DESC)
     make_permanent: bool = Field(
         default=True, description="Copy remote_services to /mnt/nv/ for persistence"
     )
@@ -55,7 +58,7 @@ class EnablePermanentSSHRequest(BaseModel):
 class ConnectivityCheckRequest(BaseModel):
     """Request to check device connectivity."""
 
-    ip: str
+    ip: DeviceIP
 
 
 # === Manual Modification Request/Response Models ===
@@ -312,53 +315,6 @@ class DetectStrategyResponse(BaseModel):
         description="Recommended strategy: 'hosts_only' or 'bmx_and_hosts'"
     )
     message: str
-
-
-class AccountPairingRequest(BaseModel):
-    """Request to ensure device has a margeAccountUUID."""
-
-    device_ip: str = Field(..., description=_DEVICE_IP_DESC)
-    device_id: str = Field(..., description=_DEVICE_ID_DESC)
-
-
-class AccountPairingResponse(BaseModel):
-    """Response from account pairing."""
-
-    success: bool
-    had_uuid: bool = Field(
-        default=False, description="True if UUID was already present"
-    )
-    uuid: str = Field(default="", description="The current or newly set UUID")
-    message: str = ""
-
-
-class InitPersistenceRequest(BaseModel):
-    """Request to initialize persistence files on a factory-reset device."""
-
-    device_ip: str = Field(..., description=_DEVICE_IP_DESC)
-    device_name: str = Field(
-        max_length=100,
-        description="Device name from GET :8090/info <name>",
-    )
-    account_uuid: str = Field(
-        pattern=r"^\d{1,10}$",
-        description="margeAccountUUID (7-digit numeric, from account pairing)",
-    )
-
-
-class InitPersistenceResponse(BaseModel):
-    """Response from persistence initialization."""
-
-    success: bool
-    created_files: list[str] = Field(default_factory=list)
-    skipped_files: list[str] = Field(default_factory=list)
-    message: str = ""
-    error: Optional[str] = None
-
-
-# Aliases for backward compatibility with main's naming
-EnsureAccountRequest = AccountPairingRequest
-EnsureAccountResponse = AccountPairingResponse
 
 
 # ============================================================================

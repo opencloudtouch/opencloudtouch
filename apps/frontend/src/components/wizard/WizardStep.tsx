@@ -40,7 +40,7 @@ export default function WizardStep({
   isPreviousDisabled = false,
   isLoading = false,
   nextDisabledReason,
-}: WizardStepProps) {
+}: Readonly<WizardStepProps>) {
   const { t } = useTranslation();
   const titleRef = useRef<HTMLHeadingElement>(null);
 

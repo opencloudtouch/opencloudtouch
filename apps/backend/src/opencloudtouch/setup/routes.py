@@ -6,7 +6,7 @@ SSH-driven wizard step endpoints live in setup/wizard/router.py (STORY-304).
 """
 
 import logging
-from typing import Any, Dict
+from typing import Annotated, Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import status as http_status
@@ -14,6 +14,7 @@ from fastapi import status as http_status
 from opencloudtouch.core.dependencies import DeviceRepoDep, get_setup_service
 from opencloudtouch.setup.api_models import (
     ConnectivityCheckRequest,
+    DeviceIP,
     EnablePermanentSSHRequest,
 )
 from opencloudtouch.setup.service import SetupService
@@ -27,7 +28,7 @@ router = APIRouter(prefix="/api/setup", tags=["Device Setup"])
 @router.get("/instructions/{model}")
 async def get_instructions(
     model: str,
-    setup_service: SetupService = Depends(get_setup_service),
+    setup_service: Annotated[SetupService, Depends(get_setup_service)],
 ) -> Dict[str, Any]:
     """
     Get model-specific setup instructions.
@@ -42,7 +43,7 @@ async def get_instructions(
 @router.post("/check-connectivity")
 async def check_connectivity(
     request: ConnectivityCheckRequest,
-    setup_service: SetupService = Depends(get_setup_service),
+    setup_service: Annotated[SetupService, Depends(get_setup_service)],
 ) -> Dict[str, Any]:
     """
     Check if device is ready for setup (SSH available).
@@ -55,7 +56,7 @@ async def check_connectivity(
 @router.get("/status/{device_id}")
 async def get_status(
     device_id: str,
-    setup_service: SetupService = Depends(get_setup_service),
+    setup_service: Annotated[SetupService, Depends(get_setup_service)],
 ) -> Dict[str, Any]:
     """
     Get setup status for a device.
@@ -162,8 +163,8 @@ async def enable_permanent_ssh(
 @router.post("/verify/{device_id}")
 async def verify_setup(
     device_id: str,
-    ip: str,
-    setup_service: SetupService = Depends(get_setup_service),
+    ip: DeviceIP,
+    setup_service: Annotated[SetupService, Depends(get_setup_service)],
 ) -> Dict[str, Any]:
     """
     Verify that device setup is complete and working.

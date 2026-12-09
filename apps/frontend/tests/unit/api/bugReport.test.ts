@@ -65,7 +65,7 @@ describe("submitBugReport", () => {
 
     await submitBugReport(mockPayload);
 
-    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
     expect(body.description).toBe("App crashes on preset page");
     expect(body.installation_type).toBe("docker");
     expect(body.soundtouch_devices).toEqual(["SoundTouch 10"]);
@@ -118,7 +118,7 @@ describe("downloadDiagnostics", () => {
 
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/bug-report/diagnostics"),
-      expect.objectContaining({ method: "POST" }),
+      expect.objectContaining({ method: "POST" })
     );
     expect(mockAnchor.download).toBe("oct-diagnostics-20250101.log.gz");
     expect(mockAnchor.click).toHaveBeenCalled();
@@ -156,6 +156,8 @@ describe("downloadDiagnostics", () => {
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    await expect(downloadDiagnostics(mockDiagnosticsPayload)).rejects.toThrow("Diagnostics download failed");
+    await expect(downloadDiagnostics(mockDiagnosticsPayload)).rejects.toThrow(
+      "Diagnostics download failed"
+    );
   });
 });

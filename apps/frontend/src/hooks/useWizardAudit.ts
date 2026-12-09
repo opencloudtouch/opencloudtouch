@@ -68,7 +68,7 @@ async function sendAuditBatch(entries: AuditEntry[]): Promise<void> {
  */
 export function createWizardAudit(deviceId: string) {
   const log = (category: string, event: string, step?: number, detail?: string) => {
-    sendAuditEntry({ device_id: deviceId, category, event, step, detail });
+    void sendAuditEntry({ device_id: deviceId, category, event, step, detail });
   };
 
   const logDetail = (
@@ -81,7 +81,7 @@ export function createWizardAudit(deviceId: string) {
   };
 
   const logBatch = (entries: Omit<AuditEntry, "device_id">[]) => {
-    sendAuditBatch(entries.map((e) => ({ ...e, device_id: deviceId })));
+    void sendAuditBatch(entries.map((e) => ({ ...e, device_id: deviceId })));
   };
 
   return { log, logDetail, logBatch };

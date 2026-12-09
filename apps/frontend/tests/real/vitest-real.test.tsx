@@ -5,23 +5,16 @@
  * NOTE: These tests are NOT run by default (not in standard test suite)
  * Run with: npm run test:real
  */
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect } from "vitest";
 
 // Mark as real device tests (will be skipped in CI)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const REAL_DEVICES_AVAILABLE = (import.meta as any).env?.OCT_HAS_DEVICES === "true";
-const skipIfNoDevices = REAL_DEVICES_AVAILABLE ? it : it.skip;
 
-describe("Real Device API Integration", () => {
+describe.skipIf(!REAL_DEVICES_AVAILABLE)("Real Device API Integration", () => {
   const API_BASE_URL = "http://localhost:7778/api";
 
-  beforeAll(() => {
-    if (!REAL_DEVICES_AVAILABLE) {
-      console.warn("⚠️  Skipping real device tests (OCT_HAS_DEVICES not set)");
-    }
-  });
-
-  skipIfNoDevices("should fetch real devices from backend", async () => {
+  it("should fetch real devices from backend", async () => {
     // Trigger sync first
     const syncResponse = await fetch(`${API_BASE_URL}/devices/sync`, {
       method: "POST",
@@ -47,7 +40,7 @@ describe("Real Device API Integration", () => {
     expect(device.ip).toMatch(/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/);
   });
 
-  skipIfNoDevices("should fetch device capabilities from real hardware", async () => {
+  it("should fetch device capabilities from real hardware", async () => {
     // Get devices first
     const devicesResponse = await fetch(`${API_BASE_URL}/devices`);
     const devicesData = await devicesResponse.json();
@@ -67,10 +60,10 @@ describe("Real Device API Integration", () => {
   });
 });
 
-describe("Real RadioBrowser API Integration", () => {
+describe.skipIf(!REAL_DEVICES_AVAILABLE)("Real RadioBrowser API Integration", () => {
   const API_BASE_URL = "http://localhost:7778/api";
 
-  skipIfNoDevices("should search real radio stations from RadioBrowser", async () => {
+  it("should search real radio stations from RadioBrowser", async () => {
     const response = await fetch(`${API_BASE_URL}/radio/search?query=BBC&search_type=name&limit=5`);
     const data = await response.json();
 
@@ -85,7 +78,7 @@ describe("Real RadioBrowser API Integration", () => {
     expect(station.url).toMatch(/^https?:\/\//);
   });
 
-  skipIfNoDevices("should fetch station details from RadioBrowser", async () => {
+  it("should fetch station details from RadioBrowser", async () => {
     // Search first
     const searchResponse = await fetch(
       `${API_BASE_URL}/radio/search?query=Radio&search_type=name&limit=1`

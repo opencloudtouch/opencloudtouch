@@ -16,7 +16,7 @@ describe("DeviceInfoHeader", () => {
     render(
       <MemoryRouter>
         <DeviceInfoHeader device={device} />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
 
     const link = screen.getByRole("link", { name: /Living Room/ });
@@ -28,7 +28,7 @@ describe("DeviceInfoHeader", () => {
     render(
       <MemoryRouter>
         <DeviceInfoHeader device={device} rebootLocked />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     expect(document.querySelector(".device-reboot-btn")).toBeDisabled();
   });
@@ -37,7 +37,7 @@ describe("DeviceInfoHeader", () => {
     render(
       <MemoryRouter>
         <DeviceInfoHeader device={device} />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
     expect(document.querySelector(".device-reboot-btn")).toBeEnabled();
   });

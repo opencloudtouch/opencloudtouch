@@ -9,7 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_No changes yet._
+### Added
+- DLNA media servers can be browsed page by page from OCT, with a folder filter, an album view, a "whole folder" entry and automatic loading while scrolling; folder lists are read live, discovered servers are cached and rediscovered in the background (see [ADR 009](docs/adr/009-dlna-native-presets-speaker-as-truth.md))
+- Native DLNA presets: a folder or track is stored on the speaker exactly as the speaker's `/navigate` returns it (`POST /api/presets/dlna`); a folder whose first entry is not audio needs a confirmation (409 `dlna_folder_no_audio_first`). The preset list is answered from OCT's rows at once and synced from the speaker in the background; every preset change (from OCT, another app or the speaker) is pushed to all open pages as a `presets` event. A hi-res FLAC track (above 48 kHz) shows a warning before saving, and DLNA preset rows show title and artist
+- Media server setup per speaker (`/api/dlna/native`): list the servers with their live state (`ready`, `not_enabled`, `unavailable`), enable one through the speaker's own registration, remove one; if presets use it, OCT lists the affected slots and "remove anyway" keeps them
+- The Marge emulation answers the speaker's media-server source calls (`POST`/`DELETE /streaming/account/{account}/source`, `GET .../sources`), lists the stored servers in `/full` and `.../sources` with the speaker's `STORED_MUSIC` provider id (50 on migration version 0, 7 from version 1) and sends `sourcesUpdated` to the speaker after each change
+- A speaker migration service records a migration version per speaker at startup and when a speaker comes back online; no migration step is registered yet, so the existing provider ids stay unchanged
+- Playback errors reported by the speaker (`errorUpdate`) are forwarded as a `source_error` event on the device event stream
+- Now-playing shows the preset number of a playing DLNA preset (matched by location and account), and shuffle/repeat are read from the speaker and set with its keys; previous/next follow the speaker's skip markers (`skip_enabled`, `skip_previous_enabled`), the preset row state no longer jumps while the speaker restarts a track, and the preset of any source is matched by its ContentItem
+
+### Security
+- The container image is based on the current `python:3.11-slim` (3.11.18, Debian 13) and no longer ships curl and its 21 dependent libraries (Kerberos, LDAP, SASL, GnuTLS, ...) or pip/setuptools/wheel; the health check uses bash instead of curl. Release builds no longer reuse a cached `apt-get upgrade` layer, so every release ships the Debian security fixes available at build time
 
 ---
 

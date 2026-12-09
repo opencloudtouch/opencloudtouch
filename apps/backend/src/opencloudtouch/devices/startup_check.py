@@ -2,6 +2,7 @@
 
 import logging
 from datetime import UTC, datetime
+from urllib.parse import urlparse
 
 import httpx
 from defusedxml.ElementTree import fromstring as parse_xml
@@ -135,8 +136,9 @@ class StartupCheck:
     @staticmethod
     def _determine_status(marge_url: str) -> str | None:
         """Determine setup_status from margeURL value."""
-        if "content.api.bose.io" in marge_url:
+        host = urlparse(marge_url).hostname
+        if host == "content.api.bose.io":
             return "configured"
-        if "streaming.bose.com" in marge_url:
+        if host == "streaming.bose.com":
             return "unconfigured"
         return None

@@ -1,4 +1,4 @@
-﻿"""
+"""
 Unit tests for configuration module
 """
 
@@ -56,21 +56,17 @@ def test_config_log_level_validation():
         AppConfig(log_level="INVALID")
 
 
-def test_config_env_prefix():
+def test_config_env_prefix(monkeypatch):
     """Test that ENV variables are recognized with OCT_ prefix."""
 
     # Set ENV variable
-    os.environ["OCT_PORT"] = "9000"
-    os.environ["OCT_LOG_LEVEL"] = "DEBUG"
+    monkeypatch.setenv("OCT_PORT", "9000")
+    monkeypatch.setenv("OCT_LOG_LEVEL", "DEBUG")
 
     config = AppConfig()
 
     assert config.port == 9000
     assert config.log_level == "DEBUG"
-
-    # Clean up
-    del os.environ["OCT_PORT"]
-    del os.environ["OCT_LOG_LEVEL"]
 
 
 def test_config_init():

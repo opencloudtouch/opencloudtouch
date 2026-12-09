@@ -46,7 +46,7 @@ const renderStepIndicator = (step: WizardStep) => {
   );
 };
 
-export default function ProgressTracker({ steps, currentStep }: ProgressTrackerProps) {
+export default function ProgressTracker({ steps, currentStep }: Readonly<ProgressTrackerProps>) {
   const { t } = useTranslation();
   const current = steps.find((s) => s.id === currentStep);
 

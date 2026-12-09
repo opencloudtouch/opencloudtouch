@@ -45,3 +45,11 @@ permanent `zlib` exception and a cross toolchain that can break with every Debia
   ecosystem entry here), so it must be bumped regularly, for example together with each release. Applying
   `apt-get upgrade` before the rebuild would not close the gap: the cached stage layer would still be stale
   until its inputs change, and the rebuilt packages would no longer match the base image's versions.
+
+## Addendum 2026-12-08: 12 aligned packages
+
+The counts above are those at the time of the decision. Since commit 4854a5cf ("fix(docker): update the
+base image and drop curl, pip and setuptools from the runtime image") the runtime image no longer installs
+curl, and its only dependants `libpsl` and `rtmpdump` left the aligned rebuild list. The stage now rebuilds
+12 source packages (`ALIGNED_SOURCES` in `deployment/Dockerfile`). The decision and its consequences are
+unchanged; "the 14 aligned packages" above now means these 12.

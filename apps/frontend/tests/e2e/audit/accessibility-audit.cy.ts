@@ -61,7 +61,8 @@ const MOCK_PRESETS = [
     preset_number: 2,
     station_uuid: "uuid-wdr2",
     station_name: "WDR 2",
-    station_url: "http://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3",
+    station_url:
+      "http://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3",
     source: "LOCAL_INTERNET_RADIO",
     station_homepage: null,
     station_favicon: null,
@@ -127,7 +128,9 @@ const AXE_OPTIONS = {
 // =============================================================================
 
 function setupMockApiWithDevices(): void {
-  cy.intercept("GET", "/api/devices", { body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length } }).as("getDevices");
+  cy.intercept("GET", "/api/devices", {
+    body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length },
+  }).as("getDevices");
   cy.intercept("GET", `/api/presets/${DEVICE_ID_1}`, { body: MOCK_PRESETS }).as("getPresets1");
   cy.intercept("GET", `/api/presets/${DEVICE_ID_2}`, { body: [] }).as("getPresets2");
   cy.intercept("GET", "/api/settings/manual-ips", { body: MOCK_MANUAL_IPS }).as("getManualIPs");
@@ -185,7 +188,7 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
         if (page.waitFor) {
           cy.get(page.waitFor, { timeout: 8000 }).should("exist");
         }
-        cy.wait(500);
+        cy.waitForUiSettled();
         cy.injectAxe();
 
         cy.checkA11y(
@@ -223,7 +226,7 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
         if (page.waitFor) {
           cy.get(page.waitFor, { timeout: 8000 }).should("exist");
         }
-        cy.wait(500);
+        cy.waitForUiSettled();
         cy.injectAxe();
 
         cy.checkA11y(
@@ -254,22 +257,10 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
     it("Manuelle IP Modal — Geöffnet", () => {
       setupMockApiEmpty();
       cy.visit("/welcome");
-      cy.wait(500);
-
-      cy.get("body").then(($body) => {
-        if ($body.find("details").length > 0) {
-          cy.get("details summary").scrollIntoView().click();
-          cy.wait(400);
-        }
-      });
-
-      cy.get("body").then(($body) => {
-        if ($body.find('[data-test="manual-add-button"]').length > 0) {
-          cy.get('[data-test="manual-add-button"]').scrollIntoView().click({ force: true });
-          cy.wait(400);
-        }
-      });
-
+      cy.get("details summary").scrollIntoView().click();
+      cy.get("details").should("have.attr", "open");
+      cy.get('[data-test="manual-add-button"]').scrollIntoView().click();
+      cy.waitForUiSettled();
       cy.injectAxe();
       cy.checkA11y(
         undefined,
@@ -287,13 +278,58 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
       );
     });
 
+    it("Preset-Dialog — DLNA-Tab", () => {
+      setupMockApiWithDevices();
+      cy.intercept("GET", `/api/presets/${DEVICE_ID_1}`, { body: [] });
+      cy.intercept("GET", "/api/dlna/native*", {
+        body: {
+          servers: [
+            {
+              server_id: "srv-1",
+              name: "Mock Media Server",
+              state: "ready",
+              discovered: true,
+              host: "192.168.1.50",
+            },
+            {
+              server_id: "srv-2",
+              name: "Second Server",
+              state: "not_enabled",
+              discovered: true,
+              host: "192.168.1.51",
+            },
+            {
+              server_id: "srv-3",
+              name: "Old Server",
+              state: "unavailable",
+              discovered: false,
+              host: null,
+            },
+          ],
+          migration_failed: false,
+          migration_reason: null,
+        },
+      });
+      cy.visit("/");
+      cy.get('[data-testid="preset-empty-1"]', { timeout: 8000 }).click();
+      cy.get('[data-test="dlna-mode"]').click();
+      cy.get(".dsl-row").should("have.length", 3);
+      cy.injectAxe();
+      // Unlike the other entries this one fails on serious/critical violations.
+      cy.checkA11y(undefined, { ...AXE_OPTIONS, includedImpacts: ["serious", "critical"] });
+    });
+
     it("Presets — Leerer Zustand", () => {
       setupMockApiEmpty();
-      cy.intercept("GET", "/api/devices", { body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length } });
+      cy.intercept("GET", "/api/devices", {
+        body: { devices: MOCK_DEVICES, count: MOCK_DEVICES.length },
+      });
       cy.intercept("GET", `/api/presets/${DEVICE_ID_1}`, { body: [] });
       cy.intercept("GET", `/api/presets/${DEVICE_ID_2}`, { body: [] });
       cy.visit("/");
-      cy.wait(800);
+      // The audited state is the presets page with all preset slots empty
+      cy.get('[data-testid="preset-empty-1"]', { timeout: 8000 }).should("exist");
+      cy.waitForUiSettled();
       cy.injectAxe();
       cy.checkA11y(
         undefined,

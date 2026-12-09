@@ -363,7 +363,7 @@ describe("EmptyState Component", () => {
           args[0].includes("Cannot update a component") &&
           args[0].includes("while rendering")
       );
-      expect(reactRenderWarnings.length).toBe(0);
+      expect(reactRenderWarnings).toHaveLength(0);
 
       consoleSpy.mockRestore();
     });

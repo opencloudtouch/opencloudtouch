@@ -17,6 +17,8 @@ from opencloudtouch.core.config import get_config
 
 logger = logging.getLogger(__name__)
 
+XML_MEDIA_TYPE = "application/xml"
+
 resolve_router = APIRouter(tags=["bmx"])
 
 
@@ -76,7 +78,7 @@ def _build_oct_resolved_xml(
 
 def _is_pass_through(source: str, location: str, station_id: str) -> bool:
     """Return True if the ContentItem should be forwarded as-is to the device."""
-    if location.startswith("http://") or location.startswith("https://"):
+    if location.startswith(("http://", "https://")):
         logger.info("[BMX RESOLVE] Direct URL or OCT proxy - pass through")
         return True
     if source == "TUNEIN" and station_id:
@@ -127,16 +129,16 @@ async def resolve_stream(request: Request) -> Response:
                 location, item_name_text, station_name_text
             )
             if resolved_xml:
-                return Response(content=resolved_xml, media_type="application/xml")
+                return Response(content=resolved_xml, media_type=XML_MEDIA_TYPE)
 
         if _is_pass_through(source, location, station_id):
-            return Response(content=body_str, media_type="application/xml")
+            return Response(content=body_str, media_type=XML_MEDIA_TYPE)
 
         logger.error("[BMX RESOLVE] Unable to resolve stream")
         return Response(
             content="<error>Unable to resolve stream</error>",
             status_code=400,
-            media_type="application/xml",
+            media_type=XML_MEDIA_TYPE,
         )
 
     except Exception:
@@ -144,5 +146,5 @@ async def resolve_stream(request: Request) -> Response:
         return Response(
             content="<error>Resolution failed</error>",
             status_code=500,
-            media_type="application/xml",
+            media_type=XML_MEDIA_TYPE,
         )

@@ -4,7 +4,11 @@
  * The device list, now-playing and volume are mocked with cy.intercept, so the result does not depend on
  * the database or on real speakers. The pair is the LEFT (master) speaker; the RIGHT speaker is not shown.
  */
-import { collectLayoutIssues, waitForStableLayout, waitForSettledAnimations } from "./support/layoutAudit";
+import {
+  collectLayoutIssues,
+  waitForStableLayout,
+  waitForSettledAnimations,
+} from "./support/layoutAudit";
 import { DEVICES, visitDe } from "./support/wizardMocks";
 
 const PAIR_ID = 7;
@@ -23,10 +27,18 @@ const pairFields = (role: "LEFT" | "RIGHT") => ({
 });
 
 const LEFT = { ...DEVICES[1]!, name: "Office left", model: "SoundTouch 10", ...pairFields("LEFT") };
-const RIGHT = { ...DEVICES[2]!, name: "Office right", model: "SoundTouch 10", ...pairFields("RIGHT") };
+const RIGHT = {
+  ...DEVICES[2]!,
+  name: "Office right",
+  model: "SoundTouch 10",
+  ...pairFields("RIGHT"),
+};
 const SINGLE = { ...DEVICES[0]!, name: "Kitchen" };
 
-const asList = (devices: unknown[]) => ({ statusCode: 200, body: { count: devices.length, devices } });
+const asList = (devices: unknown[]) => ({
+  statusCode: 200,
+  body: { count: devices.length, devices },
+});
 
 describe("Stereo pair as one device", () => {
   let dissolved = false;
@@ -65,7 +77,10 @@ describe("Stereo pair as one device", () => {
     cy.get('[data-test="device-model"]').should("have.text", "2× SoundTouch 10");
     cy.get('[data-test="device-ip"]').should("have.text", LEFT.ip);
     cy.get('[data-test="device-stereo"]').should("have.text", "L/R Stereo");
-    cy.get('[data-test="device-stereo-members"]').should("have.text", "Links: Office left · Rechts: Office right");
+    cy.get('[data-test="device-stereo-members"]').should(
+      "have.text",
+      "Links: Office left · Rechts: Office right"
+    );
   });
 
   it("does not offer the right speaker as a device of its own", () => {
@@ -78,13 +93,22 @@ describe("Stereo pair as one device", () => {
   it("keeps the source buttons usable, including AUX", () => {
     visitDe(`/?device=${LEFT.device_id}`);
 
-    cy.get('.si-b button[aria-label="AUX"]').should("be.visible").and("not.have.attr", "aria-disabled", "true");
+    cy.get('.si-b button[aria-label="AUX"]')
+      .should("be.visible")
+      .and("not.have.attr", "aria-disabled", "true");
   });
 
   it("renames the pair from its card", () => {
     cy.intercept("PATCH", `/api/stereo-pairs/${PAIR_ID}`, {
       statusCode: 200,
-      body: { id: PAIR_ID, name: "Studio Stereo", status: "active", source: "oct", members: [], warnings: [] },
+      body: {
+        id: PAIR_ID,
+        name: "Studio Stereo",
+        status: "active",
+        source: "oct",
+        members: [],
+        warnings: [],
+      },
     }).as("renamePair");
     visitDe(`/?device=${LEFT.device_id}`);
 
@@ -101,7 +125,10 @@ describe("Stereo pair as one device", () => {
     }).as("dissolvePair");
     visitDe(`/?device=${LEFT.device_id}`);
 
-    cy.get('[data-test="device-remove"]').scrollIntoView().should("contain.text", "Auflösen").click();
+    cy.get('[data-test="device-remove"]')
+      .scrollIntoView()
+      .should("contain.text", "Auflösen")
+      .click();
     cy.get("dialog.dlg[role='alertdialog']")
       .should("be.visible")
       .and("not.contain.text", "Preset")

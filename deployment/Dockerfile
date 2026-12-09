@@ -23,7 +23,7 @@
 #   docker inspect --format='{{.RepoDigests}}' <image>:<tag>
 #
 # Current versions:
-#   Python: python:3.11-slim with openssl fixes (Debian Bookworm)
+#   Python: python:3.11-slim (3.11.18, Debian 13 Trixie, index digest from 2026-11-24)
 #   Node.js: 24-slim (for frontend build)
 #
 # IMPORTANT: Pin to the multi-arch INDEX digest, NOT a platform-specific one.
@@ -32,7 +32,7 @@
 #   curl ... /manifests/<digest> → mediaType must be image.index, NOT image.manifest
 
 # Stage 1: Python Dependencies (separate for better caching)
-FROM python:3.11-slim@sha256:ae52c5bef62a6bdd42cd1e8dffef86b9cd284bde9427da79839de7a4b983e7ca AS python-deps
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS python-deps
 
 # Install build dependencies (full toolchain needed for arm/v7 cross-compilation)
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -47,16 +47,14 @@ WORKDIR /build
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip setuptools wheel
 
-# Install Python dependencies with prefix for easy copying
-# First: Install security-pinned transitive deps to prevent vulnerable versions
-# being pulled first by other packages
+# Install Python dependencies with prefix for easy copying. requirements.txt pins the
+# security-relevant transitive deps (jaraco-context, wheel) itself; a separate older pin
+# here left stale duplicate .dist-info metadata in /install, since --prefix hides the
+# first install from the second one.
 COPY apps/backend/requirements.txt ./
 COPY apps/backend/pyproject.toml ./
 COPY apps/backend/src ./src
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --retries 3 --prefix=/install \
-    jaraco-context==6.1.0 \
-    wheel==0.46.2 && \
     pip install --retries 3 --prefix=/install -r requirements.txt && \
     pip install --prefix=/install --no-deps .
 
@@ -77,10 +75,10 @@ RUN apt-get purge -y --auto-remove gcc libc6-dev libffi-dev make autoconf automa
 # load on 32 KB page-size kernels (some ARM NAS). Rebuilt with
 # -Wl,-z,max-page-size=0x10000 and version suffix +oct1 so they supersede the
 # archive versions. Only runs for 32-bit ARM; other platforms get an empty /out.
-FROM python:3.11-slim@sha256:ae52c5bef62a6bdd42cd1e8dffef86b9cd284bde9427da79839de7a4b983e7ca AS aligned-debs
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS aligned-debs
 
 ARG TARGETARCH
-ARG ALIGNED_SOURCES="zlib bzip2 acl libbsd libmd libpsl rtmpdump db5.3 gdbm gmp readline findutils grep hostname"
+ARG ALIGNED_SOURCES="zlib bzip2 acl libbsd libmd db5.3 gdbm gmp readline findutils grep hostname"
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
@@ -154,7 +152,7 @@ COPY apps/frontend/tsconfig.json ./apps/frontend/
 RUN cd apps/frontend && npm run build
 
 # Stage 3: Backend Runtime
-FROM python:3.11-slim@sha256:ae52c5bef62a6bdd42cd1e8dffef86b9cd284bde9427da79839de7a4b983e7ca AS backend
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS backend
 
 # OCI Image Labels
 LABEL org.opencontainers.image.title="OpenCloudTouch" \
@@ -168,12 +166,15 @@ LABEL org.opencontainers.image.title="OpenCloudTouch" \
 WORKDIR /app
 
 # Apply OS security patches (fixes CVE-2026-0861 glibc and other HIGH vulns in base image)
-# and install gosu/curl (entrypoint privilege drop / HEALTHCHECK probe).
+# and install gosu (entrypoint privilege drop). No curl: it pulled in 22 packages (Kerberos,
+# LDAP, SASL, GnuTLS, ...) only for the HEALTHCHECK, which now uses bash's /dev/tcp.
 # Deliberately placed before any COPY of app/frontend/entrypoint source: apt
 # operations are the slowest, most network-heavy part of this stage, and
 # Docker invalidates every layer from the first changed COPY onward. Keeping
 # apt-get here means routine source edits never force gosu/curl to
-# re-download — only a base-image or package-list change does.
+# re-download — only a base-image or package-list change does. CI must not reuse
+# this stage from its build cache (no-cache-filters: backend in build-images.yml),
+# or `apt-get upgrade` would ship the security state of an older build.
 # The 64 KB-aligned rebuilds replace the stock Debian versions (runtime packages only,
 # and only those present in this image) and are then held. The stock source version
 # must equal the rebuilt one (minus the +octN suffix); otherwise the build fails
@@ -185,9 +186,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=bind,source=scripts/install-aligned-debs.sh,target=/install-aligned-debs.sh \
     set -e; \
     apt-get update && \
-    apt-get install -y --no-install-recommends gosu curl && \
+    apt-get install -y --no-install-recommends gosu && \
     sh /install-aligned-debs.sh /aligned-debs && \
     apt-get upgrade -y --no-install-recommends
+
+# pip, setuptools and wheel ship with the base image but are not used at runtime; removing
+# them drops their CVEs and the vendored jaraco/wheel copies. Before the COPY, so the
+# pinned wheel from requirements.txt stays the only one.
+RUN python -m pip uninstall -y -q setuptools wheel pip
 
 # Copy Python dependencies from build stage
 COPY --from=python-deps /install /usr/local
@@ -197,14 +203,6 @@ COPY --from=python-deps /install /usr/local
 # exact files that ship in this stage, not in the discarded python-deps
 # stage. Same base-image digest as python-deps, so the magic number matches.
 RUN python -m compileall -q /usr/local || true
-
-# Remove vulnerable packages AFTER copying deps (CVE-2026-23949, CVE-2026-24049)
-# - Base image contains setuptools with vendored jaraco.context-5.3.0 and wheel-0.45.1
-# - These are not needed at runtime and pose security risks
-RUN find /usr/local/lib -path "*setuptools/_vendor/jaraco*" -delete 2>/dev/null || true && \
-    find /usr/local/lib -path "*setuptools/_vendor/wheel*" -delete 2>/dev/null || true && \
-    find /usr/local/lib -name "wheel-0.45*.dist-info" -exec rm -rf {} + 2>/dev/null || true && \
-    find /usr/local/lib -name "jaraco.context-5.3.0*" -exec rm -rf {} + 2>/dev/null || true
 
 # Copy backend source (as package)
 COPY apps/backend/src/opencloudtouch ./opencloudtouch
@@ -261,13 +259,13 @@ ENV OCT_VERSION=${OCT_VERSION}
 # Set Python path for package
 ENV PYTHONPATH=/app
 
-# Healthcheck via HTTP probe (curl) — does NOT spawn a Python interpreter.
+# Healthcheck via HTTP probe — does NOT spawn a Python interpreter.
 # The previous `/entrypoint.sh health` variant started a fresh interpreter
 # every 30s, which itself contributed to negative-dentry growth (see #387
-# follow-up). curl is a tiny, already-present dependency (added above),
-# not a new heavy one.
+# follow-up). bash (part of the base image) speaks HTTP/1.0 over /dev/tcp,
+# so no HTTP client package is needed; any 2xx status counts as healthy.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -f http://localhost:${OCT_PORT}/health || exit 1
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/${OCT_PORT} && printf "GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && read -r -t 5 status <&3 && [[ $status == HTTP/1.?" 2"* ]]' || exit 1
 
 # Expose port
 EXPOSE 7777

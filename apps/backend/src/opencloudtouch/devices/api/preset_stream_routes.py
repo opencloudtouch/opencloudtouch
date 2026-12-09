@@ -13,12 +13,16 @@ acts as an HTTP proxy to fetch HTTPS streams from RadioBrowser.
 import logging
 
 import httpx
+from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi import Path as FastAPIPath
 from fastapi.responses import Response, StreamingResponse
 
 from opencloudtouch.core.dependencies import DeviceStateManagerDep, get_preset_service
+from opencloudtouch.core.exceptions import CodedApiError
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.state import DeviceStateManager
+from opencloudtouch.presets.api.dlna_guard import reject_dlna_preset
 from opencloudtouch.presets.models import Preset
 from opencloudtouch.presets.service import PresetService
 
@@ -52,9 +56,11 @@ descriptor_router = APIRouter(prefix="/descriptor/device", tags=["device-descrip
 @router.get("/{device_id}/preset/{preset_id}")
 async def stream_device_preset(
     state_manager: DeviceStateManagerDep,
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_id: int = FastAPIPath(..., ge=1, le=6, description="Preset number (1-6)"),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description="Device identifier")],
+    preset_id: Annotated[
+        int, FastAPIPath(ge=1, le=6, description="Preset number (1-6)")
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Stream proxy endpoint for Bose SoundTouch custom presets.
@@ -102,7 +108,7 @@ async def stream_device_preset(
         500: Internal server error
     """
     logger.info(
-        f"[BOSE STREAM REQUEST] device={device_id}, preset={preset_id}",
+        f"[BOSE STREAM REQUEST] device={clip_for_log(device_id, 64)}, preset={preset_id}",
         extra={"device_id": device_id, "preset_id": preset_id, "source": "bose_device"},
     )
 
@@ -112,12 +118,14 @@ async def stream_device_preset(
 
         if not preset:
             logger.warning(
-                f"[404] Preset {preset_id} not configured for device {device_id}"
+                f"[404] Preset {preset_id} not configured for device {clip_for_log(device_id, 64)}"
             )
             raise HTTPException(
                 status_code=404,
                 detail=f"Preset {preset_id} not configured for device {device_id}",
             )
+
+        reject_dlna_preset(preset)
 
         logger.info(
             f"[HTTP PROXY] Fetching HTTPS stream from RadioBrowser: {preset.station_name}",
@@ -255,12 +263,12 @@ async def stream_device_preset(
             },
         )
 
-    except HTTPException:
+    except (HTTPException, CodedApiError):
         raise
     except Exception:
         logger.exception(  # NOSONAR — path params
             "[STREAM ERROR] device=%s, preset=%s",
-            device_id,
+            clip_for_log(device_id, 64),
             preset_id,
         )
         raise HTTPException(
@@ -271,9 +279,11 @@ async def stream_device_preset(
 
 @descriptor_router.get("/{device_id}/preset/{preset_id}")
 async def get_preset_descriptor(
-    device_id: str = FastAPIPath(..., description="Device identifier"),
-    preset_id: int = FastAPIPath(..., ge=1, le=6, description="Preset number (1-6)"),
-    preset_service: PresetService = Depends(get_preset_service),
+    device_id: Annotated[str, FastAPIPath(description="Device identifier")],
+    preset_id: Annotated[
+        int, FastAPIPath(ge=1, le=6, description="Preset number (1-6)")
+    ],
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ):
     """
     Get preset descriptor XML for Bose SoundTouch device.
@@ -313,7 +323,7 @@ async def get_preset_descriptor(
         404: Preset not configured
     """
     logger.info(
-        f"[DESCRIPTOR REQUEST] device={device_id}, preset={preset_id}",
+        f"[DESCRIPTOR REQUEST] device={clip_for_log(device_id, 64)}, preset={preset_id}",
         extra={"device_id": device_id, "preset_id": preset_id, "source": "bose_device"},
     )
 
@@ -321,12 +331,14 @@ async def get_preset_descriptor(
 
     if not preset:
         logger.warning(
-            f"[404] Preset {preset_id} not configured for device {device_id}"
+            f"[404] Preset {preset_id} not configured for device {clip_for_log(device_id, 64)}"
         )
         raise HTTPException(
             status_code=404,
             detail=f"Preset {preset_id} not configured for device {device_id}",
         )
+
+    reject_dlna_preset(preset)
 
     # Keep the device redirect consistent with the proxy and preset-save checks.
     try:
@@ -336,7 +348,7 @@ async def get_preset_descriptor(
 
     # Option B: HTTP 302 Redirect to stream (simpler than XML descriptor)
     logger.info(
-        f"[DESCRIPTOR 302] Redirecting to {preset.station_url} for device {device_id}",
+        f"[DESCRIPTOR 302] Redirecting to {preset.station_url} for device {clip_for_log(device_id, 64)}",
         extra={
             "device_id": device_id,
             "preset_id": preset_id,

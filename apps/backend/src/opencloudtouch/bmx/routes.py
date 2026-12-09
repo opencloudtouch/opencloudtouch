@@ -200,7 +200,7 @@ async def bmx_tunein_playback(station_id: str) -> JSONResponse:
     except Exception as e:
         logger.exception("[BMX TUNEIN] Playback error: %s", e)
         return JSONResponse(
-            content={"error": str(e)},
+            content={"error": "TuneIn playback failed"},
             status_code=500,
             headers={"Access-Control-Allow-Origin": "*"},
         )
@@ -276,7 +276,7 @@ async def custom_stream_playback(request: Request) -> JSONResponse:
     except Exception as e:
         logger.exception("[BMX ORION] Error: %s", e)
         return JSONResponse(
-            content={"error": str(e)},
+            content={"error": "Station playback failed"},
             status_code=500,
             headers={"Access-Control-Allow-Origin": "*"},
         )
@@ -299,7 +299,7 @@ async def _resolve_tunein_for_orion(tunein_id: str) -> JSONResponse:
             "[BMX ORION] TuneIn resolution failed for %s: %s", tunein_id, e
         )
         return JSONResponse(
-            content={"error": f"TuneIn resolution failed: {e}"},
+            content={"error": "TuneIn resolution failed"},
             status_code=500,
             headers={"Access-Control-Allow-Origin": "*"},
         )

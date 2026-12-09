@@ -15,7 +15,9 @@ const mockGetServerInfo = vi.fn();
 const mockDetectStrategy = vi.fn();
 
 vi.mock("../../src/api/wizard", () => ({
-  checkPorts: vi.fn().mockResolvedValue({ success: true, has_ssh: true, message: "SSH access enabled" }),
+  checkPorts: vi
+    .fn()
+    .mockResolvedValue({ success: true, has_ssh: true, message: "SSH access enabled" }),
   detectStrategy: (...args: unknown[]) => mockDetectStrategy(...args),
   modifyConfig: (...args: unknown[]) => mockModifyConfig(...args),
   getServerInfo: (...args: unknown[]) => mockGetServerInfo(...args),
@@ -48,7 +50,6 @@ vi.mock("framer-motion", () => ({
 const defaultProps = {
   deviceId: "AABBCCDDEEFF",
   deviceIp: "192.168.1.100",
-  deviceName: "SoundTouch 10",
   octUrl: "http://myserver.local:7777",
   onNext: vi.fn(),
   onPrevious: vi.fn(),
@@ -69,9 +70,7 @@ async function renderStep5(serverUrl = "http://myserver.local:7777") {
     message: "No proxy detected",
   });
 
-  const { default: Step5 } = await import(
-    "../../src/components/wizard/Step5ConfigModification"
-  );
+  const { default: Step5 } = await import("../../src/components/wizard/Step5ConfigModification");
 
   await act(async () => {
     render(<Step5 {...defaultProps} />);

@@ -257,7 +257,7 @@ async def _build_audit_trail_section(request: Request) -> str:
         )
     except Exception as e:
         logger.warning("Failed to append audit trail to log download: %s", e)
-        return header + f"\n(error reading audit trail: {e})\n"
+        return header + "\n(error reading audit trail, see the backend log)\n"
 
 
 def _format_audit_entries(entries: list[dict]) -> str:

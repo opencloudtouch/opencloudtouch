@@ -12,32 +12,37 @@ interface CopyableCommandProps {
   command: string;
 }
 
-export default function CopyableCommand({ command }: CopyableCommandProps) {
+export default function CopyableCommand({ command }: Readonly<CopyableCommandProps>) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
+  const markCopied = () => {
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const legacyCopy = () => {
+    // Fallback for HTTP (non-secure context) or a rejected clipboard write
+    const textarea = document.createElement("textarea");
+    textarea.value = command;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      document.execCommand("copy"); // NOSONAR(S1874): only way to copy in a non-secure (HTTP) context
+      markCopied();
+    } finally {
+      textarea.remove();
+    }
+  };
+
   const handleCopy = () => {
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(command).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      });
+      navigator.clipboard.writeText(command).then(markCopied).catch(legacyCopy);
     } else {
-      // Fallback for HTTP (non-secure context)
-      const textarea = document.createElement("textarea");
-      textarea.value = command;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.select();
-      try {
-        document.execCommand("copy");
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } finally {
-        document.body.removeChild(textarea);
-      }
+      legacyCopy();
     }
   };
 

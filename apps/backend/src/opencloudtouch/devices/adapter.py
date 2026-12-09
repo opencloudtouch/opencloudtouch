@@ -135,7 +135,7 @@ def get_device_client(base_url: str, timeout: float = 3.0) -> DeviceClient:
 
         if not device_id:
             # Fallback: Use first mock device
-            device_id = list(MockDeviceClient.MOCK_DEVICES.keys())[0]
+            device_id = next(iter(MockDeviceClient.MOCK_DEVICES))
             logger.warning(
                 "[MOCK MODE] No mock device found for IP %s, using %s", ip, device_id
             )

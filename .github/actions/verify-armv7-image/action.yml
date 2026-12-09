@@ -63,7 +63,8 @@ runs:
           echo "::error::armv7 smoke test: container is '$status', expected healthy"
           exit 1
         fi
-        docker exec oct-armv7-smoke curl -fsS http://localhost:7777/health
+        docker exec oct-armv7-smoke python -c \
+          "import urllib.request; print(urllib.request.urlopen('http://localhost:7777/health').read().decode())"
         # The 4 KB path must not run the 32 KB library self-test.
         if docker logs oct-armv7-smoke 2>&1 | grep -q "library self-test"; then
           echo "::error::armv7 smoke test: unexpected library self-test message on a 4 KB kernel"

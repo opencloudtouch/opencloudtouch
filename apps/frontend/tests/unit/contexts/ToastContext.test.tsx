@@ -3,7 +3,11 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, render, act } from "@testing-library/react";
-import { ToastProvider, useToast } from "../../../src/contexts/ToastContext";
+import {
+  ToastProvider,
+  useToast,
+  type ToastContextValue,
+} from "../../../src/contexts/ToastContext";
 
 vi.mock("../../../src/components/Toast", () => ({
   default: ({ message, type }: { message: string; type: string }) => (
@@ -15,10 +19,7 @@ vi.mock("../../../src/components/Toast", () => ({
 
 describe("ToastContext", () => {
   it("renders the toast with the default type and duration when omitted", () => {
-    let captured: {
-      show: (message: string, type?: string, duration?: number) => void;
-      hide: () => void;
-    } | null = null;
+    let captured: ToastContextValue | null = null;
 
     function Capture() {
       captured = useToast();

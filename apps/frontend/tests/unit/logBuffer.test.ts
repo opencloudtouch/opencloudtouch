@@ -2,11 +2,7 @@
  * Tests for the frontend log buffer utility
  */
 import { describe, it, expect, vi } from "vitest";
-import {
-  getLogEntries,
-  getLogEntriesByDomain,
-  initLogBuffer,
-} from "../../src/utils/logBuffer";
+import { getLogEntries, getLogEntriesByDomain, initLogBuffer } from "../../src/utils/logBuffer";
 
 describe("logBuffer", () => {
   it("captures console.warn output with correct timestamp/level/message shape, and getLogEntries returns a fresh copy each call", () => {
@@ -68,7 +64,9 @@ describe("logBuffer", () => {
 
     const app = getLogEntriesByDomain("app");
     expect(
-      app.some((e) => e.message.includes(String(marker)) && e.message.includes("non-string-first-arg")),
+      app.some(
+        (e) => e.message.includes(String(marker)) && e.message.includes("non-string-first-arg")
+      )
     ).toBe(true);
   });
 
