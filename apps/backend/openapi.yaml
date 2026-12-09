@@ -5919,9 +5919,6 @@ components:
       - station_uuid
       - station_name
       - station_url
-      - station_homepage
-      - station_favicon
-      - source
       - source_tab
       - created_at
       - updated_at

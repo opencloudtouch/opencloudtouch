@@ -4223,11 +4223,11 @@ export interface components {
       /** Station Url */
       station_url: string;
       /** Station Homepage */
-      station_homepage: string | null;
+      station_homepage?: string | null;
       /** Station Favicon */
-      station_favicon: string | null;
+      station_favicon?: string | null;
       /** Source */
-      source: string | null;
+      source?: string | null;
       /** Source Account */
       source_account?: string | null;
       /** Station Artist */

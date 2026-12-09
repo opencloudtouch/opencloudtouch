@@ -66,9 +66,9 @@ class PresetResponse(BaseModel):
     station_uuid: str
     station_name: str
     station_url: str
-    station_homepage: Optional[str]
-    station_favicon: Optional[str]
-    source: Optional[str]
+    station_homepage: Optional[str] = None
+    station_favicon: Optional[str] = None
+    source: Optional[str] = None
     source_account: Optional[str] = None
     station_artist: Optional[str] = None
     source_tab: SourceTab = Field(
@@ -253,12 +253,11 @@ async def clear_preset(
 
     except (HTTPException, DeviceConnectionError):
         raise
-    except Exception as e:
-        logger.error(
-            "Error clearing preset %d for device %s: %s",
+    except Exception:
+        logger.exception(
+            "Error clearing preset %d for device %s",
             preset_number,
             clip_for_log(device_id, 64),
-            e,
         )
         raise HTTPException(status_code=500, detail="Failed to clear preset")
 
