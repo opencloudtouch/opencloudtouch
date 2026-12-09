@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - The container image is based on the current `python:3.11-slim` (3.11.18, Debian 13) and no longer ships curl and its 21 dependent libraries (Kerberos, LDAP, SASL, GnuTLS, ...) or pip/setuptools/wheel; the health check uses bash instead of curl. Release builds no longer reuse a cached `apt-get upgrade` layer, so every release ships the Debian security fixes available at build time
 
+### Documentation
+- Documented OCT server IP changes, prevention and complete recovery, including DNS redirects, device configuration, reboot and affected radio presets (#606).
+
 ---
 
 ## [2.1.0] - 2026-11-16
