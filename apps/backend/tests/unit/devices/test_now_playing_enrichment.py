@@ -320,6 +320,35 @@ class TestNowPlayingIcyEnrichment:
         assert mock_probe.call_args.args[0] == "http://tunein.resolved/stream"
 
     @patch("opencloudtouch.devices.api.routes.probe_stream")
+    def test_no_icy_probe_when_stream_url_is_not_resolved(
+        self, mock_probe, client, mock_device_service, mock_preset_service
+    ):
+        """A matched TuneIn preset whose stream cannot be resolved is not probed."""
+        from opencloudtouch.bmx import tunein
+
+        tunein._stream_url_cache.clear()
+        mock_device_service.get_now_playing = AsyncMock(
+            return_value=_make_now_playing()
+        )
+        mock_preset_service.get_all_presets = AsyncMock(
+            return_value=[
+                _make_preset(
+                    station_uuid="s158432", station_url="", source_tab="tunein"
+                )
+            ]
+        )
+        resolved = AsyncMock(side_effect=ValueError("TuneIn unavailable"))
+
+        with patch.object(tunein, "resolve_tunein_station", resolved):
+            r = client.get("/api/devices/DEV1/now-playing")
+
+        tunein._stream_url_cache.clear()
+        assert r.status_code == 200
+        assert r.json()["artist"] is None
+        resolved.assert_awaited_once_with("s158432")
+        mock_probe.assert_not_called()
+
+    @patch("opencloudtouch.devices.api.routes.probe_stream")
     def test_no_icy_probe_without_matching_preset(
         self, mock_probe, client, mock_device_service, mock_preset_service
     ):
