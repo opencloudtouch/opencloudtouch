@@ -126,3 +126,23 @@ class TestUnmatchedRecord:
 
         assert service.unmatched_caller("10.0.0.0") is None
         assert service.unmatched_caller("10.0.1.249") is not None
+
+
+@pytest.mark.asyncio
+async def test_adopted_media_servers_are_stored_for_the_account_without_a_push():
+    """The setup wizard stores a moving speaker's media servers before its reboot."""
+    devices = AsyncMock()
+    devices.get_all_by_account_uuid = AsyncMock(return_value=[object()])
+    sources = AsyncMock()
+    service = MargeService(
+        preset_repo=AsyncMock(), recents_repo=AsyncMock(), device_repo=devices, source_repo=sources
+    )
+    service._push_sources_updated = AsyncMock()
+
+    await service.adopt_media_servers("1234567", [("udn-1", "Gerbera"), ("udn-2", "NAS")])
+
+    assert [c.args for c in sources.upsert.await_args_list] == [
+        ("1234567", "udn-1", "Gerbera"),
+        ("1234567", "udn-2", "NAS"),
+    ]
+    service._push_sources_updated.assert_not_awaited()

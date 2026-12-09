@@ -1022,6 +1022,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+## 4i. Testfall nach der Integration mit main
+
+### T38 — Lautsprecher von einem anderen Server übernehmen, ohne Presets zu verlieren
+
+| | |
+|---|---|
+| **Was wurde geändert** | Beim Setup-Schritt „Geräte-Setup abschließen“ liest OCT zuerst die Presets und die Medienserver des Lautsprechers ein, auch wenn er noch an einem anderen Server (oder der Bose-Cloud) hängt. Kann OCT sie nicht lesen, bricht der Schritt mit einem Hinweis ab und startet nichts neu. |
+| **Altes Verhalten** | Ein Lautsprecher, der von einem anderen Server kam, verlor nach dem Neustart des Assistenten die Presets, die OCT noch nicht kannte (vor allem Musik von einem Medienserver). |
+| **Vorher** | Lautsprecher mit Presets (auch Musik vom Medienserver), noch nicht mit diesem OCT eingerichtet. |
+
+**Schritte**
+1. Am Lautsprecher die Presets notieren (oder die Bose-App/Tasten ansehen).
+2. Den Setup-Assistenten für diesen Lautsprecher vollständig durchlaufen.
+
+**Erwartet**
+- Nach dem Assistenten hat der Lautsprecher dieselben Presets auf denselben Plätzen.
+- Musik-Presets vom Medienserver spielen wie vorher.
+
+**Automatisch:** `tests/hardware-pw/wizard-pairing.spec.ts` mit einem Lautsprecher, der vorher an einem anderen Server hing; die Presets vorher/nachher vergleichen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1087,6 +1111,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | T35 Diagnose Netzwerk/Dienste/Fehler | ☐ | ☐ | |
 | T36 Sleep-Timer | ☐ | ☐ | |
 | T37 Server-Sicherung | ☐ | ☐ | |
+| T38 Presets beim Übernehmen | ☐ | ☐ | |
 
 Getestet von: ____________ am: ____________ Testgerät (Modell, Firmware): ____________
 Test-OCT-Stand (Commit, `git log --oneline -1`): ____________

@@ -358,6 +358,22 @@ class MargeService:
         await self._push_sources_updated(account_id)
         return source
 
+    async def adopt_media_servers(
+        self, account_id: str, servers: list[tuple[str, str]]
+    ) -> None:
+        """Store a moving speaker's media servers ``(udn, name)`` for its new account.
+
+        The setup wizard calls this before the reboot: /full must list the servers the
+        speaker's STORED_MUSIC presets use, else the firmware drops those presets. No push:
+        the speaker reboots and reads /full anyway.
+        """
+        if not self._source_repo:
+            return
+        for server_id, name in servers:
+            await self._source_repo.upsert(account_id, server_id, name)
+        if servers:
+            logger.info("[MARGE/SOURCE] Adopted %d media server(s) for the setup", len(servers))
+
     async def remove_source(self, account_id: str, source_id: int) -> bool:
         """Remove a stored source; False (idempotent) if it did not exist."""
         if not self._source_repo or not await self._source_repo.delete(
