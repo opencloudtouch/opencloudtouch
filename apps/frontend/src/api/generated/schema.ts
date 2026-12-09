@@ -5196,6 +5196,12 @@ export interface components {
       name: string;
       /** Severity */
       severity: string;
+      /**
+       * Not Set Up
+       * @description Sent only as true: the speaker's margeURL is not this OCT, so it must be set up before it can play
+       * @default null
+       */
+      not_set_up: boolean | null;
     };
     /**
      * SseDeviceEvent

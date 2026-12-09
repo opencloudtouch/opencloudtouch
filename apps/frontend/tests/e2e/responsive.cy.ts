@@ -400,8 +400,14 @@ describe("Responsive layout", { retries: 0 }, () => {
       ] as const) {
         it(`verification step: finalize, reboot countdown, results (${label}) @ ${width}px`, () => {
           mockSetupWizardApi();
-          cy.intercept("POST", "/api/setup/wizard/pair-account", { statusCode: 200, body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null } });
-          cy.intercept("POST", "/api/setup/wizard/verify-setup", { statusCode: 200, body: verifyBody });
+          cy.intercept("POST", "/api/setup/wizard/pair-account", {
+            statusCode: 200,
+            body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null },
+          });
+          cy.intercept("POST", "/api/setup/wizard/verify-setup", {
+            statusCode: 200,
+            body: verifyBody,
+          });
           // The reboot countdown runs 100 s via setInterval. Fake only the interval timers (not Date or
           // requestAnimationFrame, which waitForStableLayout and framer-motion need) and tick instead of waiting.
           cy.clock(Date.now(), ["setInterval", "clearInterval"]);

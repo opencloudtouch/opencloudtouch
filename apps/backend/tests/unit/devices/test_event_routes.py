@@ -497,3 +497,11 @@ class TestEventEnvelope:
         # Events after this id follow the snapshot; the connect above was id 1
         assert marker["last_event_id"] == state_manager.last_event_id == 1
         assert marker["device_ids"] == ["D1"]
+
+
+def test_source_error_payload_documents_not_set_up():
+    """The SSE contract names the flag the stream adds for a speaker not set up for OCT."""
+    from opencloudtouch.devices.api.event_models import SseSourceErrorEvent
+
+    field = SseSourceErrorEvent.model_fields["not_set_up"]
+    assert field.default is None and "margeURL" in (field.description or "")
