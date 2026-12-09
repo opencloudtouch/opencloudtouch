@@ -271,6 +271,39 @@ async def ensure_account_uuid(
         return await set_account_uuid_via_ssh(ssh_client, uuid, device_name)
 
 
+async def _household_uuid(device_repo, device_id: str) -> str:
+    """OCT's stored household account, else one derived from the speaker's MAC."""
+    household = await device_repo.get_household_account_uuid()
+    if household and is_valid_account_uuid(household):
+        return household
+    return _generate_account_uuid(device_id)
+
+
+async def _move_sources(source_repo, old_accounts: set, household: str) -> None:
+    """Copy the sources registered under old accounts into the household account."""
+    for old in old_accounts - {household, None}:
+        for row in await source_repo.list_for_account(old):
+            await source_repo.upsert(household, row.server_id, row.display_name)
+
+
+async def _write_household(
+    device_ip: str,
+    household: str,
+    ssh: Optional[SoundTouchSSHClient],
+    device_name: str,
+) -> AccountPairingResult:
+    """Write the household account to the speaker; SSH errors become a failed result."""
+    try:
+        if ssh:
+            return await set_account_uuid_via_ssh(ssh, household, device_name)
+        async with ssh_operation(device_ip, "account-uuid", write=True) as client:
+            return await set_account_uuid_via_ssh(client, household, device_name)
+    except Exception as e:
+        return AccountPairingResult(
+            success=False, had_uuid=False, error=f"SSH write failed: {e}"
+        )
+
+
 async def ensure_household_account_uuid(
     device_ip: str,
     device_id: str,
@@ -300,14 +333,12 @@ async def ensure_household_account_uuid(
             error=f"Cannot verify existing account UUID: {e}",
         )
 
-    household = await device_repo.get_household_account_uuid()
-    if not (household and is_valid_account_uuid(household)):
-        try:
-            household = _generate_account_uuid(device_id)
-        except ValueError as e:
-            return AccountPairingResult(
-                success=False, had_uuid=existing is not None, error=str(e)
-            )
+    try:
+        household = await _household_uuid(device_repo, device_id)
+    except ValueError as e:
+        return AccountPairingResult(
+            success=False, had_uuid=existing is not None, error=str(e)
+        )
 
     stored = await device_repo.get_by_device_id(device_id)
     previous = stored.marge_account_uuid if stored else None
@@ -315,9 +346,7 @@ async def ensure_household_account_uuid(
         device_id, household, uuid_source="household"
     )
     if source_repo is not None:
-        for old in {existing, previous} - {household, None}:
-            for row in await source_repo.list_for_account(old):
-                await source_repo.upsert(household, row.server_id, row.display_name)
+        await _move_sources(source_repo, {existing, previous}, household)
 
     if existing == household:
         logger.info(
@@ -338,16 +367,7 @@ async def ensure_household_account_uuid(
         clip_for_log(device_id, 64),
         household,
     )
-    try:
-        if ssh:
-            result = await set_account_uuid_via_ssh(ssh, household, device_name)
-        else:
-            async with ssh_operation(device_ip, "account-uuid", write=True) as client:
-                result = await set_account_uuid_via_ssh(client, household, device_name)
-    except Exception as e:
-        result = AccountPairingResult(
-            success=False, had_uuid=False, error=f"SSH write failed: {e}"
-        )
+    result = await _write_household(device_ip, household, ssh, device_name)
 
     result.had_uuid = existing is not None
     if not result.success:
