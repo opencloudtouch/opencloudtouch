@@ -1228,3 +1228,21 @@ class TestNowSelectionFetchesNowPlaying:
         await _wait_for_background_tasks(mgr)
 
         assert queue.empty()
+
+
+class TestOnEventNotForwarded:
+    """PRESETS/NOW_SELECTION/UNKNOWN never reach subscribers directly."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "event_type", [EventType.PRESETS, EventType.NOW_SELECTION, EventType.UNKNOWN]
+    )
+    async def test_not_published_without_handler(self, event_type):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+
+        await mgr.on_event(DeviceEvent(device_id="DEV1", event_type=event_type))
+        await _wait_for_background_tasks(mgr)
+
+        assert queue.empty()
+        assert mgr.get_state("DEV1") is None
