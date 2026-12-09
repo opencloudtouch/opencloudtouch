@@ -115,7 +115,7 @@ interface RowCtx {
   locked: boolean;
   rowPlay: (id: string) => PlayMark["state"] | undefined;
   onSelect: Props["onSelect"];
-  onSaveAs?: Props["onSaveAs"];
+  onSaveAs?: NonNullable<Props["onSaveAs"]>;
 }
 
 interface ActionProps {

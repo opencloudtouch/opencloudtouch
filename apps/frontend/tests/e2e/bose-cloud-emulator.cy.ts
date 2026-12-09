@@ -89,7 +89,7 @@ describe("Bose Cloud Emulator", () => {
         const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
         const rb = services.find((s: { id: { name: string } }) => s.id.name === "RADIOBROWSER");
-        expect(rb, "RADIOBROWSER service").to.not.equal(undefined);
+        expect(rb, "RADIOBROWSER service").to.be.an("object");
       });
     });
 
