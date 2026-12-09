@@ -593,33 +593,38 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
       });
     });
 
-    it("02h — Mobile (375Ã—812): Vollseite", () => {
-      cy.viewport(375, 812);
-      cy.visit("/");
-      cy.wait("@getDevices");
-      cy.get('[data-test="device-card"]').should("exist");
-      screenshotBoth("02h_presets_mobile-375px__full");
-    });
-
-    it("02i — Tablet (768Ã—1024): Vollseite", () => {
-      cy.viewport(768, 1024);
-      cy.visit("/");
-      cy.wait("@getDevices");
-      cy.get('[data-test="device-card"]').should("exist");
-      screenshotBoth("02i_presets_tablet-768px__full");
-    });
-
-    it("02j \u2013 Widescreen (1260px): Vollseite", () => {
+    [
+      {
+        title: "02h — Mobile (375Ã—812): Vollseite",
+        width: 375,
+        height: 812,
+        name: "02h_presets_mobile-375px__full",
+      },
+      {
+        title: "02i — Tablet (768Ã—1024): Vollseite",
+        width: 768,
+        height: 1024,
+        name: "02i_presets_tablet-768px__full",
+      },
       // cy.viewport(1920) legt nur den CSS-Layout-Kontext auf 1920px fest,
       // das physische Cypress-Fenster bleibt ~1262px breit. Zentrierte Container
       // (z.B. max-width:1200px + margin:auto) haben dann einen linken Rand von
       // (1920-1200)/2 = 360px \u2014 im 1262px-Screenshot wirkt das rechtsb\u00fcndig.
       // 1260px ist die gr\u00f6\u00dfte Breite, bei der Cypress korrekt zentriert rendern kann.
-      cy.viewport(1260, 900);
-      cy.visit("/");
-      cy.wait("@getDevices");
-      cy.get('[data-test="device-card"]').should("exist");
-      screenshotBoth("02j_presets_widescreen-1920px__full");
+      {
+        title: "02j – Widescreen (1260px): Vollseite",
+        width: 1260,
+        height: 900,
+        name: "02j_presets_widescreen-1920px__full",
+      },
+    ].forEach(({ title, width, height, name }) => {
+      it(title, () => {
+        cy.viewport(width, height);
+        cy.visit("/");
+        cy.wait("@getDevices");
+        cy.get('[data-test="device-card"]').should("exist");
+        screenshotBoth(name);
+      });
     });
   });
 

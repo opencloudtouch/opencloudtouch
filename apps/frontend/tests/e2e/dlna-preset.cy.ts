@@ -190,33 +190,36 @@ describe("DLNA in the preset dialog", () => {
     cy.get('[data-testid="preset-play-5"]', { timeout: 15000 }).should("exist");
   });
 
-  it("lists a file the server keeps in several folders once in the library search", () => {
-    openDialog(5);
-    openServer();
-    openFolder("Albums");
-    cy.contains("button", "Whole library").click();
-    cy.get('input[aria-label="Search the library"]').type("two track 2");
-    // The mock lists "Album Two Track 2" a second time under Photos, with its own id and URL.
-    cy.get('button[aria-label="Select Album Two Track 2"]').should("have.length", 1);
-  });
-
-  it("lists a reference item (refID) once in the library search", () => {
-    openDialog(5);
-    openServer();
-    openFolder("Albums");
-    cy.contains("button", "Whole library").click();
-    cy.get('input[aria-label="Search the library"]').type("one track 1");
-    // The mock keeps a UPnP reference item to "Album One Track 1" under Photos.
-    cy.get('button[aria-label="Select Album One Track 1"]').should("have.length", 1);
-  });
-
-  it("keeps same-named tracks without duration or size apart in the library search", () => {
-    openDialog(5);
-    openServer();
-    openFolder("Albums");
-    cy.contains("button", "Whole library").click();
-    cy.get('input[aria-label="Search the library"]').type("twin song");
-    cy.get('button[aria-label="Select Twin Song"]').should("have.length", 2);
+  [
+    {
+      // The mock lists "Album Two Track 2" a second time under Photos, with its own id and URL.
+      title: "lists a file the server keeps in several folders once in the library search",
+      query: "two track 2",
+      track: "Album Two Track 2",
+      count: 1,
+    },
+    {
+      // The mock keeps a UPnP reference item to "Album One Track 1" under Photos.
+      title: "lists a reference item (refID) once in the library search",
+      query: "one track 1",
+      track: "Album One Track 1",
+      count: 1,
+    },
+    {
+      title: "keeps same-named tracks without duration or size apart in the library search",
+      query: "twin song",
+      track: "Twin Song",
+      count: 2,
+    },
+  ].forEach(({ title, query, track, count }) => {
+    it(title, () => {
+      openDialog(5);
+      openServer();
+      openFolder("Albums");
+      cy.contains("button", "Whole library").click();
+      cy.get('input[aria-label="Search the library"]').type(query);
+      cy.get(`button[aria-label="Select ${track}"]`).should("have.length", count);
+    });
   });
 
   it("falls back to filtering the open folder on a server without search", () => {
