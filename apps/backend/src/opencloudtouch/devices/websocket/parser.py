@@ -29,7 +29,6 @@ class EventType(str, Enum):
     NOW_PLAYING = "now_playing"
     VOLUME = "volume"
     PRESETS = "presets"
-    NOW_SELECTION = "now_selection"  # trigger only: fetch /now_playing
     ZONE = "zone"
     GROUP = "group"
     CONNECTION = "connection"
@@ -42,14 +41,14 @@ class EventType(str, Enum):
 # Map XML element tag → EventType
 _TAG_MAP: dict[str, EventType] = {
     "nowPlayingUpdated": EventType.NOW_PLAYING,
-    "nowSelectionUpdated": EventType.NOW_SELECTION,
     "volumeUpdated": EventType.VOLUME,
     "presetsUpdated": EventType.PRESETS,
     "zoneUpdated": EventType.ZONE,
     "groupUpdated": EventType.GROUP,
     "connectionStateUpdated": EventType.CONNECTION,
     "bassUpdated": EventType.BASS,
-    # recentsUpdated is not mapped: it arrives as UNKNOWN and is not forwarded
+    # Not mapped, so UNKNOWN and not forwarded: recentsUpdated, and nowSelectionUpdated
+    # (nowPlayingUpdated follows within 0.6 s, also on a wake; the Bose app ignores it too)
 }
 
 # Root elements that are not <updates> but known and harmless

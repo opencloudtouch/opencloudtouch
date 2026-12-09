@@ -615,7 +615,7 @@ describe("useNowPlaying – SSE push events", () => {
     await waitFor(() => expect(result.current.nowPlaying?.track).toBe("Before"));
 
     const connCallback = mockSubscribe.mock.calls.find(
-      (c: unknown[]) => c[0] === "connection",
+      (c: unknown[]) => c[0] === "connection"
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
@@ -667,5 +667,39 @@ describe("useNowPlaying – out-of-order answers", () => {
 
     await act(async () => releaseStale(answer("REPEAT_ALL")));
     expect(result.current.nowPlaying?.repeat_setting).toBe("REPEAT_ONE");
+  });
+
+  it("drops a fetch answer that an SSE event overtook (no stale PLAY after BUFFERING)", async () => {
+    const playing = {
+      ok: true,
+      status: 200,
+      json: async () => ({ source: "TUNEIN", state: "PLAY_STATE", station_name: "SWR3" }),
+    };
+    let releaseStale: (v: unknown) => void = () => {};
+    mockFetch
+      .mockResolvedValueOnce(playing) // initial fetch
+      .mockReturnValueOnce(new Promise((r) => (releaseStale = r))); // refresh after a play start, answers late
+
+    const { result } = renderHook(() => useNowPlaying("device-sse-race"));
+    await waitFor(() => expect(result.current.nowPlaying?.state).toBe("PLAY_STATE"));
+    const refreshing = result.current.refresh(); // started before the event arrives
+
+    const npCallback = mockSubscribe.mock.calls.findLast(
+      (c: unknown[]) => c[0] === "now_playing"
+    )![2] as (data: Record<string, unknown>) => void;
+    act(() =>
+      npCallback({
+        device_id: "device-sse-race",
+        source: "TUNEIN",
+        state: "BUFFERING_STATE",
+        station_name: "SWR3",
+      })
+    );
+    await act(async () => {
+      releaseStale(playing);
+      await refreshing;
+    });
+
+    expect(result.current.nowPlaying?.state).toBe("BUFFERING_STATE");
   });
 });

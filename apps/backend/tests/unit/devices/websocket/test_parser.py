@@ -275,12 +275,13 @@ class TestKnownWebSocketEvents:
     """Regression: SoundTouchSdkInfo, userActivityUpdate logged as WARNING;
     nowSelectionUpdated, recentsUpdated logged as 'unknown event tag'."""
 
-    def test_now_selection_updated_is_parsed_without_now_playing(self):
+    def test_now_selection_updated_is_ignored(self):
         """nowSelectionUpdated carries a <preset>, never a <nowPlaying>.
 
-        It must not become NOW_PLAYING (that created fake STOP events,
-        issue 184); it is its own event so the state manager can fetch
-        the real now_playing from the speaker.
+        It must not become NOW_PLAYING (that created fake STOP events).
+        Like the Bose app, OCT ignores it: the speaker sends nowPlayingUpdated
+        within 0.6 s, also on a wake from standby (measured 2026-12-09), while
+        an extra /now_playing read can report a stale PLAY_STATE.
         """
         xml = (
             '<updates deviceID="ST10-A"><nowSelectionUpdated><preset id="6">'
@@ -291,7 +292,7 @@ class TestKnownWebSocketEvents:
         )
         event = parse_event(xml)
         assert event is not None
-        assert event.event_type == EventType.NOW_SELECTION
+        assert event.event_type == EventType.UNKNOWN
         assert event.device_id == "ST10-A"
         assert event.now_playing is None
 

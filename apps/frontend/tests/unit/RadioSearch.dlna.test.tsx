@@ -298,6 +298,9 @@ describe("RadioSearch play mode with DLNA", () => {
 
     rerender(view(speaker("t9 TRACK")));
     expect(screen.getByText(/^Starting on Kitchen/)).toBeInTheDocument();
+    // A real ST10 reports PLAY_STATE for the new track before its BUFFERING: not playing yet
+    rerender(view(speaker("t1 TRACK")));
+    expect(screen.getByText(/^Starting on Kitchen/)).toBeInTheDocument();
     rerender(view(speaker("t1 TRACK", "BUFFERING_STATE")));
     expect(screen.queryByText("Playing on Kitchen")).not.toBeInTheDocument();
 
