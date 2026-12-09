@@ -104,10 +104,7 @@
     },
     "searchTitle": "Radiosender suchen",
     "dialogTitle": "Preset {{number}} belegen",
-    "loadMore": "Mehr anzeigen",
     "loadingMore": "Lädt...",
-    "maxReached": "Maximum ({{count}}) erreicht",
-    "maxReachedTooltip": "Grenzen Sie Ihre Suche weiter ein, um bestimmte Sender zu finden",
     "manualStreamUrlPlaceholder": "Stream-URL eingeben...",
     "manualStationNamePlaceholder": "Sendername",
     "manualFaviconPlaceholder": "Logo-URL (optional)",
@@ -1130,6 +1127,20 @@
       "serverNotFound": "Server nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
       "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt."
+    },
+    "search": {
+      "label": "Bibliothek durchsuchen",
+      "scopeLabel": "Suchen in",
+      "scope": {
+        "folder": "In diesem Ordner",
+        "library": "Ganze Bibliothek"
+      },
+      "minLength": "Mindestens 2 Zeichen eingeben.",
+      "searching": "Suche läuft",
+      "results": "Treffer: {{count}}",
+      "noResults": "Keine Treffer.",
+      "error": "Die Suche ist fehlgeschlagen.",
+      "unsupported": "Dieser Server kann seine Bibliothek nicht durchsuchen: Das Feld filtert nur den offenen Ordner."
     },
     "album": {
       "open": "Albumansicht öffnen"

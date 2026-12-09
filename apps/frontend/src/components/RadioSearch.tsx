@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
@@ -9,6 +9,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import DlnaPane from "./dlna/DlnaPane";
 import type { DlnaSaveRequest } from "../api/dlna";
+import type { PresetSourceTab } from "../api/presets";
 import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
@@ -40,10 +41,12 @@ interface ExistingPreset {
   station_favicon?: string;
   source_account?: string | null;
   dlna?: boolean;
+  source_tab?: PresetSourceTab;
 }
 
 interface RadioSearchProps {
-  onStationSelect: (station: RadioStation) => void | Promise<void>;
+  /** Gets the station and the tab it was picked in, so the edit button reopens that tab. */
+  onStationSelect: (station: RadioStation, sourceTab: PresetSourceTab) => void | Promise<void>;
   isOpen: boolean;
   onClose?: () => void;
   onDelete?: () => void | Promise<void>;
@@ -83,7 +86,6 @@ function isValidHttpUrl(value: string): boolean {
 }
 
 const RESULTS_PER_PAGE = 10;
-const MAX_RESULTS = 200;
 
 const SEARCH_TYPES: { value: SearchType }[] = [
   { value: "name" },
@@ -165,9 +167,10 @@ function getManualStationUuid(preset: RadioSearchProps["existingPreset"]): strin
   return preset?.station_uuid?.startsWith("manual-") ? preset.station_uuid : `manual-${Date.now()}`;
 }
 
-/** Returns the editable fields of a manually entered preset, or null for provider stations. */
+/** Returns the editable fields of a stream URL preset, or null for the other tabs. */
 function getManualPresetFields(preset: RadioSearchProps["existingPreset"]) {
-  if (!preset?.station_uuid?.startsWith("manual-")) return null;
+  if (!preset) return null;
+  if (preset.source_tab !== "stream" && !preset.station_uuid?.startsWith("manual-")) return null;
   return {
     url: preset.station_url ?? "",
     name: preset.station_name,
@@ -175,86 +178,97 @@ function getManualPresetFields(preset: RadioSearchProps["existingPreset"]) {
   };
 }
 
-interface SearchChipsProps {
+interface SourceSwitchProps {
   readonly query: string;
   readonly searchType: SearchType;
   readonly searchMode: SearchMode;
   readonly radioProvider: RadioProviderType;
   readonly onSearch: (query: string, provider: RadioProviderType, type: SearchType) => void;
-  readonly onSearchTypeChange: (type: SearchType) => void;
   readonly onModeChange: (mode: SearchMode) => void;
   readonly onProviderChange: (provider: RadioProviderType) => void;
   readonly onManualMode: () => void;
   readonly onDlnaMode?: () => void;
 }
 
-/** Search-type and provider chips above the result list. */
-function SearchChips({
+/** The primary switch: one joined segmented control for the providers, the stream URL and DLNA. */
+function SourceSwitch({
   query,
   searchType,
   searchMode,
   radioProvider,
   onSearch,
-  onSearchTypeChange,
   onModeChange,
   onProviderChange,
   onManualMode,
   onDlnaMode,
-}: Readonly<SearchChipsProps>) {
+}: Readonly<SourceSwitchProps>) {
   const { t } = useTranslation();
   const canSearch = query.trim().length >= 2;
 
   return (
-    <div className="rs-chips">
-      <fieldset className="ui-chips" aria-label={t("presets.searchTypeGroup")}>
+    <fieldset className="rs-src" aria-label={t("presets.providerGroup")}>
+      {PROVIDERS.map((p) => (
+        <button
+          key={p.value}
+          type="button"
+          aria-pressed={searchMode === "provider" && radioProvider === p.value}
+          onClick={() => {
+            onModeChange("provider");
+            onProviderChange(p.value);
+            if (canSearch) onSearch(query, p.value, searchType);
+          }}
+        >
+          {p.label}
+        </button>
+      ))}
+      <button
+        type="button"
+        data-test="manual-stream-mode"
+        aria-pressed={searchMode === "manual"}
+        onClick={onManualMode}
+      >
+        {t("presets.manualStreamMode")}
+      </button>
+      {onDlnaMode && (
+        <button
+          type="button"
+          data-test="dlna-mode"
+          aria-pressed={searchMode === "dlna"}
+          onClick={onDlnaMode}
+        >
+          {t("dlna.pane.tab")}
+        </button>
+      )}
+    </fieldset>
+  );
+}
+
+interface SearchTypeTabsProps {
+  readonly searchType: SearchType;
+  readonly onChange: (type: SearchType) => void;
+}
+
+/** Name / country / genre as underlined text tabs; only the providers search this way. */
+function SearchTypeTabs({ searchType, onChange }: Readonly<SearchTypeTabsProps>) {
+  const { t } = useTranslation();
+  const labelId = useId();
+
+  return (
+    <div className="rs-sub">
+      <span id={labelId} className="rs-sub-label">
+        {t("presets.searchTypeGroup")}
+      </span>
+      <fieldset className="rs-sub-seg" aria-labelledby={labelId}>
         {SEARCH_TYPES.map((st) => (
           <button
             key={st.value}
-            className="ui-chip"
+            type="button"
             aria-pressed={searchType === st.value}
-            disabled={searchMode !== "provider"}
-            onClick={() => {
-              onSearchTypeChange(st.value);
-              if (canSearch) onSearch(query, radioProvider, st.value);
-            }}
+            onClick={() => onChange(st.value)}
           >
             {t(`presets.searchTypeLabel.${st.value}`)}
           </button>
         ))}
-      </fieldset>
-      <fieldset className="ui-chips" aria-label={t("presets.providerGroup")}>
-        {PROVIDERS.map((p) => (
-          <button
-            key={p.value}
-            className="ui-chip"
-            aria-pressed={searchMode === "provider" && radioProvider === p.value}
-            onClick={() => {
-              onModeChange("provider");
-              onProviderChange(p.value);
-              if (canSearch) onSearch(query, p.value, searchType);
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-        <button
-          data-test="manual-stream-mode"
-          className="ui-chip"
-          aria-pressed={searchMode === "manual"}
-          onClick={onManualMode}
-        >
-          {t("presets.manualStreamMode")}
-        </button>
-        {onDlnaMode && (
-          <button
-            data-test="dlna-mode"
-            className="ui-chip"
-            aria-pressed={searchMode === "dlna"}
-            onClick={onDlnaMode}
-          >
-            {t("dlna.pane.tab")}
-          </button>
-        )}
       </fieldset>
     </div>
   );
@@ -267,9 +281,22 @@ interface SearchResultsProps {
   readonly query: string;
   readonly hasMore: boolean;
   readonly loadingMore: boolean;
+  readonly pageError: string | null;
+  readonly savedStation?: ExistingPreset | null;
   readonly onOpenDetail: (stationUuid: string) => void;
   readonly onLoadMore: () => void;
 }
+
+/** True for the result the edited preset was saved from: same uuid or same stream URL, never by name alone. */
+function isSavedStation(station: RadioStation, preset: ExistingPreset | null | undefined): boolean {
+  if (!preset || preset.dlna) return false;
+  return (
+    station.stationuuid === preset.station_uuid ||
+    (!!station.url && station.url === preset.station_url)
+  );
+}
+
+const scrollIntoList = (el: HTMLButtonElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** Scrollable result list with loading, error and empty states. */
 function SearchResults({
@@ -279,13 +306,34 @@ function SearchResults({
   query,
   hasMore,
   loadingMore,
+  pageError,
+  savedStation,
   onOpenDetail,
   onLoadMore,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
+  const listRef = useRef<HTMLElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  // A failed page stops the auto-load: the retry button below loads it on demand.
+  const autoLoad = hasMore && !loadingMore && !pageError;
+  const savedUuid = results.find((s) => isSavedStation(s, savedStation))?.stationuuid;
+  useEffect(() => {
+    const el = sentinelRef.current;
+    // shortcut: browsers without IntersectionObserver get no further pages, add a fallback if one is supported
+    if (!el || !autoLoad || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) onLoadMore();
+      },
+      { root: listRef.current, rootMargin: "200px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [autoLoad, onLoadMore]);
 
   return (
     <section
+      ref={listRef}
       className="rs-results rs-scroll"
       tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
       aria-label={t("presets.searchResults")}
@@ -319,6 +367,8 @@ function SearchResults({
         <button
           key={station.stationuuid}
           className="rs-item"
+          aria-current={station.stationuuid === savedUuid ? "true" : undefined}
+          ref={station.stationuuid === savedUuid ? scrollIntoList : undefined}
           onClick={() => onOpenDetail(station.stationuuid)}
         >
           <div className="rs-logo">
@@ -356,23 +406,29 @@ function SearchResults({
           </span>
         </button>
       ))}
-      {hasMore && results.length < MAX_RESULTS && (
-        <button
-          className="btn btn-secondary rs-more"
-          onClick={onLoadMore}
-          disabled={loadingMore}
-          aria-busy={loadingMore}
-        >
-          {loadingMore && <span className="spinner-small" aria-hidden="true" />}
-          {loadingMore ? t("presets.loadingMore") : t("presets.loadMore")}
-        </button>
-      )}
-      {results.length >= MAX_RESULTS && (
-        <div className="rs-note rs-note--max" title={t("presets.maxReachedTooltip")}>
-          {Icon.Info(18)}
-          <span>{t("presets.maxReached", { count: MAX_RESULTS })}</span>
+      {loadingMore && (
+        <div className="rs-note" role="status" aria-live="polite">
+          <span className="spinner-small rs-spinner" aria-hidden="true" />
+          {t("presets.loadingMore")}
         </div>
       )}
+      {pageError && (
+        <div className="rs-note rs-note--retry" role="alert">
+          <span>{pageError}</span>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              // The button leaves with the retry: keep the focus in the list.
+              listRef.current?.focus({ preventScroll: true });
+              onLoadMore();
+            }}
+          >
+            {Icon.Rotate(16)} {t("common.retry")}
+          </button>
+        </div>
+      )}
+      {hasMore && !pageError && <div ref={sentinelRef} aria-hidden="true" />}
     </section>
   );
 }
@@ -419,6 +475,9 @@ export default function RadioSearch({
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
+  // Head slot the DLNA browser renders its folder navigation into.
+  const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
   const debounceRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -434,6 +493,7 @@ export default function RadioSearch({
     setDetailUuid(null);
     setOffset(0);
     setHasMore(false);
+    setPageError(null);
 
     let mode: SearchMode = "provider";
     if (manualFields) mode = "manual";
@@ -442,6 +502,14 @@ export default function RadioSearch({
     setManualUrl(manualFields?.url ?? "");
     setManualName(manualFields?.name ?? "");
     setManualFavicon(manualFields?.favicon ?? "");
+
+    // A preset saved from a provider reopens there with its name searched
+    const provider = PROVIDERS.find((p) => p.value === existingPreset?.source_tab)?.value;
+    if (existingPreset && provider) {
+      setRadioProvider(provider);
+      setSearchType("name");
+      searchRef.current(existingPreset.station_name, provider, "name");
+    }
   }, [isOpen, existingPreset]);
 
   const handleSearch = (
@@ -451,6 +519,7 @@ export default function RadioSearch({
   ) => {
     setQuery(searchQuery);
     setError(null);
+    setPageError(null);
     setOffset(0);
     setHasMore(false);
     if (searchQuery.trim().length < 2) {
@@ -490,12 +559,17 @@ export default function RadioSearch({
       }
     }, 500);
   };
+  const searchRef = useRef(handleSearch);
+  searchRef.current = handleSearch;
 
   const handleLoadMore = async () => {
     const newOffset = offset + RESULTS_PER_PAGE;
     setLoadingMore(true);
+    setPageError(null);
 
+    // A new search aborts this page, so it cannot append to the new results.
     const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const page = await fetchStationPage(
@@ -506,29 +580,28 @@ export default function RadioSearch({
         controller.signal
       );
       if (!page.ok) {
-        setError(page.message ?? t("presets.searchFailed"));
+        setPageError(page.message ?? t("presets.searchFailed"));
         return;
       }
 
       setResults((prev) => [...prev, ...page.stations]);
       setOffset(newOffset);
       setHasMore(page.hasMore);
-      setError(null);
     } catch (err) {
       if (isAbortError(err)) return;
-      setError(userErrorMessage(err));
+      setPageError(userErrorMessage(err));
       console.error("Radio load more error:", err);
     } finally {
       setLoadingMore(false);
     }
   };
 
-  const handleSelect = async (station: RadioStation) => {
+  const handleSelect = async (station: RadioStation, sourceTab: PresetSourceTab) => {
     setError(null);
     setSaveError(null);
 
     try {
-      await onStationSelect(station);
+      await onStationSelect(station, sourceTab);
       setQuery("");
       setResults([]);
       setDetailUuid(null);
@@ -547,9 +620,16 @@ export default function RadioSearch({
   const urlInvalid = isInvalidUrlInput(manualUrl);
   const faviconInvalid = isInvalidUrlInput(manualFavicon);
   const manualFormIncomplete = !manualName.trim() || !isValidHttpUrl(manualUrl) || faviconInvalid;
+  const dlnaOpen = searchMode === "dlna" && !!deviceId && !!_presetNumber;
 
   return (
-    <Modal open={isOpen} onClose={() => onClose?.()} size="lg" labelledBy="rs-title">
+    <Modal
+      open={isOpen}
+      onClose={() => onClose?.()}
+      size="lg"
+      labelledBy="rs-title"
+      describedBy={dlnaOpen && !detailUuid ? "rs-dlna-hint" : undefined}
+    >
       {isOpen && deviceId && _presetNumber ? <PrefetchDlnaServers deviceId={deviceId} /> : null}
       <ConfirmDialog
         open={saveError !== null}
@@ -581,14 +661,17 @@ export default function RadioSearch({
             provider={radioProvider}
             onBack={() => setDetailUuid(null)}
             onSelect={(s) =>
-              handleSelect({
-                stationuuid: s.uuid,
-                name: s.name,
-                country: s.country,
-                url: s.url,
-                homepage: s.homepage ?? undefined,
-                favicon: s.favicon ?? undefined,
-              })
+              handleSelect(
+                {
+                  stationuuid: s.uuid,
+                  name: s.name,
+                  country: s.country,
+                  url: s.url,
+                  homepage: s.homepage ?? undefined,
+                  favicon: s.favicon ?? undefined,
+                },
+                radioProvider
+              )
             }
           />
         </>
@@ -608,52 +691,52 @@ export default function RadioSearch({
             </button>
           </div>
 
-          <SearchChips
-            query={query}
-            searchType={searchType}
-            searchMode={searchMode}
-            radioProvider={radioProvider}
-            onSearch={handleSearch}
-            onSearchTypeChange={setSearchType}
-            onModeChange={setSearchMode}
-            onProviderChange={setRadioProvider}
-            onManualMode={() => {
-              // Keep the query and its results: switching back to a provider shows them again
-              setSearchMode("manual");
-              setError(null);
-              setDetailUuid(null);
-            }}
-            onDlnaMode={
-              deviceId && _presetNumber
-                ? () => {
-                    setSearchMode("dlna");
-                    setError(null);
-                  }
-                : undefined
-            }
-          />
-
-          {searchMode === "dlna" && deviceId && _presetNumber ? (
-            <section
-              className="rs-scroll rs-dlna"
-              tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
-              aria-label={t("dlna.pane.tab")}
-            >
-              <DlnaPane
-                deviceId={deviceId}
-                presetNumber={_presetNumber}
-                existingPreset={existingPreset}
-                onSave={(request) => {
-                  onDlnaSave?.(request);
-                  onClose?.();
-                }}
-              />
-            </section>
-          ) : null}
-
-          <div className="rs-field" hidden={searchMode === "dlna"}>
-            {searchMode === "manual" ? (
-              <div className="rs-url-field">
+          <div className="rs-bar">
+            <SourceSwitch
+              query={query}
+              searchType={searchType}
+              searchMode={searchMode}
+              radioProvider={radioProvider}
+              onSearch={handleSearch}
+              onModeChange={setSearchMode}
+              onProviderChange={setRadioProvider}
+              onManualMode={() => {
+                // Keep the query and its results: switching back to a provider shows them again
+                setSearchMode("manual");
+                setError(null);
+                setDetailUuid(null);
+              }}
+              onDlnaMode={
+                deviceId && _presetNumber
+                  ? () => {
+                      setSearchMode("dlna");
+                      setError(null);
+                    }
+                  : undefined
+              }
+            />
+            {searchMode === "provider" && (
+              <div className="rs-ctx">
+                <SearchTypeTabs
+                  searchType={searchType}
+                  onChange={(type) => {
+                    setSearchType(type);
+                    if (query.trim().length >= 2) handleSearch(query, radioProvider, type);
+                  }}
+                />
+                <input
+                  type="search"
+                  className="ui-input rs-search"
+                  placeholder={t(`presets.searchPlaceholder.${searchType}`)}
+                  aria-label={t("presets.searchTitle")}
+                  value={query}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  data-autofocus
+                />
+              </div>
+            )}
+            {searchMode === "manual" && (
+              <div className="rs-ctx rs-url-field">
                 <input
                   type="url"
                   className="ui-input"
@@ -680,18 +763,31 @@ export default function RadioSearch({
                   </div>
                 )}
               </div>
-            ) : (
-              <input
-                type="search"
-                className="ui-input rs-search"
-                placeholder={t(`presets.searchPlaceholder.${searchType}`)}
-                aria-label={t("presets.searchTitle")}
-                value={query}
-                onChange={(e) => handleSearch(e.target.value)}
-                data-autofocus
-              />
             )}
+            {dlnaOpen && <div className="rs-ctx" ref={setNavSlot} />}
           </div>
+
+          {dlnaOpen && deviceId && _presetNumber ? (
+            <section
+              className="rs-scroll rs-dlna"
+              tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
+              aria-label={t("dlna.pane.tab")}
+            >
+              <p id="rs-dlna-hint" className="visually-hidden">
+                {t("dlna.pane.hint", { number: _presetNumber })}
+              </p>
+              <DlnaPane
+                navTarget={navSlot}
+                deviceId={deviceId}
+                presetNumber={_presetNumber}
+                existingPreset={existingPreset}
+                onSave={(request) => {
+                  onDlnaSave?.(request);
+                  onClose?.();
+                }}
+              />
+            </section>
+          ) : null}
 
           {searchMode === "manual" && (
             <section
@@ -745,13 +841,16 @@ export default function RadioSearch({
                 className="btn btn-primary btn-block-phone rs-submit"
                 disabled={manualFormIncomplete}
                 onClick={() =>
-                  handleSelect({
-                    stationuuid: getManualStationUuid(existingPreset),
-                    name: manualName.trim(),
-                    country: "",
-                    url: manualUrl.trim(),
-                    favicon: manualFavicon.trim() || undefined,
-                  })
+                  handleSelect(
+                    {
+                      stationuuid: getManualStationUuid(existingPreset),
+                      name: manualName.trim(),
+                      country: "",
+                      url: manualUrl.trim(),
+                      favicon: manualFavicon.trim() || undefined,
+                    },
+                    "stream"
+                  )
                 }
               >
                 {t("presets.manualUseStation")}
@@ -767,6 +866,8 @@ export default function RadioSearch({
               query={query}
               hasMore={hasMore}
               loadingMore={loadingMore}
+              pageError={pageError}
+              savedStation={existingPreset}
               onOpenDetail={setDetailUuid}
               onLoadMore={handleLoadMore}
             />

@@ -17,6 +17,7 @@ export function buildPresetsMap(
       dlna: p.dlna,
       source_account: p.source_account,
       station_artist: p.station_artist,
+      source_tab: p.source_tab,
     };
   });
   return map;

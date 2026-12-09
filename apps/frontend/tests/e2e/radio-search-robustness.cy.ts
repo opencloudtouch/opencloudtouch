@@ -41,6 +41,8 @@ describe("Radio Search Robustness", () => {
       // deviceId stored for potential future use
       const _deviceId = response.body.devices[0].device_id;
       cy.wrap(_deviceId).as("deviceId");
+      // Slot 1 must be empty: a preset left by another spec would open the dialog in its own tab
+      cy.request("DELETE", `${apiUrl}/presets/${_deviceId}`);
     });
 
     // Navigate to the Devices page

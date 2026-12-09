@@ -104,10 +104,7 @@
     },
     "searchTitle": "Pesquisar estações de rádio",
     "dialogTitle": "Definir preset {{number}}",
-    "loadMore": "Carregar mais",
     "loadingMore": "Carregando...",
-    "maxReached": "Máximo ({{count}}) atingido",
-    "maxReachedTooltip": "Refine sua pesquisa para encontrar estações específicas",
     "manualStreamUrlPlaceholder": "Inserir URL do stream...",
     "manualStationNamePlaceholder": "Nome da estação",
     "manualFaviconPlaceholder": "URL do logotipo (opcional)",
@@ -1130,6 +1127,20 @@
       "serverNotFound": "Servidor não encontrado. Verifique se está ligado.",
       "serverTimeout": "O servidor não respondeu. Tente novamente.",
       "objectGone": "Essa pasta não existe mais. Mostrando o nível superior."
+    },
+    "search": {
+      "label": "Pesquisar na biblioteca",
+      "scopeLabel": "Pesquisar em",
+      "scope": {
+        "folder": "Nesta pasta",
+        "library": "Biblioteca inteira"
+      },
+      "minLength": "Digite pelo menos 2 caracteres.",
+      "searching": "Pesquisando",
+      "results": "Resultados: {{count}}",
+      "noResults": "Nenhum resultado.",
+      "error": "A pesquisa falhou.",
+      "unsupported": "Este servidor não pode pesquisar na biblioteca: o campo só filtra a pasta aberta."
     },
     "album": {
       "open": "Abrir visualização do álbum"

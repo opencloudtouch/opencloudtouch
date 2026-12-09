@@ -104,10 +104,7 @@
     },
     "searchTitle": "Buscar emisoras de radio",
     "dialogTitle": "Asignar preset {{number}}",
-    "loadMore": "Cargar más",
     "loadingMore": "Cargando...",
-    "maxReached": "Máximo ({{count}}) alcanzado",
-    "maxReachedTooltip": "Refine su búsqueda para encontrar emisoras específicas",
     "manualStreamUrlPlaceholder": "Introducir URL del stream...",
     "manualStationNamePlaceholder": "Nombre de la emisora",
     "manualFaviconPlaceholder": "URL del logotipo (opcional)",
@@ -1130,6 +1127,20 @@
       "serverNotFound": "Servidor no encontrado. Comprueba que esté encendido.",
       "serverTimeout": "El servidor no respondió. Inténtalo de nuevo.",
       "objectGone": "Esa carpeta ya no existe. Se muestra el nivel superior."
+    },
+    "search": {
+      "label": "Buscar en la biblioteca",
+      "scopeLabel": "Buscar en",
+      "scope": {
+        "folder": "En esta carpeta",
+        "library": "Toda la biblioteca"
+      },
+      "minLength": "Introduce al menos 2 caracteres.",
+      "searching": "Buscando",
+      "results": "Resultados: {{count}}",
+      "noResults": "Sin resultados.",
+      "error": "La búsqueda ha fallado.",
+      "unsupported": "Este servidor no puede buscar en su biblioteca: el campo solo filtra la carpeta abierta."
     },
     "album": {
       "open": "Abrir vista de álbum"

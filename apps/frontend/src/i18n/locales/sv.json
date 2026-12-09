@@ -104,10 +104,7 @@
     },
     "searchTitle": "Sök radiostationer",
     "dialogTitle": "Ställ in förinställning {{number}}",
-    "loadMore": "Ladda fler",
     "loadingMore": "Laddar...",
-    "maxReached": "Maximum ({{count}}) nått",
-    "maxReachedTooltip": "Förfina din sökning för att hitta specifika stationer",
     "manualStreamUrlPlaceholder": "Ange stream-URL...",
     "manualStationNamePlaceholder": "Stationsnamn",
     "manualFaviconPlaceholder": "Logotyp-URL (valfritt)",
@@ -1130,6 +1127,20 @@
       "serverNotFound": "Servern hittades inte. Kontrollera att den är påslagen.",
       "serverTimeout": "Servern svarade inte. Försök igen.",
       "objectGone": "Den mappen finns inte längre. Den översta nivån visas."
+    },
+    "search": {
+      "label": "Sök i biblioteket",
+      "scopeLabel": "Sök i",
+      "scope": {
+        "folder": "I den här mappen",
+        "library": "Hela biblioteket"
+      },
+      "minLength": "Ange minst 2 tecken.",
+      "searching": "Söker",
+      "results": "Resultat: {{count}}",
+      "noResults": "Inga resultat.",
+      "error": "Sökningen misslyckades.",
+      "unsupported": "Den här servern kan inte söka i sitt bibliotek: fältet filtrerar bara den öppna mappen."
     },
     "album": {
       "open": "Öppna albumvy"

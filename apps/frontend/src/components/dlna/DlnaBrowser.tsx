@@ -1,9 +1,10 @@
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../Icon";
 import { isApiErrorInstance } from "../../api/types";
 import type { DlnaItem } from "../../api/dlna";
-import { useDlnaFolder, useDlnaObjectPath } from "../../hooks/useDlna";
+import { useDlnaFolder, useDlnaObjectPath, useDlnaSearch } from "../../hooks/useDlna";
 import AlbumViewButton from "./AlbumViewButton";
 import "./DlnaBrowser.css";
 
@@ -18,6 +19,11 @@ interface Props {
   onPathChange?: (objectId: string) => void;
   /** Disables the select buttons while the parent saves a selection. */
   busy?: boolean;
+  /** Shows the server icon as the first crumb; it leads back to all media servers. */
+  onAllServers?: () => void;
+  /** Head slot of the dialog the navigation renders into; null = slot not mounted yet (render none),
+   * undefined = no slot (the navigation heads the browser). */
+  navTarget?: HTMLElement | null;
 }
 
 interface Crumb {
@@ -29,6 +35,10 @@ const ERROR_KEY: Record<string, string> = {
   dlna_server_not_found: "serverNotFound",
   dlna_server_timeout: "serverTimeout",
 };
+
+const SCOPES = ["folder", "library"] as const;
+const SEARCH_DELAY_MS = 300;
+const SEARCH_MIN_LENGTH = 2;
 
 function Cover({ url }: Readonly<{ url?: string | null }>) {
   const [failed, setFailed] = useState(false);
@@ -47,6 +57,8 @@ export default function DlnaBrowser({
   onSelect,
   onPathChange,
   busy = false,
+  onAllServers,
+  navTarget,
 }: Readonly<Props>) {
   const { t } = useTranslation();
   // Opens at startObjectId (editing a saved preset), else at the root.
@@ -73,22 +85,50 @@ export default function DlnaBrowser({
   const folder = useDlnaFolder(serverId, objectId);
   // The previous folder stays visible but inert until the new one answers.
   const stale = folder.isPlaceholderData;
-  const hasNextPage = folder.hasNextPage && !stale;
-  const { isFetchingNextPage, fetchNextPage } = folder;
-  // A failed next page stops the auto-load: the button below retries it on demand.
-  const pageFailed = folder.isFetchNextPageError;
   const [filter, setFilter] = useState("");
+  const [scope, setScope] = useState<(typeof SCOPES)[number]>("folder");
+  // Learnt from the first search (409): the field then only filters the open folder.
+  const [unsupported, setUnsupported] = useState(false);
+  const term = filter.trim();
+  const searchMode = !unsupported && term !== "";
+  // The term the search runs with: set once typing pauses, "" below the minimum length.
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (unsupported) return;
+    const timer = window.setTimeout(
+      () => setQuery(term.length >= SEARCH_MIN_LENGTH ? term : ""),
+      term ? SEARCH_DELAY_MS : 0
+    );
+    return () => window.clearTimeout(timer);
+  }, [term, unsupported]);
+  // A superseded search is aborted by the query's signal when its key changes.
+  const search = useDlnaSearch(
+    serverId,
+    searchMode ? query : "",
+    scope === "library" ? "0" : objectId
+  );
+  const searchCode = isApiErrorInstance(search.error) ? search.error.code : undefined;
+  if (searchCode === "dlna_search_unsupported" && !unsupported) setUnsupported(true);
+  const pager = searchMode ? search : folder;
+  // Below the minimum length the last results hide, and so does their paging.
+  const tooShort = searchMode && term.length < SEARCH_MIN_LENGTH;
+  const hasNextPage = pager.hasNextPage && !pager.isPlaceholderData && !tooShort;
+  const { isFetchingNextPage, fetchNextPage } = pager;
+  // A failed next page stops the auto-load: the button below retries it on demand.
+  const pageFailed = pager.isFetchNextPageError;
   const [filterFolder, setFilterFolder] = useState(objectId);
   // Cleared once the next folder shows: the dimmed previous list keeps its filter meanwhile.
   if (!stale && filterFolder !== objectId) {
     setFilterFolder(objectId);
     setFilter("");
   }
-  const needle = filter.trim().toLowerCase();
+  const needle = unsupported ? term.toLowerCase() : "";
   // The filter covers the whole folder: every remaining page loads; a failed one stops it.
+  // The page count re-runs it per page: a fast page can skip the isFetchingNextPage render.
+  const pageCount = folder.data?.pages.length;
   useEffect(() => {
     if (needle && hasNextPage && !isFetchingNextPage && !pageFailed) void fetchNextPage();
-  }, [needle, hasNextPage, isFetchingNextPage, pageFailed, fetchNextPage]);
+  }, [needle, hasNextPage, isFetchingNextPage, pageFailed, fetchNextPage, pageCount]);
   const sentinelRef = useRef<HTMLDivElement>(null);
   // Old browsers and jsdom lack the observer: they keep the "Load more" button.
   const canObserve = typeof IntersectionObserver !== "undefined";
@@ -143,6 +183,8 @@ export default function DlnaBrowser({
   }, []);
 
   const code = isApiErrorInstance(folder.error) ? folder.error.code : undefined;
+  const errorText = (c: string | undefined, fallback: string) =>
+    t(c && ERROR_KEY[c] ? `dlna.browser.${ERROR_KEY[c]}` : fallback);
   const pathGone =
     isApiErrorInstance(startPath.error) && startPath.error.code === "dlna_object_not_found";
   const gone = pathGone || (code === "dlna_object_not_found" && objectId !== "0");
@@ -160,6 +202,29 @@ export default function DlnaBrowser({
   const shown = needle
     ? list.filter((it) => [it.title, it.artist].some((v) => v?.toLowerCase().includes(needle)))
     : list;
+  const hits = new Map<string, DlnaItem>();
+  for (const page of search.data?.pages ?? []) for (const it of page.items) hits.set(it.id, it);
+  const found = [...hits.values()];
+  const searching = search.isFetching && !isFetchingNextPage;
+  // What the search's live region announces: too short, searching, no hits or the hit count.
+  const searchStatus = () => {
+    if (tooShort) return <span className="dlb-empty">{t("dlna.search.minLength")}</span>;
+    if (searching) {
+      return (
+        <span className="dlb-loading">
+          <span className="spinner-small" aria-hidden="true" /> {t("dlna.search.searching")}
+        </span>
+      );
+    }
+    if (search.data && found.length === 0) {
+      return <span className="dlb-empty">{t("dlna.search.noResults")}</span>;
+    }
+    return (
+      found.length > 0 && (
+        <span className="visually-hidden">{t("dlna.search.results", { count: found.length })}</span>
+      )
+    );
+  };
 
   const crumbs = [{ object_id: "0", title: serverName }, ...path];
   // A folder with tracks can be saved itself, without going back up to its parent.
@@ -169,49 +234,115 @@ export default function DlnaBrowser({
       ? list.find((it) => !it.is_container)
       : undefined;
   const contentsId = useId();
-  return (
-    <div className="dlb" ref={rootRef}>
-      <nav className="dlb-crumbs" aria-label={t("dlna.browser.breadcrumb")}>
-        {path.length > 0 && (
+  const scopeId = useId();
+  const allServers = onAllServers && t("dlna.pane.allServers");
+  // One row: up, the path (never wraps), the album view. Narrow screens hide the middle crumbs.
+  const nav = (
+    <nav className="rs-nav" aria-label={t("dlna.browser.breadcrumb")}>
+      {path.length > 0 && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon"
+          aria-label={t("dlna.browser.up")}
+          onClick={() => go(path.slice(0, -1))}
+        >
+          {Icon.ArrowLeft(18)}
+        </button>
+      )}
+      <div className="dlb-crumbs">
+        {allServers && (
           <button
             type="button"
-            className="btn btn-ghost btn-icon"
-            aria-label={t("dlna.browser.up")}
-            onClick={() => go(path.slice(0, -1))}
+            className="dlb-crumb dlb-crumb--root"
+            aria-label={allServers}
+            title={allServers}
+            onClick={onAllServers}
           >
-            {Icon.ArrowLeft(18)}
+            {Icon.Server(18)}
           </button>
         )}
-        {crumbs.map((c, i) => (
-          <Fragment
-            key={crumbs
-              .slice(0, i + 1)
-              .map((x) => x.object_id)
-              .join("/")}
-          >
-            {i > 0 && (
-              <span className="dlb-sep" aria-hidden="true">
-                {Icon.ChevronRight(14)}
-              </span>
-            )}
-            {i === crumbs.length - 1 ? (
-              <span className="dlb-crumb dlb-crumb--current" aria-current="location">
-                {c.title}
-              </span>
-            ) : (
-              <button type="button" className="dlb-crumb" onClick={() => go(path.slice(0, i))}>
-                {c.title}
-              </button>
-            )}
-          </Fragment>
-        ))}
-      </nav>
+        {crumbs.map((c, i) => {
+          const mid = i < crumbs.length - 2 ? " rs-mid" : "";
+          return (
+            <Fragment
+              key={crumbs
+                .slice(0, i + 1)
+                .map((x) => x.object_id)
+                .join("/")}
+            >
+              {(i > 0 || allServers) && (
+                <span className={`dlb-sep${mid}`} aria-hidden="true">
+                  {Icon.ChevronRight(14)}
+                </span>
+              )}
+              {i === crumbs.length - 1 ? (
+                <span
+                  className="dlb-crumb dlb-crumb--current"
+                  aria-current="location"
+                  title={c.title}
+                >
+                  {c.title}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className={`dlb-crumb${mid}`}
+                  title={c.title}
+                  onClick={() => go(path.slice(0, i))}
+                >
+                  {c.title}
+                </button>
+              )}
+            </Fragment>
+          );
+        })}
+      </div>
       <AlbumViewButton
         serverId={serverId}
         onOpen={openFolder}
         folderId={objectId}
         onBusyChange={setAlbumBusy}
       />
+    </nav>
+  );
+  return (
+    <div className="dlb" ref={rootRef}>
+      {navTarget ? createPortal(nav, navTarget) : navTarget === undefined && nav}
+      {list.length > 0 && (
+        <div className="dlb-filter">
+          <input
+            type="search"
+            className="ui-input"
+            placeholder={t(unsupported ? "dlna.browser.filterLabel" : "dlna.search.label")}
+            aria-label={t(unsupported ? "dlna.browser.filterLabel" : "dlna.search.label")}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          {unsupported ? (
+            <p className="ui-small">
+              <output>{t("dlna.search.unsupported")}</output>
+            </p>
+          ) : (
+            <div className="rs-sub">
+              <span id={scopeId} className="rs-sub-label">
+                {t("dlna.search.scopeLabel")}
+              </span>
+              <fieldset className="rs-sub-seg" aria-labelledby={scopeId}>
+                {SCOPES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={scope === s}
+                    onClick={() => setScope(s)}
+                  >
+                    {t(`dlna.search.scope.${s}`)}
+                  </button>
+                ))}
+              </fieldset>
+            </div>
+          )}
+        </div>
+      )}
       {notice && (
         <output className="wz-status wz-status--warning">
           <span className="wz-icon" aria-hidden="true">
@@ -222,113 +353,164 @@ export default function DlnaBrowser({
           </span>
         </output>
       )}
-      {(folder.isLoading || startPath.isLoading) && !albumBusy && (
-        <output className="dlb-loading" aria-busy="true">
-          <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
-        </output>
-      )}
-      {folder.isError && !folder.data && !gone && (
-        <div className="wz-status wz-status--error" role="alert">
-          <div className="wz-status-body">
-            <span className="wz-status-title">
-              {t(`dlna.browser.${(code && ERROR_KEY[code]) || "error"}`)}
-            </span>
-          </div>
-          <button type="button" className="btn btn-secondary" onClick={() => void folder.refetch()}>
-            {t("dlna.browser.retry")}
-          </button>
-        </div>
-      )}
-      {folder.data && list.length === 0 && <p className="dlb-empty">{t("dlna.browser.empty")}</p>}
-      {list.length > 0 && (
-        <input
-          type="search"
-          className="ui-input"
-          placeholder={t("dlna.browser.filterLabel")}
-          aria-label={t("dlna.browser.filterLabel")}
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-      )}
-      {current && wholeFolder && (
-        <div className="dlb-row dlb-row--folder">
-          <Cover url={wholeFolder.album_art_url} />
-          <span className="dlb-title">
-            <span className="dlb-line">{current.title}</span>
-            <small className="dlb-line dlb-artist">{t("dlna.browser.wholeFolder")}</small>
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            aria-label={t("dlna.browser.selectFolderLabel", { title: current.title })}
-            disabled={busy}
-            onClick={() =>
-              onSelect(
-                {
-                  id: current.object_id,
-                  parent_id: path.at(-2)?.object_id ?? "0",
-                  title: current.title,
-                  is_container: true,
-                  album_art_url: wholeFolder.album_art_url,
-                },
-                path.at(-2)?.object_id ?? "0"
-              )
-            }
-          >
-            {t("dlna.browser.select")}
-          </button>
-        </div>
-      )}
-      {current && wholeFolder && (
-        <span id={contentsId} className="dlb-section">
-          {t("dlna.browser.folderContents")}
-        </span>
-      )}
-      {list.length > 0 && shown.length === 0 && (!hasNextPage || pageFailed) && (
-        <output className="dlb-empty">{t("dlna.browser.noMatches")}</output>
-      )}
-      {stale && !albumBusy && (
-        <output className="dlb-loading" aria-live="polite">
-          <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
-        </output>
-      )}
-      {shown.length > 0 && (
-        <ul
-          className={`dlb-list${stale ? " dlb-list--stale" : ""}`}
-          inert={stale}
-          aria-labelledby={wholeFolder ? contentsId : undefined}
-        >
-          {shown.map((item) => (
-            <li key={item.id} className="dlb-row">
-              <Cover url={item.album_art_url} />
-              {item.is_container ? (
-                <button
-                  type="button"
-                  className="btn btn-ghost dlb-title"
-                  aria-label={t("dlna.browser.openLabel", { title: item.title })}
-                  onClick={() => go([...path, { object_id: item.id, title: item.title }])}
-                >
-                  {Icon.Folder(18)} {item.title}
-                </button>
-              ) : (
-                <span className="dlb-title">
-                  <span className="dlb-line">{item.title}</span>
-                  {item.artist && <small className="dlb-line dlb-artist">{item.artist}</small>}
+      {searchMode ? (
+        <>
+          <output>{searchStatus()}</output>
+          {!tooShort && search.isError && !search.data && !unsupported && (
+            <div className="wz-status wz-status--error" role="alert">
+              <div className="wz-status-body">
+                <span className="wz-status-title">
+                  {errorText(searchCode, "dlna.search.error")}
                 </span>
-              )}
+              </div>
               <button
                 type="button"
                 className="btn btn-secondary"
-                aria-label={t("dlna.browser.selectLabel", { title: item.title })}
-                ref={item.id === focusId ? focusRow : undefined}
+                onClick={() => void search.refetch()}
+              >
+                {t("dlna.browser.retry")}
+              </button>
+            </div>
+          )}
+          {!tooShort && found.length > 0 && (
+            <ul
+              className={`dlb-list${search.isPlaceholderData ? " dlb-list--stale" : ""}`}
+              inert={search.isPlaceholderData}
+            >
+              {found.map((item) => {
+                // The response names no parent folder: artist and album place the result.
+                const where = [item.artist, item.album].filter(Boolean).join(" · ");
+                return (
+                  <li key={item.id} className="dlb-row">
+                    <Cover url={item.album_art_url} />
+                    <span className="dlb-title">
+                      <span className="dlb-line">
+                        {item.is_container && Icon.Folder(18)} {item.title}
+                      </span>
+                      {where && <small className="dlb-line dlb-artist">{where}</small>}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      aria-label={t("dlna.browser.selectLabel", { title: item.title })}
+                      disabled={busy}
+                      onClick={() => onSelect(item, item.parent_id)}
+                    >
+                      {t("dlna.browser.select")}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      ) : (
+        <>
+          {(folder.isLoading || startPath.isLoading) && !albumBusy && (
+            <output className="dlb-loading" aria-busy="true">
+              <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
+            </output>
+          )}
+          {folder.isError && !folder.data && !gone && (
+            <div className="wz-status wz-status--error" role="alert">
+              <div className="wz-status-body">
+                <span className="wz-status-title">
+                  {t(`dlna.browser.${(code && ERROR_KEY[code]) || "error"}`)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => void folder.refetch()}
+              >
+                {t("dlna.browser.retry")}
+              </button>
+            </div>
+          )}
+          {folder.data && list.length === 0 && (
+            <p className="dlb-empty">{t("dlna.browser.empty")}</p>
+          )}
+          {current && wholeFolder && (
+            <div className="dlb-row dlb-row--folder">
+              <Cover url={wholeFolder.album_art_url} />
+              <span className="dlb-title">
+                <span className="dlb-line">{current.title}</span>
+                <small className="dlb-line dlb-artist">{t("dlna.browser.wholeFolder")}</small>
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                aria-label={t("dlna.browser.selectFolderLabel", { title: current.title })}
                 disabled={busy}
-                onClick={() => onSelect(item, objectId, list.indexOf(item))}
+                onClick={() =>
+                  onSelect(
+                    {
+                      id: current.object_id,
+                      parent_id: path.at(-2)?.object_id ?? "0",
+                      title: current.title,
+                      is_container: true,
+                      album_art_url: wholeFolder.album_art_url,
+                    },
+                    path.at(-2)?.object_id ?? "0"
+                  )
+                }
               >
                 {t("dlna.browser.select")}
               </button>
-            </li>
-          ))}
-        </ul>
+            </div>
+          )}
+          {current && wholeFolder && (
+            <span id={contentsId} className="dlb-section">
+              {t("dlna.browser.folderContents")}
+            </span>
+          )}
+          {list.length > 0 && shown.length === 0 && (!hasNextPage || pageFailed) && (
+            <output className="dlb-empty">{t("dlna.browser.noMatches")}</output>
+          )}
+          {stale && !albumBusy && (
+            <output className="dlb-loading" aria-live="polite">
+              <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
+            </output>
+          )}
+          {shown.length > 0 && (
+            <ul
+              className={`dlb-list${stale ? " dlb-list--stale" : ""}`}
+              inert={stale}
+              aria-labelledby={wholeFolder ? contentsId : undefined}
+            >
+              {shown.map((item) => (
+                <li key={item.id} className="dlb-row">
+                  <Cover url={item.album_art_url} />
+                  {item.is_container ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost dlb-title"
+                      aria-label={t("dlna.browser.openLabel", { title: item.title })}
+                      onClick={() => go([...path, { object_id: item.id, title: item.title }])}
+                    >
+                      {Icon.Folder(18)} {item.title}
+                    </button>
+                  ) : (
+                    <span className="dlb-title">
+                      <span className="dlb-line">{item.title}</span>
+                      {item.artist && <small className="dlb-line dlb-artist">{item.artist}</small>}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    aria-label={t("dlna.browser.selectLabel", { title: item.title })}
+                    ref={item.id === focusId ? focusRow : undefined}
+                    disabled={busy}
+                    onClick={() => onSelect(item, objectId, list.indexOf(item))}
+                  >
+                    {t("dlna.browser.select")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
       {isFetchingNextPage && (
         <output className="dlb-loading" aria-live="polite">
@@ -337,7 +519,9 @@ export default function DlnaBrowser({
       )}
       {pageFailed && (
         <p className="ui-small" role="alert">
-          {t(`dlna.browser.${(code && ERROR_KEY[code]) || "error"}`)}
+          {searchMode
+            ? errorText(searchCode, "dlna.search.error")
+            : errorText(code, "dlna.browser.error")}
         </p>
       )}
       {hasNextPage &&

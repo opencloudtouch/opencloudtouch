@@ -463,6 +463,96 @@ describe("Preset Management Advanced", () => {
     });
   });
 
+  describe("Edit opens the preset's own tab", () => {
+    const closeDialog = () => {
+      // Chrome ignores synthetic keys on a native <dialog>, so fire its cancel event
+      cy.get("dialog.dlg").then(($dialog) => {
+        $dialog[0]!.dispatchEvent(new Event("cancel", { cancelable: true }));
+      });
+      cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
+    };
+
+    const setPreset = (presetNumber: number, body: Record<string, string>) =>
+      cy.request("POST", `${apiUrl}/presets/set`, {
+        device_id: deviceId,
+        preset_number: presetNumber,
+        ...body,
+      });
+
+    it("opens each source in its tab with the station searched or the fields filled", () => {
+      setPreset(1, {
+        station_uuid: stationA.uuid,
+        station_name: stationA.name,
+        station_url: stationA.url,
+        source_tab: "tunein",
+      });
+      setPreset(2, {
+        station_uuid: stationB.uuid,
+        station_name: stationB.name,
+        station_url: stationB.url,
+        source_tab: "radiobrowser",
+      });
+      setPreset(3, {
+        station_uuid: "e2e-stream-1",
+        station_name: "Stream Test",
+        station_url: "https://stream.example/live.mp3",
+        station_favicon: "https://stream.example/logo.png",
+        source_tab: "stream",
+      });
+      cy.reload();
+      waitForPresetsReady();
+
+      const providerCases = [
+        { slot: 1, provider: "TuneIn", station: stationA },
+        { slot: 2, provider: "RadioBrowser", station: stationB },
+      ];
+      providerCases.forEach(({ slot, provider, station }) => {
+        cy.get(`[data-testid="preset-change-${slot}"]`, { timeout: 10000 }).click();
+        cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
+        cy.contains(".rs-src button", provider).should("have.attr", "aria-pressed", "true");
+        cy.get(".rs-search").should("have.value", station.name);
+        cy.get('.rs-item[aria-current="true"]', { timeout: 10000 })
+          .should("have.length", 1)
+          .and("contain", station.name)
+          .and("be.visible");
+        closeDialog();
+      });
+
+      cy.get('[data-testid="preset-change-3"]').click();
+      cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "true");
+      cy.get('[data-test="manual-station-name"]').should("have.value", "Stream Test");
+      cy.get('[data-test="manual-stream-url"]').should(
+        "have.value",
+        "https://stream.example/live.mp3"
+      );
+      cy.get('[data-test="manual-favicon-url"]').should(
+        "have.value",
+        "https://stream.example/logo.png"
+      );
+      closeDialog();
+    });
+
+    it("saves the tab a station was picked in and reopens it there", () => {
+      cy.intercept("POST", "/api/presets/set").as("setPreset");
+
+      cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click();
+      cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
+      cy.contains(".rs-src button", "RadioBrowser").click();
+      cy.get(".rs-search").type("France");
+      selectFirstSearchResult();
+      cy.wait("@setPreset").its("request.body.source_tab").should("eq", "radiobrowser");
+      cy.get("dialog.dlg", { timeout: 10000 }).should("not.exist");
+
+      cy.reload();
+      waitForPresetsReady();
+      cy.get('[data-testid="preset-change-4"]', { timeout: 10000 }).click();
+      cy.contains(".rs-src button", "RadioBrowser").should("have.attr", "aria-pressed", "true");
+      cy.get(".rs-search").should("have.value", stationC.name);
+      cy.get('.rs-item[aria-current="true"]', { timeout: 10000 }).should("contain", stationC.name);
+      closeDialog();
+    });
+  });
+
   describe("Error Handling", () => {
     beforeEach(() => {
       // Intercept BEFORE reload so first polls on fresh page hit these, not the real backend.

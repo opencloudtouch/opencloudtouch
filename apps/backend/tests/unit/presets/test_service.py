@@ -1330,3 +1330,53 @@ async def test_import_drops_the_artist_of_a_changed_item(service, mock_repo):
     await service._import_presets("dev-001", root)
 
     assert mock_repo.set_preset.await_args.args[0].station_artist is None
+
+
+@pytest.mark.asyncio
+async def test_import_keeps_the_source_tab_of_an_unchanged_item(service, mock_repo):
+    existing = _dlna_row()
+    existing.source_tab = "dlna"
+    mock_repo.get_preset = AsyncMock(return_value=existing)
+    root = ET.fromstring(_stored_music_xml(existing.source_account))
+
+    await service._import_presets("dev-001", root)
+
+    assert mock_repo.set_preset.await_args.args[0].source_tab == "dlna"
+
+
+@pytest.mark.asyncio
+async def test_import_drops_the_source_tab_of_a_changed_station(service, mock_repo):
+    existing = Preset(
+        device_id="dev-001",
+        preset_number=1,
+        station_uuid="u",
+        station_name="Old",
+        station_url="http://old.example.com/s.mp3",
+        source="LOCAL_INTERNET_RADIO",
+        source_tab="tunein",
+    )
+    mock_repo.get_preset = AsyncMock(return_value=existing)
+    root = ET.fromstring(_build_presets_xml({"id": 1, "source": "INTERNET_RADIO"}))
+
+    await service._import_presets("dev-001", root)
+
+    saved = mock_repo.set_preset.await_args.args[0]
+    assert saved.source_tab is None
+    assert saved.to_dict()["source_tab"] == "stream"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tab", ["radiobrowser", None])
+async def test_set_preset_stores_the_source_tab(service, tab):
+    service.repository.set_preset = AsyncMock(side_effect=lambda p: p)
+    with patch("opencloudtouch.devices.adapter.get_device_client") as get_client:
+        get_client.return_value = AsyncMock()
+        saved = await service.set_preset(
+            device_id="dev-001",
+            preset_number=1,
+            station_uuid="station-abc",
+            station_name="Test FM",
+            station_url="http://test.fm/stream.mp3",
+            source_tab=tab,
+        )
+    assert saved.source_tab == tab

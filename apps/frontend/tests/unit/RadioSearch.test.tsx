@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RadioSearch from "../../src/components/RadioSearch";
 import { i18next } from "../../src/i18n";
 
@@ -7,7 +7,12 @@ describe("RadioSearch Component", () => {
   const mockOnStationSelect = vi.fn();
   const mockOnClose = vi.fn();
   const mockStations = [
-    { uuid: "mock-bbc-1", name: "BBC Radio 1", country: "United Kingdom" },
+    {
+      uuid: "mock-bbc-1",
+      name: "BBC Radio 1",
+      country: "United Kingdom",
+      url: "https://stream.example/bbc1",
+    },
     { uuid: "mock-npr-1", name: "NPR (National Public Radio)", country: "United States" },
     { uuid: "mock-france-inter", name: "France Inter", country: "France" },
   ];
@@ -107,20 +112,46 @@ describe("RadioSearch Component", () => {
     expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("rock");
   });
 
-  it("shows the provider/type chips above the single input row in every mode", () => {
+  it("shows the source switch above the search-mode tabs, which sit right above the input", () => {
     const { container } = render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
-    const order = (el: Element | null) =>
-      Array.from(container.querySelectorAll(".rs-chips, .rs-field")).indexOf(el!);
-
-    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(
-      order(container.querySelector(".rs-field"))
-    );
+    const bar = container.querySelector(".rs-bar")!;
+    expect(bar.firstElementChild).toHaveClass("rs-src");
+    const ctx = bar.querySelector(".rs-ctx")!;
+    expect(ctx.firstElementChild).toHaveClass("rs-sub");
+    expect(ctx.lastElementChild).toHaveClass("rs-search");
     fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
-    expect(order(container.querySelector(".rs-chips"))).toBeLessThan(
-      order(container.querySelector(".rs-field"))
+    expect(bar.firstElementChild).toHaveClass("rs-src");
+    expect(bar.querySelector(".rs-ctx [data-test='manual-stream-url']")).not.toBeNull();
+  });
+
+  it("joins the sources in one group of pressable buttons", () => {
+    render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
+    const group = screen.getByRole("group", { name: "Source" });
+    expect(group).toHaveClass("rs-src");
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["TuneIn", "RadioBrowser", "Stream URL"]);
+    expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(buttons[2]!);
+    expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
+    expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("offers the search-mode tabs for the providers only", () => {
+    const { container } = render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+    );
+    const tabs = screen.getByRole("group", { name: "Search by" });
+    expect(tabs).toHaveClass("rs-sub-seg");
+    expect(container.querySelector(".rs-sub-label")).toHaveTextContent("Search by");
+    fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
+    expect(screen.queryByRole("group", { name: "Search by" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "RadioBrowser" }));
+    expect(screen.getByRole("button", { name: "Name" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("renders search type chips", () => {
@@ -699,7 +730,8 @@ describe("RadioSearch Component", () => {
           expect.objectContaining({
             stationuuid: "manual-existing-123",
             name: "Renamed Radio",
-          })
+          }),
+          "stream"
         )
       );
     });
@@ -721,7 +753,8 @@ describe("RadioSearch Component", () => {
           expect.objectContaining({
             stationuuid: expect.stringMatching(/^manual-\d+$/),
             name: "New Radio",
-          })
+          }),
+          "stream"
         )
       );
     });
@@ -742,8 +775,8 @@ describe("RadioSearch Component", () => {
       );
 
       // The provider row must still offer the manual mode with a single provider.
-      const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows).toHaveLength(2);
+      expect(container.querySelectorAll(".rs-src")).toHaveLength(1);
+      expect(container.querySelectorAll(".rs-sub-seg")).toHaveLength(1);
       expect(container.textContent).toContain("RadioBrowser");
       expect(container.textContent).not.toContain("TuneIn");
 
@@ -760,15 +793,15 @@ describe("RadioSearch Component", () => {
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
 
-      const chipRows = container.querySelectorAll(".ui-chips");
-      expect(chipRows).toHaveLength(2);
+      expect(container.querySelectorAll(".rs-src")).toHaveLength(1);
+      expect(container.querySelectorAll(".rs-sub-seg")).toHaveLength(1);
 
       expect(container.textContent).toContain("TuneIn");
       expect(container.textContent).toContain("RadioBrowser");
     });
   });
 
-  describe("Pagination / Load More", () => {
+  describe("Pagination / auto-load", () => {
     const makePage = (count: number, startIndex: number, hasMore: boolean) => {
       const stations = Array.from({ length: count }, (_, i) => ({
         uuid: `station-${startIndex + i}`,
@@ -778,186 +811,280 @@ describe("RadioSearch Component", () => {
       return { stations, has_more: hasMore };
     };
 
-    const searchAndWait = async (value: string) => {
-      const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-      fireEvent.change(searchInput, { target: { value } });
-      await waitFor(
-        () => {
-          expect(screen.getByText("Station 0")).toBeInTheDocument();
-        },
-        { timeout: 700 }
-      );
-    };
+    const okPage = (body: unknown) =>
+      ({ ok: true, status: 200, json: async () => body }) as Response;
 
-    it("shows Load More button when has_more is true", async () => {
+    const offsetOf = (input: RequestInfo | URL) =>
+      Number(new URL(String(input), "http://localhost").searchParams.get("offset") ?? "0");
+
+    // Like a real observer: every observe() of a visible list end reports it at once.
+    let observerRoots: (Element | Document | null | undefined)[];
+    beforeEach(() => {
+      observerRoots = [];
       vi.stubGlobal(
-        "fetch",
-        vi.fn(
-          async () =>
-            ({
-              ok: true,
-              status: 200,
-              json: async () => makePage(10, 0, true),
-            }) as Response
-        )
+        "IntersectionObserver",
+        class {
+          constructor(
+            private readonly cb: IntersectionObserverCallback,
+            options?: IntersectionObserverInit
+          ) {
+            observerRoots.push(options?.root);
+          }
+          observe() {
+            this.cb([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+          }
+          disconnect() {}
+        }
       );
+    });
 
+    const search = (value: string) => {
       render(
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
+      fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…"), {
+        target: { value },
+      });
+    };
 
-      await searchAndWait("test");
-
-      const loadMoreBtn = document.querySelector(".rs-more");
-      expect(loadMoreBtn).toBeInTheDocument();
-      expect(loadMoreBtn).toHaveTextContent("Load more");
-    });
-
-    it("loads more results when Load More is clicked", async () => {
+    it("loads the next pages by itself until the provider has none, without a button", async () => {
       const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-        const urlString = String(input);
-        const url = new URL(urlString, "http://localhost");
-        const offsetParam = parseInt(url.searchParams.get("offset") || "0", 10);
-
-        if (offsetParam === 0) {
-          return {
-            ok: true,
-            status: 200,
-            json: async () => makePage(10, 0, true),
-          } as Response;
-        }
-        return {
-          ok: true,
-          status: 200,
-          json: async () => makePage(10, 10, false),
-        } as Response;
+        const offset = offsetOf(input);
+        return okPage(makePage(10, offset, offset < 20));
       });
       vi.stubGlobal("fetch", fetchMock);
 
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
+      search("test");
 
-      await searchAndWait("test");
-
-      const loadMoreBtn = document.querySelector(".rs-more")!;
-      fireEvent.click(loadMoreBtn);
-
-      await waitFor(() => {
-        expect(screen.getByText("Station 10")).toBeInTheDocument();
-      });
-
-      // Verify second fetch used offset=10
-      const secondCall = fetchMock.mock.calls.find((call) => {
-        const u = new URL(String(call[0]), "http://localhost");
-        return u.searchParams.get("offset") === "10";
-      });
-      expect(secondCall).toBeDefined();
-
-      // All 20 results visible
-      expect(screen.getByText("Station 0")).toBeInTheDocument();
-      expect(screen.getByText("Station 19")).toBeInTheDocument();
-
-      // Load More hidden after has_more=false
-      expect(document.querySelector(".rs-more")).not.toBeInTheDocument();
+      expect(await screen.findByText("Station 29", {}, { timeout: 1500 })).toBeInTheDocument();
+      expect(fetchMock.mock.calls.map(([input]) => offsetOf(input))).toEqual([0, 10, 20]);
+      // The observer watches the end of the scrolling result list.
+      expect(observerRoots.at(-1)).toBe(screen.getByRole("region", { name: "Search results" }));
+      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Maximum/)).not.toBeInTheDocument();
     });
 
-    it("hides Load More button when has_more is false", async () => {
+    it("goes past 200 results while the provider has more", async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(
-          async () =>
-            ({
-              ok: true,
-              status: 200,
-              json: async () => makePage(5, 0, false),
-            }) as Response
+        vi.fn(async (input: RequestInfo | URL) => {
+          const offset = offsetOf(input);
+          return okPage(makePage(offset === 0 ? 200 : 10, offset === 0 ? 0 : 200, offset === 0));
+        })
+      );
+
+      search("test");
+
+      // 200 rendered rows are slow under coverage instrumentation.
+      expect(await screen.findByText("Station 209", {}, { timeout: 8000 })).toBeInTheDocument();
+    }, 10000);
+
+    it("announces the loading page in a live spinner row", async () => {
+      let resolveNext: (r: Response) => void = () => {};
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) =>
+          offsetOf(input) === 0
+            ? okPage(makePage(10, 0, true))
+            : new Promise<Response>((r) => (resolveNext = r))
         )
       );
 
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
+      search("test");
 
-      const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-      fireEvent.change(searchInput, { target: { value: "test" } });
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("Station 0")).toBeInTheDocument();
-        },
-        { timeout: 700 }
-      );
-
-      expect(document.querySelector(".rs-more")).not.toBeInTheDocument();
+      const row = (await screen.findByText("Loading...", {}, { timeout: 1500 })).closest("div");
+      expect(row).toHaveAttribute("role", "status");
+      expect(row).toHaveAttribute("aria-live", "polite");
+      resolveNext(okPage(makePage(10, 10, false)));
+      expect(await screen.findByText("Station 19")).toBeInTheDocument();
+      expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
     });
 
-    it("shows max reached message when results >= 200", async () => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(
-          async () =>
-            ({
-              ok: true,
-              status: 200,
-              json: async () => makePage(200, 0, true),
-            }) as Response
-        )
-      );
-
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
-
-      const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-      fireEvent.change(searchInput, { target: { value: "test" } });
-
-      await waitFor(
-        () => {
-          expect(screen.getByText("Station 0")).toBeInTheDocument();
-        },
-        { timeout: 700 }
-      );
-
-      const maxReached = document.querySelector(".rs-note--max");
-      expect(maxReached).toBeInTheDocument();
-      // Load More should NOT appear even though has_more=true (MAX_RESULTS reached)
-      expect(document.querySelector(".rs-more")).not.toBeInTheDocument();
-    });
-
-    it("handles load more API error", async () => {
-      let callCount = 0;
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => {
-          callCount++;
-          if (callCount === 1) {
-            return {
-              ok: true,
-              status: 200,
-              json: async () => makePage(10, 0, true),
-            } as Response;
-          }
+    it("stops after a failed page and retries on demand with focus kept in the list", async () => {
+      let failNext = true;
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const offset = offsetOf(input);
+        if (offset === 0) return okPage(makePage(10, 0, true));
+        if (failNext) {
+          failNext = false;
           return {
             ok: false,
             status: 500,
             json: async () => ({ detail: "Internal server error" }),
           } as Response;
-        })
-      );
+        }
+        return okPage(makePage(10, 10, false));
+      });
+      vi.stubGlobal("fetch", fetchMock);
 
+      search("test");
+
+      const retry = await screen.findByRole("button", { name: /Retry/ }, { timeout: 1500 });
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      // A failed page stops the auto-load: no further request without the user.
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("Station 0")).toBeInTheDocument();
+
+      retry.focus();
+      fireEvent.click(retry);
+
+      expect(await screen.findByText("Station 19")).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(screen.queryByRole("button", { name: /Retry/ })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(screen.getByRole("region", { name: "Search results" }));
+    });
+
+    it("drops a running page when a new search starts", async () => {
+      let resolveStale: () => void = () => {};
+      const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input), "http://localhost");
+        const first = url.searchParams.get("q") === "test";
+        if (first && offsetOf(input) === 10) {
+          // Answers late unless the new search aborts it first.
+          return new Promise<Response>((resolve, reject) => {
+            resolveStale = () => resolve(okPage(makePage(10, 10, false)));
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError"))
+            );
+          });
+        }
+        return okPage(makePage(10, first ? 0 : 50, first));
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      search("test");
+      await screen.findByText("Loading...", {}, { timeout: 1500 });
+      fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…"), {
+        target: { value: "other" },
+      });
+
+      expect(await screen.findByText("Station 50", {}, { timeout: 1500 })).toBeInTheDocument();
+      resolveStale();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(screen.queryByText("Station 10")).not.toBeInTheDocument();
+      expect(screen.queryByText("Station 0")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Edit opens the preset's own tab (prefill per tab)", () => {
+    const searchCalls = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([input]) => new URL(String(input), "http://localhost"))
+        .filter((url) => url.pathname === "/api/radio/search");
+
+    it.each(["tunein", "radiobrowser"] as const)(
+      "%s: searches the station name in its provider and marks the saved station",
+      async (tab) => {
+        render(
+          <RadioSearch
+            isOpen={true}
+            onStationSelect={mockOnStationSelect}
+            onClose={mockOnClose}
+            existingPreset={{
+              station_uuid: "mock-bbc-1",
+              station_name: "BBC Radio 1",
+              station_url: "https://stream.example/other",
+              source_tab: tab,
+            }}
+          />
+        );
+
+        const provider = tab === "tunein" ? "TuneIn" : "RadioBrowser";
+        expect(screen.getByRole("button", { name: provider })).toHaveAttribute(
+          "aria-pressed",
+          "true"
+        );
+        expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("BBC Radio 1");
+        const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+        expect(row).toHaveAttribute("aria-current", "true");
+        expect(vi.mocked(row.scrollIntoView).mock.contexts).toContain(row);
+        expect(searchCalls().at(-1)?.searchParams.get("provider")).toBe(tab);
+        expect(searchCalls().at(-1)?.searchParams.get("q")).toBe("BBC Radio 1");
+        expect(searchCalls().at(-1)?.searchParams.get("search_type")).toBe("name");
+      }
+    );
+
+    it("marks the station by its stream URL when the uuid differs", async () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "old-uuid",
+            station_name: "BBC Radio 1",
+            station_url: "https://stream.example/bbc1",
+            source_tab: "radiobrowser",
+          }}
+        />
+      );
+      const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      expect(row).toHaveAttribute("aria-current", "true");
+    });
+
+    it("keeps the field filled and marks nothing when the saved station is not found", async () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "gone-uuid",
+            station_name: "BBC Radio 1",
+            station_url: "https://stream.example/gone",
+            source_tab: "radiobrowser",
+          }}
+        />
+      );
+      // Same name, other uuid and URL: a name alone never marks a row
+      const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      expect(row).not.toHaveAttribute("aria-current");
+      expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("BBC Radio 1");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("stream: fills name, stream URL and logo URL, also for a preset not entered by hand", () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          existingPreset={{
+            station_uuid: "s12345",
+            station_name: "Synced Radio",
+            station_url: "https://example.com/synced.mp3",
+            station_favicon: "https://example.com/synced.png",
+            source_tab: "stream",
+          }}
+        />
+      );
+      expect(screen.getByRole("button", { name: "Stream URL" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
+      expect(screen.getByDisplayValue("Synced Radio")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://example.com/synced.mp3")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("https://example.com/synced.png")).toBeInTheDocument();
+      expect(searchCalls()).toHaveLength(0);
+    });
+
+    it("reports the provider tab a station was saved from", async () => {
       render(
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
-
-      await searchAndWait("test");
-
-      const loadMoreBtn = document.querySelector(".rs-more")!;
-      fireEvent.click(loadMoreBtn);
-
-      await waitFor(() => {
-        expect(document.querySelector(".search-error")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("RadioBrowser"));
+      fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…"), {
+        target: { value: "BBC" },
       });
+      fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 1000 }));
+      fireEvent.click(await screen.findByRole("button", { name: /save as preset|use station/i }));
+      await waitFor(() =>
+        expect(mockOnStationSelect).toHaveBeenCalledWith(
+          expect.objectContaining({ stationuuid: "mock-bbc-1" }),
+          "radiobrowser"
+        )
+      );
     });
   });
 });

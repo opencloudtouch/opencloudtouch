@@ -69,6 +69,7 @@ describe("DlnaBrowser", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     sessionStorage.clear();
+    vi.mocked(api.searchDlna).mockResolvedValue(page([]));
   });
 
   it("opens root and shows folders and tracks", async () => {
@@ -268,8 +269,17 @@ describe("DlnaBrowser", () => {
     expect(top).toBe(300);
   });
 
-  describe("filter", () => {
-    const filterBox = () => screen.getByRole("searchbox", { name: "Filter this folder" });
+  const unsupported = () =>
+    vi
+      .mocked(api.searchDlna)
+      .mockRejectedValue(new ApiError("x", { status: 409, code: "dlna_search_unsupported" }));
+  const NOTE = "This server cannot search its library: the field only filters the open folder.";
+
+  describe("filter (server without search)", () => {
+    const filterBox = () => screen.getByRole("searchbox");
+    beforeEach(() => {
+      unsupported();
+    });
 
     it("filters the folder by title and artist, case-insensitive, and says when nothing matches", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(
@@ -282,6 +292,9 @@ describe("DlnaBrowser", () => {
       setup();
       await screen.findByText("Ballad");
       await userEvent.type(filterBox(), "rock");
+      expect(await screen.findByText(NOTE)).toBeInTheDocument();
+      expect(filterBox()).toHaveAccessibleName("Filter this folder");
+      expect(screen.queryByRole("button", { name: "Whole library" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Open folder Rock Classics" })).toBeInTheDocument();
       expect(screen.getByText("Song")).toBeInTheDocument();
       expect(screen.queryByText("Ballad")).not.toBeInTheDocument();
@@ -340,6 +353,7 @@ describe("DlnaBrowser", () => {
       setup();
       await screen.findByRole("button", { name: "Open folder Rock" });
       await userEvent.type(filterBox(), "ro");
+      await screen.findByText(NOTE);
       await userEvent.click(screen.getByRole("button", { name: "Open folder Rock" }));
       expect(await screen.findByText("Inside")).toBeInTheDocument();
       expect(filterBox()).toHaveValue("");
@@ -372,6 +386,60 @@ describe("DlnaBrowser", () => {
     expect(within(nav).queryByRole("button", { name: "Rock" })).toBeNull();
     expect(within(nav).getByRole("button", { name: "Nas" })).toBeInTheDocument();
     expect(nav.querySelectorAll(".dlb-sep[aria-hidden='true']")).toHaveLength(1);
+  });
+
+  it("keeps the path on one line: full names in titles, middle crumbs marked for narrow screens", async () => {
+    vi.mocked(api.browseDlna).mockImplementation(async (_s, objectId) => {
+      if (objectId === "f1") return page([folderItem("f2", "Jazz")]);
+      if (objectId === "f2") return page([track("t1", "Inside")]);
+      return page([folderItem("f1", "Rock")]);
+    });
+    setup({ onAllServers: vi.fn() });
+    await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open folder Jazz" }));
+    expect(await screen.findByText("Inside")).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Folder path" });
+    // server icon > Nas > Rock > Jazz: only the icon, the last parent and the current folder stay
+    const server = within(nav).getByRole("button", { name: "All media servers" });
+    expect(server).toHaveAttribute("title", "All media servers");
+    expect(within(nav).getByRole("button", { name: "Nas" })).toHaveClass("rs-mid");
+    const parent = within(nav).getByRole("button", { name: "Rock" });
+    expect(parent).not.toHaveClass("rs-mid");
+    expect(parent).toHaveAttribute("title", "Rock");
+    expect(within(nav).getByText("Jazz")).toHaveAttribute("title", "Jazz");
+    const seps = nav.querySelectorAll(".dlb-sep");
+    expect(seps).toHaveLength(3);
+    expect([...seps].map((s) => s.classList.contains("rs-mid"))).toEqual([true, false, false]);
+  });
+
+  it("the server icon leads back to all media servers", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+    const onAllServers = vi.fn();
+    setup({ onAllServers });
+    await userEvent.click(await screen.findByRole("button", { name: "All media servers" }));
+    expect(onAllServers).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the navigation into the given head slot and heads the list with the filter", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+    const slot = document.createElement("div");
+    document.body.append(slot);
+    const { container } = setupWithContainer({ navTarget: slot });
+    expect(await screen.findByText("Song")).toBeInTheDocument();
+    const nav = within(slot).getByRole("navigation", { name: "Folder path" });
+    expect(within(nav).getByRole("button", { name: "Open album view" })).toHaveClass("rs-album");
+    expect(container.querySelector("nav")).toBeNull();
+    const filter = container.querySelector(".dlb")!.firstElementChild!;
+    expect(filter).toHaveClass("dlb-filter");
+    expect(within(filter as HTMLElement).getByRole("searchbox")).toBeInTheDocument();
+    slot.remove();
+  });
+
+  it("renders no navigation while the head slot is not mounted yet (no inline flash)", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+    const { container } = setupWithContainer({ navTarget: null });
+    expect(await screen.findByText("Song")).toBeInTheDocument();
+    expect(container.querySelector("nav")).toBeNull();
   });
 
   it("shows the fallback icon when a cover fails to load", async () => {
@@ -523,10 +591,125 @@ describe("DlnaBrowser", () => {
       await screen.findByText("Song");
       expect(entry("Album")).toBeInTheDocument();
       expect(screen.getByRole("list", { name: "Contents" })).toBeInTheDocument();
+      unsupported();
       await userEvent.type(screen.getByRole("searchbox"), "so");
+      await screen.findByText(NOTE);
       expect(entry("Album")).not.toBeInTheDocument();
       expect(screen.queryByText("Contents")).not.toBeInTheDocument();
       expect(screen.getByRole("list")).not.toHaveAccessibleName();
+    });
+  });
+
+  describe("library search", () => {
+    const box = () => screen.getByRole("searchbox", { name: "Search the library" });
+    const hit = (id: string, title: string, parent: string): api.DlnaItem => ({
+      ...track(id, title),
+      parent_id: parent,
+      artist: "The Band",
+      album: "Live",
+    });
+
+    it("searches the open folder after 300 ms and at least 2 characters, then the whole library", async () => {
+      twoLevels();
+      vi.mocked(api.searchDlna).mockResolvedValue(page([hit("h1", "Hit", "f9")]));
+      setup();
+      await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
+      await screen.findByText("Inside");
+      expect(screen.getByRole("button", { name: "This folder" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        fireEvent.change(box(), { target: { value: "h" } });
+        expect(screen.getByText("Enter at least 2 characters.")).toBeInTheDocument();
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(api.searchDlna).not.toHaveBeenCalled();
+        fireEvent.change(box(), { target: { value: " hi " } });
+        await vi.advanceTimersByTimeAsync(299);
+        expect(api.searchDlna).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+      } finally {
+        vi.useRealTimers();
+      }
+      await waitFor(() =>
+        expect(api.searchDlna).toHaveBeenCalledWith("s1", "hi", "f1", 0, expect.anything())
+      );
+      expect(await screen.findByText("Hit")).toBeInTheDocument();
+      expect(screen.getByText("The Band · Live")).toBeInTheDocument();
+      expect(screen.getByText("Results: 1")).toBeInTheDocument();
+      expect(screen.queryByText("Inside")).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Whole library" }));
+      await waitFor(() =>
+        expect(api.searchDlna).toHaveBeenLastCalledWith("s1", "hi", "0", 0, expect.anything())
+      );
+    });
+
+    it("cancels a superseded search", async () => {
+      const signals: AbortSignal[] = [];
+      vi.mocked(api.searchDlna).mockImplementation((_s, _q, _c, _i, signal) => {
+        if (signal) signals.push(signal);
+        return new Promise(() => {});
+      });
+      vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+      setup();
+      await screen.findByText("Song");
+      await userEvent.type(box(), "ab");
+      expect(await screen.findByText("Searching")).toBeInTheDocument();
+      await userEvent.type(box(), "c");
+      await waitFor(() => expect(signals).toHaveLength(2));
+      expect(signals[0]!.aborted).toBe(true);
+    });
+
+    it("saves a result with its own parent id", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+      vi.mocked(api.searchDlna).mockResolvedValue(page([hit("h1", "Hit", "f9")]));
+      const onSelect = setup();
+      await screen.findByText("Song");
+      await userEvent.type(box(), "hit");
+      await userEvent.click(await screen.findByRole("button", { name: "Select Hit" }));
+      expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "h1" }), "f9");
+    });
+
+    it("pages the results like a folder", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+      vi.mocked(api.searchDlna)
+        .mockResolvedValueOnce(page([hit("h1", "One", "f9")], true, 1))
+        .mockResolvedValueOnce(page([hit("h2", "Two", "f9")]));
+      setup();
+      await screen.findByText("Song");
+      await userEvent.type(box(), "hit");
+      await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      expect(await screen.findByText("Two")).toBeInTheDocument();
+      expect(screen.getByText("One")).toBeInTheDocument();
+      expect(api.searchDlna).toHaveBeenLastCalledWith("s1", "hit", "0", 1, expect.anything());
+    });
+
+    it("says when nothing matches and returns to the folder when cleared", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+      setup();
+      await screen.findByText("Song");
+      await userEvent.type(box(), "zz");
+      expect(await screen.findByText("No results.")).toBeInTheDocument();
+      expect(screen.queryByText("Song")).not.toBeInTheDocument();
+      await userEvent.clear(box());
+      expect(screen.getByText("Song")).toBeInTheDocument();
+    });
+
+    it("shows an error with retry", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+      vi.mocked(api.searchDlna)
+        .mockRejectedValueOnce(new ApiError("x", { status: 504, code: "dlna_server_timeout" }))
+        .mockResolvedValue(page([hit("h1", "Hit", "f9")]));
+      setup();
+      await screen.findByText("Song");
+      await userEvent.type(box(), "hit");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The server did not answer. Try again."
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(await screen.findByText("Hit")).toBeInTheDocument();
     });
   });
 });

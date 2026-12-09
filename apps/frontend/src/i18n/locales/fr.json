@@ -104,10 +104,7 @@
     },
     "searchTitle": "Rechercher des stations radio",
     "dialogTitle": "Attribuer le préréglage {{number}}",
-    "loadMore": "Charger plus",
     "loadingMore": "Chargement...",
-    "maxReached": "Maximum ({{count}}) atteint",
-    "maxReachedTooltip": "Affinez votre recherche pour trouver des stations spécifiques",
     "manualStreamUrlPlaceholder": "Saisir l’URL du flux...",
     "manualStationNamePlaceholder": "Nom de la station",
     "manualFaviconPlaceholder": "URL du logo (facultatif)",
@@ -1130,6 +1127,20 @@
       "serverNotFound": "Serveur introuvable. Vérifie qu'il est allumé.",
       "serverTimeout": "Le serveur n'a pas répondu. Réessaie.",
       "objectGone": "Ce dossier n'existe plus. Affichage du niveau supérieur."
+    },
+    "search": {
+      "label": "Rechercher dans la bibliothèque",
+      "scopeLabel": "Rechercher dans",
+      "scope": {
+        "folder": "Dans ce dossier",
+        "library": "Toute la bibliothèque"
+      },
+      "minLength": "Saisissez au moins 2 caractères.",
+      "searching": "Recherche en cours",
+      "results": "Résultats : {{count}}",
+      "noResults": "Aucun résultat.",
+      "error": "La recherche a échoué.",
+      "unsupported": "Ce serveur ne peut pas rechercher dans sa bibliothèque : le champ filtre seulement le dossier ouvert."
     },
     "album": {
       "open": "Ouvrir la vue album"

@@ -104,10 +104,7 @@
     },
     "searchTitle": "ラジオ局を検索",
     "dialogTitle": "プリセット{{number}}を設定",
-    "loadMore": "もっと読み込む",
     "loadingMore": "読み込み中...",
-    "maxReached": "最大件数 ({{count}}) に到達",
-    "maxReachedTooltip": "特定のステーションを見つけるには検索を絞り込んでください",
     "manualStreamUrlPlaceholder": "ストリームURLを入力...",
     "manualStationNamePlaceholder": "局名",
     "manualFaviconPlaceholder": "ロゴURL（任意）",
@@ -1130,6 +1127,20 @@
       "serverNotFound": "サーバーが見つかりません。電源が入っているか確認してください。",
       "serverTimeout": "サーバーが応答しませんでした。もう一度お試しください。",
       "objectGone": "そのフォルダーはもう存在しません。最上位を表示しています。"
+    },
+    "search": {
+      "label": "ライブラリを検索",
+      "scopeLabel": "検索範囲",
+      "scope": {
+        "folder": "このフォルダー",
+        "library": "ライブラリ全体"
+      },
+      "minLength": "2文字以上入力してください。",
+      "searching": "検索中",
+      "results": "結果: {{count}}",
+      "noResults": "結果がありません。",
+      "error": "検索に失敗しました。",
+      "unsupported": "このサーバーはライブラリを検索できません。この欄は開いているフォルダーだけを絞り込みます。"
     },
     "album": {
       "open": "アルバム表示を開く"

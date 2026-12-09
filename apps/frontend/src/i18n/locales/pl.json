@@ -104,10 +104,7 @@
     },
     "searchTitle": "Szukaj stacji radiowych",
     "dialogTitle": "Ustaw preset {{number}}",
-    "loadMore": "Załaduj więcej",
     "loadingMore": "Ładowanie...",
-    "maxReached": "Osiągnięto maksimum ({{count}})",
-    "maxReachedTooltip": "Zawęź wyszukiwanie, aby znaleźć konkretne stacje",
     "manualStreamUrlPlaceholder": "Wprowadź adres URL strumienia...",
     "manualStationNamePlaceholder": "Nazwa stacji",
     "manualFaviconPlaceholder": "URL logo (opcjonalnie)",
@@ -1130,6 +1127,20 @@
       "serverNotFound": "Nie znaleziono serwera. Sprawdź, czy jest włączony.",
       "serverTimeout": "Serwer nie odpowiedział. Spróbuj ponownie.",
       "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom."
+    },
+    "search": {
+      "label": "Przeszukaj bibliotekę",
+      "scopeLabel": "Szukaj w",
+      "scope": {
+        "folder": "W tym folderze",
+        "library": "Cała biblioteka"
+      },
+      "minLength": "Wpisz co najmniej 2 znaki.",
+      "searching": "Wyszukiwanie",
+      "results": "Wyniki: {{count}}",
+      "noResults": "Brak wyników.",
+      "error": "Wyszukiwanie nie powiodło się.",
+      "unsupported": "Ten serwer nie może przeszukiwać swojej biblioteki: pole filtruje tylko otwarty folder."
     },
     "album": {
       "open": "Otwórz widok albumu"
