@@ -741,3 +741,36 @@ Approved after a revision by the maintainer (free minutes with preset choices, f
   reached the log (the tar output is logged by size only; the atomic writer logs its commands
   with the override/hosts/NTP content as before, which holds addresses, not credentials).
 - End state: Testgerät on its previous OCT host, standby, volume 1; test OCT stopped.
+
+## Migration onto main after the DLNA stack, 2026-12-09
+
+Approved by the maintainer ("Freigeben (Rebase)"). `main` (`22b447ae`, squashes #698, #704,
+#716) has exactly the tree of the final stack tip `e666fe55`; the stack had been rewritten, so
+our fork point `35e97dd0` was no longer in it.
+
+- Backup branch `backup/oct-redesign-pre-main` (the old `oct-redesign`), then
+  `git rebase --onto origin/main 35e97dd0 oct-redesign`: the 66 redesign commits one by one,
+  `rerere` on, the maintainer's `.vscode/settings.json` change carried over by `--autostash`
+  (its diff hash unchanged afterwards).
+- Conflicts resolved keeping both sides' behaviour, among them: GAP-01/04 atomic writes over
+  main's reformatting; GAP-19 reconnect reconcile now passes main's preset import gate (only a
+  speaker using this OCT is imported; test added); GAP-03 pairing over main's removed SSH UUID
+  write and dropped `uuid_was_collision`; GAP-36 `native_item` added to main's `Preset`
+  dataclass; GAP-32 standby volume inside main's `_select` instance method with the
+  "speaker not set up" hint; GAP-33 multiroom callback next to main's not-set-up callback;
+  GAP-11 route removals over main's log changes; SSDP `DEFAULT_SEARCH_TARGET` (main's name, our
+  `MediaRenderer:1` value and interface pin).
+- Follow-up commit: the typed SSE `source_error` payload names main's `not_set_up` flag; the
+  finalize tests drop `uuid_was_collision`; resolved e2e specs keep main's formatting. An
+  untracked local file had been committed by mistake and was taken out of that commit again.
+- Verification: `pytest tests/unit` 3357 passed; integration 121 passed; vitest 1599 passed;
+  tsc, eslint and ruff F/E9 clean; OpenAPI regenerated.
+- Hardware on the rebased code: server-backup (before), wizard-pairing (stay paired),
+  marge-compat (3 tests), server-backup (after: setup files byte-exact, previous service
+  address), discovery test 1 and sleep-timer (3 tests) all green. The zone sleep test first
+  read the volume in the second between standby and its restore; the spec now polls for it.
+- Observation, not caused by OCT: after the restore the Testgerät re-synced with the
+  production OCT at its previous address; `Presets.xml` was byte-equal, `Sources.xml` differed
+  only in the `secretType` of the "Gerbera" media-server entry (set before, empty now; `secret`
+  empty in both). OCT never writes `Sources.xml`; the value comes from that server's `/full`
+  (it matched on 2026-12-07, so that server most likely changed since).

@@ -93,7 +93,8 @@ test("a timer fades the speaker out, puts it into standby and restores its volum
   await new Promise((r) => setTimeout(r, 50000));
   expect(await source(testId)).not.toBe("STANDBY");
   await expect.poll(() => source(testId), { timeout: 90000, intervals: [5000] }).toBe("STANDBY");
-  expect(await volume(testId), "volume set back after the fade").toBe(1);
+  // The volume is set back right after the standby: give it a moment
+  await expect.poll(() => volume(testId), { timeout: 15000 }).toBe(1);
   const left = await (await request.get(`${oct}/api/devices/${testId}/sleep-timer`)).json();
   expect(left.ends_at).toBeNull();
 });
@@ -143,7 +144,7 @@ test("a timer on the zone master switches the whole zone off", async ({ request 
   expect((await set.json()).devices).toEqual([testId, otherId]);
   for (const id of [testId, otherId]) {
     await expect.poll(() => source(id), { timeout: 100000, intervals: [5000] }).toBe("STANDBY");
-    expect(await volume(id)).toBe(1);
+    await expect.poll(() => volume(id), { timeout: 15000 }).toBe(1);
   }
   expect(await speaker(testId, "/getZone")).not.toContain("member");
 });
