@@ -89,9 +89,7 @@ class TestBuildPresetXml:
         assert item_name is not None
         assert item_name.text == "OCT Radio"
 
-    def test_radiobrowser_tunein_keeps_location_and_warns_if_not_relative(
-        self, caplog
-    ):
+    def test_radiobrowser_tunein_keeps_location_and_warns_if_not_relative(self, caplog):
         preset = _radiobrowser_preset(station_url="http://tunein.example/s1")
         preset.source = "TUNEIN"
         with caplog.at_level("WARNING"):
