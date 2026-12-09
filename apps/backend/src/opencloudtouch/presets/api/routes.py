@@ -94,7 +94,16 @@ class PresetSyncResponse(MessageResponse):
     )
 
 
-@router.post("/set", response_model=PresetResponse, status_code=201)
+@router.post(
+    "/set",
+    response_model=PresetResponse,
+    status_code=201,
+    responses={
+        400: {"description": "Invalid preset data"},
+        404: {"description": "Device not found"},
+        500: {"description": "Failed to set preset"},
+    },
+)
 async def set_preset(
     request: PresetSetRequest,
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
@@ -150,7 +159,11 @@ async def set_dlna_preset(
     return PresetResponse(**preset.to_dict(), dlna=preset.is_dlna)
 
 
-@router.get("/{device_id}", response_model=List[PresetResponse])
+@router.get(
+    "/{device_id}",
+    response_model=List[PresetResponse],
+    responses={500: {"description": "Failed to get presets"}},
+)
 async def get_device_presets(
     background_tasks: BackgroundTasks,
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
@@ -181,7 +194,10 @@ async def get_device_presets(
 @router.get(
     "/{device_id}/{preset_number}",
     response_model=PresetResponse,
-    responses={404: {"description": "Preset not found"}},
+    responses={
+        404: {"description": "Preset not found"},
+        500: {"description": "Failed to get preset"},
+    },
 )
 async def get_preset(
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
@@ -224,7 +240,14 @@ async def get_preset(
         raise HTTPException(status_code=500, detail="Failed to get preset")
 
 
-@router.delete("/{device_id}/{preset_number}", response_model=MessageResponse)
+@router.delete(
+    "/{device_id}/{preset_number}",
+    response_model=MessageResponse,
+    responses={
+        404: {"description": "Preset not found"},
+        500: {"description": "Failed to clear preset"},
+    },
+)
 async def clear_preset(
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
     preset_number: Annotated[
@@ -262,7 +285,11 @@ async def clear_preset(
         raise HTTPException(status_code=500, detail="Failed to clear preset")
 
 
-@router.delete("/{device_id}", response_model=MessageResponse)
+@router.delete(
+    "/{device_id}",
+    response_model=MessageResponse,
+    responses={500: {"description": "Failed to clear presets"}},
+)
 async def clear_all_presets(
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
@@ -286,7 +313,14 @@ async def clear_all_presets(
         raise HTTPException(status_code=500, detail="Failed to clear presets")
 
 
-@router.post("/{device_id}/sync", response_model=PresetSyncResponse)
+@router.post(
+    "/{device_id}/sync",
+    response_model=PresetSyncResponse,
+    responses={
+        404: {"description": "Device not found"},
+        502: {"description": "Failed to sync presets from device"},
+    },
+)
 async def sync_presets_from_device(
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
     preset_service: Annotated[PresetService, Depends(get_preset_service)],

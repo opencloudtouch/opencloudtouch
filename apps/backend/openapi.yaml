@@ -36,6 +36,8 @@ paths:
           content:
             application/json:
               schema: {}
+        '409':
+          description: Discovery already in progress
   /api/devices/discover/stream:
     get:
       tags:
@@ -560,6 +562,8 @@ paths:
           content:
             application/json:
               schema: {}
+        '403':
+          description: Dangerous operations are disabled
   /api/devices/{device_id}:
     delete:
       tags:
@@ -786,6 +790,8 @@ paths:
               schema: {}
         '422':
           description: Invalid name
+        '502':
+          description: Could not rename device
         '503':
           description: The device is unreachable or rejected the new name
   /api/devices/{device_id}/now-playing:
@@ -1080,6 +1086,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PresetResponse'
+        '400':
+          description: Invalid preset data
+        '404':
+          description: Device not found
+        '500':
+          description: Failed to set preset
         '422':
           description: Validation Error
           content:
@@ -1146,6 +1158,8 @@ paths:
                 items:
                   $ref: '#/components/schemas/PresetResponse'
                 title: Response Get Device Presets Api Presets  Device Id  Get
+        '500':
+          description: Failed to get presets
         '422':
           description: Validation Error
           content:
@@ -1177,6 +1191,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/opencloudtouch__presets__api__routes__MessageResponse'
+        '500':
+          description: Failed to clear presets
         '422':
           description: Validation Error
           content:
@@ -1221,6 +1237,8 @@ paths:
                 $ref: '#/components/schemas/PresetResponse'
         '404':
           description: Preset not found
+        '500':
+          description: Failed to get preset
         '422':
           description: Validation Error
           content:
@@ -1264,6 +1282,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/opencloudtouch__presets__api__routes__MessageResponse'
+        '404':
+          description: Preset not found
+        '500':
+          description: Failed to clear preset
         '422':
           description: Validation Error
           content:
@@ -1299,6 +1321,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PresetSyncResponse'
+        '404':
+          description: Device not found
+        '502':
+          description: Failed to sync presets from device
         '422':
           description: Validation Error
           content:
@@ -1377,6 +1403,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RadioSearchResponse'
+        '400':
+          description: Provider is not available
+        '500':
+          description: Radio API error
+        '503':
+          description: Cannot connect to radio API
+        '504':
+          description: Radio API timeout
         '422':
           description: Validation Error
           content:
@@ -1417,6 +1451,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RadioStationResponse'
+        '404':
+          description: Station not found
+        '500':
+          description: Radio API error
+        '503':
+          description: Cannot connect to radio API
+        '504':
+          description: Radio API timeout
         '422':
           description: Validation Error
           content:
@@ -1530,6 +1572,10 @@ paths:
           content:
             application/json:
               schema: {}
+        '404':
+          description: Preset not configured for this device
+        '500':
+          description: Failed to get station descriptor
         '422':
           description: Validation Error
           content:
@@ -1588,6 +1634,14 @@ paths:
           content:
             application/json:
               schema: {}
+        '400':
+          description: Stream URL rejected by SSRF validation
+        '404':
+          description: Preset not configured for this device
+        '500':
+          description: Failed to serve preset stream
+        '502':
+          description: Upstream radio stream unavailable
         '422':
           description: Validation Error
           content:
@@ -1640,6 +1694,10 @@ paths:
           content:
             application/json:
               schema: {}
+        '400':
+          description: Stream URL rejected by SSRF validation
+        '404':
+          description: Preset not configured for this device
         '422':
           description: Validation Error
           content:
@@ -2695,6 +2753,8 @@ paths:
             audio/x-mpegurl: {}
         '404':
           description: Preset not found
+        '500':
+          description: No stream URL configured or playlist generation failed
         '422':
           description: Validation Error
           content:
@@ -2743,6 +2803,8 @@ paths:
             audio/x-scpls: {}
         '404':
           description: Preset not found
+        '500':
+          description: No stream URL configured or playlist generation failed
         '422':
           description: Validation Error
           content:
@@ -3483,11 +3545,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ZoneStatus'
         '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+          description: Invalid zone members
   /api/zones/{master_id}:
     delete:
       tags:
@@ -3601,11 +3659,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ZoneStatus'
         '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+          description: Invalid new master
   /api/stereo-pairs:
     get:
       tags:
@@ -3878,6 +3932,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BugReportResponse'
+        '503':
+          description: Bug reporting is not configured
         '422':
           description: Validation Error
           content:

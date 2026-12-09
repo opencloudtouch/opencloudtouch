@@ -152,7 +152,10 @@ async def get_devices(
     }
 
 
-@router.delete("")
+@router.delete(
+    "",
+    responses={403: {"description": "Dangerous operations are disabled"}},
+)
 async def delete_all_devices(
     device_service: Annotated[DeviceService, Depends(get_device_service)],
     cfg: Annotated[AppConfig, Depends(get_config)],
@@ -386,6 +389,7 @@ async def press_key(
     "/{device_id}/name",
     responses={
         422: {"description": "Invalid name"},
+        502: {"description": "Could not rename device"},
         503: {"description": "The device is unreachable or rejected the new name"},
     },
 )

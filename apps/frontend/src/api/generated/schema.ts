@@ -4988,6 +4988,13 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Discovery already in progress */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   discover_devices_stream_api_devices_discover_stream_get: {
@@ -5472,6 +5479,13 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Dangerous operations are disabled */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   get_device_api_devices__device_id__get: {
@@ -5693,6 +5707,13 @@ export interface operations {
       };
       /** @description Invalid name */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Could not rename device */
+      502: {
         headers: {
           [name: string]: unknown;
         };
@@ -6065,6 +6086,20 @@ export interface operations {
           "application/json": components["schemas"]["PresetResponse"];
         };
       };
+      /** @description Invalid preset data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -6073,6 +6108,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Failed to set preset */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6139,6 +6181,13 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Failed to get presets */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   clear_all_presets_api_presets__device_id__delete: {
@@ -6170,6 +6219,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Failed to clear presets */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6212,6 +6268,13 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description Failed to get preset */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   clear_preset_api_presets__device_id___preset_number__delete: {
@@ -6237,6 +6300,13 @@ export interface operations {
           "application/json": components["schemas"]["opencloudtouch__presets__api__routes__MessageResponse"];
         };
       };
+      /** @description Preset not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -6245,6 +6315,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Failed to clear preset */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6269,6 +6346,13 @@ export interface operations {
           "application/json": components["schemas"]["PresetSyncResponse"];
         };
       };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -6277,6 +6361,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Failed to sync presets from device */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6309,6 +6400,13 @@ export interface operations {
           "application/json": components["schemas"]["RadioSearchResponse"];
         };
       };
+      /** @description Provider is not available */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -6317,6 +6415,27 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Radio API error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cannot connect to radio API */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Radio API timeout */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6343,6 +6462,13 @@ export interface operations {
           "application/json": components["schemas"]["RadioStationResponse"];
         };
       };
+      /** @description Station not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -6351,6 +6477,27 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Radio API error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Cannot connect to radio API */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Radio API timeout */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6461,6 +6608,13 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Preset not configured for this device */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -6469,6 +6623,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Failed to get station descriptor */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6495,6 +6656,20 @@ export interface operations {
           "application/json": unknown;
         };
       };
+      /** @description Stream URL rejected by SSRF validation */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Preset not configured for this device */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description Validation Error */
       422: {
         headers: {
@@ -6503,6 +6678,20 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Failed to serve preset stream */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Upstream radio stream unavailable */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -6528,6 +6717,20 @@ export interface operations {
         content: {
           "application/json": unknown;
         };
+      };
+      /** @description Stream URL rejected by SSRF validation */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Preset not configured for this device */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
@@ -7642,6 +7845,13 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
+      /** @description No stream URL configured or playlist generation failed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   get_playlist_pls_playlist__device_id___preset_number__pls_get: {
@@ -7683,6 +7893,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description No stream URL configured or playlist generation failed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -8511,14 +8728,12 @@ export interface operations {
           "application/json": components["schemas"]["ZoneStatus"];
         };
       };
-      /** @description Validation Error */
+      /** @description Invalid zone members */
       422: {
         headers: {
           [name: string]: unknown;
         };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
+        content?: never;
       };
     };
   };
@@ -8650,14 +8865,12 @@ export interface operations {
           "application/json": components["schemas"]["ZoneStatus"];
         };
       };
-      /** @description Validation Error */
+      /** @description Invalid new master */
       422: {
         headers: {
           [name: string]: unknown;
         };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
+        content?: never;
       };
     };
   };
@@ -9012,6 +9225,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Bug reporting is not configured */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

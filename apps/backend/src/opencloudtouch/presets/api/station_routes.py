@@ -30,7 +30,13 @@ def get_descriptor_service(
     return StationDescriptorService(preset_service)
 
 
-@router.get("/{device_id}/{preset_number}.json")
+@router.get(
+    "/{device_id}/{preset_number}.json",
+    responses={
+        404: {"description": "Preset not configured for this device"},
+        500: {"description": "Failed to get station descriptor"},
+    },
+)
 async def get_station_descriptor(
     device_id: Annotated[str, FastAPIPath(description="Device identifier")],
     preset_number: Annotated[
