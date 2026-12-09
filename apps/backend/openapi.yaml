@@ -7467,6 +7467,14 @@ components:
         severity:
           title: Severity
           type: string
+        not_set_up:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: 'Sent only as true: the speaker''s margeURL is not this OCT,
+            so it must be set up before it can play'
+          title: Not Set Up
       required:
       - schema_version
       - timestamp

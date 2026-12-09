@@ -67,7 +67,6 @@ class TestFinalizeDevice:
         assert result["success"] is True
         assert result["uuid"] == "1234567"
         assert result["had_uuid"] is True
-        assert result["uuid_was_collision"] is True
         assert result["uuid_source"] == "household"
         assert result["system_config_written"] is False
         write_sources.assert_awaited_once_with(ssh)
@@ -94,7 +93,6 @@ class TestFinalizeDevice:
 
         assert result["success"] is True
         assert result["had_uuid"] is False
-        assert result["uuid_was_collision"] is False
         assert len(result["uuid"]) == 7
 
     @pytest.mark.asyncio

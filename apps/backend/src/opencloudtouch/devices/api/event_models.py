@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict
 
 from opencloudtouch.presets.api.routes import PresetResponse
 
@@ -73,6 +73,11 @@ class SseSourceErrorEvent(_DeviceEnvelope):
     code: int | None
     name: str
     severity: str
+    not_set_up: bool | None = Field(
+        default=None,
+        description="Sent only as true: the speaker's margeURL is not this OCT, so it "
+        "must be set up before it can play",
+    )
 
 
 class SseDeviceEvent(_DeviceEnvelope):
