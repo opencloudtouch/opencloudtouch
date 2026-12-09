@@ -414,22 +414,9 @@ class PresetService:
         start = 1 if index is None else max(1, index + 1 - _INDEX_SLACK)
         hinted = start > 1
         while True:
-            if time.monotonic() > deadline:
-                raise_coded(
-                    504, error_codes.DLNA_SERVER_TIMEOUT, "Speaker browse timed out"
-                )
-            browse = await client.browse_stored_music(
-                f"{server_id}/0",
-                None if parent_id == "0" else parent_id,
-                start,
-                _BROWSE_PAGE,
+            browse = await PresetService._browse_speaker_page(
+                client, server_id, parent_id, start, deadline
             )
-            if browse.error_code is not None:
-                raise_coded(
-                    502,
-                    error_codes.DLNA_UPSTREAM_ERROR,
-                    f"Speaker could not browse server (error {browse.error_code})",
-                )
             for item in browse.items:
                 if item.location.removesuffix(" TRACK") == object_id:
                     return item
@@ -443,6 +430,29 @@ class PresetService:
                 browse.total is not None and start > browse.total
             ):
                 raise_coded(404, error_codes.DLNA_OBJECT_NOT_FOUND, "Object not found")
+
+    @staticmethod
+    async def _browse_speaker_page(
+        client: Any, server_id: str, parent_id: str, start: int, deadline: float
+    ) -> Any:
+        """One browse page of the speaker; times out or fails with a coded error."""
+        if time.monotonic() > deadline:
+            raise_coded(
+                504, error_codes.DLNA_SERVER_TIMEOUT, "Speaker browse timed out"
+            )
+        browse = await client.browse_stored_music(
+            f"{server_id}/0",
+            None if parent_id == "0" else parent_id,
+            start,
+            _BROWSE_PAGE,
+        )
+        if browse.error_code is not None:
+            raise_coded(
+                502,
+                error_codes.DLNA_UPSTREAM_ERROR,
+                f"Speaker could not browse server (error {browse.error_code})",
+            )
+        return browse
 
     @staticmethod
     async def _dlna_artwork(
