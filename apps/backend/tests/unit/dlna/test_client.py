@@ -208,3 +208,27 @@ async def test_timeout_raises_timeout_error_and_sends_paging():
             await DlnaClient().browse(server, "0", 100, 25)
     assert "<StartingIndex>100</StartingIndex>" in seen[0]
     assert "<RequestedCount>25</RequestedCount>" in seen[0]
+
+
+def test_browse_page_skips_unusable_elements_and_counts_items():
+    didl = (
+        '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/">'
+        '<desc id="x" parentID="0"/>'
+        '<item parentID="0"/>'
+        '<item id="no-parent"/>'
+        '<item id="ok" parentID="0"><res/></item>'
+        "</DIDL-Lite>"
+    )
+    xml = (
+        '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+        '<u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">'
+        f"<Result>{didl.replace('<', '&lt;').replace('>', '&gt;')}</Result>"
+        "</u:BrowseResponse></s:Body></s:Envelope>"
+    )
+
+    page = DlnaClient._parse_browse_response(xml)
+
+    assert [item.id for item in page.items] == ["ok"]
+    assert page.items[0].title == "ok"
+    assert page.items[0].resource_url is None
+    assert page.number_returned == 1
