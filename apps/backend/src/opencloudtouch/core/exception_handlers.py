@@ -294,7 +294,7 @@ radio_browser_connection_handler = _make_domain_handler(
 
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Catch-all for unhandled exceptions."""
-    logger.exception("Unhandled exception", exc_info=exc)
+    logger.exception("Unhandled exception on %s", request.url.path, exc_info=exc)
     return JSONResponse(
         status_code=500,
         content=ErrorDetail(

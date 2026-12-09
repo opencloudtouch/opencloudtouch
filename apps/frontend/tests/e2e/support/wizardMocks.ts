@@ -137,7 +137,6 @@ export const FINALIZE_OK = {
   success: true,
   uuid: "3784726",
   had_uuid: false,
-  uuid_was_collision: false,
   sources_written: true,
   sources_backup_path: "/mnt/nv/Sources.xml.bak",
   system_config_written: true,

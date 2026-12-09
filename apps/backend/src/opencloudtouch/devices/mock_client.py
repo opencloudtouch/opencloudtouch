@@ -12,6 +12,7 @@ from opencloudtouch.devices.client import (
     SHUFFLE_REPEAT_KEYS,
     BassCapabilities,
     BassInfo,
+    ContentItem,
     DeviceClient,
     DeviceInfo,
     NowPlayingInfo,
@@ -21,7 +22,7 @@ from opencloudtouch.devices.client import (
     VolumeInfo,
 )
 from opencloudtouch.devices.models import SELECTABLE_SOURCES
-from opencloudtouch.dlna.mock import MOCK_SERVER, mock_browse
+from opencloudtouch.dlna.mock import MOCK_SERVERS, mock_browse
 from opencloudtouch.dlna.models import is_audio_item
 from opencloudtouch.zones.models import ZoneMemberInfo, ZoneStatus
 
@@ -112,6 +113,8 @@ class MockDeviceClient(DeviceClient):
     _MEDIA_SERVERS_BY_DEVICE: ClassVar[dict[str, set[str]]] = {}
     # device_id -> (shuffle, repeat); class-level for the same reason
     _SETTINGS: ClassVar[dict[str, tuple[str, str]]] = {}
+    # device_id -> last item played via /select; class-level for the same reason
+    _PLAYING: ClassVar[dict[str, ContentItem]] = {}
 
     def __init__(self, device_id: str, ip_address: Optional[str] = None):
         """
@@ -163,6 +166,15 @@ class MockDeviceClient(DeviceClient):
         logger.debug("[MOCK] get_now_playing() for device %s", self.device_id)
         now_playing = self.MOCK_DEVICES[self.device_id]["now_playing"]
         assert isinstance(now_playing, NowPlayingInfo)
+        selected = self._PLAYING.get(self.device_id)
+        if selected is not None:
+            now_playing = NowPlayingInfo(
+                source=selected.source,
+                state="PLAY_STATE",
+                station_name=selected.name,
+                location=selected.location,
+                source_account=selected.source_account,
+            )
         shuffle, repeat = self._SETTINGS.get(
             self.device_id, ("SHUFFLE_OFF", "REPEAT_OFF")
         )
@@ -173,8 +185,9 @@ class MockDeviceClient(DeviceClient):
 
     @classmethod
     def reset_settings(cls) -> None:
-        """Forget pressed shuffle/repeat keys (test isolation)."""
+        """Forget pressed shuffle/repeat keys and selected items (test isolation)."""
         cls._SETTINGS.clear()
+        cls._PLAYING.clear()
 
     async def press_key(self, key: str, state: str = "both") -> None:
         """
@@ -233,6 +246,11 @@ class MockDeviceClient(DeviceClient):
             self.device_id,
             extra={"device_id": self.device_id, "source": source},
         )
+
+    async def select_content_item(self, item: ContentItem) -> None:
+        """Mock /select: the item plays from now on, also from standby."""
+        logger.info("[MOCK] select %s item for device %s", item.source, self.device_id)
+        self._PLAYING[self.device_id] = item
 
     async def get_volume(self) -> VolumeInfo:
         """Get mock volume state."""
@@ -389,8 +407,8 @@ class MockDeviceClient(DeviceClient):
         num_items: int = 1000,
     ) -> StoredMusicBrowse:
         """Mock /navigate: speaker-style items of the mock DLNA tree."""
-        account = f"{MOCK_SERVER.id}/0"
-        if source_account != account:
+        account = source_account
+        if account not in {f"{s.id}/0" for s in MOCK_SERVERS}:
             return StoredMusicBrowse([])
         try:
             page = mock_browse(location or "0", start_item - 1, num_items)

@@ -20,7 +20,8 @@ class RecentsRepository(BaseRepository):
     def _row_to_recent(row: tuple | Any) -> RecentPlay:
         """Map a database row to a RecentPlay model.
 
-        Column order: id, device_id, source, location, name, image_url, played_at.
+        Column order: id, device_id, source, location, name, image_url, played_at,
+        source_account, item_type.
         """
         return RecentPlay(
             id=row[0],
@@ -30,6 +31,8 @@ class RecentsRepository(BaseRepository):
             name=row[4],
             image_url=row[5],
             played_at=datetime.fromisoformat(row[6]) if row[6] else None,
+            source_account=row[7],
+            item_type=row[8],
         )
 
     async def _create_schema(self) -> None:
@@ -58,11 +61,23 @@ class RecentsRepository(BaseRepository):
 
         await self._conn.commit()
 
+        # Migrations 700-799 are reserved for recents; old rows keep NULLs.
+        await self._apply_migration(
+            version=700,
+            description="Add source_account to recents",
+            sql="ALTER TABLE recents ADD COLUMN source_account TEXT",
+        )
+        await self._apply_migration(
+            version=701,
+            description="Add item_type to recents",
+            sql="ALTER TABLE recents ADD COLUMN item_type TEXT",
+        )
+
     async def add_recent(self, recent: RecentPlay) -> RecentPlay:
         """Add a recently played item.
 
-        If the same location already exists for the device, updates the
-        played_at timestamp instead of creating a duplicate.
+        If the same account and location already exist for the device, updates
+        that row instead of creating a duplicate.
         Enforces MAX_RECENTS_PER_DEVICE per device by pruning oldest entries.
 
         Args:
@@ -73,13 +88,13 @@ class RecentsRepository(BaseRepository):
         """
         db = self._ensure_initialized()
 
-        # Upsert: if same device+location exists, update timestamp
+        # Upsert key: two servers may use the same object id as location
         cursor = await db.execute(
             """
             SELECT id FROM recents
-            WHERE device_id = ? AND location = ?
+            WHERE device_id = ? AND source_account IS ? AND location = ?
             """,
-            (recent.device_id, recent.location),
+            (recent.device_id, recent.source_account, recent.location),
         )
         existing = await cursor.fetchone()
 
@@ -87,7 +102,7 @@ class RecentsRepository(BaseRepository):
             await db.execute(
                 """
                 UPDATE recents
-                SET name = ?, source = ?, image_url = ?, played_at = ?
+                SET name = ?, source = ?, image_url = ?, played_at = ?, item_type = ?
                 WHERE id = ?
                 """,
                 (
@@ -95,6 +110,7 @@ class RecentsRepository(BaseRepository):
                     recent.source,
                     recent.image_url,
                     recent.played_at,
+                    recent.item_type,
                     existing[0],
                 ),
             )
@@ -102,8 +118,9 @@ class RecentsRepository(BaseRepository):
         else:
             cursor = await db.execute(
                 """
-                INSERT INTO recents (device_id, source, location, name, image_url, played_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO recents (device_id, source, location, name, image_url,
+                    played_at, source_account, item_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     recent.device_id,
@@ -112,6 +129,8 @@ class RecentsRepository(BaseRepository):
                     recent.name,
                     recent.image_url,
                     recent.played_at,
+                    recent.source_account,
+                    recent.item_type,
                 ),
             )
             recent.id = cursor.lastrowid
@@ -152,7 +171,8 @@ class RecentsRepository(BaseRepository):
 
         cursor = await db.execute(
             """
-            SELECT id, device_id, source, location, name, image_url, played_at
+            SELECT id, device_id, source, location, name, image_url, played_at,
+                source_account, item_type
             FROM recents
             WHERE device_id = ?
             ORDER BY played_at DESC

@@ -16,6 +16,7 @@ import { PresetSkeleton } from "../components/LoadingSkeleton";
 import { Icon } from "../components/Icon";
 import {
   playPreset as playPresetAPI,
+  playRecent,
   togglePlayPause,
   sendKey,
   nextTrack,
@@ -41,6 +42,7 @@ import "../components/StereoPairCard.css";
 import "./Devices.css";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
 import { getDeviceActionError } from "../utils/apiErrors";
+import { isApiErrorInstance } from "../api/types";
 import type { DlnaSaveRequest } from "../api/dlna";
 import type { PresetSourceTab } from "../api/presets";
 
@@ -84,6 +86,8 @@ export default function Devices({
     return Math.max(target ? devices.indexOf(target) : 0, 0);
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  // The dialog opened from "Durchsuchen" plays at once instead of filling a slot
+  const [browsing, setBrowsing] = useState(false);
   const [assigningPreset, setAssigningPreset] = useState<number | null>(null);
 
   const currentDevice = devices[currentDeviceIndex];
@@ -122,6 +126,10 @@ export default function Devices({
     showVolumeToast(message, "error")
   );
   const { nowPlaying: npState, refresh: refreshNowPlaying } = useNowPlaying(deviceId);
+  const npStateRef = useRef(npState);
+  npStateRef.current = npState;
+  // A slot the user just saved over: its old match holds only until the next now playing report
+  const [replaced, setReplaced] = useState<{ np: typeof npState; num: number } | null>(null);
   const { error: sourceError, dismiss: dismissSourceError } = useSourceError(deviceId);
   const { zones } = useZones();
   const [lastPreset, setLastPreset] = useLastPreset(deviceId);
@@ -134,6 +142,8 @@ export default function Devices({
   const [switching, setSwitching] = useState<DeviceSource | null>(null);
   const [switchFailed, setSwitchFailed] = useState<DeviceSource | null>(null);
   const [keyBusy, setKeyBusy] = useState<TransportKey | null>(null);
+  // The device whose Play found neither a recent item nor a last preset: Play stays off until a source plays
+  const [nothingToPlay, setNothingToPlay] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   // The key answer is the speaker's read-back; the next now_playing state (new object) replaces it.
   const [keyAnswer, setKeyAnswer] = useState<{
@@ -255,15 +265,25 @@ export default function Devices({
   // The preset the speaker plays: the backend matches the playing ContentItem for every source, so a
   // renamed station still finds its slot. Only without a backend slot does a radio name match decide.
   const slot = npState?.preset_number ?? null;
+  const replacedSlot = replaced?.np === npState ? replaced.num : null;
   const matchedPreset =
     PRESET_NUMBERS.find(
       (n) =>
         !!presets[n] &&
         (slot !== null
-          ? slot === n
+          ? slot === n && n !== replacedSlot
           : !isDlna && isRadio && npState?.station_name === presets[n]?.station_name)
     ) ?? null;
   const settled = useSettledPresetState(deviceId, matchedPreset, npState?.state, sourceError);
+
+  // The backend matched the playing slot against the preset list it knew: a changed list (a save, a
+  // removal, a sync) can leave a replaced slot marked as playing, so ask again
+  const presetsSeenRef = useRef(presets);
+  useEffect(() => {
+    if (presetsSeenRef.current === presets) return;
+    presetsSeenRef.current = presets;
+    void refreshNowPlaying();
+  }, [presets, refreshNowPlaying]);
 
   // Which row shows which state: the running preset decides, a save or a failure overrides
   const presetState = (num: number): PresetRowState => {
@@ -282,23 +302,29 @@ export default function Devices({
   const handleSyncPresets = async () => {
     try {
       // The success toast only follows a successful sync (a failure shows the inline error instead)
-      if (await syncPresets()) {
-        showToast(t("presets.syncedFromDevice"), "success");
-      }
+      const result = await syncPresets();
+      if (result?.kept_stored_presets) showToast(t("presets.keptStoredPresets"), "info");
+      else if (result) showToast(t("presets.syncedFromDevice"), "success");
     } catch {
       // Error is already set in usePresets error state
     }
   };
 
   const handleAssignClick = (presetNumber: number) => {
+    setBrowsing(false);
     setAssigningPreset(presetNumber);
     setSearchOpen(true);
   };
 
-  const handleStationSelect = async (station: RadioStation, sourceTab: PresetSourceTab) => {
-    if (!assigningPreset || !deviceId) return;
+  /** presetNumber: the slot picked in the play mode; the preset mode saves to its own slot. */
+  const handleStationSelect = async (
+    station: RadioStation,
+    sourceTab: PresetSourceTab,
+    presetNumber = assigningPreset
+  ) => {
+    if (!presetNumber || !deviceId) return;
 
-    await doAssign(assigningPreset, station, sourceTab);
+    await doAssign(presetNumber, station, sourceTab);
   };
 
   const doAssign = async (
@@ -310,6 +336,7 @@ export default function Devices({
 
     try {
       await assignStation(presetNumber, station, deviceId, sourceTab);
+      setReplaced({ np: npStateRef.current, num: presetNumber });
       setAssigningPreset(null);
       setSearchOpen(false);
       showToast(t("presets.presetSaved", { number: presetNumber }), "success");
@@ -329,7 +356,10 @@ export default function Devices({
     const num = request.preset_number;
     setSavingPreset({ deviceId: request.device_id, num });
     setAnnouncement(t("dlna.save.saving", { number: num }));
-    if (await saveDlna(request)) showToast(t("presets.presetSaved", { number: num }), "success");
+    if (await saveDlna(request)) {
+      setReplaced({ np: npStateRef.current, num });
+      showToast(t("presets.presetSaved", { number: num }), "success");
+    }
     setSavingPreset((s) => (s?.deviceId === request.device_id && s.num === num ? null : s));
   };
 
@@ -442,9 +472,28 @@ export default function Devices({
     }
   };
 
-  // Play without a source starts the last preset, like a tap on its row. The maintainer asked for
-  // the most recently played item of any kind; the recents store lacks that data (later plan).
+  // Play without a source starts the most recent item; without one, the last preset like a tap on its row
   const playFallback = !hasSource && lastPreset && presets[lastPreset] ? lastPreset : null;
+  useEffect(() => {
+    if (hasSource) setNothingToPlay(null);
+  }, [hasSource]);
+
+  const playRecentOrLastPreset = async (id: string) => {
+    try {
+      const item = await playRecent(id);
+      if (!isCurrent(id)) return;
+      setAnnouncement(t("device.recentStarted", { name: item.name }));
+      await refreshNowPlaying();
+    } catch (err) {
+      if (!isApiErrorInstance(err) || err.code !== "no_recent_item") throw err;
+      if (!isCurrent(id)) return;
+      if (playFallback) await handlePresetToggle(playFallback);
+      else {
+        setNothingToPlay(id);
+        setAnnouncement(t("device.nothingToPlay"));
+      }
+    }
+  };
 
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
@@ -464,8 +513,10 @@ export default function Devices({
           shuffle: answer.shuffle_setting,
           repeat: answer.repeat_setting,
         });
+        // A now-playing answer requested before the key may still be on its way: ask again.
+        void refreshNowPlaying();
       } else if (!hasSource) {
-        if (playFallback) await handlePresetToggle(playFallback);
+        await playRecentOrLastPreset(deviceId);
       } else {
         if (isPlaying) settled.release();
         await togglePlayPause(deviceId);
@@ -634,9 +685,10 @@ export default function Devices({
                     showModes={!!source && !isRadio && !isStandby && source !== "AUX"}
                     canPrev={hasSource && !!npState?.skip_previous_enabled}
                     canNext={hasSource && !!npState?.skip_enabled}
-                    canPlay={hasSource || playFallback !== null}
+                    canPlay={hasSource || playFallback !== null || nothingToPlay !== deviceId}
                     noControl={source === "AUX"}
-                    disabled={controlsLocked || switching !== null}
+                    // Standby locks prev/next/modes through canPrev/canNext/showModes; Play stays usable
+                    disabled={isZoneMember || switching !== null}
                     busyKey={keyBusy}
                     onKey={handleKey}
                     shuffle={shuffle}
@@ -667,22 +719,36 @@ export default function Devices({
                       <h2 id="dv-presets-title" className="ui-h3">
                         {t("presets.savedStations")}
                       </h2>
-                      <button
-                        className="btn btn-ghost rp-sync"
-                        onClick={handleSyncPresets}
-                        disabled={syncing || loading}
-                        aria-busy={syncing}
-                        title={t("presets.syncFromDeviceTitle")}
-                      >
-                        <span className={syncing ? "ui-spin" : undefined}>
-                          {Icon.RefreshCw(18)}
-                        </span>
-                        <span>
-                          {syncing
-                            ? t("presets.syncFromDeviceSyncing")
-                            : t("presets.syncFromDevice")}
-                        </span>
-                      </button>
+                      <span className="dv-sec-acts">
+                        <button
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            setAssigningPreset(null);
+                            setBrowsing(true);
+                            setSearchOpen(true);
+                          }}
+                          disabled={isZoneMember}
+                        >
+                          {Icon.Library(18)}
+                          {t("presets.browse")}
+                        </button>
+                        <button
+                          className="btn btn-ghost rp-sync"
+                          onClick={handleSyncPresets}
+                          disabled={syncing || loading}
+                          aria-busy={syncing}
+                          title={t("presets.syncFromDeviceTitle")}
+                        >
+                          <span className={syncing ? "ui-spin" : undefined}>
+                            {Icon.RefreshCw(18)}
+                          </span>
+                          <span>
+                            {syncing
+                              ? t("presets.syncFromDeviceSyncing")
+                              : t("presets.syncFromDevice")}
+                          </span>
+                        </button>
+                      </span>
                     </div>
 
                     {/* Error Message */}
@@ -799,6 +865,7 @@ export default function Devices({
         isOpen={searchOpen}
         onClose={() => {
           setSearchOpen(false);
+          setBrowsing(false);
           setAssigningPreset(null);
         }}
         onStationSelect={handleStationSelect}
@@ -808,6 +875,11 @@ export default function Devices({
         existingPreset={assigningPreset !== null ? presets[assigningPreset] : null}
         deviceId={deviceId}
         onDlnaSave={(request) => void handleDlnaSave(request)}
+        playOn={browsing ? currentDevice?.name : null}
+        nowPlaying={npState}
+        sourceError={sourceError}
+        onPlayStarted={() => void refreshNowPlaying()}
+        presets={presets}
       />
 
       {/* Confirm Clear Dialog */}

@@ -205,6 +205,11 @@ class AppConfig(BaseSettings):
         description="Allow dangerous operations like DELETE /api/devices (testing only)",
     )
 
+    count_speaker_requests: bool = Field(
+        default=False,
+        description="Count outgoing speaker HTTP requests per host and minute (measurement only)",
+    )
+
     @field_validator("log_level")
     @classmethod
     def validate_log_level(cls, v: str) -> str:

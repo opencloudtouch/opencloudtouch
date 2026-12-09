@@ -72,6 +72,7 @@
     "presetDeleted": "Förinställning {{number}} borttagen.",
     "noDevices": "Inga enheter hittades",
     "syncedFromDevice": "Förinställningar hämtade från enheten.",
+    "keptStoredPresets": "Den här högtalaren använder en annan server, de sparade förinställningarna förblir oförändrade.",
     "savedStations": "Förval",
     "syncFromDevice": "Hämta från enhet",
     "syncFromDeviceSyncing": "Synkroniserar...",
@@ -131,7 +132,10 @@
     "removeDeviceOffline": "\"{{name}}\" är offline. Den tas bort från OpenCloudTouch, de sparade förvalen behålls. När den är tillbaka på nätverket kan nästa sökning lägga till den igen.",
     "removeDeviceConfirm": "Ta bort",
     "deviceRemoved": "\"{{name}}\" har tagits bort.",
-    "removeDeviceFailed": "”{{name}}” kunde inte tas bort. Försök igen."
+    "removeDeviceFailed": "”{{name}}” kunde inte tas bort. Försök igen.",
+    "browse": "Bläddra",
+    "browseTitle": "Spela på {{device}}",
+    "browseSub": "Ändrar inga förval."
   },
   "settings": {
     "title": "Inställningar",
@@ -179,6 +183,76 @@
       "downloadFailedNetwork": "Loggarna kunde inte laddas ned: servern kunde inte nås. Kontrollera anslutningen och försök igen.",
       "downloadFailedHttp": "Loggarna kunde inte laddas ned: servern svarade med status {{status}}.",
       "downloadFailedUnknown": "Loggarna kunde inte laddas ned: ett oväntat fel inträffade."
+    },
+    "dlnaServers": {
+      "title": "Mediaservrar (DLNA)",
+      "description": "Biblioteksökningen frågar själva mediaservern. Svarar den inte i tid vid testet stänger OpenCloudTouch av den. Mappfiltret fungerar alltid.",
+      "searchLabel": "Biblioteksökning",
+      "switchLabel": "Biblioteksökning för {{name}}",
+      "on": "På",
+      "off": "Av",
+      "status": {
+        "ok": {
+          "title": "Biblioteksökningen är på",
+          "detail": "Testet godkändes {{date}}."
+        },
+        "autoSlow": {
+          "title": "Avstängd automatiskt",
+          "detail": "Inget svar inom {{seconds}} sekunder vid testet {{date}}."
+        },
+        "autoError": {
+          "title": "Avstängd automatiskt",
+          "detail": "Servern rapporterade ett fel vid testet {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Avstängd av dig",
+          "detail": "I dialogrutan för förinställningar filtrerar sökfältet bara den öppna mappen."
+        },
+        "userOnFailed": {
+          "title": "På, trots att testet misslyckades",
+          "detail": "Att söka i hela biblioteket kan ta lång tid. Vid testet {{date}} kom inget svar inom {{seconds}} sekunder."
+        },
+        "untested": {
+          "title": "Inte testad än",
+          "detail": "Sökningen är på. Med ”Testa igen” testar OpenCloudTouch servern."
+        },
+        "unsupported": {
+          "title": "Ingen sökning tillgänglig",
+          "detail": "Den här servern erbjuder ingen sökning. Sökfältet filtrerar bara den öppna mappen."
+        },
+        "testing": {
+          "title": "Testar",
+          "detail": "Tre små sökningar efter varandra, högst {{seconds}} sekunder var."
+        },
+        "runtime": {
+          "title": "Avstängd automatiskt",
+          "detail": "Den senaste sökningen svarade inte."
+        }
+      },
+      "retest": "Testa igen",
+      "retestLabel": "Testa biblioteksökningen för {{name}} igen",
+      "testing": "Testar …",
+      "steps": {
+        "label": "Teststeg",
+        "title": "Titel",
+        "album": "Album",
+        "artist": "Artist"
+      },
+      "result": {
+        "passed": "Testad igen: titelsökningen svarade på {{seconds}} s.",
+        "passedOn": "Biblioteksökningen är på igen.",
+        "slow": "Testad igen: inget svar inom {{seconds}} sekunder.",
+        "error": "Testad igen: servern rapporterade ett fel ({{code}}).",
+        "kept": "Din inställning ändras inte.",
+        "failed": "Testet misslyckades. Försök igen."
+      },
+      "toggleFailed": "Inställningen kunde inte sparas. Försök igen.",
+      "empty": {
+        "title": "Inga mediaservrar är kända än",
+        "text": "Mediaservrar visas här när OpenCloudTouch har hittat dem i nätverket.",
+        "action": "Sök efter mediaservrar"
+      },
+      "loadError": "Mediaservrarna kunde inte läsas in"
     }
   },
   "manualIpModal": {
@@ -503,8 +577,7 @@
         "finalizing": "Konfigurerar enhet...",
         "btnRetryFinalize": "Försök igen",
         "finalizeUuid": "Enhets-UUID inställt: {{uuid}}",
-        "finalizeUuidKept": "Enhetens UUID behölls: {{uuid}}",
-        "finalizeUuidReplaced": "Enhetens UUID ersattes (en annan enhet använde samma): {{uuid}}",
+        "finalizeHouseholdAccount": "Högtalaren använder det delade OCT-kontot: {{uuid}}",
         "finalizeSources": "Sources.xml skriven",
         "finalizeSystemConfig": "SystemConfigurationDB.xml finns",
         "groupSources": "Sources.xml",
@@ -710,7 +783,12 @@
       "device_unreachable": "Enheten kan inte nås. Kontrollera att den är påslagen och ansluten till nätverket. Åtgärden utfördes inte. Försök igen när den är online igen.",
       "not_found": "Den begärda resursen hittades inte.",
       "validation_error": "Begäran innehåller ogiltiga data. Kontrollera dina inmatningar.",
-      "internal_error": "Ett internt fel inträffade. Försök igen senare."
+      "internal_error": "Ett internt fel inträffade. Försök igen senare.",
+      "dlna_upstream_error": "Mediaservern rapporterade ett fel. Försök igen senare.",
+      "dlna_server_timeout": "Mediaservern svarade inte. Försök igen.",
+      "dlna_server_not_found": "Mediaservern hittades inte. Kontrollera att den är påslagen.",
+      "dlna_object_not_found": "Det valda objektet finns inte längre på mediaservern.",
+      "dlna_folder_no_audio_first": "Det första objektet i den här mappen är inte ett spår. Välj ett spår eller en annan mapp."
     },
     "loadFailed": "Inläsning misslyckades. Försök igen.",
     "unknown": "Ett oväntat fel uppstod. Försök igen.",
@@ -939,6 +1017,8 @@
     "prStarting": "Startar…",
     "prFailed": "Kunde inte starta",
     "presetStarted": "{{name}} spelar (förval {{n}})",
+    "recentStarted": "{{name}} spelar",
+    "nothingToPlay": "Inget har spelats nyligen. Starta en förinställning, så fortsätter ”Spela” här.",
     "presetPausedAnn": "{{name}} pausad",
     "presetFailedAnn": "Förval {{n}} ({{name}}) kunde inte startas. Tryck igen för att försöka på nytt.",
     "noPresetToStart": "Inget förval är sparat ännu. Tilldela först en station till ett förval.",
@@ -1083,6 +1163,7 @@
       "ready": "Redo",
       "notEnabled": "Inte konfigurerad",
       "unavailable": "Inte tillgänglig",
+      "pendingRestart": "Blir tillgänglig när den här högtalaren kan nås igen, eller konfigurera den här nu.",
       "enable": "Konfigurera",
       "enableLabel": "Konfigurera {{name}}",
       "openLabel": "Öppna {{name}}",
@@ -1103,12 +1184,13 @@
       "sameHostTitle": "Två servrar på en IP-adress",
       "sameHostText": "Högtalaren kan se bara en av två servrar som delar en IP-adress. Använd helst en server per IP.",
       "removeTitle": "Ta bort {{name}}?",
-      "removeText": "Högtalaren kommer inte längre att använda den här mediaservern.",
+      "removeText": "Medieservern tas bort från alla högtalare i det här hushållet. Förinställningarna förblir oförändrade.",
       "removeSlots": "Förinställningar på platserna {{slots}} spelar fortfarande från den här servern. De förblir sparade men spelas inte förrän servern har konfigurerats igen.",
       "removeAnyway": "Ta bort ändå",
       "removeFailed": "Servern kunde inte tas bort. Försök igen."
     },
     "browser": {
+      "unplayable": "Kan inte spelas upp på högtalaren",
       "breadcrumb": "Mappsökväg",
       "up": "Upp",
       "loading": "Läser in mapp",
@@ -1120,6 +1202,7 @@
       "selectLabel": "Välj {{title}}",
       "selectFolderLabel": "Välj hela mappen {{title}}",
       "wholeFolder": "Hela mappen som förval",
+      "wholeFolderPlay": "Hela mappen",
       "folderContents": "Innehåll",
       "openLabel": "Öppna mappen {{title}}",
       "retry": "Försök igen",
@@ -1129,6 +1212,7 @@
       "objectGone": "Den mappen finns inte längre. Den översta nivån visas."
     },
     "search": {
+      "clear": "Rensa sökfältet",
       "label": "Sök i biblioteket",
       "scopeLabel": "Sök i",
       "scope": {
@@ -1140,7 +1224,18 @@
       "results": "Resultat: {{count}}",
       "noResults": "Inga resultat.",
       "error": "Sökningen misslyckades.",
-      "unsupported": "Den här servern kan inte söka i sitt bibliotek: fältet filtrerar bara den öppna mappen."
+      "unsupported": "Den här servern erbjuder ingen sökning. Fältet filtrerar den öppna mappen.",
+      "moreHits": "Det finns fler träffar – förfina sökningen.",
+      "partial": "Alla fält svarade inte i tid.",
+      "off": {
+        "title": "Biblioteksökningen är avstängd",
+        "autoSlow": "Inget svar inom {{seconds}} sekunder vid testet {{date}}. Fältet filtrerar den öppna mappen.",
+        "autoError": "Servern rapporterade ett fel vid testet {{date}}. Fältet filtrerar den öppna mappen.",
+        "runtime": "Den senaste sökningen svarade inte. Fältet filtrerar den öppna mappen.",
+        "user": "Du stängde av den i Inställningar. Fältet filtrerar den öppna mappen.",
+        "link": "Ändra i Inställningar"
+      },
+      "unsupportedTitle": "Ingen sökning tillgänglig"
     },
     "album": {
       "open": "Öppna albumvy"
@@ -1155,10 +1250,36 @@
     },
     "save": {
       "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spara ändå?",
-      "hiResFlac": "Det här spåret är en högupplöst FLAC ({{khz}} kHz). Högtalaren kan inte spela upp det; konvertera det till 16 bitar/48 kHz eller lägre på mediaservern.",
+      "subfolderFirst": "Det första objektet i den här mappen är en undermapp, ingen låt. Högtalaren kanske inte kan spela upp mappen. Spara ändå?",
+      "unsupportedFlac": "Högtalaren spelar bara upp FLAC i 8 eller 16 bitar stereo upp till 48 kHz. Det här spåret är inte det och kan därför inte sparas; konvertera det på mediaservern eller välj ett annat spår.",
       "saveAnyway": "Spara ändå",
       "chooseAnother": "Välj något annat",
       "saving": "Sparar på förinställning {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Spela",
+    "playLabel": "Spela {{title}}",
+    "starting": "Startar på {{device}} …",
+    "nowPlayingOn": "Spelar på {{device}}",
+    "failedTitle": "Uppspelningen misslyckades",
+    "failedText": "Högtalaren kunde inte spela upp detta.",
+    "failedFormat": "Högtalaren kan inte spela upp det här formatet. Konvertera filen på mediaservern till 16 bitar/48 kHz eller lägre.",
+    "notSetUp": "Den här högtalaren är inte konfigurerad för OpenCloudTouch ännu. Konfigurera den först med installationsguiden.",
+    "failedBadge": "Misslyckades",
+    "idleHint": "Uppspelning ändrar inga förval.",
+    "playing": "Spelas",
+    "playFolder": "Spela mappen",
+    "playFolderLabel": "Spela hela mappen {{title}}",
+    "playAnyway": "Spela ändå",
+    "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spela ändå?",
+    "subfolderFirst": "Det första objektet i den här mappen är en undermapp, inte en låt. Högtalaren kanske inte kan spela upp mappen. Spela ändå?",
+    "unsupportedFlac": "Högtalaren spelar bara FLAC som 8- eller 16-bitars stereo upp till 48 kHz. Det här spåret är inte det och kan därför inte spelas upp; konvertera det på mediaservern eller välj ett annat spår.",
+    "saveAsPreset": "Spara som förinställning",
+    "saveLabel": "Spara {{title}} som förinställning",
+    "pickSlot": "Välj en förinställning",
+    "slotEmpty": "Tom",
+    "slotOverwrite": "Ersätts",
+    "streamNameHint": "Behövs bara för att spara. För att spela räcker URL:en."
   }
 }

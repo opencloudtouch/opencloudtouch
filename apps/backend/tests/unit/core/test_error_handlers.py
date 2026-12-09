@@ -5,6 +5,8 @@ Tests all exception handlers in main.py to ensure consistent
 RFC 7807-compliant error responses across all error scenarios.
 """
 
+import logging
+
 import pytest
 from fastapi import HTTPException
 from fastapi.exceptions import RequestValidationError
@@ -259,6 +261,15 @@ class TestGenericExceptionHandler:
             error["detail"] == "An unexpected error occurred. Please try again later."
         )
         assert "ValueError" not in error["detail"]
+
+    @pytest.mark.asyncio
+    async def test_unhandled_exception_log_names_the_path(self, mock_request, caplog):
+        """The traceback entry names the request path, so a 500 can be traced back."""
+        with caplog.at_level(logging.ERROR):
+            await generic_exception_handler(mock_request, ValueError("boom"))
+
+        record = next(r for r in caplog.records if r.exc_info)
+        assert "/api/test/endpoint" in record.getMessage()
 
     @pytest.mark.asyncio
     async def test_zero_division_error_returns_500(self, mock_request):

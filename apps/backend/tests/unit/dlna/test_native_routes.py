@@ -17,6 +17,7 @@ from opencloudtouch.core.exceptions import DeviceNotFoundError, raise_coded
 from opencloudtouch.dlna.models import DlnaServer
 from opencloudtouch.dlna.native_routes import router
 from opencloudtouch.dlna.native_service import NativeState
+from opencloudtouch.dlna.search_state import SearchStatus
 
 UDN = "Aa000000-0000-4000-8000-0000000000Bb"
 ORPHAN = "Cc000000-0000-4000-8000-0000000000Dd"
@@ -32,6 +33,12 @@ def _server(udn: str = UDN, name: str = "NAS", host: str = "192.0.2.20") -> Dlna
     )
 
 
+def _status(
+    server_id: str, state: str = "untested", enabled: bool = True
+) -> SearchStatus:
+    return SearchStatus(server_id, state, enabled, None, None, None, None)  # type: ignore[arg-type]
+
+
 @pytest.fixture
 def deps():
     native = AsyncMock()
@@ -41,6 +48,8 @@ def deps():
     dlna = AsyncMock()
     dlna.get_servers.return_value = [_server()]
     dlna.known_servers = MagicMock(return_value=[])
+    dlna.probe_in_background = MagicMock()
+    dlna.search_status.side_effect = _status
     migrations = AsyncMock()
     migrations.status.return_value = (0, None)
     app = FastAPI()
@@ -66,6 +75,30 @@ def test_list_unions_discovered_and_registered(deps):
         (OTHER, "not_enabled", True),
     ]
     native.read_states.assert_awaited_once_with("device-a")
+
+
+def test_list_tells_the_search_probe_result_per_discovered_server(deps):
+    client, native, dlna, _ = deps
+    dlna.get_servers.return_value = [_server(), _server(OTHER, "Other", "192.0.2.21")]
+    dlna.search_status.side_effect = lambda server_id: (
+        _status(server_id, "autoSlow", False)
+        if server_id == UDN
+        else _status(server_id)
+    )
+    native.read_states.return_value = {ORPHAN: NativeState.UNAVAILABLE}
+
+    body = client.get("/api/dlna/native", params={"device_id": "device-a"}).json()
+
+    # false = the title probe failed, null = not probed yet (or not discovered).
+    assert [(s["server_id"], s["search"]) for s in body["servers"]] == [
+        (UDN, False),
+        (OTHER, None),
+        (ORPHAN, None),
+    ]
+    # the reason travels along for the DLNA tab note (design round 3)
+    assert body["servers"][0]["search_status"]["state"] == "autoSlow"
+    assert body["servers"][0]["search_status"]["timeout_seconds"] == 3.0
+    assert body["servers"][2]["search_status"] is None
 
 
 def test_list_without_discovery_uses_known_servers_with_live_states(deps):
@@ -135,6 +168,8 @@ def test_registered_not_found_is_listed_unavailable_and_removable(deps):
         "state": "unavailable",
         "discovered": False,
         "host": None,
+        "search": None,
+        "search_status": None,
     }
     response = client.delete(f"/api/dlna/native/device-a/servers/{ORPHAN}")
     assert response.status_code == 204
@@ -185,7 +220,7 @@ def test_unknown_device_404(deps):
 
 
 def test_enable_returns_state(deps):
-    client, native, _, _ = deps
+    client, native, dlna, _ = deps
     native.enable.return_value = NativeState.UNAVAILABLE
 
     response = client.put(f"/api/dlna/native/device-a/servers/{UDN.lower()}")
@@ -197,8 +232,12 @@ def test_enable_returns_state(deps):
         "state": "unavailable",
         "discovered": True,
         "host": "192.0.2.20",
+        "search": None,
+        "search_status": None,
     }
     native.enable.assert_awaited_once_with("device-a", UDN, "NAS")
+    # A new setup probes the server's search again, without blocking the answer.
+    dlna.probe_in_background.assert_called_once_with(_server())
 
 
 def test_enable_registered_undiscovered_uses_its_id(deps):
@@ -210,6 +249,7 @@ def test_enable_registered_undiscovered_uses_its_id(deps):
 
     assert response.json()["discovered"] is False
     native.enable.assert_awaited_once_with("device-a", ORPHAN, ORPHAN)
+    dlna.probe_in_background.assert_not_called()
 
 
 def test_enable_unknown_server_404_code(deps):
@@ -274,3 +314,13 @@ def test_delete_force_param(deps):
 
     assert response.status_code == 204
     native.remove.assert_awaited_once_with("device-a", UDN, True)
+
+
+def test_list_tells_a_household_server_not_yet_on_this_speaker(deps):
+    """Stored for the account, not picked up by this speaker yet (14.C)."""
+    client, native, *_ = deps
+    native.read_states.return_value = {UDN.lower(): NativeState.PENDING}
+
+    body = client.get("/api/dlna/native", params={"device_id": "device-a"}).json()
+
+    assert [(s["server_id"], s["state"]) for s in body["servers"]] == [(UDN, "pending")]

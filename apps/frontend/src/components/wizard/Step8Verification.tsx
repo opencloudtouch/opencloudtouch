@@ -35,11 +35,11 @@ const TEST_DOMAINS = [
 ];
 
 // Checks already shown by finalize results — hide from verify list
-/** Wording for the UUID line: kept from the device, newly set, or replaced after a collision. */
+/** Wording for the UUID line: the shared household account, or a plain UUID. */
 function uuidMessageKey(source: FinalizeResponse["uuid_source"]): string {
-  if (source === "existing") return "setup.wizard.step8.finalizeUuidKept";
-  if (source === "collision_fallback") return "setup.wizard.step8.finalizeUuidReplaced";
-  return "setup.wizard.step8.finalizeUuid";
+  return source === "household"
+    ? "setup.wizard.step8.finalizeHouseholdAccount"
+    : "setup.wizard.step8.finalizeUuid";
 }
 
 const HIDDEN_CHECKS = new Set(["uuid_present", "system_config_present"]);

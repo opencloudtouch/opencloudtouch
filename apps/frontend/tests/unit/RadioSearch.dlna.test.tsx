@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RadioSearch from "../../src/components/RadioSearch";
 import * as api from "../../src/api/dlna";
+import type { NowPlayingState } from "../../src/api/devices";
 
 vi.mock("../../src/api/dlna");
 
@@ -116,6 +117,29 @@ describe("RadioSearch DLNA tab", () => {
     expect(await screen.findByText(/Choose a folder or song for preset 3/)).toBeInTheDocument();
   });
 
+  it("does not resolve the saved folder again when the preset list refreshes", async () => {
+    vi.mocked(api.getDlnaObjectPath).mockRejectedValue(new Error("offline"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const dialog = (preset: typeof dlnaPreset) => (
+      <QueryClientProvider client={client}>
+        <RadioSearch
+          isOpen
+          onStationSelect={vi.fn()}
+          presetNumber={3}
+          deviceId="dev1"
+          existingPreset={preset}
+        />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(dialog(dlnaPreset));
+    await screen.findByText(/Choose a folder or song for preset 3/);
+    await waitFor(() => expect(api.getDlnaObjectPath).toHaveBeenCalledTimes(1));
+    // A refetch hands in a new object for the same preset
+    rerender(dialog({ ...dlnaPreset }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.getDlnaObjectPath).toHaveBeenCalledTimes(1);
+  });
+
   it("search filters are not restored", async () => {
     vi.mocked(api.getDlnaObjectPath).mockRejectedValue(new Error("offline"));
     setup({ existingPreset: dlnaPreset });
@@ -157,5 +181,205 @@ describe("RadioSearch DLNA tab", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Select Song" }));
     expect(onDlnaSave).toHaveBeenCalledWith(expect.objectContaining({ object_id: "t1", index: 0 }));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("RadioSearch play mode with DLNA", () => {
+  const nas: api.NativeServer = {
+    server_id: "s1",
+    name: "Nas",
+    state: "ready",
+    discovered: true,
+    host: null,
+  };
+  const dlnaItem = (id: string, title: string, is_container: boolean): api.DlnaItem => ({
+    id,
+    parent_id: "0",
+    title,
+    is_container,
+  });
+  const page = (items: api.DlnaItem[], object_id = "0"): api.DlnaBrowsePage => ({
+    server_id: "s1",
+    object_id,
+    items,
+    starting_index: 0,
+    number_returned: items.length,
+    total_matches: null,
+    next_index: items.length,
+    has_more: false,
+  });
+  let fetchMock: ReturnType<typeof vi.fn>;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const onPlayStarted = vi.fn();
+  const onClose = vi.fn();
+  const onDlnaSave = vi.fn();
+  const view = (nowPlaying: NowPlayingState | null = null, sourceError: unknown = null) => (
+    <QueryClientProvider client={client}>
+      <RadioSearch
+        isOpen
+        onStationSelect={vi.fn()}
+        deviceId="dev1"
+        playOn="Kitchen"
+        onClose={onClose}
+        onDlnaSave={onDlnaSave}
+        nowPlaying={nowPlaying}
+        sourceError={sourceError}
+        onPlayStarted={onPlayStarted}
+      />
+    </QueryClientProvider>
+  );
+  const speaker = (location: string, state = "PLAY_STATE"): NowPlayingState => ({
+    source: "STORED_MUSIC",
+    state,
+    station_name: "Song",
+    dlna: true,
+    location,
+  });
+  const playBody = () =>
+    JSON.parse(
+      String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/play"))?.[1]?.body)
+    );
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    sessionStorage.clear();
+    client.clear();
+    vi.mocked(api.getNativeServers).mockResolvedValue({
+      servers: [nas],
+      migration_failed: false,
+      migration_reason: null,
+    });
+    vi.mocked(api.browseDlna).mockImplementation(async (_server, objectId) =>
+      objectId === "f1"
+        ? page([dlnaItem("t2", "Intro", false)], "f1")
+        : page([dlnaItem("f1", "Album", true), dlnaItem("t1", "Song", false)])
+    );
+    fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      return {
+        ok: true,
+        status: 202,
+        json: async () => ({
+          device_id: "dev1",
+          source: "STORED_MUSIC",
+          location: body.is_container ? body.object_id : `${body.object_id} TRACK`,
+          name: body.name,
+        }),
+      } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const openNas = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "DLNA" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+  };
+
+  it("plays a DLNA track; playing only once the speaker reports its location", async () => {
+    const { rerender } = render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    expect(playBody()).toEqual({
+      kind: "dlna",
+      server_id: "s1",
+      object_id: "t1",
+      is_container: false,
+      name: "Song",
+    });
+    // Every play button is locked while the start runs; the started one is busy
+    expect(screen.getByRole("button", { name: "Play Song" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Play Album" })).toBeDisabled();
+
+    rerender(view(speaker("t9 TRACK")));
+    expect(screen.getByText(/^Starting on Kitchen/)).toBeInTheDocument();
+    rerender(view(speaker("t1 TRACK", "BUFFERING_STATE")));
+    expect(screen.queryByText("Playing on Kitchen")).not.toBeInTheDocument();
+
+    rerender(view(speaker("t1 TRACK")));
+    expect(await screen.findByText("Playing on Kitchen")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
+    expect(row).toHaveAttribute("data-play", "now");
+    expect(screen.getByRole("button", { name: "Play Album" })).toBeEnabled();
+  });
+
+  it("names the format limit when the speaker cannot play a DLNA track", async () => {
+    const { rerender } = render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(null, { code: 0 }));
+    expect(screen.getByRole("alert")).toHaveTextContent("16 bit/48 kHz");
+    const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
+    expect(row).toHaveAttribute("data-play", "failed");
+    expect(row).toHaveTextContent("Failed");
+  });
+
+  it("plays the whole open folder from its entry", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue({
+      first_child_is_audio: true,
+      first_child_is_container: false,
+    });
+    render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Open folder Album" }));
+    const entry = await screen.findByRole("button", { name: "Play the whole folder Album" });
+    expect(entry).toHaveTextContent("Play folder");
+    await userEvent.click(entry);
+
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+    expect(playBody()).toEqual({
+      kind: "dlna",
+      server_id: "s1",
+      object_id: "f1",
+      is_container: true,
+      name: "Album",
+    });
+  });
+
+  const slot = (n: number) =>
+    within(screen.getByRole("dialog", { name: "Choose a preset" })).getByRole("button", {
+      name: new RegExp(`^Preset ${n},`),
+    });
+
+  it("saves a DLNA track as a preset in the chosen slot without playing it", async () => {
+    render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Save Song as preset" }));
+    await userEvent.click(slot(4));
+
+    expect(onDlnaSave).toHaveBeenCalledWith({
+      device_id: "dev1",
+      preset_number: 4,
+      server_id: "s1",
+      parent_id: "0",
+      object_id: "t1",
+      index: 1,
+    });
+    expect(onClose).toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("checks the open folder before it is saved as a preset, worded for saving", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue({
+      first_child_is_audio: false,
+      first_child_is_container: true,
+    });
+    render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Open folder Album" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save Album as preset" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save anyway" }));
+    await userEvent.click(slot(1));
+
+    expect(onDlnaSave).toHaveBeenCalledWith(
+      expect.objectContaining({ preset_number: 1, object_id: "f1", parent_id: "0", confirm: true })
+    );
   });
 });

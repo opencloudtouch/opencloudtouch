@@ -52,3 +52,9 @@ DLNA_PRESET_NOT_STREAMABLE = "dlna_preset_not_streamable"
 DLNA_MIGRATION_FAILED = "dlna_migration_failed"
 DLNA_SPEAKER_NO_ACCOUNT = "dlna_speaker_no_account"
 DLNA_SEARCH_UNSUPPORTED = "dlna_search_unsupported"
+
+# Play now / play recent
+PLAY_FAILED = "play_failed"
+# A refused play on a speaker whose margeURL does not point at this OCT
+SPEAKER_NOT_SET_UP = "speaker_not_set_up"
+NO_RECENT_ITEM = "no_recent_item"

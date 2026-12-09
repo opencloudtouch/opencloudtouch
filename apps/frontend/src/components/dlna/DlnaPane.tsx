@@ -1,21 +1,30 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { getFirstChildAudio, type DlnaItem, type DlnaSaveRequest } from "../../api/dlna";
 import { dlnaPrefillKey } from "../../hooks/useDlna";
 import { Icon } from "../Icon";
 import type { Preset } from "../PresetRow";
-import DlnaBrowser from "./DlnaBrowser";
+import DlnaBrowser, { type PlayMark } from "./DlnaBrowser";
+import type { components } from "../../api/generated/schema";
 import DlnaServerList from "./DlnaServerList";
 import { resolveDlnaPrefill, type DlnaPrefill } from "./resolveDlnaPrefill";
+import { isUnsupportedFlac } from "./unsupportedFlac";
 import "./DlnaPane.css";
 
 interface Props {
   deviceId: string;
-  presetNumber: number;
+  /** Preset mode: the slot a selection is saved to. */
+  presetNumber?: number;
   existingPreset?: Pick<Preset, "dlna" | "source_account" | "station_url"> | null;
   /** The page saves: the dialog closes at once and the slot shows the progress. */
-  onSave: (request: DlnaSaveRequest) => void;
+  onSave?: (request: DlnaSaveRequest) => void;
+  /** Play mode: a selection plays at once instead (same checks before it). */
+  onPlay?: (request: components["schemas"]["DlnaPlayRequest"]) => void;
+  /** Play mode's "Save as preset": the request without its slot, which the user picks next. */
+  onSaveAs?: (request: Omit<DlnaSaveRequest, "preset_number">, title: string) => void;
+  /** Play mode: the row of the running start or of the item the speaker plays. */
+  playMark?: PlayMark;
   /** Dialog head slot for the browser's folder navigation. */
   navTarget?: HTMLElement | null;
 }
@@ -24,18 +33,27 @@ interface Selection {
   item: DlnaItem;
   parentId: string;
   index?: number;
+  /** Play mode: save as a preset instead of playing. */
+  save?: boolean;
 }
 
 interface Warning extends Selection {
-  reason: "noAudioFirst" | "hiResFlac";
+  reason: "noAudioFirst" | "subfolderFirst" | "unsupportedFlac";
 }
 
-/** Measured on a SoundTouch 10: FLAC above 48 kHz fails with a decoder error. */
-const isHiResFlac = (item: DlnaItem) =>
-  // MiniDLNA/ReadyMedia report audio/x-flac, Gerbera audio/flac.
-  ["audio/flac", "audio/x-flac"].includes(
-    (item.protocol_info?.split(":")[2] ?? "").toLowerCase()
-  ) && (item.sample_frequency ?? 0) > 48000;
+// Literal keys: the i18n check finds each used key in the code.
+const WARNING_TEXT = {
+  save: {
+    noAudioFirst: "dlna.save.noAudioFirst",
+    subfolderFirst: "dlna.save.subfolderFirst",
+    unsupportedFlac: "dlna.save.unsupportedFlac",
+  },
+  play: {
+    noAudioFirst: "browse.noAudioFirst",
+    subfolderFirst: "browse.subfolderFirst",
+    unsupportedFlac: "browse.unsupportedFlac",
+  },
+} as const;
 
 /** DLNA tab of the preset dialog: server list -> browser -> hand the selected item to the page. */
 export default function DlnaPane({
@@ -43,6 +61,9 @@ export default function DlnaPane({
   presetNumber,
   existingPreset,
   onSave,
+  onPlay,
+  onSaveAs,
+  playMark,
   navTarget,
 }: Readonly<Props>) {
   const { t } = useTranslation();
@@ -63,6 +84,11 @@ export default function DlnaPane({
   const [server, setServer] = useState(cached?.server ?? null);
   const [warn, setWarn] = useState<Warning | null>(null);
   const [busy, setBusy] = useState(false);
+  // A long list scrolled down hides the warning above it; scrolling down would load more pages.
+  const revealWarning = useCallback((el: HTMLButtonElement | null) => {
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "center" });
+  }, []);
 
   useEffect(() => {
     if (!editing) return;
@@ -98,9 +124,18 @@ export default function DlnaPane({
   const save = (sel: Selection, confirm = false) => {
     if (!server) return;
     setWarn(null);
-    onSave({
+    if (onPlay && !sel.save) {
+      onPlay({
+        kind: "dlna",
+        server_id: server.id,
+        object_id: sel.item.id,
+        is_container: sel.item.is_container,
+        name: sel.item.title,
+      });
+      return;
+    }
+    const request = {
       device_id: deviceId,
-      preset_number: presetNumber,
       server_id: server.id,
       parent_id: sel.parentId,
       object_id: sel.item.id,
@@ -108,27 +143,33 @@ export default function DlnaPane({
       ...(sel.item.album_art_url && { artwork_url: sel.item.album_art_url }),
       ...(sel.item.artist && { artist: sel.item.artist }),
       ...(confirm && { confirm }),
-    });
+    };
+    if (onPlay) onSaveAs?.(request, sel.item.title);
+    else if (onSave && presetNumber !== undefined)
+      onSave({ ...request, preset_number: presetNumber });
   };
 
-  const select = async (item: DlnaItem, parentId: string, index?: number) => {
-    const sel = { item, parentId, index };
+  const select = async (item: DlnaItem, parentId: string, index?: number, asPreset?: boolean) => {
+    const sel = { item, parentId, index, save: asPreset };
     if (item.is_container && server) {
       setBusy(true);
       // A failed check (null) saves without confirm: the backend then checks the folder itself.
-      const audioFirst = await getFirstChildAudio(server.id, item.id)
+      const first = await getFirstChildAudio(server.id, item.id)
         .catch(() => null)
         .finally(() => setBusy(false));
-      if (audioFirst === false) {
-        setWarn({ ...sel, reason: "noAudioFirst" });
+      if (first && !first.first_child_is_audio) {
+        const reason = first.first_child_is_container ? "subfolderFirst" : "noAudioFirst";
+        setWarn({ ...sel, reason });
         return;
       }
-      save(sel, audioFirst === true);
-    } else if (isHiResFlac(item)) {
-      setWarn({ ...sel, reason: "hiResFlac" });
+      save(sel, first !== null);
+    } else if (isUnsupportedFlac(item)) {
+      setWarn({ ...sel, reason: "unsupportedFlac" });
     } else save(sel);
   };
 
+  // A warning in play mode is worded for the action that raised it.
+  const playing = !!onPlay && !warn?.save;
   const resumeHere = server !== null && server.id === prefill.server?.id;
 
   return (
@@ -143,6 +184,37 @@ export default function DlnaPane({
           </span>
         </output>
       )}
+      {warn && (
+        <div key={warn.item.id} className="wz-status wz-status--warning" role="alert">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert(22)}
+          </span>
+          <div className="wz-status-body">
+            <p className="wz-status-text">
+              {t(WARNING_TEXT[playing ? "play" : "save"][warn.reason])}
+            </p>
+          </div>
+          {/* The speaker cannot decode such a FLAC: refused, no save option. */}
+          {warn.reason !== "unsupportedFlac" && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              ref={revealWarning}
+              onClick={() => save(warn, true)}
+            >
+              {t(playing ? "browse.playAnyway" : "dlna.save.saveAnyway")}
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            ref={warn.reason === "unsupportedFlac" ? revealWarning : undefined}
+            onClick={() => setWarn(null)}
+          >
+            {t("dlna.save.chooseAnother")}
+          </button>
+        </div>
+      )}
       {server ? (
         <DlnaBrowser
           key={server.id}
@@ -151,7 +223,10 @@ export default function DlnaPane({
           startObjectId={resumeHere ? prefill.startObjectId : undefined}
           focusObjectId={resumeHere ? prefill.focusId : undefined}
           onSelect={(item, parentId, index) => void select(item, parentId, index)}
+          onSaveAs={onPlay && ((item, parentId, index) => void select(item, parentId, index, true))}
           busy={busy}
+          playMode={!!onPlay}
+          playMark={playMark}
           onAllServers={() => {
             setServer(null);
             setWarn(null);
@@ -161,33 +236,11 @@ export default function DlnaPane({
       ) : (
         <DlnaServerList deviceId={deviceId} onOpenServer={(id, name) => setServer({ id, name })} />
       )}
-      {busy && (
+      {busy && presetNumber !== undefined && (
         <output className="dlp-loading" aria-live="polite">
           <span className="spinner-small" aria-hidden="true" />{" "}
           {t("dlna.save.saving", { number: presetNumber })}
         </output>
-      )}
-      {warn && (
-        <div className="wz-status wz-status--warning" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Alert(22)}
-          </span>
-          <div className="wz-status-body">
-            <p className="wz-status-text">
-              {t(`dlna.save.${warn.reason}`, { khz: (warn.item.sample_frequency ?? 0) / 1000 })}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => save(warn, warn.reason === "noAudioFirst")}
-          >
-            {t("dlna.save.saveAnyway")}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setWarn(null)}>
-            {t("dlna.save.chooseAnother")}
-          </button>
-        </div>
       )}
     </div>
   );

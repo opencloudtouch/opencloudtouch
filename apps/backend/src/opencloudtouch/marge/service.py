@@ -5,20 +5,24 @@ account sync protocol. Keeps route handlers thin.
 """
 
 import base64
+import hashlib
 import json
 import logging
 from typing import Callable, Optional
 from urllib.parse import parse_qs, urlparse
 
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.client import DeviceClient
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.marge.source_repository import (
+    FIRST_SOURCE_ID,
     MargeSourceRepository,
     MediaServerSource,
 )
+from opencloudtouch.marge.xml_builder import source_name_for_id
 from opencloudtouch.presets.models import Preset
 from opencloudtouch.presets.parser import preset_from_content_item
 from opencloudtouch.presets.repository import PresetRepository
@@ -38,14 +42,21 @@ def _station_from_location(source: str, location: str, name: str) -> tuple[str, 
         data = parse_qs(urlparse(location).query).get("data")
         if data:
             try:
-                decoded = json.loads(base64.b64decode(data[0]))
+                decoded = json.loads(base64.urlsafe_b64decode(data[0]))
+                # TuneIn stations are stored without a stream URL (resolved at play time)
+                fallback = "" if decoded.get("tuneinId") else location
                 return (
-                    decoded.get("streamUrl") or location,
+                    decoded.get("streamUrl") or fallback,
                     decoded.get("imageUrl") or "",
                 )
             except (ValueError, AttributeError):
                 logger.warning("[MARGE] Undecodable Orion location for preset %s", name)
     return location, ""
+
+
+def token_tag(token: str) -> str:
+    """Short fingerprint for logs; the token itself is never logged."""
+    return hashlib.sha256(token.encode()).hexdigest()[:8]
 
 
 class MargeService:
@@ -65,11 +76,75 @@ class MargeService:
         self._source_repo = source_repo
         self._client_factory = client_factory
 
-    async def resolve_device_id_for_account(self, account_id: str) -> Optional[str]:
+    async def resolve_caller(
+        self, account_id: str, client_ip: str | None, authorization: str | None
+    ) -> tuple[str | None, str | None]:
+        """Find the calling device of an account and the token to hand it.
+
+        The speaker's ``Authorization`` token wins; an empty, ``null`` or unknown
+        one falls back to the client IP. Returns ``(device_id, refresh_token)``;
+        the token is only set when the speaker did not present the stored one.
+        """
+        if not self._device_repo:
+            return None, None
+        presented = (authorization or "").strip()
+        device = None
+        if presented and presented != "null":
+            device = await self._device_repo.get_by_marge_token(presented)
+            if device and device.marge_account_uuid != account_id:
+                device = None
+        path = "token"
+        if device is None and client_ip:
+            path = "ip"
+            shared = await self._device_repo.get_all_by_account_uuid(account_id)
+            device = next((d for d in shared if d.ip == client_ip), None)
+        if device is None:
+            logger.info(
+                "[MARGE] Caller of account %s resolved by none: answering 503",
+                clip_for_log(account_id, 64),
+            )
+            return None, None
+        if path == "token" and client_ip and client_ip != device.ip:
+            await self._device_repo.update_ip(device.device_id, client_ip)
+            logger.info(
+                "[MARGE] Caller of account %s resolved by token: device %s IP updated",
+                clip_for_log(account_id, 64),
+                device.device_id,
+            )
+        token = await self._device_repo.ensure_marge_token(device.device_id)
+        logger.info(
+            "[MARGE] Caller of account %s resolved by %s: device %s, token %s",
+            clip_for_log(account_id, 64),
+            path,
+            device.device_id,
+            token_tag(token),
+        )
+        if token != presented:
+            logger.info(
+                "[MARGE] Handing token %s to device %s",
+                token_tag(token),
+                device.device_id,
+            )
+            return device.device_id, token
+        return device.device_id, None
+
+    async def issue_token(self, device_id: str) -> str | None:
+        """Token for ``device_id`` (AddDevice answer); None if the device is unknown."""
+        if not self._device_repo or not await self._device_repo.get_by_device_id(
+            device_id
+        ):
+            return None
+        return await self._device_repo.ensure_marge_token(device_id)
+
+    async def resolve_device_id_for_account(
+        self, account_id: str, client_ip: str | None = None
+    ) -> Optional[str]:
         """Resolve account_id (margeAccountUUID) to device_id (MAC).
 
         Args:
             account_id: The marge account UUID from the streaming request
+            client_ip: Caller address; several devices may share one account, so
+                with an IP only the device stored under that IP matches
 
         Returns:
             device_id if found, None otherwise
@@ -80,6 +155,10 @@ class MargeService:
                 account_id,
             )
             return None
+
+        if client_ip is not None:
+            shared = await self._device_repo.get_all_by_account_uuid(account_id)
+            return next((d.device_id for d in shared if d.ip == client_ip), None)
 
         device = await self._device_repo.get_by_account_uuid(account_id)
         if device:
@@ -205,7 +284,7 @@ class MargeService:
                 station_homepage=existing.station_homepage if existing else None,
                 station_favicon=art or (existing.station_favicon if existing else None),
                 source=source,
-                source_tab=existing.source_tab if same_station else None,
+                source_tab=existing.source_tab if existing and same_station else None,
             )
         )
 
@@ -221,6 +300,20 @@ class MargeService:
             return None
         return await self._source_repo.get_by_id(account, int(source_id))
 
+    async def recent_source(
+        self, device_id: str, source_id: str
+    ) -> tuple[str, str | None]:
+        """Source and account behind the ``sourceid`` of a reported recent.
+
+        OCT's media-server ids resolve to STORED_MUSIC with ``<server_id>/0``,
+        fixed ids to their source type without account; unknown ids stay raw.
+        """
+        if source_id.isdigit() and int(source_id) >= FIRST_SOURCE_ID:
+            stored = await self._stored_source(device_id, source_id)
+            if stored is not None:
+                return "STORED_MUSIC", stored.account
+        return source_name_for_id(source_id) or source_id, None
+
     async def delete_preset(self, device_id: str, slot: int) -> int:
         """Remove a preset the speaker deleted; returns the number of rows removed."""
         return await self._preset_repo.clear_preset(device_id, slot)
@@ -231,7 +324,7 @@ class MargeService:
         """Store a media server the speaker registered; None if no device has the account."""
         if not self._device_repo or not self._source_repo:
             return None
-        if not await self._device_repo.get_by_account_uuid(account_id):
+        if not await self._device_repo.get_all_by_account_uuid(account_id):
             return None
         source = await self._source_repo.upsert(account_id, server_id, display_name)
         logger.info("[MARGE/SOURCE] Stored source %d", source.source_id)
@@ -255,23 +348,21 @@ class MargeService:
         return await self._source_repo.list_for_account(account_id)
 
     async def _push_sources_updated(self, account_id: str) -> None:
-        """Tell the account's speaker to re-read its sources; never raises."""
+        """Tell every speaker of the account to re-read its sources; never raises."""
         try:
-            # shortcut: one device per account today, loop over all once accounts are shared
-            device = (
-                await self._device_repo.get_by_account_uuid(account_id)
+            devices = (
+                await self._device_repo.get_all_by_account_uuid(account_id)
                 if self._device_repo
-                else None
+                else []
             )
-            if not device:
-                return
-            client = self._client_factory(
-                f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR - LAN HTTP only
-            )
-            try:
-                await client.notify_sources_updated(device.device_id)
-            finally:
-                await client.close()
+            for device in devices:
+                client = self._client_factory(
+                    f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR - LAN HTTP only
+                )
+                try:
+                    await client.notify_sources_updated(device.device_id)
+                finally:
+                    await client.close()
         except (
             Exception
         ) as exc:  # noqa: BLE001 - a failed push must not fail the request

@@ -60,19 +60,18 @@ describe("dlna api", () => {
     expect(result.has_more).toBe(true);
   });
 
-  it("searchDlna sends the term, the container and the page; 409 carries the code", async () => {
+  it("searchDlna searches the whole library for the term; 409 carries the code", async () => {
     const f = stubFetch(200, { items: [], has_more: false, next_index: 0 });
-    await searchDlna("srv/1", "a b", "f1", 50);
+    await searchDlna("srv/1", "a b");
     const url = new URL(calledUrl(f), "http://x");
     expect(url.pathname).toBe("/api/dlna/servers/srv%2F1/search");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       q: "a b",
-      container_id: "f1",
-      starting_index: "50",
+      container_id: "0",
       requested_count: "50",
     });
     stubFetch(409, errorBody("dlna_search_unsupported", {}));
-    expect((await rejection(searchDlna("s", "ab", "0", 0))).code).toBe("dlna_search_unsupported");
+    expect((await rejection(searchDlna("s", "ab"))).code).toBe("dlna_search_unsupported");
   });
 
   it("saveDlnaPreset posts the request and surfaces 409 code and extra", async () => {
@@ -142,8 +141,9 @@ describe("dlna api", () => {
     expect(await getDlnaServers()).toEqual([{ id: "s" }]);
     stubFetch(200, { object_id: "7" });
     expect(await getAlbumRoot("s")).toBe("7");
-    let f = stubFetch(200, { first_child_is_audio: false });
-    expect(await getFirstChildAudio("s", "o")).toBe(false);
+    const first = { first_child_is_audio: false, first_child_is_container: true };
+    let f = stubFetch(200, first);
+    expect(await getFirstChildAudio("s", "o")).toEqual(first);
     expect(calledUrl(f)).toContain("/first-child-audio?object_id=o");
     f = stubFetch(200, { path: [] });
     expect(await getDlnaObjectPath("s", "o")).toEqual({ path: [] });

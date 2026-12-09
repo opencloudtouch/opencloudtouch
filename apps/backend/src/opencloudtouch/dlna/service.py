@@ -5,6 +5,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -12,6 +13,7 @@ from opencloudtouch.dlna.client import (
     DlnaBrowseError,
     DlnaClient,
     DlnaSearchUnsupportedError,
+    DlnaTimeoutError,
 )
 from opencloudtouch.dlna.discovery import DlnaDiscovery
 from opencloudtouch.dlna.models import (
@@ -19,16 +21,33 @@ from opencloudtouch.dlna.models import (
     DlnaItem,
     DlnaServer,
     ObjectPath,
+    SearchPage,
     is_audio_item,
+)
+from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
+from opencloudtouch.dlna.search_state import (
+    ProbeResult,
+    ProbeStep,
+    RetestOutcome,
+    RetestResult,
+    SearchStatus,
+    derive_state,
 )
 
 MAX_PATH_DEPTH = 16
 ALBUM_SEARCH_MAX_CALLS = 20
 ALBUM_SEARCH_MAX_DEPTH = 3
 ALBUM_CLASS = "object.container.album.musicAlbum"
+# Gerbera lists each file ~11x (virtual folders); 200 raw hits leave ~20 distinct (0.5 s).
+SEARCH_PAGE_SIZE = 200
+SEARCH_FIELD_TIMEOUT = 3.0  # seconds per field query; slower fields are skipped
 
 SearchKind = Literal["all", "tracks", "folders"]
-_SEARCH_FIELDS = ("dc:title", "upnp:artist", "upnp:album")
+_TITLE = "dc:title"
+_SEARCH_FIELDS = (_TITLE, "upnp:artist", "upnp:album")
+# Staggered probe (B2a): each field only after the previous one answered in time.
+_PROBE_FIELDS = (_TITLE, "upnp:album", "upnp:artist")
+_PROBE_TERM = "e"  # frequent and language-neutral
 _KIND_CLASS = {"tracks": "object.item.audioItem", "folders": "object.container"}
 # UPnP errors for an optional action the server does not implement.
 _NO_ACTION_ERRORS = ("401", "602")
@@ -36,18 +55,40 @@ _NO_ACTION_ERRORS = ("401", "602")
 logger = logging.getLogger(__name__)
 
 
-def build_search_criteria(q: str, kind: str, caps: list[str]) -> str | None:
-    """UPnP SearchCriteria using only listed properties; None without dc:title."""
+def _listed(prop: str, caps: list[str]) -> bool:
+    return "*" in caps or prop in caps
 
-    def listed(prop: str) -> bool:
-        return "*" in caps or prop in caps
 
-    if not listed("dc:title"):
+def _content_key(item: DlnaItem) -> tuple[object, ...] | None:
+    """Metadata identity of a copy without refID or shared URL; None if incomplete.
+
+    Servers list one file in several virtual folders with their own ids/URLs; only
+    complete, equal metadata collapses, because hiding an existing hit is worse.
+    """
+    if item.is_container:
+        values: tuple[object, ...] = (
+            item.title,
+            item.artist or item.creator,
+            item.media_class,
+            item.child_count,
+        )
+        if any(v is None or v == "" for v in values):
+            return None
+    elif not (item.title and item.duration and item.size is not None):
         return None
+    else:
+        values = (item.title, item.artist, item.album, item.duration, item.size)
+    return tuple(v.casefold() if isinstance(v, str) else v for v in values)
+
+
+def build_search_criteria(field: str, q: str, kind: str, caps: list[str]) -> str:
+    """Single-field UPnP SearchCriteria; kind only if upnp:class is searchable.
+
+    One field per query: Gerbera answers an OR over three fields ~40x slower.
+    """
     term = q.replace("\\", "\\\\").replace('"', '\\"')
-    fields = " or ".join(f'{p} contains "{term}"' for p in _SEARCH_FIELDS if listed(p))
-    criteria = f"({fields})"
-    if kind in _KIND_CLASS and listed("upnp:class"):
+    criteria = f'{field} contains "{term}"'
+    if kind in _KIND_CLASS and _listed("upnp:class", caps):
         criteria += f' and upnp:class derivedfrom "{_KIND_CLASS[kind]}"'
     return criteria
 
@@ -62,6 +103,7 @@ class DlnaService:
         cache_ttl: float = 60.0,
         missing_ttl: float = 3.0,
         clock: Callable[[], float] = time.monotonic,
+        probe_repo: DlnaSearchProbeRepository | None = None,
     ):
         self.discovery = discovery or DlnaDiscovery()
         self.client = client or DlnaClient()
@@ -77,6 +119,11 @@ class DlnaService:
         self._missing_ids: dict[str, float] = {}
         self._refresh_task: asyncio.Task[None] | None = None
         self._search_caps: dict[str, tuple[float, list[str]]] = {}
+        # Without a repository every listed field is searched (no probe).
+        self._probe_repo = probe_repo
+        # One probe per server at a time; its fields are queried one after another.
+        self._probe_locks: dict[str, asyncio.Lock] = {}
+        self._probe_tasks: set[asyncio.Task[None]] = set()
 
     async def get_servers(self) -> list[DlnaServer]:
         """Explicitly refresh the list of available DLNA media servers."""
@@ -183,18 +230,211 @@ class DlnaService:
         q: str,
         kind: SearchKind = "all",
         container_id: str = "0",
-        starting_index: int = 0,
-        requested_count: int = 50,
-    ) -> BrowsePage:
-        """Search the server's own index below a container (live, no cache)."""
+    ) -> SearchPage:
+        """First page per searchable field, queried in parallel and merged.
+
+        Live, no cache and no deep paging. Hits are ordered title, artist, album.
+        """
         server = await self.resolve(server_id)
-        criteria = build_search_criteria(q, kind, await self._search_caps_for(server))
-        if criteria is None:
+        caps = await self._search_caps_for(server)
+        if not _listed(_TITLE, caps):
             raise DlnaSearchUnsupportedError("Media server cannot search by title")
-        page = await self.client.search(
-            server, container_id, criteria, starting_index, requested_count
+        fields = await self._probed_fields(server, caps)
+        if _TITLE not in fields:
+            raise DlnaSearchUnsupportedError("Media server library search is off")
+        results = await asyncio.gather(
+            *(
+                self._search_field(
+                    server, container_id, build_search_criteria(f, q, kind, caps)
+                )
+                for f in _SEARCH_FIELDS
+                if f in fields
+            ),
+            return_exceptions=True,
         )
-        return self._playable_page(server, page, kind)
+        pages = [r for r in results if isinstance(r, BrowsePage)]
+        errors = [r for r in results if isinstance(r, BaseException)]
+        for error in errors:
+            if not isinstance(error, DlnaBrowseError):
+                raise error
+        if not pages:
+            if self._probe_repo is not None and all(
+                isinstance(e, DlnaTimeoutError) or getattr(e, "error_code", None)
+                for e in errors
+            ):
+                # The search failed while in use: switched off with a visible reason.
+                await self._probe_repo.set_runtime_failure(
+                    server.id, datetime.now(UTC).isoformat()
+                )
+            raise errors[0]
+        seen: set[tuple[str, object]] = set()
+        merged = []
+        for item in (i for p in pages for i in p.items):
+            keys = {
+                ("id", item.id),
+                ("id", item.ref_id),
+                ("url", item.resource_url),
+                ("meta", _content_key(item)),
+            }
+            keys = {k for k in keys if k[1]}
+            if keys.isdisjoint(seen):
+                seen |= keys
+                merged.append(item)
+        more_hits = any(
+            (
+                p.total_matches > p.number_returned
+                if p.total_matches is not None
+                else p.number_returned >= SEARCH_PAGE_SIZE
+            )
+            for p in pages
+        )
+        page = self._playable_page(
+            server, BrowsePage(merged, len(merged), len(merged)), kind
+        )
+        return SearchPage(
+            page.items,
+            page.number_returned,
+            page.total_matches,
+            more_hits=more_hits,
+            partial=bool(errors),
+        )
+
+    async def _search_field(
+        self,
+        server: DlnaServer,
+        container_id: str,
+        criteria: str,
+        count: int = SEARCH_PAGE_SIZE,
+    ) -> BrowsePage:
+        try:
+            return await asyncio.wait_for(
+                self.client.search(server, container_id, criteria, 0, count),
+                SEARCH_FIELD_TIMEOUT,
+            )
+        except TimeoutError as exc:
+            raise DlnaTimeoutError("DLNA search timed out") from exc
+
+    async def _probed_fields(self, server: DlnaServer, caps: list[str]) -> list[str]:
+        """Fields to search: the user's choice first, else the stored probe (probing once)."""
+        listed = [f for f in _SEARCH_FIELDS if _listed(f, caps)]
+        if self._probe_repo is None:
+            return listed
+        setting = await self._probe_repo.get_setting(server.id)
+        if setting.user_choice == "off":
+            return []
+        if setting.user_choice == "on":
+            return listed
+        record = await self._probe_repo.get_record(server.id)
+        if record is None:
+            async with self._probe_locks.setdefault(server.id, asyncio.Lock()):
+                record = await self._probe_repo.get_record(
+                    server.id
+                )  # probed meanwhile?
+                if record is None:
+                    await self._probe(server, caps)
+                    record = await self._probe_repo.get_record(server.id)
+        if derive_state(record, setting)[0] == "runtime":
+            return []
+        return record.fields if record is not None else listed
+
+    async def _probe(self, server: DlnaServer, caps: list[str]) -> list[ProbeStep]:
+        """Sequential probe that stops at the first failing field; stores the result.
+
+        Only a timeout or a UPnP error counts as failing: an unreachable server
+        raises and stores nothing, so the next search probes again.
+        """
+        steps: list[ProbeStep] = []
+        result: ProbeResult = "passed"
+        code: str | None = None
+        if not _listed(_TITLE, caps):
+            result = "unsupported"
+        else:
+            for field in _PROBE_FIELDS:
+                if not _listed(field, caps):
+                    continue
+                criteria = build_search_criteria(field, _PROBE_TERM, "all", caps)
+                start = time.monotonic()
+                try:
+                    await self._search_field(server, "0", criteria, 1)
+                except DlnaBrowseError as exc:
+                    if not (isinstance(exc, DlnaTimeoutError) or exc.error_code):
+                        raise
+                    failed: Literal["slow", "error"] = (
+                        "slow" if isinstance(exc, DlnaTimeoutError) else "error"
+                    )
+                    steps.append(ProbeStep(field, failed, _since(start)))
+                    if field == _TITLE:
+                        result, code = failed, exc.error_code
+                    break
+                steps.append(ProbeStep(field, "passed", _since(start)))
+        passed = [s.field for s in steps if s.result == "passed"]
+        logger.info("DLNA search probe of %s: %s", server.id, passed or result)
+        if self._probe_repo is not None:
+            await self._probe_repo.save(server.id, passed, result, code)
+            if result == "passed":
+                await self._probe_repo.set_runtime_failure(server.id, None)
+        return steps
+
+    async def probe_search(self, server: DlnaServer) -> list[ProbeStep]:
+        """Probe the server's search again and store the result."""
+        caps = await self._search_caps_for(server)
+        async with self._probe_locks.setdefault(server.id, asyncio.Lock()):
+            return await self._probe(server, caps)
+
+    async def search_status(self, server_id: str) -> SearchStatus:
+        """State of the library search for the UI (Settings and the DLNA tab)."""
+        if self._probe_repo is None:
+            return SearchStatus(server_id, "untested", True, None, None, None, None)
+        record = await self._probe_repo.get_record(server_id)
+        setting = await self._probe_repo.get_setting(server_id)
+        state, enabled = derive_state(record, setting)
+        return SearchStatus(
+            server_id,
+            state,
+            enabled,
+            setting.user_choice,
+            record.probed_at if record else None,
+            record.error_code if record else None,
+            setting.runtime_failed_at,
+        )
+
+    async def set_search_choice(self, server_id: str, *, enabled: bool) -> SearchStatus:
+        """The user switches the library search on or off; saved at once."""
+        if self._probe_repo is not None:
+            await self._probe_repo.set_user_choice(
+                server_id, "on" if enabled else "off"
+            )
+        return await self.search_status(server_id)
+
+    async def retest_search(self, server: DlnaServer) -> RetestResult:
+        """Probe again; a pass switches back on only what OCT switched off itself."""
+        before = await self.search_status(server.id)
+        steps = await self.probe_search(server)
+        status = await self.search_status(server.id)
+        outcome: RetestOutcome
+        if before.user_choice is not None:
+            outcome = "kept"
+        elif status.state != "ok":
+            outcome = "failed"
+        elif before.state in ("ok", "untested"):
+            outcome = "unchanged"
+        else:
+            outcome = "switched_on"
+        return RetestResult(steps, outcome, status)
+
+    def probe_in_background(self, server: DlnaServer) -> None:
+        """Re-probe after a new setup without delaying the setup answer."""
+        if self._probe_repo is None:
+            return
+        task = asyncio.create_task(self._background_probe(server))
+        self._probe_tasks.add(task)  # keeps the task referenced until it ends
+        task.add_done_callback(self._probe_tasks.discard)
+
+    async def _background_probe(self, server: DlnaServer) -> None:
+        try:
+            await self.probe_search(server)
+        except Exception as exc:  # the stored result stays
+            logger.warning("DLNA search probe failed: %s", type(exc).__name__)
 
     async def _search_caps_for(self, server: DlnaServer) -> list[str]:
         """Search capabilities, cached per server for the discovery TTL."""
@@ -234,11 +474,16 @@ class DlnaService:
             items.append(item)
         return BrowsePage(items, page.number_returned, page.total_matches)
 
-    async def first_child_is_audio(self, server_id: str, container_id: str) -> bool:
-        """True if the first child of the container is an audio item."""
+    async def first_child(self, server_id: str, container_id: str) -> DlnaItem | None:
+        """First child of the container, None when it is empty."""
         server = await self.resolve(server_id)
         page = await self.client.browse(server, container_id, 0, 1)
-        return bool(page.items) and is_audio_item(page.items[0])
+        return page.items[0] if page.items else None
+
+    async def first_child_is_audio(self, server_id: str, container_id: str) -> bool:
+        """True if the first child of the container is an audio item."""
+        first = await self.first_child(server_id, container_id)
+        return first is not None and is_audio_item(first)
 
     async def get_object_path(self, server_id: str, object_id: str) -> ObjectPath:
         """Object plus its ancestors, read live."""
@@ -274,3 +519,7 @@ class DlnaService:
             if depth < ALBUM_SEARCH_MAX_DEPTH:
                 queue.extend((i.id, depth + 1) for i in containers)
         return None
+
+
+def _since(start: float) -> float:
+    return round(time.monotonic() - start, 1)

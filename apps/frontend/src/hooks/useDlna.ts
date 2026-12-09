@@ -8,11 +8,13 @@
 
 import {
   keepPreviousData,
+  type QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useCallback } from "react";
 import {
   browseDlna,
   disableNativeServer,
@@ -20,7 +22,12 @@ import {
   getDlnaObjectPath,
   getDlnaServers,
   getNativeServers,
+  getSearchSettings,
+  retestSearch,
   searchDlna,
+  setSearchEnabled,
+  type DlnaSearchSetting,
+  type DlnaSearchStatus,
 } from "../api/dlna";
 
 const GC_TIME_MS = 5_000;
@@ -43,10 +50,24 @@ export function useDlnaServers() {
   });
 }
 
-/** discover=false is the quick list of known servers; both share the invalidated key prefix. */
+/**
+ * discover=false is the quick list of known servers; both share the invalidated key prefix.
+ * Every list (the dialog prefetches the quick one) records servers whose search probe failed,
+ * so the browser offers only the folder filter, also when an edit opens it without the list.
+ */
 export const nativeServersQuery = (deviceId: string, discover: boolean) => ({
   queryKey: ["dlna", "native", deviceId, discover],
-  queryFn: ({ signal }: { signal: AbortSignal }) => getNativeServers(deviceId, signal, discover),
+  queryFn: async ({ signal, client }: { signal: AbortSignal; client: QueryClient }) => {
+    const list = await getNativeServers(deviceId, signal, discover);
+    for (const s of list.servers) {
+      if (s.search_status) {
+        // The stored status is the truth: it replaces a verdict learnt earlier in the session.
+        client.setQueryData(noSearchKey(s.server_id), false);
+        client.setQueryData(searchStatusKey(s.server_id), s.search_status);
+      } else if (s.search === false) markDlnaNoSearch(client, s.server_id);
+    }
+    return list;
+  },
   // Always refetched on mount, but the last list stays for an instant display.
   staleTime: 0,
   gcTime: Infinity,
@@ -90,19 +111,56 @@ export function useDlnaFolder(serverId: string, objectId: string) {
   });
 }
 
-/** Library search, paged like a folder; never cached (gcTime 0), so neither are its errors. */
-export function useDlnaSearch(serverId: string, q: string, containerId: string) {
-  return useInfiniteQuery({
-    queryKey: ["dlna", "search", serverId, containerId, q],
-    queryFn: ({ pageParam, signal }) => searchDlna(serverId, q, containerId, pageParam, signal),
+/** Library search: one merged page; never cached (gcTime 0), so neither are its errors. */
+export function useDlnaSearch(serverId: string, q: string) {
+  return useQuery({
+    queryKey: ["dlna", "search", serverId, q],
+    queryFn: ({ signal }) => searchDlna(serverId, q, signal),
     enabled: q !== "",
-    initialPageParam: 0,
-    getNextPageParam: (last) => (last.has_more ? last.next_index : undefined),
     staleTime: 0,
     gcTime: 0,
     retry: false,
     placeholderData: keepPreviousData,
   });
+}
+
+const noSearchKey = (serverId: string) => ["dlna", "noSearch", serverId];
+const searchStatusKey = (serverId: string) => ["dlna", "searchStatus", serverId];
+
+/** Records that a server cannot search (e.g. its stored search probe failed). */
+export const markDlnaNoSearch = (queryClient: QueryClient, serverId: string) => {
+  queryClient.setQueryData(noSearchKey(serverId), true);
+  queryClient.setQueryData(searchStatusKey(serverId), null);
+};
+
+/**
+ * Whether a server's search failed (unsupported, UPnP error, timeout): its browsers then only
+ * filter the open folder, for the session, so a weak server is not searched again.
+ */
+export function useDlnaNoSearch(serverId: string) {
+  const queryClient = useQueryClient();
+  const { data: status } = useQuery({
+    queryKey: searchStatusKey(serverId),
+    queryFn: () =>
+      queryClient.getQueryData<DlnaSearchStatus | null>(searchStatusKey(serverId)) ?? null,
+    initialData: null,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  const { data } = useQuery({
+    queryKey: noSearchKey(serverId),
+    // Never refetched (staleTime Infinity); a refetch would keep the verdict anyway.
+    queryFn: () => queryClient.getQueryData<boolean>(noSearchKey(serverId)) ?? false,
+    initialData: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  // A runtime failure is stored by the backend: the lists refetch to show its reason.
+  const markNoSearch = useCallback(() => {
+    markDlnaNoSearch(queryClient, serverId);
+    void queryClient.invalidateQueries({ queryKey: ["dlna", "native"] });
+  }, [queryClient, serverId]);
+  return { noSearch: data || (!!status && !status.enabled), status, markNoSearch };
 }
 
 export function useDlnaObjectPath(serverId: string, objectId: string | undefined) {
@@ -115,3 +173,46 @@ export function useDlnaObjectPath(serverId: string, objectId: string | undefined
     retry: false,
   });
 }
+
+const SETTINGS_KEY = ["dlna", "searchSettings"];
+
+/** The library search setting of every known server (Settings page). */
+export const useSearchSettings = () =>
+  useQuery({
+    queryKey: SETTINGS_KEY,
+    queryFn: ({ signal }) => getSearchSettings(false, signal),
+    staleTime: 0,
+  });
+
+/** "Find media servers": the same list after an SSDP rescan. */
+export function useRescanSearchSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => getSearchSettings(true),
+    onSuccess: (list) => queryClient.setQueryData(SETTINGS_KEY, list),
+  });
+}
+
+/** A changed setting replaces its row at once and stales the speakers' server lists. */
+function useSettingMutation<V, T extends { setting: DlnaSearchSetting }>(
+  fn: (vars: V) => Promise<T>
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: ({ setting }) => {
+      queryClient.setQueryData<DlnaSearchSetting[]>(SETTINGS_KEY, (list) =>
+        list?.map((s) => (s.server_id === setting.server_id ? setting : s))
+      );
+      void queryClient.invalidateQueries({ queryKey: ["dlna", "native"] });
+    },
+  });
+}
+
+export const useSetSearchEnabled = () =>
+  useSettingMutation(async ({ serverId, enabled }: { serverId: string; enabled: boolean }) => ({
+    setting: await setSearchEnabled(serverId, enabled),
+  }));
+
+export const useRetestSearch = () =>
+  useSettingMutation((serverId: string) => retestSearch(serverId));

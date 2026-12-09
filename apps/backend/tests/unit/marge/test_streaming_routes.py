@@ -21,6 +21,11 @@ from opencloudtouch.marge.service import MargeService
 from opencloudtouch.marge.source_repository import MediaServerSource
 
 
+def _request(host="192.0.2.10", authorization=None):
+    headers = {"authorization": authorization} if authorization else {}
+    return MagicMock(client=MagicMock(host=host), headers=headers)
+
+
 class TestPowerOnEndpoint:
     @pytest.mark.asyncio
     async def test_power_on_post_returns_204(self):
@@ -125,37 +130,79 @@ class TestStreamingFullAccount:
     @pytest.mark.asyncio
     async def test_returns_200_with_empty_presets(self):
         mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
-        result = await streaming_full_account("3784726", mock_marge)
+        result = await streaming_full_account("3784726", _request(), mock_marge)
         assert result.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_returns_empty_when_no_device_mapping(self):
-        """No device found for account UUID → empty presets, no crash."""
+    @pytest.mark.parametrize("host", ["192.0.2.10", None])
+    async def test_unmatched_caller_gets_503_without_body(self, host, caplog):
+        """Unknown IP or account: empty <devices/> would wipe the speaker (T35)."""
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value=None)
+        mock_marge.resolve_caller = AsyncMock(return_value=(None, None))
+        request = _request(host) if host else MagicMock(client=None, headers={})
 
-        result = await streaming_full_account("9999999", mock_marge)
-        assert result.status_code == 200
-        root = ElementTree.fromstring(result.body.decode())
-        assert root.findall(".//preset") == []
+        result = await streaming_full_account("9999999", request, mock_marge)
+
+        assert result.status_code == 503
+        assert result.body == b""
+        assert "9999999" in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_matches_device_by_client_ip(self):
+        mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.get_full_account = AsyncMock(return_value=([], []))
+
+        result = await streaming_full_account("acc", _request("192.0.2.7"), mock_marge)
+
+        mock_marge.resolve_caller.assert_awaited_once_with("acc", "192.0.2.7", None)
+        devices = ElementTree.fromstring(result.body.decode()).findall(
+            "./devices/device"
+        )
+        assert [d.get("deviceid") for d in devices] == ["AABB"]
+
+    @pytest.mark.asyncio
+    async def test_authorization_is_passed_on_and_refresh_header_sent(self):
+        mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", "new-token"))
+        mock_marge.get_full_account = AsyncMock(return_value=([], []))
+
+        result = await streaming_full_account(
+            "acc", _request(authorization="null"), mock_marge
+        )
+
+        mock_marge.resolve_caller.assert_awaited_once_with("acc", "192.0.2.10", "null")
+        assert (b"Refresh", b"new-token") in result.raw_headers
+
+    @pytest.mark.asyncio
+    async def test_no_refresh_header_when_speaker_holds_the_token(self):
+        mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.get_full_account = AsyncMock(return_value=([], []))
+
+        result = await streaming_full_account("acc", _request(), mock_marge)
+
+        assert b"refresh" not in {k.lower() for k, _ in result.raw_headers}
 
     @pytest.mark.asyncio
     async def test_media_type_is_bose_streaming(self):
         mock_marge = AsyncMock(spec=MargeService)
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
-        result = await streaming_full_account("3784726", mock_marge)
+        result = await streaming_full_account("3784726", _request(), mock_marge)
         assert "bose.streaming" in result.media_type
 
     @pytest.mark.asyncio
     async def test_returns_bose_account_xml(self):
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
-        result = await streaming_full_account("3784726", mock_marge)
+        result = await streaming_full_account("3784726", _request(), mock_marge)
         root = ElementTree.fromstring(result.body.decode())
         assert root.tag == "account"
         assert root.get("id") == "3784726"
@@ -172,10 +219,10 @@ class TestStreamingFullAccount:
         mock_preset.updated_at.timestamp.return_value = 1234567890
 
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([mock_preset], []))
 
-        result = await streaming_full_account("3784726", mock_marge)
+        result = await streaming_full_account("3784726", _request(), mock_marge)
         root = ElementTree.fromstring(result.body.decode())
         assert len(root.findall("./devices/device/presets/preset")) == 1
 
@@ -188,12 +235,13 @@ class TestStreamingFullAccount:
         mock_recent.name = "WDR 2"
         mock_recent.id = 42
         mock_recent.played_at = datetime(2026, 3, 29, 21, 33, tzinfo=UTC)
+        mock_recent.source_account = None
 
         mock_marge = AsyncMock(spec=MargeService)
-        mock_marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], [mock_recent]))
 
-        result = await streaming_full_account("3784726", mock_marge)
+        result = await streaming_full_account("3784726", _request(), mock_marge)
         root = ElementTree.fromstring(result.body.decode())
         recents = root.findall("./devices/device/recents/recent")
         assert len(recents) == 1
@@ -303,6 +351,7 @@ class TestAddRecent:
 
         service = AsyncMock(spec=MargeService)
         service.add_recent = AsyncMock(side_effect=lambda recent: _with_id(recent))
+        service.recent_source = AsyncMock(return_value=("TUNEIN", None))
         app.dependency_overrides[get_marge_service] = lambda: service
         yield service
         app.dependency_overrides.pop(get_marge_service, None)
@@ -327,6 +376,56 @@ class TestAddRecent:
         assert root.get("id") == "7"
         assert root.findtext("sourceid") == "25"
 
+    # Recorded from a speaker (2026-11-18), OCT URL and ids replaced by placeholders.
+    RADIO_BODY = (
+        "<recent><lastplayedat>2026-11-18T14:09:13+00:00</lastplayedat>"
+        "<sourceid>11</sourceid><name>Absolut relax</name><location>"
+        "http://oct.example:7777/core02/svc-bmx-adapter-orion/prod/orion/station"
+        "?data=e30=</location><contentItemType>stationurl</contentItemType></recent>"
+    )
+    FOLDER_BODY = (
+        "<recent><lastplayedat>2026-11-18T14:11:36+00:00</lastplayedat>"
+        "<sourceid>20000001</sourceid><name> Daniel in the Den</name>"
+        "<location>55810</location><contentItemType></contentItemType></recent>"
+    )
+    TRACK_BODY = FOLDER_BODY.replace("55810", "55811 TRACK")
+    ACCOUNT = "4D696E69-0000-0000-0000-00000000000A/0"
+
+    def _post(self, marge, body, resolved):
+        from fastapi.testclient import TestClient
+
+        from opencloudtouch.main import app
+
+        marge.recent_source.return_value = resolved
+        response = TestClient(app).post(self.URL, content=body)
+        assert response.status_code == 201
+        return marge.add_recent.await_args.args[0]
+
+    def test_recorded_radio_recent_keeps_type_without_account(self, marge):
+        stored = self._post(marge, self.RADIO_BODY, ("LOCAL_INTERNET_RADIO", None))
+
+        marge.recent_source.assert_awaited_once_with("AABB", "11")
+        assert (stored.source, stored.source_account, stored.item_type) == (
+            "LOCAL_INTERNET_RADIO",
+            None,
+            "stationurl",
+        )
+
+    def test_recorded_dlna_folder_recent_resolves_the_account(self, marge):
+        stored = self._post(marge, self.FOLDER_BODY, ("STORED_MUSIC", self.ACCOUNT))
+
+        marge.recent_source.assert_awaited_once_with("AABB", "20000001")
+        assert (stored.source, stored.source_account, stored.item_type) == (
+            "STORED_MUSIC",
+            self.ACCOUNT,
+            "folder",
+        )
+        assert (stored.location, stored.name) == ("55810", "Daniel in the Den")
+
+    def test_dlna_track_is_recognised_by_its_suffix(self, marge):
+        stored = self._post(marge, self.TRACK_BODY, ("STORED_MUSIC", self.ACCOUNT))
+        assert (stored.location, stored.item_type) == ("55811 TRACK", "track")
+
     @pytest.mark.parametrize(
         "body", ["not xml", "<other/>", "<recent><name>x</name></recent>"]
     )
@@ -337,6 +436,55 @@ class TestAddRecent:
 
         assert TestClient(app).post(self.URL, content=body).status_code == 400
         marge.add_recent.assert_not_awaited()
+
+
+class TestRecentSource:
+    """MargeService.recent_source resolves the sourceid of a reported recent."""
+
+    @staticmethod
+    def _service(account_uuid="acct", stored=None):
+        devices = AsyncMock()
+        devices.get_by_device_id = AsyncMock(
+            return_value=MagicMock(marge_account_uuid=account_uuid)
+        )
+        sources = AsyncMock()
+        now = datetime(2026, 11, 18, tzinfo=UTC)
+        sources.get_by_id = AsyncMock(
+            return_value=stored
+            and MediaServerSource(20000001, "acct", stored, "Server", now, now)
+        )
+        return (
+            MargeService(AsyncMock(), AsyncMock(), devices, source_repo=sources),
+            sources,
+        )
+
+    @pytest.mark.asyncio
+    async def test_media_server_id_resolves_to_stored_music_and_account(self):
+        service, sources = self._service(stored="4D696E69-0000-0000-0000-00000000000A")
+
+        assert await service.recent_source("AABB", "20000001") == (
+            "STORED_MUSIC",
+            "4D696E69-0000-0000-0000-00000000000A/0",
+        )
+        sources.get_by_id.assert_awaited_once_with("acct", 20000001)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "source_id,expected",
+        [("11", "LOCAL_INTERNET_RADIO"), ("25", "TUNEIN"), ("50", "STORED_MUSIC")],
+    )
+    async def test_fixed_ids_use_the_source_type_table(self, source_id, expected):
+        service, sources = self._service()
+
+        assert await service.recent_source("AABB", source_id) == (expected, None)
+        sources.get_by_id.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_unknown_ids_stay_raw_without_account(self):
+        service, _ = self._service(stored=None)
+
+        assert await service.recent_source("AABB", "20000009") == ("20000009", None)
+        assert await service.recent_source("AABB", "") == ("", None)
 
 
 def _with_id(recent):
@@ -350,7 +498,7 @@ class TestStreamingFullAccountSources:
     @staticmethod
     def _marge(stored):
         marge = AsyncMock(spec=MargeService)
-        marge.resolve_device_id_for_account = AsyncMock(return_value="AABB")
+        marge.resolve_caller = AsyncMock(return_value=("AABB", None))
         marge.get_full_account = AsyncMock(return_value=([], []))
         marge.list_sources = AsyncMock(return_value=stored)
         return marge
@@ -367,7 +515,7 @@ class TestStreamingFullAccountSources:
         migrations = AsyncMock()
         migrations.status = AsyncMock(return_value=(1, None))
 
-        result = await streaming_full_account("acc", marge, migrations)
+        result = await streaming_full_account("acc", _request(), marge, migrations)
 
         sources = self._sources(result)
         aux = next(s for s in sources if s.findtext("name") == "AUX")
@@ -388,7 +536,7 @@ class TestStreamingFullAccountSources:
         marge = self._marge([stored])
         marge.get_full_account = AsyncMock(return_value=([preset], []))
 
-        result = await streaming_full_account("acc", marge, None)
+        result = await streaming_full_account("acc", _request(), marge, None)
 
         root = ElementTree.fromstring(result.body.decode())
         entry = root.find("./devices/device/presets/preset")
@@ -401,6 +549,8 @@ class TestStreamingFullAccountSources:
         zero = AsyncMock()
         zero.status = AsyncMock(return_value=(0, None))
         for migrations in (zero, None):
-            result = await streaming_full_account("acc", self._marge([]), migrations)
+            result = await streaming_full_account(
+                "acc", _request(), self._marge([]), migrations
+            )
             aux = next(s for s in self._sources(result) if s.findtext("name") == "AUX")
             assert aux.findtext("sourceproviderid") == "41"

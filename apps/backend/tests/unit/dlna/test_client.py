@@ -69,6 +69,36 @@ def test_browse_page_parses_counts():
     assert track.media_class == "object.item.audioItem.musicTrack"
 
 
+def test_browse_page_parses_reference_and_child_count():
+    """UPnP CDS reference items (refID) and container childCount reach DlnaItem."""
+    xml = SOAP_RESPONSE.replace(
+        'container id="music" parentID="0"',
+        'container id="music" parentID="0" childCount="7"',
+    ).replace(
+        'item id="track-1" parentID="0"',
+        'item id="track-1" parentID="0" refID="orig-1"',
+    )
+    container, track = DlnaClient._parse_browse_response(xml).items
+    assert (container.child_count, container.ref_id) == (7, None)
+    assert (track.child_count, track.ref_id) == (None, "orig-1")
+
+
+def test_browse_page_parses_audio_format_attributes():
+    """DIDL-Lite res bitsPerSample, nrAudioChannels and sampleFrequency reach DlnaItem."""
+    xml = SOAP_RESPONSE.replace(
+        'res protocolInfo="http-get:*:audio/mpeg:*"',
+        'res protocolInfo="http-get:*:audio/flac:*" bitsPerSample="24"'
+        ' nrAudioChannels="1" sampleFrequency="44100"',
+    )
+    container, track = DlnaClient._parse_browse_response(xml).items
+    assert (track.bits_per_sample, track.audio_channels, track.sample_frequency) == (
+        24,
+        1,
+        44100,
+    )
+    assert container.bits_per_sample is None
+
+
 def test_parse_empty_result():
     response = """<?xml version="1.0"?>
     <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">

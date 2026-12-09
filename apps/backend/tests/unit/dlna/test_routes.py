@@ -79,6 +79,14 @@ def test_has_more_with_total():
     service.browse_page.assert_awaited_once_with("s1", "m", 2, 2)
 
 
+def test_internal_didl_fields_stay_out_of_the_response():
+    service = AsyncMock()
+    item = DlnaItem("t1", "0", "T", False, ref_id="o1", child_count=3)
+    service.browse_page.return_value = BrowsePage([item], 1, 1)
+    body = _client(service).get("/api/dlna/servers/s1/browse").json()
+    assert not {"ref_id", "child_count"} & set(body["items"][0])
+
+
 def test_has_more_without_total():
     service = AsyncMock()
     service.browse_page.return_value = BrowsePage([], 3, None)
@@ -122,11 +130,22 @@ def test_request_limits_422():
 
 def test_first_child_audio_route():
     service = AsyncMock()
-    service.first_child_is_audio.return_value = True
-    res = _client(service).get("/api/dlna/servers/s1/first-child-audio?object_id=f")
-    assert res.json() == {"first_child_is_audio": True}
-    service.first_child_is_audio.side_effect = LookupError("x")
-    res = _client(service).get("/api/dlna/servers/s1/first-child-audio?object_id=f")
+    url = "/api/dlna/servers/s1/first-child-audio?object_id=f"
+    for first, expected in [
+        (
+            DlnaItem("t", "f", "Song", False, media_class="object.item.audioItem"),
+            {"first_child_is_audio": True, "first_child_is_container": False},
+        ),
+        (
+            DlnaItem("sub", "f", "CD 1", True),
+            {"first_child_is_audio": False, "first_child_is_container": True},
+        ),
+        (None, {"first_child_is_audio": False, "first_child_is_container": False}),
+    ]:
+        service.first_child.return_value = first
+        assert _client(service).get(url).json() == expected
+    service.first_child.side_effect = LookupError("x")
+    res = _client(service).get(url)
     assert res.status_code == 404
 
 

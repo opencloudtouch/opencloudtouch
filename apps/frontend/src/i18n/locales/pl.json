@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} usunięty.",
     "noDevices": "Nie znaleziono urządzeń",
     "syncedFromDevice": "Presety załadowane z urządzenia pomyślnie.",
+    "keptStoredPresets": "Ten głośnik korzysta z innego serwera, zapisane presety pozostają bez zmian.",
     "savedStations": "Presety",
     "syncFromDevice": "Załaduj z urządzenia",
     "syncFromDeviceSyncing": "Synchronizacja...",
@@ -131,7 +132,10 @@
     "removeDeviceOffline": "„{{name}}” jest offline. Zostanie usunięte z OpenCloudTouch, zapisane presety zostają zachowane. Gdy wróci do sieci, następne wyszukiwanie może je dodać ponownie.",
     "removeDeviceConfirm": "Usuń",
     "deviceRemoved": "Usunięto „{{name}}”.",
-    "removeDeviceFailed": "Nie udało się usunąć „{{name}}”. Spróbuj ponownie."
+    "removeDeviceFailed": "Nie udało się usunąć „{{name}}”. Spróbuj ponownie.",
+    "browse": "Przeglądaj",
+    "browseTitle": "Odtwórz na {{device}}",
+    "browseSub": "Nie zmienia żadnego presetu."
   },
   "settings": {
     "title": "Ustawienia",
@@ -179,6 +183,76 @@
       "downloadFailedNetwork": "Nie udało się pobrać logów: serwer jest nieosiągalny. Sprawdź połączenie i spróbuj ponownie.",
       "downloadFailedHttp": "Nie udało się pobrać logów: serwer odpowiedział statusem {{status}}.",
       "downloadFailedUnknown": "Nie udało się pobrać logów: wystąpił nieoczekiwany błąd."
+    },
+    "dlnaServers": {
+      "title": "Serwery multimediów (DLNA)",
+      "description": "Wyszukiwanie w bibliotece odpytuje sam serwer multimediów. Jeśli nie odpowie na czas podczas testu, OpenCloudTouch je wyłącza. Filtr folderu działa zawsze.",
+      "searchLabel": "Wyszukiwanie w bibliotece",
+      "switchLabel": "Wyszukiwanie w bibliotece serwera {{name}}",
+      "on": "Wł.",
+      "off": "Wył.",
+      "status": {
+        "ok": {
+          "title": "Wyszukiwanie w bibliotece jest włączone",
+          "detail": "Test zaliczony {{date}}."
+        },
+        "autoSlow": {
+          "title": "Wyłączone automatycznie",
+          "detail": "Brak odpowiedzi w ciągu {{seconds}} s podczas testu z {{date}}."
+        },
+        "autoError": {
+          "title": "Wyłączone automatycznie",
+          "detail": "Serwer zgłosił błąd podczas testu z {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Wyłączone przez Ciebie",
+          "detail": "W oknie presetów pole wyszukiwania filtruje tylko otwarty folder."
+        },
+        "userOnFailed": {
+          "title": "Włączone, mimo że test się nie powiódł",
+          "detail": "Przeszukiwanie całej biblioteki może trwać długo. Podczas testu z {{date}} nie było odpowiedzi w ciągu {{seconds}} s."
+        },
+        "untested": {
+          "title": "Jeszcze nie testowano",
+          "detail": "Wyszukiwanie jest włączone. Przyciskiem „Testuj ponownie” OpenCloudTouch przetestuje serwer."
+        },
+        "unsupported": {
+          "title": "Wyszukiwanie niedostępne",
+          "detail": "Ten serwer nie oferuje wyszukiwania. Pole wyszukiwania filtruje tylko otwarty folder."
+        },
+        "testing": {
+          "title": "Trwa test",
+          "detail": "Trzy małe wyszukiwania jedno po drugim, każde najwyżej {{seconds}} s."
+        },
+        "runtime": {
+          "title": "Wyłączone automatycznie",
+          "detail": "Ostatnie wyszukiwanie nie otrzymało odpowiedzi."
+        }
+      },
+      "retest": "Testuj ponownie",
+      "retestLabel": "Przetestuj ponownie wyszukiwanie w bibliotece serwera {{name}}",
+      "testing": "Testowanie …",
+      "steps": {
+        "label": "Kroki testu",
+        "title": "Tytuł",
+        "album": "Album",
+        "artist": "Wykonawca"
+      },
+      "result": {
+        "passed": "Ponowny test: wyszukiwanie po tytule odpowiedziało w {{seconds}} s.",
+        "passedOn": "Wyszukiwanie w bibliotece jest znowu włączone.",
+        "slow": "Ponowny test: brak odpowiedzi w ciągu {{seconds}} s.",
+        "error": "Ponowny test: serwer zgłosił błąd ({{code}}).",
+        "kept": "Twoje ustawienie pozostaje bez zmian.",
+        "failed": "Test się nie powiódł. Spróbuj ponownie."
+      },
+      "toggleFailed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
+      "empty": {
+        "title": "Nie znamy jeszcze żadnych serwerów multimediów",
+        "text": "Serwery multimediów pojawią się tutaj, gdy OpenCloudTouch znajdzie je w sieci.",
+        "action": "Szukaj serwerów multimediów"
+      },
+      "loadError": "Nie udało się wczytać serwerów multimediów"
     }
   },
   "manualIpModal": {
@@ -503,8 +577,7 @@
         "finalizing": "Konfigurowanie urządzenia...",
         "btnRetryFinalize": "Spróbuj ponownie",
         "finalizeUuid": "UUID urządzenia ustawiony: {{uuid}}",
-        "finalizeUuidKept": "UUID urządzenia zachowany: {{uuid}}",
-        "finalizeUuidReplaced": "UUID urządzenia zastąpiony (inne urządzenie używało tego samego): {{uuid}}",
+        "finalizeHouseholdAccount": "Głośnik używa wspólnego konta OCT: {{uuid}}",
         "finalizeSources": "Sources.xml zapisany",
         "finalizeSystemConfig": "SystemConfigurationDB.xml obecny",
         "groupSources": "Sources.xml",
@@ -710,7 +783,12 @@
       "device_unreachable": "Urządzenie jest nieosiągalne. Sprawdź, czy jest włączone i połączone z siecią. Akcja nie została wykonana. Spróbuj ponownie, gdy urządzenie będzie znów online.",
       "not_found": "Nie znaleziono żądanego zasobu.",
       "validation_error": "Żądanie zawiera nieprawidłowe dane. Sprawdź wprowadzone wartości.",
-      "internal_error": "Wystąpił błąd wewnętrzny. Spróbuj ponownie później."
+      "internal_error": "Wystąpił błąd wewnętrzny. Spróbuj ponownie później.",
+      "dlna_upstream_error": "Serwer multimediów zgłosił błąd. Spróbuj ponownie później.",
+      "dlna_server_timeout": "Serwer multimediów nie odpowiedział. Spróbuj ponownie.",
+      "dlna_server_not_found": "Nie znaleziono serwera multimediów. Sprawdź, czy jest włączony.",
+      "dlna_object_not_found": "Wybranego elementu nie ma już na serwerze multimediów.",
+      "dlna_folder_no_audio_first": "Pierwszy element w tym folderze nie jest utworem. Wybierz utwór lub inny folder."
     },
     "loadFailed": "Ładowanie nie powiodło się. Spróbuj ponownie.",
     "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
@@ -939,6 +1017,8 @@
     "prStarting": "Uruchamianie…",
     "prFailed": "Nie udało się uruchomić",
     "presetStarted": "{{name}} jest odtwarzane (preset {{n}})",
+    "recentStarted": "{{name}} jest odtwarzane",
+    "nothingToPlay": "Nic jeszcze nie było odtwarzane. Uruchom preset, a „Odtwórz” wznowi tutaj odtwarzanie.",
     "presetPausedAnn": "{{name}} wstrzymano",
     "presetFailedAnn": "Nie udało się uruchomić presetu {{n}} ({{name}}). Dotknij ponownie, aby spróbować jeszcze raz.",
     "noPresetToStart": "Nie zapisano jeszcze żadnego presetu. Najpierw przypisz stację do presetu.",
@@ -1083,6 +1163,7 @@
       "ready": "Gotowy",
       "notEnabled": "Nieskonfigurowany",
       "unavailable": "Niedostępny",
+      "pendingRestart": "Będzie dostępny, gdy ten głośnik znów będzie osiągalny, lub skonfiguruj go tutaj teraz.",
       "enable": "Skonfiguruj",
       "enableLabel": "Skonfiguruj {{name}}",
       "openLabel": "Otwórz {{name}}",
@@ -1103,12 +1184,13 @@
       "sameHostTitle": "Dwa serwery pod jednym adresem IP",
       "sameHostText": "Głośnik może widzieć tylko jeden z dwóch serwerów, które dzielą adres IP. Lepiej używaj jednego serwera na IP.",
       "removeTitle": "Usunąć {{name}}?",
-      "removeText": "Głośnik przestanie korzystać z tego serwera multimediów.",
+      "removeText": "Serwer multimediów zostanie usunięty ze wszystkich głośników tego gospodarstwa. Presety pozostaną bez zmian.",
       "removeSlots": "Presety na miejscach {{slots}} nadal odtwarzają z tego serwera. Pozostaną zapisane, ale nie zagrają, dopóki serwer nie zostanie ponownie skonfigurowany.",
       "removeAnyway": "Usuń mimo to",
       "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie."
     },
     "browser": {
+      "unplayable": "Nie do odtworzenia na głośniku",
       "breadcrumb": "Ścieżka folderu",
       "up": "W górę",
       "loading": "Wczytywanie folderu",
@@ -1120,6 +1202,7 @@
       "selectLabel": "Wybierz {{title}}",
       "selectFolderLabel": "Wybierz cały folder {{title}}",
       "wholeFolder": "Cały folder jako preset",
+      "wholeFolderPlay": "Cały folder",
       "folderContents": "Zawartość",
       "openLabel": "Otwórz folder {{title}}",
       "retry": "Spróbuj ponownie",
@@ -1129,6 +1212,7 @@
       "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom."
     },
     "search": {
+      "clear": "Wyczyść pole wyszukiwania",
       "label": "Przeszukaj bibliotekę",
       "scopeLabel": "Szukaj w",
       "scope": {
@@ -1140,7 +1224,18 @@
       "results": "Wyniki: {{count}}",
       "noResults": "Brak wyników.",
       "error": "Wyszukiwanie nie powiodło się.",
-      "unsupported": "Ten serwer nie może przeszukiwać swojej biblioteki: pole filtruje tylko otwarty folder."
+      "unsupported": "Ten serwer nie oferuje wyszukiwania. Pole filtruje otwarty folder.",
+      "moreHits": "Jest więcej wyników – zawęź wyszukiwanie.",
+      "partial": "Nie wszystkie pola odpowiedziały na czas.",
+      "off": {
+        "title": "Wyszukiwanie w bibliotece jest wyłączone",
+        "autoSlow": "Brak odpowiedzi w ciągu {{seconds}} s podczas testu z {{date}}. Pole filtruje otwarty folder.",
+        "autoError": "Serwer zgłosił błąd podczas testu z {{date}}. Pole filtruje otwarty folder.",
+        "runtime": "Ostatnie wyszukiwanie nie otrzymało odpowiedzi. Pole filtruje otwarty folder.",
+        "user": "Wyłączono je w Ustawieniach. Pole filtruje otwarty folder.",
+        "link": "Zmień w Ustawieniach"
+      },
+      "unsupportedTitle": "Wyszukiwanie niedostępne"
     },
     "album": {
       "open": "Otwórz widok albumu"
@@ -1155,10 +1250,36 @@
     },
     "save": {
       "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Zapisać mimo to?",
-      "hiResFlac": "Ten utwór to plik FLAC wysokiej rozdzielczości ({{khz}} kHz). Głośnik nie może go odtworzyć; przekonwertuj go na serwerze multimediów do 16 bitów/48 kHz lub mniej.",
+      "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Zapisać mimo to?",
+      "unsupportedFlac": "Głośnik odtwarza pliki FLAC tylko jako 8 lub 16 bitów stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go zapisać; przekonwertuj go na serwerze multimediów lub wybierz inny utwór.",
       "saveAnyway": "Zapisz mimo to",
       "chooseAnother": "Wybierz coś innego",
       "saving": "Zapisywanie w presecie {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Odtwórz",
+    "playLabel": "Odtwórz {{title}}",
+    "starting": "Uruchamianie na {{device}} …",
+    "nowPlayingOn": "Odtwarzanie na {{device}}",
+    "failedTitle": "Odtwarzanie nie powiodło się",
+    "failedText": "Głośnik nie mógł tego odtworzyć.",
+    "failedFormat": "Głośnik nie może odtworzyć tego formatu. Przekonwertuj plik na serwerze multimediów do 16 bitów/48 kHz lub mniej.",
+    "notSetUp": "Ten głośnik nie jest jeszcze skonfigurowany dla OpenCloudTouch. Najpierw skonfiguruj go za pomocą kreatora konfiguracji.",
+    "failedBadge": "Niepowodzenie",
+    "idleHint": "Odtwarzanie nie zmienia żadnego presetu.",
+    "playing": "Odtwarzane",
+    "playFolder": "Odtwórz folder",
+    "playFolderLabel": "Odtwórz cały folder {{title}}",
+    "playAnyway": "Odtwórz mimo to",
+    "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Odtworzyć mimo to?",
+    "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Odtworzyć mimo to?",
+    "unsupportedFlac": "Głośnik odtwarza FLAC tylko jako 8- lub 16-bitowe stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go odtworzyć; przekonwertuj go na serwerze multimediów lub wybierz inny utwór.",
+    "saveAsPreset": "Zapisz jako preset",
+    "saveLabel": "Zapisz {{title}} jako preset",
+    "pickSlot": "Wybierz preset",
+    "slotEmpty": "Pusty",
+    "slotOverwrite": "Zostanie zastąpiony",
+    "streamNameHint": "Potrzebne tylko do zapisania. Do odtwarzania wystarczy URL."
   }
 }

@@ -232,6 +232,18 @@ def oct_station_uuid(location: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
+def orion_station(location: str) -> dict[str, str]:
+    """Payload of an OCT Orion location ``...orion/station?data=<base64 json>``, else {}."""
+    if "/orion/station" not in location:
+        return {}
+    data = parse_qs(urlparse(location).query).get("data")
+    try:
+        decoded = json.loads(base64.urlsafe_b64decode(data[0])) if data else {}
+    except ValueError:
+        return {}
+    return decoded if isinstance(decoded, dict) else {}
+
+
 def preset_from_content_item(
     device_id: str,
     slot: int,

@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} verwijderd.",
     "noDevices": "Geen apparaten gevonden",
     "syncedFromDevice": "Presets succesvol geladen van apparaat.",
+    "keptStoredPresets": "Deze speaker gebruikt een andere server, de opgeslagen presets blijven ongewijzigd.",
     "savedStations": "Presets",
     "syncFromDevice": "Laden van apparaat",
     "syncFromDeviceSyncing": "Synchroniseren...",
@@ -131,7 +132,10 @@
     "removeDeviceOffline": "\"{{name}}\" is offline. Het wordt uit OpenCloudTouch verwijderd, de opgeslagen presets blijven behouden. Zodra het weer in het netwerk zit, kan de volgende zoekopdracht het opnieuw toevoegen.",
     "removeDeviceConfirm": "Verwijderen",
     "deviceRemoved": "\"{{name}}\" is verwijderd.",
-    "removeDeviceFailed": "„{{name}}” kon niet worden verwijderd. Probeer het opnieuw."
+    "removeDeviceFailed": "„{{name}}” kon niet worden verwijderd. Probeer het opnieuw.",
+    "browse": "Bladeren",
+    "browseTitle": "Afspelen op {{device}}",
+    "browseSub": "Wijzigt geen presets."
   },
   "settings": {
     "title": "Instellingen",
@@ -179,6 +183,76 @@
       "downloadFailedNetwork": "Logs konden niet worden gedownload: de server is niet bereikbaar. Controleer de verbinding en probeer het opnieuw.",
       "downloadFailedHttp": "Logs konden niet worden gedownload: de server antwoordde met status {{status}}.",
       "downloadFailedUnknown": "Logs konden niet worden gedownload: er is een onverwachte fout opgetreden."
+    },
+    "dlnaServers": {
+      "title": "Mediaservers (DLNA)",
+      "description": "Bibliotheek zoeken vraagt de mediaserver zelf. Antwoordt die tijdens de test niet op tijd, dan zet OpenCloudTouch het uit. Het mapfilter werkt altijd.",
+      "searchLabel": "Bibliotheek zoeken",
+      "switchLabel": "Bibliotheek zoeken voor {{name}}",
+      "on": "Aan",
+      "off": "Uit",
+      "status": {
+        "ok": {
+          "title": "Bibliotheek zoeken staat aan",
+          "detail": "Test geslaagd op {{date}}."
+        },
+        "autoSlow": {
+          "title": "Automatisch uitgezet",
+          "detail": "Geen antwoord binnen {{seconds}} seconden bij de test van {{date}}."
+        },
+        "autoError": {
+          "title": "Automatisch uitgezet",
+          "detail": "De server meldde een fout bij de test van {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Door jou uitgezet",
+          "detail": "In het presetdialoogvenster filtert het zoekveld alleen de geopende map."
+        },
+        "userOnFailed": {
+          "title": "Aan, hoewel de test mislukte",
+          "detail": "Zoeken in de hele bibliotheek kan lang duren. Bij de test van {{date}} kwam geen antwoord binnen {{seconds}} seconden."
+        },
+        "untested": {
+          "title": "Nog niet getest",
+          "detail": "Zoeken staat aan. Met ‘Opnieuw testen’ test OpenCloudTouch de server."
+        },
+        "unsupported": {
+          "title": "Geen zoekfunctie beschikbaar",
+          "detail": "Deze server biedt geen zoekfunctie. Het zoekveld filtert alleen de geopende map."
+        },
+        "testing": {
+          "title": "Test bezig",
+          "detail": "Drie kleine zoekopdrachten achter elkaar, maximaal {{seconds}} seconden per zoekopdracht."
+        },
+        "runtime": {
+          "title": "Automatisch uitgezet",
+          "detail": "De laatste zoekopdracht kreeg geen antwoord."
+        }
+      },
+      "retest": "Opnieuw testen",
+      "retestLabel": "Bibliotheek zoeken van {{name}} opnieuw testen",
+      "testing": "Bezig met testen …",
+      "steps": {
+        "label": "Teststappen",
+        "title": "Titel",
+        "album": "Album",
+        "artist": "Artiest"
+      },
+      "result": {
+        "passed": "Opnieuw getest: de titelzoekopdracht antwoordde in {{seconds}} s.",
+        "passedOn": "Bibliotheek zoeken staat weer aan.",
+        "slow": "Opnieuw getest: geen antwoord binnen {{seconds}} seconden.",
+        "error": "Opnieuw getest: de server meldde een fout ({{code}}).",
+        "kept": "Je instelling blijft ongewijzigd.",
+        "failed": "De test is mislukt. Probeer het opnieuw."
+      },
+      "toggleFailed": "De instelling kon niet worden opgeslagen. Probeer het opnieuw.",
+      "empty": {
+        "title": "Nog geen mediaservers bekend",
+        "text": "Mediaservers verschijnen hier zodra OpenCloudTouch ze in het netwerk heeft gevonden.",
+        "action": "Mediaservers zoeken"
+      },
+      "loadError": "Mediaservers konden niet worden geladen"
     }
   },
   "manualIpModal": {
@@ -503,8 +577,7 @@
         "finalizing": "Apparaat wordt ingesteld...",
         "btnRetryFinalize": "Opnieuw proberen",
         "finalizeUuid": "Apparaat-UUID ingesteld: {{uuid}}",
-        "finalizeUuidKept": "Apparaat-UUID behouden: {{uuid}}",
-        "finalizeUuidReplaced": "Apparaat-UUID vervangen (een ander apparaat gebruikte dezelfde): {{uuid}}",
+        "finalizeHouseholdAccount": "Luidspreker gebruikt het gedeelde OCT-account: {{uuid}}",
         "finalizeSources": "Sources.xml geschreven",
         "finalizeSystemConfig": "SystemConfigurationDB.xml aanwezig",
         "groupSources": "Sources.xml",
@@ -710,7 +783,12 @@
       "device_unreachable": "Het apparaat is niet bereikbaar. Controleer of het is ingeschakeld en met het netwerk is verbonden. De actie is niet uitgevoerd. Probeer het opnieuw zodra het weer online is.",
       "not_found": "De gevraagde bron is niet gevonden.",
       "validation_error": "De aanvraag bevat ongeldige gegevens. Controleer je invoer.",
-      "internal_error": "Er is een interne fout opgetreden. Probeer het later opnieuw."
+      "internal_error": "Er is een interne fout opgetreden. Probeer het later opnieuw.",
+      "dlna_upstream_error": "De mediaserver meldde een fout. Probeer het later opnieuw.",
+      "dlna_server_timeout": "De mediaserver antwoordde niet. Probeer het opnieuw.",
+      "dlna_server_not_found": "Mediaserver niet gevonden. Controleer of hij aanstaat.",
+      "dlna_object_not_found": "Het gekozen item staat niet meer op de mediaserver.",
+      "dlna_folder_no_audio_first": "Het eerste item in deze map is geen nummer. Kies een nummer of een andere map."
     },
     "loadFailed": "Laden mislukt. Probeer het opnieuw.",
     "unknown": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
@@ -939,6 +1017,8 @@
     "prStarting": "Starten…",
     "prFailed": "Starten mislukt",
     "presetStarted": "{{name}} speelt (preset {{n}})",
+    "recentStarted": "{{name}} speelt",
+    "nothingToPlay": "Nog niets recent afgespeeld. Start een preset, dan gaat „Afspelen” hier verder.",
     "presetPausedAnn": "{{name}} gepauzeerd",
     "presetFailedAnn": "Preset {{n}} ({{name}}) kon niet worden gestart. Tik opnieuw om het nog eens te proberen.",
     "noPresetToStart": "Er is nog geen preset opgeslagen. Wijs eerst een zender toe aan een preset.",
@@ -1083,6 +1163,7 @@
       "ready": "Gereed",
       "notEnabled": "Niet ingesteld",
       "unavailable": "Niet beschikbaar",
+      "pendingRestart": "Wordt beschikbaar zodra deze speaker weer bereikbaar is, of stel het hier nu in.",
       "enable": "Instellen",
       "enableLabel": "{{name}} instellen",
       "openLabel": "{{name}} openen",
@@ -1103,12 +1184,13 @@
       "sameHostTitle": "Twee servers op één IP-adres",
       "sameHostText": "De speaker ziet mogelijk maar één van twee servers die een IP-adres delen. Gebruik liever één server per IP.",
       "removeTitle": "{{name}} verwijderen?",
-      "removeText": "De speaker gebruikt deze mediaserver dan niet meer.",
+      "removeText": "De mediaserver wordt van alle speakers van dit huishouden verwijderd. Presets blijven ongewijzigd.",
       "removeSlots": "Presets op plaatsen {{slots}} spelen nog af van deze server. Ze blijven bewaard, maar spelen pas weer als de server opnieuw is ingesteld.",
       "removeAnyway": "Toch verwijderen",
       "removeFailed": "De server kon niet worden verwijderd. Probeer het opnieuw."
     },
     "browser": {
+      "unplayable": "Niet af te spelen op de speaker",
       "breadcrumb": "Mappad",
       "up": "Omhoog",
       "loading": "Map laden",
@@ -1120,6 +1202,7 @@
       "selectLabel": "{{title}} selecteren",
       "selectFolderLabel": "Hele map {{title}} selecteren",
       "wholeFolder": "Hele map als preset",
+      "wholeFolderPlay": "Hele map",
       "folderContents": "Inhoud",
       "openLabel": "Map {{title}} openen",
       "retry": "Opnieuw proberen",
@@ -1129,6 +1212,7 @@
       "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond."
     },
     "search": {
+      "clear": "Zoekveld wissen",
       "label": "Bibliotheek doorzoeken",
       "scopeLabel": "Zoeken in",
       "scope": {
@@ -1140,7 +1224,18 @@
       "results": "Resultaten: {{count}}",
       "noResults": "Geen resultaten.",
       "error": "Het zoeken is mislukt.",
-      "unsupported": "Deze server kan zijn bibliotheek niet doorzoeken: het veld filtert alleen de geopende map."
+      "unsupported": "Deze server biedt geen zoekfunctie. Het veld filtert de geopende map.",
+      "moreHits": "Er zijn meer treffers – verfijn je zoekopdracht.",
+      "partial": "Niet elk veld antwoordde op tijd.",
+      "off": {
+        "title": "Bibliotheek zoeken staat uit",
+        "autoSlow": "Geen antwoord binnen {{seconds}} seconden bij de test van {{date}}. Het veld filtert de geopende map.",
+        "autoError": "De server meldde een fout bij de test van {{date}}. Het veld filtert de geopende map.",
+        "runtime": "De laatste zoekopdracht kreeg geen antwoord. Het veld filtert de geopende map.",
+        "user": "Je hebt het uitgezet in Instellingen. Het veld filtert de geopende map.",
+        "link": "Wijzigen in Instellingen"
+      },
+      "unsupportedTitle": "Geen zoekfunctie beschikbaar"
     },
     "album": {
       "open": "Albumweergave openen"
@@ -1155,10 +1250,36 @@
     },
     "save": {
       "noAudioFirst": "Het eerste item in deze map is geen nummer (bijvoorbeeld een albumhoes). De speaker kan het mogelijk niet afspelen. Toch opslaan?",
-      "hiResFlac": "Dit nummer is een hoge-resolutie-FLAC ({{khz}} kHz). De speaker kan het niet afspelen; converteer het op de mediaserver naar 16 bit/48 kHz of minder.",
+      "subfolderFirst": "Het eerste item in deze map is een submap, geen nummer. De speaker kan de map mogelijk niet afspelen. Toch opslaan?",
+      "unsupportedFlac": "De speaker speelt FLAC alleen af als 8 of 16 bit stereo tot 48 kHz. Dit nummer is dat niet en kan daarom niet worden opgeslagen; converteer het op de mediaserver of kies een ander nummer.",
       "saveAnyway": "Toch opslaan",
       "chooseAnother": "Iets anders kiezen",
       "saving": "Opslaan op preset {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Afspelen",
+    "playLabel": "{{title}} afspelen",
+    "starting": "Starten op {{device}} …",
+    "nowPlayingOn": "Speelt op {{device}}",
+    "failedTitle": "Afspelen niet mogelijk",
+    "failedText": "De speaker kon dit niet afspelen.",
+    "failedFormat": "De speaker kan dit formaat niet afspelen. Zet het bestand op de mediaserver om naar 16 bit/48 kHz of minder.",
+    "notSetUp": "Deze speaker is nog niet ingesteld voor OpenCloudTouch. Stel hem eerst in met de installatiewizard.",
+    "failedBadge": "Mislukt",
+    "idleHint": "Afspelen wijzigt geen presets.",
+    "playing": "Speelt",
+    "playFolder": "Map afspelen",
+    "playFolderLabel": "Hele map {{title}} afspelen",
+    "playAnyway": "Toch afspelen",
+    "noAudioFirst": "Het eerste item in deze map is geen nummer (bijvoorbeeld een hoesafbeelding). De speaker kan het mogelijk niet afspelen. Toch afspelen?",
+    "subfolderFirst": "Het eerste item in deze map is een submap, geen nummer. De speaker kan de map mogelijk niet afspelen. Toch afspelen?",
+    "unsupportedFlac": "De speaker speelt FLAC alleen af als 8- of 16-bit stereo tot 48 kHz. Dit nummer is dat niet en kan dus niet worden afgespeeld; converteer het op de mediaserver of kies een ander nummer.",
+    "saveAsPreset": "Opslaan als preset",
+    "saveLabel": "{{title}} opslaan als preset",
+    "pickSlot": "Kies een preset",
+    "slotEmpty": "Leeg",
+    "slotOverwrite": "Wordt vervangen",
+    "streamNameHint": "Alleen nodig om op te slaan. Om af te spelen is de URL genoeg."
   }
 }

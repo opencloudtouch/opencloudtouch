@@ -11,8 +11,12 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 type Schemas = components["schemas"];
 export type DlnaItem = Schemas["DlnaItem"];
 export type DlnaBrowsePage = Schemas["DlnaBrowseResponse"];
+export type DlnaSearchPage = Schemas["DlnaSearchResponse"];
 export type DlnaObjectPath = Schemas["DlnaObjectPath"];
 export type NativeServer = Schemas["NativeServer"];
+export type DlnaSearchSetting = Schemas["DlnaSearchSetting"];
+export type DlnaSearchStatus = Schemas["DlnaSearchStatus"];
+export type DlnaRetestResult = Schemas["DlnaRetestResponse"];
 export type NativeServerList = Schemas["NativeServerList"];
 export type DlnaPresetRequest = Schemas["PresetDlnaRequest"];
 export type PresetResponse = Schemas["PresetResponse"];
@@ -49,18 +53,15 @@ export async function browseDlna(
   return response.json();
 }
 
-/** One page of the server's own search below containerId ("0" = whole library). */
+/** The server's own library search: one merged first page, no paging (has_more is false). */
 export async function searchDlna(
   serverId: string,
   q: string,
-  containerId: string,
-  startingIndex: number,
   signal?: AbortSignal
-): Promise<DlnaBrowsePage> {
+): Promise<DlnaSearchPage> {
   const query = new URLSearchParams({
     q,
-    container_id: containerId,
-    starting_index: String(startingIndex),
+    container_id: "0",
     requested_count: String(DLNA_PAGE_SIZE),
   });
   const response = await fetch(`${serverUrl(serverId)}/search?${query}`, { signal });
@@ -92,14 +93,13 @@ export async function getFirstChildAudio(
   serverId: string,
   objectId: string,
   signal?: AbortSignal
-): Promise<boolean> {
+): Promise<Schemas["FirstChildAudio"]> {
   const response = await fetch(
     `${serverUrl(serverId)}/first-child-audio?${new URLSearchParams({ object_id: objectId })}`,
     { signal }
   );
   await throwIfNotOk(response, "Failed to check folder content");
-  const body: Schemas["FirstChildAudio"] = await response.json();
-  return body.first_child_is_audio;
+  return response.json();
 }
 
 /**
@@ -137,6 +137,38 @@ export async function disableNativeServer(
     method: "DELETE",
   });
   await throwIfNotOk(response, "Failed to remove media server");
+}
+
+/** Library search setting of every known server; discover=true rescans the network first. */
+export async function getSearchSettings(
+  discover: boolean,
+  signal?: AbortSignal
+): Promise<DlnaSearchSetting[]> {
+  const response = await fetch(`${API_BASE_URL}/api/dlna/search-settings?discover=${discover}`, {
+    signal,
+  });
+  await throwIfNotOk(response, "Failed to load media server search settings");
+  return response.json();
+}
+
+export async function setSearchEnabled(
+  serverId: string,
+  enabled: boolean
+): Promise<DlnaSearchSetting> {
+  const response = await fetch(`${serverUrl(serverId)}/search`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+  await throwIfNotOk(response, "Failed to save media server search setting");
+  return response.json();
+}
+
+/** At most three small searches (title, album, artist); the answer comes at the end. */
+export async function retestSearch(serverId: string): Promise<DlnaRetestResult> {
+  const response = await fetch(`${serverUrl(serverId)}/search/retest`, { method: "POST" });
+  await throwIfNotOk(response, "Failed to test media server search");
+  return response.json();
 }
 
 /** 409 dlna_folder_no_audio_first carries extra.title; resend with confirm: true to save anyway. */

@@ -25,10 +25,15 @@ from opencloudtouch.core.exceptions import (
 )
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.client import StoredMusicItem
+from opencloudtouch.devices.marge_url import fetch_device_marge_url, points_at_this_oct
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.presets.models import Preset, SourceTab
-from opencloudtouch.presets.parser import DevicePresetParser, oct_station_uuid
+from opencloudtouch.presets.parser import (
+    DevicePresetParser,
+    oct_station_uuid,
+    orion_station,
+)
 from opencloudtouch.presets.repository import PresetRepository
 
 # Small /navigate pages: one 1000-item request of a 1447-item parent took > 15 s
@@ -535,23 +540,24 @@ class PresetService:
         await self._publish_all(device_id)
         return count
 
-    async def sync_presets_from_device(self, device_id: str) -> int:
+    async def sync_presets_from_device(self, device_id: str) -> int | None:
         """Sync presets from the speaker (see ``_sync_from_device``) and publish them."""
         count = await self._sync_from_device(device_id)
         await self._publish_all(device_id)
         return count
 
-    async def _sync_from_device(self, device_id: str) -> int:
+    async def _sync_from_device(self, device_id: str) -> int | None:
         """Sync presets from physical device to OCT database.
 
         Fetches presets from device's /presets endpoint and imports them into OCT.
-        This is useful when a device was configured by another OCT instance or manually.
+        Only a speaker that uses this OCT as its Marge server is imported (see
+        ``_uses_this_oct``); otherwise the stored presets stay and None is returned.
 
         Args:
             device_id: Device identifier
 
         Returns:
-            Number of presets synced
+            Number of presets synced, None when the stored presets were kept
 
         Raises:
             ValueError: If device not found
@@ -608,8 +614,34 @@ class PresetService:
         # Always publish: OCT's own save already updated the DB, so a diff hides it.
         await self._publish_all(device_id)
 
-    async def _import_presets(self, device_id: str, root: Any) -> int:
-        """Store a speaker's <presets> list as the device's OCT rows (the one importer)."""
+    async def _uses_this_oct(self, device_id: str) -> bool:
+        """Import gate: only a speaker whose margeURL points at this OCT is imported.
+
+        A speaker of another Marge server (or one whose /info is unreadable) would
+        otherwise overwrite and clear the presets OCT stores for it.
+        """
+        if os.getenv("OCT_MOCK_MODE", "false").lower() == "true":
+            return True  # mock speakers have no /info
+        device = await self.device_repository.get_by_device_id(device_id)
+        try:
+            marge_url = await self._fetch_marge_url(device.ip) if device else None
+        except (httpx.HTTPError, DeviceConnectionError):
+            marge_url = None
+        if marge_url and await points_at_this_oct(marge_url):
+            return True
+        logger.info(
+            "Speaker %s does not use this OCT as its Marge server: keeping stored presets",
+            clip_for_log(device_id, 64),
+        )
+        return False
+
+    async def _import_presets(self, device_id: str, root: Any) -> int | None:
+        """Store a speaker's <presets> list as the device's OCT rows (the one importer).
+
+        Returns the number imported, or None when the gate kept the stored presets.
+        """
+        if not await self._uses_this_oct(device_id):
+            return None
         slots_on_device = [elem.get("id") for elem in root.findall("preset")]
         parsed_presets = [
             preset
@@ -681,6 +713,7 @@ class PresetService:
             await client.close()
 
     _fetch_device_presets = staticmethod(fetch_device_presets)
+    _fetch_marge_url = staticmethod(fetch_device_marge_url)
 
 
 async def match_stored_music_preset(
@@ -727,7 +760,8 @@ async def match_content_item_preset(
 
     Compares source and location (and the account when both carry one) with the
     stored rows; never the station name, which another app may have changed. An
-    OCT radio preset stored with its stream URL matches by its station UUID.
+    OCT radio preset stored with its stream URL matches by its station UUID; one
+    played through OCT's Orion location by the stream URL or TuneIn id it carries.
     """
     if not info.location:
         return None
@@ -739,6 +773,8 @@ async def match_content_item_preset(
         )
         return None
     uuid = oct_station_uuid(info.location)
+    orion = orion_station(info.location)
+    stream_url, tunein_id = orion.get("streamUrl"), orion.get("tuneinId")
     account = (info.source_account or "").casefold()
 
     def _same(p: Preset) -> bool:
@@ -746,8 +782,11 @@ async def match_content_item_preset(
             return False
         if account and p.source_account and p.source_account.casefold() != account:
             return False
-        return p.station_url == info.location or (
-            uuid is not None and p.station_uuid == uuid
+        return (
+            p.station_url == info.location
+            or (uuid is not None and p.station_uuid == uuid)
+            or (bool(stream_url) and p.station_url == stream_url)
+            or (bool(tunein_id) and p.station_uuid == tunein_id)
         )
 
     return next((p for p in presets if _same(p)), None)

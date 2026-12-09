@@ -59,6 +59,15 @@ class DeviceConnectionError(OpenCloudTouchError):
         super().__init__(f"{message}: {device_ip}")
 
 
+class DeviceCommandRejectedError(OpenCloudTouchError):
+    """Raised when a reachable speaker answers a command with an error."""
+
+    def __init__(self, device_ip: str, error_value: str = ""):
+        self.device_ip = device_ip
+        self.error_value = error_value
+        super().__init__(f"Speaker rejected the command ({error_value}): {device_ip}")
+
+
 class DiscoveryError(OpenCloudTouchError):
     """Raised when device discovery fails."""
 

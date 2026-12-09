@@ -73,7 +73,7 @@ def _finalize_patches(
 
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
                 new_callable=AsyncMock,
                 return_value=AccountPairingResult(
                     success=True, had_uuid=had_uuid, uuid=uuid, message="OK"
@@ -173,7 +173,7 @@ class TestFinalizeDeviceEdgeCases:
         service = WizardService(device_repo=repo)
 
         with patch(
-            "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_account_uuid_unique",
+            "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
             new_callable=AsyncMock,
             side_effect=RuntimeError("Unexpected"),
         ):

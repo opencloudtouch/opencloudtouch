@@ -17,6 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A speaker migration service records a migration version per speaker at startup and when a speaker comes back online; no migration step is registered yet, so the existing provider ids stay unchanged
 - Playback errors reported by the speaker (`errorUpdate`) are forwarded as a `source_error` event on the device event stream
 - Now-playing shows the preset number of a playing DLNA preset (matched by location and account), and shuffle/repeat are read from the speaker and set with its keys; previous/next follow the speaker's skip markers (`skip_enabled`, `skip_previous_enabled`), the preset row state no longer jumps while the speaker restarts a track, and the preset of any source is matched by its ContentItem
+- Household account: setup wizard step 8 puts every speaker into one shared Marge account (OCT's DB is written before the speaker); `/full` answers only the calling speaker, identified by a per-device Marge token (`Refresh`/`Credentials` headers), else by its IP, else HTTP 503; a speaker identified by its token from a new IP gets its IP updated
+- Household media servers: a server set up on one speaker is stored for the account and pushed to every speaker; a new `pending` state shows a speaker that has not picked it up yet, and removing a ready server removes it on all speakers without touching presets
+
+### Removed
+- The meaningless `uuid_was_collision` field of the setup wizard finalize response (`POST /api/setup/wizard/finalize`); no client reads it
+
+### Fixed
+- Presets: OCT no longer overwrites or clears its stored presets from a speaker whose margeURL points at another Marge server or whose `/info` cannot be read; the import logs one line and keeps the stored presets (GET presets, POST sync and the presetsUpdated event); "Vom Gerät laden" then shows a hint that the stored presets stay unchanged instead of the success message (`kept_stored_presets` in the POST sync response).
+- Play now: when a speaker refuses a station or reports a source error, OCT reads its margeURL once; if it does not point at this OCT, the play dialog adds that the speaker must be set up with the setup wizard first (502 `speaker_not_set_up`, `not_set_up` on the `source_error` event). Normal playback adds no request.
 
 ### Security
 - The container image is based on the current `python:3.11-slim` (3.11.18, Debian 13) and no longer ships curl and its 21 dependent libraries (Kerberos, LDAP, SASL, GnuTLS, ...) or pip/setuptools/wheel; the health check uses bash instead of curl. Release builds no longer reuse a cached `apt-get upgrade` layer, so every release ships the Debian security fixes available at build time

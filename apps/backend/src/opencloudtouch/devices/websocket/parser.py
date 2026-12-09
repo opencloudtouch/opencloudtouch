@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 from xml.etree.ElementTree import Element
 
 from defusedxml import ElementTree as ET
@@ -29,6 +29,7 @@ class EventType(str, Enum):
     NOW_PLAYING = "now_playing"
     VOLUME = "volume"
     PRESETS = "presets"
+    NOW_SELECTION = "now_selection"  # trigger only: fetch /now_playing
     ZONE = "zone"
     GROUP = "group"
     CONNECTION = "connection"
@@ -41,6 +42,7 @@ class EventType(str, Enum):
 # Map XML element tag → EventType
 _TAG_MAP: dict[str, EventType] = {
     "nowPlayingUpdated": EventType.NOW_PLAYING,
+    "nowSelectionUpdated": EventType.NOW_SELECTION,
     "volumeUpdated": EventType.VOLUME,
     "presetsUpdated": EventType.PRESETS,
     "zoneUpdated": EventType.ZONE,
@@ -51,7 +53,9 @@ _TAG_MAP: dict[str, EventType] = {
 }
 
 # Root elements that are not <updates> but known and harmless
-_IGNORED_ROOT_ELEMENTS = frozenset({"SoundTouchSdkInfo", "userActivityUpdate"})
+_IGNORED_ROOT_ELEMENTS = frozenset(
+    {"SoundTouchSdkInfo", "userActivityUpdate", "userInactivityUpdate"}
+)
 
 
 @dataclass
@@ -60,15 +64,16 @@ class DeviceEvent:
 
     device_id: str
     event_type: EventType
-    now_playing: Optional[NowPlayingInfo] = None
-    volume: Optional[VolumeInfo] = None
-    connection_state: Optional[ConnectionState] = None
+    now_playing: NowPlayingInfo | None = None
+    volume: VolumeInfo | None = None
+    connection_state: ConnectionState | None = None
     error_code: int | None = None  # SOURCE_ERROR only
     error_name: str = ""
     error_severity: str = ""
+    not_set_up: bool = False  # SOURCE_ERROR: the speaker's margeURL is not this OCT
     presets: list[dict[str, Any]] | None = None  # PRESETS: full list, REST shape
     raw_xml: str = ""
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 def parse_event(xml_string: str) -> DeviceEvent | None:

@@ -332,6 +332,23 @@ class TestNowPlayingDlnaFields:
         data = _now_playing_to_dict(_dlna_info(), online=True)
         assert data["dlna"] is True
 
+    def test_dlna_location_is_exposed_for_play_now(self):
+        """Play now matches the played DLNA item by location, like preset rows."""
+        from opencloudtouch.devices.api.event_routes import _dlna_fields
+
+        assert _now_playing_to_dict(_dlna_info(), online=True)["location"] == _LOC
+        assert _dlna_fields(_dlna_info(), None)["location"] == _LOC
+
+    def test_radio_location_is_not_exposed(self):
+        """A radio location may carry a stream URL: only DLNA locations leave."""
+        from opencloudtouch.devices.api.event_routes import _dlna_fields
+
+        radio = NowPlayingInfo(
+            source="LOCAL_INTERNET_RADIO", state="PLAY_STATE", location="http://x/s?t=1"
+        )
+        assert _now_playing_to_dict(radio, online=True)["location"] is None
+        assert _dlna_fields(radio, None)["location"] is None
+
     @pytest.mark.parametrize(
         ("source", "account", "expected"),
         [

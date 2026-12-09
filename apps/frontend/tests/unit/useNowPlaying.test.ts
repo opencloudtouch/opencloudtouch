@@ -604,3 +604,37 @@ describe("useNowPlaying – SSE push events", () => {
     expect(result.current.nowPlaying?.track).toBe("Untouched");
   });
 });
+
+describe("useNowPlaying – out-of-order answers", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    _resetOfflineStore();
+    mockFetch.mockReset();
+    vi.stubGlobal("fetch", mockFetch);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("drops the answer of a fetch that a newer fetch overtook", async () => {
+    const answer = (repeat: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ source: "STORED_MUSIC", state: "PLAY_STATE", repeat_setting: repeat }),
+    });
+    let releaseStale: (v: unknown) => void = () => {};
+    mockFetch
+      .mockReturnValueOnce(new Promise((r) => (releaseStale = r))) // initial fetch, answers late
+      .mockResolvedValueOnce(answer("REPEAT_ONE")); // refresh after a key press
+
+    const { result } = renderHook(() => useNowPlaying("device-race"));
+    await act(() => result.current.refresh());
+    expect(result.current.nowPlaying?.repeat_setting).toBe("REPEAT_ONE");
+
+    await act(async () => releaseStale(answer("REPEAT_ALL")));
+    expect(result.current.nowPlaying?.repeat_setting).toBe("REPEAT_ONE");
+  });
+});

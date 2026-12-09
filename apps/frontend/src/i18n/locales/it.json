@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} eliminato.",
     "noDevices": "Nessun dispositivo trovato",
     "syncedFromDevice": "Preset caricati con successo dal dispositivo.",
+    "keptStoredPresets": "Questo altoparlante usa un altro server, i preset salvati restano invariati.",
     "savedStations": "Preset",
     "syncFromDevice": "Carica dal dispositivo",
     "syncFromDeviceSyncing": "Sync...",
@@ -131,7 +132,10 @@
     "removeDeviceOffline": "«{{name}}» è offline. Viene rimosso da OpenCloudTouch, i suoi preset salvati vengono conservati. Quando sarà di nuovo in rete, la prossima ricerca potrà aggiungerlo di nuovo.",
     "removeDeviceConfirm": "Rimuovi",
     "deviceRemoved": "«{{name}}» è stato rimosso.",
-    "removeDeviceFailed": "Impossibile rimuovere «{{name}}». Riprova."
+    "removeDeviceFailed": "Impossibile rimuovere «{{name}}». Riprova.",
+    "browse": "Sfoglia",
+    "browseTitle": "Riproduci su {{device}}",
+    "browseSub": "Non modifica alcun preset."
   },
   "settings": {
     "title": "Impostazioni",
@@ -179,6 +183,76 @@
       "downloadFailedNetwork": "Impossibile scaricare i log: il server non è raggiungibile. Controlla la connessione e riprova.",
       "downloadFailedHttp": "Impossibile scaricare i log: il server ha risposto con lo stato {{status}}.",
       "downloadFailedUnknown": "Impossibile scaricare i log: si è verificato un errore imprevisto."
+    },
+    "dlnaServers": {
+      "title": "Server multimediali (DLNA)",
+      "description": "La ricerca nella libreria interroga il server multimediale stesso. Se durante il test non risponde in tempo, OpenCloudTouch la disattiva. Il filtro cartella funziona sempre.",
+      "searchLabel": "Ricerca nella libreria",
+      "switchLabel": "Ricerca nella libreria di {{name}}",
+      "on": "Sì",
+      "off": "No",
+      "status": {
+        "ok": {
+          "title": "La ricerca nella libreria è attiva",
+          "detail": "Test superato il {{date}}."
+        },
+        "autoSlow": {
+          "title": "Disattivata automaticamente",
+          "detail": "Nessuna risposta entro {{seconds}} secondi nel test del {{date}}."
+        },
+        "autoError": {
+          "title": "Disattivata automaticamente",
+          "detail": "Il server ha segnalato un errore nel test del {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Disattivata da te",
+          "detail": "Nella finestra dei preset il campo di ricerca filtra solo la cartella aperta."
+        },
+        "userOnFailed": {
+          "title": "Attiva, anche se il test è fallito",
+          "detail": "Cercare in tutta la libreria può richiedere molto tempo. Nel test del {{date}} non è arrivata risposta entro {{seconds}} secondi."
+        },
+        "untested": {
+          "title": "Non ancora testato",
+          "detail": "La ricerca è attiva. Con «Testa di nuovo» OpenCloudTouch testa il server."
+        },
+        "unsupported": {
+          "title": "Nessuna ricerca disponibile",
+          "detail": "Questo server non offre una ricerca. Il campo di ricerca filtra solo la cartella aperta."
+        },
+        "testing": {
+          "title": "Test in corso",
+          "detail": "Tre piccole ricerche di seguito, al massimo {{seconds}} secondi ciascuna."
+        },
+        "runtime": {
+          "title": "Disattivata automaticamente",
+          "detail": "L'ultima ricerca non ha risposto."
+        }
+      },
+      "retest": "Testa di nuovo",
+      "retestLabel": "Testa di nuovo la ricerca di {{name}}",
+      "testing": "Test in corso …",
+      "steps": {
+        "label": "Passaggi del test",
+        "title": "Titolo",
+        "album": "Album",
+        "artist": "Artista"
+      },
+      "result": {
+        "passed": "Testato di nuovo: la ricerca per titolo ha risposto in {{seconds}} s.",
+        "passedOn": "La ricerca nella libreria è di nuovo attiva.",
+        "slow": "Testato di nuovo: nessuna risposta entro {{seconds}} secondi.",
+        "error": "Testato di nuovo: il server ha segnalato un errore ({{code}}).",
+        "kept": "La tua impostazione resta invariata.",
+        "failed": "Il test non è riuscito. Riprova."
+      },
+      "toggleFailed": "Impossibile salvare l'impostazione. Riprova.",
+      "empty": {
+        "title": "Nessun server multimediale noto finora",
+        "text": "I server multimediali compaiono qui non appena OpenCloudTouch li trova nella rete.",
+        "action": "Cerca server multimediali"
+      },
+      "loadError": "Impossibile caricare i server multimediali"
     }
   },
   "manualIpModal": {
@@ -503,8 +577,7 @@
         "finalizing": "Configurazione in corso...",
         "btnRetryFinalize": "Riprova",
         "finalizeUuid": "UUID del dispositivo impostato: {{uuid}}",
-        "finalizeUuidKept": "UUID del dispositivo mantenuto: {{uuid}}",
-        "finalizeUuidReplaced": "UUID del dispositivo sostituito (un altro dispositivo usava lo stesso): {{uuid}}",
+        "finalizeHouseholdAccount": "Il diffusore usa l'account OCT condiviso: {{uuid}}",
         "finalizeSources": "Sources.xml scritto",
         "finalizeSystemConfig": "SystemConfigurationDB.xml presente",
         "groupSources": "Sources.xml",
@@ -710,7 +783,12 @@
       "device_unreachable": "Il dispositivo non è raggiungibile. Verifica che sia acceso e collegato alla rete. L'azione non è stata eseguita. Riprova quando torna online.",
       "not_found": "La risorsa richiesta non è stata trovata.",
       "validation_error": "La richiesta contiene dati non validi. Controlla i dati inseriti.",
-      "internal_error": "Si è verificato un errore interno. Riprova più tardi."
+      "internal_error": "Si è verificato un errore interno. Riprova più tardi.",
+      "dlna_upstream_error": "Il media server ha segnalato un errore. Riprova più tardi.",
+      "dlna_server_timeout": "Il media server non ha risposto. Riprova.",
+      "dlna_server_not_found": "Media server non trovato. Verifica che sia acceso.",
+      "dlna_object_not_found": "L'elemento selezionato non è più sul media server.",
+      "dlna_folder_no_audio_first": "Il primo elemento di questa cartella non è un brano. Scegli un brano o un'altra cartella."
     },
     "loadFailed": "Caricamento fallito. Riprovare.",
     "unknown": "Si è verificato un errore imprevisto. Riprovare.",
@@ -939,6 +1017,8 @@
     "prStarting": "Avvio…",
     "prFailed": "Avvio non riuscito",
     "presetStarted": "{{name}} è in riproduzione (preset {{n}})",
+    "recentStarted": "{{name}} è in riproduzione",
+    "nothingToPlay": "Non hai ancora riprodotto nulla. Avvia un preset, poi «Riproduci» riprenderà da qui.",
     "presetPausedAnn": "{{name}} in pausa",
     "presetFailedAnn": "Impossibile avviare il preset {{n}} ({{name}}). Tocca di nuovo per riprovare.",
     "noPresetToStart": "Nessun preset salvato. Assegna prima una stazione a un preset.",
@@ -1083,6 +1163,7 @@
       "ready": "Pronto",
       "notEnabled": "Non configurato",
       "unavailable": "Non disponibile",
+      "pendingRestart": "Sarà disponibile non appena questo altoparlante sarà di nuovo raggiungibile, oppure configuralo qui ora.",
       "enable": "Configura",
       "enableLabel": "Configura {{name}}",
       "openLabel": "Apri {{name}}",
@@ -1103,12 +1184,13 @@
       "sameHostTitle": "Due server sullo stesso indirizzo IP",
       "sameHostText": "L'altoparlante potrebbe vedere solo uno dei due server che condividono un indirizzo IP. Meglio un server per IP.",
       "removeTitle": "Rimuovere {{name}}?",
-      "removeText": "L'altoparlante non userà più questo server multimediale.",
+      "removeText": "Il server multimediale viene rimosso da tutti gli altoparlanti di questa casa. I preset restano invariati.",
       "removeSlots": "I preset nelle posizioni {{slots}} riproducono ancora da questo server. Restano salvati, ma non suoneranno finché il server non verrà configurato di nuovo.",
       "removeAnyway": "Rimuovi comunque",
       "removeFailed": "Impossibile rimuovere il server. Riprova."
     },
     "browser": {
+      "unplayable": "Non riproducibile sul diffusore",
       "breadcrumb": "Percorso cartella",
       "up": "Su",
       "loading": "Caricamento cartella",
@@ -1120,6 +1202,7 @@
       "selectLabel": "Seleziona {{title}}",
       "selectFolderLabel": "Seleziona l'intera cartella {{title}}",
       "wholeFolder": "Intera cartella come preset",
+      "wholeFolderPlay": "Cartella intera",
       "folderContents": "Contenuto",
       "openLabel": "Apri cartella {{title}}",
       "retry": "Riprova",
@@ -1129,6 +1212,7 @@
       "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore."
     },
     "search": {
+      "clear": "Svuota il campo di ricerca",
       "label": "Cerca nella libreria",
       "scopeLabel": "Cerca in",
       "scope": {
@@ -1140,7 +1224,18 @@
       "results": "Risultati: {{count}}",
       "noResults": "Nessun risultato.",
       "error": "La ricerca non è riuscita.",
-      "unsupported": "Questo server non può cercare nella sua libreria: il campo filtra solo la cartella aperta."
+      "unsupported": "Questo server non offre una ricerca. Il campo filtra la cartella aperta.",
+      "moreHits": "Ci sono altri risultati – affina la ricerca.",
+      "partial": "Non tutti i campi hanno risposto in tempo.",
+      "off": {
+        "title": "La ricerca nella libreria è disattivata",
+        "autoSlow": "Nessuna risposta entro {{seconds}} secondi nel test del {{date}}. Il campo filtra la cartella aperta.",
+        "autoError": "Il server ha segnalato un errore nel test del {{date}}. Il campo filtra la cartella aperta.",
+        "runtime": "L'ultima ricerca non ha risposto. Il campo filtra la cartella aperta.",
+        "user": "L'hai disattivata nelle Impostazioni. Il campo filtra la cartella aperta.",
+        "link": "Modifica nelle Impostazioni"
+      },
+      "unsupportedTitle": "Nessuna ricerca disponibile"
     },
     "album": {
       "open": "Apri vista album"
@@ -1155,10 +1250,36 @@
     },
     "save": {
       "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Salvare comunque?",
-      "hiResFlac": "Questo brano è un FLAC ad alta risoluzione ({{khz}} kHz). Il diffusore non può riprodurlo; convertilo a 16 bit/48 kHz o meno sul media server.",
+      "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Salvare comunque?",
+      "unsupportedFlac": "Il diffusore riproduce i FLAC solo a 8 o 16 bit stereo fino a 48 kHz. Questo brano non lo è e quindi non può essere salvato; convertilo sul media server o scegli un altro brano.",
       "saveAnyway": "Salva comunque",
       "chooseAnother": "Scegli altro",
       "saving": "Salvataggio sul preset {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Riproduci",
+    "playLabel": "Riproduci {{title}}",
+    "starting": "Avvio su {{device}} …",
+    "nowPlayingOn": "In riproduzione su {{device}}",
+    "failedTitle": "Riproduzione non riuscita",
+    "failedText": "L'altoparlante non è riuscito a riprodurlo.",
+    "failedFormat": "L'altoparlante non può riprodurre questo formato. Converti il file sul media server a 16 bit/48 kHz o meno.",
+    "notSetUp": "Questo altoparlante non è ancora configurato per OpenCloudTouch. Configuralo prima con la procedura guidata di configurazione.",
+    "failedBadge": "Non riuscito",
+    "idleHint": "La riproduzione non modifica alcun preset.",
+    "playing": "In riproduzione",
+    "playFolder": "Riproduci cartella",
+    "playFolderLabel": "Riproduci tutta la cartella {{title}}",
+    "playAnyway": "Riproduci comunque",
+    "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Riprodurre comunque?",
+    "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Riprodurre comunque?",
+    "unsupportedFlac": "L'altoparlante riproduce FLAC solo in stereo a 8 o 16 bit fino a 48 kHz. Questo brano non lo è, quindi non può essere riprodotto; convertilo sul server multimediale o scegli un altro brano.",
+    "saveAsPreset": "Salva come preset",
+    "saveLabel": "Salva {{title}} come preset",
+    "pickSlot": "Scegli un preset",
+    "slotEmpty": "Vuoto",
+    "slotOverwrite": "Verrà sostituito",
+    "streamNameHint": "Serve solo per salvare. Per riprodurre basta l'URL."
   }
 }

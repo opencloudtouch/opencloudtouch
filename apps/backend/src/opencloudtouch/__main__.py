@@ -7,4 +7,5 @@ from opencloudtouch.main import app
 
 if __name__ == "__main__":
     cfg = get_config()
-    uvicorn.run(app, host=cfg.host, port=cfg.port)  # nosec B104
+    # h11 keeps header name casing; the speaker needs "Refresh"/"Credentials" exact.
+    uvicorn.run(app, host=cfg.host, port=cfg.port, http="h11")  # nosec B104

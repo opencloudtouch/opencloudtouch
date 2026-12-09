@@ -58,6 +58,14 @@ export const Icon = {
         <path d="M12 8h.01" />
       </>
     ),
+  Ban: (s = 18) =>
+    svg(
+      s,
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <path d="m4.9 4.9 14.2 14.2" />
+      </>
+    ),
   Alert: (s = 22) =>
     svg(
       s,
@@ -429,6 +437,16 @@ export const Icon = {
       <>
         <rect width="20" height="15" x="2" y="7" rx="2" ry="2" />
         <polyline points="17 2 12 7 7 2" />
+      </>
+    ),
+  Library: (s = 18) =>
+    svg(
+      s,
+      <>
+        <path d="m16 6 4 14" />
+        <path d="M12 6v14" />
+        <path d="M8 8v12" />
+        <path d="M4 4v16" />
       </>
     ),
   Music: (s = 20) =>

@@ -22,6 +22,8 @@ export default defineConfig({
       "**/dist/**",
       "**/tests/real/**", // Exclude real device tests from default runs
       "**/tests/e2e/**", // Exclude Cypress E2E tests
+      "**/tests/playwright/**", // Playwright specs run with npm run test:pw
+      "**/tests/hardware-pw/**", // Playwright hardware specs run with npm run test:hw:pw
     ],
     coverage: {
       provider: "v8",

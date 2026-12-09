@@ -33,7 +33,9 @@
     "noStation": "No station",
     "powerButton": "Power on/off",
     "playbackTitle": "Playback",
-    "shuffle": { "label": "Shuffle" },
+    "shuffle": {
+      "label": "Shuffle"
+    },
     "repeat": {
       "label": "Repeat: {{mode}}",
       "REPEAT_OFF": "off",
@@ -70,6 +72,7 @@
     "presetDeleted": "Preset {{number}} deleted.",
     "noDevices": "No devices found",
     "syncedFromDevice": "Presets successfully loaded from device.",
+    "keptStoredPresets": "This speaker uses another server, the stored presets stay unchanged.",
     "savedStations": "Presets",
     "syncFromDevice": "Load from device",
     "syncFromDeviceSyncing": "Sync...",
@@ -129,7 +132,10 @@
     "removeDeviceOffline": "\"{{name}}\" is offline. It is removed from OpenCloudTouch, its saved presets are kept. Once it is back on the network, the next scan can add it again.",
     "removeDeviceConfirm": "Remove",
     "deviceRemoved": "\"{{name}}\" was removed.",
-    "removeDeviceFailed": "\"{{name}}\" could not be removed. Please try again."
+    "removeDeviceFailed": "\"{{name}}\" could not be removed. Please try again.",
+    "browse": "Browse",
+    "browseTitle": "Play on {{device}}",
+    "browseSub": "Does not change any preset."
   },
   "settings": {
     "title": "Settings",
@@ -177,6 +183,76 @@
       "downloadFailedNetwork": "Logs could not be downloaded: the server could not be reached. Check your connection and try again.",
       "downloadFailedHttp": "Logs could not be downloaded: the server responded with status {{status}}.",
       "downloadFailedUnknown": "Logs could not be downloaded: an unexpected error occurred."
+    },
+    "dlnaServers": {
+      "title": "Media servers (DLNA)",
+      "description": "Library search asks the media server itself. If the server does not answer in time during the test, OpenCloudTouch switches it off. The folder filter always works.",
+      "searchLabel": "Library search",
+      "switchLabel": "Library search for {{name}}",
+      "on": "On",
+      "off": "Off",
+      "status": {
+        "ok": {
+          "title": "Library search is on",
+          "detail": "Test passed on {{date}}."
+        },
+        "autoSlow": {
+          "title": "Switched off automatically",
+          "detail": "No answer within {{seconds}} seconds when tested on {{date}}."
+        },
+        "autoError": {
+          "title": "Switched off automatically",
+          "detail": "The server reported an error when tested on {{date}} ({{code}})."
+        },
+        "userOff": {
+          "title": "Switched off by you",
+          "detail": "In the preset dialog the search field only filters the open folder."
+        },
+        "userOnFailed": {
+          "title": "On, although the test failed",
+          "detail": "Searching the whole library can take a long time. The test on {{date}} got no answer within {{seconds}} seconds."
+        },
+        "untested": {
+          "title": "Not tested yet",
+          "detail": "Search is on. \"Test again\" lets OpenCloudTouch test the server."
+        },
+        "unsupported": {
+          "title": "No search available",
+          "detail": "This server does not offer a search. The search field only filters the open folder."
+        },
+        "testing": {
+          "title": "Testing",
+          "detail": "Three small searches in a row, at most {{seconds}} seconds each."
+        },
+        "runtime": {
+          "title": "Switched off automatically",
+          "detail": "The last search did not answer."
+        }
+      },
+      "retest": "Test again",
+      "retestLabel": "Test library search of {{name}} again",
+      "testing": "Testing …",
+      "steps": {
+        "label": "Test steps",
+        "title": "Title",
+        "album": "Album",
+        "artist": "Artist"
+      },
+      "result": {
+        "passed": "Tested again: the title search answered in {{seconds}} s.",
+        "passedOn": "Library search is on again.",
+        "slow": "Tested again: no answer within {{seconds}} seconds.",
+        "error": "Tested again: the server reported an error ({{code}}).",
+        "kept": "Your setting is unchanged.",
+        "failed": "The test failed. Try again."
+      },
+      "toggleFailed": "The setting could not be saved. Try again.",
+      "empty": {
+        "title": "No media servers known yet",
+        "text": "Media servers appear here once OpenCloudTouch has found them on the network.",
+        "action": "Find media servers"
+      },
+      "loadError": "Media servers could not be loaded"
     }
   },
   "manualIpModal": {
@@ -502,8 +578,7 @@
         "finalizing": "Setting up device...",
         "btnRetryFinalize": "Retry",
         "finalizeUuid": "Device UUID set: {{uuid}}",
-        "finalizeUuidKept": "Device UUID kept: {{uuid}}",
-        "finalizeUuidReplaced": "Device UUID replaced (another device used the same one): {{uuid}}",
+        "finalizeHouseholdAccount": "Speaker uses the shared OCT account: {{uuid}}",
         "finalizeSources": "Sources.xml written",
         "finalizeSystemConfig": "SystemConfigurationDB.xml present",
         "groupSources": "Sources.xml",
@@ -708,7 +783,12 @@
       "device_unreachable": "The device is not reachable. Check that it is switched on and connected to the network. The action was not carried out. Try again once it is back online.",
       "not_found": "The requested resource was not found.",
       "validation_error": "The request contains invalid data. Please check your inputs.",
-      "internal_error": "An internal error occurred. Please try again later."
+      "internal_error": "An internal error occurred. Please try again later.",
+      "dlna_upstream_error": "The media server reported an error. Try again later.",
+      "dlna_server_timeout": "The media server did not answer. Try again.",
+      "dlna_server_not_found": "Media server not found. Check that it is switched on.",
+      "dlna_object_not_found": "The selected item is no longer on the media server.",
+      "dlna_folder_no_audio_first": "The first item in this folder is not a song. Choose a track or another folder."
     },
     "loadFailed": "Failed to load. Please try again.",
     "unknown": "An unexpected error occurred. Please try again.",
@@ -937,6 +1017,8 @@
     "prStarting": "Starting…",
     "prFailed": "Could not start",
     "presetStarted": "{{name}} is playing (preset {{n}})",
+    "recentStarted": "{{name}} is playing",
+    "nothingToPlay": "Nothing played recently. Start a preset, then Play continues here.",
     "presetPausedAnn": "{{name}} paused",
     "presetFailedAnn": "Preset {{n}} ({{name}}) could not be started. Tap it to try again.",
     "noPresetToStart": "No preset is saved yet. Assign a station to a preset first.",
@@ -1081,6 +1163,7 @@
       "ready": "Ready",
       "notEnabled": "Not set up",
       "unavailable": "Not available",
+      "pendingRestart": "Becomes available once this speaker is reachable again, or set it up here now.",
       "enable": "Set up",
       "enableLabel": "Set up {{name}}",
       "openLabel": "Open {{name}}",
@@ -1101,12 +1184,13 @@
       "sameHostTitle": "Two servers on one IP address",
       "sameHostText": "The speaker may see only one of two servers that share an IP address. Prefer one server per IP.",
       "removeTitle": "Remove {{name}}?",
-      "removeText": "The speaker will no longer use this media server.",
+      "removeText": "The media server is removed from all speakers of this household. Presets stay unchanged.",
       "removeSlots": "Presets on slots {{slots}} still play from this server. They stay saved but will not play until the server is set up again.",
       "removeAnyway": "Remove anyway",
       "removeFailed": "The server could not be removed. Try again."
     },
     "browser": {
+      "unplayable": "Not playable on the speaker",
       "breadcrumb": "Folder path",
       "up": "Up",
       "loading": "Loading folder",
@@ -1118,6 +1202,7 @@
       "selectLabel": "Select {{title}}",
       "selectFolderLabel": "Select whole folder {{title}}",
       "wholeFolder": "Whole folder as preset",
+      "wholeFolderPlay": "Whole folder",
       "folderContents": "Contents",
       "openLabel": "Open folder {{title}}",
       "retry": "Retry",
@@ -1127,6 +1212,7 @@
       "objectGone": "That folder no longer exists. Showing the top level."
     },
     "search": {
+      "clear": "Clear search field",
       "label": "Search the library",
       "scopeLabel": "Search in",
       "scope": {
@@ -1138,7 +1224,18 @@
       "results": "Results: {{count}}",
       "noResults": "No results.",
       "error": "The search failed.",
-      "unsupported": "This server cannot search its library: the field only filters the open folder."
+      "unsupported": "This server does not offer a search. The field filters the open folder.",
+      "moreHits": "More hits available – refine your search.",
+      "partial": "Not every field answered in time.",
+      "off": {
+        "title": "Library search is switched off",
+        "autoSlow": "No answer within {{seconds}} seconds when tested on {{date}}. The field filters the open folder.",
+        "autoError": "The server reported an error when tested on {{date}}. The field filters the open folder.",
+        "runtime": "The last search did not answer. The field filters the open folder.",
+        "user": "You switched it off in Settings. The field filters the open folder.",
+        "link": "Change in Settings"
+      },
+      "unsupportedTitle": "No search available"
     },
     "album": {
       "open": "Open album view"
@@ -1153,10 +1250,36 @@
     },
     "save": {
       "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Save anyway?",
-      "hiResFlac": "This track is a high-resolution FLAC ({{khz}} kHz). The speaker cannot play it; convert it to 16 bit/48 kHz or less on the media server.",
+      "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Save anyway?",
+      "unsupportedFlac": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. This track is not, so it cannot be saved; convert it on the media server or choose another track.",
       "saveAnyway": "Save anyway",
       "chooseAnother": "Choose something else",
       "saving": "Saving to preset {{number}} …"
     }
+  },
+  "browse": {
+    "play": "Play",
+    "playLabel": "Play {{title}}",
+    "starting": "Starting on {{device}} …",
+    "nowPlayingOn": "Playing on {{device}}",
+    "failedTitle": "Playback failed",
+    "failedText": "The speaker could not play this.",
+    "failedFormat": "The speaker cannot play this format. Convert the file on the media server to 16 bit/48 kHz or less.",
+    "notSetUp": "This speaker is not set up for OpenCloudTouch yet. Set it up with the setup wizard first.",
+    "failedBadge": "Failed",
+    "idleHint": "Playing does not change any preset.",
+    "playing": "Playing",
+    "playFolder": "Play folder",
+    "playFolderLabel": "Play the whole folder {{title}}",
+    "playAnyway": "Play anyway",
+    "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Play anyway?",
+    "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Play anyway?",
+    "unsupportedFlac": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. This track is not, so it cannot be played; convert it on the media server or choose another track.",
+    "saveAsPreset": "Save as preset",
+    "saveLabel": "Save {{title}} as preset",
+    "pickSlot": "Choose a preset",
+    "slotEmpty": "Empty",
+    "slotOverwrite": "Will be replaced",
+    "streamNameHint": "Only needed to save. The URL is enough to play."
   }
 }

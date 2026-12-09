@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import DlnaServerList from "../../src/components/dlna/DlnaServerList";
 import { ApiError } from "../../src/api/types";
 import * as api from "../../src/api/dlna";
+import { nativeServersQuery } from "../../src/hooks/useDlna";
 
 vi.mock("../../src/api/dlna");
 
@@ -73,6 +74,59 @@ describe("DlnaServerList", () => {
     expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
   });
 
+  it("opening a server whose search probe failed keeps it to the folder filter", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([
+        { ...native("a", "Alpha", "ready", "10.0.0.1"), search: false },
+        { ...native("b", "Beta", "ready", "10.0.0.2"), search: true },
+        { ...native("c", "Gamma", "ready", "10.0.0.3"), search: null },
+      ])
+    );
+    const onOpen = setup();
+    for (const name of ["Alpha", "Beta", "Gamma"]) {
+      await userEvent.click(await screen.findByRole("button", { name: `Open ${name}` }));
+    }
+    expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
+    // The verdict DlnaBrowser reads (useDlnaNoSearch); unprobed servers learn it on a search.
+    expect(onOpen.client.getQueryData(["dlna", "noSearch", "a"])).toBe(true);
+    expect(onOpen.client.getQueryData(["dlna", "noSearch", "b"])).toBeUndefined();
+    expect(onOpen.client.getQueryData(["dlna", "noSearch", "c"])).toBeUndefined();
+  });
+
+  it("the dialog's prefetched quick list marks servers whose search probe failed", async () => {
+    // The edit path opens the browser without this list; the prefetch must carry the verdict.
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([
+        { ...native("a", "Alpha", "ready"), search: false },
+        { ...native("b", "Beta", "ready"), search: true },
+      ])
+    );
+    const client = new QueryClient();
+    await client.prefetchQuery(nativeServersQuery("dev1", false));
+    expect(client.getQueryData(["dlna", "noSearch", "a"])).toBe(true);
+    expect(client.getQueryData(["dlna", "noSearch", "b"])).toBeUndefined();
+  });
+
+  it("stores the search status of a list and lets it replace an earlier runtime verdict", async () => {
+    const search_status = {
+      state: "ok" as const,
+      enabled: true,
+      user_choice: null,
+      probed_at: null,
+      error_code: null,
+      failed_at: null,
+      timeout_seconds: 3,
+    };
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([{ ...native("a", "Alpha", "ready"), search: true, search_status }])
+    );
+    const client = new QueryClient();
+    client.setQueryData(["dlna", "noSearch", "a"], true);
+    await client.prefetchQuery(nativeServersQuery("dev1", false));
+    expect(client.getQueryData(["dlna", "searchStatus", "a"])).toEqual(search_status);
+    expect(client.getQueryData(["dlna", "noSearch", "a"])).toBe(false);
+  });
+
   it("registered but undiscovered server is listed as not available and removable", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(
       list([native("uuid:x", "uuid:x", "unavailable", null, false)])
@@ -126,7 +180,8 @@ describe("DlnaServerList", () => {
 
     finish(list([native("g", "Gerbera", "ready")]));
     expect(await screen.findByRole("button", { name: "Open Gerbera" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Remove Gerbera" })).not.toBeInTheDocument();
+    // Ready: removable for the whole household (14.D).
+    expect(screen.getByRole("button", { name: "Remove Gerbera" })).toBeInTheDocument();
   });
 
   it("enable calls the API and refreshes the list", async () => {
@@ -146,6 +201,27 @@ describe("DlnaServerList", () => {
       screen.getByText("Beta is set up. Open the server to choose a folder or title.")
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open Beta" })).toHaveTextContent("Open");
+  });
+
+  it("a household server not yet on this speaker says so and can be set up here now", async () => {
+    let enabled = false;
+    vi.mocked(api.getNativeServers).mockImplementation(async () =>
+      list([native("b", "Beta", enabled ? "ready" : "pending")])
+    );
+    vi.mocked(api.enableNativeServer).mockImplementation(async () => {
+      enabled = true;
+      return native("b", "Beta", "ready");
+    });
+    setup();
+    expect(
+      await screen.findByText(
+        "Becomes available once this speaker is reachable again, or set it up here now."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Beta" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Set up Beta" }));
+    expect(api.enableNativeServer).toHaveBeenCalledWith("dev1", "b");
+    expect(await screen.findByText("Ready")).toBeInTheDocument();
   });
 
   it("enable that ends unavailable shows the not-available hint", async () => {
@@ -294,6 +370,17 @@ describe("DlnaServerList", () => {
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Remove Gamma" }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Remove Gamma?");
+  });
+
+  it("a ready household server can be removed for every speaker, presets kept", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(list([native("a", "Alpha", "ready")]));
+    setup();
+    expect(await screen.findByRole("button", { name: "Open Alpha" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove Alpha" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Remove Alpha?");
+    expect(dialog).toHaveTextContent(/all speakers/i);
+    expect(dialog).toHaveTextContent(/presets stay/i);
   });
   it("starts the full search only after the quick list has settled", async () => {
     const { calls, pending } = deferred();

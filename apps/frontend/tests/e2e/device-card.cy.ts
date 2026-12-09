@@ -31,6 +31,22 @@ const PRESETS = [
   },
 ];
 
+/** Serves the device event stream; events pushed to the returned queue are sent on the next reconnect (every 500 ms). */
+function stubEvents() {
+  const queue: string[] = [];
+  cy.intercept("GET", "**/api/events/device-stream*", (req) => {
+    const events = queue.splice(0).join("");
+    req.reply({
+      headers: { "Content-Type": "text/event-stream" },
+      body: `retry: 500\n\n${events}`,
+    });
+  });
+  return (type: string, data: Record<string, unknown>) =>
+    queue.push(
+      `event: ${type}\ndata: ${JSON.stringify({ device_id: DEVICE.device_id, ...data })}\n\n`
+    );
+}
+
 function mockDeviceCard(nowPlaying: Record<string, unknown>) {
   mockApi();
   cy.intercept("GET", "/api/zones", { statusCode: 200, body: [] });
@@ -129,5 +145,196 @@ describe("Device card", () => {
       .and("include", "pausieren");
     cy.get('[data-testid="preset-play-2"]').click();
     cy.wait("@key").its("request.url").should("include", "key=PLAY_PAUSE");
+  });
+
+  it("shows shuffle and repeat enabled for stored music and disabled for radio", () => {
+    mockDeviceCard({
+      source: "STORED_MUSIC",
+      state: "PLAY_STATE",
+      track: "Song",
+      shuffle_setting: "SHUFFLE_OFF",
+      repeat_setting: "REPEAT_OFF",
+    });
+    visitDe(`/?device=${DEVICE.device_id}`);
+    cy.get('[data-test="dv-SHUFFLE"]')
+      .should("be.visible")
+      .and("be.enabled")
+      .and("have.attr", "aria-pressed", "false");
+    cy.get('[data-test="dv-REPEAT"]').should("be.visible").and("be.enabled");
+
+    mockDeviceCard({
+      source: "INTERNET_RADIO",
+      state: "PLAY_STATE",
+      station_name: "SWR3",
+      shuffle_setting: "SHUFFLE_OFF",
+      repeat_setting: "REPEAT_OFF",
+    });
+    visitDe(`/?device=${DEVICE.device_id}`);
+    cy.get(".np-station").should("contain", "SWR3");
+    cy.get('[data-test="dv-SHUFFLE"]').should("be.visible").and("be.disabled");
+    cy.get('[data-test="dv-REPEAT"]').should("be.visible").and("be.disabled");
+  });
+
+  it("toggles shuffle and cycles repeat and shows the setting the speaker answered", () => {
+    const state = {
+      source: "STORED_MUSIC",
+      state: "PLAY_STATE",
+      track: "Song",
+      shuffle_setting: "SHUFFLE_OFF",
+      repeat_setting: "REPEAT_OFF",
+    };
+    mockDeviceCard(state);
+    cy.intercept("GET", "/api/devices/*/now-playing", (req) =>
+      req.reply({ statusCode: 200, body: state })
+    );
+    cy.intercept("POST", "/api/devices/*/key*", (req) => {
+      const key = new URL(req.url).searchParams.get("key") ?? "";
+      if (key.startsWith("SHUFFLE")) state.shuffle_setting = key;
+      else state.repeat_setting = key;
+      req.reply({
+        statusCode: 200,
+        body: {
+          success: true,
+          shuffle_setting: state.shuffle_setting,
+          repeat_setting: state.repeat_setting,
+        },
+      });
+    }).as("modeKey");
+    visitDe(`/?device=${DEVICE.device_id}`);
+
+    cy.get('[data-test="dv-SHUFFLE"]').click();
+    cy.wait("@modeKey").its("request.url").should("include", "key=SHUFFLE_ON");
+    cy.get('[data-test="dv-SHUFFLE"]').should("have.attr", "aria-pressed", "true");
+    cy.get('[data-test="dv-SHUFFLE"]').click();
+    cy.wait("@modeKey").its("request.url").should("include", "key=SHUFFLE_OFF");
+    cy.get('[data-test="dv-SHUFFLE"]').should("have.attr", "aria-pressed", "false");
+
+    cy.get('[data-test="dv-REPEAT"]')
+      .should("have.attr", "aria-label", "Wiederholen: aus")
+      .and("not.have.class", "tp-key--on");
+    cy.get('[data-test="dv-REPEAT"]').click();
+    cy.wait("@modeKey").its("request.url").should("include", "key=REPEAT_ALL");
+    cy.get('[data-test="dv-REPEAT"]')
+      .should("have.attr", "aria-label", "Wiederholen: alle")
+      .and("have.class", "tp-key--on");
+    cy.get('[data-test="dv-REPEAT"] .tp-badge').should("not.exist");
+    cy.get('[data-test="dv-REPEAT"]').click();
+    cy.wait("@modeKey").its("request.url").should("include", "key=REPEAT_ONE");
+    cy.get('[data-test="dv-REPEAT"]').should("have.attr", "aria-label", "Wiederholen: einen Titel");
+    cy.get('[data-test="dv-REPEAT"] .tp-badge').should("have.text", "1");
+    cy.get('[data-test="dv-REPEAT"]').click();
+    cy.wait("@modeKey").its("request.url").should("include", "key=REPEAT_OFF");
+    cy.get('[data-test="dv-REPEAT"]')
+      .should("have.attr", "aria-label", "Wiederholen: aus")
+      .and("not.have.class", "tp-key--on");
+  });
+
+  for (const { source, code } of [
+    { source: "STORED_MUSIC", code: 1652 },
+    { source: "INTERNET_RADIO", code: 3102 },
+  ]) {
+    it(`explains speaker error ${code} for ${source} as a format the speaker cannot play`, () => {
+      const push = stubEvents();
+      mockDeviceCard({ source, state: "PLAY_STATE", station_name: "SWR3", track: "Song" });
+      visitDe(`/?device=${DEVICE.device_id}`);
+      cy.get('[data-testid="preset-play-1"]')
+        .should("exist")
+        .then(() => push("source_error", { code }));
+
+      cy.get('[data-testid="source-error"]', { timeout: 10000 })
+        .should("be.visible")
+        .and("have.class", "wz-status--warning")
+        .and("contain.text", "Inhalt nicht unterstützt")
+        .and("contain.text", "Format nicht unterstützt")
+        .and("not.contain.text", String(code));
+      cy.get('[data-testid="source-error"] .ui-alert-close').click();
+      cy.get('[data-testid="source-error"]').should("not.exist");
+    });
+  }
+
+  it("explains an unavailable source after a preset press", () => {
+    const push = stubEvents();
+    mockDeviceCard({ source: "STANDBY", state: "STOP_STATE" });
+    visitDe(`/?device=${DEVICE.device_id}`);
+    cy.get('[data-testid="preset-play-1"]').scrollIntoView().click();
+    cy.wait("@key").then(() => push("source_error", { code: 0 }));
+
+    cy.get('[data-testid="source-error"]', { timeout: 10000 })
+      .should("be.visible")
+      .and("contain.text", "Quelle nicht verfügbar")
+      .and("contain.text", "Medienserver im Tab DLNA");
+  });
+
+  it("names the playing DLNA preset in now-playing, with the slot number only as fallback", () => {
+    const np = {
+      source: "STORED_MUSIC",
+      state: "PLAY_STATE",
+      dlna: true,
+      preset_number: 3,
+      track: "Song",
+      artist: "Band",
+    };
+    mockDeviceCard(np);
+    cy.intercept("GET", `/api/presets/${DEVICE.device_id}`, {
+      statusCode: 200,
+      body: [
+        ...PRESETS,
+        {
+          ...PRESETS[0],
+          id: 3,
+          preset_number: 3,
+          station_uuid: "u3",
+          station_name: "Jazz-Sammlung",
+          source: "STORED_MUSIC",
+        },
+      ],
+    });
+    visitDe(`/?device=${DEVICE.device_id}`);
+    cy.get(".np-station").should("have.text", "Jazz-Sammlung");
+    cy.get(".np-source")
+      .should("be.visible")
+      .and("have.attr", "role", "img")
+      .and("have.attr", "aria-label", "Mediathek");
+
+    mockDeviceCard(np);
+    visitDe(`/?device=${DEVICE.device_id}`);
+    cy.get(".np-station").should("have.text", "DLNA · Preset 3");
+  });
+
+  it("lists the device notes under their heading, with the Presets section and the DLNA hint", () => {
+    mockDeviceCard({ source: "INTERNET_RADIO", state: "PLAY_STATE", station_name: "SWR3" });
+    visitDe(`/?device=${DEVICE.device_id}`);
+    cy.get("#dv-presets-title").should("have.text", "Presets");
+    cy.get("aside.rp-info").within(() => {
+      cy.get("h2").should("have.text", "Geräte-Hinweise");
+      cy.get("li").should("have.length", 6);
+      cy.contains("li", "Im Preset-Dialog unter „DLNA“ den Server einmal einrichten").should(
+        "exist"
+      );
+    });
+  });
+
+  it("draws every disabled key in the shared disabled colour", () => {
+    mockDeviceCard({
+      source: "INTERNET_RADIO",
+      state: "PLAY_STATE",
+      station_name: "SWR3",
+      skip_enabled: false,
+      skip_previous_enabled: false,
+      shuffle_setting: "SHUFFLE_OFF",
+      repeat_setting: "REPEAT_OFF",
+    });
+    visitDe(`/?device=${DEVICE.device_id}`);
+    const DISABLED_FG = "rgb(107, 107, 107)";
+    for (const key of ["PREV_TRACK", "NEXT_TRACK", "SHUFFLE", "REPEAT"]) {
+      cy.get(`[data-test="dv-${key}"]`)
+        .should("be.disabled")
+        .and("have.css", "color", DISABLED_FG)
+        .and("have.css", "border-top-color", DISABLED_FG)
+        .and("have.css", "opacity", "1");
+    }
+    cy.get('[data-test="dv-PLAY_PAUSE"]')
+      .should("be.enabled")
+      .and("not.have.css", "color", DISABLED_FG);
   });
 });

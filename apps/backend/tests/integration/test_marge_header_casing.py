@@ -1,0 +1,46 @@
+"""The speaker finds ``Refresh``/``Credentials`` case-sensitively: check the wire bytes."""
+
+import asyncio
+import socket
+from unittest.mock import AsyncMock
+
+import uvicorn
+
+from opencloudtouch.core.dependencies import get_marge_service
+from opencloudtouch.main import app
+from opencloudtouch.marge.service import MargeService
+
+
+def _raw_get(port: int) -> bytes:
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+        sock.sendall(
+            b"GET /streaming/account/acc/full HTTP/1.1\r\n"
+            b"Host: x\r\nConnection: close\r\n\r\n"
+        )
+        data = b""
+        while chunk := sock.recv(4096):
+            data += chunk
+    return data
+
+
+async def test_refresh_header_keeps_its_casing_on_the_wire():
+    marge = AsyncMock(spec=MargeService)
+    marge.resolve_caller = AsyncMock(return_value=("AABB", "tok-1"))
+    marge.get_full_account = AsyncMock(return_value=([], []))
+    marge.list_sources = AsyncMock(return_value=[])
+    app.dependency_overrides[get_marge_service] = lambda: marge
+    config = uvicorn.Config(app, host="127.0.0.1", port=0, http="h11")
+    config.lifespan = "off"
+    server = uvicorn.Server(config)
+    task = asyncio.create_task(server.serve())
+    try:
+        while not server.started:
+            await asyncio.sleep(0.01)
+        port = server.servers[0].sockets[0].getsockname()[1]
+        raw = await asyncio.to_thread(_raw_get, port)
+    finally:
+        server.should_exit = True
+        await task
+        app.dependency_overrides.pop(get_marge_service, None)
+
+    assert b"\r\nRefresh: tok-1\r\n" in raw

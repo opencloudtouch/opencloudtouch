@@ -167,7 +167,8 @@ paths:
       tags:
       - dlna
       summary: Search Dlna Server
-      description: Search the media server's library (UPnP ContentDirectory Search).
+      description: Search title, artist and album in parallel (UPnP ContentDirectory
+        Search).
       operationId: search_dlna_server_api_dlna_servers__server_id__search_get
       parameters:
       - name: server_id
@@ -226,7 +227,39 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DlnaBrowseResponse'
+                $ref: '#/components/schemas/DlnaSearchResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - dlna
+      summary: Set Search
+      description: The user switches the library search on or off; saved at once.
+      operationId: set_search_api_dlna_servers__server_id__search_put
+      parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Server Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Body_set_search_api_dlna_servers__server_id__search_put'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlnaSearchSetting'
         '422':
           description: Validation Error
           content:
@@ -431,6 +464,65 @@ paths:
       responses:
         '204':
           description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/dlna/search-settings:
+    get:
+      tags:
+      - dlna
+      summary: List Search Settings
+      description: Known media servers with their library search state; ``discover``
+        scans first.
+      operationId: list_search_settings_api_dlna_search_settings_get
+      parameters:
+      - name: discover
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Discover
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DlnaSearchSetting'
+                title: Response List Search Settings Api Dlna Search Settings Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/dlna/servers/{server_id}/search/retest:
+    post:
+      tags:
+      - dlna
+      summary: Retest Search
+      description: Run the small staggered test again (title, album, artist; 3 s each).
+      operationId: retest_search_api_dlna_servers__server_id__search_retest_post
+      parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Server Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlnaRetestResponse'
         '422':
           description: Validation Error
           content:
@@ -885,6 +977,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/play:
+    post:
+      tags:
+      - Devices
+      summary: Play Item
+      description: Play a station, stream or DLNA folder/track now without changing
+        a preset.
+      operationId: play_item_api_devices__device_id__play_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/RadioPlayRequest'
+              - $ref: '#/components/schemas/DlnaPlayRequest'
+              title: Body
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayResponse'
+        '404':
+          description: Device or media server not found
+        '502':
+          description: The speaker could not play the item (play_failed); its margeURL
+            does not point at this OCT (speaker_not_set_up)
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/play-recent:
+    post:
+      tags:
+      - Devices
+      summary: Play Recent
+      description: Play the newest playable item of OCT's recents for this device.
+      operationId: play_recent_api_devices__device_id__play_recent_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayResponse'
+        '404':
+          description: Device not found or no playable recent item
+        '502':
+          description: The speaker could not play the item (play_failed); its margeURL
+            does not point at this OCT (speaker_not_set_up)
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/presets/set:
     post:
       tags:
@@ -1106,10 +1276,12 @@ paths:
       - presets
       summary: Sync Presets From Device
       description: "Sync presets from device to OCT database.\n\nFetches presets from\
-        \ the physical device and imports them into OCT.\nUseful when a device was\
-        \ configured by another OCT instance or manually.\n\nReturns:\n    Message\
-        \ with sync count\n\nRaises:\n    404: Device not found\n    502: Device unreachable\n\
-        \    500: Internal error"
+        \ the physical device and imports them into OCT.\nOnly a speaker that uses\
+        \ this OCT as its Marge server is imported; for any\nother speaker the stored\
+        \ presets stay unchanged, 0 presets are synced and\n``kept_stored_presets``\
+        \ is true.\n\nReturns:\n    Message with sync count and whether the stored\
+        \ presets were kept\n\nRaises:\n    404: Device not found\n    502: Device\
+        \ unreachable\n    500: Internal error"
       operationId: sync_presets_from_device_api_presets__device_id__sync_post
       parameters:
       - name: device_id
@@ -1126,7 +1298,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/opencloudtouch__presets__api__routes__MessageResponse'
+                $ref: '#/components/schemas/PresetSyncResponse'
         '422':
           description: Validation Error
           content:
@@ -2174,13 +2346,22 @@ paths:
       tags:
       - marge
       summary: Streaming Full Account
-      description: 'Account sync of the speaker (every 60 s), answered in the ``<account>``
+      description: 'Account sync the speaker requests at boot, answered in the ``<account>``
         shape.
 
 
-        The device is resolved from the account id (margeAccountUUID stored during
+        Several speakers may share one account and the request carries no device id,
 
-        discovery); an unknown account gets an account without devices.'
+        so the caller is matched by its IP against the devices of the account and
+        the
+
+        answer holds exactly that device. A speaker takes the first listed device''s
+
+        presets and leaves the account on an empty list (T35/T47), so an unmatched
+
+        caller gets HTTP 503 with an empty body: the speaker stays unchanged and
+
+        retries later (T48).'
       operationId: streaming_full_account_streaming_account__account_id__full_get
       parameters:
       - name: account_id
@@ -3042,9 +3223,13 @@ paths:
       description: 'Finalize device setup: set UUID + write Sources.xml (Issue #184).
 
 
-        Atomic operation that ensures the device has a unique margeAccountUUID
+        Atomic operation that puts the device into the shared household Marge
 
-        and a complete Sources.xml. Safe to call multiple times (idempotent).'
+        account and writes a complete Sources.xml. Re-running it moves a speaker
+
+        with an older per-device account into the household account. Safe to call
+
+        multiple times (idempotent).'
       operationId: wizard_finalize_api_setup_wizard_finalize_post
       requestBody:
         content:
@@ -4133,6 +4318,15 @@ components:
       required:
       - muted
       title: Body_set_mute_api_devices__device_id__mute_put
+    Body_set_search_api_dlna_servers__server_id__search_put:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - enabled
+      title: Body_set_search_api_dlna_servers__server_id__search_put
     Body_set_volume_api_devices__device_id__volume_put:
       properties:
         level:
@@ -4678,6 +4872,11 @@ components:
           - type: integer
           - type: 'null'
           title: Sample Frequency
+        bits_per_sample:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Bits Per Sample
         audio_channels:
           anyOf:
           - type: integer
@@ -4740,6 +4939,253 @@ components:
       - object_id
       - title
       title: DlnaPathEntry
+    DlnaPlayRequest:
+      properties:
+        kind:
+          type: string
+          const: dlna
+          title: Kind
+        server_id:
+          type: string
+          minLength: 1
+          title: Server Id
+        object_id:
+          type: string
+          minLength: 1
+          title: Object Id
+        is_container:
+          type: boolean
+          title: Is Container
+        name:
+          type: string
+          minLength: 1
+          title: Name
+      type: object
+      required:
+      - kind
+      - server_id
+      - object_id
+      - is_container
+      - name
+      title: DlnaPlayRequest
+      description: A DLNA folder or track of a server registered on the speaker.
+    DlnaProbeStep:
+      properties:
+        field:
+          type: string
+          title: Field
+        result:
+          type: string
+          enum:
+          - passed
+          - slow
+          - error
+          title: Result
+        seconds:
+          type: number
+          title: Seconds
+      type: object
+      required:
+      - field
+      - result
+      - seconds
+      title: DlnaProbeStep
+    DlnaRetestResponse:
+      properties:
+        steps:
+          items:
+            $ref: '#/components/schemas/DlnaProbeStep'
+          type: array
+          title: Steps
+        outcome:
+          type: string
+          enum:
+          - switched_on
+          - kept
+          - failed
+          - unchanged
+          title: Outcome
+        setting:
+          $ref: '#/components/schemas/DlnaSearchSetting'
+      type: object
+      required:
+      - steps
+      - outcome
+      - setting
+      title: DlnaRetestResponse
+    DlnaSearchResponse:
+      properties:
+        server_id:
+          type: string
+          title: Server Id
+        object_id:
+          type: string
+          title: Object Id
+        items:
+          items:
+            $ref: '#/components/schemas/DlnaItem'
+          type: array
+          title: Items
+        starting_index:
+          type: integer
+          title: Starting Index
+        number_returned:
+          type: integer
+          title: Number Returned
+        total_matches:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total Matches
+        next_index:
+          type: integer
+          title: Next Index
+        has_more:
+          type: boolean
+          title: Has More
+        more_hits:
+          type: boolean
+          title: More Hits
+        partial:
+          type: boolean
+          title: Partial
+      type: object
+      required:
+      - server_id
+      - object_id
+      - items
+      - starting_index
+      - number_returned
+      - total_matches
+      - next_index
+      - has_more
+      - more_hits
+      - partial
+      title: DlnaSearchResponse
+      description: Merged first page per field; has_more is always false (no deep
+        paging).
+    DlnaSearchSetting:
+      properties:
+        state:
+          type: string
+          enum:
+          - ok
+          - autoSlow
+          - autoError
+          - userOff
+          - userOnFailed
+          - untested
+          - unsupported
+          - runtime
+          title: State
+        enabled:
+          type: boolean
+          title: Enabled
+        user_choice:
+          anyOf:
+          - type: string
+            enum:
+            - 'on'
+            - 'off'
+          - type: 'null'
+          title: User Choice
+        probed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Probed At
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+        failed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failed At
+        timeout_seconds:
+          type: number
+          title: Timeout Seconds
+          default: 3.0
+        server_id:
+          type: string
+          title: Server Id
+        name:
+          type: string
+          title: Name
+        host:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Host
+      type: object
+      required:
+      - state
+      - enabled
+      - user_choice
+      - probed_at
+      - error_code
+      - failed_at
+      - server_id
+      - name
+      - host
+      title: DlnaSearchSetting
+    DlnaSearchStatus:
+      properties:
+        state:
+          type: string
+          enum:
+          - ok
+          - autoSlow
+          - autoError
+          - userOff
+          - userOnFailed
+          - untested
+          - unsupported
+          - runtime
+          title: State
+        enabled:
+          type: boolean
+          title: Enabled
+        user_choice:
+          anyOf:
+          - type: string
+            enum:
+            - 'on'
+            - 'off'
+          - type: 'null'
+          title: User Choice
+        probed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Probed At
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+        failed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failed At
+        timeout_seconds:
+          type: number
+          title: Timeout Seconds
+          default: 3.0
+      type: object
+      required:
+      - state
+      - enabled
+      - user_choice
+      - probed_at
+      - error_code
+      - failed_at
+      title: DlnaSearchStatus
+      description: State of a server's library search, with the facts the UI texts
+        need.
     EnablePermanentSSHRequest:
       properties:
         device_id:
@@ -4789,10 +5235,6 @@ components:
           type: boolean
           title: Had Uuid
           default: false
-        uuid_was_collision:
-          type: boolean
-          title: Uuid Was Collision
-          default: false
         uuid_source:
           type: string
           title: Uuid Source
@@ -4828,9 +5270,13 @@ components:
         first_child_is_audio:
           type: boolean
           title: First Child Is Audio
+        first_child_is_container:
+          type: boolean
+          title: First Child Is Container
       type: object
       required:
       - first_child_is_audio
+      - first_child_is_container
       title: FirstChildAudio
     FrontendLogEntry:
       properties:
@@ -5050,6 +5496,7 @@ components:
           - not_enabled
           - ready
           - unavailable
+          - pending
           title: State
         discovered:
           type: boolean
@@ -5059,6 +5506,15 @@ components:
           - type: string
           - type: 'null'
           title: Host
+        search:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Search
+        search_status:
+          anyOf:
+          - $ref: '#/components/schemas/DlnaSearchStatus'
+          - type: 'null'
       type: object
       required:
       - server_id
@@ -5132,6 +5588,12 @@ components:
           - type: integer
           - type: 'null'
           title: Preset Number
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Location
+          description: Location of a playing DLNA item; null for other sources.
         shuffle_setting:
           anyOf:
           - type: string
@@ -5275,6 +5737,28 @@ components:
       - key
       - state
       title: OperationStep
+    PlayResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        source:
+          type: string
+          title: Source
+        location:
+          type: string
+          title: Location
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - device_id
+      - source
+      - location
+      - name
+      title: PlayResponse
+      description: The ContentItem sent to the speaker's /select.
     PortCheckRequest:
       properties:
         device_ip:
@@ -5499,6 +5983,22 @@ components:
       - station_url
       title: PresetSetRequest
       description: Request model for setting a preset.
+    PresetSyncResponse:
+      properties:
+        message:
+          type: string
+          title: Message
+        kept_stored_presets:
+          type: boolean
+          title: Kept Stored Presets
+          description: True when the speaker uses another Marge server and OCT kept
+            its stored presets
+          default: false
+      type: object
+      required:
+      - message
+      title: PresetSyncResponse
+      description: Result of a sync from the speaker.
     ProbeRequest:
       properties:
         ip:
@@ -5517,6 +6017,33 @@ components:
       - tunein
       title: ProviderType
       description: Radio provider enum.
+    RadioPlayRequest:
+      properties:
+        kind:
+          type: string
+          const: radio
+          title: Kind
+        name:
+          type: string
+          minLength: 1
+          title: Name
+        stream_url:
+          type: string
+          minLength: 1
+          pattern: ^https?://
+          title: Stream Url
+        logo_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Logo Url
+      type: object
+      required:
+      - kind
+      - name
+      - stream_url
+      title: RadioPlayRequest
+      description: A TuneIn, RadioBrowser or stream-URL station to play now.
     RadioSearchResponse:
       properties:
         stations:

@@ -181,10 +181,14 @@ export interface paths {
     };
     /**
      * Search Dlna Server
-     * @description Search the media server's library (UPnP ContentDirectory Search).
+     * @description Search title, artist and album in parallel (UPnP ContentDirectory Search).
      */
     get: operations["search_dlna_server_api_dlna_servers__server_id__search_get"];
-    put?: never;
+    /**
+     * Set Search
+     * @description The user switches the library search on or off; saved at once.
+     */
+    put: operations["set_search_api_dlna_servers__server_id__search_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -293,6 +297,46 @@ export interface paths {
      * @description Remove a server; 409 with the live slot list unless ``force`` (decision 29).
      */
     delete: operations["remove_native_server_api_dlna_native__device_id__servers__server_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/dlna/search-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Search Settings
+     * @description Known media servers with their library search state; ``discover`` scans first.
+     */
+    get: operations["list_search_settings_api_dlna_search_settings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/dlna/servers/{server_id}/search/retest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retest Search
+     * @description Run the small staggered test again (title, album, artist; 3 s each).
+     */
+    post: operations["retest_search_api_dlna_servers__server_id__search_retest_post"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -628,6 +672,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/{device_id}/play": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Play Item
+     * @description Play a station, stream or DLNA folder/track now without changing a preset.
+     */
+    post: operations["play_item_api_devices__device_id__play_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/play-recent": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Play Recent
+     * @description Play the newest playable item of OCT's recents for this device.
+     */
+    post: operations["play_recent_api_devices__device_id__play_recent_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/presets/set": {
     parameters: {
       query?: never;
@@ -744,10 +828,12 @@ export interface paths {
      * @description Sync presets from device to OCT database.
      *
      *     Fetches presets from the physical device and imports them into OCT.
-     *     Useful when a device was configured by another OCT instance or manually.
+     *     Only a speaker that uses this OCT as its Marge server is imported; for any
+     *     other speaker the stored presets stay unchanged, 0 presets are synced and
+     *     ``kept_stored_presets`` is true.
      *
      *     Returns:
-     *         Message with sync count
+     *         Message with sync count and whether the stored presets were kept
      *
      *     Raises:
      *         404: Device not found
@@ -1620,10 +1706,14 @@ export interface paths {
     };
     /**
      * Streaming Full Account
-     * @description Account sync of the speaker (every 60 s), answered in the ``<account>`` shape.
+     * @description Account sync the speaker requests at boot, answered in the ``<account>`` shape.
      *
-     *     The device is resolved from the account id (margeAccountUUID stored during
-     *     discovery); an unknown account gets an account without devices.
+     *     Several speakers may share one account and the request carries no device id,
+     *     so the caller is matched by its IP against the devices of the account and the
+     *     answer holds exactly that device. A speaker takes the first listed device's
+     *     presets and leaves the account on an empty list (T35/T47), so an unmatched
+     *     caller gets HTTP 503 with an empty body: the speaker stays unchanged and
+     *     retries later (T48).
      */
     get: operations["streaming_full_account_streaming_account__account_id__full_get"];
     put?: never;
@@ -2304,8 +2394,10 @@ export interface paths {
      * Wizard Finalize
      * @description Finalize device setup: set UUID + write Sources.xml (Issue #184).
      *
-     *     Atomic operation that ensures the device has a unique margeAccountUUID
-     *     and a complete Sources.xml. Safe to call multiple times (idempotent).
+     *     Atomic operation that puts the device into the shared household Marge
+     *     account and writes a complete Sources.xml. Re-running it moves a speaker
+     *     with an older per-device account into the household account. Safe to call
+     *     multiple times (idempotent).
      */
     post: operations["wizard_finalize_api_setup_wizard_finalize_post"];
     delete?: never;
@@ -3090,6 +3182,11 @@ export interface components {
       /** Muted */
       muted: boolean;
     };
+    /** Body_set_search_api_dlna_servers__server_id__search_put */
+    Body_set_search_api_dlna_servers__server_id__search_put: {
+      /** Enabled */
+      enabled: boolean;
+    };
     /** Body_set_volume_api_devices__device_id__volume_put */
     Body_set_volume_api_devices__device_id__volume_put: {
       /** Level */
@@ -3464,6 +3561,8 @@ export interface components {
       bitrate?: number | null;
       /** Sample Frequency */
       sample_frequency?: number | null;
+      /** Bits Per Sample */
+      bits_per_sample?: number | null;
       /** Audio Channels */
       audio_channels?: number | null;
       /** Protocol Info */
@@ -3490,6 +3589,145 @@ export interface components {
       object_id: string;
       /** Title */
       title: string;
+    };
+    /**
+     * DlnaPlayRequest
+     * @description A DLNA folder or track of a server registered on the speaker.
+     */
+    DlnaPlayRequest: {
+      /**
+       * Kind
+       * @constant
+       */
+      kind: "dlna";
+      /** Server Id */
+      server_id: string;
+      /** Object Id */
+      object_id: string;
+      /** Is Container */
+      is_container: boolean;
+      /** Name */
+      name: string;
+    };
+    /** DlnaProbeStep */
+    DlnaProbeStep: {
+      /** Field */
+      field: string;
+      /**
+       * Result
+       * @enum {string}
+       */
+      result: "passed" | "slow" | "error";
+      /** Seconds */
+      seconds: number;
+    };
+    /** DlnaRetestResponse */
+    DlnaRetestResponse: {
+      /** Steps */
+      steps: components["schemas"]["DlnaProbeStep"][];
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome: "switched_on" | "kept" | "failed" | "unchanged";
+      setting: components["schemas"]["DlnaSearchSetting"];
+    };
+    /**
+     * DlnaSearchResponse
+     * @description Merged first page per field; has_more is always false (no deep paging).
+     */
+    DlnaSearchResponse: {
+      /** Server Id */
+      server_id: string;
+      /** Object Id */
+      object_id: string;
+      /** Items */
+      items: components["schemas"]["DlnaItem"][];
+      /** Starting Index */
+      starting_index: number;
+      /** Number Returned */
+      number_returned: number;
+      /** Total Matches */
+      total_matches: number | null;
+      /** Next Index */
+      next_index: number;
+      /** Has More */
+      has_more: boolean;
+      /** More Hits */
+      more_hits: boolean;
+      /** Partial */
+      partial: boolean;
+    };
+    /** DlnaSearchSetting */
+    DlnaSearchSetting: {
+      /**
+       * State
+       * @enum {string}
+       */
+      state:
+        | "ok"
+        | "autoSlow"
+        | "autoError"
+        | "userOff"
+        | "userOnFailed"
+        | "untested"
+        | "unsupported"
+        | "runtime";
+      /** Enabled */
+      enabled: boolean;
+      /** User Choice */
+      user_choice: ("on" | "off") | null;
+      /** Probed At */
+      probed_at: string | null;
+      /** Error Code */
+      error_code: string | null;
+      /** Failed At */
+      failed_at: string | null;
+      /**
+       * Timeout Seconds
+       * @default 3
+       */
+      timeout_seconds: number;
+      /** Server Id */
+      server_id: string;
+      /** Name */
+      name: string;
+      /** Host */
+      host: string | null;
+    };
+    /**
+     * DlnaSearchStatus
+     * @description State of a server's library search, with the facts the UI texts need.
+     */
+    DlnaSearchStatus: {
+      /**
+       * State
+       * @enum {string}
+       */
+      state:
+        | "ok"
+        | "autoSlow"
+        | "autoError"
+        | "userOff"
+        | "userOnFailed"
+        | "untested"
+        | "unsupported"
+        | "runtime";
+      /** Enabled */
+      enabled: boolean;
+      /** User Choice */
+      user_choice: ("on" | "off") | null;
+      /** Probed At */
+      probed_at: string | null;
+      /** Error Code */
+      error_code: string | null;
+      /** Failed At */
+      failed_at: string | null;
+      /**
+       * Timeout Seconds
+       * @default 3
+       */
+      timeout_seconds: number;
     };
     /**
      * EnablePermanentSSHRequest
@@ -3544,11 +3782,6 @@ export interface components {
        */
       had_uuid: boolean;
       /**
-       * Uuid Was Collision
-       * @default false
-       */
-      uuid_was_collision: boolean;
-      /**
        * Uuid Source
        * @default unknown
        */
@@ -3580,6 +3813,8 @@ export interface components {
     FirstChildAudio: {
       /** First Child Is Audio */
       first_child_is_audio: boolean;
+      /** First Child Is Container */
+      first_child_is_container: boolean;
     };
     /**
      * FrontendLogEntry
@@ -3750,11 +3985,14 @@ export interface components {
        * State
        * @enum {string}
        */
-      state: "not_enabled" | "ready" | "unavailable";
+      state: "not_enabled" | "ready" | "unavailable" | "pending";
       /** Discovered */
       discovered: boolean;
       /** Host */
       host: string | null;
+      /** Search */
+      search?: boolean | null;
+      search_status?: components["schemas"]["DlnaSearchStatus"] | null;
     };
     /** NativeServerList */
     NativeServerList: {
@@ -3790,6 +4028,11 @@ export interface components {
       dlna: boolean;
       /** Preset Number */
       preset_number: number | null;
+      /**
+       * Location
+       * @description Location of a playing DLNA item; null for other sources.
+       */
+      location?: string | null;
       /** Shuffle Setting */
       shuffle_setting: string | null;
       /** Repeat Setting */
@@ -3876,6 +4119,20 @@ export interface components {
        * @description waiting, running, done or failed
        */
       state: string;
+    };
+    /**
+     * PlayResponse
+     * @description The ContentItem sent to the speaker's /select.
+     */
+    PlayResponse: {
+      /** Device Id */
+      device_id: string;
+      /** Source */
+      source: string;
+      /** Location */
+      location: string;
+      /** Name */
+      name: string;
     };
     /**
      * PortCheckRequest
@@ -4038,6 +4295,20 @@ export interface components {
       source_tab?: ("tunein" | "radiobrowser" | "stream" | "dlna") | null;
     };
     /**
+     * PresetSyncResponse
+     * @description Result of a sync from the speaker.
+     */
+    PresetSyncResponse: {
+      /** Message */
+      message: string;
+      /**
+       * Kept Stored Presets
+       * @description True when the speaker uses another Marge server and OCT kept its stored presets
+       * @default false
+       */
+      kept_stored_presets: boolean;
+    };
+    /**
      * ProbeRequest
      * @description Request model for single-device probe.
      */
@@ -4054,6 +4325,23 @@ export interface components {
      * @enum {string}
      */
     ProviderType: "radiobrowser" | "tunein";
+    /**
+     * RadioPlayRequest
+     * @description A TuneIn, RadioBrowser or stream-URL station to play now.
+     */
+    RadioPlayRequest: {
+      /**
+       * Kind
+       * @constant
+       */
+      kind: "radio";
+      /** Name */
+      name: string;
+      /** Stream Url */
+      stream_url: string;
+      /** Logo Url */
+      logo_url?: string | null;
+    };
     /**
      * RadioSearchResponse
      * @description Search results response.
@@ -4842,7 +5130,42 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["DlnaBrowseResponse"];
+          "application/json": components["schemas"]["DlnaSearchResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_search_api_dlna_servers__server_id__search_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Body_set_search_api_dlna_servers__server_id__search_put"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DlnaSearchSetting"];
         };
       };
       /** @description Validation Error */
@@ -5037,6 +5360,68 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_search_settings_api_dlna_search_settings_get: {
+    parameters: {
+      query?: {
+        discover?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DlnaSearchSetting"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  retest_search_api_dlna_servers__server_id__search_retest_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        server_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DlnaRetestResponse"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -5548,6 +5933,116 @@ export interface operations {
       };
     };
   };
+  play_item_api_devices__device_id__play_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json":
+          | components["schemas"]["RadioPlayRequest"]
+          | components["schemas"]["DlnaPlayRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlayResponse"];
+        };
+      };
+      /** @description Device or media server not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker could not play the item (play_failed); its margeURL does not point at this OCT (speaker_not_set_up) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  play_recent_api_devices__device_id__play_recent_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlayResponse"];
+        };
+      };
+      /** @description Device not found or no playable recent item */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker could not play the item (play_failed); its margeURL does not point at this OCT (speaker_not_set_up) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   set_preset_api_presets_set_post: {
     parameters: {
       query?: never;
@@ -5771,7 +6266,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["opencloudtouch__presets__api__routes__MessageResponse"];
+          "application/json": components["schemas"]["PresetSyncResponse"];
         };
       };
       /** @description Validation Error */

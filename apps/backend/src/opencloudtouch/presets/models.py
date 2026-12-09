@@ -56,6 +56,12 @@ class Preset:
             raise ValueError(
                 f"Invalid preset_number: {self.preset_number}. Must be 1-6."
             )
+        # Speakers and media servers may report names with surrounding spaces.
+        if self.station_name:
+            self.station_name = self.station_name.strip()
+        self.station_artist = (
+            self.station_artist.strip() if self.station_artist else None
+        )
         self.created_at = self.created_at or datetime.now(UTC)
         self.updated_at = self.updated_at or datetime.now(UTC)
 
@@ -79,6 +85,17 @@ class Preset:
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
+
+    @property
+    def stream_location(self) -> str:
+        """Stream URL for ICY metadata; a TuneIn preset stores only its station id.
+
+        The TuneIn form is the speaker's relative location, which
+        ``resolve_tunein_location`` turns into the stream the descriptor plays.
+        """
+        if self.station_url or self.source_tab != "tunein":
+            return self.station_url
+        return f"/v1/playback/station/{self.station_uuid}"
 
     @property
     def is_dlna(self) -> bool:

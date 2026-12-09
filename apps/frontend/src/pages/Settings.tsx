@@ -9,6 +9,7 @@ import { getLogEntries, getLogBuffers } from "../utils/logBuffer";
 import { syncDebugFromBackendLevel } from "../utils/debug";
 import type { Device } from "../api/devices";
 import { Icon } from "../components/Icon";
+import MediaServerSearchSettings from "../components/MediaServerSearchSettings";
 import "./Settings.css";
 
 /** Why the log download failed; only the kind and a numeric status reach the UI, never the raw error text. */
@@ -445,6 +446,8 @@ export default function Settings() {
             </div>
           </div>
         </section>
+
+        <MediaServerSearchSettings />
       </div>
     </div>
   );

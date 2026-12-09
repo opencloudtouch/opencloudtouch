@@ -30,6 +30,9 @@ describe("Settings Page", () => {
         }
         return Promise.resolve({ ok: true, json: async () => ({ level: "INFO" }) });
       }
+      if (url.startsWith("/api/dlna/search-settings")) {
+        return Promise.resolve({ ok: true, json: async () => [] });
+      }
       return mockFetch(...args);
     });
   });

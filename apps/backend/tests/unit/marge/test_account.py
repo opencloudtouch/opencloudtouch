@@ -254,3 +254,34 @@ class TestMargeIntegration:
 def test_db_path(tmp_path):
     """Provide temporary database path."""
     return tmp_path / "test_marge.db"
+
+
+class TestResolveByClientIp:
+    """Several devices share one account; the caller is matched by IP."""
+
+    @staticmethod
+    def _service(devices):
+        from unittest.mock import AsyncMock, MagicMock
+
+        from opencloudtouch.marge.service import MargeService
+
+        repo = MagicMock()
+        repo.get_all_by_account_uuid = AsyncMock(return_value=devices)
+        return MargeService(MagicMock(), MagicMock(), device_repo=repo)
+
+    @pytest.mark.asyncio
+    async def test_matches_only_the_calling_ip(self):
+        from types import SimpleNamespace as D
+
+        svc = self._service(
+            [D(device_id="A", ip="192.0.2.1"), D(device_id="B", ip="192.0.2.2")]
+        )
+        assert await svc.resolve_device_id_for_account("acc", "192.0.2.2") == "B"
+
+    @pytest.mark.asyncio
+    async def test_unknown_ip_or_empty_account_matches_nothing(self):
+        from types import SimpleNamespace as D
+
+        svc = self._service([D(device_id="A", ip="192.0.2.1")])
+        assert await svc.resolve_device_id_for_account("acc", "192.0.2.9") is None
+        assert await self._service([]).resolve_device_id_for_account("acc", "x") is None

@@ -293,7 +293,6 @@ describe("Wizard Step 8 — Verification (emoji rendering)", () => {
         success: true,
         uuid: "test-uuid-1234",
         had_uuid: false,
-        uuid_was_collision: false,
         sources_written: true,
         sources_backup_path: "/tmp/backup",
         system_config_written: true,

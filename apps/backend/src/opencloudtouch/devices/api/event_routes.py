@@ -35,8 +35,12 @@ _KEEPALIVE_INTERVAL = 15  # seconds
 
 
 def _dlna_fields(np: NowPlayingInfo, preset_number: int | None) -> dict[str, object]:
-    """DLNA flag and preset slot of the REST now-playing shape."""
-    return {"dlna": np.is_dlna, "preset_number": preset_number}
+    """DLNA flag, preset slot and DLNA location of the REST now-playing shape."""
+    return {
+        "dlna": np.is_dlna,
+        "preset_number": preset_number,
+        "location": np.dlna_location,
+    }
 
 
 async def _preset_number(
@@ -106,6 +110,8 @@ def _event_to_sse(event: DeviceEvent, preset_number: int | None = None) -> str:
                 "severity": event.error_severity,
             }
         )
+        if event.not_set_up:
+            data["not_set_up"] = True
 
     return f"event: {event.event_type.value}\ndata: {json.dumps(data)}\n\n"
 

@@ -156,6 +156,7 @@ class TestNowPlayingCacheFirst:
             "online",
             "dlna",
             "preset_number",
+            "location",
             "shuffle_setting",
             "repeat_setting",
             "skip_enabled",

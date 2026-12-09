@@ -16,6 +16,7 @@ class WizardServiceBase:
 
     SSH_TIMEOUT: float = 5.0
 
-    def __init__(self, audit_repo=None, device_repo=None) -> None:
+    def __init__(self, audit_repo=None, device_repo=None, source_repo=None) -> None:
         self._audit_repo = audit_repo
         self._device_repo = device_repo
+        self._source_repo = source_repo

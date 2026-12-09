@@ -72,6 +72,7 @@
     "presetDeleted": "Preset {{number}} gelöscht.",
     "noDevices": "Keine Geräte gefunden",
     "syncedFromDevice": "Presets erfolgreich vom Gerät geladen.",
+    "keptStoredPresets": "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.",
     "savedStations": "Presets",
     "syncFromDevice": "Vom Gerät laden",
     "syncFromDeviceSyncing": "Sync...",
@@ -131,7 +132,10 @@
     "removeDeviceOffline": "„{{name}}“ ist offline. Es wird aus OpenCloudTouch entfernt, die gespeicherten Presets bleiben erhalten. Sobald es wieder im Netzwerk ist, kann es bei der nächsten Suche erneut hinzugefügt werden.",
     "removeDeviceConfirm": "Entfernen",
     "deviceRemoved": "„{{name}}“ wurde entfernt.",
-    "removeDeviceFailed": "„{{name}}“ konnte nicht entfernt werden. Bitte versuche es erneut."
+    "removeDeviceFailed": "„{{name}}“ konnte nicht entfernt werden. Bitte versuche es erneut.",
+    "browse": "Durchsuchen",
+    "browseTitle": "Auf {{device}} abspielen",
+    "browseSub": "Ändert keine Presets."
   },
   "settings": {
     "title": "Einstellungen",
@@ -179,6 +183,76 @@
       "downloadFailedNetwork": "Logs konnten nicht heruntergeladen werden: Der Server ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
       "downloadFailedHttp": "Logs konnten nicht heruntergeladen werden: Der Server hat mit Status {{status}} geantwortet.",
       "downloadFailedUnknown": "Logs konnten nicht heruntergeladen werden: Es ist ein unerwarteter Fehler aufgetreten."
+    },
+    "dlnaServers": {
+      "title": "Medienserver (DLNA)",
+      "description": "Die Bibliothekssuche fragt den Medienserver selbst. Antwortet er beim Test nicht rechtzeitig, schaltet OpenCloudTouch sie aus. Der Ordnerfilter funktioniert immer.",
+      "searchLabel": "Bibliothekssuche",
+      "switchLabel": "Bibliothekssuche für {{name}}",
+      "on": "An",
+      "off": "Aus",
+      "status": {
+        "ok": {
+          "title": "Bibliothekssuche ist an",
+          "detail": "Test bestanden am {{date}}."
+        },
+        "autoSlow": {
+          "title": "Automatisch ausgeschaltet",
+          "detail": "Keine Antwort innerhalb von {{seconds}} Sekunden beim Test am {{date}}."
+        },
+        "autoError": {
+          "title": "Automatisch ausgeschaltet",
+          "detail": "Der Server hat beim Test am {{date}} einen Fehler gemeldet ({{code}})."
+        },
+        "userOff": {
+          "title": "Von dir ausgeschaltet",
+          "detail": "Im Preset-Dialog filtert das Suchfeld nur den offenen Ordner."
+        },
+        "userOnFailed": {
+          "title": "Eingeschaltet, obwohl der Test fehlschlug",
+          "detail": "Suchen in der ganzen Bibliothek können lange dauern. Beim Test am {{date}} kam keine Antwort innerhalb von {{seconds}} Sekunden."
+        },
+        "untested": {
+          "title": "Noch nicht geprüft",
+          "detail": "Die Suche ist an. Mit „Erneut prüfen“ testet OpenCloudTouch den Server."
+        },
+        "unsupported": {
+          "title": "Keine Suche verfügbar",
+          "detail": "Dieser Server bietet keine Suche an. Das Suchfeld filtert nur den offenen Ordner."
+        },
+        "testing": {
+          "title": "Prüfung läuft",
+          "detail": "Drei kleine Suchen nacheinander, höchstens {{seconds}} Sekunden je Suche."
+        },
+        "runtime": {
+          "title": "Automatisch ausgeschaltet",
+          "detail": "Die letzte Suche hat nicht geantwortet."
+        }
+      },
+      "retest": "Erneut prüfen",
+      "retestLabel": "Bibliothekssuche von {{name}} erneut prüfen",
+      "testing": "Wird geprüft …",
+      "steps": {
+        "label": "Prüfschritte",
+        "title": "Titel",
+        "album": "Album",
+        "artist": "Künstler"
+      },
+      "result": {
+        "passed": "Erneut geprüft: Titelsuche antwortete in {{seconds}} s.",
+        "passedOn": "Die Bibliothekssuche ist wieder an.",
+        "slow": "Erneut geprüft: keine Antwort innerhalb von {{seconds}} Sekunden.",
+        "error": "Erneut geprüft: Der Server hat einen Fehler gemeldet ({{code}}).",
+        "kept": "Deine Einstellung bleibt unverändert.",
+        "failed": "Die Prüfung ist fehlgeschlagen. Versuche es erneut."
+      },
+      "toggleFailed": "Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+      "empty": {
+        "title": "Noch keine Medienserver bekannt",
+        "text": "Medienserver erscheinen hier, sobald OpenCloudTouch sie im Netzwerk gefunden hat.",
+        "action": "Medienserver suchen"
+      },
+      "loadError": "Medienserver konnten nicht geladen werden"
     }
   },
   "manualIpModal": {
@@ -504,8 +578,7 @@
         "finalizing": "Gerät wird eingerichtet...",
         "btnRetryFinalize": "Erneut versuchen",
         "finalizeUuid": "Geräte-UUID gesetzt: {{uuid}}",
-        "finalizeUuidKept": "Geräte-UUID übernommen: {{uuid}}",
-        "finalizeUuidReplaced": "Geräte-UUID ersetzt (ein anderes Gerät nutzte dieselbe): {{uuid}}",
+        "finalizeHouseholdAccount": "Lautsprecher nutzt das gemeinsame OCT-Konto: {{uuid}}",
         "finalizeSources": "Sources.xml geschrieben",
         "finalizeSystemConfig": "SystemConfigurationDB.xml vorhanden",
         "groupSources": "Sources.xml",
@@ -710,7 +783,12 @@
       "device_unreachable": "Das Gerät ist nicht erreichbar. Prüfe, ob es eingeschaltet und mit dem Netzwerk verbunden ist. Die Aktion wurde nicht ausgeführt. Versuche es erneut, sobald es wieder online ist.",
       "not_found": "Die angeforderte Ressource wurde nicht gefunden.",
       "validation_error": "Die Anfrage enthält ungültige Daten. Bitte prüfe deine Eingaben.",
-      "internal_error": "Ein interner Fehler ist aufgetreten. Bitte versuche es später erneut."
+      "internal_error": "Ein interner Fehler ist aufgetreten. Bitte versuche es später erneut.",
+      "dlna_upstream_error": "Der Medienserver hat einen Fehler gemeldet. Versuche es später erneut.",
+      "dlna_server_timeout": "Der Medienserver hat nicht geantwortet. Versuche es erneut.",
+      "dlna_server_not_found": "Medienserver nicht gefunden. Prüfe, ob er eingeschaltet ist.",
+      "dlna_object_not_found": "Der gewählte Eintrag ist nicht mehr auf dem Medienserver.",
+      "dlna_folder_no_audio_first": "Das erste Element in diesem Ordner ist kein Titel. Wähle einen Titel oder einen anderen Ordner."
     },
     "loadFailed": "Laden fehlgeschlagen. Bitte erneut versuchen.",
     "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
@@ -939,6 +1017,8 @@
     "prStarting": "Startet…",
     "prFailed": "Start fehlgeschlagen",
     "presetStarted": "{{name}} spielt (Preset {{n}})",
+    "recentStarted": "{{name}} spielt",
+    "nothingToPlay": "Noch nichts zuletzt gespielt. Starte ein Preset, dann setzt Play hier fort.",
     "presetPausedAnn": "{{name}} pausiert",
     "presetFailedAnn": "Preset {{n}} ({{name}}) konnte nicht gestartet werden. Tippe erneut, um es nochmal zu versuchen.",
     "noPresetToStart": "Es ist noch kein Preset gespeichert. Weise zuerst einem Preset einen Sender zu.",
@@ -1083,6 +1163,7 @@
       "ready": "Bereit",
       "notEnabled": "Nicht eingerichtet",
       "unavailable": "Nicht verfügbar",
+      "pendingRestart": "Wird verfügbar, sobald dieser Lautsprecher wieder erreichbar ist, oder jetzt hier einrichten.",
       "enable": "Einrichten",
       "enableLabel": "{{name}} einrichten",
       "openLabel": "{{name}} öffnen",
@@ -1103,12 +1184,13 @@
       "sameHostTitle": "Zwei Server auf einer IP-Adresse",
       "sameHostText": "Der Lautsprecher sieht eventuell nur einen von zwei Servern, die sich eine IP-Adresse teilen. Nutze besser einen Server pro IP.",
       "removeTitle": "{{name}} entfernen?",
-      "removeText": "Der Lautsprecher nutzt diesen Medienserver dann nicht mehr.",
+      "removeText": "Der Medienserver wird auf allen Lautsprechern dieses Haushalts entfernt. Die Presets bleiben unverändert.",
       "removeSlots": "Presets auf den Plätzen {{slots}} spielen noch von diesem Server. Sie bleiben gespeichert, spielen aber erst wieder, wenn der Server erneut eingerichtet ist.",
       "removeAnyway": "Trotzdem entfernen",
       "removeFailed": "Der Server konnte nicht entfernt werden. Versuche es erneut."
     },
     "browser": {
+      "unplayable": "Auf dem Lautsprecher nicht abspielbar",
       "breadcrumb": "Ordnerpfad",
       "up": "Nach oben",
       "loading": "Ordner wird geladen",
@@ -1120,6 +1202,7 @@
       "selectLabel": "{{title}} auswählen",
       "selectFolderLabel": "Ganzen Ordner {{title}} auswählen",
       "wholeFolder": "Ganzer Ordner als Preset",
+      "wholeFolderPlay": "Ganzer Ordner",
       "folderContents": "Inhalt",
       "openLabel": "Ordner {{title}} öffnen",
       "retry": "Erneut versuchen",
@@ -1129,6 +1212,7 @@
       "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt."
     },
     "search": {
+      "clear": "Suchfeld leeren",
       "label": "Bibliothek durchsuchen",
       "scopeLabel": "Suchen in",
       "scope": {
@@ -1140,7 +1224,18 @@
       "results": "Treffer: {{count}}",
       "noResults": "Keine Treffer.",
       "error": "Die Suche ist fehlgeschlagen.",
-      "unsupported": "Dieser Server kann seine Bibliothek nicht durchsuchen: Das Feld filtert nur den offenen Ordner."
+      "unsupported": "Dieser Server bietet keine Suche an. Das Feld filtert den offenen Ordner.",
+      "moreHits": "Mehr Treffer vorhanden – Suche verfeinern.",
+      "partial": "Nicht alle Felder haben rechtzeitig geantwortet.",
+      "off": {
+        "title": "Bibliothekssuche ist ausgeschaltet",
+        "autoSlow": "Keine Antwort innerhalb von {{seconds}} Sekunden beim Test am {{date}}. Das Feld filtert den offenen Ordner.",
+        "autoError": "Der Server hat beim Test am {{date}} einen Fehler gemeldet. Das Feld filtert den offenen Ordner.",
+        "runtime": "Die letzte Suche hat nicht geantwortet. Das Feld filtert den offenen Ordner.",
+        "user": "Du hast sie in den Einstellungen ausgeschaltet. Das Feld filtert den offenen Ordner.",
+        "link": "In den Einstellungen ändern"
+      },
+      "unsupportedTitle": "Keine Suche verfügbar"
     },
     "album": {
       "open": "Albumansicht öffnen"
@@ -1155,10 +1250,36 @@
     },
     "save": {
       "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem speichern?",
-      "hiResFlac": "Dieser Titel ist ein hochauflösender FLAC ({{khz}} kHz). Der Lautsprecher kann ihn nicht abspielen; wandle ihn auf dem Medienserver in 16 Bit/48 kHz oder weniger um.",
+      "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem speichern?",
+      "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht gespeichert werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
       "saveAnyway": "Trotzdem speichern",
       "chooseAnother": "Etwas anderes wählen",
       "saving": "Wird auf Preset {{number}} gespeichert …"
     }
+  },
+  "browse": {
+    "play": "Abspielen",
+    "playLabel": "{{title}} abspielen",
+    "starting": "Wird auf {{device}} gestartet …",
+    "nowPlayingOn": "Spielt auf {{device}}",
+    "failedTitle": "Wiedergabe nicht möglich",
+    "failedText": "Der Lautsprecher konnte das nicht abspielen.",
+    "failedFormat": "Der Lautsprecher kann dieses Format nicht abspielen. Wandle die Datei auf dem Medienserver in 16 Bit/48 kHz oder weniger um.",
+    "notSetUp": "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.",
+    "failedBadge": "Fehlgeschlagen",
+    "idleHint": "Abspielen ändert keine Presets.",
+    "playing": "Läuft",
+    "playFolder": "Ordner abspielen",
+    "playFolderLabel": "Ganzen Ordner {{title}} abspielen",
+    "playAnyway": "Trotzdem abspielen",
+    "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem abspielen?",
+    "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem abspielen?",
+    "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht abgespielt werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
+    "saveAsPreset": "Als Preset speichern",
+    "saveLabel": "{{title}} als Preset speichern",
+    "pickSlot": "Preset wählen",
+    "slotEmpty": "Leer",
+    "slotOverwrite": "Wird überschrieben",
+    "streamNameHint": "Nur zum Speichern nötig. Zum Abspielen reicht die URL."
   }
 }

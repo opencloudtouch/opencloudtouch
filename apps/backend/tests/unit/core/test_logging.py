@@ -263,6 +263,8 @@ class TestLoggingSetup:
         assert logging.getLogger("urllib3").level == logging.WARNING
         assert logging.getLogger("httpx").level == logging.WARNING
         assert logging.getLogger("httpcore").level == logging.WARNING
+        # Frame-level keepalive chatter rotated real errors out of the log files
+        assert logging.getLogger("websockets").level == logging.WARNING
 
 
 class TestGetLogger:

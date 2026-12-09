@@ -8,6 +8,7 @@ import pytest
 from opencloudtouch.marge.xml_builder import (
     build_devices_xml,
     build_full_account_xml,
+    build_orion_location,
     build_preset_xml,
     build_presets_xml,
     build_recents_xml,
@@ -261,6 +262,23 @@ class TestBuildStreamingAccountXml:
         assert preset.findtext("location")
         assert preset.findtext("name")
 
+    def test_device_leaves_out_t47_only_fields(self):
+        """T47: these per-device fields are not part of the speaker's own /full shape."""
+        from opencloudtouch.marge.xml_builder import build_streaming_account_xml
+
+        elem = build_streaming_account_xml("1", "AABB", [_soundtouch_preset(slot=1)])
+        device = elem.find("./devices/device")
+        children = {child.tag for child in device}
+        for field in (
+            "serialnumber",
+            "ipaddress",
+            "name",
+            "firmwareVersion",
+            "attachedProduct",
+        ):
+            assert field not in children
+            assert field not in device.attrib
+
 
 def test_stored_music_source_element_shape():
     from datetime import UTC, datetime
@@ -393,3 +411,10 @@ class TestNativeDlnaPreset:
         assert ElementTree.tostring(
             plain.find("./devices/device/presets/preset")
         ) == ElementTree.tostring(with_stored.find("./devices/device/presets/preset"))
+
+
+def test_orion_location_is_not_wrapped_twice():
+    """An imported preset without stream URL stores the Orion location (SLAM!)."""
+    orion = build_orion_location("http://stream.example.com/radio", "SLAM!", "")
+    elem = build_preset_xml(_radiobrowser_preset(station_url=orion))
+    assert elem.find("ContentItem").get("location") == orion

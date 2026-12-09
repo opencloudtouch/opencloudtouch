@@ -33,6 +33,7 @@ async def test_lifespan_initialization():
         mock_config.discovery_timeout = 10
         mock_config.manual_device_ips_list = []
         mock_config.mock_mode = False
+        mock_config.count_speaker_requests = False
         mock_get_config.return_value = mock_config
 
         # Mock all repositories with same pattern
@@ -123,6 +124,7 @@ def _build_init_services_repos():
             "stereo_pair_repo",
             "marge_source_repo",
             "speaker_migration_repo",
+            "dlna_probe_repo",
         )
     }
 
@@ -251,6 +253,7 @@ def test_main_module_uses_config_port():
         _, kwargs = mock_run.call_args
         assert kwargs["port"] == 9999
         assert kwargs["host"] == "0.0.0.0"
+        assert kwargs["http"] == "h11"  # header casing for the speaker's Marge token
 
 
 def test_health_endpoint():

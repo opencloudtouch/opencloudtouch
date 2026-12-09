@@ -32,6 +32,9 @@ const nas: api.NativeServer = {
   host: null,
 };
 const notFound = (code: string) => new ApiError("nope", { status: 404, code });
+const AUDIO_FIRST = { first_child_is_audio: true, first_child_is_container: false };
+const FILE_FIRST = { first_child_is_audio: false, first_child_is_container: false };
+const FOLDER_FIRST = { first_child_is_audio: false, first_child_is_container: true };
 const warning =
   "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Save anyway?";
 
@@ -68,7 +71,7 @@ describe("DlnaPane", () => {
   }
 
   it("a folder whose check found audio first is handed over with index and confirm", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(true);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(AUDIO_FIRST);
     const onSave = setup();
     await openAndSelect("Album");
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -95,7 +98,7 @@ describe("DlnaPane", () => {
   });
 
   it("folder without audio first shows the pre-save warning and saves with confirm", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(false);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
     const onSave = setup();
     await openAndSelect("Album");
     expect(await screen.findByRole("alert")).toHaveTextContent(warning);
@@ -104,8 +107,19 @@ describe("DlnaPane", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ confirm: true }));
   });
 
+  it("folder with a subfolder first names the subfolder in the warning", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FOLDER_FIRST);
+    const onSave = setup();
+    await openAndSelect("Album");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The first item in this folder is a subfolder");
+    expect(alert).not.toHaveTextContent("cover image");
+    await userEvent.click(screen.getByRole("button", { name: "Save anyway" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ confirm: true }));
+  });
+
   it("choose another folder closes the warning without saving", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(false);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
     const onSave = setup();
     await openAndSelect("Album");
     await userEvent.click(await screen.findByRole("button", { name: "Choose something else" }));
@@ -147,46 +161,45 @@ describe("DlnaPane", () => {
     );
   });
 
+  // T31/T43/T49 (SoundTouch 10 + 20): only 8- or 16-bit stereo FLAC up to 48 kHz plays.
+  const flac = (format: Partial<api.DlnaItem>, mime = "audio/flac"): api.DlnaItem => ({
+    ...item("t1", "Song", false),
+    protocol_info: `http-get:*:${mime}:DLNA.ORG_PN=FLAC`,
+    ...format,
+  });
+
   it.each([
-    [96000, "96", "audio/flac"],
-    [88200, "88.2", "audio/flac"],
-    [96000, "96", "audio/x-flac"],
-  ])(
-    "hi-res FLAC track (%i Hz = %s kHz, %s) warns first and saves without confirm",
-    async (hz, khz, mime) => {
-      vi.mocked(api.browseDlna).mockResolvedValue(
-        page([
-          {
-            ...item("t1", "Song", false),
-            protocol_info: `http-get:*:${mime}:DLNA.ORG_PN=FLAC`,
-            sample_frequency: hz,
-          },
-        ])
-      );
+    ["24 bit/44.1 kHz stereo", { bits_per_sample: 24, sample_frequency: 44100, audio_channels: 2 }],
+    ["16 bit mono", { bits_per_sample: 16, audio_channels: 1 }],
+    ["24 bit audio/x-flac", { bits_per_sample: 24 }, "audio/x-flac"],
+    ["16 bit/96 kHz stereo", { bits_per_sample: 16, sample_frequency: 96000, audio_channels: 2 }],
+  ] as const)(
+    "unsupported FLAC track (%s) is marked and refused without a save option",
+    async (_label, format, mime?: string) => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([flac(format, mime)]));
       const onSave = setup();
       await openAndSelect("Song");
+      expect(screen.getByText("Not playable on the speaker")).toBeInTheDocument();
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        `This track is a high-resolution FLAC (${khz} kHz).`
+        "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz."
       );
+      expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Choose something else" })).toHaveFocus();
       expect(onSave).not.toHaveBeenCalled();
-      await userEvent.click(screen.getByRole("button", { name: "Save anyway" }));
-      expect(onSave).toHaveBeenCalledWith(expect.not.objectContaining({ confirm: true }));
     }
   );
 
-  it("FLAC track at 48 kHz saves directly", async () => {
-    vi.mocked(api.browseDlna).mockResolvedValue(
-      page([
-        {
-          ...item("t1", "Song", false),
-          protocol_info: "http-get:*:audio/flac:*",
-          sample_frequency: 48000,
-        },
-      ])
-    );
+  it.each([
+    ["16 bit/44.1 kHz stereo", { bits_per_sample: 16, sample_frequency: 44100, audio_channels: 2 }],
+    ["16 bit/48 kHz stereo", { bits_per_sample: 16, sample_frequency: 48000, audio_channels: 2 }],
+    ["without format attributes", {}],
+  ] as const)("FLAC track (%s) saves directly", async (_label, format) => {
+    vi.mocked(api.browseDlna).mockResolvedValue(page([flac(format)]));
     const onSave = setup();
     await openAndSelect("Song");
     expect(onSave).toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not playable on the speaker")).not.toBeInTheDocument();
   });
 
   it("editing a dlna preset opens the dlna tab at the parent folder with the row focused", async () => {
@@ -346,20 +359,20 @@ describe("DlnaPane", () => {
   });
 
   it("shows a busy status and disables select buttons while the folder is checked", async () => {
-    let resolve!: (v: boolean) => void;
+    let resolve!: (v: typeof AUDIO_FIRST) => void;
     vi.mocked(api.getFirstChildAudio).mockReturnValue(new Promise((r) => (resolve = r)));
     const onSave = setup();
     await openAndSelect("Album");
     expect(await screen.findByText("Saving to preset 2 …")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select Song" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Select Album" })).toBeDisabled();
-    resolve(true);
+    resolve(AUDIO_FIRST);
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(screen.queryByText("Saving to preset 2 …")).not.toBeInTheDocument();
   });
 
   it("saves the open folder from its whole-folder entry without an index", async () => {
-    vi.mocked(api.getFirstChildAudio).mockResolvedValue(true);
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(AUDIO_FIRST);
     vi.mocked(api.browseDlna).mockImplementation(async (_s, objectId) =>
       objectId === "f1"
         ? page([item("t1", "Song", false)])
@@ -379,5 +392,86 @@ describe("DlnaPane", () => {
       object_id: "f1",
       confirm: true,
     });
+  });
+});
+
+describe("DlnaPane in the play mode", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    sessionStorage.clear();
+    vi.mocked(api.getNativeServers).mockResolvedValue({
+      servers: [nas],
+      migration_failed: false,
+      migration_reason: null,
+    });
+    vi.mocked(api.browseDlna).mockResolvedValue(
+      page([item("f1", "Album", true), item("t1", "Song", false)])
+    );
+  });
+
+  function setupPlay(props: Partial<React.ComponentProps<typeof DlnaPane>> = {}) {
+    const onPlay = vi.fn();
+    const onSave = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <DlnaPane deviceId="dev1" onSave={onSave} onPlay={onPlay} {...props} />
+      </QueryClientProvider>
+    );
+    return { onPlay, onSave };
+  }
+
+  const openAndPlay = async (title: string) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    await userEvent.click(await screen.findByRole("button", { name: `Play ${title}` }));
+  };
+
+  it("plays a track at once and saves nothing", async () => {
+    const { onPlay, onSave } = setupPlay();
+    await openAndPlay("Song");
+    expect(onPlay).toHaveBeenCalledWith({
+      kind: "dlna",
+      server_id: "s1",
+      object_id: "t1",
+      is_container: false,
+      name: "Song",
+    });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("checks a folder first and warns in play words before it plays anyway", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
+    const { onPlay } = setupPlay();
+    await openAndPlay("Album");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Play anyway?");
+    expect(alert).not.toHaveTextContent("Save anyway");
+    expect(onPlay).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Play anyway" }));
+    expect(onPlay).toHaveBeenCalledWith(
+      expect.objectContaining({ object_id: "f1", is_container: true, name: "Album" })
+    );
+  });
+
+  it("locks the play buttons while a start runs and marks the playing row", async () => {
+    const { rerender } = render(<></>);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const pane = (props: Partial<React.ComponentProps<typeof DlnaPane>>) => (
+      <QueryClientProvider client={client}>
+        <DlnaPane deviceId="dev1" onSave={vi.fn()} onPlay={vi.fn()} {...props} />
+      </QueryClientProvider>
+    );
+    rerender(pane({ playMark: { id: "t1", state: "starting" } }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    const song = await screen.findByRole("button", { name: "Play Song" });
+    expect(song).toHaveAttribute("aria-disabled", "true");
+    expect(song).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Play Album" })).toBeDisabled();
+
+    rerender(pane({ playMark: { id: "t1", state: "now" } }));
+    const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
+    expect(row).toHaveAttribute("data-play", "now");
+    expect(row).toHaveTextContent("Playing");
+    expect(screen.getByRole("button", { name: "Play Song" })).toBeEnabled();
   });
 });

@@ -1,6 +1,12 @@
 """Models for DLNA media servers and browse results."""
 
 from dataclasses import dataclass
+from typing import Annotated
+
+from pydantic import Field
+
+# Backend-only DIDL attributes: used for search dedup, kept out of the API contract.
+_Internal = Field(exclude=True)
 
 
 @dataclass(frozen=True)
@@ -35,8 +41,12 @@ class DlnaItem:
     size: int | None = None
     bitrate: int | None = None
     sample_frequency: int | None = None
+    bits_per_sample: int | None = None
     audio_channels: int | None = None
     protocol_info: str | None = None
+
+    ref_id: Annotated[str | None, _Internal] = None  # UPnP reference item target
+    child_count: Annotated[int | None, _Internal] = None
 
 
 @dataclass(frozen=True)
@@ -46,6 +56,14 @@ class BrowsePage:
     items: list[DlnaItem]
     number_returned: int
     total_matches: int | None
+
+
+@dataclass(frozen=True)
+class SearchPage(BrowsePage):
+    """Merged first page of a per-field search."""
+
+    more_hits: bool = False  # a field found more matches than it returned
+    partial: bool = False  # a field failed or timed out, others answered
 
 
 @dataclass(frozen=True)

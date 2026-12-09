@@ -5,6 +5,7 @@ Uses aiosqlite for async SQLite operations
 
 import json
 import logging
+import secrets
 import unicodedata
 from datetime import UTC, datetime
 from typing import Any, List, Optional
@@ -158,7 +159,17 @@ class DeviceRepository(BaseRepository):
             sql="ALTER TABLE devices ADD COLUMN uuid_source TEXT NOT NULL DEFAULT 'unknown'",
         )
 
+        await self._apply_migration(
+            version=106,
+            description="Add per-device marge_token column to devices",
+            sql="ALTER TABLE devices ADD COLUMN marge_token TEXT",
+        )
+
         # Indexes
+        await self._conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_marge_token "
+            "ON devices(marge_token)"
+        )
         await self._conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_devices_device_id ON devices(device_id)
         """)
@@ -180,34 +191,12 @@ class DeviceRepository(BaseRepository):
         """
         db = self._ensure_initialized()
 
-        # Discovery may observe an externally changed account UUID. Never
-        # silently map it to a second MAC in the same OCT database.
-        incoming_uuid = device.marge_account_uuid
-        if incoming_uuid:
-            owner = await self.get_by_account_uuid(incoming_uuid)
-            if owner is not None and owner.device_id != device.device_id:
-                logger.warning(
-                    "Skipping conflicting UUID %s for %s (owned by %s)",
-                    device.marge_account_uuid,
-                    device.device_id,
-                    owner.device_id,
-                )
-                incoming_uuid = None
-
         cursor = await db.execute(
             """
             INSERT INTO devices (device_id, ip, name, model, mac_address, firmware_version, schema_version, last_seen, marge_account_uuid, capabilities_json)
             VALUES (
                 ?, ?, ?, ?, ?, ?, ?, ?,
-                CASE
-                    WHEN ? IS NULL THEN NULL
-                    WHEN EXISTS (
-                        SELECT 1 FROM devices AS other
-                        WHERE other.marge_account_uuid = ?
-                          AND other.device_id != ?
-                    ) THEN NULL
-                    ELSE ?
-                END,
+                ?,
                 ?
             )
             ON CONFLICT(device_id) DO UPDATE SET
@@ -221,7 +210,7 @@ class DeviceRepository(BaseRepository):
                     WHEN excluded.marge_account_uuid IS NULL
                         THEN devices.marge_account_uuid
                     WHEN devices.marge_account_uuid IS NOT NULL
-                      AND devices.uuid_source IN ('derived', 'collision_fallback')
+                      AND devices.uuid_source IN ('derived', 'collision_fallback', 'household')
                       AND excluded.marge_account_uuid != devices.marge_account_uuid
                         THEN devices.marge_account_uuid
                     ELSE excluded.marge_account_uuid
@@ -230,7 +219,7 @@ class DeviceRepository(BaseRepository):
                     WHEN excluded.marge_account_uuid IS NULL
                         THEN devices.uuid_source
                     WHEN devices.marge_account_uuid IS NOT NULL
-                      AND devices.uuid_source IN ('derived', 'collision_fallback')
+                      AND devices.uuid_source IN ('derived', 'collision_fallback', 'household')
                       AND excluded.marge_account_uuid != devices.marge_account_uuid
                         THEN devices.uuid_source
                     WHEN excluded.marge_account_uuid != devices.marge_account_uuid
@@ -250,10 +239,7 @@ class DeviceRepository(BaseRepository):
                 device.firmware_version,
                 device.schema_version,
                 device.last_seen,
-                incoming_uuid,
-                incoming_uuid,
-                device.device_id,
-                incoming_uuid,
+                device.marge_account_uuid,
                 (
                     json.dumps(device.capabilities)
                     if device.capabilities is not None
@@ -365,6 +351,15 @@ class DeviceRepository(BaseRepository):
         await db.commit()
         return cursor.rowcount > 0
 
+    async def update_ip(self, device_id: str, ip: str) -> None:
+        """Store a new IP address for a device."""
+        db = self._ensure_initialized()
+        await db.execute(
+            "UPDATE devices SET ip = ?, updated_at = CURRENT_TIMESTAMP WHERE device_id = ?",
+            (ip, device_id),
+        )
+        await db.commit()
+
     async def get_by_account_uuid(self, account_uuid: str) -> Optional[Device]:
         """Get device by marge_account_uuid."""
         db = self._ensure_initialized()
@@ -385,6 +380,52 @@ class DeviceRepository(BaseRepository):
             return None
         return self._row_to_device(row)
 
+    async def get_by_marge_token(self, token: str) -> Optional[Device]:
+        """The device that holds this Marge token, if any."""
+        db = self._ensure_initialized()
+        cursor = await db.execute(
+            "SELECT device_id FROM devices WHERE marge_token = ?", (token,)
+        )
+        row = await cursor.fetchone()
+        return await self.get_by_device_id(row[0]) if row else None
+
+    async def ensure_marge_token(self, device_id: str) -> str:
+        """The device's Marge token; created on first use, never rotated."""
+        db = self._ensure_initialized()
+        await db.execute(
+            "UPDATE devices SET marge_token = ? "
+            "WHERE device_id = ? AND marge_token IS NULL",
+            (secrets.token_urlsafe(24), device_id),
+        )
+        await db.commit()
+        cursor = await db.execute(
+            "SELECT marge_token FROM devices WHERE device_id = ?", (device_id,)
+        )
+        row = await cursor.fetchone()
+        if not row or not row[0]:
+            raise ValueError(f"Device not found: {device_id}")
+        return str(row[0])
+
+    async def get_all_by_account_uuid(self, account_uuid: str) -> List[Device]:
+        """All devices sharing one marge_account_uuid."""
+        return [d for d in await self.get_all() if d.marge_account_uuid == account_uuid]
+
+    async def get_household_account_uuid(self) -> Optional[str]:
+        """The one Marge account the wizard puts every speaker into.
+
+        The account marked "household" wins; otherwise the oldest account a wizard of
+        an older version assigned (any source but "unknown") becomes the household one.
+        """
+        db = self._ensure_initialized()
+        cursor = await db.execute("""
+            SELECT marge_account_uuid FROM devices
+            WHERE marge_account_uuid IS NOT NULL AND uuid_source != 'unknown'
+            ORDER BY uuid_source = 'household' DESC, id
+            LIMIT 1
+        """)
+        row = await cursor.fetchone()
+        return row[0] if row else None
+
     async def update_marge_account_uuid(
         self, device_id: str, marge_account_uuid: str, uuid_source: str | None = None
     ) -> None:
@@ -394,6 +435,7 @@ class DeviceRepository(BaseRepository):
             "existing",
             "derived",
             "collision_fallback",
+            "household",
             "unknown",
         }:
             raise ValueError("Invalid UUID source")
@@ -403,7 +445,8 @@ class DeviceRepository(BaseRepository):
             UPDATE devices
             SET marge_account_uuid = ?,
                 uuid_source = CASE
-                    WHEN ? IS NOT NULL AND uuid_source != 'unknown'
+                    WHEN ? IS NOT NULL AND ? != 'household'
+                         AND uuid_source != 'unknown'
                          AND marge_account_uuid = ? THEN uuid_source
                     WHEN ? IS NOT NULL THEN ?
                     WHEN marge_account_uuid != ? THEN 'unknown'
@@ -411,28 +454,20 @@ class DeviceRepository(BaseRepository):
                 END,
                 updated_at = CURRENT_TIMESTAMP
             WHERE device_id = ?
-              AND NOT EXISTS (
-                  SELECT 1 FROM devices AS other
-                  WHERE other.marge_account_uuid = ?
-                    AND other.device_id != ?
-              )
             """,
             (
                 marge_account_uuid,
                 uuid_source,
+                uuid_source,
                 marge_account_uuid,
                 uuid_source,
                 uuid_source,
-                marge_account_uuid,
-                device_id,
                 marge_account_uuid,
                 device_id,
             ),
         )
         if cursor.rowcount == 0:
-            raise ValueError(
-                f"UUID collision or device not found: {marge_account_uuid}"
-            )
+            raise ValueError(f"Device not found: {device_id}")
         await db.commit()
         logger.info(
             "Updated marge_account_uuid for %s: %s", device_id, marge_account_uuid

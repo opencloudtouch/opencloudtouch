@@ -248,6 +248,17 @@ class TestSyncPresetsFromDevice:
         r = client.post("/api/presets/DEV1/sync")
         assert r.status_code == 200
         assert "4" in r.json()["message"]
+        assert r.json()["kept_stored_presets"] is False
+
+    def test_gated_sync_returns_200_with_kept_stored_presets(
+        self, client, mock_service
+    ):
+        """A speaker of another Marge server is not imported: 0 synced, presets kept."""
+        mock_service.sync_presets_from_device = AsyncMock(return_value=None)
+        r = client.post("/api/presets/DEV1/sync")
+        assert r.status_code == 200
+        assert "Synced 0 presets" in r.json()["message"]
+        assert r.json()["kept_stored_presets"] is True
 
     def test_returns_404_when_device_not_found(self, client, mock_service):
         """ValueError from service (device not found) → 404."""
@@ -342,6 +353,7 @@ class TestGetPresetsCacheFirst:
     def live(self, monkeypatch):
         from unittest.mock import MagicMock
 
+        from opencloudtouch.core.config import get_config
         from opencloudtouch.presets.service import PresetService
 
         monkeypatch.delenv("OCT_MOCK_MODE", raising=False)
@@ -365,6 +377,11 @@ class TestGetPresetsCacheFirst:
         device_repo.get_by_device_id = AsyncMock(return_value=MagicMock(ip="192.0.2.5"))
         service = PresetService(repo, device_repo)
         service._fetch_device_presets = AsyncMock()
+        # The speaker uses this OCT as its Marge server, so the import gate passes
+        port = get_config().port
+        service._fetch_marge_url = AsyncMock(
+            return_value=f"http://content.api.bose.io:{port}"
+        )
         service.on_presets_changed = AsyncMock()
         app.dependency_overrides[get_preset_service] = lambda: service
         yield service, rows

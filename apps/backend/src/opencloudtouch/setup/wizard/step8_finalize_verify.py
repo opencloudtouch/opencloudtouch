@@ -22,7 +22,7 @@ from opencloudtouch.core.dependencies import WizardServiceDep
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.setup.account_pairing_service import (
     check_marge_account_uuid,
-    ensure_account_uuid_unique,
+    ensure_household_account_uuid,
 )
 from opencloudtouch.setup.api_models import (
     ConnectivityCheckRequest,
@@ -66,6 +66,7 @@ class Step8FinalizeVerifyMixin:
 
     if TYPE_CHECKING:
         _device_repo: Any
+        _source_repo: Any
 
     async def reboot_device(self, device_ip: str) -> dict:
         """Reboot device via SSH.
@@ -142,12 +143,12 @@ class Step8FinalizeVerifyMixin:
         """Finalize device setup: set UUID + force-write Sources.xml.
 
         Atomic operation that ensures the device has:
-        1. A unique margeAccountUUID (with collision detection)
+        1. The shared household margeAccountUUID (stored in OCT's DB first)
         2. A complete Sources.xml (force-overwrite, backup existing)
         3. SystemConfigurationDB.xml (create if missing)
 
         Returns:
-            Dict with success, uuid, had_uuid, uuid_was_collision,
+            Dict with success, uuid, had_uuid,
             sources_written, sources_backup_path, system_config_written,
             message, error
         """
@@ -159,11 +160,12 @@ class Step8FinalizeVerifyMixin:
             if await self._device_repo.get_by_device_id(device_id) is None:
                 raise ValueError(f"Device not found in database: {device_id}")
 
-            # 1. UUID handling with collision detection
-            uuid_result = await ensure_account_uuid_unique(
+            # 1. Household account: OCT's DB is written before the speaker (T45/T48/T50)
+            uuid_result = await ensure_household_account_uuid(
                 device_ip=device_ip,
                 device_id=device_id,
                 device_repo=self._device_repo,
+                source_repo=self._source_repo,
             )
 
             if not uuid_result.success:
@@ -171,22 +173,12 @@ class Step8FinalizeVerifyMixin:
                     "success": False,
                     "uuid": "",
                     "had_uuid": uuid_result.had_uuid,
-                    "uuid_was_collision": False,
                     "sources_written": False,
                     "sources_backup_path": "",
                     "system_config_written": False,
                     "message": "",
                     "error": uuid_result.error or "UUID setup failed",
                 }
-
-            # Persist UUID to DB
-            await self._device_repo.update_marge_account_uuid(
-                device_id,
-                uuid_result.uuid,
-                uuid_source=uuid_result.uuid_source,
-            )
-
-            uuid_was_collision = not uuid_result.had_uuid and uuid_result.uuid != ""
 
             # 2. Fetch /info for device metadata (name, variant, module_type)
             device_name, _has_bluetooth = await self._fetch_device_info(device_ip)
@@ -221,7 +213,6 @@ class Step8FinalizeVerifyMixin:
                 "success": True,
                 "uuid": uuid_result.uuid,
                 "had_uuid": uuid_result.had_uuid,
-                "uuid_was_collision": uuid_was_collision,
                 "uuid_source": uuid_result.uuid_source,
                 "sources_written": sources_result.success,
                 "sources_backup_path": sources_result.backup_path,
@@ -241,7 +232,6 @@ class Step8FinalizeVerifyMixin:
                 "success": False,
                 "uuid": "",
                 "had_uuid": False,
-                "uuid_was_collision": False,
                 "sources_written": False,
                 "sources_backup_path": "",
                 "system_config_written": False,
@@ -423,8 +413,11 @@ class Step8FinalizeVerifyMixin:
     async def _check_uuid_in_db(self, device_id, device_uuid, _add):
         """Check 2: UUID registered in OCT database."""
         if self._device_repo and device_uuid:
-            db_device = await self._device_repo.get_by_account_uuid(device_uuid)
-            db_match = db_device is not None and db_device.device_id == device_id
+            # The account may be shared, so check this device, not the account's first row.
+            db_device = await self._device_repo.get_by_device_id(device_id)
+            db_match = (
+                db_device is not None and db_device.marge_account_uuid == device_uuid
+            )
             _add(
                 "uuid_in_db",
                 db_match,
@@ -758,8 +751,10 @@ async def wizard_finalize(
 ):
     """Finalize device setup: set UUID + write Sources.xml (Issue #184).
 
-    Atomic operation that ensures the device has a unique margeAccountUUID
-    and a complete Sources.xml. Safe to call multiple times (idempotent).
+    Atomic operation that puts the device into the shared household Marge
+    account and writes a complete Sources.xml. Re-running it moves a speaker
+    with an older per-device account into the household account. Safe to call
+    multiple times (idempotent).
     """
     logger.info("Finalizing device %s (%s)", request.device_id, request.device_ip)
 
@@ -775,7 +770,6 @@ async def wizard_finalize(
         success=True,
         uuid=result.get("uuid", ""),
         had_uuid=result.get("had_uuid", False),
-        uuid_was_collision=result.get("uuid_was_collision", False),
         uuid_source=result.get("uuid_source", "unknown"),
         sources_written=result.get("sources_written", False),
         sources_backup_path=result.get("sources_backup_path", ""),

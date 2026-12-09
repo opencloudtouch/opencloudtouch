@@ -55,6 +55,7 @@ vi.mock("../../src/api/devices", async (importOriginal) => {
     nextTrack: vi.fn().mockResolvedValue(undefined),
     prevTrack: vi.fn().mockResolvedValue(undefined),
     sendKey: vi.fn(),
+    playRecent: vi.fn(),
   };
 });
 
@@ -229,10 +230,12 @@ vi.mock("../../src/components/RadioSearch", () => ({
     hasExistingPreset,
     presetNumber,
     onDlnaSave,
+    playOn,
   }: {
     isOpen: boolean;
     onClose: () => void;
     presetNumber?: number | null;
+    playOn?: string | null;
     onDlnaSave?: (request: {
       device_id: string;
       preset_number: number;
@@ -254,6 +257,7 @@ vi.mock("../../src/components/RadioSearch", () => ({
     if (!isOpen) return null;
     return (
       <div data-testid="radio-search-modal">
+        <span data-testid="search-mode">{playOn ? `play:${playOn}` : "assign"}</span>
         <button onClick={onClose} data-testid="search-close">
           Close
         </button>
@@ -305,6 +309,10 @@ vi.mock("../../src/components/SetupBadge", () => ({
   default: () => <span data-testid="setup-badge" />,
 }));
 
+/** The preset slots render once the first presets answer arrived (a skeleton before). */
+const presetsLoaded = () =>
+  waitFor(() => expect(screen.queryByTestId("loading-indicator")).not.toBeInTheDocument());
+
 describe("Devices Page", () => {
   const mockDevices = [
     {
@@ -339,6 +347,9 @@ describe("Devices Page", () => {
 
     // Setup default API mocks
     vi.mocked(presetsApi.getDevicePresets).mockResolvedValue([]);
+    vi.mocked(devicesApi.playRecent).mockRejectedValue(
+      new ApiError("no recent", { status: 404, code: "no_recent_item" })
+    );
     vi.mocked(presetsApi.setPreset).mockResolvedValue({
       id: 1,
       device_id: "AABBCC123456",
@@ -350,7 +361,10 @@ describe("Devices Page", () => {
       updated_at: "2024-01-01T00:00:00Z",
     });
     vi.mocked(presetsApi.clearPreset).mockResolvedValue({ message: "Preset cleared" });
-    vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({ message: "Synced" });
+    vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({
+      message: "Synced",
+      kept_stored_presets: false,
+    });
   });
 
   // Helper function to render and wait for initial load to complete
@@ -386,6 +400,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       for (let i = 1; i <= 6; i++) {
         expect(screen.getByTestId(`preset-${i}`)).toBeInTheDocument();
@@ -407,6 +422,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
       mockShowToast.mockClear();
 
       await act(async () => {
@@ -414,6 +430,28 @@ describe("Devices Page", () => {
       });
 
       expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.syncedFromDevice"), "success");
+    });
+
+    it("shows the kept-presets hint instead of success when the speaker uses another server", async () => {
+      vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({
+        message: "Synced 0",
+        kept_stored_presets: true,
+      });
+      await act(async () => {
+        render(<Devices devices={mockDevices} />);
+      });
+      await presetsLoaded();
+      mockShowToast.mockClear();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
+      });
+
+      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.keptStoredPresets"), "info");
+      expect(mockShowToast).not.toHaveBeenCalledWith(
+        i18next.t("presets.syncedFromDevice"),
+        "success"
+      );
     });
 
     it("does not show the success toast when the sync from the device fails", async () => {
@@ -437,6 +475,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       const assignButton = screen.getByTestId("preset-1-assign");
       fireEvent.click(assignButton);
@@ -471,10 +510,33 @@ describe("Devices Page", () => {
       // Note: Modal remains open (component behavior - user must close manually)
     });
 
+    it("opens the dialog in play mode for this speaker from the browse entry", async () => {
+      await act(async () => {
+        render(<Devices devices={mockDevices} />);
+      });
+      await presetsLoaded();
+
+      fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.browse") }));
+
+      expect(screen.getByTestId("search-mode")).toHaveTextContent("play:Living Room");
+    });
+
+    it("keeps the assign mode when a preset row opens the dialog", async () => {
+      await act(async () => {
+        render(<Devices devices={mockDevices} />);
+      });
+      await presetsLoaded();
+
+      fireEvent.click(screen.getByTestId("preset-1-assign"));
+
+      expect(screen.getByTestId("search-mode")).toHaveTextContent("assign");
+    });
+
     it("should close search modal when clicking close button", async () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Open search
       fireEvent.click(screen.getByTestId("preset-2-assign"));
@@ -544,6 +606,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Assign preset first
       await act(async () => {
@@ -684,6 +747,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Open search for empty preset
       fireEvent.click(screen.getByTestId("preset-1-assign"));
@@ -809,6 +873,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Open search and select station
       fireEvent.click(screen.getByTestId("preset-2-assign"));
@@ -971,6 +1036,7 @@ describe("Devices Page", () => {
       await act(async () => {
         render(<Devices devices={mockDevices} />);
       });
+      await presetsLoaded();
 
       // Try to assign preset
       fireEvent.click(screen.getByTestId("preset-1-assign"));
@@ -1600,12 +1666,79 @@ describe("Devices Page", () => {
       expect(devicesApi.togglePlayPause).not.toHaveBeenCalled();
     });
 
-    it("without a source and without a last preset play is disabled", async () => {
+    it("without a source play starts the most recent item first", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      vi.mocked(devicesApi.playRecent).mockResolvedValueOnce({
+        device_id: "AABBCC123456",
+        source: "TUNEIN",
+        location: "/v1/playback/station/s1",
+        name: "Radio Eins",
+      });
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledWith("AABBCC123456");
+      expect(devicesApi.playPreset).not.toHaveBeenCalled();
+      expect(mockRefreshNowPlaying).toHaveBeenCalled();
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it("without a source and without any recent item play falls back to the last preset", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playPreset).toHaveBeenCalledWith("AABBCC123456", 2);
+      expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it("without a recent item and without a last preset play turns disabled", async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
       mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
       await renderDevices();
       await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+      expect(playKey()).toBeEnabled();
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playPreset).not.toHaveBeenCalled();
+      expect(mockShowToast).not.toHaveBeenCalled();
       expect(playKey()).toBeDisabled();
+      const reason = i18next.t("device.nothingToPlay");
+      expect(playKey()).toHaveAccessibleDescription(reason);
+      expect(screen.getAllByRole("status").map((el) => el.textContent)).toContain(reason);
+    });
+
+    it.each([
+      [502, "play_failed", i18next.t("errors.unknown")],
+      [503, "device_unreachable", i18next.t("errors.api.device_unreachable")],
+    ])("a failed play-recent (%s %s) shows the error toast", async (status, code, message) => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      vi.mocked(devicesApi.playRecent).mockRejectedValueOnce(
+        new ApiError("failed", { status, code })
+      );
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(mockShowToast).toHaveBeenCalledWith(message, "error");
+      expect(devicesApi.playPreset).not.toHaveBeenCalled();
+      expect(playKey()).toBeEnabled();
     });
 
     describe("shuffle and repeat", () => {
@@ -1712,9 +1845,56 @@ describe("Devices Page", () => {
       await renderDevices();
 
       expect(screen.getByText("Device on standby. Switch it on to listen.")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
+      for (const name of ["Previous track", "Next track", "Shuffle"]) {
+        expect(screen.getByRole("button", { name })).toBeDisabled();
+      }
+      expect(screen.getByRole("button", { name: /Repeat/ })).toBeDisabled();
       expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-disabled", "true");
       expect(document.querySelector("[inert]")).not.toBeNull();
+    });
+
+    it("Play in standby starts the most recent item", async () => {
+      vi.mocked(devicesApi.playRecent).mockResolvedValueOnce({
+        device_id: "AABBCC123456",
+        source: "TUNEIN",
+        location: "/v1/playback/station/s1",
+        name: "Radio Eins",
+      });
+      mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+      await renderDevices();
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledWith("AABBCC123456");
+      expect(devicesApi.togglePlayPause).not.toHaveBeenCalled();
+      expect(mockRefreshNowPlaying).toHaveBeenCalled();
+    });
+
+    it("Play in standby without a recent item falls back to the last preset", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playPreset).toHaveBeenCalledWith("AABBCC123456", 2);
+    });
+
+    it("a preset row in standby starts that preset", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("preset-2-play"));
+      });
+      expect(devicesApi.playPreset).toHaveBeenCalledWith("AABBCC123456", 2);
     });
 
     it("keeps the presets editable in standby (assigning a station only touches the database)", async () => {

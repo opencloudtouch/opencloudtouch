@@ -14,3 +14,6 @@ dlna_preset_not_streamable
 dlna_migration_failed
 dlna_speaker_no_account
 dlna_search_unsupported
+play_failed
+no_recent_item
+speaker_not_set_up

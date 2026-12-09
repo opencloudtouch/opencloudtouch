@@ -287,6 +287,39 @@ class TestNowPlayingIcyEnrichment:
         assert r.json()["artist"] is None
 
     @patch("opencloudtouch.devices.api.routes.probe_stream")
+    def test_tunein_preset_probes_resolved_stream(
+        self, mock_probe, client, mock_device_service, mock_preset_service
+    ):
+        """F-C: a TuneIn preset stores no stream URL; OCT resolves it to probe ICY."""
+        from opencloudtouch.bmx import tunein
+
+        tunein._stream_url_cache.clear()
+        mock_device_service.get_now_playing = AsyncMock(
+            return_value=_make_now_playing()
+        )
+        mock_preset_service.get_all_presets = AsyncMock(
+            return_value=[
+                _make_preset(
+                    station_uuid="s158432", station_url="", source_tab="tunein"
+                )
+            ]
+        )
+        mock_probe.return_value = IcyMetadata(
+            artist="Visage", track="Fade to Grey", raw_title="Visage - Fade to Grey"
+        )
+        resolved = AsyncMock()
+        resolved.return_value.audio.streamUrl = "http://tunein.resolved/stream"
+
+        with patch.object(tunein, "resolve_tunein_station", resolved):
+            r = client.get("/api/devices/DEV1/now-playing")
+
+        tunein._stream_url_cache.clear()
+        assert r.json()["artist"] == "Visage"
+        assert r.json()["track"] == "Fade to Grey"
+        resolved.assert_awaited_once_with("s158432")
+        assert mock_probe.call_args.args[0] == "http://tunein.resolved/stream"
+
+    @patch("opencloudtouch.devices.api.routes.probe_stream")
     def test_no_icy_probe_without_matching_preset(
         self, mock_probe, client, mock_device_service, mock_preset_service
     ):
@@ -675,6 +708,40 @@ class TestContentItemPresetSlot:
         match = await match_content_item_preset(info, "DEV1", service)
 
         assert match is not None and match.preset_number == 2
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("payload", "stored"),
+        [
+            (
+                {"streamUrl": "https://radio.example/live.m3u8", "name": "R"},
+                {"station_url": "https://radio.example/live.m3u8"},
+            ),
+            (
+                {"streamUrl": "", "name": "SWR3", "tuneinId": "s24896"},
+                {"station_url": "", "station_uuid": "s24896"},
+            ),
+        ],
+        ids=["radiobrowser", "tunein"],
+    )
+    async def test_oct_orion_location_matches_the_written_slot(self, payload, stored):
+        import base64
+        import json
+
+        from opencloudtouch.presets.service import match_content_item_preset
+
+        data = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode()
+        location = f"http://oct.test/core02/svc-bmx-adapter-orion/prod/orion/station?data={data}"
+        service = AsyncMock()
+        service.get_all_presets.return_value = [
+            _make_preset(preset_number=1, station_url="other", station_uuid="x"),
+            _make_preset(preset_number=6, source="LOCAL_INTERNET_RADIO", **stored),
+        ]
+        info = _make_now_playing(source="LOCAL_INTERNET_RADIO", location=location)
+
+        match = await match_content_item_preset(info, "DEV1", service)
+
+        assert match is not None and match.preset_number == 6
 
     @pytest.mark.asyncio
     async def test_other_source_or_account_does_not_match(self):

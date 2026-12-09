@@ -343,6 +343,48 @@
   display: flex;
   color: var(--color-text-secondary);
 }
+/* Play mode: the name opens the detail view, the action plays at once */
+.rs-item--play {
+  padding: 0 8px 0 0;
+}
+.rs-item--play:hover {
+  background: none;
+}
+.rs-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px;
+  border-radius: var(--border-radius-sm);
+  text-align: left;
+  color: inherit;
+}
+.rs-open:hover {
+  background: var(--bg-tertiary);
+}
+/* Play mode: the row the speaker plays */
+.rs-item[data-play="now"],
+.dlb-row[data-play="now"] {
+  background: rgba(var(--primary-rgb), 0.14);
+  border-radius: var(--border-radius-sm);
+}
+/* the row the speaker could not play (the badge names it: never colour alone) */
+.rs-item[data-play="failed"],
+.dlb-row[data-play="failed"] {
+  background: rgba(244, 67, 54, 0.1);
+  border-radius: var(--border-radius-sm);
+}
+.dlb-acts {
+  flex: none;
+  display: flex;
+  gap: var(--space-sm);
+}
+.dlb-acts .btn {
+  padding: 0 14px;
+}
 
 .rs-note {
   display: flex;
@@ -373,6 +415,80 @@
   }
 }
 
+/* ---- play mode's slot picker: six 56 px rows; a bottom sheet on phones ---- */
+.pn-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pn-sheet-head .dlg-close {
+  margin-top: -8px;
+}
+.pn-slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pn-slot {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-sm);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pn-slot:hover {
+  background: var(--bg-tertiary);
+}
+.pn-slot-no {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--border-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-tertiary);
+  font-weight: 700;
+}
+.pn-slot-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pn-slot-name span:first-child {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pn-slot-warn {
+  display: flex;
+  color: var(--warning-color);
+}
+@media (max-width: 600px) {
+  .dlg-overlay:has(> [data-sheet]) {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .dlg-panel[data-sheet] {
+    max-width: none;
+    border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+  }
+}
+
 .rs-url-field {
   display: flex;
   flex-direction: column;
@@ -399,6 +515,11 @@
     width: var(--touch-target-min);
     padding: 0;
   }
+  .dlb-acts .btn {
+    width: var(--touch-target-min);
+    padding: 0;
+  }
+  .dlb-acts .dlb-lbl,
   .rs-nav .rs-album .dlb-lbl {
     position: absolute;
     width: 1px;
@@ -421,4 +542,111 @@
     overflow: visible;
     flex: none;
   }
+}
+
+/* Visible clear button ("X") in every search field (design round 3) */
+.ls-field {
+  position: relative;
+}
+.ls-field .ui-input {
+  padding-right: calc(var(--touch-target-min) + 4px);
+}
+.ls-field input[type="search"]::-webkit-search-cancel-button,
+.ls-field input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+.ls-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--border-radius-sm);
+  color: var(--text-primary);
+}
+.ls-clear-dot {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  transition:
+    background var(--motion-base),
+    color var(--motion-base);
+}
+.ls-clear:hover .ls-clear-dot {
+  background: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+.ls-clear:active .ls-clear-dot {
+  background: rgba(255, 255, 255, 0.36);
+}
+.ls-clear:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---- play mode (play now, design addendum): mode tile next to the title, fixed status dock ---- */
+.rs-head-main {
+  grid-area: title;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.rs-mode {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+  border-radius: var(--border-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-accent);
+  color: #fff;
+}
+.dlg-sub {
+  margin: 2px 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+/* the dock holds idle hint, starting, playing and failure in one place: the content never moves */
+.rs-dock {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 88px;
+  padding: 12px var(--space-md) var(--space-md) 20px;
+  border-top: 1px solid var(--border-color);
+}
+.rs-dock-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch-target-min);
+}
+.rs-dock-line .ui-small {
+  flex: 1;
+  min-width: 0;
+}
+.rs-dock-info {
+  display: inline-flex;
+  color: var(--color-text-secondary);
+}
+.rs-dock-title {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
 }

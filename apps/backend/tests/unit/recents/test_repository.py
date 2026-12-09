@@ -230,3 +230,96 @@ class TestRecentPlayModel:
         assert recent.id == 42
         assert recent.source == "LOCAL_INTERNET_RADIO"
         assert recent.played_at == now
+
+
+class TestRecentsAccountAndType:
+    """Migrations 700/701 and the (device, account, location) upsert key."""
+
+    ACCOUNT_A = "4D696E69-0000-0000-0000-00000000000A/0"
+    ACCOUNT_B = "4D696E69-0000-0000-0000-00000000000B/0"
+
+    @pytest.mark.asyncio
+    async def test_account_and_type_are_stored(self, recents_repo):
+        await recents_repo.add_recent(
+            RecentPlay(
+                "DEV1",
+                "STORED_MUSIC",
+                "55811 TRACK",
+                "Song",
+                source_account=self.ACCOUNT_A,
+                item_type="track",
+            )
+        )
+        [recent] = await recents_repo.get_recents("DEV1")
+        assert (recent.source_account, recent.item_type) == (self.ACCOUNT_A, "track")
+
+    @pytest.mark.asyncio
+    async def test_same_object_id_on_two_servers_does_not_collide(self, recents_repo):
+        for account in (self.ACCOUNT_A, self.ACCOUNT_B):
+            await recents_repo.add_recent(
+                RecentPlay("DEV1", "STORED_MUSIC", "55810", "x", source_account=account)
+            )
+        recents = await recents_repo.get_recents("DEV1")
+        assert {r.source_account for r in recents} == {self.ACCOUNT_A, self.ACCOUNT_B}
+
+    @pytest.mark.asyncio
+    async def test_update_sets_the_new_columns(self, recents_repo):
+        first = await recents_repo.add_recent(
+            RecentPlay("DEV1", "LOCAL_INTERNET_RADIO", "loc", "Old")
+        )
+        second = await recents_repo.add_recent(
+            RecentPlay(
+                "DEV1",
+                "LOCAL_INTERNET_RADIO",
+                "loc",
+                "New",
+                item_type="stationurl",
+                played_at=datetime.now(UTC) + timedelta(minutes=1),
+            )
+        )
+        [recent] = await recents_repo.get_recents("DEV1")
+        assert second.id == first.id
+        assert (recent.name, recent.item_type, recent.source_account) == (
+            "New",
+            "stationurl",
+            None,
+        )
+
+    @pytest.mark.asyncio
+    async def test_existing_table_is_upgraded_and_old_rows_keep_nulls(self, tmp_path):
+        import aiosqlite
+
+        db_path = tmp_path / "old.db"
+        async with aiosqlite.connect(db_path) as db:
+            await db.execute("""
+                CREATE TABLE recents (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    device_id TEXT NOT NULL, source TEXT NOT NULL,
+                    location TEXT NOT NULL, name TEXT NOT NULL,
+                    image_url TEXT, played_at TIMESTAMP NOT NULL)
+            """)
+            await db.execute(
+                "INSERT INTO recents (device_id, source, location, name, played_at) "
+                "VALUES ('DEV1', '20000001', '55810', 'Folder', '2026-11-18T14:11:36')"
+            )
+            await db.commit()
+
+        repo = RecentsRepository(db_path)
+        await repo.initialize()
+        try:
+            [old] = await repo.get_recents("DEV1")
+            assert (old.source, old.source_account, old.item_type) == (
+                "20000001",
+                None,
+                None,
+            )
+            cursor = await repo._db.execute(
+                "SELECT version FROM schema_versions WHERE version >= 700"
+            )
+            assert [r[0] for r in await cursor.fetchall()] == [700, 701]
+        finally:
+            await repo.close()
+        # Re-opening is idempotent
+        repo = RecentsRepository(db_path)
+        await repo.initialize()
+        await repo.close()

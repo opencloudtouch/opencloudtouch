@@ -97,6 +97,16 @@ Cross-module dependencies are minimal:
 | No authentication | Trusted local network only (documented in SECURITY.md) |
 | `setup/wizard/step8_finalize_verify.py` stays unsplit | Holds both `finalize_device`/`verify_setup` flows (largest file in the package) because they share `_verify_sys_config` and are both driven by the same frontend component (`Step8Verification.tsx`); see #466 item 1. Renumbered from `step7_finalize_verify.py`/`Step7Verification.tsx` when #469 inserted the NTP step ahead of it. |
 
+## Marge Emulation: Household Account
+
+Speakers sync their account with OCT's Marge emulation (`marge/`) instead of the Bose cloud.
+
+- **One household account.** Setup wizard step 8 (`POST /api/setup/wizard/finalize`) puts every speaker into one shared Marge account. OCT's DB gets the device → account mapping and the speaker's registered media servers (copied from its old account) *before* the speaker is written and restarted, so the first `/full` after the restart already resolves. A speaker already in the household account gets no SSH write; a failed speaker write restores the previous DB account. Presets and recents stay per device.
+- **`/full` answers only the caller.** The speaker takes presets from the first `<device>` of `/full`, so the answer holds exactly the calling device. `MargeService.resolve_caller` identifies it by (1) the per-device token in the `Authorization` header, (2) else the client IP among the account's devices, (3) else HTTP 503 with an empty body: the speaker keeps its data and retries later.
+- **Per-device Marge token.** Each device gets a random token (`devices.marge_token`, unique), created on first use. OCT hands it out as the `Refresh` response header on `/full` (only when the speaker did not present it) and as `Credentials` on the AddDevice 201 (`POST /streaming/account/{id}/device/`). The speaker persists it and sends it on later Marge calls. Tokens are never rotated, never expire and never cause a 401 (the firmware does not retry after a 401). Logs show only a short hash prefix. The speaker reads both headers case-sensitively, so uvicorn must run with the h11 protocol (see [Configuration](CONFIGURATION.md#server)).
+- **IP update.** When the token identifies a speaker that calls from a different IP, OCT stores the new IP and logs the change.
+- **Household media servers.** Media-server sources are stored per account (`media_server_sources`), so a server set up on one speaker is listed in `/full` for every speaker of the household. Each change pushes `sourcesUpdated` to all speakers of the account, which then re-read `/full`. Per speaker, `/api/dlna/native` reports `ready`, `not_enabled`, `unavailable` (listed but not ready, or speaker unreachable) or `pending` (stored for the account but not yet listed by this speaker; "Set up" registers it there now). Removing a server removes it from the account and pushes to every speaker, so it disappears on all of them; presets are never rewritten.
+
 ## Real-Time Architecture
 
 Device discovery uses Server-Sent Events (SSE):

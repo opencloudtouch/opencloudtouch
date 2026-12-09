@@ -241,6 +241,8 @@ export interface NowPlayingState {
   /** DLNA item playing; `preset_number` is the matching slot (null when none). */
   dlna?: boolean;
   preset_number?: number | null;
+  /** ContentItem location of a playing DLNA item (null for other sources). */
+  location?: string | null;
   /** SHUFFLE_ON/OFF and REPEAT_OFF/ALL/ONE; null when the speaker does not report them. */
   shuffle_setting?: string | null;
   repeat_setting?: string | null;
@@ -265,6 +267,29 @@ export async function togglePlayPause(deviceId: string): Promise<void> {
     { method: "POST" }
   );
   await throwIfNotOk(response, "Failed to toggle play/pause");
+}
+
+/** Plays the newest playable recent item; a 404 `no_recent_item` means there is none. */
+export async function playRecent(deviceId: string): Promise<components["schemas"]["PlayResponse"]> {
+  const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/play-recent`, {
+    method: "POST",
+  });
+  await throwIfNotOk(response, "Failed to play the most recent item");
+  return response.json();
+}
+
+/** Plays a station or DLNA item at once, without storing it in a preset. */
+export async function playItem(
+  deviceId: string,
+  item: components["schemas"]["RadioPlayRequest"] | components["schemas"]["DlnaPlayRequest"]
+): Promise<components["schemas"]["PlayResponse"]> {
+  const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/play`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(item),
+  });
+  await throwIfNotOk(response, "Failed to play the item");
+  return response.json();
 }
 
 /** Shuffle/repeat keys are answered with the settings read back from the speaker. */

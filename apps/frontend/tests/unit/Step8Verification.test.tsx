@@ -53,7 +53,6 @@ function mockSuccessFlow() {
     success: true,
     uuid: "5522049",
     had_uuid: false,
-    uuid_was_collision: false,
     sources_written: true,
     sources_backup_path: "/mnt/nv/BoseApp-Persistence/1/Sources.xml.bak",
     system_config_written: true,
@@ -144,9 +143,8 @@ describe("Step8Verification", () => {
   });
 
   it.each([
-    ["existing", /Device UUID kept: 5522049/],
-    ["derived", /Device UUID set: 5522049/],
-    ["collision_fallback", /Device UUID replaced.*5522049/],
+    ["household", /Speaker uses the shared OCT account: 5522049/],
+    ["unknown", /Device UUID set: 5522049/],
   ])("words the UUID line by source (%s)", async (uuidSource, expected) => {
     mockSuccessFlow();
     mockFinalizeDevice.mockResolvedValue({

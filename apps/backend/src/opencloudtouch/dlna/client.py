@@ -114,7 +114,11 @@ class DlnaClient:
         if server.control_url.startswith("mock://"):
             try:
                 return mock.mock_search(
-                    container_id, criteria, starting_index, requested_count
+                    container_id,
+                    criteria,
+                    starting_index,
+                    requested_count,
+                    server.control_url,
                 )
             except KeyError:
                 raise DlnaBrowseError("No Such Container", error_code="710") from None
@@ -263,12 +267,15 @@ class DlnaClient:
             album_art_url = cls._find_text(element, "albumArtURI")
 
             resource = cls._find_element(element, "res")
+            ref_id = element.attrib.get("refID") or None
+            child_count = cls._parse_int(element.attrib.get("childCount"))
 
             resource_url = None
             duration = None
             size = None
             bitrate = None
             sample_frequency = None
+            bits_per_sample = None
             audio_channels = None
             protocol_info = None
 
@@ -284,6 +291,7 @@ class DlnaClient:
                 sample_frequency = cls._parse_int(
                     resource.attrib.get("sampleFrequency")
                 )
+                bits_per_sample = cls._parse_int(resource.attrib.get("bitsPerSample"))
                 audio_channels = cls._parse_int(resource.attrib.get("nrAudioChannels"))
 
             items.append(
@@ -303,8 +311,11 @@ class DlnaClient:
                     size=size,
                     bitrate=bitrate,
                     sample_frequency=sample_frequency,
+                    bits_per_sample=bits_per_sample,
                     audio_channels=audio_channels,
                     protocol_info=protocol_info,
+                    ref_id=ref_id,
+                    child_count=child_count,
                 )
             )
 

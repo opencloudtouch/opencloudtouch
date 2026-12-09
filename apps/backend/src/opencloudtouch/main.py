@@ -22,6 +22,7 @@ from opencloudtouch.bmx.radiobrowser_routes import radiobrowser_router
 from opencloudtouch.bmx.resolve_routes import resolve_router
 from opencloudtouch.bmx.routes import router as bmx_router
 from opencloudtouch.bmx.tunein import resolve_tunein_location
+from opencloudtouch.core import request_counter
 from opencloudtouch.core.config import get_config, init_config
 from opencloudtouch.core.exception_handlers import (
     register_exception_handlers,  # re-exported for backward compat
@@ -35,11 +36,13 @@ from opencloudtouch.core.static_files import (
     mount_static_files,
 )
 from opencloudtouch.db import DeviceRepository
+from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.adapter import get_discovery_adapter
 from opencloudtouch.dlna.native_routes import router as dlna_native_router
 from opencloudtouch.dlna.native_service import DlnaNativeService
 from opencloudtouch.dlna.routes import router as dlna_router
+from opencloudtouch.dlna.search_routes import router as dlna_search_router
 from opencloudtouch.devices.api.discovery_routes import discovery_router
 from opencloudtouch.devices.api.event_routes import event_router
 from opencloudtouch.devices.api.preset_stream_routes import (
@@ -49,6 +52,7 @@ from opencloudtouch.devices.api.preset_stream_routes import (
     router as device_preset_stream_router,
 )
 from opencloudtouch.devices.health_check import DeviceHealthCheck
+from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.sync_service import DeviceSyncService
 from opencloudtouch.devices.startup_check import StartupCheck
@@ -65,6 +69,7 @@ from opencloudtouch.presets.api.station_routes import router as stations_router
 from opencloudtouch.presets.repository import PresetRepository
 from opencloudtouch.presets.service import PresetService
 from opencloudtouch.radio.api.routes import router as radio_router
+from opencloudtouch.devices.services.play_service import PlayService
 from opencloudtouch.recents.repository import RecentsRepository
 from opencloudtouch.recents.service import RecentsService
 from opencloudtouch.settings.repository import SettingsRepository
@@ -102,6 +107,8 @@ async def lifespan(app: FastAPI):
     logger = logging.getLogger(__name__)
     cfg = get_config()
     _log_startup_info(logger, cfg)
+    if cfg.count_speaker_requests:
+        request_counter.install(cfg.device_http_port)
 
     # Performance: Increase thread pool for parallel Bose device I/O
     # Default ~5-8 workers causes serial bottleneck with >5 devices
@@ -118,6 +125,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        request_counter.uninstall()
         await _shutdown(app, repos, logger)
         executor.shutdown(wait=True)
         logger.info("Thread pool shutdown complete")
@@ -155,6 +163,7 @@ async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
         ("stereo_pair_repo", StereoPairRepository, cfg.effective_db_path),
         ("marge_source_repo", MargeSourceRepository, cfg.effective_db_path),
         ("speaker_migration_repo", SpeakerMigrationRepository, cfg.effective_db_path),
+        ("dlna_probe_repo", DlnaSearchProbeRepository, cfg.effective_db_path),
     ]
 
     repos = {}
@@ -187,7 +196,7 @@ async def _init_services(
     )
     logger.info("MargeService initialized")
 
-    app.state.dlna_service = DlnaService()
+    app.state.dlna_service = DlnaService(probe_repo=repos["dlna_probe_repo"])
     # Fills the empty cache after a restart; registered servers would look gone otherwise.
     app.state.dlna_service.refresh_in_background()
     logger.info("DlnaService initialized")
@@ -213,6 +222,7 @@ async def _init_services(
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
+    app.state.play_service = PlayService(device_repo, recents_repo)
 
     # Zone service (with injected client factory to avoid circular deps)
     from opencloudtouch.devices.adapter import get_device_client
@@ -275,6 +285,7 @@ async def _init_services(
     app.state.wizard_service = WizardService(
         audit_repo=repos["wizard_audit_repo"],
         device_repo=device_repo,
+        source_repo=repos["marge_source_repo"],
     )
     logger.info("WizardService initialized")
 
@@ -340,7 +351,7 @@ def _make_preset_lookup(
             )
             return None
         value = _find_preset_value(presets, station_name, attr)
-        if value and attr == "station_url":
+        if value and attr == "stream_location":
             return await resolve_tunein_location(value)
         return value
 
@@ -358,7 +369,7 @@ async def _init_websocket_pipeline(
     from opencloudtouch.devices.websocket.icy_worker import IcyWorker
 
     icy_worker = IcyWorker(
-        get_stream_url=_make_preset_lookup(app, logger, "station_url"),
+        get_stream_url=_make_preset_lookup(app, logger, "stream_location"),
     )
     app.state.device_state_manager.set_icy_worker(icy_worker)
 
@@ -375,6 +386,15 @@ async def _init_websocket_pipeline(
     app.state.preset_service.on_presets_changed = _publish_presets
     app.state.device_state_manager.set_presets_callback(
         app.state.preset_service.apply_presets_event
+    )
+
+    async def _not_set_up(device_id: str) -> bool:
+        device = await device_repo.get_by_device_id(device_id)
+        return bool(device) and await speaker_not_set_up(device.ip)
+
+    app.state.device_state_manager.set_not_set_up_callback(_not_set_up)
+    app.state.device_state_manager.set_now_selection_callback(
+        app.state.device_service.get_now_playing
     )
     logger.info("DeviceStateManager initialized (with ICY worker + periodic polling)")
 
@@ -486,6 +506,7 @@ app.include_router(
 )  # Device discovery endpoints (/discover, /sync, /stream)
 app.include_router(dlna_router)  # DLNA media server discovery and browsing
 app.include_router(dlna_native_router)  # Media servers registered on a speaker
+app.include_router(dlna_search_router)  # Library search on/off per media server
 app.include_router(devices_router)
 app.include_router(presets_router)
 app.include_router(radio_router)
@@ -577,4 +598,5 @@ if __name__ == "__main__":  # pragma: no cover
         port=cfg.port,
         log_level=cfg.log_level.lower(),
         reload=True,
+        http="h11",  # keeps "Refresh"/"Credentials" casing for the speaker
     )

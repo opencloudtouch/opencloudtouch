@@ -9,10 +9,12 @@ from dataclasses import replace
 from typing import Annotated, Literal, TypeVar
 
 from fastapi import APIRouter, Body, Depends, HTTPException
-from pydantic import BaseModel, StrictInt
+from pydantic import BaseModel, Field, StrictInt
 
+from opencloudtouch.bmx.tunein import resolve_tunein_location
 from opencloudtouch.core.config import AppConfig, get_config
 from opencloudtouch.core.dependencies import (
+    PlayServiceDep,
     get_stereo_pair_repo,
     get_zone_repo,
     get_device_service,
@@ -24,7 +26,12 @@ from opencloudtouch.core.exceptions import (
     DeviceNotFoundError,
     DomainValidationError,
 )
-from opencloudtouch.devices.client import SHUFFLE_REPEAT_KEYS, NowPlayingInfo
+from opencloudtouch.core.image_url import is_image_url as _is_image_url
+from opencloudtouch.devices.client import (
+    SHUFFLE_REPEAT_KEYS,
+    ContentItem,
+    NowPlayingInfo,
+)
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
@@ -35,10 +42,10 @@ from opencloudtouch.presets.service import (
     match_content_item_preset,
     match_stored_music_preset,
 )
-from opencloudtouch.streaming.icy_metadata import IcyMetadata, probe_stream
-from opencloudtouch.streaming.metadata_cache import MISSING, MetadataCache, _Missing
 from opencloudtouch.stereo_pairs.device_info import load_stereo_context, stereo_fields
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
+from opencloudtouch.streaming.icy_metadata import IcyMetadata, probe_stream
+from opencloudtouch.streaming.metadata_cache import MISSING, MetadataCache, _Missing
 from opencloudtouch.zones.repository import ZoneRepository
 
 logger = logging.getLogger(__name__)
@@ -456,38 +463,6 @@ async def rename_device(
     }
 
 
-_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp"}
-
-
-def _is_image_url(url: str) -> bool:
-    """Heuristic check whether a URL likely points to an image."""
-    from urllib.parse import urlparse
-
-    parsed = urlparse(url)
-    path_lower = parsed.path.lower().rstrip("/")
-
-    # Check file extension
-    for ext in _IMAGE_EXTENSIONS:
-        if path_lower.endswith(ext):
-            return True
-
-    # Known image CDN patterns
-    host = parsed.hostname or ""
-    if any(
-        pattern in host
-        for pattern in ("cdn-profiles.tunein.com", "cdn-radiotime", "cloudfront.net")
-    ):
-        return True
-
-    # URL path contains typical image path segments
-    if any(
-        seg in path_lower for seg in ("/images/", "/img/", "/logo", "/favicon", "/icon")
-    ):
-        return True
-
-    return False
-
-
 def _apply_icy_metadata(
     result: dict[str, object],
     icy: IcyMetadata,
@@ -586,6 +561,7 @@ def _now_playing_to_dict(info: NowPlayingInfo, *, online: bool) -> dict[str, obj
         "online": online,
         "dlna": info.is_dlna,
         "preset_number": None,
+        "location": info.dlna_location,
         "shuffle_setting": info.shuffle_setting,
         "repeat_setting": info.repeat_setting,
         "skip_enabled": info.skip_enabled,
@@ -634,6 +610,10 @@ class NowPlayingResponse(BaseModel):
     online: bool
     dlna: bool
     preset_number: int | None
+    location: str | None = Field(
+        default=None,
+        description="Location of a playing DLNA item; null for other sources.",
+    )
     shuffle_setting: str | None
     repeat_setting: str | None
     skip_enabled: bool
@@ -697,13 +677,11 @@ async def get_now_playing(
         and info.source in RADIO_SOURCES
         and (not info.artist or not info.track or not result["artwork_url"])
     ):
-        await _enrich_from_icy(
-            result,
-            matched_preset.station_url,
-            info.station_name,
-            info.artist,
-            info.track,
-        )
+        stream_url = await resolve_tunein_location(matched_preset.stream_location)
+        if stream_url:
+            await _enrich_from_icy(
+                result, stream_url, info.station_name, info.artist, info.track
+            )
 
     _sync_enriched_state(state_manager, device_id, info, result)
 
@@ -812,3 +790,83 @@ async def reboot_device(
         state_manager=state_manager,
     )
     return {"message": "Reboot command sent", "device_id": device_id}
+
+
+class RadioPlayRequest(BaseModel):
+    """A TuneIn, RadioBrowser or stream-URL station to play now."""
+
+    kind: Literal["radio"]
+    name: str = Field(min_length=1)
+    stream_url: str = Field(min_length=1, pattern=r"^https?://")
+    logo_url: str | None = None
+
+
+class DlnaPlayRequest(BaseModel):
+    """A DLNA folder or track of a server registered on the speaker."""
+
+    kind: Literal["dlna"]
+    server_id: str = Field(min_length=1)
+    object_id: str = Field(min_length=1)
+    is_container: bool
+    name: str = Field(min_length=1)
+
+
+PlayRequest = Annotated[RadioPlayRequest | DlnaPlayRequest, Field(discriminator="kind")]
+
+
+class PlayResponse(BaseModel):
+    """The ContentItem sent to the speaker's /select."""
+
+    device_id: str
+    source: str
+    location: str
+    name: str
+
+
+_PLAY_RESPONSES: dict[int | str, dict[str, object]] = {
+    404: {"description": "Device or media server not found"},
+    502: {
+        "description": "The speaker could not play the item (play_failed); "
+        "its margeURL does not point at this OCT (speaker_not_set_up)"
+    },
+    503: {"description": "Device unreachable"},
+}
+
+
+def _play_response(device_id: str, item: ContentItem) -> PlayResponse:
+    return PlayResponse(
+        device_id=device_id, source=item.source, location=item.location, name=item.name
+    )
+
+
+@router.post(
+    "/{device_id}/play",
+    status_code=202,
+    responses=_PLAY_RESPONSES,
+)
+async def play_item(
+    device_id: str, body: Annotated[PlayRequest, Body()], play: PlayServiceDep
+) -> PlayResponse:
+    """Play a station, stream or DLNA folder/track now without changing a preset."""
+    if isinstance(body, RadioPlayRequest):
+        item = await play.play_radio(
+            device_id, body.name, body.stream_url, body.logo_url
+        )
+    else:
+        item = await play.play_dlna(
+            device_id, body.server_id, body.object_id, body.is_container, body.name
+        )
+    return _play_response(device_id, item)
+
+
+@router.post(
+    "/{device_id}/play-recent",
+    status_code=202,
+    responses={
+        **_PLAY_RESPONSES,
+        404: {"description": "Device not found or no playable recent item"},
+    },
+)
+async def play_recent(device_id: str, play: PlayServiceDep) -> PlayResponse:
+    """Play the newest playable item of OCT's recents for this device."""
+    return _play_response(device_id, await play.play_recent(device_id))

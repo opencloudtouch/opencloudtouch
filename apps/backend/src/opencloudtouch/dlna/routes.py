@@ -10,7 +10,7 @@ from opencloudtouch.core.dependencies import DlnaServiceDep
 from opencloudtouch.core.exceptions import raise_coded
 from opencloudtouch.dlna.client import DlnaBrowseError
 from opencloudtouch.dlna.errors import classify
-from opencloudtouch.dlna.models import BrowsePage, DlnaItem
+from opencloudtouch.dlna.models import BrowsePage, DlnaItem, is_audio_item
 from opencloudtouch.dlna.service import SearchKind
 
 router = APIRouter(prefix="/api/dlna", tags=["dlna"])
@@ -25,6 +25,13 @@ class DlnaBrowseResponse(BaseModel):
     total_matches: int | None
     next_index: int
     has_more: bool
+
+
+class DlnaSearchResponse(DlnaBrowseResponse):
+    """Merged first page per field; has_more is always false (no deep paging)."""
+
+    more_hits: bool  # some field found more matches than it returned
+    partial: bool  # some field failed or timed out; the others are shown
 
 
 class DlnaPathEntry(BaseModel):
@@ -47,6 +54,8 @@ class DlnaAlbumRoot(BaseModel):
 
 class FirstChildAudio(BaseModel):
     first_child_is_audio: bool
+    # Tells a subfolder from another non-audio item (cover image) in the save warning
+    first_child_is_container: bool
 
 
 @router.get("/servers")
@@ -85,18 +94,26 @@ async def search_dlna_server(
     ],
     container_id: Annotated[str, Query(max_length=512)] = "0",
     kind: SearchKind = "all",
+    # Kept for client compatibility; the search always returns the merged first page.
     starting_index: Annotated[int, Query(ge=0)] = 0,
     requested_count: Annotated[int, Query(ge=1, le=50)] = 50,
-) -> DlnaBrowseResponse:
-    """Search the media server's library (UPnP ContentDirectory Search)."""
+) -> DlnaSearchResponse:
+    """Search title, artist and album in parallel (UPnP ContentDirectory Search)."""
     try:
-        page = await service.search_page(
-            server_id, q, kind, container_id, starting_index, requested_count
-        )
+        page = await service.search_page(server_id, q, kind, container_id)
     except (LookupError, DlnaBrowseError) as exc:
         raise_coded(*classify(exc))
-    return _page_response(
-        server_id, container_id, page, starting_index, requested_count
+    return DlnaSearchResponse(
+        server_id=server_id,
+        object_id=container_id,
+        items=page.items,
+        starting_index=0,
+        number_returned=page.number_returned,
+        total_matches=page.total_matches,
+        next_index=page.number_returned,
+        has_more=False,
+        more_hits=page.more_hits,
+        partial=page.partial,
     )
 
 
@@ -134,10 +151,10 @@ async def first_child_audio(
 ) -> FirstChildAudio:
     """Tell whether a folder starts with an audio item (playable as preset)."""
     try:
+        first = await service.first_child(server_id, object_id)
         return FirstChildAudio(
-            first_child_is_audio=await service.first_child_is_audio(
-                server_id, object_id
-            )
+            first_child_is_audio=first is not None and is_audio_item(first),
+            first_child_is_container=first is not None and first.is_container,
         )
     except (LookupError, DlnaBrowseError) as exc:
         raise_coded(*classify(exc))

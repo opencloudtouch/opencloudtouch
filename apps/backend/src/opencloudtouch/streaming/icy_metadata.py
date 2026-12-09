@@ -16,6 +16,8 @@ from dataclasses import dataclass
 
 import httpx
 
+from opencloudtouch.core.image_url import is_image_url
+
 logger = logging.getLogger(__name__)
 
 # Maximum bytes to read before giving up (256 KB should be enough for any metaint)
@@ -156,7 +158,9 @@ async def _read_icy_stream(
     station_name: str | None,
 ) -> IcyMetadata | None:
     """Read ICY metadata from an open stream response."""
-    icy_logo_url = response.headers.get("icy-url") or None
+    # icy-url usually names the station homepage: only an image URL can be artwork
+    icy_url = response.headers.get("icy-url") or ""
+    icy_logo_url = icy_url if is_image_url(icy_url) else None
     metaint_str = response.headers.get("icy-metaint")
     if not metaint_str:
         logger.debug("No icy-metaint header")

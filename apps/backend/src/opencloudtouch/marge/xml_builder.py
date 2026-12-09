@@ -14,7 +14,10 @@ from opencloudtouch.marge.source_repository import MediaServerSource
 logger = logging.getLogger(__name__)
 
 
-def _build_orion_location(station_url: str, station_name: str, image_url: str) -> str:
+_ORION_PATH = "/svc-bmx-adapter-orion/prod/orion/station?data="
+
+
+def build_orion_location(station_url: str, station_name: str, image_url: str) -> str:
     """Build Orion adapter location URL for LOCAL_INTERNET_RADIO presets.
 
     Encodes stream data as base64 JSON, matching the format used by
@@ -28,7 +31,7 @@ def _build_orion_location(station_url: str, station_name: str, image_url: str) -
         "imageUrl": image_url,
     }
     b64 = base64.urlsafe_b64encode(json.dumps(stream_data).encode()).decode()
-    return f"{oct_base}/core02/svc-bmx-adapter-orion/prod/orion/station?data={b64}"
+    return f"{oct_base}/core02{_ORION_PATH}{b64}"
 
 
 def build_preset_xml(preset: Any) -> ET.Element:
@@ -81,8 +84,11 @@ def build_preset_xml(preset: Any) -> ET.Element:
                     preset_id,
                     location[:80],
                 )
+        elif _ORION_PATH in preset.station_url:
+            # Imported preset without stream URL kept its Orion location: no second wrap.
+            location = preset.station_url
         else:
-            location = _build_orion_location(preset.station_url, name, image_url)
+            location = build_orion_location(preset.station_url, name, image_url)
 
     preset_elem = ET.Element("preset")
     preset_elem.set("id", preset_id)
@@ -145,8 +151,12 @@ def build_recents_xml(recents: list[Any] | None = None) -> ET.Element:
 
             content_item = ET.SubElement(recent_elem, "ContentItem")
             content_item.set("source", recent.source)
-            content_item.set("type", "stationurl")
+            # A DLNA item has no type and needs its account (T22 5c), like presets.
+            account = getattr(recent, "source_account", None) or ""
+            content_item.set("type", "" if account else "stationurl")
             content_item.set("location", recent.location)
+            if account:
+                content_item.set("sourceAccount", account)
 
             item_name = ET.SubElement(content_item, "itemName")
             item_name.text = recent.name
@@ -345,15 +355,21 @@ def build_preset_response_xml(
     return entry
 
 
-def build_recents_response_xml(recents: list[Any] | None) -> ET.Element:
+def build_recents_response_xml(
+    recents: list[Any] | None,
+    stored_sources: list[MediaServerSource] | None = None,
+    catalogue_ids: bool = False,
+) -> ET.Element:
     """``<recents>`` as listed in ``/full`` and answered to ``GET .../recents``."""
     recent_list = ET.Element("recents")
     for stored, recent in zip(recents or [], build_recents_xml(recents)):
         entry = ET.SubElement(recent_list, "recent", {"id": str(stored.id or 0)})
-        _item_children(entry, recent, _EPOCH)
+        _item_children(entry, recent, _EPOCH, stored_sources, catalogue_ids)
         ET.SubElement(entry, "lastplayedat").text = _format_time(stored.played_at)
-        src = _sources_by_name().get(stored.source)
-        ET.SubElement(entry, "sourceid").text = src.streaming_id if src else ""
+        source = entry.find("source")
+        ET.SubElement(entry, "sourceid").text = (
+            source.get("id", "") if source is not None else ""
+        )
     return recent_list
 
 
@@ -384,7 +400,9 @@ def build_streaming_account_xml(
             preset_list.append(
                 build_preset_response_xml(preset, stored_sources, catalogue_ids)
             )
-        device.append(build_recents_response_xml(recents))
+        device.append(
+            build_recents_response_xml(recents, stored_sources, catalogue_ids)
+        )
         ET.SubElement(device, "updatedOn").text = now
     ET.SubElement(account, "mode").text = "global"
     ET.SubElement(account, "preferredLanguage").text = "en"

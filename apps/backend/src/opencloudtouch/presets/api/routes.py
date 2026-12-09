@@ -85,6 +85,15 @@ class MessageResponse(BaseModel):
     message: str
 
 
+class PresetSyncResponse(MessageResponse):
+    """Result of a sync from the speaker."""
+
+    kept_stored_presets: bool = Field(
+        False,
+        description="True when the speaker uses another Marge server and OCT kept its stored presets",
+    )
+
+
 @router.post("/set", response_model=PresetResponse, status_code=201)
 async def set_preset(
     request: PresetSetRequest,
@@ -278,7 +287,7 @@ async def clear_all_presets(
         raise HTTPException(status_code=500, detail="Failed to clear presets")
 
 
-@router.post("/{device_id}/sync", response_model=MessageResponse)
+@router.post("/{device_id}/sync", response_model=PresetSyncResponse)
 async def sync_presets_from_device(
     device_id: Annotated[str, FastAPIPath(description=_DEVICE_ID_DESC)],
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
@@ -287,10 +296,12 @@ async def sync_presets_from_device(
     Sync presets from device to OCT database.
 
     Fetches presets from the physical device and imports them into OCT.
-    Useful when a device was configured by another OCT instance or manually.
+    Only a speaker that uses this OCT as its Marge server is imported; for any
+    other speaker the stored presets stay unchanged, 0 presets are synced and
+    ``kept_stored_presets`` is true.
 
     Returns:
-        Message with sync count
+        Message with sync count and whether the stored presets were kept
 
     Raises:
         404: Device not found
@@ -300,8 +311,9 @@ async def sync_presets_from_device(
     try:
         count = await preset_service.sync_presets_from_device(device_id)
 
-        return MessageResponse(
-            message=f"Synced {count} presets from device {device_id}"
+        return PresetSyncResponse(
+            message=f"Synced {count or 0} presets from device {device_id}",
+            kept_stored_presets=count is None,
         )
 
     except DeviceConnectionError:

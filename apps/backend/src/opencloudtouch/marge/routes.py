@@ -18,7 +18,7 @@ from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.marge.service import MargeService
 from opencloudtouch.migrations.service import SpeakerMigrationService
-from opencloudtouch.recents.models import RecentPlay
+from opencloudtouch.recents.models import RecentPlay, recent_item_type
 from opencloudtouch.stereo_pairs.repository import DeviceAlreadyPairedError
 from opencloudtouch.stereo_pairs.service import StereoPairService, UnknownDeviceError
 from opencloudtouch.stereo_pairs.xml import (
@@ -43,7 +43,6 @@ from opencloudtouch.marge.xml_builder import (
     build_recents_response_xml,
     build_recents_xml,
     build_sources_xml,
-    source_name_for_id,
     stored_music_source_element,
 )
 
@@ -277,6 +276,14 @@ async def streaming_sourceproviders() -> Response:
     return _xml_response(root, _MEDIA_STREAMING_XML)
 
 
+def _set_token_header(response: Response, name: str, token: str) -> None:
+    """The speaker looks the header up case-sensitively, so keep the exact name.
+
+    Needs uvicorn ``http="h11"``; the httptools protocol lowercases header names.
+    """
+    response.raw_headers.append((name.encode("latin-1"), token.encode("latin-1")))
+
+
 def _migration_service(request: Request) -> SpeakerMigrationService | None:
     return getattr(request.app.state, "speaker_migration_service", None)
 
@@ -284,30 +291,37 @@ def _migration_service(request: Request) -> SpeakerMigrationService | None:
 @router.get("/streaming/account/{account_id}/full")
 async def streaming_full_account(
     account_id: str,
+    request: Request,
     marge: Annotated[MargeService, Depends(get_marge_service)],
     migrations: Annotated[
         SpeakerMigrationService | None, Depends(_migration_service)
     ] = None,
 ) -> Response:
-    """Account sync of the speaker (every 60 s), answered in the ``<account>`` shape.
+    """Account sync the speaker requests at boot, answered in the ``<account>`` shape.
 
-    The device is resolved from the account id (margeAccountUUID stored during
-    discovery); an unknown account gets an account without devices.
+    Several speakers may share one account and the request carries no device id,
+    so the caller is matched by its IP against the devices of the account and the
+    answer holds exactly that device. A speaker takes the first listed device's
+    presets and leaves the account on an empty list (T35/T47), so an unmatched
+    caller gets HTTP 503 with an empty body: the speaker stays unchanged and
+    retries later (T48).
     """
+    client_ip = request.client.host if request.client else None
     logger.info(
         "[MARGE/STREAMING] Full account sync for account %s",
         clip_for_log(account_id, 64),
     )
 
-    device_id = await marge.resolve_device_id_for_account(account_id)
+    device_id, refresh = await marge.resolve_caller(
+        account_id, client_ip, request.headers.get("authorization")
+    )
     if not device_id:
         logger.warning(
-            "[MARGE/STREAMING] No device mapped to account %s - returning empty presets",
+            "[MARGE/STREAMING] No device of account %s at %s - answering 503",
             clip_for_log(account_id, 64),
+            client_ip,
         )
-        return _xml_response(
-            build_streaming_account_xml(account_id), _MEDIA_STREAMING_XML
-        )
+        return Response(status_code=503)
 
     presets, recents = await marge.get_full_account(device_id)
     stored = await marge.list_sources(account_id)
@@ -323,12 +337,15 @@ async def streaming_full_account(
         clip_for_log(account_id, 64),
         version,
     )
-    return _xml_response(
+    response = _xml_response(
         build_streaming_account_xml(
             account_id, device_id, presets, recents, stored, version >= 1
         ),
         _MEDIA_STREAMING_XML,
     )
+    if refresh:
+        _set_token_header(response, "Refresh", refresh)
+    return response
 
 
 @router.post("/v1/scmudc/{device_id}")
@@ -470,6 +487,31 @@ def _group_error(code: str, message: str) -> Response:
 MargeServiceDep = Annotated[MargeService, Depends(get_marge_service)]
 
 
+@router.post("/streaming/account/{account_id}/device/", include_in_schema=False)
+async def add_device(
+    account_id: str, request: Request, marge: MargeServiceDep
+) -> Response:
+    """Speaker registers itself; the 201 carries its Marge token as ``Credentials``."""
+    try:
+        root = parse_xml_string(await request.body())
+    except (ParseError, ValueError):
+        return Response(status_code=400)
+    device_id = root.get("deviceid")
+    if root.tag != "device" or not device_id:
+        return Response(status_code=400)
+    token = await marge.issue_token(device_id)
+    if not token:
+        return Response(status_code=404)
+    logger.info(
+        "[MARGE/DEVICE] AddDevice %s in account %s",
+        clip_for_log(device_id, 64),
+        clip_for_log(account_id, 64),
+    )
+    response = Response(status_code=201)
+    _set_token_header(response, "Credentials", token)
+    return response
+
+
 @router.put(
     "/streaming/account/{account_id}/device/{device_id}", include_in_schema=False
 )
@@ -562,7 +604,10 @@ async def get_device_recents(
 ) -> Response:
     """The speaker reads its recents back after reporting one."""
     recents = await marge.get_recents(device_id)
-    return _xml_response(build_recents_response_xml(recents), _MEDIA_STREAMING_XML)
+    stored = await marge.list_sources(account_id)
+    return _xml_response(
+        build_recents_response_xml(recents, stored), _MEDIA_STREAMING_XML
+    )
 
 
 @router.post(
@@ -595,13 +640,19 @@ async def add_device_recent(
             played_at = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
         except ValueError:
             played_at = None  # shortcut: unparsable time falls back to "now"
+    source, source_account = await marge.recent_source(device_id, source_id)
+    location = (root.findtext("location") or "").strip()
     stored = await marge.add_recent(
         RecentPlay(
             device_id=device_id,
-            source=source_name_for_id(source_id) or source_id,
-            location=(root.findtext("location") or "").strip(),
+            source=source,
+            location=location,
             name=(root.findtext("name") or "").strip(),
             played_at=played_at,
+            source_account=source_account,
+            item_type=recent_item_type(
+                source, location, (root.findtext("contentItemType") or "").strip()
+            ),
         )
     )
     return _xml_response(
@@ -773,13 +824,21 @@ async def remove_account_source(
 @router.get("/streaming/account/{account_id}/sources", include_in_schema=False)
 async def list_account_sources(
     account_id: str,
+    request: Request,
     marge: MargeServiceDep,
     migrations: Annotated[
         SpeakerMigrationService | None, Depends(_migration_service)
     ] = None,
 ) -> Response:
-    """The account's stored media-server sources, provider id as in ``/full``."""
-    device_id = await marge.resolve_device_id_for_account(account_id)
+    """The account's stored media-server sources, provider id as in ``/full``.
+
+    The sources belong to the account; only the provider id depends on the
+    calling device's migration version, so an unmatched caller gets version 0.
+    """
+    client_ip = request.client.host if request.client else None
+    device_id, _ = await marge.resolve_caller(
+        account_id, client_ip, request.headers.get("authorization")
+    )
     version = (await migrations.status(device_id))[0] if migrations and device_id else 0
     root = ET.Element("sources")
     for source in await marge.list_sources(account_id):

@@ -624,7 +624,6 @@ describe("Setup Wizard — Bug Regression Suite", () => {
           success: true,
           uuid: "1234567",
           had_uuid: false,
-          uuid_was_collision: false,
           sources_written: true,
           sources_backup_path: "/tmp/backup",
           system_config_written: true,
