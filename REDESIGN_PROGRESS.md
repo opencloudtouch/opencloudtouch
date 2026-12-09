@@ -804,3 +804,36 @@ Maintainer approval: "DLNA/Preset-Specs auf HW" and the correction steps 1-3 (no
   (restart command), `household-media-server*` (two speakers in one household account),
   `dlna-preset-save`, `play-now` (to do before the PR).
 - Verification: `pytest tests/unit` 3364 passed; integration 121 passed.
+
+### Follow-up the same day: SETUP wake, DLNA specs, preset-kinds teardown
+
+Maintainer approval: "SETUP-Aufwachen klären, dlna-preset-save + play-now, preset-kinds-Nachlauf
+fixen" (local only, no push). Testgerät paired with the test OCT (server backup, wizard
+`STAY_PAIRED`), restored afterwards by `server-backup.spec.ts` phase 3 (back on the production
+OCT, standby, volume 1, 5 presets).
+
+- **SETUP wake explained (not this branch).** Both speakers answer `GET /setup` with
+  `systemstate="SETUP_LANG_NOT_SET"` and `GET /language` with `<sysLanguage>0</sysLanguage>`.
+  Firmware `NeedsToBeSetup` is true while the language is unset (pkg-03 §7), so every wake goes
+  to source `SETUP` and `soundTouchConfigurationStatus` is `NOT_CONFIGURED`. Reproduced: `POWER`
+  from standby woke the paired Testgerät and the Zweitgerät (Bose cloud, never paired in this
+  run) into `SETUP`. Timeline from the speaker backups: `CurrentDisplayLanguage.xml` (value 2)
+  is in the Testgerät backup of 2026-12-02 09:44 and missing from every backup since
+  2026-12-05 11:42; pkg-03 saw `SETUP_LANG_NOT_SET` live on 2026-12-03. Cause: the factory
+  resets with headless BLE re-provisioning of the BLE onboarding research (pkg-18, 2026-12-02/03),
+  which skip the app's `set_device_language` step. OCT never writes the language. Follow-ups
+  (need a decision): set the language on both speakers (`POST /language`), and let OCT's setup
+  set it when it is 0 (pkg-03 line 235).
+- `dlna-preset-save.cy.ts` (slot 5, Gerbera folder and track): green, 2/2.
+- `preset-kinds.cy.ts` (`mp3:2,dlna-folder:3`): green, and the teardown passes now: Cypress
+  blanks the page before each test, also the skipped kinds at the end, so `after()` opens the
+  card again before it looks for the power button.
+- `play-now.cy.ts`: TuneIn, RadioBrowser and the DLNA folder green; red twice in "starts the
+  station that already plays again" (speaker `BUFFERING_STATE` after the dock showed "Spielt
+  auf"), once also in "plays a DLNA track" (speaker `STOP_STATE`). The access log shows exactly
+  one `/play` per step, so nothing started twice. API replay with 250 ms polling and the SSE
+  stream recorded: for the DLNA track OCT's SSE sent `PLAY_STATE` for `121104 TRACK` at
+  +2.13 s while the speaker still answered `STOP`/`BUFFERING` over HTTP; real `PLAY_STATE`
+  followed at +3.15 s. The radio restarts did not show the early PLAY in the replay. Open:
+  decide whether the dock waits for a stable PLAY or the spec polls the speaker for a few
+  seconds.

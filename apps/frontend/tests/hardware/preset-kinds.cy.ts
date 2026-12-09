@@ -83,9 +83,12 @@ const setVolumeOne = () => cy.request("PUT", api("/volume"), { level: 1 });
 
   after(() => {
     // Standby through the card's power button, as a user would. No volume write here: it could
-    // wake the speaker again.
-    cy.get(`${card} .rp-power--on`).then(($on) => {
-      if ($on.length) cy.wrap($on).click();
+    // wake the speaker again. Cypress blanks the page before every test, also a skipped kind at
+    // the end, so open the card again first; the power button may already show "off".
+    cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
+    cy.get(card, { timeout: 20000 }).then(($card) => {
+      const on = $card.find(".rp-power--on");
+      if (on.length) cy.wrap(on).click();
     });
     cy.get(`${card} .rp-power--off`, { timeout: 20000 }).should("exist");
     waitNowPlaying((np) => np.source === "STANDBY", "standby", 20);
