@@ -21,7 +21,8 @@ def test_mock_tree_shape():
     assert mock_browse("albums", 1, 1).total_matches == 2
     assert mock_browse("single", 0, 50).items == []
     many = mock_browse("many", 0, 0).items
-    assert len(many) == 124 and all(i.artist for i in many)
+    assert len(many) == 124
+    assert all(i.artist for i in many)
     assert [i.protocol_info for i in many[:4]] == [
         "http-get:*:audio/flac:*",
         "http-get:*:audio/x-flac:*",

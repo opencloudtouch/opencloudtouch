@@ -707,7 +707,8 @@ class TestContentItemPresetSlot:
 
         match = await match_content_item_preset(info, "DEV1", service)
 
-        assert match is not None and match.preset_number == 2
+        assert match is not None
+        assert match.preset_number == 2
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -741,7 +742,8 @@ class TestContentItemPresetSlot:
 
         match = await match_content_item_preset(info, "DEV1", service)
 
-        assert match is not None and match.preset_number == 6
+        assert match is not None
+        assert match.preset_number == 6
 
     @pytest.mark.asyncio
     async def test_other_source_or_account_does_not_match(self):

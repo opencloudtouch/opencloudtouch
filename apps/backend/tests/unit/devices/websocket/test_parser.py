@@ -349,7 +349,8 @@ class TestErrorUpdate:
     def test_codes_1602_1608_1615_parse(self):
         for code in (1602, 1608, 1615, 9999):
             event = parse_event(_error_update(str(code)))
-            assert event is not None and event.error_code == code
+            assert event is not None
+            assert event.error_code == code
 
     def test_missing_value_or_device_gives_none(self):
         assert parse_event(_error_update(device="")) is None
@@ -369,14 +370,16 @@ def test_parser_extracts_shuffle_repeat():
         "<repeatSetting>REPEAT_ONE</repeatSetting><playStatus>",
     )
     event = parse_event(xml)
-    assert event is not None and event.now_playing is not None
+    assert event is not None
+    assert event.now_playing is not None
     assert event.now_playing.shuffle_setting == "SHUFFLE_ON"
     assert event.now_playing.repeat_setting == "REPEAT_ONE"
 
 
 def test_parser_settings_absent_are_none():
     event = parse_event(NOW_PLAYING_XML)
-    assert event is not None and event.now_playing is not None
+    assert event is not None
+    assert event.now_playing is not None
     assert event.now_playing.shuffle_setting is None
     assert event.now_playing.repeat_setting is None
     assert event.now_playing.skip_enabled is False
@@ -386,7 +389,8 @@ def test_parser_settings_absent_are_none():
 def test_parser_extracts_skip_markers():
     xml = NOW_PLAYING_XML.replace("<playStatus>", "<skipPreviousEnabled /><playStatus>")
     event = parse_event(xml)
-    assert event is not None and event.now_playing is not None
+    assert event is not None
+    assert event.now_playing is not None
     assert event.now_playing.skip_enabled is False
     assert event.now_playing.skip_previous_enabled is True
     both = parse_event(
@@ -394,6 +398,7 @@ def test_parser_extracts_skip_markers():
             "<playStatus>", "<skipEnabled /><skipPreviousEnabled /><playStatus>"
         )
     )
-    assert both is not None and both.now_playing is not None
+    assert both is not None
+    assert both.now_playing is not None
     assert both.now_playing.skip_enabled is True
     assert both.now_playing.skip_previous_enabled is True
