@@ -7,6 +7,9 @@
  * CYPRESS_HW_DEVICE_ID (the speaker under test, address from OCT's device list) and
  * CYPRESS_HW_TUNEIN_STATION (search term = result name). Assumes the speaker's margeURL does not
  * point at this OCT and skips when it does. Writes no speaker configuration.
+ * The speaker must also be unable to fetch the station from this OCT (for example a test OCT it
+ * cannot reach): a speaker that reaches the OCT host plays the Orion station although it is not
+ * set up (seen 2026-12-09 with a reachable test OCT), and then no failure is shown.
  * Steps: idle check, volume 1; open "Durchsuchen", start the TuneIn station; the failure alert
  * must show the failure text plus the not-set-up sentence. Ends in STANDBY with volume 1.
  */

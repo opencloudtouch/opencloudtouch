@@ -654,12 +654,34 @@ class PresetService:
         )
         return False
 
-    async def _import_presets(self, device_id: str, root: Any) -> int | None:
+    async def adopt_speaker_presets(self, device_id: str) -> int:
+        """Take a speaker's presets over for the setup wizard, past the import gate.
+
+        The wizard moves the speaker to this OCT: after its reboot it fetches OCT's /full and
+        replaces its presets with OCT's list (GAP-19), so OCT must hold them first even while
+        the speaker still names another Marge server. Raises if the speaker cannot be read:
+        the caller must not reboot it then.
+        """
+        device = await self.device_repository.get_by_device_id(device_id)
+        if not device:
+            raise DeviceNotFoundError(device_id)
+        if os.getenv("OCT_MOCK_MODE", "false").lower() == "true":
+            return 0
+        root = parse_xml_string(await self._fetch_device_presets(device.ip))
+        count = await self._import_presets(device_id, root, gate=False) or 0
+        await self._publish_all(device_id)
+        logger.info("Adopted %d preset(s) of %s for the setup", count, clip_for_log(device_id, 64))
+        return count
+
+    async def _import_presets(
+        self, device_id: str, root: Any, gate: bool = True
+    ) -> int | None:
         """Store a speaker's <presets> list as the device's OCT rows (the one importer).
 
         Returns the number imported, or None when the gate kept the stored presets.
+        ``gate=False`` is only for the setup wizard (``adopt_speaker_presets``).
         """
-        if not await self._uses_this_oct(device_id):
+        if gate and not await self._uses_this_oct(device_id):
             return None
         slots_on_device = [elem.get("id") for elem in root.findall("preset")]
         parsed_presets = [

@@ -129,4 +129,6 @@ point at this OCT (for example the second speaker before the wizard ran) and `CY
 it skips when the margeURL points at this OCT or the speaker plays. It sets volume 1, opens
 "Durchsuchen", starts the TuneIn station and expects the failure alert with "Der Lautsprecher konnte das
 nicht abspielen." plus the sentence that the speaker must be set up with the setup wizard first, and
-the retry button. Writes no speaker configuration; ends in standby with volume 1.
+the retry button. Writes no speaker configuration; ends in standby with volume 1. The speaker must
+not reach this OCT's station URL: one that does plays the station anyway (it fetches the Orion
+URL directly), so the check only holds against an OCT the speaker cannot reach.

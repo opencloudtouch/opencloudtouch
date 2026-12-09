@@ -774,3 +774,33 @@ our fork point `35e97dd0` was no longer in it.
   only in the `secretType` of the "Gerbera" media-server entry (set before, empty now; `secret`
   empty in both). OCT never writes `Sources.xml`; the value comes from that server's `/full`
   (it matched on 2026-12-07, so that server most likely changed since).
+
+## Hardware checks of the DLNA stack specs on the rebased branch, 2026-12-09
+
+Maintainer approval: "DLNA/Preset-Specs auf HW" and the correction steps 1-3 (no push).
+
+- **Data-loss finding and fix.** Pairing the Testgerät (on the production OCT before) through
+  the wizard left it with presets 2 and 6 only: main's preset import gate does not import a
+  speaker that names another Marge server, and right after the setup reboot (before
+  `pair-account`) the speaker fetched OCT's `/full` and replaced its presets. A first fix
+  (`PresetService.adopt_speaker_presets`, called by `POST /wizard/finalize` before the reboot,
+  gate bypassed only there) imported all 5, but `/full` then carried "0 stored sources" and the
+  firmware dropped the three STORED_MUSIC presets of the unknown media server. Second part:
+  finalize also reads the speaker's media servers (`/sources`, STORED_MUSIC `<udn>/0`) and
+  stores them for the household account (`MargeService.adopt_media_servers`, no push). Finalize
+  stops with a message if either read fails. Hardware: after pairing all 5 presets were on the
+  speaker, the STORED_MUSIC items identical; `/full` "5 presets ... 2 stored sources".
+- `play-not-set-up.spec.ts`: red here for an environment reason, not the product: the speaker
+  reached the test OCT and played the Orion station although not set up. Its precondition is now
+  documented. Side effect: one recent "SWR3" was posted to the production OCT.
+- `preset-kinds.cy.ts`: radio (5.8 s) and a DLNA folder (7.3 s) green; its `after()` uses
+  `cy.get(...)` on an element that may be absent and fails there (spec issue, open). Presets 1
+  and 4 point at albums Gerbera no longer lists (server side, also on production).
+- **Open:** after the pairing, `POWER` from standby woke the speaker into source `SETUP`, so
+  `state-sync.spec.ts` fails at "resumes the last source". The speaker reports
+  `SOUNDTOUCH_NOT_CONFIGURED`, also when back on the production OCT and on the Zweitgerät (Bose
+  cloud), so the status is not caused by this branch; whether the SETUP wake is, is not proven.
+- Not run: `marge-token`, `preset-import-gate` (need a Docker-hosted test OCT), `sse-reconnect`
+  (restart command), `household-media-server*` (two speakers in one household account),
+  `dlna-preset-save`, `play-now` (to do before the PR).
+- Verification: `pytest tests/unit` 3364 passed; integration 121 passed.

@@ -14,11 +14,13 @@ import socket
 from typing import TYPE_CHECKING, Any, Dict
 
 from defusedxml import ElementTree as ET
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi import status as http_status
 
 from opencloudtouch.core.dependencies import WizardServiceDep
 from opencloudtouch.core.logging import clip_for_log
+from opencloudtouch.devices.adapter import get_device_client
+from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.setup.account_pairing_service import (
     check_marge_account_uuid,
@@ -702,6 +704,20 @@ async def wizard_verify_redirect(
     )
 
 
+async def _speaker_media_servers(device_ip: str) -> list[tuple[str, str]]:
+    """The media servers ``(udn, name)`` the speaker has registered (STORED_MUSIC ``<udn>/0``)."""
+    client = get_device_client(f"http://{device_ip}:{SOUNDTOUCH_HTTP_PORT}")
+    try:
+        sources = await client.get_source_list()
+    finally:
+        await client.close()
+    return [
+        (s.account[:-2], s.display_name)
+        for s in sources
+        if s.source == "STORED_MUSIC" and s.account.endswith("/0") and len(s.account) > 2
+    ]
+
+
 @step8_router.post(
     "/wizard/finalize",
     response_model=FinalizeResponse,
@@ -710,14 +726,35 @@ async def wizard_verify_redirect(
 async def wizard_finalize(
     request: FinalizeRequest,
     wizard: WizardServiceDep,
+    http_request: Request,
 ):
     """Prepare the speaker before the setup reboot (Issue #184).
 
-    Ensures Sources.xml exists (an existing one is never replaced) and names the
-    household account; the speaker is paired with it after the reboot
-    (POST /wizard/pair-account). Safe to call multiple times (idempotent).
+    Takes the speaker's presets over first: after the reboot it fetches OCT's /full and
+    replaces its presets with OCT's list, so a speaker moved from another server would lose
+    the ones OCT never imported. Ensures Sources.xml exists (an existing one is never
+    replaced) and names the household account; the speaker is paired with it after the
+    reboot (POST /wizard/pair-account). Safe to call multiple times (idempotent).
     """
     logger.info("Finalizing device %s (%s)", request.device_id, request.device_ip)
+    presets = getattr(http_request.app.state, "preset_service", None)
+    marge = getattr(http_request.app.state, "marge_service", None)
+    servers: list[tuple[str, str]] = []
+    if presets is not None:
+        try:
+            await presets.adopt_speaker_presets(request.device_id)
+            servers = await _speaker_media_servers(request.device_ip)
+        except Exception as exc:  # noqa: BLE001 - any failure must stop the reboot path
+            logger.warning(
+                "Finalize stopped: presets of %s unreadable (%s)",
+                clip_for_log(request.device_id, 64),
+                type(exc).__name__,
+            )
+            return FinalizeResponse(
+                success=False,
+                error="The speaker's presets could not be read; nothing was changed. "
+                "Check that the speaker is reachable and try again.",
+            )
 
     result = await wizard.finalize_device(request.device_ip, request.device_id)
 
@@ -726,6 +763,8 @@ async def wizard_finalize(
             success=False,
             error=result.get("error", "Finalization failed"),
         )
+    if marge is not None and servers and result.get("uuid"):
+        await marge.adopt_media_servers(result["uuid"], servers)
 
     return FinalizeResponse(
         success=True,
