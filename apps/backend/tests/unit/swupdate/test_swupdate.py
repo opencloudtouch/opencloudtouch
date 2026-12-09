@@ -34,24 +34,20 @@ class TestLoadIndexXml:
         assert "<INDEX" in xml
         assert "</INDEX>" in xml
 
-    def test_contains_soundtouch_20(self):
+    @pytest.mark.parametrize(
+        ("device_id", "model"),
+        [
+            ("0x0923", "SoundTouch 20"),
+            ("0x0924", None),
+            ("0x0939", "SoundTouch 10"),
+            ("0x0949", "SoundTouch 300"),
+        ],
+    )
+    def test_contains_soundtouch_device(self, device_id, model):
         xml = _load_index_xml()
-        assert 'ID="0x0923"' in xml
-        assert "SoundTouch 20" in xml
-
-    def test_contains_soundtouch_30(self):
-        xml = _load_index_xml()
-        assert 'ID="0x0924"' in xml
-
-    def test_contains_soundtouch_10(self):
-        xml = _load_index_xml()
-        assert 'ID="0x0939"' in xml
-        assert "SoundTouch 10" in xml
-
-    def test_contains_soundtouch_300(self):
-        xml = _load_index_xml()
-        assert 'ID="0x0949"' in xml
-        assert "SoundTouch 300" in xml
+        assert f'ID="{device_id}"' in xml
+        if model:
+            assert model in xml
 
     def test_contains_real_device_count(self):
         """Real Bose index has many more devices than the old synthetic one."""
