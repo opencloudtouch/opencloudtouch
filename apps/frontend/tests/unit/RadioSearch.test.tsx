@@ -234,50 +234,38 @@ describe("RadioSearch Component", () => {
     expect(screen.getByText("Searching...")).toBeInTheDocument();
   });
 
-  it("displays search results", async () => {
+  it.each([
+    { title: "displays search results", query: "BBC", shown: "BBC Radio 1", hidden: [] },
+    {
+      title: "filters results based on search query",
+      query: "NPR",
+      shown: "NPR (National Public Radio)",
+      hidden: ["BBC Radio 1"],
+    },
+    {
+      title: "shows empty state when no results found",
+      query: "nonexistent",
+      shown: "No stations found",
+      hidden: [],
+    },
+    {
+      title: "is case-insensitive when searching",
+      query: "FRANCE",
+      shown: "France Inter",
+      hidden: [],
+    },
+  ])("$title", async ({ query, shown, hidden }) => {
     render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
 
-    const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-    fireEvent.change(searchInput, { target: { value: "BBC" } });
+    const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio…");
+    fireEvent.change(searchInput, { target: { value: query } });
 
     await waitFor(
       () => {
-        expect(screen.getByText("BBC Radio 1")).toBeInTheDocument();
-      },
-      { timeout: 700 }
-    );
-  });
-
-  it("filters results based on search query", async () => {
-    render(
-      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-    );
-
-    const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-    fireEvent.change(searchInput, { target: { value: "NPR" } });
-
-    await waitFor(
-      () => {
-        expect(screen.getByText("NPR (National Public Radio)")).toBeInTheDocument();
-        expect(screen.queryByText("BBC Radio 1")).not.toBeInTheDocument();
-      },
-      { timeout: 700 }
-    );
-  });
-
-  it("shows empty state when no results found", async () => {
-    render(
-      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-    );
-
-    const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-    fireEvent.change(searchInput, { target: { value: "nonexistent" } });
-
-    await waitFor(
-      () => {
-        expect(screen.getByText("No stations found")).toBeInTheDocument();
+        expect(screen.getByText(shown)).toBeInTheDocument();
+        hidden.forEach((text) => expect(screen.queryByText(text)).not.toBeInTheDocument());
       },
       { timeout: 700 }
     );
@@ -332,22 +320,6 @@ describe("RadioSearch Component", () => {
 
     const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
     expect(searchInput).toHaveFocus();
-  });
-
-  it("is case-insensitive when searching", async () => {
-    render(
-      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-    );
-
-    const searchInput = screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026");
-    fireEvent.change(searchInput, { target: { value: "FRANCE" } });
-
-    await waitFor(
-      () => {
-        expect(screen.getByText("France Inter")).toBeInTheDocument();
-      },
-      { timeout: 700 }
-    );
   });
 
   it("displays error message on API failure", async () => {

@@ -68,19 +68,21 @@ function getPageText(): string {
 }
 
 describe("Step2USBPreparation - BUG-17: USB connector type", () => {
-  it("shows Micro-USB for SoundTouch 10 model (BUG-17 regression)", async () => {
-    const { unmount } = render(
-      <Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />
-    );
-    await waitFor(() => expect(getPageText()).toContain("MICRO-USB"));
-    unmount();
-  });
-
-  it("shows USB-A for SoundTouch 300 model", async () => {
-    const { unmount } = render(
-      <Step2USBPreparation deviceModel="SoundTouch 300" {...defaultProps} />
-    );
-    await waitFor(() => expect(getPageText()).toContain("USB-A"));
+  it.each([
+    {
+      title: "shows Micro-USB for SoundTouch 10 model (BUG-17 regression)",
+      model: "SoundTouch 10",
+      text: "MICRO-USB",
+    },
+    { title: "shows USB-A for SoundTouch 300 model", model: "SoundTouch 300", text: "USB-A" },
+    {
+      title: "displays the device model name in the page",
+      model: "SoundTouch 10",
+      text: "SoundTouch 10",
+    },
+  ])("$title", async ({ model, text }) => {
+    const { unmount } = render(<Step2USBPreparation deviceModel={model} {...defaultProps} />);
+    await waitFor(() => expect(getPageText()).toContain(text));
     unmount();
   });
 
@@ -90,14 +92,6 @@ describe("Step2USBPreparation - BUG-17: USB connector type", () => {
     );
     await waitFor(() => expect(getPageText()).toContain("MICRO-USB"));
     expect(getPageText()).toContain("USB-A");
-    unmount();
-  });
-
-  it("displays the device model name in the page", async () => {
-    const { unmount } = render(
-      <Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />
-    );
-    await waitFor(() => expect(getPageText()).toContain("SoundTouch 10"));
     unmount();
   });
 });
