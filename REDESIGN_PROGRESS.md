@@ -837,3 +837,39 @@ OCT, standby, volume 1, 5 presets).
   followed at +3.15 s. The radio restarts did not show the early PLAY in the replay. Open:
   decide whether the dock waits for a stable PLAY or the spec polls the speaker for a few
   seconds.
+
+### Follow-up: live play state without stale PLAY (2026-12-09)
+
+Maintainer approval: remove the HTTP read on `nowSelectionUpdated` and ignore the event, so the
+UI always shows the correct state; re-measure with the PC microphone; run `play-now` again;
+local commit, no push.
+
+- **Bose app (Android v27.0.2, `assets/html.zip`, `socket_comm.js`):** no case for
+  `nowSelectionUpdated` (falls into `default:`); state comes only from `nowPlayingUpdated`, and an
+  empty one is re-requested over the same WebSocket. A preset/station tap sends `select` straight
+  from standby; the firmware wakes the speaker (no separate power-on).
+- **Measured on the Testgerät (12 runs, standby and on; `.out/hw-verify/wake-measure-1209`):**
+  `nowPlayingUpdated` arrives 0.28-0.56 s after `/select`, also on a wake from standby; the
+  "~14 s without nowPlayingUpdated" comment had no evidence. The HTTP `/now_playing` was never
+  faster and once reported `PLAY_STATE` at 0.45 s while the speaker was buffering (real PLAY at
+  1.9 s), once the old source `AUX`.
+- **Microphone ground truth (volume 12, `.out/hw-verify/mic-measure-1209`):** radio audible
+  0.4-0.5 s after the WebSocket `PLAY_STATE`; DLNA preset 3 audible 2.5-2.7 s after `/select`.
+  A DLNA start sends `PLAY_STATE` early (about 1.3 s), then `BUFFERING_STATE`, then the real
+  `PLAY_STATE` (2.2-2.5 s), audible 0.3-0.4 s later. No sound before a WebSocket PLAY in any run.
+  In all 27 runs with PLAY a `BUFFERING_STATE` preceded the final PLAY.
+- **Changes:** backend ignores `nowSelectionUpdated` (parser maps it to UNKNOWN; the state
+  manager's HTTP fetch is gone); the SSE throttle no longer coalesces `now_playing` (last-event-
+  wins dropped the BUFFERING of a DLNA folder start); `useNowPlaying` drops a REST answer that an
+  SSE event overtook (the refresh after a play start restored the old PLAY after the new
+  BUFFERING); the play dock counts a matching `PLAY_STATE` only after a `BUFFERING_STATE` since
+  the click (replaces the `stale` flag).
+- **Hardware:** `play-now.cy.ts` green twice (5/5) after the changes; one run in between red from
+  a 500 of the external RadioBrowser search. `state-sync.spec.ts` green up to the last step, which
+  fails on the known SETUP wake (language unset, milestone 14 tasks 70-72).
+- **Side findings:** DLNA presets 1 ("The Fray") and 4 ("25") on the Testgerät fail with an
+  `errorUpdate` then `INVALID_SOURCE` (Gerbera ids probably changed after a rescan); preset 3
+  works. Not changed. The preset rows (`useSettledPresetState`) may show the same early DLNA PLAY;
+  not checked.
+- Verification: backend unit+regression 3413 passed; frontend 1600 passed; `tsc`, `eslint` clean.
+  Testgerät left in standby, volume 1, presets unchanged (1, 2, 3, 4, 6).

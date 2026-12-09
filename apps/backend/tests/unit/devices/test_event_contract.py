@@ -95,7 +95,7 @@ async def test_snapshot_messages_match_their_schema():
 
 
 def test_every_sse_event_type_is_documented():
-    sent = {t.value for t in EventType} - {"now_selection", "bass", "unknown"}
+    sent = {t.value for t in EventType} - {"bass", "unknown"}
     assert sent | {"snapshot"} <= set(SSE_EVENT_MODELS)
 
 

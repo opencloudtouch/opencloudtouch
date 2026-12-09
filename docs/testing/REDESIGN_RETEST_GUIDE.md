@@ -1044,6 +1044,29 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T39 — „Spielt auf“ erst, wenn der Lautsprecher wirklich spielt
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT zeigt den Wiedergabestatus nur noch so an, wie der Lautsprecher ihn live meldet, und gibt jeden Zwischenschritt („Puffert“) weiter. Die Anzeige „Spielt auf …“ erscheint erst, wenn der Lautsprecher nach dem Puffern meldet, dass er spielt. |
+| **Altes Verhalten** | Beim erneuten Start eines Senders, der schon lief, und manchmal bei Musik vom Medienserver stand „Spielt auf …“ schon da, während der Lautsprecher noch lud oder kurz stoppte. |
+| **Vorher** | Lautsprecher im Standby, Lautstärke 1. Ein Radiosender und ein Album auf dem Medienserver sind bekannt. |
+
+**Schritte**
+1. Gerätekarte → „Durchsuchen“ → TuneIn → einen Sender suchen und abspielen.
+2. Auf die Anzeige unten im Fenster achten, bis der Sender zu hören ist.
+3. Denselben Sender bei RadioBrowser suchen und abspielen, danach dieselbe Zeile noch einmal.
+4. Unter DLNA ein Album öffnen, einen Titel abspielen, dann das ganze Album über die Ordnerzeile.
+5. Am Ende die Gerätekarte in den Standby schalten.
+
+**Erwartet**
+- Bei jedem Start steht zuerst „Wird gestartet“. „Spielt auf …“ erscheint erst, wenn der Ton zu hören ist (bei Radio etwa 2 s nach dem Klick, bei Medienserver-Musik etwa 2,5 s), nie vorher.
+- Die Karte zeigt beim Umschalten kurz den Ladezustand und dann „spielt“, ohne zwischendurch wieder auf den alten Stand zu springen.
+
+**Automatisch:** `tests/hardware/play-now.cy.ts` (TuneIn, RadioBrowser, Neustart desselben Senders, DLNA-Titel und -Ordner).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ---
 
 ## 5. Ausgangszustand wiederherstellen
@@ -1164,6 +1187,8 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/sleep-timer.spec.ts` (Testgerät + zweiter Lautsprecher) | 2026-12-07 | erst ein Test rot (einzelner `ECONNRESET` des Test-PCs bei der Abfrage, kein Produktfehler; Abfrage robust gemacht), dann alle drei grün |
 | `tests/hardware/diagnosis.cy.ts` (Milestone 10) | 2026-12-07 | grün (9 s), 9 Befunde, kein WLAN-Name im Export |
 | `tests/hardware-pw/discovery.spec.ts` (Test 1) | 2026-12-07 | grün; Tests 2/3 liefen einmal rot (Suche über die falsche Netzwerkkarte, behoben), danach als opt-in markiert, weil sie in diesem Haushalt alle 16 Lautsprecher lesen würden; Listener-Nachweis von Hand: Zweitgerät nach 21 s zurück |
+| `tests/hardware/play-now.cy.ts` (T39) | 2026-12-09 | erst rot (zu frühes „Spielt auf“ beim Neustart und bei DLNA, behoben), dann zweimal grün (5/5); ein Zwischenlauf rot durch einen Serverfehler der RadioBrowser-Suche (externer Dienst) |
+| `tests/hardware-pw/state-sync.spec.ts` | 2026-12-09 | rot nur im letzten Schritt: der Lautsprecher wacht über die Einschalttaste im Modus SETUP auf (Gerätesprache nicht gesetzt, eigener Punkt), alle Synchronprüfungen davor grün |
 
 **Bekannte Fehler aus diesen Läufen**
 

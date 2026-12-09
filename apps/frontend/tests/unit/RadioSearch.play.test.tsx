@@ -334,6 +334,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(row).toHaveAttribute("aria-disabled", "true");
     expect(row).toHaveAttribute("aria-busy", "true");
 
+    rerender(view({ ...playingReport("SWR3"), state: "BUFFERING_STATE" }));
     rerender(view(playingReport("SWR3")));
     const item = row.closest(".rs-item");
     expect(item).toHaveAttribute("data-play", "now");

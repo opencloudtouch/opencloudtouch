@@ -435,9 +435,6 @@ async def _init_websocket_pipeline(
         return bool(device) and await speaker_not_set_up(device.ip)
 
     app.state.device_state_manager.set_not_set_up_callback(_not_set_up)
-    app.state.device_state_manager.set_now_selection_callback(
-        app.state.device_service.get_now_playing
-    )
     app.state.device_state_manager.set_multiroom_callback(_multiroom_reconcile(app))
     logger.info("DeviceStateManager initialized (with ICY worker + periodic polling)")
 

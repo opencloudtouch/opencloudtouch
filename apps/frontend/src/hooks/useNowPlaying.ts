@@ -122,6 +122,9 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
     // But on content change (station, track, state), accept the new values.
     const onNowPlaying = (data: DeviceEventPayloads["now_playing"]) => {
       if (data.device_id !== deviceId) return;
+      // The event is newer than any fetch still on its way: its answer would restore an old state
+      // (a stale PLAY after the new item's BUFFERING), so drop it.
+      fetchSeqRef.current++;
       octDebug("NowPlaying", "← SSE now_playing", {
         source: data.source,
         station: data.station_name,

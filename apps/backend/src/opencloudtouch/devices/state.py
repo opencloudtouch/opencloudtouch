@@ -25,8 +25,6 @@ logger = logging.getLogger(__name__)
 
 _ICY_POLL_INTERVAL = 3.0  # seconds
 _INVALID_SOURCE = "INVALID_SOURCE"
-_NOW_SELECTION_TRIES = 3
-_NOW_SELECTION_RETRY_DELAY = 0.3  # seconds
 
 
 @dataclass
@@ -71,9 +69,6 @@ class DeviceStateManager:
         self._on_presets: Callable[[str, str], Awaitable[None]] | None = None
         self._last_errors: dict[str, DeviceEvent] = {}  # firmware-reported, per device
         self._on_multiroom: Callable[[str], Awaitable[None]] | None = None
-        self._fetch_now_playing: Callable[[str], Awaitable[NowPlayingInfo]] | None = (
-            None
-        )
         self._not_set_up: Callable[[str], Awaitable[bool]] | None = None
 
     def set_icy_worker(self, worker: IcyWorker) -> None:
@@ -108,12 +103,6 @@ class DeviceStateManager:
     def set_multiroom_callback(self, callback: Callable[[str], Awaitable[None]]) -> None:
         """Set the reconcile (device_id) run on a zoneUpdated/groupUpdated event (GAP-33)."""
         self._on_multiroom = callback
-
-    def set_now_selection_callback(
-        self, callback: Callable[[str], Awaitable[NowPlayingInfo]]
-    ) -> None:
-        """Set the fetcher (device_id) -> /now_playing used on nowSelectionUpdated."""
-        self._fetch_now_playing = callback
 
     def start_icy_polling(self) -> None:
         """Start periodic ICY metadata polling for radio-playing devices."""
@@ -379,11 +368,6 @@ class DeviceStateManager:
             if self._on_presets is not None:
                 self._spawn(self._handle_presets(event))
             return
-        elif event.event_type == EventType.NOW_SELECTION:
-            # A wake from STANDBY may send no nowPlayingUpdated for ~14 s; HTTP is faster.
-            if self._fetch_now_playing is not None:
-                self._spawn(self._handle_now_selection(event.device_id))
-            return
         elif event.event_type in (EventType.ZONE, EventType.GROUP):
             if self._on_multiroom is not None:
                 # Reconcile OCT's zones/pairs first, so a browser's refetch reads fresh state
@@ -437,22 +421,6 @@ class DeviceStateManager:
         task = asyncio.create_task(coro)
         self._background_tasks.add(task)
         task.add_done_callback(self._background_tasks.discard)
-
-    async def _handle_now_selection(self, device_id: str) -> None:
-        """Fetch /now_playing (retry while STANDBY) and emit a normal event; never raises."""
-        assert self._fetch_now_playing is not None
-        try:
-            for attempt in range(_NOW_SELECTION_TRIES):
-                if attempt:
-                    await asyncio.sleep(_NOW_SELECTION_RETRY_DELAY)
-                info = await self._fetch_now_playing(device_id)
-                if info.source != "STANDBY":
-                    break
-            await self.on_event(
-                DeviceEvent(device_id, EventType.NOW_PLAYING, now_playing=info)
-            )
-        except Exception:
-            logger.debug("now_playing fetch for %s failed", device_id, exc_info=True)
 
     async def _handle_presets(self, event: DeviceEvent) -> None:
         """Hand a presetsUpdated event to the preset handler; never raises."""

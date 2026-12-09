@@ -155,9 +155,10 @@ type PlayRequest = Parameters<typeof playItem>[1];
 type PlayStatus =
   /** `key` names the started row. `name` is set once the speaker accepted the item: the name it
    * reports while playing it; a DLNA item is matched by its `location` instead, like preset rows.
-   * `stale`: the speaker already played that item when the start was accepted, so its PLAY_STATE
-   * only counts after it left the item (BUFFERING) once. */
-  | { state: "starting"; key: string; name?: string; location?: string; stale?: boolean }
+   * `buffered`: the speaker reported BUFFERING since the click. Only a PLAY_STATE after it counts:
+   * before it the speaker still reports the old item (a restart of the playing station), and a DLNA
+   * start sends an early PLAY_STATE before its BUFFERING (measured on an ST10, 2026-12-09). */
+  | { state: "starting"; key: string; name?: string; location?: string; buffered?: boolean }
   | { state: "playing"; key: string; name: string }
   | { state: "failed"; key: string; message: string };
 
@@ -761,11 +762,11 @@ export default function RadioSearch({
     null
   );
   // Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item.
-  if (play?.state === "starting" && play.name) {
-    const match = speakerPlays(play, nowPlaying);
-    const stale = play.stale === undefined ? match : play.stale && match;
-    if (match && !stale) setPlay({ state: "playing", key: play.key, name: play.name });
-    else if (stale !== play.stale) setPlay({ ...play, stale });
+  if (play?.state === "starting") {
+    const buffered = play.buffered || nowPlaying?.state === "BUFFERING_STATE";
+    if (play.name && buffered && speakerPlays(play, nowPlaying))
+      setPlay({ state: "playing", key: play.key, name: play.name });
+    else if (buffered && !play.buffered) setPlay({ ...play, buffered });
   }
   const playStarting = play?.state === "starting";
   useEffect(() => {
@@ -952,9 +953,7 @@ export default function RadioSearch({
       const body = await request();
       const item = await playItem(deviceId, body);
       const location = body.kind === "dlna" ? item.location : undefined;
-      setPlay((p) =>
-        p?.state === "starting" ? { state: "starting", key, name: item.name, location } : p
-      );
+      setPlay((p) => (p?.state === "starting" ? { ...p, key, name: item.name, location } : p));
       onPlayStarted?.();
     } catch (err) {
       setPlay({
