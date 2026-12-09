@@ -260,7 +260,8 @@ export default function Step8Verification({
       const dnsResults: TestResult[] = [];
       for (const { domain } of TEST_DOMAINS) {
         try {
-          // NOSONAR(S9382): sequential on purpose, each check runs a dig over SSH on the speaker
+          // NOSONAR(S9382): sequential on purpose, each check opens its own SSH session (ping) on the
+          // speaker; one session at a time keeps the embedded SSH server from refusing connections
           const result = await verifyRedirect({
             device_ip: deviceIp,
             domain,

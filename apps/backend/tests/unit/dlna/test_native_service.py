@@ -112,6 +112,15 @@ async def test_ready_when_listed_and_browsable():
     source_repo.list_for_account.assert_awaited_once_with(ACCOUNT)
 
 
+async def test_listing_is_read_once_for_several_servers():
+    other = "bb000000-0000-4000-8000-0000000000cc"
+    client = _client(sources=[_source(), _source(f"{other}/0")], listed=[UDN, other])
+    service, _ = _service(client, rows=[_row(), _row(other)])
+    states = await service.read_states("device-a")
+    assert states == {UDN: NativeState.READY, other: NativeState.READY}
+    client.list_media_servers.assert_awaited_once()
+
+
 async def test_browse_error_is_unavailable():
     service, _ = _service(_client(sources=[_source()], browse_error=1608))
     assert await service.read_state("device-a", UDN) is NativeState.UNAVAILABLE

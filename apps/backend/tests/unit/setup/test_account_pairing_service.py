@@ -586,6 +586,68 @@ class TestEnsureHouseholdAccountUuid:
         )
 
     @pytest.mark.asyncio
+    async def test_ssh_write_error_becomes_failed_result_and_restores_account(
+        self, repos
+    ):
+        devices, _ = repos
+        await devices.update_marge_account_uuid(_A, "1234567", uuid_source="household")
+        await devices.update_marge_account_uuid(_B, "7654321", uuid_source="existing")
+
+        with (
+            patch(
+                f"{_PAIRING}.check_marge_account_uuid",
+                new_callable=AsyncMock,
+                return_value="7654321",
+            ),
+            patch(
+                f"{_PAIRING}.set_account_uuid_via_ssh",
+                new_callable=AsyncMock,
+                side_effect=OSError("connection lost"),
+            ),
+        ):
+            result = await ensure_household_account_uuid(
+                "192.168.1.11", _B, devices, ssh=AsyncMock()
+            )
+
+        assert result.success is False
+        assert result.had_uuid is True
+        assert "SSH write failed: connection lost" in result.error
+        stored = await devices.get_by_device_id(_B)
+        assert stored.marge_account_uuid == "7654321"
+
+    @pytest.mark.asyncio
+    async def test_without_ssh_client_opens_a_write_session(self, repos):
+        from contextlib import asynccontextmanager
+
+        devices, _ = repos
+        opened = []
+
+        @asynccontextmanager
+        async def fake_session(ip, purpose, write=False):
+            opened.append((ip, purpose, write))
+            yield "client"
+
+        with (
+            patch(
+                f"{_PAIRING}.check_marge_account_uuid",
+                new_callable=AsyncMock,
+                return_value=None,
+            ),
+            patch(f"{_PAIRING}.ssh_operation", fake_session),
+            patch(
+                f"{_PAIRING}.set_account_uuid_via_ssh",
+                new_callable=AsyncMock,
+                side_effect=lambda client, uuid, name: AccountPairingResult(
+                    success=True, had_uuid=False, uuid=uuid
+                ),
+            ),
+        ):
+            result = await ensure_household_account_uuid("192.168.1.10", _A, devices)
+
+        assert result.success is True
+        assert opened == [("192.168.1.10", "account-uuid", True)]
+
+    @pytest.mark.asyncio
     async def test_info_failure_changes_nothing(self, repos):
         import httpx
 

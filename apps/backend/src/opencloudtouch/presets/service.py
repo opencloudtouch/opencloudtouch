@@ -12,7 +12,7 @@ import os
 import socket
 import time
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, List, Optional
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import SplitResult, urljoin, urlsplit, urlunsplit
 
 import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
@@ -150,6 +150,51 @@ class PresetService:
         return list(dict.fromkeys(ips))
 
     @staticmethod
+    async def _probe_stream_ip(
+        current_url: str, parsed: SplitResult, ip: Any, timeout: httpx.Timeout
+    ) -> str | None:
+        """Probe the stream on one verified address.
+
+        Returns the redirect target, or None if the stream is reachable.
+        ``httpx.RequestError`` propagates so the caller can try the next address.
+        """
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        extensions = (
+            {"sni_hostname": parsed.hostname} if parsed.scheme == "https" else {}
+        )
+        ip_host = f"[{ip}]" if ip.version == 6 else str(ip)
+        pinned_url = urlunsplit(
+            (
+                parsed.scheme,
+                f"{ip_host}:{port}",
+                parsed.path or "/",
+                parsed.query,
+                "",
+            )
+        )
+        try:
+            async with (
+                httpx.AsyncClient(
+                    timeout=timeout, follow_redirects=False, trust_env=False
+                ) as client,
+                client.stream(
+                    "GET",
+                    pinned_url,
+                    headers={"Host": parsed.netloc},
+                    extensions=extensions,
+                ) as response,
+            ):
+                if response.status_code in {301, 302, 303, 307, 308}:
+                    location = response.headers.get("location")
+                    if not location:
+                        raise ValueError(_UNREACHABLE_MSG)
+                    return urljoin(current_url, location)
+                response.raise_for_status()
+                return None
+        except httpx.HTTPStatusError as exc:
+            raise ValueError(_UNREACHABLE_MSG) from exc
+
+    @staticmethod
     async def _check_stream_reachable(url: str) -> None:
         """Check a manually entered stream before saving, including redirects."""
         current_url = url.strip()
@@ -157,48 +202,19 @@ class PresetService:
         for _ in range(6):
             ips = await PresetService._validate_stream_url(current_url)
             parsed = urlsplit(current_url)
-            port = parsed.port or (443 if parsed.scheme == "https" else 80)
-            extensions = (
-                {"sni_hostname": parsed.hostname} if parsed.scheme == "https" else {}
-            )
             redirect_url = None
 
             for ip in ips:
-                ip_host = f"[{ip}]" if ip.version == 6 else str(ip)
-                pinned_url = urlunsplit(
-                    (
-                        parsed.scheme,
-                        f"{ip_host}:{port}",
-                        parsed.path or "/",
-                        parsed.query,
-                        "",
-                    )
-                )
                 try:
-                    async with (
-                        httpx.AsyncClient(
-                            timeout=timeout, follow_redirects=False, trust_env=False
-                        ) as client,
-                        client.stream(
-                            "GET",
-                            pinned_url,
-                            headers={"Host": parsed.netloc},
-                            extensions=extensions,
-                        ) as response,
-                    ):
-                        if response.status_code in {301, 302, 303, 307, 308}:
-                            location = response.headers.get("location")
-                            if not location:
-                                raise ValueError(_UNREACHABLE_MSG)
-                            redirect_url = urljoin(current_url, location)
-                            break
-                        response.raise_for_status()
-                        return
+                    redirect_url = await PresetService._probe_stream_ip(
+                        current_url, parsed, ip, timeout
+                    )
                 except httpx.RequestError:
                     # Try another verified DNS address if this one cannot connect.
                     continue
-                except httpx.HTTPStatusError as exc:
-                    raise ValueError(_UNREACHABLE_MSG) from exc
+                if redirect_url is None:
+                    return
+                break
 
             if redirect_url is None:
                 raise ValueError(_UNREACHABLE_MSG)
@@ -398,22 +414,9 @@ class PresetService:
         start = 1 if index is None else max(1, index + 1 - _INDEX_SLACK)
         hinted = start > 1
         while True:
-            if time.monotonic() > deadline:
-                raise_coded(
-                    504, error_codes.DLNA_SERVER_TIMEOUT, "Speaker browse timed out"
-                )
-            browse = await client.browse_stored_music(
-                f"{server_id}/0",
-                None if parent_id == "0" else parent_id,
-                start,
-                _BROWSE_PAGE,
+            browse = await PresetService._browse_speaker_page(
+                client, server_id, parent_id, start, deadline
             )
-            if browse.error_code is not None:
-                raise_coded(
-                    502,
-                    error_codes.DLNA_UPSTREAM_ERROR,
-                    f"Speaker could not browse server (error {browse.error_code})",
-                )
             for item in browse.items:
                 if item.location.removesuffix(" TRACK") == object_id:
                     return item
@@ -427,6 +430,29 @@ class PresetService:
                 browse.total is not None and start > browse.total
             ):
                 raise_coded(404, error_codes.DLNA_OBJECT_NOT_FOUND, "Object not found")
+
+    @staticmethod
+    async def _browse_speaker_page(
+        client: Any, server_id: str, parent_id: str, start: int, deadline: float
+    ) -> Any:
+        """One browse page of the speaker; times out or fails with a coded error."""
+        if time.monotonic() > deadline:
+            raise_coded(
+                504, error_codes.DLNA_SERVER_TIMEOUT, "Speaker browse timed out"
+            )
+        browse = await client.browse_stored_music(
+            f"{server_id}/0",
+            None if parent_id == "0" else parent_id,
+            start,
+            _BROWSE_PAGE,
+        )
+        if browse.error_code is not None:
+            raise_coded(
+                502,
+                error_codes.DLNA_UPSTREAM_ERROR,
+                f"Speaker could not browse server (error {browse.error_code})",
+            )
+        return browse
 
     @staticmethod
     async def _dlna_artwork(

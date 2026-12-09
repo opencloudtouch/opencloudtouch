@@ -458,6 +458,19 @@ class TestRadioBrowserAdapter:
         assert adapter._client is None
 
     @pytest.mark.asyncio
+    async def test_no_retries_configured_raises_without_request(self):
+        """max_retries=0 sends no request and ends in the generic error."""
+        adapter = RadioBrowserAdapter(max_retries=0)
+        mock_client = AsyncMock()
+        mock_client.is_closed = False
+        adapter._client = mock_client
+
+        with pytest.raises(RadioBrowserError, match="after trying"):
+            await adapter._make_request("/json/stations/byname/test")
+
+        mock_client.get.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_server_failover_on_connect_error(self):
         """Test that connect errors trigger failover to next server."""
         adapter = RadioBrowserAdapter(max_retries=1)

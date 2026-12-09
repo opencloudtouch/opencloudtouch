@@ -54,6 +54,39 @@ def _station_from_location(source: str, location: str, name: str) -> tuple[str, 
     return location, ""
 
 
+def _account_of_same_item(existing: Preset | None, location: str) -> str | None:
+    """Account of the slot's preset if it holds the same item (T22 5c)."""
+    # Same item without account: OCT's own /full dropped it.
+    if existing and existing.station_url == location:
+        return existing.source_account
+    return None
+
+
+def _import_stored_music(
+    device_id: str,
+    slot: int,
+    location: str,
+    account: str,
+    name: str,
+    existing: Preset | None,
+) -> Preset | None:
+    """Import a STORED_MUSIC preset like "Load from device" (decision 28)."""
+    same_item = existing is not None and existing.station_url == location
+    imported = preset_from_content_item(
+        device_id,
+        slot,
+        "STORED_MUSIC",
+        location,
+        account,
+        name,
+        existing.station_favicon if existing and same_item else None,
+    )
+    if imported and existing and same_item:
+        imported.station_artist = existing.station_artist
+        imported.source_tab = existing.source_tab
+    return imported
+
+
 def token_tag(token: str) -> str:
     """Short fingerprint for logs; the token itself is never logged."""
     return hashlib.sha256(token.encode()).hexdigest()[:8]
@@ -244,33 +277,13 @@ class MargeService:
             source = "STORED_MUSIC"
         existing = await self._preset_repo.get_preset(device_id, slot)
         account = source_account or (stored.account if stored else None)
-        if (
-            not account
-            and source == "STORED_MUSIC"
-            and existing
-            and existing.station_url == location
-        ):
-            # Same item without account: OCT's own /full dropped it (T22 5c).
-            account = existing.source_account
+        if not account and source == "STORED_MUSIC":
+            account = _account_of_same_item(existing, location)
         if source == "STORED_MUSIC" and account:
-            # Same importer as "Load from device" (decision 28).
-            imported = preset_from_content_item(
-                device_id,
-                slot,
-                source,
-                location,
-                account,
-                name,
-                (
-                    existing.station_favicon
-                    if existing and existing.station_url == location
-                    else None
-                ),
+            imported = _import_stored_music(
+                device_id, slot, location, account, name, existing
             )
             if imported:
-                if existing and existing.station_url == location:
-                    imported.station_artist = existing.station_artist
-                    imported.source_tab = existing.source_tab
                 return await self._preset_repo.set_preset(imported)
         station_url, art = _station_from_location(source, location, name)
         same_station = existing is not None and existing.station_url == station_url

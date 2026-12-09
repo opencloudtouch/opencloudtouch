@@ -91,6 +91,7 @@ async def _get_preset_content(
             "content": {"audio/x-mpegurl": {}},
         },
         404: {"description": "Preset not found"},
+        500: {"description": "No stream URL configured or playlist generation failed"},
     },
 )
 async def get_playlist_m3u(
@@ -170,6 +171,7 @@ async def get_playlist_m3u(
             "content": {"audio/x-scpls": {}},
         },
         404: {"description": "Preset not found"},
+        500: {"description": "No stream URL configured or playlist generation failed"},
     },
 )
 async def get_playlist_pls(

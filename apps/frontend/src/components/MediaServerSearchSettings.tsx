@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
 import type { DlnaRetestResult, DlnaSearchSetting } from "../api/dlna";
@@ -30,6 +31,98 @@ const STEPS = [
 const OUTCOME_TAIL = { switched_on: "passedOn", kept: "kept", unchanged: "", failed: "" } as const;
 
 type Retest = { running: true } | { running: false; answer: DlnaRetestResult | null };
+
+const NO_LINE = { line: "", warn: true };
+
+function describeResult(
+  t: TFunction,
+  answer: DlnaRetestResult | null,
+  seconds: number | null | undefined
+) {
+  const failedStep = answer?.steps.find((s) => s.result !== "passed");
+  if (!answer || (answer.outcome === "failed" && !failedStep)) {
+    return { line: t("settings.dlnaServers.result.failed"), warn: true };
+  }
+  if (failedStep?.result === "slow") {
+    return { line: t("settings.dlnaServers.result.slow", { seconds }), warn: true };
+  }
+  if (failedStep) {
+    const code = answer.setting.error_code ?? "";
+    return { line: t("settings.dlnaServers.result.error", { code }), warn: true };
+  }
+  const tail = OUTCOME_TAIL[answer.outcome];
+  const titleSeconds = answer.steps.find((s) => s.field === "dc:title")?.seconds ?? 0;
+  const line = [
+    t("settings.dlnaServers.result.passed", { seconds: Math.round(titleSeconds * 10) / 10 }),
+    tail && t(`settings.dlnaServers.result.${tail}`),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return { line, warn: false };
+}
+
+function stepStateOf(
+  running: boolean,
+  answer: DlnaRetestResult | null,
+  field: string,
+  index: number
+) {
+  if (running) return index === 0 ? "run" : "wait";
+  const step = answer?.steps.find((s) => s.field === field);
+  if (!step) return "wait";
+  return step.result === "passed" ? "done" : "fail";
+}
+
+function RetestButton({
+  name,
+  running,
+  onClick,
+}: Readonly<{ name: string; running: boolean; onClick: () => void }>) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary btn-sm"
+      aria-busy={running}
+      aria-disabled={running}
+      aria-label={running ? undefined : t("settings.dlnaServers.retestLabel", { name })}
+      onClick={onClick}
+    >
+      {running ? (
+        <>
+          <span className="spinner-small" aria-hidden="true" />
+          {t("settings.dlnaServers.testing")}
+        </>
+      ) : (
+        <>
+          {Icon.RefreshCw(18)}
+          {t("settings.dlnaServers.retest")}
+        </>
+      )}
+    </button>
+  );
+}
+
+function StepList({ stateOf }: Readonly<{ stateOf: (field: string, index: number) => string }>) {
+  const { t } = useTranslation();
+  return (
+    <ol className="ms-steps" aria-label={t("settings.dlnaServers.steps.label")}>
+      {STEPS.map(([field, key], i) => {
+        const s = stateOf(field, i);
+        return (
+          <li key={field} data-s={s}>
+            <span className="ms-dot" aria-hidden="true">
+              {s === "run" && <span className="spinner-small" />}
+              {s === "done" && Icon.Check(14)}
+              {s === "fail" && Icon.Alert(14)}
+            </span>
+            {t(`settings.dlnaServers.steps.${key}`)}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
   const { t, i18n } = useTranslation();
@@ -67,35 +160,8 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
   };
 
   const answer = result?.running === false ? result.answer : null;
-  const failedStep = answer?.steps.find((s) => s.result !== "passed");
-  let line = "";
-  let warn = true;
-  if (result?.running === false) {
-    if (!answer || (answer.outcome === "failed" && !failedStep)) {
-      line = t("settings.dlnaServers.result.failed");
-    } else if (failedStep?.result === "slow") {
-      line = t("settings.dlnaServers.result.slow", { seconds });
-    } else if (failedStep) {
-      line = t("settings.dlnaServers.result.error", { code: answer.setting.error_code ?? "" });
-    } else {
-      warn = false;
-      const tail = OUTCOME_TAIL[answer.outcome];
-      const titleSeconds = answer.steps.find((s) => s.field === "dc:title")?.seconds ?? 0;
-      line = [
-        t("settings.dlnaServers.result.passed", { seconds: Math.round(titleSeconds * 10) / 10 }),
-        tail && t(`settings.dlnaServers.result.${tail}`),
-      ]
-        .filter(Boolean)
-        .join(" ");
-    }
-  }
-
-  const stepState = (field: string, index: number) => {
-    if (running) return index === 0 ? "run" : "wait";
-    const step = answer?.steps.find((s) => s.field === field);
-    if (!step) return "wait";
-    return step.result === "passed" ? "done" : "fail";
-  };
+  const { line, warn } = result?.running === false ? describeResult(t, answer, seconds) : NO_LINE;
+  const stepState = (field: string, index: number) => stepStateOf(running, answer, field, index);
 
   return (
     <li id={`st-dlna-${setting.server_id}`} tabIndex={-1} className={`ms-row ms-tone--${tone}`}>
@@ -139,45 +205,8 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
       </output>
       {canSearch && (
         <div className="ms-act">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            aria-busy={running}
-            aria-disabled={running}
-            aria-label={
-              running ? undefined : t("settings.dlnaServers.retestLabel", { name: setting.name })
-            }
-            onClick={test}
-          >
-            {running ? (
-              <>
-                <span className="spinner-small" aria-hidden="true" />
-                {t("settings.dlnaServers.testing")}
-              </>
-            ) : (
-              <>
-                {Icon.RefreshCw(18)}
-                {t("settings.dlnaServers.retest")}
-              </>
-            )}
-          </button>
-          {result && (
-            <ol className="ms-steps" aria-label={t("settings.dlnaServers.steps.label")}>
-              {STEPS.map(([field, key], i) => {
-                const s = stepState(field, i);
-                return (
-                  <li key={field} data-s={s}>
-                    <span className="ms-dot" aria-hidden="true">
-                      {s === "run" && <span className="spinner-small" />}
-                      {s === "done" && Icon.Check(14)}
-                      {s === "fail" && Icon.Alert(14)}
-                    </span>
-                    {t(`settings.dlnaServers.steps.${key}`)}
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+          <RetestButton name={setting.name} running={running} onClick={test} />
+          {result && <StepList stateOf={stepState} />}
           {line && (
             <output className="ms-result" data-tone={warn ? "warn" : undefined}>
               {line}

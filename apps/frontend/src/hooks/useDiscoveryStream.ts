@@ -18,6 +18,49 @@ function safeParse<T>(raw: string, eventType: string): T | null {
 
 const nameKey = (d: Device) => d.name.normalize("NFKD").toLowerCase();
 
+/** Adds the devices found during the stream that the cache does not know yet, sorted like the backend list. */
+function mergeDevices(old: Device[] | undefined, found: Device[]): Device[] {
+  const existing = old || [];
+  const known = new Set(existing.map((d) => d.device_id));
+  const newDevices = found.filter((d) => !known.has(d.device_id));
+  // same order as the backend list (by name): the refetch must not reorder what the user sees
+  return [...existing, ...newDevices].sort((x, y) => nameKey(x).localeCompare(nameKey(y)));
+}
+
+/** State reducer: one more device counted under `key`. */
+const countStat = (key: "discovered" | "failed") => (prev: DiscoveryState) => ({
+  ...prev,
+  stats: { ...prev.stats, [key]: prev.stats[key] + 1 },
+});
+
+const addSynced = (device: Device) => (prev: DiscoveryState) => ({
+  ...prev,
+  devicesFound: [...prev.devicesFound, device],
+  stats: { ...prev.stats, synced: prev.stats.synced + 1 },
+});
+
+const stopWith =
+  (error: string, errorKind: DiscoveryState["errorKind"]) => (prev: DiscoveryState) => ({
+    ...prev,
+    isDiscovering: false,
+    error,
+    errorKind,
+  });
+
+/** Message and kind of a server "error" event; a body that is not JSON keeps the defaults. */
+function parseServerError(raw: string): { message: string; kind: DiscoveryState["errorKind"] } {
+  try {
+    const data = JSON.parse(raw);
+    return {
+      message: data.message || "Discovery failed",
+      kind: data.code === "discovery_in_progress" ? "alreadyRunning" : "failed",
+    };
+  } catch {
+    // parse error - use default message
+    return { message: "Discovery failed", kind: "failed" };
+  }
+}
+
 /**
  * Discovery Event Types from Backend SSE
  */
@@ -104,10 +147,7 @@ export function useDiscoveryStream() {
       if (!data) return;
       octDebug("SSE", "Device found:", data);
 
-      setState((prev) => ({
-        ...prev,
-        stats: { ...prev.stats, discovered: prev.stats.discovered + 1 },
-      }));
+      setState(countStat("discovered"));
     });
 
     // Handle device_synced event
@@ -122,11 +162,7 @@ export function useDiscoveryStream() {
         devicesFoundRef.current = [...devicesFoundRef.current, device];
       }
 
-      setState((prev) => ({
-        ...prev,
-        devicesFound: [...prev.devicesFound, device],
-        stats: { ...prev.stats, synced: prev.stats.synced + 1 },
-      }));
+      setState(addSynced(device));
 
       // NOTE: Do NOT call queryClient.setQueryData here.
       // Doing so updates App.devices incrementally, which triggers the /welcome
@@ -141,10 +177,7 @@ export function useDiscoveryStream() {
       if (!data) return;
       console.warn("[SSE] Device failed:", data);
 
-      setState((prev) => ({
-        ...prev,
-        stats: { ...prev.stats, failed: prev.stats.failed + 1 },
-      }));
+      setState(countStat("failed"));
     });
 
     // Handle completed event
@@ -160,14 +193,9 @@ export function useDiscoveryStream() {
       // completed=true. This ensures the route guard (devices.length > 0)
       // only triggers AFTER all devices are available, preventing EmptyState
       // from unmounting mid-stream and closing the SSE connection prematurely.
-      queryClient.setQueryData(["devices"], (old: Device[] | undefined) => {
-        const existing = old || [];
-        const newDevices = devicesFoundRef.current.filter(
-          (d) => !existing.some((ex) => ex.device_id === d.device_id)
-        );
-        // same order as the backend list (by name): the refetch below must not reorder what the user sees
-        return [...existing, ...newDevices].sort((x, y) => nameKey(x).localeCompare(nameKey(y)));
-      });
+      queryClient.setQueryData(["devices"], (old: Device[] | undefined) =>
+        mergeDevices(old, devicesFoundRef.current)
+      );
 
       setState((prev) => ({
         ...prev,
@@ -190,24 +218,11 @@ export function useDiscoveryStream() {
     eventSource.addEventListener("error", (e: Event) => {
       if (!(e instanceof MessageEvent)) return;
       serverErrorHandled = true;
-      let errorMessage = "Discovery failed";
-      let errorKind: DiscoveryState["errorKind"] = "failed";
-      try {
-        const data = JSON.parse(e.data);
-        errorMessage = data.message || errorMessage;
-        if (data.code === "discovery_in_progress") errorKind = "alreadyRunning";
-      } catch {
-        // parse error - use default message
-      }
+      const { message, kind } = parseServerError(e.data);
 
-      console.error("[SSE] Discovery error:", errorMessage);
+      console.error("[SSE] Discovery error:", message);
 
-      setState((prev) => ({
-        ...prev,
-        isDiscovering: false,
-        error: errorMessage,
-        errorKind,
-      }));
+      setState(stopWith(message, kind));
 
       // Close connection
       eventSource.close();
@@ -222,12 +237,7 @@ export function useDiscoveryStream() {
 
       // A closed connection can be a 500, a proxy error or a dropped network: the browser does not say which.
       // ("already running" arrives as a regular error event, see above.)
-      setState((prev) => ({
-        ...prev,
-        isDiscovering: false,
-        error: "Connection lost",
-        errorKind: "failed",
-      }));
+      setState(stopWith("Connection lost", "failed"));
 
       eventSource.close();
       eventSourceRef.current = null;

@@ -25,6 +25,9 @@ logger = logging.getLogger(__name__)
 
 _ICY_POLL_INTERVAL = 3.0  # seconds
 _INVALID_SOURCE = "INVALID_SOURCE"
+_NOT_FORWARDED_EVENTS = frozenset(
+    {EventType.PRESETS, EventType.NOW_SELECTION, EventType.UNKNOWN}
+)
 _NOW_SELECTION_TRIES = 3
 _NOW_SELECTION_RETRY_DELAY = 0.3  # seconds
 
@@ -272,79 +275,13 @@ class DeviceStateManager:
         """
         entered_invalid_source = False
         if event.event_type == EventType.NOW_PLAYING and event.now_playing:
-            logger.debug(
-                "ws.now_playing %s source=%s station=%s artist=%s track=%s state=%s",
-                event.device_id,
-                event.now_playing.source,
-                event.now_playing.station_name,
-                event.now_playing.artist,
-                event.now_playing.track,
-                event.now_playing.state,
-                extra={
-                    "device_id": event.device_id,
-                    "source": event.now_playing.source,
-                    "station": event.now_playing.station_name,
-                    "artist": event.now_playing.artist,
-                    "track": event.now_playing.track,
-                    "play_state": event.now_playing.state,
-                },
-            )
-            previous = self.get_state(event.device_id)
-            previous_np = previous.now_playing if previous else None
-            # T23: a preset whose server is gone fails silently (no errorUpdate).
-            # A finished queue also ends in INVALID_SOURCE, but after STOP_STATE.
-            entered_invalid_source = (
-                event.now_playing.source == _INVALID_SOURCE
-                and previous_np is not None
-                and previous_np.source != _INVALID_SOURCE
-                and previous_np.state != "STOP_STATE"
-            )
-            self.update_now_playing(event.device_id, event.now_playing)
+            entered_invalid_source = self._apply_now_playing(event, event.now_playing)
         elif event.event_type == EventType.VOLUME and event.volume:
-            logger.debug(
-                "ws.volume %s actual=%d target=%d muted=%s",
-                event.device_id,
-                event.volume.actual,
-                event.volume.target,
-                event.volume.muted,
-                extra={
-                    "device_id": event.device_id,
-                    "actual": event.volume.actual,
-                    "target": event.volume.target,
-                    "muted": event.volume.muted,
-                },
-            )
-            self.update_volume(event.device_id, event.volume)
+            self._apply_volume(event, event.volume)
         elif event.event_type == EventType.METADATA_ENRICHED and event.now_playing:
-            logger.debug(
-                "ws.metadata_enriched %s artist=%s track=%s art=%s",
-                event.device_id,
-                event.now_playing.artist,
-                event.now_playing.track,
-                bool(event.now_playing.artwork_url),
-                extra={
-                    "device_id": event.device_id,
-                    "artist": event.now_playing.artist,
-                    "track": event.now_playing.track,
-                    "has_artwork": bool(event.now_playing.artwork_url),
-                },
-            )
-            self.update_now_playing(event.device_id, event.now_playing)
-        elif event.event_type == EventType.PRESETS:
-            # The handler imports the list and publishes it with the payload
-            if self._on_presets is not None:
-                self._spawn(self._handle_presets(event))
-            return
-        elif event.event_type == EventType.NOW_SELECTION:
-            # A wake from STANDBY may send no nowPlayingUpdated for ~14 s; HTTP is faster.
-            if self._fetch_now_playing is not None:
-                self._spawn(self._handle_now_selection(event.device_id))
-            return
-        elif event.event_type == EventType.UNKNOWN:
-            logger.debug(
-                "Device %s dropping unknown event (not forwarded to SSE)",
-                event.device_id,
-            )
+            self._apply_metadata_enriched(event, event.now_playing)
+        elif event.event_type in _NOT_FORWARDED_EVENTS:
+            self._handle_not_forwarded(event)
             return
         else:
             logger.debug(
@@ -358,20 +295,103 @@ class DeviceStateManager:
         await self._throttle.submit(event)
 
         if entered_invalid_source:
-            error = DeviceEvent(
-                device_id=event.device_id,
-                event_type=EventType.SOURCE_ERROR,
-                error_code=0,
-                error_name=_INVALID_SOURCE,
-            )
-            await self._mark_not_set_up(error)
-            await self.publish(error)
+            await self._publish_invalid_source(event.device_id)
 
         # Fire preset-favicon + ICY probe in background for radio events
         if event.event_type == EventType.NOW_PLAYING and event.now_playing:
             state = self.get_state(event.device_id)
             generation = state.playback_generation if state else 0
             self._spawn(self._run_enrichment_pipeline(event, generation))
+
+    def _apply_now_playing(self, event: DeviceEvent, np: NowPlayingInfo) -> bool:
+        """Log and store a now_playing event; True when it entered INVALID_SOURCE."""
+        logger.debug(
+            "ws.now_playing %s source=%s station=%s artist=%s track=%s state=%s",
+            event.device_id,
+            np.source,
+            np.station_name,
+            np.artist,
+            np.track,
+            np.state,
+            extra={
+                "device_id": event.device_id,
+                "source": np.source,
+                "station": np.station_name,
+                "artist": np.artist,
+                "track": np.track,
+                "play_state": np.state,
+            },
+        )
+        previous = self.get_state(event.device_id)
+        previous_np = previous.now_playing if previous else None
+        # T23: a preset whose server is gone fails silently (no errorUpdate).
+        # A finished queue also ends in INVALID_SOURCE, but after STOP_STATE.
+        entered_invalid_source = (
+            np.source == _INVALID_SOURCE
+            and previous_np is not None
+            and previous_np.source != _INVALID_SOURCE
+            and previous_np.state != "STOP_STATE"
+        )
+        self.update_now_playing(event.device_id, np)
+        return entered_invalid_source
+
+    def _apply_volume(self, event: DeviceEvent, volume: VolumeInfo) -> None:
+        logger.debug(
+            "ws.volume %s actual=%d target=%d muted=%s",
+            event.device_id,
+            volume.actual,
+            volume.target,
+            volume.muted,
+            extra={
+                "device_id": event.device_id,
+                "actual": volume.actual,
+                "target": volume.target,
+                "muted": volume.muted,
+            },
+        )
+        self.update_volume(event.device_id, volume)
+
+    def _apply_metadata_enriched(self, event: DeviceEvent, np: NowPlayingInfo) -> None:
+        logger.debug(
+            "ws.metadata_enriched %s artist=%s track=%s art=%s",
+            event.device_id,
+            np.artist,
+            np.track,
+            bool(np.artwork_url),
+            extra={
+                "device_id": event.device_id,
+                "artist": np.artist,
+                "track": np.track,
+                "has_artwork": bool(np.artwork_url),
+            },
+        )
+        self.update_now_playing(event.device_id, np)
+
+    def _handle_not_forwarded(self, event: DeviceEvent) -> None:
+        """Events handled by their own task or dropped; never published directly."""
+        if event.event_type == EventType.PRESETS:
+            # The handler imports the list and publishes it with the payload
+            if self._on_presets is not None:
+                self._spawn(self._handle_presets(event))
+        elif event.event_type == EventType.NOW_SELECTION:
+            # A wake from STANDBY may send no nowPlayingUpdated for ~14 s; HTTP is faster.
+            if self._fetch_now_playing is not None:
+                self._spawn(self._handle_now_selection(event.device_id))
+        else:
+            logger.debug(
+                "Device %s dropping unknown event (not forwarded to SSE)",
+                event.device_id,
+            )
+
+    async def _publish_invalid_source(self, device_id: str) -> None:
+        error = DeviceEvent(
+            device_id=device_id,
+            event_type=EventType.SOURCE_ERROR,
+            error_code=0,
+            error_name=_INVALID_SOURCE,
+        )
+        await self._mark_not_set_up(error)
+        await self.publish(error)
 
     def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
         """Run *coro* in the background, keeping a reference until it ends."""

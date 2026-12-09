@@ -1,11 +1,19 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { HAS_TUNEIN_SUPPORT } from "../config/capabilities";
 import { getErrorMessage, isApiErrorInstance, parseApiError } from "../api/types";
 import { getAvatarColor, getStationInitials } from "../utils/stationAvatar";
-import StationDetail from "./StationDetail";
+import StationDetail, { type StationDetailData } from "./StationDetail";
 import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import DlnaPane from "./dlna/DlnaPane";
@@ -186,6 +194,42 @@ function withSetUpHint(message: string, t: TFunction, notSetUp: boolean): string
   return notSetUp ? `${message} ${t("browse.notSetUp")}` : message;
 }
 
+/** The speaker accepted the item: the row keeps "starting" until the speaker reports it. */
+function startedPlay(
+  p: PlayStatus | null,
+  key: string,
+  name: string,
+  location: string | undefined
+): PlayStatus | null {
+  return p?.state === "starting" ? { state: "starting", key, name, location } : p;
+}
+
+function failedPlay(t: TFunction, err: unknown, key: string): PlayStatus {
+  const notSetUp = isApiErrorInstance(err) && err.code === "speaker_not_set_up";
+  const message = getDeviceActionError(t, err, "browse.failedText");
+  return { state: "failed", key, message: withSetUpHint(message, t, notSetUp) };
+}
+
+/** Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item. */
+function settlePlay(play: PlayStatus | null, np: NowPlayingState | null | undefined) {
+  if (play?.state !== "starting" || !play.name) return play;
+  const match = speakerPlays(play, np);
+  const stale = play.stale === undefined ? match : play.stale && match;
+  if (match && !stale) return { state: "playing" as const, key: play.key, name: play.name };
+  return stale === play.stale ? play : { ...play, stale };
+}
+
+/** `streamUrl` may still resolve (TuneIn); null means the station has no playable URL. */
+async function radioRequest(
+  name: string,
+  streamUrl: () => string | null | Promise<string | null>,
+  logo?: string
+): Promise<PlayRequest> {
+  const url = await streamUrl();
+  if (!url) throw new Error("No stream URL");
+  return { kind: "radio", name, stream_url: url, ...(logo ? { logo_url: logo } : {}) };
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 function getApiBaseUrl(): string {
@@ -285,6 +329,22 @@ async function fetchStationPage(
   return { ok: true, stations: normalizeStations(data), hasMore: data?.has_more === true };
 }
 
+/** One page for the list: a failure yields its message; null when a newer search aborted it. */
+async function loadPage(
+  t: TFunction,
+  label: string,
+  ...args: Parameters<typeof fetchStationPage>
+): Promise<StationPage | null> {
+  try {
+    const page = await fetchStationPage(...args);
+    return page.ok ? page : { ok: false, message: page.message ?? t("presets.searchFailed") };
+  } catch (err) {
+    if (isAbortError(err)) return null;
+    console.error(label, err);
+    return { ok: false, message: userErrorMessage(err) };
+  }
+}
+
 /** True for a non-empty value that is not a valid http(s) URL. */
 function isInvalidUrlInput(value: string): boolean {
   return value.trim() !== "" && !isValidHttpUrl(value);
@@ -300,14 +360,25 @@ function isStreamPreset(preset: RadioSearchProps["existingPreset"]): boolean {
   return preset?.source_tab === "stream" || !!preset?.station_uuid?.startsWith("manual-");
 }
 
-/** Stream URL tab fields of a radio preset, so the user sees where it plays from; null for DLNA. */
+/** Stream URL tab fields of a radio preset, so the user sees where it plays from; empty for none or DLNA. */
 function getManualPresetFields(preset: RadioSearchProps["existingPreset"]) {
-  if (!preset || preset.dlna) return null;
+  if (!preset || preset.dlna) return { url: "", name: "", favicon: "" };
   return {
     url: preset.station_url ?? "",
     name: preset.station_name,
     favicon: preset.station_favicon ?? "",
   };
+}
+
+/** The tab a preset reopens in: its stream URL, DLNA, else the providers. */
+function presetMode(preset: RadioSearchProps["existingPreset"]): SearchMode {
+  if (isStreamPreset(preset)) return "manual";
+  return preset?.dlna ? "dlna" : "provider";
+}
+
+/** The provider a preset was saved from, if it still exists. */
+function presetProvider(preset: RadioSearchProps["existingPreset"]): RadioProviderType | undefined {
+  return PROVIDERS.find((p) => p.value === preset?.source_tab)?.value;
 }
 
 /** Stream URL the speaker would play for a TuneIn station, or null when it cannot be resolved. */
@@ -328,6 +399,20 @@ async function resolveTuneinStreamUrl(
   } catch {
     return null;
   }
+}
+
+/** Stream URL the speaker plays for a station: its own, else a TuneIn one resolved on demand. */
+function stationStreamUrl(station: RadioStation, provider: RadioProviderType) {
+  if (station.url) return station.url;
+  return provider === "tunein"
+    ? resolveTuneinStreamUrl(station.stationuuid, new AbortController().signal)
+    : null;
+}
+
+function saveErrorKey(err: unknown): string {
+  return getErrorMessage(err) === "Stream URL is not reachable"
+    ? "presets.manualStreamUnreachable"
+    : "presets.manualStreamSaveFailed";
 }
 
 interface SourceSwitchProps {
@@ -708,65 +793,21 @@ function PrefetchDlnaServers({ deviceId }: Readonly<{ deviceId: string }>) {
   return null;
 }
 
-export default function RadioSearch({
-  onStationSelect,
-  isOpen,
-  onClose,
-  onDelete,
-  presetNumber: _presetNumber,
-  hasExistingPreset,
-  existingPreset: livePreset,
-  deviceId,
-  onDlnaSave,
-  playOn,
-  nowPlaying,
-  sourceError,
-  onPlayStarted,
-  presets,
-}: Readonly<RadioSearchProps>) {
-  const { t } = useTranslation();
-  // The preset as it was when the dialog opened: a refetched or pushed preset list hands in a
-  // new object, which must not reset the user's tab and input. The DLNA tab gets the live
-  // preset: it only reacts to a changed location (a preset that loaded after the dialog opened).
+/** The preset as it was when the dialog opened: a refetched or pushed preset list hands in a
+ * new object, which must not reset the user's tab and input. */
+function useOpenedPreset(isOpen: boolean, livePreset: RadioSearchProps["existingPreset"]) {
   const [opened, setOpened] = useState<{ preset: typeof livePreset } | null>(null);
   if (isOpen && !opened) setOpened({ preset: livePreset });
   if (!isOpen && opened) setOpened(null);
-  const existingPreset = opened ? opened.preset : livePreset;
-  // The dialog sets a slot from a station search, a stream URL or DLNA, not just a search
-  const title = _presetNumber
-    ? t("presets.dialogTitle", { number: _presetNumber })
-    : t("presets.searchTitle");
-  const [searchMode, setSearchMode] = useState<SearchMode>("provider");
-  const [query, setQuery] = useState("");
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const [manualUrl, setManualUrl] = useState("");
-  const [manualName, setManualName] = useState("");
-  const [manualFavicon, setManualFavicon] = useState("");
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [results, setResults] = useState<RadioStation[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [searchType, setSearchType] = useState<SearchType>("name");
-  const [radioProvider, setRadioProvider] = useState<RadioProviderType>(
-    HAS_TUNEIN_SUPPORT ? "tunein" : "radiobrowser"
-  );
-  const [detailUuid, setDetailUuid] = useState<string | null>(null);
-  const [offset, setOffset] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [pageError, setPageError] = useState<string | null>(null);
+  return opened ? opened.preset : livePreset;
+}
+
+/** The play start's status: "playing" waits for the speaker; a timeout or source error fails it. */
+function usePlayStatus(nowPlaying: NowPlayingState | null | undefined, sourceError: unknown) {
+  const { t } = useTranslation();
   const [play, setPlay] = useState<PlayStatus | null>(null);
-  // Play mode's "Save as preset": what the slot picker saves, through the preset mode's paths.
-  const [pick, setPick] = useState<{ title: string; save: (presetNumber: number) => void } | null>(
-    null
-  );
-  // Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item.
-  if (play?.state === "starting" && play.name) {
-    const match = speakerPlays(play, nowPlaying);
-    const stale = play.stale === undefined ? match : play.stale && match;
-    if (match && !stale) setPlay({ state: "playing", key: play.key, name: play.name });
-    else if (stale !== play.stale) setPlay({ ...play, stale });
-  }
+  const settled = settlePlay(play, nowPlaying);
+  if (settled !== play) setPlay(settled);
   const playStarting = play?.state === "starting";
   useEffect(() => {
     if (!playStarting) return;
@@ -779,59 +820,80 @@ export default function RadioSearch({
     const notSetUp = (sourceError as { notSetUp?: boolean }).notSetUp === true;
     setPlay((p) => failedStart(p, t, notSetUp));
   }, [sourceError, t]);
+  return { play, setPlay, playStarting };
+}
+
+interface PlayStartOptions {
+  deviceId?: string;
+  setPlay: Dispatch<SetStateAction<PlayStatus | null>>;
+  onPlayStarted?: () => void;
+}
+
+/** Starts a play request on the speaker and retries the last one. */
+function usePlayStart({ deviceId, setPlay, onPlayStarted }: PlayStartOptions) {
+  const { t } = useTranslation();
   // The last start, for "Retry": its row, its request and the button that started it.
   const lastStartRef = useRef<{
     key: string;
     request: () => PlayRequest | Promise<PlayRequest>;
     trigger: Element | null;
   } | null>(null);
-  // Head slot the DLNA browser renders its folder navigation into.
-  const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
+
+  /** `key` names the started row; the request may still resolve (a TuneIn stream URL). */
+  const startPlay = async (
+    key: string,
+    request: () => PlayRequest | Promise<PlayRequest>,
+    trigger = document.activeElement
+  ) => {
+    if (!deviceId) return;
+    lastStartRef.current = { key, request, trigger };
+    setPlay({ state: "starting", key });
+    try {
+      const body = await request();
+      const item = await playItem(deviceId, body);
+      const location = body.kind === "dlna" ? item.location : undefined;
+      setPlay((p) => startedPlay(p, key, item.name, location));
+      onPlayStarted?.();
+    } catch (err) {
+      setPlay(failedPlay(t, err, key));
+    }
+  };
+
+  // Focus rule: the retried row's button takes the focus back, the retry button leaves.
+  const retryPlay = () => {
+    const last = lastStartRef.current;
+    if (!last) return;
+    if (last.trigger instanceof HTMLElement && last.trigger.isConnected) last.trigger.focus();
+    void startPlay(last.key, last.request, last.trigger);
+  };
+
+  const handlePlay = (
+    key: string,
+    name: string,
+    streamUrl: () => string | null | Promise<string | null>,
+    logo?: string
+  ) => void startPlay(key, () => radioRequest(name, streamUrl, logo));
+
+  return { startPlay, retryPlay, handlePlay };
+}
+
+/** The provider search: query, debounced results, paging and the state of both requests. */
+function useStationSearch() {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<RadioStation[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searchType, setSearchType] = useState<SearchType>("name");
+  const [radioProvider, setRadioProvider] = useState<RadioProviderType>(
+    HAS_TUNEIN_SUPPORT ? "tunein" : "radiobrowser"
+  );
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
   const debounceRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const manualFields = getManualPresetFields(existingPreset);
-
-    setQuery("");
-    setResults([]);
-    setError(null);
-    setSaveError(null);
-    setDetailUuid(null);
-    setOffset(0);
-    setHasMore(false);
-    setPageError(null);
-    setPlay(null);
-    setPick(null);
-
-    let mode: SearchMode = "provider";
-    if (isStreamPreset(existingPreset)) mode = "manual";
-    else if (existingPreset?.dlna) mode = "dlna";
-    setSearchMode(mode);
-    setManualUrl(manualFields?.url ?? "");
-    setManualName(manualFields?.name ?? "");
-    setManualFavicon(manualFields?.favicon ?? "");
-
-    // A preset saved from a provider reopens there with its name searched
-    const provider = PROVIDERS.find((p) => p.value === existingPreset?.source_tab)?.value;
-    if (existingPreset && provider) {
-      setRadioProvider(provider);
-      setSearchType("name");
-      searchRef.current(existingPreset.station_name, provider, "name");
-    }
-
-    // TuneIn presets store no stream URL: resolve it once per opening (one request)
-    if (existingPreset?.source_tab !== "tunein" || existingPreset.station_url) return;
-    const controller = new AbortController();
-    void resolveTuneinStreamUrl(existingPreset.station_uuid ?? "", controller.signal).then(
-      (url) => {
-        if (url) setManualUrl((current) => current || url);
-      }
-    );
-    return () => controller.abort();
-  }, [isOpen, existingPreset, playOn]);
 
   const handleSearch = (
     searchQuery: string,
@@ -856,28 +918,25 @@ export default function RadioSearch({
     debounceRef.current = window.setTimeout(async () => {
       const controller = new AbortController();
       abortRef.current = controller;
-
-      try {
-        const page = await fetchStationPage(searchQuery, type, provider, 0, controller.signal);
-        if (!page.ok) {
-          setError(page.message ?? t("presets.searchFailed"));
-          setResults([]);
-          setHasMore(false);
-          return;
-        }
-
+      const page = await loadPage(
+        t,
+        "Radio search error:",
+        searchQuery,
+        type,
+        provider,
+        0,
+        controller.signal
+      );
+      if (page?.ok) {
         setResults(page.stations);
         setHasMore(page.hasMore);
         setError(null);
-      } catch (err) {
-        if (isAbortError(err)) return;
+      } else if (page) {
+        setError(page.message);
         setResults([]);
         setHasMore(false);
-        setError(userErrorMessage(err));
-        console.error("Radio search error:", err);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     }, 500);
   };
   const searchRef = useRef(handleSearch);
@@ -891,522 +950,651 @@ export default function RadioSearch({
     // A new search aborts this page, so it cannot append to the new results.
     const controller = new AbortController();
     abortRef.current = controller;
-
-    try {
-      const page = await fetchStationPage(
-        query,
-        searchType,
-        radioProvider,
-        newOffset,
-        controller.signal
-      );
-      if (!page.ok) {
-        setPageError(page.message ?? t("presets.searchFailed"));
-        return;
-      }
-
+    const page = await loadPage(
+      t,
+      "Radio load more error:",
+      query,
+      searchType,
+      radioProvider,
+      newOffset,
+      controller.signal
+    );
+    if (page?.ok) {
       setResults((prev) => [...prev, ...page.stations]);
       setOffset(newOffset);
       setHasMore(page.hasMore);
-    } catch (err) {
-      if (isAbortError(err)) return;
-      setPageError(userErrorMessage(err));
-      console.error("Radio load more error:", err);
-    } finally {
-      setLoadingMore(false);
+    } else if (page) {
+      setPageError(page.message);
     }
+    setLoadingMore(false);
   };
+
+  /** Back to an empty search; a preset saved from a provider reopens there with its name searched. */
+  const reset = useCallback((preset: RadioSearchProps["existingPreset"]) => {
+    setQuery("");
+    setResults([]);
+    setError(null);
+    setOffset(0);
+    setHasMore(false);
+    setPageError(null);
+    const provider = presetProvider(preset);
+    if (preset && provider) {
+      setRadioProvider(provider);
+      setSearchType("name");
+      searchRef.current(preset.station_name, provider, "name");
+    }
+  }, []);
+
+  const clear = () => {
+    setQuery("");
+    setResults([]);
+  };
+
+  return {
+    query,
+    results,
+    loading,
+    error,
+    setError,
+    searchType,
+    setSearchType,
+    radioProvider,
+    setRadioProvider,
+    hasMore,
+    loadingMore,
+    pageError,
+    handleSearch,
+    handleLoadMore,
+    reset,
+    clear,
+  };
+}
+
+/** TuneIn presets store no stream URL: resolve it once per opening (one request). */
+function useTuneinStreamUrl(
+  isOpen: boolean,
+  preset: RadioSearchProps["existingPreset"],
+  playOn: string | null | undefined,
+  setManualUrl: (update: (current: string) => string) => void
+) {
+  useEffect(() => {
+    if (!isOpen || preset?.source_tab !== "tunein" || preset.station_url) return;
+    const controller = new AbortController();
+    void resolveTuneinStreamUrl(preset.station_uuid ?? "", controller.signal).then((url) => {
+      if (url) setManualUrl((current) => current || url);
+    });
+    return () => controller.abort();
+    // playOn: a switch between the preset and the play mode resolves it again, as the reset does.
+  }, [isOpen, preset, playOn, setManualUrl]);
+}
+
+/** Everything the dialog's views share: the props, the tab, the manual fields, search and play. */
+function useRadioDialog(props: RadioSearchProps) {
+  const { onStationSelect, isOpen, onClose, deviceId, playOn, presetNumber } = props;
+  const { t } = useTranslation();
+  const livePreset = props.existingPreset;
+  const existingPreset = useOpenedPreset(isOpen, livePreset);
+  const [searchMode, setSearchMode] = useState<SearchMode>("provider");
+  const [manualUrl, setManualUrl] = useState("");
+  const [manualName, setManualName] = useState("");
+  const [manualFavicon, setManualFavicon] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [detailUuid, setDetailUuid] = useState<string | null>(null);
+  // Play mode's "Save as preset": what the slot picker saves, through the preset mode's paths.
+  const [pick, setPick] = useState<{ title: string; save: (presetNumber: number) => void } | null>(
+    null
+  );
+  // Head slot the DLNA browser renders its folder navigation into.
+  const [navSlot, setNavSlot] = useState<HTMLDivElement | null>(null);
+  const search = useStationSearch();
+  const { reset: resetSearch } = search;
+  const { play, setPlay, playStarting } = usePlayStatus(props.nowPlaying, props.sourceError);
+  const playStart = usePlayStart({ deviceId, setPlay, onPlayStarted: props.onPlayStarted });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const manualFields = getManualPresetFields(existingPreset);
+    resetSearch(existingPreset);
+    setSaveError(null);
+    setDetailUuid(null);
+    setPlay(null);
+    setPick(null);
+    setSearchMode(presetMode(existingPreset));
+    setManualUrl(manualFields.url);
+    setManualName(manualFields.name);
+    setManualFavicon(manualFields.favicon);
+  }, [isOpen, existingPreset, playOn, resetSearch, setPlay]);
+  useTuneinStreamUrl(isOpen, existingPreset, playOn, setManualUrl);
 
   // The slot is passed on only when picked: the preset mode's call keeps its two arguments.
   const handleSelect = async (station: RadioStation, ...target: [PresetSourceTab, number?]) => {
-    setError(null);
+    search.setError(null);
     setSaveError(null);
 
     try {
       await onStationSelect(station, ...target);
-      setQuery("");
-      setResults([]);
+      search.clear();
       setDetailUuid(null);
       onClose?.();
     } catch (err) {
-      const message = getErrorMessage(err);
-      setSaveError(
-        message === "Stream URL is not reachable"
-          ? t("presets.manualStreamUnreachable")
-          : t("presets.manualStreamSaveFailed")
-      );
+      setSaveError(t(saveErrorKey(err)));
       console.error("Failed to save station:", err);
     }
   };
 
-  /** `key` names the started row; the request may still resolve (a TuneIn stream URL). */
-  const startPlay = async (
-    key: string,
-    request: () => PlayRequest | Promise<PlayRequest>,
-    trigger = document.activeElement
-  ) => {
-    if (!deviceId) return;
-    lastStartRef.current = { key, request, trigger };
-    setPlay({ state: "starting", key });
-    try {
-      const body = await request();
-      const item = await playItem(deviceId, body);
-      const location = body.kind === "dlna" ? item.location : undefined;
-      setPlay((p) =>
-        p?.state === "starting" ? { state: "starting", key, name: item.name, location } : p
-      );
-      onPlayStarted?.();
-    } catch (err) {
-      setPlay({
-        state: "failed",
-        key,
-        message: withSetUpHint(
-          getDeviceActionError(t, err, "browse.failedText"),
-          t,
-          isApiErrorInstance(err) && err.code === "speaker_not_set_up"
-        ),
-      });
-    }
-  };
-
-  // Focus rule: the retried row's button takes the focus back, the retry button leaves.
-  const retryPlay = () => {
-    const last = lastStartRef.current;
-    if (!last) return;
-    if (last.trigger instanceof HTMLElement && last.trigger.isConnected) last.trigger.focus();
-    void startPlay(last.key, last.request, last.trigger);
-  };
-
-  /** `streamUrl` may still resolve (TuneIn); null means the station has no playable URL. */
-  const handlePlay = (
-    key: string,
-    name: string,
-    streamUrl: () => string | null | Promise<string | null>,
-    logo?: string
-  ) =>
-    void startPlay(key, async (): Promise<PlayRequest> => {
-      const url = await streamUrl();
-      if (!url) throw new Error("No stream URL");
-      return { kind: "radio", name, stream_url: url, ...(logo ? { logo_url: logo } : {}) };
-    });
-
   const playStation = (station: RadioStation) =>
-    handlePlay(
+    playStart.handlePlay(
       station.stationuuid,
       station.name,
-      () =>
-        station.url ||
-        (radioProvider === "tunein"
-          ? resolveTuneinStreamUrl(station.stationuuid, new AbortController().signal)
-          : null),
+      () => stationStreamUrl(station, search.radioProvider),
       station.favicon
     );
 
   const saveStation = (station: RadioStation, sourceTab: PresetSourceTab) =>
     setPick({ title: station.name, save: (n) => void handleSelect(station, sourceTab, n) });
 
-  const urlInvalid = isInvalidUrlInput(manualUrl);
-  const faviconInvalid = isInvalidUrlInput(manualFavicon);
-  const manualFormIncomplete = !manualName.trim() || !isValidHttpUrl(manualUrl) || faviconInvalid;
-  const dlnaOpen = searchMode === "dlna" && !!deviceId && (!!_presetNumber || !!playOn);
-  const playMark = playMarkOf(play);
-  const playDock = playOn && <PlayDock device={playOn} play={play} onRetry={retryPlay} />;
+  const dlnaTab = !!deviceId && (!!presetNumber || !!playOn);
+  return {
+    ...props,
+    ...playStart,
+    search,
+    existingPreset,
+    livePreset,
+    title: presetNumber
+      ? t("presets.dialogTitle", { number: presetNumber })
+      : t("presets.searchTitle"),
+    searchMode,
+    setSearchMode,
+    manualUrl,
+    setManualUrl,
+    manualName,
+    setManualName,
+    manualFavicon,
+    setManualFavicon,
+    saveError,
+    setSaveError,
+    detailUuid,
+    setDetailUuid,
+    pick,
+    setPick,
+    navSlot,
+    setNavSlot,
+    play,
+    playStarting,
+    playMark: playMarkOf(play),
+    handleSelect,
+    playStation,
+    saveStation,
+    urlInvalid: isInvalidUrlInput(manualUrl),
+    faviconInvalid: isInvalidUrlInput(manualFavicon),
+    dlnaTab,
+    dlnaOpen: searchMode === "dlna" && dlnaTab,
+  };
+}
+type Dialog = ReturnType<typeof useRadioDialog>;
 
+function CloseButton({
+  onClose,
+  className,
+}: Readonly<{ onClose?: () => void; className: string }>) {
+  const { t } = useTranslation();
+  return (
+    <button
+      className={className}
+      onClick={onClose}
+      aria-label={t("presets.searchClose")}
+      title={t("presets.searchClose")}
+    >
+      {Icon.X(22)}
+    </button>
+  );
+}
+
+function DialogDock({ d }: Readonly<{ d: Dialog }>) {
+  if (!d.playOn) return null;
+  return <PlayDock device={d.playOn} play={d.play} onRetry={d.retryPlay} />;
+}
+
+/** The detail view of one station: back to the list, play or select it. */
+function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
+  const { t } = useTranslation();
+  const { playOn, playStation, handleSelect } = d;
+  const select = (s: StationDetailData) => {
+    const station = {
+      stationuuid: s.uuid,
+      name: s.name,
+      country: s.country,
+      url: s.url,
+      favicon: s.favicon ?? undefined,
+    };
+    if (playOn) return playStation(station);
+    return handleSelect({ ...station, homepage: s.homepage ?? undefined }, d.search.radioProvider);
+  };
+  return (
+    <>
+      <div className="rs-head rs-head--detail">
+        <h2 id="rs-title" className="dlg-title">
+          {d.title}
+        </h2>
+        <CloseButton className="btn btn-ghost btn-icon dlg-close" onClose={d.onClose} />
+      </div>
+      <StationDetail
+        stationUuid={uuid}
+        provider={d.search.radioProvider}
+        onBack={() => d.setDetailUuid(null)}
+        selectLabel={playOn ? t("browse.play") : undefined}
+        busy={d.playStarting}
+        onSelect={select}
+      />
+      <DialogDock d={d} />
+    </>
+  );
+}
+
+function BrowseHead({ d }: Readonly<{ d: Dialog }>) {
+  const { t } = useTranslation();
+  return (
+    <div className="rs-head">
+      {d.playOn ? (
+        <div className="rs-head-main">
+          <span className="rs-mode" aria-hidden="true">
+            {Icon.Play(16)}
+          </span>
+          <div>
+            <h2 id="rs-title" className="dlg-title">
+              {t("presets.browseTitle", { device: d.playOn })}
+            </h2>
+            <p className="dlg-sub">{t("presets.browseSub")}</p>
+          </div>
+        </div>
+      ) : (
+        <h2 id="rs-title" className="dlg-title">
+          {d.title}
+        </h2>
+      )}
+      <CloseButton className="btn btn-ghost btn-icon dlg-close rs-close" onClose={d.onClose} />
+    </div>
+  );
+}
+
+/** The provider tab's search type tabs and search field. */
+function ProviderSearchBar({ d }: Readonly<{ d: Dialog }>) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { query, searchType, radioProvider, handleSearch } = d.search;
+  return (
+    <div className="rs-ctx">
+      <SearchTypeTabs
+        searchType={searchType}
+        onChange={(type) => {
+          d.search.setSearchType(type);
+          if (query.trim().length >= 2) handleSearch(query, radioProvider, type);
+        }}
+      />
+      <div className="ls-field">
+        <input
+          ref={inputRef}
+          type="search"
+          className="ui-input rs-search"
+          placeholder={t(`presets.searchPlaceholder.${searchType}`)}
+          aria-label={t("presets.searchTitle")}
+          value={query}
+          onChange={(e) => handleSearch(e.target.value)}
+          data-autofocus
+        />
+        {query !== "" && (
+          <button
+            type="button"
+            className="ls-clear"
+            aria-label={t("dlna.search.clear")}
+            onClick={() => {
+              handleSearch("");
+              inputRef.current?.focus();
+            }}
+          >
+            <span className="ls-clear-dot">{Icon.X(18)}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The error line under an invalid URL input. */
+function UrlInvalidHint({ id }: Readonly<{ id: string }>) {
+  const { t } = useTranslation();
+  return (
+    <div id={id} className="ui-field-error">
+      {Icon.CircleX(16)}
+      <span>{t("presets.manualInvalidUrl")}</span>
+    </div>
+  );
+}
+
+/** The stream URL field at the top of the manual tab. */
+function ManualUrlBar({ d }: Readonly<{ d: Dialog }>) {
+  const { t } = useTranslation();
+  const { urlInvalid } = d;
+  return (
+    <div className="rs-ctx rs-url-field">
+      <input
+        type="url"
+        className="ui-input"
+        placeholder={t("presets.manualStreamUrlPlaceholder")}
+        value={d.manualUrl}
+        onChange={(e) => d.setManualUrl(e.target.value)}
+        aria-label={t("presets.manualStreamUrlPlaceholder")}
+        data-test="manual-stream-url"
+        aria-describedby={
+          urlInvalid ? "manual-stream-url-help manual-stream-url-error" : "manual-stream-url-help"
+        }
+        aria-invalid={urlInvalid ? true : undefined}
+        data-autofocus
+      />
+      <div id="manual-stream-url-help" className="ui-field-hint">
+        {t("presets.manualStreamUrlHelp")}
+      </div>
+      {urlInvalid && <UrlInvalidHint id="manual-stream-url-error" />}
+    </div>
+  );
+}
+
+/** Source switch and the tab's own bar: search field, stream URL or the DLNA navigation slot. */
+function BrowseBar({ d }: Readonly<{ d: Dialog }>) {
+  const { searchMode } = d;
+  const { query, searchType, radioProvider, handleSearch } = d.search;
+  return (
+    <div className="rs-bar">
+      <SourceSwitch
+        query={query}
+        searchType={searchType}
+        searchMode={searchMode}
+        radioProvider={radioProvider}
+        onSearch={handleSearch}
+        onModeChange={d.setSearchMode}
+        onProviderChange={d.search.setRadioProvider}
+        onManualMode={() => {
+          // Keep the query and its results: switching back to a provider shows them again
+          d.setSearchMode("manual");
+          d.search.setError(null);
+          d.setDetailUuid(null);
+        }}
+        onDlnaMode={
+          d.dlnaTab
+            ? () => {
+                d.setSearchMode("dlna");
+                d.search.setError(null);
+              }
+            : undefined
+        }
+      />
+      {searchMode === "provider" && <ProviderSearchBar d={d} />}
+      {searchMode === "manual" && <ManualUrlBar d={d} />}
+      {d.dlnaOpen && <div className="rs-ctx" ref={d.setNavSlot} />}
+    </div>
+  );
+}
+
+/** The DLNA tab: the play mode plays and saves into a picked slot, the preset mode selects. */
+function DlnaSection({ d, deviceId }: Readonly<{ d: Dialog; deviceId: string }>) {
+  const { t } = useTranslation();
+  const { presetNumber, playOn, onClose } = d;
+  return (
+    <section
+      className="rs-scroll rs-dlna"
+      tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
+      aria-label={t("dlna.pane.tab")}
+    >
+      {presetNumber ? (
+        <p id="rs-dlna-hint" className="visually-hidden">
+          {t("dlna.pane.hint", { number: presetNumber })}
+        </p>
+      ) : null}
+      {playOn ? (
+        <DlnaPane
+          navTarget={d.navSlot}
+          deviceId={deviceId}
+          onPlay={(request) => void d.startPlay(request.object_id, () => request)}
+          onSaveAs={(request, itemTitle) =>
+            d.setPick({
+              title: itemTitle,
+              save: (n) => {
+                d.onDlnaSave?.({ ...request, preset_number: n });
+                onClose?.();
+              },
+            })
+          }
+          playMark={d.playMark}
+        />
+      ) : (
+        <DlnaPane
+          navTarget={d.navSlot}
+          deviceId={deviceId}
+          presetNumber={presetNumber ?? undefined}
+          existingPreset={d.livePreset}
+          onSave={(request) => {
+            d.onDlnaSave?.(request);
+            onClose?.();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+/** Play mode's stream URL tab: play the URL or save it into a picked slot. */
+function ManualPlaySection({ d }: Readonly<{ d: Dialog }>) {
+  const { t } = useTranslation();
+  const { manualName, manualUrl, playStarting } = d;
+  return (
+    <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
+      <div className="ui-field">
+        <input
+          type="text"
+          className="ui-input"
+          placeholder={t("presets.manualStationNamePlaceholder")}
+          value={manualName}
+          onChange={(e) => d.setManualName(e.target.value)}
+          aria-label={t("presets.manualStationNamePlaceholder")}
+          data-test="manual-station-name"
+          aria-describedby="manual-station-name-help"
+        />
+        <div id="manual-station-name-help" className="ui-field-hint">
+          {t("browse.streamNameHint")}
+        </div>
+      </div>
+      <button
+        className="btn btn-primary btn-block-phone rs-submit"
+        disabled={!isValidHttpUrl(manualUrl)}
+        aria-busy={playStarting}
+        // Locked but focusable during a start: the focus remains on it.
+        aria-disabled={playStarting || undefined}
+        onClick={() => {
+          if (playStarting) return;
+          const url = manualUrl.trim();
+          d.handlePlay("manual", new URL(url).hostname, () => url);
+        }}
+      >
+        {Icon.Play(18)}
+        {t("browse.play")}
+      </button>
+      <button
+        className="btn btn-secondary btn-block-phone rs-submit"
+        disabled={!manualName.trim() || !isValidHttpUrl(manualUrl) || playStarting}
+        onClick={() =>
+          d.saveStation(
+            {
+              stationuuid: getManualStationUuid(null),
+              name: manualName.trim(),
+              country: "",
+              url: manualUrl.trim(),
+            },
+            "stream"
+          )
+        }
+      >
+        {Icon.Save(18)}
+        {t("browse.saveAsPreset")}
+      </button>
+    </section>
+  );
+}
+
+/** Preset mode's stream URL tab: name, favicon and the button that uses the station. */
+function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
+  const { t } = useTranslation();
+  const { manualName, manualUrl, manualFavicon, faviconInvalid } = d;
+  const incomplete = !manualName.trim() || !isValidHttpUrl(manualUrl) || faviconInvalid;
+  return (
+    <section
+      className="rs-manual rs-scroll"
+      tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
+      aria-label={t("presets.manualStreamMode")}
+    >
+      <div className="ui-field">
+        <input
+          type="text"
+          className="ui-input"
+          placeholder={t("presets.manualStationNamePlaceholder")}
+          value={manualName}
+          onChange={(e) => d.setManualName(e.target.value)}
+          aria-label={t("presets.manualStationNamePlaceholder")}
+          data-test="manual-station-name"
+          aria-describedby="manual-station-name-help"
+        />
+        <div id="manual-station-name-help" className="ui-field-hint">
+          {t("presets.manualStationNameHelp")}
+        </div>
+      </div>
+
+      <div className="ui-field">
+        <input
+          type="url"
+          className="ui-input"
+          placeholder={t("presets.manualFaviconPlaceholder")}
+          value={manualFavicon}
+          onChange={(e) => d.setManualFavicon(e.target.value)}
+          aria-label={t("presets.manualFaviconPlaceholder")}
+          data-test="manual-favicon-url"
+          aria-describedby={
+            faviconInvalid ? "manual-favicon-help manual-favicon-error" : "manual-favicon-help"
+          }
+          aria-invalid={faviconInvalid ? true : undefined}
+        />
+        <div id="manual-favicon-help" className="ui-field-hint">
+          {t("presets.manualFaviconHelp")}
+        </div>
+        {faviconInvalid && <UrlInvalidHint id="manual-favicon-error" />}
+      </div>
+      <button
+        className="btn btn-primary btn-block-phone rs-submit"
+        disabled={incomplete}
+        onClick={() =>
+          d.handleSelect(
+            {
+              stationuuid: getManualStationUuid(d.existingPreset),
+              name: manualName.trim(),
+              country: "",
+              url: manualUrl.trim(),
+              favicon: manualFavicon.trim() || undefined,
+            },
+            "stream"
+          )
+        }
+      >
+        {t("presets.manualUseStation")}
+      </button>
+    </section>
+  );
+}
+
+function ProviderResults({ d }: Readonly<{ d: Dialog }>) {
+  const { playOn, saveStation } = d;
+  const { radioProvider } = d.search;
+  return (
+    <SearchResults
+      error={d.search.error}
+      loading={d.search.loading}
+      results={d.search.results}
+      query={d.search.query}
+      hasMore={d.search.hasMore}
+      loadingMore={d.search.loadingMore}
+      pageError={d.search.pageError}
+      savedStation={d.existingPreset}
+      onOpenDetail={d.setDetailUuid}
+      onLoadMore={d.search.handleLoadMore}
+      onPlay={playOn ? d.playStation : undefined}
+      onSave={playOn ? (station) => saveStation(station, radioProvider) : undefined}
+      playMark={d.playMark}
+    />
+  );
+}
+
+function DeleteFooter({ onDelete }: Readonly<{ onDelete: () => void | Promise<void> }>) {
+  const { t } = useTranslation();
+  return (
+    <div className="rs-foot">
+      <button
+        className="btn btn-danger-outline rs-delete-btn"
+        onClick={onDelete}
+        aria-label={t("presets.deletePreset")}
+        title={t("presets.deletePreset")}
+      >
+        {Icon.Trash(18)} {t("presets.deletePreset")}
+      </button>
+    </div>
+  );
+}
+
+/** The dialog without a station detail: head, source bar, the tab's body, dock, slots, delete. */
+function BrowseView({ d }: Readonly<{ d: Dialog }>) {
+  const { searchMode, playOn, deviceId, pick } = d;
+  return (
+    <>
+      <BrowseHead d={d} />
+      <BrowseBar d={d} />
+      {d.dlnaOpen && deviceId ? <DlnaSection d={d} deviceId={deviceId} /> : null}
+      {playOn && searchMode === "manual" && <ManualPlaySection d={d} />}
+      {searchMode === "manual" && !playOn && <ManualPresetSection d={d} />}
+      {searchMode === "provider" && <ProviderResults d={d} />}
+      <DialogDock d={d} />
+      {pick && (
+        <SlotPicker
+          title={pick.title}
+          presets={d.presets}
+          onPick={pick.save}
+          onCancel={() => d.setPick(null)}
+        />
+      )}
+      {d.hasExistingPreset && d.onDelete && <DeleteFooter onDelete={d.onDelete} />}
+    </>
+  );
+}
+
+export default function RadioSearch(props: Readonly<RadioSearchProps>) {
+  const { t } = useTranslation();
+  const d = useRadioDialog(props);
+  const { detailUuid, deviceId, saveError } = d;
+  const hint = d.dlnaOpen && !detailUuid && d.presetNumber;
   return (
     <Modal
-      open={isOpen}
-      onClose={() => onClose?.()}
+      open={d.isOpen}
+      onClose={() => d.onClose?.()}
       size="lg"
       labelledBy="rs-title"
-      describedBy={dlnaOpen && !detailUuid && _presetNumber ? "rs-dlna-hint" : undefined}
+      describedBy={hint ? "rs-dlna-hint" : undefined}
     >
-      {isOpen && deviceId && (_presetNumber || playOn) ? (
-        <PrefetchDlnaServers deviceId={deviceId} />
-      ) : null}
+      {d.isOpen && d.dlnaTab && deviceId ? <PrefetchDlnaServers deviceId={deviceId} /> : null}
       <ConfirmDialog
         open={saveError !== null}
         title={t("presets.manualStreamErrorTitle")}
         message={saveError ?? ""}
         confirmLabel={t("presets.manualStreamErrorOk")}
         showCancelButton={false}
-        onConfirm={() => setSaveError(null)}
-        onCancel={() => setSaveError(null)}
+        onConfirm={() => d.setSaveError(null)}
+        onCancel={() => d.setSaveError(null)}
       />
-
-      {detailUuid ? (
-        <>
-          <div className="rs-head rs-head--detail">
-            <h2 id="rs-title" className="dlg-title">
-              {title}
-            </h2>
-            <button
-              className="btn btn-ghost btn-icon dlg-close"
-              onClick={onClose}
-              aria-label={t("presets.searchClose")}
-              title={t("presets.searchClose")}
-            >
-              {Icon.X(22)}
-            </button>
-          </div>
-          <StationDetail
-            stationUuid={detailUuid}
-            provider={radioProvider}
-            onBack={() => setDetailUuid(null)}
-            selectLabel={playOn ? t("browse.play") : undefined}
-            busy={playStarting}
-            onSelect={(s) =>
-              playOn
-                ? playStation({
-                    stationuuid: s.uuid,
-                    name: s.name,
-                    country: s.country,
-                    url: s.url,
-                    favicon: s.favicon ?? undefined,
-                  })
-                : handleSelect(
-                    {
-                      stationuuid: s.uuid,
-                      name: s.name,
-                      country: s.country,
-                      url: s.url,
-                      homepage: s.homepage ?? undefined,
-                      favicon: s.favicon ?? undefined,
-                    },
-                    radioProvider
-                  )
-            }
-          />
-          {playDock}
-        </>
-      ) : (
-        <>
-          <div className="rs-head">
-            {playOn ? (
-              <div className="rs-head-main">
-                <span className="rs-mode" aria-hidden="true">
-                  {Icon.Play(16)}
-                </span>
-                <div>
-                  <h2 id="rs-title" className="dlg-title">
-                    {t("presets.browseTitle", { device: playOn })}
-                  </h2>
-                  <p className="dlg-sub">{t("presets.browseSub")}</p>
-                </div>
-              </div>
-            ) : (
-              <h2 id="rs-title" className="dlg-title">
-                {title}
-              </h2>
-            )}
-            <button
-              className="btn btn-ghost btn-icon dlg-close rs-close"
-              onClick={onClose}
-              aria-label={t("presets.searchClose")}
-              title={t("presets.searchClose")}
-            >
-              {Icon.X(22)}
-            </button>
-          </div>
-
-          <div className="rs-bar">
-            <SourceSwitch
-              query={query}
-              searchType={searchType}
-              searchMode={searchMode}
-              radioProvider={radioProvider}
-              onSearch={handleSearch}
-              onModeChange={setSearchMode}
-              onProviderChange={setRadioProvider}
-              onManualMode={() => {
-                // Keep the query and its results: switching back to a provider shows them again
-                setSearchMode("manual");
-                setError(null);
-                setDetailUuid(null);
-              }}
-              onDlnaMode={
-                deviceId && (_presetNumber || playOn)
-                  ? () => {
-                      setSearchMode("dlna");
-                      setError(null);
-                    }
-                  : undefined
-              }
-            />
-            {searchMode === "provider" && (
-              <div className="rs-ctx">
-                <SearchTypeTabs
-                  searchType={searchType}
-                  onChange={(type) => {
-                    setSearchType(type);
-                    if (query.trim().length >= 2) handleSearch(query, radioProvider, type);
-                  }}
-                />
-                <div className="ls-field">
-                  <input
-                    ref={searchInputRef}
-                    type="search"
-                    className="ui-input rs-search"
-                    placeholder={t(`presets.searchPlaceholder.${searchType}`)}
-                    aria-label={t("presets.searchTitle")}
-                    value={query}
-                    onChange={(e) => handleSearch(e.target.value)}
-                    data-autofocus
-                  />
-                  {query !== "" && (
-                    <button
-                      type="button"
-                      className="ls-clear"
-                      aria-label={t("dlna.search.clear")}
-                      onClick={() => {
-                        handleSearch("");
-                        searchInputRef.current?.focus();
-                      }}
-                    >
-                      <span className="ls-clear-dot">{Icon.X(18)}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-            {searchMode === "manual" && (
-              <div className="rs-ctx rs-url-field">
-                <input
-                  type="url"
-                  className="ui-input"
-                  placeholder={t("presets.manualStreamUrlPlaceholder")}
-                  value={manualUrl}
-                  onChange={(e) => setManualUrl(e.target.value)}
-                  aria-label={t("presets.manualStreamUrlPlaceholder")}
-                  data-test="manual-stream-url"
-                  aria-describedby={
-                    urlInvalid
-                      ? "manual-stream-url-help manual-stream-url-error"
-                      : "manual-stream-url-help"
-                  }
-                  aria-invalid={urlInvalid ? true : undefined}
-                  data-autofocus
-                />
-                <div id="manual-stream-url-help" className="ui-field-hint">
-                  {t("presets.manualStreamUrlHelp")}
-                </div>
-                {urlInvalid && (
-                  <div id="manual-stream-url-error" className="ui-field-error">
-                    {Icon.CircleX(16)}
-                    <span>{t("presets.manualInvalidUrl")}</span>
-                  </div>
-                )}
-              </div>
-            )}
-            {dlnaOpen && <div className="rs-ctx" ref={setNavSlot} />}
-          </div>
-
-          {dlnaOpen && deviceId ? (
-            <section
-              className="rs-scroll rs-dlna"
-              tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
-              aria-label={t("dlna.pane.tab")}
-            >
-              {_presetNumber ? (
-                <p id="rs-dlna-hint" className="visually-hidden">
-                  {t("dlna.pane.hint", { number: _presetNumber })}
-                </p>
-              ) : null}
-              {playOn ? (
-                <DlnaPane
-                  navTarget={navSlot}
-                  deviceId={deviceId}
-                  onPlay={(request) => void startPlay(request.object_id, () => request)}
-                  onSaveAs={(request, itemTitle) =>
-                    setPick({
-                      title: itemTitle,
-                      save: (n) => {
-                        onDlnaSave?.({ ...request, preset_number: n });
-                        onClose?.();
-                      },
-                    })
-                  }
-                  playMark={playMark}
-                />
-              ) : (
-                <DlnaPane
-                  navTarget={navSlot}
-                  deviceId={deviceId}
-                  presetNumber={_presetNumber ?? undefined}
-                  existingPreset={livePreset}
-                  onSave={(request) => {
-                    onDlnaSave?.(request);
-                    onClose?.();
-                  }}
-                />
-              )}
-            </section>
-          ) : null}
-
-          {playOn && searchMode === "manual" && (
-            <section className="rs-manual rs-scroll" aria-label={t("presets.manualStreamMode")}>
-              <div className="ui-field">
-                <input
-                  type="text"
-                  className="ui-input"
-                  placeholder={t("presets.manualStationNamePlaceholder")}
-                  value={manualName}
-                  onChange={(e) => setManualName(e.target.value)}
-                  aria-label={t("presets.manualStationNamePlaceholder")}
-                  data-test="manual-station-name"
-                  aria-describedby="manual-station-name-help"
-                />
-                <div id="manual-station-name-help" className="ui-field-hint">
-                  {t("browse.streamNameHint")}
-                </div>
-              </div>
-              <button
-                className="btn btn-primary btn-block-phone rs-submit"
-                disabled={!isValidHttpUrl(manualUrl)}
-                aria-busy={playStarting}
-                // Locked but focusable during a start: the focus remains on it.
-                aria-disabled={playStarting || undefined}
-                onClick={() => {
-                  if (playStarting) return;
-                  const url = manualUrl.trim();
-                  handlePlay("manual", new URL(url).hostname, () => url);
-                }}
-              >
-                {Icon.Play(18)}
-                {t("browse.play")}
-              </button>
-              <button
-                className="btn btn-secondary btn-block-phone rs-submit"
-                disabled={!manualName.trim() || !isValidHttpUrl(manualUrl) || playStarting}
-                onClick={() =>
-                  saveStation(
-                    {
-                      stationuuid: getManualStationUuid(null),
-                      name: manualName.trim(),
-                      country: "",
-                      url: manualUrl.trim(),
-                    },
-                    "stream"
-                  )
-                }
-              >
-                {Icon.Save(18)}
-                {t("browse.saveAsPreset")}
-              </button>
-            </section>
-          )}
-
-          {searchMode === "manual" && !playOn && (
-            <section
-              className="rs-manual rs-scroll"
-              tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
-              aria-label={t("presets.manualStreamMode")}
-            >
-              <div className="ui-field">
-                <input
-                  type="text"
-                  className="ui-input"
-                  placeholder={t("presets.manualStationNamePlaceholder")}
-                  value={manualName}
-                  onChange={(e) => setManualName(e.target.value)}
-                  aria-label={t("presets.manualStationNamePlaceholder")}
-                  data-test="manual-station-name"
-                  aria-describedby="manual-station-name-help"
-                />
-                <div id="manual-station-name-help" className="ui-field-hint">
-                  {t("presets.manualStationNameHelp")}
-                </div>
-              </div>
-
-              <div className="ui-field">
-                <input
-                  type="url"
-                  className="ui-input"
-                  placeholder={t("presets.manualFaviconPlaceholder")}
-                  value={manualFavicon}
-                  onChange={(e) => setManualFavicon(e.target.value)}
-                  aria-label={t("presets.manualFaviconPlaceholder")}
-                  data-test="manual-favicon-url"
-                  aria-describedby={
-                    faviconInvalid
-                      ? "manual-favicon-help manual-favicon-error"
-                      : "manual-favicon-help"
-                  }
-                  aria-invalid={faviconInvalid ? true : undefined}
-                />
-                <div id="manual-favicon-help" className="ui-field-hint">
-                  {t("presets.manualFaviconHelp")}
-                </div>
-                {faviconInvalid && (
-                  <div id="manual-favicon-error" className="ui-field-error">
-                    {Icon.CircleX(16)}
-                    <span>{t("presets.manualInvalidUrl")}</span>
-                  </div>
-                )}
-              </div>
-              <button
-                className="btn btn-primary btn-block-phone rs-submit"
-                disabled={manualFormIncomplete}
-                onClick={() =>
-                  handleSelect(
-                    {
-                      stationuuid: getManualStationUuid(existingPreset),
-                      name: manualName.trim(),
-                      country: "",
-                      url: manualUrl.trim(),
-                      favicon: manualFavicon.trim() || undefined,
-                    },
-                    "stream"
-                  )
-                }
-              >
-                {t("presets.manualUseStation")}
-              </button>
-            </section>
-          )}
-
-          {searchMode === "provider" && (
-            <SearchResults
-              error={error}
-              loading={loading}
-              results={results}
-              query={query}
-              hasMore={hasMore}
-              loadingMore={loadingMore}
-              pageError={pageError}
-              savedStation={existingPreset}
-              onOpenDetail={setDetailUuid}
-              onLoadMore={handleLoadMore}
-              onPlay={playOn ? playStation : undefined}
-              onSave={playOn ? (station) => saveStation(station, radioProvider) : undefined}
-              playMark={playMark}
-            />
-          )}
-
-          {playDock}
-
-          {pick && (
-            <SlotPicker
-              title={pick.title}
-              presets={presets}
-              onPick={pick.save}
-              onCancel={() => setPick(null)}
-            />
-          )}
-
-          {hasExistingPreset && onDelete && (
-            <div className="rs-foot">
-              <button
-                className="btn btn-danger-outline rs-delete-btn"
-                onClick={onDelete}
-                aria-label={t("presets.deletePreset")}
-                title={t("presets.deletePreset")}
-              >
-                {Icon.Trash(18)} {t("presets.deletePreset")}
-              </button>
-            </div>
-          )}
-        </>
-      )}
+      {detailUuid ? <DetailView d={d} uuid={detailUuid} /> : <BrowseView d={d} />}
     </Modal>
   );
 }

@@ -83,7 +83,16 @@ class ProviderType(str, Enum):
 
 
 # Endpoints
-@router.get("/search", response_model=RadioSearchResponse)
+@router.get(
+    "/search",
+    response_model=RadioSearchResponse,
+    responses={
+        400: {"description": "Provider is not available"},
+        500: {"description": "Radio API error"},
+        503: {"description": "Cannot connect to radio API"},
+        504: {"description": "Radio API timeout"},
+    },
+)
 async def search_stations(
     q: Annotated[str, Query(min_length=1, description="Search query")],
     search_type: Annotated[
@@ -150,7 +159,16 @@ async def search_stations(
         raise HTTPException(status_code=500, detail=f"Unexpected error: {e}") from e
 
 
-@router.get("/station/{uuid}", response_model=RadioStationResponse)
+@router.get(
+    "/station/{uuid}",
+    response_model=RadioStationResponse,
+    responses={
+        404: {"description": "Station not found"},
+        500: {"description": "Radio API error"},
+        503: {"description": "Cannot connect to radio API"},
+        504: {"description": "Radio API timeout"},
+    },
+)
 async def get_station_detail(
     uuid: str,
     provider: Annotated[

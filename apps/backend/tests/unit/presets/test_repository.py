@@ -643,7 +643,8 @@ class TestSourceTabColumn:
             "SELECT description FROM schema_versions WHERE version = 4"
         )
         row = await cursor.fetchone()
-        assert row is not None and "source_tab" in row[0]
+        assert row is not None
+        assert "source_tab" in row[0]
 
     @pytest.mark.asyncio
     async def test_source_tab_round_trip(self, preset_repo, sample_preset_data):
