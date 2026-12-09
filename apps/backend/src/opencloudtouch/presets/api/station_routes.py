@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/stations/preset", tags=["stations"])
 
 
-async def get_descriptor_service(
+def get_descriptor_service(
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ) -> StationDescriptorService:
     """Dependency: Get StationDescriptorService instance."""

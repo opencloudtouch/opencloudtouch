@@ -151,13 +151,12 @@ class TestBugfix001MockRadioStationFieldMismatch:
         # Verify 'countrycode' field doesn't exist
         assert not hasattr(uk_stations[0], "countrycode")
 
-    @pytest.mark.asyncio
-    async def test_get_by_uuid_uses_station_id_property(self):
+    def test_get_by_uuid_uses_station_id_property(self):
         """Verify get_by_uuid searches by station_id (not station_uuid)."""
         adapter = MockRadioAdapter()
 
         # Search by station_id should work
-        station = await adapter.get_by_uuid(uuid="mock-bbc-1")
+        station = adapter.get_by_uuid(uuid="mock-bbc-1")
         assert station is not None
         assert station.station_id == "mock-bbc-1"
         assert station.name == "BBC Radio 1"
