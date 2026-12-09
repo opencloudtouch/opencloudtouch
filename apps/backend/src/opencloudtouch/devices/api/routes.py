@@ -33,7 +33,7 @@ from opencloudtouch.devices.client import (
     NowPlayingInfo,
 )
 from opencloudtouch.devices.service import DeviceService
-from opencloudtouch.devices.state import DeviceStateManager
+from opencloudtouch.devices.state import DeviceState, DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.devices.websocket.icy_worker import RADIO_SOURCES
 from opencloudtouch.presets.models import Preset
@@ -525,9 +525,21 @@ async def _enrich_from_presets(
         return None
     if not info.station_name:
         return None
+    return await _match_preset_by_station_name(
+        result, info.station_name, device_id, preset_service
+    )
+
+
+async def _match_preset_by_station_name(
+    result: dict[str, object],
+    station_name: str,
+    device_id: str,
+    preset_service: PresetService,
+) -> Preset | None:
+    """Find a preset by station name and fill missing artwork from its favicon."""
     try:
         presets = await preset_service.get_all_presets(device_id)
-        station_lower = info.station_name.casefold()
+        station_lower = station_name.casefold()
         best_preset = None
         for preset in presets:
             if preset.station_name and preset.station_name.casefold() == station_lower:
@@ -624,6 +636,40 @@ class NowPlayingResponse(BaseModel):
     skip_previous_enabled: bool
 
 
+def _usable_cached_now_playing(cached: DeviceState | None) -> NowPlayingInfo | None:
+    """Now-playing entry of the state cache, unless the connection failed."""
+    if cached and cached.connection_state != ConnectionState.FAILED:
+        return cached.now_playing
+    return None
+
+
+def _drop_non_image_artwork(result: dict[str, object]) -> None:
+    """Filter out non-image artwork URLs (e.g. station homepages)."""
+    artwork_url = result["artwork_url"]
+    if isinstance(artwork_url, str) and not _is_image_url(artwork_url):
+        logger.debug(
+            "[NowPlaying] Filtered non-image artwork_url: %s", result["artwork_url"]
+        )
+        result["artwork_url"] = None
+
+
+async def _enrich_radio_from_icy(
+    result: dict[str, object], info: NowPlayingInfo, matched_preset: Preset | None
+) -> None:
+    """Fill missing artist/track/artwork of a matched radio preset from ICY."""
+    if not (
+        matched_preset
+        and info.source in RADIO_SOURCES
+        and (not info.artist or not info.track or not result["artwork_url"])
+    ):
+        return
+    stream_url = await resolve_tunein_location(matched_preset.stream_location)
+    if stream_url:
+        await _enrich_from_icy(
+            result, stream_url, info.station_name, info.artist, info.track
+        )
+
+
 @router.get("/{device_id}/now-playing", response_model=NowPlayingResponse)
 async def get_now_playing(
     device_id: str,
@@ -638,13 +684,8 @@ async def get_now_playing(
     there is no state yet or the device was marked offline.
     """
     cached = state_manager.get_state(device_id)
-    if (
-        cached
-        and cached.now_playing
-        and cached.connection_state != ConnectionState.FAILED
-    ):
-        info = cached.now_playing
-    else:
+    info = _usable_cached_now_playing(cached)
+    if info is None:
         try:
             info = await _device_op(
                 device_id,
@@ -665,27 +706,11 @@ async def get_now_playing(
         state_manager.update_now_playing(device_id, info)
         state_manager.update_connection(device_id, ConnectionState.CONNECTED)
     result = _now_playing_to_dict(info, online=True)
-
-    # Filter out non-image artwork URLs (e.g. station homepages)
-    artwork_url = result["artwork_url"]
-    if isinstance(artwork_url, str) and not _is_image_url(artwork_url):
-        logger.debug(
-            "[NowPlaying] Filtered non-image artwork_url: %s", result["artwork_url"]
-        )
-        result["artwork_url"] = None
+    _drop_non_image_artwork(result)
 
     # Enrich from preset DB and ICY metadata for radio sources
     matched_preset = await _enrich_from_presets(result, info, device_id, preset_service)
-    if (
-        matched_preset
-        and info.source in RADIO_SOURCES
-        and (not info.artist or not info.track or not result["artwork_url"])
-    ):
-        stream_url = await resolve_tunein_location(matched_preset.stream_location)
-        if stream_url:
-            await _enrich_from_icy(
-                result, stream_url, info.station_name, info.artist, info.track
-            )
+    await _enrich_radio_from_icy(result, info, matched_preset)
 
     _sync_enriched_state(state_manager, device_id, info, result)
 
