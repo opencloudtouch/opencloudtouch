@@ -136,7 +136,10 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     const order = ["finalize", "reboot-device", "pair-account", "verify-setup"];
     const seen = order.map((c) => calls.indexOf(c));
     expect(seen, calls.join(",")).toEqual([...seen].sort((a, b) => a - b));
-    expect(seen.every((i) => i >= 0), calls.join(",")).toBe(true);
+    expect(
+      seen.every((i) => i >= 0),
+      calls.join(",")
+    ).toBe(true);
 
     // On the speaker: no temp files, rootfs read-only (GAP-04), account written by the
     // firmware itself (GAP-03)

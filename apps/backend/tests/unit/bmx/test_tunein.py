@@ -103,7 +103,9 @@ class TestResolveTuneInStation:
 
             result = await resolve_tunein_station(station_id)
 
-            assert result.audio.streamUrl == "https://secure.stream.example.com/live.mp3"
+            assert (
+                result.audio.streamUrl == "https://secure.stream.example.com/live.mp3"
+            )
             assert (
                 result.audio.streams[1].streamUrl
                 == "https://backup.stream.example.com/live.aac"

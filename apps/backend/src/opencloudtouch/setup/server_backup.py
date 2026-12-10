@@ -40,7 +40,10 @@ BACKUP_PATHS = "/mnt/nv /etc/hosts /etc/ntpservers.txt"
 MAX_BYTES = 2 * 1024 * 1024
 KEEP = 5
 _ID = re.compile(r"^\d{8}T\d{6}Z$")
-_OVERRIDES = ("mnt/nv/OverrideSdkPrivateCfg.xml", "mnt/nv/OverrideSdkPrivateCfg.xml.oct-backup")
+_OVERRIDES = (
+    "mnt/nv/OverrideSdkPrivateCfg.xml",
+    "mnt/nv/OverrideSdkPrivateCfg.xml.oct-backup",
+)
 # Written by OCT's setup; restored byte-exact, or removed when the backup did not have them
 _SETUP_FILES = (*_OVERRIDES, "mnt/nv/hosts_backup", "mnt/nv/ntpservers_backup")
 _SYSTEM_FILES = ("etc/hosts", "etc/ntpservers.txt")  # always there, never removed
@@ -101,7 +104,9 @@ class ServerBackupService:
     async def create(self, device_id: str) -> BackupInfo:
         ip = await self._ip(device_id)
         async with self._ssh(ip, "server-backup") as ssh:
-            result = await ssh.execute(f"tar cf - {BACKUP_PATHS} 2>/dev/null | base64", timeout=120.0)
+            result = await ssh.execute(
+                f"tar cf - {BACKUP_PATHS} 2>/dev/null | base64", timeout=120.0
+            )
         data = base64.b64decode(result.output or "")
         if len(data) > MAX_BYTES:
             raise BackupTooLargeError(f"{len(data)} bytes")
@@ -110,7 +115,9 @@ class ServerBackupService:
             for member in tar.getmembers():
                 handle = tar.extractfile(member) if member.isfile() else None
                 if handle is not None:
-                    files[member.name] = hashlib.md5(handle.read(), usedforsecurity=False).hexdigest()
+                    files[member.name] = hashlib.md5(
+                        handle.read(), usedforsecurity=False
+                    ).hexdigest()
         info = BackupInfo(
             id=self._now(),
             device_id=device_id.upper(),
@@ -124,10 +131,18 @@ class ServerBackupService:
         tar_path = folder / f"{info.id}.tar"
         tar_path.write_bytes(data)
         tar_path.chmod(0o600)  # holds music-service credentials
-        (folder / f"{info.id}.json").write_text(json.dumps(asdict(info)), encoding="utf-8")
+        (folder / f"{info.id}.json").write_text(
+            json.dumps(asdict(info)), encoding="utf-8"
+        )
         for old in self.list(device_id)[KEEP:]:
             self.delete(device_id, old.id)
-        logger.info("Server backup %s of %s: %d bytes, %d files", info.id, device_id, info.size, len(files))
+        logger.info(
+            "Server backup %s of %s: %d bytes, %d files",
+            info.id,
+            device_id,
+            info.size,
+            len(files),
+        )
         return info
 
     def list(self, device_id: str) -> list[BackupInfo]:
@@ -153,10 +168,20 @@ class ServerBackupService:
         path = self._path(device_id, backup_id)
         if not path.is_file():
             raise LookupError(backup_id)
-        if hashlib.sha256(path.read_bytes()).hexdigest() != self._stored_sha(device_id, backup_id):
-            return RestoreResult(success=False, restore_type="server_backup", steps=[
-                RestoreStep(name=RestoreStepName.CONFIG, status=StepStatus.FAILED, error="Backup file damaged")
-            ])
+        if hashlib.sha256(path.read_bytes()).hexdigest() != self._stored_sha(
+            device_id, backup_id
+        ):
+            return RestoreResult(
+                success=False,
+                restore_type="server_backup",
+                steps=[
+                    RestoreStep(
+                        name=RestoreStepName.CONFIG,
+                        status=StepStatus.FAILED,
+                        error="Backup file damaged",
+                    )
+                ],
+            )
         with tarfile.open(path) as tar:
             files = {}
             for name in (*_SETUP_FILES, *_SYSTEM_FILES):
@@ -171,10 +196,17 @@ class ServerBackupService:
         try:
             for name in _OVERRIDES:
                 if name in files:
-                    validate_override_config(files[name])  # never write a boot-loop config
+                    validate_override_config(
+                        files[name]
+                    )  # never write a boot-loop config
         except ValueError as exc:
-            step.status, step.error = StepStatus.FAILED, f"Override in the backup is unusable: {exc}"
-            return RestoreResult(success=False, restore_type="server_backup", steps=[step])
+            step.status, step.error = (
+                StepStatus.FAILED,
+                f"Override in the backup is unusable: {exc}",
+            )
+            return RestoreResult(
+                success=False, restore_type="server_backup", steps=[step]
+            )
 
         ip = await self._ip(device_id)
         async with self._ssh(ip, "server-backup-restore", write=True) as ssh:
@@ -182,12 +214,21 @@ class ServerBackupService:
                 if name in files:
                     await self._write(ssh, f"/{name}", files[name])
                 elif name not in _SYSTEM_FILES:
-                    await ssh.execute(f"rm -f /{name}")  # created by OCT's setup after the backup
+                    await ssh.execute(
+                        f"rm -f /{name}"
+                    )  # created by OCT's setup after the backup
         step.status = StepStatus.COMPLETED
         async with self._ssh(ip, "server-backup-reboot") as ssh:
             reboot = await self._reboot(ssh)
-        rebooted = getattr(reboot.status, "value", reboot.status) == StepStatus.COMPLETED.value
-        logger.info("Server backup %s restored to %s (rebooted=%s)", backup_id, device_id, rebooted)
+        rebooted = (
+            getattr(reboot.status, "value", reboot.status) == StepStatus.COMPLETED.value
+        )
+        logger.info(
+            "Server backup %s restored to %s (rebooted=%s)",
+            backup_id,
+            device_id,
+            rebooted,
+        )
         return RestoreResult(
             success=rebooted,
             restore_type="server_backup",

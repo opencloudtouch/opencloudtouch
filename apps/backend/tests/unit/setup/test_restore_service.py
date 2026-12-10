@@ -678,8 +678,13 @@ class TestExecuteRestoreOrchestration:
                 "opencloudtouch.setup.restore_service.ssh_operation",
                 return_value=mock_ctx,
             ),
-            patch.object(service, "_restore_presets", AsyncMock(return_value=presets_ok)),
-            patch("opencloudtouch.setup.restore_service.sys_reboot", new_callable=AsyncMock),
+            patch.object(
+                service, "_restore_presets", AsyncMock(return_value=presets_ok)
+            ),
+            patch(
+                "opencloudtouch.setup.restore_service.sys_reboot",
+                new_callable=AsyncMock,
+            ),
         ):
             result = await service.execute_restore("192.168.1.100", "ABC123", "clean")
 

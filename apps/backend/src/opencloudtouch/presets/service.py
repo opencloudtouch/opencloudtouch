@@ -696,7 +696,11 @@ class PresetService:
         root = parse_xml_string(await self._fetch_device_presets(device.ip))
         count = await self._import_presets(device_id, root, gate=False) or 0
         await self._publish_all(device_id)
-        logger.info("Adopted %d preset(s) of %s for the setup", count, clip_for_log(device_id, 64))
+        logger.info(
+            "Adopted %d preset(s) of %s for the setup",
+            count,
+            clip_for_log(device_id, 64),
+        )
         return count
 
     async def _import_presets(

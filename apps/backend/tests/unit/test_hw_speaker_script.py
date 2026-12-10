@@ -63,4 +63,6 @@ def test_restore_removes_oct_files_the_backup_did_not_have():
         "mnt/nv/OverrideSdkPrivateCfg.xml.oct-backup",
         "mnt/nv/ntpservers_backup",
     ]
-    assert hw_speaker.files_to_remove(set()) and "etc/hosts" not in hw_speaker.files_to_remove(set())
+    assert hw_speaker.files_to_remove(
+        set()
+    ) and "etc/hosts" not in hw_speaker.files_to_remove(set())

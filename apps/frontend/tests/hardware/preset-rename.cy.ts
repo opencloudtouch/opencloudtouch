@@ -19,7 +19,10 @@ const escapeXml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 function store(ip: string, item: string, name: string) {
-  const renamed = item.replace(/<itemName>[^<]*<\/itemName>/, `<itemName>${escapeXml(name)}</itemName>`);
+  const renamed = item.replace(
+    /<itemName>[^<]*<\/itemName>/,
+    `<itemName>${escapeXml(name)}</itemName>`
+  );
   cy.request({
     method: "POST",
     url: `http://${ip}:8090/storePreset`,
@@ -39,7 +42,9 @@ function store(ip: string, item: string, name: string) {
       cy.request(device).then(({ body }) => {
         ip = body.ip;
         cy.request(`http://${ip}:8090/presets`).then(({ body: xml }) => {
-          const preset = new RegExp(`<preset id="${slot}"[\\s\\S]*?</preset>`).exec(String(xml))?.[0];
+          const preset = new RegExp(`<preset id="${slot}"[\\s\\S]*?</preset>`).exec(
+            String(xml)
+          )?.[0];
           if (!preset) throw new Error(`Slot ${slot} is empty: store a radio station there first.`);
           item = /<ContentItem[\s\S]*<\/ContentItem>/.exec(preset)?.[0] ?? "";
           original = /<itemName>([^<]*)/.exec(preset)?.[1] ?? "";

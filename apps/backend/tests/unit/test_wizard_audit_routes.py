@@ -164,7 +164,9 @@ async def test_audit_entry_accepts_final_wizard_step(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_get_audit_log_returns_the_latest_entries_of_a_category(client: AsyncClient):
+async def test_get_audit_log_returns_the_latest_entries_of_a_category(
+    client: AsyncClient,
+):
     """Milestone 4, task 17: a reloaded page reads the last restore run back."""
     for i, (category, event) in enumerate(
         [

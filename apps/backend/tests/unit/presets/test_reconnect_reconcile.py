@@ -94,7 +94,9 @@ async def test_an_unreadable_speaker_keeps_oct_rows_and_does_not_raise(service, 
 
 
 @pytest.mark.asyncio
-async def test_a_speaker_of_another_marge_server_keeps_octs_presets_on_reconnect(service, repo):
+async def test_a_speaker_of_another_marge_server_keeps_octs_presets_on_reconnect(
+    service, repo
+):
     """The reconnect goes through the same import gate as every other import."""
     service._uses_this_oct = AsyncMock(return_value=False)
     with patch.object(

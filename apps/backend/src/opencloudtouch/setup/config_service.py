@@ -73,6 +73,7 @@ def validate_override_config(content: str) -> None:
         if root.find(tag) is None:
             raise ValueError(f"<{tag}> of the stock config is missing")
 
+
 # Hostname validation: alphanumeric, hyphens, dots; must start/end with alnum
 _HOSTNAME_RE = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9\-\.]*[a-zA-Z0-9])?$")
 # Characters unsafe for XML text content

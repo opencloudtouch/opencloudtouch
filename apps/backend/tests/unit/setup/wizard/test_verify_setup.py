@@ -597,8 +597,16 @@ class TestVerifyWaitsForTheFirmwareFlush:
 
     @staticmethod
     def _checks(*failed: str) -> list[dict]:
-        names = ["uuid_present", "sources_complete", "hosts_oct_block", "system_config_uuid_match"]
-        return [{"name": n, "passed": n not in failed, "message": "", "details": {}} for n in names]
+        names = [
+            "uuid_present",
+            "sources_complete",
+            "hosts_oct_block",
+            "system_config_uuid_match",
+        ]
+        return [
+            {"name": n, "passed": n not in failed, "message": "", "details": {}}
+            for n in names
+        ]
 
     @pytest.mark.asyncio
     async def test_retries_while_only_firmware_written_files_lag(self):
@@ -624,7 +632,9 @@ class TestVerifyWaitsForTheFirmwareFlush:
             patch.object(
                 service,
                 "_verify_pass",
-                AsyncMock(return_value=self._checks("hosts_oct_block", "sources_complete")),
+                AsyncMock(
+                    return_value=self._checks("hosts_oct_block", "sources_complete")
+                ),
             ) as run,
             patch(f"{_STEP8}._FLUSH_POLL_SECONDS", 0),
         ):

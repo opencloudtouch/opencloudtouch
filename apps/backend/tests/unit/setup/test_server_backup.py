@@ -44,7 +44,10 @@ class FakeSsh:
         self.commands.append(command)
         if command.startswith("tar cf - "):
             return SimpleNamespace(
-                success=True, exit_code=0, output=base64.b64encode(self.archive).decode(), error=""
+                success=True,
+                exit_code=0,
+                output=base64.b64encode(self.archive).decode(),
+                error="",
             )
         return SimpleNamespace(success=True, exit_code=0, output="", error="")
 
@@ -65,17 +68,31 @@ def _service(tmp_path, ssh, reboot_ok=True):
         written[path] = content
 
     async def reboot(_ssh):
-        return SimpleNamespace(name=SimpleNamespace(value="reboot"), status=SimpleNamespace(value="completed" if reboot_ok else "failed"), ok=reboot_ok, error=None)
+        return SimpleNamespace(
+            name=SimpleNamespace(value="reboot"),
+            status=SimpleNamespace(value="completed" if reboot_ok else "failed"),
+            ok=reboot_ok,
+            error=None,
+        )
 
     service = ServerBackupService(
-        tmp_path, Repo(), ssh_factory=ssh_factory, write_atomic=write_atomic, reboot=reboot
+        tmp_path,
+        Repo(),
+        ssh_factory=ssh_factory,
+        write_atomic=write_atomic,
+        reboot=reboot,
     )
     return service, written
 
 
 @pytest.mark.asyncio
 async def test_backup_is_stored_with_checksums(tmp_path):
-    archive = _tar({"mnt/nv/OverrideSdkPrivateCfg.xml": _OVERRIDE, "etc/hosts": "127.0.0.1 localhost\n"})
+    archive = _tar(
+        {
+            "mnt/nv/OverrideSdkPrivateCfg.xml": _OVERRIDE,
+            "etc/hosts": "127.0.0.1 localhost\n",
+        }
+    )
     service, _ = _service(tmp_path, FakeSsh(archive))
 
     info = await service.create("689E194F7D2F")
@@ -89,7 +106,9 @@ async def test_backup_is_stored_with_checksums(tmp_path):
 
 @pytest.mark.asyncio
 async def test_only_the_last_five_are_kept(tmp_path):
-    service, _ = _service(tmp_path, FakeSsh(_tar({"etc/hosts": "127.0.0.1 localhost\n"})))
+    service, _ = _service(
+        tmp_path, FakeSsh(_tar({"etc/hosts": "127.0.0.1 localhost\n"}))
+    )
     ids = []
     for i in range(7):
         service._now = lambda i=i: f"2026120{i}T120000Z"
@@ -152,7 +171,11 @@ async def test_a_backup_without_override_removes_the_override(tmp_path):
 
 @pytest.mark.asyncio
 async def test_an_invalid_override_is_never_written(tmp_path):
-    bad = _tar({"mnt/nv/OverrideSdkPrivateCfg.xml": "<SoundTouchSdkPrivateCfg><margeServerUrl></margeServerUrl></SoundTouchSdkPrivateCfg>"})
+    bad = _tar(
+        {
+            "mnt/nv/OverrideSdkPrivateCfg.xml": "<SoundTouchSdkPrivateCfg><margeServerUrl></margeServerUrl></SoundTouchSdkPrivateCfg>"
+        }
+    )
     service, written = _service(tmp_path, FakeSsh(bad))
     info = await service.create("689E194F7D2F")
 

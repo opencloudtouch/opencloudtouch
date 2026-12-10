@@ -45,14 +45,19 @@ def test_other_packets_are_ignored(data):
 async def test_new_or_moved_speaker_is_probed_once():
     known = {"689E194F7D2F": "192.168.1.79"}
     probe = AsyncMock()
-    listener = SsdpNotifyListener(known_ip=AsyncMock(side_effect=known.get), probe=probe)
+    listener = SsdpNotifyListener(
+        known_ip=AsyncMock(side_effect=known.get), probe=probe
+    )
 
     await listener.handle(_notify(ip="192.168.1.79"))  # unchanged: nothing to do
     await listener.handle(_notify(ip="192.168.1.80"))  # moved
     await listener.handle(_notify(ip="192.168.1.80"))  # same announcement again
     await listener.handle(_notify(device="A0F6FD5B6834", ip="192.168.1.124"))  # new
 
-    assert [c.args[0] for c in probe.await_args_list] == ["192.168.1.80", "192.168.1.124"]
+    assert [c.args[0] for c in probe.await_args_list] == [
+        "192.168.1.80",
+        "192.168.1.124",
+    ]
 
 
 @pytest.mark.asyncio

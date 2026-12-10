@@ -407,12 +407,15 @@ def test_parser_extracts_skip_markers():
 
 class TestFirmwareErrorEvents:
     """GAP-37: the error events firmware 27.0.6 actually defines (SoundTouchInterface
-    Status/SystemService/Updates schemas); there is no root errorUpdate in the firmware."""
+    Status/SystemService/Updates schemas); there is no root errorUpdate in the firmware.
+    """
 
     _ERROR = '<error value="1604" name="STORED_MUSIC_RENDERER_BAD_FORMAT" severity="Unrecoverable">x</error>'
 
     def test_error_notification_gives_source_error_event(self):
-        event = parse_event(f'<errorNotification deviceID="AABB">{self._ERROR}</errorNotification>')
+        event = parse_event(
+            f'<errorNotification deviceID="AABB">{self._ERROR}</errorNotification>'
+        )
         assert event is not None
         assert event.event_type == EventType.SOURCE_ERROR
         assert (event.device_id, event.error_code) == ("AABB", 1604)

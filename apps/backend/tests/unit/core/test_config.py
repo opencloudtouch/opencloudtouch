@@ -244,7 +244,10 @@ def test_discovery_interface_defaults_to_the_detected_host_ip(monkeypatch):
     from opencloudtouch.core import config as config_module
 
     monkeypatch.setattr(config_module, "_detect_host_ip", lambda: "192.168.1.5")
-    assert config_module.AppConfig(discovery_interface="").discovery_interface_ip == "192.168.1.5"
+    assert (
+        config_module.AppConfig(discovery_interface="").discovery_interface_ip
+        == "192.168.1.5"
+    )
     assert (
         config_module.AppConfig(discovery_interface="10.0.0.2").discovery_interface_ip
         == "10.0.0.2"

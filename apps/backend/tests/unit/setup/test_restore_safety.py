@@ -27,8 +27,10 @@ _PRESET_2 = (
     'type="stationurl" location="http://radio/2" sourceAccount="" isPresetable="true">'
     "<itemName>Two</itemName></ContentItem></preset>"
 )
-_PRESET_5 = _PRESET_2.replace('id="2"', 'id="5"').replace("radio/2", "radio/5").replace(
-    "Two", "Five"
+_PRESET_5 = (
+    _PRESET_2.replace('id="2"', 'id="5"')
+    .replace("radio/2", "radio/5")
+    .replace("Two", "Five")
 )
 _VALID_CFG = (
     "<SoundTouchSdkPrivateCfg><margeServerUrl>https://streaming.bose.com</margeServerUrl>"
@@ -66,7 +68,9 @@ class TestPresetsThroughTheSpeakerApi:
     @respx.mock
     async def test_clean_removes_each_preset_and_writes_no_file(self):
         respx.get(f"{_SPEAKER}/presets").mock(
-            return_value=httpx.Response(200, text=f"<presets>{_PRESET_2}{_PRESET_5}</presets>")
+            return_value=httpx.Response(
+                200, text=f"<presets>{_PRESET_2}{_PRESET_5}</presets>"
+            )
         )
         remove = respx.post(f"{_SPEAKER}/removePreset").mock(
             return_value=httpx.Response(200, text="<presets />")
@@ -93,7 +97,9 @@ class TestPresetsThroughTheSpeakerApi:
             return_value=httpx.Response(200, text="<presets/>")
         )
         ssh = _ssh({"cat /tmp/oct-restore/": (f"<presets>{_PRESET_2}</presets>", 0)})
-        backup = {"files": [{"volume_type": "persistent", "file_path": "/media/sda1/nv.tar"}]}
+        backup = {
+            "files": [{"volume_type": "persistent", "file_path": "/media/sda1/nv.tar"}]
+        }
 
         step = await RestoreService()._restore_presets(
             ssh, restore_type="backup", backup_set=backup
@@ -102,7 +108,9 @@ class TestPresetsThroughTheSpeakerApi:
         assert step.status == StepStatus.COMPLETED
         stored = store.calls.last.request.content.decode()
         assert stored.startswith('<preset id="2">') and "http://radio/2" in stored
-        assert [c.request.content.decode() for c in remove.calls] == ['<preset id="5"/>']
+        assert [c.request.content.decode() for c in remove.calls] == [
+            '<preset id="5"/>'
+        ]
         assert not any("> /mnt/nv" in c for c in _commands(ssh))
 
     @pytest.mark.asyncio
@@ -116,13 +124,18 @@ class TestPresetsThroughTheSpeakerApi:
 
 
 class TestConfigFromBackupIsValidatedAndAtomic:
-    _BACKUP = {"files": [{"volume_type": "persistent", "file_path": "/media/sda1/nv.tar"}]}
+    _BACKUP = {
+        "files": [{"volume_type": "persistent", "file_path": "/media/sda1/nv.tar"}]
+    }
 
     @pytest.mark.asyncio
     async def test_valid_override_is_written_atomically(self):
         ssh = _ssh(
             {
-                "cat /tmp/oct-restore/mnt/nv/OverrideSdkPrivateCfg.xml": (_VALID_CFG, 0),
+                "cat /tmp/oct-restore/mnt/nv/OverrideSdkPrivateCfg.xml": (
+                    _VALID_CFG,
+                    0,
+                ),
                 "nv/SoundTouchSdkPrivateCfg.xml 2>": ("", 1),  # not in this backup
             }
         )
@@ -176,7 +189,9 @@ class TestRestoreEndsWithAFirmwareReboot:
             patch.object(service, "_restore_presets", AsyncMock(return_value=ok)),
             patch(f"{_MOD}.sys_reboot", new_callable=AsyncMock) as reboot,
         ):
-            result = await service.execute_restore(_IP, "ABC", "clean", skip_snapshot=True)
+            result = await service.execute_restore(
+                _IP, "ABC", "clean", skip_snapshot=True
+            )
 
         assert result.success is True
         assert result.device_rebooted is True
@@ -193,7 +208,9 @@ class TestRestoreEndsWithAFirmwareReboot:
             patch.object(service, "_restore_presets", AsyncMock(return_value=ok)),
             patch(f"{_MOD}.sys_reboot", new_callable=AsyncMock) as reboot,
         ):
-            result = await service.execute_restore(_IP, "ABC", "clean", skip_snapshot=True)
+            result = await service.execute_restore(
+                _IP, "ABC", "clean", skip_snapshot=True
+            )
 
         assert result.success is False
         assert result.device_rebooted is False
@@ -236,6 +253,8 @@ class TestRestoreStepsAreRecorded:
             patch.object(service, "_restore_presets", AsyncMock(return_value=ok)),
             patch(f"{_MOD}.sys_reboot", new_callable=AsyncMock),
         ):
-            result = await service.execute_restore(_IP, "ABC", "clean", skip_snapshot=True)
+            result = await service.execute_restore(
+                _IP, "ABC", "clean", skip_snapshot=True
+            )
 
         assert result.success is True

@@ -22,6 +22,7 @@ from opencloudtouch.oct_core.identity import DeviceIdentity
 
 logger = logging.getLogger(__name__)
 
+
 class SSDPDiscovery:
     """
     SSDP-based discovery for Bose SoundTouch devices.

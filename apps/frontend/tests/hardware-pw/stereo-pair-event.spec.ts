@@ -63,7 +63,10 @@ test("a stereo pair removed on the speaker leaves OCT within seconds", async ({ 
     expect(margeUrl(await speaker(ips[id], "/info")), `${id} set up with this OCT`).toContain(
       new URL(oct).host
     );
-    test.skip(!(await speaker(ips[id], "/now_playing")).includes('source="STANDBY"'), `${id} plays`);
+    test.skip(
+      !(await speaker(ips[id], "/now_playing")).includes('source="STANDBY"'),
+      `${id} plays`
+    );
   }
   const pairIds = async () =>
     ((await (await request.get(`${oct}/api/stereo-pairs`)).json()) as { id: number }[]).map(
@@ -80,7 +83,9 @@ test("a stereo pair removed on the speaker leaves OCT within seconds", async ({ 
     await expect
       .poll(
         async () => {
-          op = await (await request.get(`${oct}/api/stereo-pairs/operations/${operation_id}`)).json();
+          op = await (
+            await request.get(`${oct}/api/stereo-pairs/operations/${operation_id}`)
+          ).json();
           return op.state;
         },
         { timeout: 120000, intervals: [2000] }

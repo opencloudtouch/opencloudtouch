@@ -31,7 +31,10 @@ const escapeXml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 async function storeName(ip: string, item: string, name: string): Promise<void> {
-  const body = item.replace(/<itemName>[^<]*<\/itemName>/, `<itemName>${escapeXml(name)}</itemName>`);
+  const body = item.replace(
+    /<itemName>[^<]*<\/itemName>/,
+    `<itemName>${escapeXml(name)}</itemName>`
+  );
   const res = await fetch(`http://${ip}:8090/storePreset`, {
     method: "POST",
     headers: { "Content-Type": "text/xml" },

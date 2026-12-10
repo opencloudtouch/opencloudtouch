@@ -114,7 +114,9 @@ class TestEnsureSourcesXml:
         await ensure_sources_xml(ssh)
 
         path = f"{_PERSISTENCE_DIR}/Sources.xml"
-        write = next(c.args[0] for c in ssh.execute.call_args_list if "base64" in c.args[0])
+        write = next(
+            c.args[0] for c in ssh.execute.call_args_list if "base64" in c.args[0]
+        )
         assert "/tmp/" not in write
         assert f"> {path}.oct-new && sync && mv {path}.oct-new {path}" in write
 

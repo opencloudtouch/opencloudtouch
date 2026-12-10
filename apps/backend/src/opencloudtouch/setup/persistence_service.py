@@ -117,5 +117,3 @@ async def _write_file_atomic(ssh: SoundTouchSSHClient, path: str, content: str) 
     result = await ssh.execute(write_cmd)
     if not result.success:
         raise RuntimeError(f"Failed to write {path}: {result.error or result.output}")
-
-

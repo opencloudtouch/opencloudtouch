@@ -1079,7 +1079,9 @@ class TestAllConfigPathsHandled:
         assert OVERRIDE_PATH in write_cmd
 
     @pytest.mark.asyncio
-    async def test_modify_does_not_write_an_unread_variant(self, fresh_service, mock_ssh):
+    async def test_modify_does_not_write_an_unread_variant(
+        self, fresh_service, mock_ssh
+    ):
         """GAP-01: the unread /mnt/nv/SoundTouch variant is no longer written."""
         mock_ssh.execute.side_effect = [
             _ok("found"),  # ensure override: exists
@@ -1158,7 +1160,9 @@ class TestConfigSafetyOverride:
         assert path == OVERRIDE_PATH
         # Verify cp was called with correct args
         cp_cmd = mock_ssh.execute.call_args_list[2][0][0]
-        assert cp_cmd.startswith(f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}.oct-new && sync && mv ")
+        assert cp_cmd.startswith(
+            f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}.oct-new && sync && mv "
+        )
 
     @pytest.mark.asyncio
     async def test_ensure_override_uses_existing(self, fresh, mock_ssh):
@@ -1232,7 +1236,9 @@ class TestConfigSafetyOverride:
 
         # Verify cp from base was first meaningful operation
         cp_cmd = mock_ssh.execute.call_args_list[2][0][0]
-        assert cp_cmd.startswith(f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}.oct-new && sync && mv ")
+        assert cp_cmd.startswith(
+            f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}.oct-new && sync && mv "
+        )
 
         # Verify write targets override, not base
         all_cmds = [c[0][0] for c in mock_ssh.execute.call_args_list]

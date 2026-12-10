@@ -71,7 +71,9 @@ def _tar_flags(archive_path: str, operation: str) -> str:
 
 # Backup members are extracted here first, then validated and written atomically (GAP-01)
 _EXTRACT_DIR = "/tmp/oct-restore"
-_STOCK_CONFIG = "opt/Bose/etc/SoundTouchSdkPrivateCfg.xml"  # written in place by old OCT versions
+_STOCK_CONFIG = (
+    "opt/Bose/etc/SoundTouchSdkPrivateCfg.xml"  # written in place by old OCT versions
+)
 _OVERRIDES = ("mnt/nv/OverrideSdkPrivateCfg.xml", "mnt/nv/SoundTouchSdkPrivateCfg.xml")
 _PRESETS_MEMBER = "mnt/nv/BoseApp-Persistence/1/Presets.xml"
 _SPEAKER_TIMEOUT = 10.0
@@ -418,7 +420,9 @@ class RestoreService:
         content = await self._extract_member(ssh, archive, member)
         if content is None:
             return False
-        validate_override_config(content)  # raises: a bad file must never reach the speaker
+        validate_override_config(
+            content
+        )  # raises: a bad file must never reach the speaker
         await _write_file_atomic(ssh, f"/{member}", content)
         return True
 
@@ -435,7 +439,9 @@ class RestoreService:
                     await self._restore_validated_config(ssh, archive, _STOCK_CONFIG)
                 elif vol == "persistent":
                     for override in _OVERRIDES:
-                        if not await self._restore_validated_config(ssh, archive, override):
+                        if not await self._restore_validated_config(
+                            ssh, archive, override
+                        ):
                             # Not in the backup: OCT created it, so it goes
                             await ssh.execute(f"rm -f /{override}")
         finally:
@@ -461,7 +467,8 @@ class RestoreService:
                 current = await client.get(f"{speaker}/presets")
                 current.raise_for_status()
                 on_speaker = {
-                    p.get("id", "") for p in ET.fromstring(current.text).findall("preset")
+                    p.get("id", "")
+                    for p in ET.fromstring(current.text).findall("preset")
                 }
                 for slot, item in sorted(wanted.items()):
                     body = f'<preset id="{slot}">{StdET.tostring(item, encoding="unicode")}</preset>'
@@ -497,7 +504,9 @@ class RestoreService:
         step.duration_seconds = time.time() - start
         return step
 
-    async def _backed_up_presets(self, ssh, backup_set: dict) -> dict[str, StdET.Element]:
+    async def _backed_up_presets(
+        self, ssh, backup_set: dict
+    ) -> dict[str, StdET.Element]:
         """slot -> ContentItem from the backup's Presets.xml (empty if it has none)."""
         try:
             for file_ref in backup_set.get("files", []):

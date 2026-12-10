@@ -336,7 +336,13 @@ class TestFirmwareRecentsRules:
         start = datetime(2026, 1, 1, tzinfo=UTC)
         for i in range(55):
             await recents_repo.add_recent(
-                RecentPlay("DEV1", "TUNEIN", f"/s{i}", f"S{i}", played_at=start + timedelta(minutes=i))
+                RecentPlay(
+                    "DEV1",
+                    "TUNEIN",
+                    f"/s{i}",
+                    f"S{i}",
+                    played_at=start + timedelta(minutes=i),
+                )
             )
 
         recents = await recents_repo.get_recents("DEV1")
@@ -345,7 +351,9 @@ class TestFirmwareRecentsRules:
         assert recents[0].location == "/s54" and recents[-1].location == "/s5"
 
     @pytest.mark.asyncio
-    async def test_same_location_through_two_sources_stays_two_recents(self, recents_repo):
+    async def test_same_location_through_two_sources_stays_two_recents(
+        self, recents_repo
+    ):
         for source in ("TUNEIN", "LOCAL_INTERNET_RADIO"):
             await recents_repo.add_recent(
                 RecentPlay("DEV1", source, "/same", "x", item_type="stationurl")
@@ -368,7 +376,9 @@ class TestFirmwareRecentsRules:
 
 
 @pytest.mark.asyncio
-async def test_delete_recent_removes_only_that_device_entry(recents_repo, sample_recent):
+async def test_delete_recent_removes_only_that_device_entry(
+    recents_repo, sample_recent
+):
     """GAP-10: a recent the speaker deleted must not come back with the next /full."""
     stored = await recents_repo.add_recent(sample_recent)
 

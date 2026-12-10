@@ -358,6 +358,7 @@ def test_bose_host_only_as_subdomain_is_not_treated_as_bmx_preset(parser):
     assert result is not None
     assert result.source == "LOCAL_INTERNET_RADIO"
 
+
 class TestTuneInOrionPresetRoundTrip:
     """Hardware finding 2026-12-05: a TuneIn preset another OCT created (Orion payload with an
     empty streamUrl and a tuneinId) was skipped, OCT kept a stale row for the slot and pairing
@@ -367,7 +368,12 @@ class TestTuneInOrionPresetRoundTrip:
         "http://192.168.1.11:7778/core02/svc-bmx-adapter-orion/prod/orion/station?data="
         + base64.b64encode(
             json.dumps(
-                {"streamUrl": "", "name": "ON Relax", "imageUrl": "", "tuneinId": "s307976"}
+                {
+                    "streamUrl": "",
+                    "name": "ON Relax",
+                    "imageUrl": "",
+                    "tuneinId": "s307976",
+                }
             ).encode()
         ).decode()
     )

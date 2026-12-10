@@ -631,7 +631,10 @@ describe("Setup Wizard — Bug Regression Suite", () => {
         },
       }).as("finalizeDevice");
 
-      cy.intercept("POST", "/api/setup/wizard/pair-account", { statusCode: 200, body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null } });
+      cy.intercept("POST", "/api/setup/wizard/pair-account", {
+        statusCode: 200,
+        body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null },
+      });
       cy.intercept("POST", "/api/setup/wizard/verify-setup", {
         statusCode: 200,
         body: {

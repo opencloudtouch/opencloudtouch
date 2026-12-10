@@ -1556,7 +1556,8 @@ class TestImportGate:
 @pytest.mark.asyncio
 async def test_adopt_imports_a_speaker_of_another_marge_server(service, monkeypatch):
     """The gate keeps a foreign speaker's presets out of OCT, but the wizard is moving this
-    speaker to OCT: its presets must be in OCT before it fetches /full (finding 2026-12-09)."""
+    speaker to OCT: its presets must be in OCT before it fetches /full (finding 2026-12-09).
+    """
     monkeypatch.delenv("OCT_MOCK_MODE", raising=False)
     monkeypatch.setattr(
         service, "_fetch_marge_url", AsyncMock(return_value="http://other-oct:7778")
@@ -1571,7 +1572,9 @@ async def test_adopt_imports_a_speaker_of_another_marge_server(service, monkeypa
         count = await service.adopt_speaker_presets("dev-001")
 
     assert count == 2
-    assert {c.args[0].preset_number for c in service.repository.set_preset.await_args_list} == {1, 2}
+    assert {
+        c.args[0].preset_number for c in service.repository.set_preset.await_args_list
+    } == {1, 2}
 
 
 @pytest.mark.asyncio

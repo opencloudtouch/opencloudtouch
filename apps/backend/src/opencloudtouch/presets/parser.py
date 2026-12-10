@@ -182,7 +182,12 @@ class DevicePresetParser:
                     else data.get("name") or station_name
                 )
                 logger.info("Importing TuneIn Orion preset %d: %s", preset_number, name)
-                return f"tunein_{data['tuneinId']}", location, "LOCAL_INTERNET_RADIO", name
+                return (
+                    f"tunein_{data['tuneinId']}",
+                    location,
+                    "LOCAL_INTERNET_RADIO",
+                    name,
+                )
 
             if not stream_url:
                 logger.warning(

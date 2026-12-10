@@ -52,7 +52,10 @@ function setupBaseMocks() {
     },
   }).as("diagnosis");
   cy.intercept("GET", "/api/wizard/audit-log*", { statusCode: 200, body: { entries: [] } });
-  cy.intercept("POST", "/api/wizard/audit-log", { statusCode: 200, body: { success: true, id: 1 } });
+  cy.intercept("POST", "/api/wizard/audit-log", {
+    statusCode: 200,
+    body: { success: true, id: 1 },
+  });
 
   cy.intercept("GET", "/api/setup/wizard/server-info", {
     statusCode: 200,

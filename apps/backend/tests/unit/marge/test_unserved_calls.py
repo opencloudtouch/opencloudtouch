@@ -76,7 +76,9 @@ def test_remove_device_is_acknowledged_without_deleting_data(client, marge, capl
         ("POST", "/streaming/music/account/123/setting"),
     ],
 )
-def test_unserved_streaming_call_is_logged_and_answered_404(client, marge, caplog, method, path):
+def test_unserved_streaming_call_is_logged_and_answered_404(
+    client, marge, caplog, method, path
+):
     with caplog.at_level(logging.WARNING):
         response = client.request(method, path, content=b"abc")
 
@@ -135,11 +137,16 @@ async def test_adopted_media_servers_are_stored_for_the_account_without_a_push()
     devices.get_all_by_account_uuid = AsyncMock(return_value=[object()])
     sources = AsyncMock()
     service = MargeService(
-        preset_repo=AsyncMock(), recents_repo=AsyncMock(), device_repo=devices, source_repo=sources
+        preset_repo=AsyncMock(),
+        recents_repo=AsyncMock(),
+        device_repo=devices,
+        source_repo=sources,
     )
     service._push_sources_updated = AsyncMock()
 
-    await service.adopt_media_servers("1234567", [("udn-1", "Gerbera"), ("udn-2", "NAS")])
+    await service.adopt_media_servers(
+        "1234567", [("udn-1", "Gerbera"), ("udn-2", "NAS")]
+    )
 
     assert [c.args for c in sources.upsert.await_args_list] == [
         ("1234567", "udn-1", "Gerbera"),

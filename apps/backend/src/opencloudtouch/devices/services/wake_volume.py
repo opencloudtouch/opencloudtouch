@@ -17,7 +17,9 @@ logger = logging.getLogger(__name__)
 # Keys that start playback and so wake a speaker in standby
 WAKE_KEYS = frozenset(f"PRESET_{n}" for n in range(1, 7))
 _POLL_SECONDS = 0.25
-_POLLS = 12  # the firmware applies its turn-on volume within about a second (bounded: 3 s)
+_POLLS = (
+    12  # the firmware applies its turn-on volume within about a second (bounded: 3 s)
+)
 
 
 async def standby_volume(client: DeviceClient) -> int | None:

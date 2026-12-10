@@ -45,7 +45,9 @@ async def _finalize(service, reported="5448503", sources=None, ssh=None):
             new_callable=AsyncMock,
             return_value=reported,
         ),
-        patch(f"{_STEP8}.ensure_household_account_uuid", new_callable=AsyncMock) as pair,
+        patch(
+            f"{_STEP8}.ensure_household_account_uuid", new_callable=AsyncMock
+        ) as pair,
         patch("opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient") as ssh_cls,
     ):
         ssh_cls.return_value.__aenter__ = AsyncMock(return_value=ssh)

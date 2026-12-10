@@ -201,9 +201,7 @@ class TestPairWithAccount:
     @pytest.mark.asyncio
     @respx.mock
     async def test_account_never_reported_times_out(self):
-        respx.post(f"{_SPEAKER}/setMargeAccount").mock(
-            return_value=httpx.Response(200)
-        )
+        respx.post(f"{_SPEAKER}/setMargeAccount").mock(return_value=httpx.Response(200))
         respx.get(f"{_SPEAKER}/info").mock(
             return_value=httpx.Response(200, text=_info("9999999"))
         )
