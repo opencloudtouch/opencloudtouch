@@ -2122,9 +2122,11 @@ export interface paths {
      * Wizard Finalize
      * @description Prepare the speaker before the setup reboot (Issue #184).
      *
-     *     Ensures Sources.xml exists (an existing one is never replaced) and names the
-     *     household account; the speaker is paired with it after the reboot
-     *     (POST /wizard/pair-account). Safe to call multiple times (idempotent).
+     *     Takes the speaker's presets over first: after the reboot it fetches OCT's /full and
+     *     replaces its presets with OCT's list, so a speaker moved from another server would lose
+     *     the ones OCT never imported. Ensures Sources.xml exists (an existing one is never
+     *     replaced) and names the household account; the speaker is paired with it after the
+     *     reboot (POST /wizard/pair-account). Safe to call multiple times (idempotent).
      */
     post: operations["wizard_finalize_api_setup_wizard_finalize_post"];
     delete?: never;
