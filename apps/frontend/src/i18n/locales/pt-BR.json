@@ -631,7 +631,9 @@
         "phaseFinalize": "Configurar",
         "phaseReboot": "Reinício",
         "phaseVerify": "Verificar",
-        "nextDisabled": "Conclua primeiro todas as verificações com sucesso."
+        "nextDisabled": "Conclua primeiro todas as verificações com sucesso.",
+        "finalizeLanguageSet": "Idioma da caixa de som definido (ela não acorda mais no modo de configuração)",
+        "finalizeLanguageFailed": "Não foi possível definir o idioma da caixa de som; você pode defini-lo depois no diagnóstico do dispositivo"
       },
       "step9": {
         "title": "Configuração concluída!",
@@ -971,7 +973,12 @@
         "warning": "Aviso",
         "problem": "Problema",
         "unknown": "Desconhecido"
-      }
+      },
+      "setLanguage": "Definir idioma",
+      "setLanguageTitle": "Definir o idioma da caixa de som?",
+      "setLanguageMessage": "A caixa de som recebe o idioma desta página. Depois ela acorda com a última fonte em vez do modo de configuração. Um idioma já definido não é alterado.",
+      "setLanguageDone": "Idioma definido. A caixa de som agora acorda com a última fonte.",
+      "setLanguageFailed": "Não foi possível definir o idioma. Verifique se a caixa de som está acessível e tente novamente."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "O alto-falante informou um erro",
           "impact": "A última reprodução ou seleção de fonte pode ter falhado.",
           "next": "Tente novamente; se o mesmo erro se repetir, exporte este relatório."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "O idioma da caixa de som está definido"
+        },
+        "not_set": {
+          "title": "O idioma da caixa de som não está definido",
+          "impact": "A caixa de som é considerada não configurada: após o modo de espera, ela acorda no modo de configuração em vez da última fonte.",
+          "next": "Defina aqui o idioma da caixa de som; o OCT nunca altera um idioma já definido."
+        },
+        "unknown": {
+          "title": "Idioma da caixa de som não lido"
         }
       }
     }

@@ -152,7 +152,25 @@ describe("Step8Verification", () => {
     expect(mockFinalizeDevice).toHaveBeenCalledWith({
       device_ip: "192.168.1.100",
       device_id: "AABBCCDDEEFF",
+      language: "en",
     });
+  });
+
+  it.each([
+    [{ language_changed: true }, /Speaker language set/],
+    [{ language_error: "unreadable" }, /Speaker language could not be set/],
+  ])("shows the language step's outcome (%o)", async (extra, expected) => {
+    mockSuccessFlow();
+    mockFinalizeDevice.mockResolvedValue({ ...(await mockFinalizeDevice()), ...extra });
+
+    render(<Step8Verification {...defaultProps} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+
+    expect(screen.getByText(expected)).toBeInTheDocument();
+    // A language problem never blocks the setup: the reboot step follows
+    expect(screen.getByRole("button", { name: /restart/i })).toBeInTheDocument();
   });
 
   it.each([

@@ -631,7 +631,9 @@
         "phaseFinalize": "Configuration",
         "phaseReboot": "Redémarrage",
         "phaseVerify": "Vérifier",
-        "nextDisabled": "Veuillez d'abord réussir toutes les vérifications."
+        "nextDisabled": "Veuillez d'abord réussir toutes les vérifications.",
+        "finalizeLanguageSet": "Langue de l'enceinte définie (elle ne se réveille plus en mode configuration)",
+        "finalizeLanguageFailed": "La langue de l'enceinte n'a pas pu être définie ; vous pourrez la définir plus tard dans le diagnostic de l'appareil"
       },
       "step9": {
         "title": "Configuration terminée !",
@@ -971,7 +973,12 @@
         "warning": "Avertissement",
         "problem": "Problème",
         "unknown": "Inconnu"
-      }
+      },
+      "setLanguage": "Définir la langue",
+      "setLanguageTitle": "Définir la langue de l'enceinte ?",
+      "setLanguageMessage": "L'enceinte reçoit la langue de cette page. Elle se réveille ensuite avec sa dernière source au lieu du mode configuration. Une langue déjà définie n'est pas modifiée.",
+      "setLanguageDone": "Langue définie. L'enceinte se réveille désormais avec sa dernière source.",
+      "setLanguageFailed": "La langue n'a pas pu être définie. Vérifiez que l'enceinte est accessible et réessayez."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "L'enceinte a signalé une erreur",
           "impact": "La dernière lecture ou sélection de source a peut-être échoué.",
           "next": "Réessayez ; si la même erreur se répète, exportez ce rapport."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "La langue de l'enceinte est définie"
+        },
+        "not_set": {
+          "title": "La langue de l'enceinte n'est pas définie",
+          "impact": "L'enceinte est considérée comme non configurée : après la veille, elle se réveille en mode configuration au lieu de sa dernière source.",
+          "next": "Définissez ici la langue de l'enceinte ; OCT ne modifie jamais une langue déjà définie."
+        },
+        "unknown": {
+          "title": "Langue de l'enceinte non lue"
         }
       }
     }

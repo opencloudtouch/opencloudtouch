@@ -54,6 +54,25 @@ export async function getDeviceDiagnosis(deviceId: string): Promise<DeviceDiagno
   return response.json();
 }
 
+export type SetLanguageResponse = components["schemas"]["SetLanguageResponse"];
+
+/** Give a speaker without a language (0, it wakes into setup) the UI language; a set one is kept. */
+export async function setDeviceLanguage(
+  deviceId: string,
+  uiLanguage: string
+): Promise<SetLanguageResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/diagnostics/devices/${encodeURIComponent(deviceId)}/language`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ui_language: uiLanguage }),
+    }
+  );
+  await throwIfNotOk(response, "Failed to set the speaker language");
+  return response.json();
+}
+
 /** Download URL of the redacted, shareable report. */
 export function deviceDiagnosisExportUrl(deviceId: string): string {
   return `${API_BASE_URL}/api/diagnostics/devices/${encodeURIComponent(deviceId)}/export`;

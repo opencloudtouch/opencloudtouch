@@ -631,7 +631,9 @@
         "phaseFinalize": "Configura",
         "phaseReboot": "Riavvio",
         "phaseVerify": "Verifica",
-        "nextDisabled": "Completa prima con successo tutti i controlli."
+        "nextDisabled": "Completa prima con successo tutti i controlli.",
+        "finalizeLanguageSet": "Lingua dell'altoparlante impostata (non si riattiva più in modalità di configurazione)",
+        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo"
       },
       "step9": {
         "title": "Configurazione completata!",
@@ -971,7 +973,12 @@
         "warning": "Avviso",
         "problem": "Problema",
         "unknown": "Sconosciuto"
-      }
+      },
+      "setLanguage": "Imposta lingua",
+      "setLanguageTitle": "Impostare la lingua dell'altoparlante?",
+      "setLanguageMessage": "L'altoparlante riceve la lingua di questa pagina. Poi si riattiva con l'ultima sorgente invece che in modalità di configurazione. Una lingua già impostata non viene modificata.",
+      "setLanguageDone": "Lingua impostata. Ora l'altoparlante si riattiva con l'ultima sorgente.",
+      "setLanguageFailed": "Impossibile impostare la lingua. Verifica che l'altoparlante sia raggiungibile e riprova."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "L'altoparlante ha segnalato un errore",
           "impact": "L'ultima riproduzione o selezione della sorgente potrebbe non essere riuscita.",
           "next": "Ripeti l'azione; se lo stesso errore si ripete, esporta questo rapporto."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "La lingua dell'altoparlante è impostata"
+        },
+        "not_set": {
+          "title": "La lingua dell'altoparlante non è impostata",
+          "impact": "L'altoparlante risulta non configurato: dopo lo standby si riattiva in modalità di configurazione invece che con l'ultima sorgente.",
+          "next": "Imposta qui la lingua dell'altoparlante; OCT non modifica mai una lingua già impostata."
+        },
+        "unknown": {
+          "title": "Lingua dell'altoparlante non letta"
         }
       }
     }
