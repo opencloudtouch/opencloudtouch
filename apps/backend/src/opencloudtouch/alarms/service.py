@@ -1,0 +1,183 @@
+"""Alarm kept by OCT (Milestone 13): the SoundTouch 10 has none (pkg-11 section 9).
+
+At the alarm time OCT presses the preset key, which wakes a speaker in standby and plays the
+slot. A wake forces the firmware's turn-on volume (GAP-32), so a speaker in standby gets volume 1
+before the key and again after the wake, then OCT raises it to the target over the fade-in. A
+volume changed by hand stops the fade. Times are the OCT server's local time; an alarm that fell
+due while OCT was down is not caught up.
+"""
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
+
+from opencloudtouch.alarms.models import Alarm, AlarmIn
+from opencloudtouch.alarms.repository import AlarmRepository
+from opencloudtouch.devices.adapter import get_device_client
+from opencloudtouch.devices.services.wake_volume import restore_volume
+from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
+
+logger = logging.getLogger(__name__)
+
+STEP_SECONDS = 5
+MAX_WAIT_SECONDS = 60  # re-plan at least every minute (clock or time-zone change)
+START_POLLS = 30  # the speaker leaves STANDBY within a few seconds of the key
+
+
+def next_run(alarm: Alarm, after: datetime) -> datetime | None:
+    """The first alarm time strictly after *after* (local time), None for no weekday match."""
+    hour, minute = (int(p) for p in alarm.time.split(":"))
+    for day in range(8):
+        at = (after + timedelta(days=day)).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if at > after and (not alarm.days or at.weekday() in alarm.days):
+            return at
+    return None
+
+
+class AlarmService:
+    def __init__(
+        self,
+        repo: AlarmRepository,
+        device_repo,
+        client_factory: Callable = get_device_client,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        now: Callable[[], datetime] = datetime.now,
+    ) -> None:
+        self._repo = repo
+        self._devices = device_repo
+        self._client_factory = client_factory
+        self._sleep = sleep
+        self._now = now
+        self._changed = asyncio.Event()
+        # An alarm saved at 07:00:30 for 07:00 must not ring at once: it counts from its save
+        self._armed_from: dict[int, datetime] = {}
+        self._task: asyncio.Task | None = None
+        self._running: set[asyncio.Task] = set()
+
+    # --- CRUD ---------------------------------------------------------------------------
+
+    async def list(self) -> list[Alarm]:
+        return await self._repo.all()
+
+    async def _check_device(self, device_id: str) -> None:
+        if await self._devices.get_by_device_id(device_id) is None:
+            raise LookupError(device_id)
+
+    def _saved(self, alarm_id: int) -> None:
+        self._armed_from[alarm_id] = self._now()
+        self._changed.set()
+
+    async def create(self, data: AlarmIn) -> Alarm:
+        await self._check_device(data.device_id)
+        alarm = await self._repo.add(data)
+        self._saved(alarm.id)
+        logger.info("Alarm %d for %s at %s %s", alarm.id, alarm.device_id, alarm.time, alarm.days)
+        return alarm
+
+    async def update(self, alarm_id: int, data: AlarmIn) -> Alarm | None:
+        await self._check_device(data.device_id)
+        if not await self._repo.update(alarm_id, data):
+            return None
+        self._saved(alarm_id)
+        return await self._repo.get(alarm_id)
+
+    async def delete(self, alarm_id: int) -> bool:
+        deleted = await self._repo.delete(alarm_id)
+        self._changed.set()
+        return deleted
+
+    # --- schedule -----------------------------------------------------------------------
+
+    def start(self) -> None:
+        self._task = asyncio.create_task(self._loop())
+
+    async def stop(self) -> None:
+        tasks = [t for t in (self._task, *self._running) if t]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def _loop(self) -> None:
+        last = self._now()
+        while True:
+            alarms = [a for a in await self._repo.all() if a.enabled]
+            waits = [
+                (at - self._now()).total_seconds()
+                for a in alarms
+                if (at := next_run(a, max(last, self._armed_from.get(a.id, last))))
+            ]
+            self._changed.clear()
+            try:
+                await asyncio.wait_for(
+                    self._changed.wait(), timeout=max(0.0, min([MAX_WAIT_SECONDS, *waits]))
+                )
+            except TimeoutError:
+                pass
+            now = self._now()
+            await self.tick(last, now)
+            last = now
+
+    async def tick(self, last: datetime, now: datetime) -> None:
+        """Starts every enabled alarm whose time lies in (last, now]."""
+        for alarm in await self._repo.all():
+            at = next_run(alarm, max(last, self._armed_from.get(alarm.id, last)))
+            if alarm.enabled and at is not None and at <= now:
+                task = asyncio.create_task(self.fire(alarm))
+                self._running.add(task)
+                task.add_done_callback(self._running.discard)
+        if self._running:
+            await asyncio.sleep(0)  # let the alarms start before the next wait
+
+    # --- ringing ------------------------------------------------------------------------
+
+    async def fire(self, alarm: Alarm) -> None:
+        started = self._now()
+        # A one-time alarm switches itself off at once, so a slow run cannot ring it twice
+        await self._repo.record_run(alarm.id, started, None, enabled=bool(alarm.days))
+        try:
+            result = await self._ring(alarm)
+        except Exception as exc:  # noqa: BLE001 - a failing alarm must not crash OCT
+            logger.warning("Alarm %d on %s failed: %s", alarm.id, alarm.device_id, exc)
+            result = "failed"
+        await self._repo.record_run(alarm.id, started, result, enabled=bool(alarm.days))
+        logger.info("Alarm %d on %s: %s", alarm.id, alarm.device_id, result)
+
+    async def _ring(self, alarm: Alarm) -> str:
+        device = await self._devices.get_by_device_id(alarm.device_id)
+        if device is None:
+            return "failed"
+        client = self._client_factory(f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}")
+        try:
+            woke = (await client.get_now_playing()).source == "STANDBY"
+            if woke:
+                await client.set_volume(1)  # kept in standby; the wake forces 10 later
+            await client.press_key(f"PRESET_{alarm.preset}")
+            if woke:
+                await restore_volume(client, 1)
+            source = "STANDBY"
+            for _ in range(START_POLLS):
+                source = (await client.get_now_playing()).source
+                if source != "STANDBY":
+                    break
+                await self._sleep(0.5)
+            if source in ("STANDBY", "INVALID_SOURCE"):
+                return "no_playback"
+            await self._fade_in(client, alarm, 1 if woke else (await client.get_volume()).actual)
+            return "played"
+        finally:
+            await client.close()
+
+    async def _fade_in(self, client, alarm: Alarm, start: int) -> None:
+        if start >= alarm.volume:
+            return
+        steps = max(1, alarm.fade_in // STEP_SECONDS)
+        level = start
+        for step in range(1, steps + 1):
+            if (await client.get_volume()).actual != level:
+                logger.info("Alarm %d: volume changed by hand, fade stopped", alarm.id)
+                return
+            level = start + round((alarm.volume - start) * step / steps)
+            await client.set_volume(level)
+            if step < steps:
+                await self._sleep(STEP_SECONDS)

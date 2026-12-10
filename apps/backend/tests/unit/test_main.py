@@ -126,6 +126,7 @@ def _build_init_services_repos():
             "speaker_migration_repo",
             "dlna_probe_repo",
             "sleep_timer_repo",
+            "alarm_repo",
         )
     }
 

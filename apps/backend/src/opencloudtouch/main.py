@@ -93,6 +93,9 @@ from opencloudtouch.stereo_pairs.lifecycle import StereoPairLifecycle
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
 from opencloudtouch.stereo_pairs.routes import router as stereo_pairs_router
 from opencloudtouch.stereo_pairs.service import StereoPairService
+from opencloudtouch.alarms.api.routes import router as alarms_router
+from opencloudtouch.alarms.repository import AlarmRepository
+from opencloudtouch.alarms.service import AlarmService
 from opencloudtouch.zones.repository import ZoneRepository
 from opencloudtouch.zones.routes import device_zone_router
 from opencloudtouch.zones.routes import router as zones_router
@@ -172,6 +175,7 @@ async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
         ("speaker_migration_repo", SpeakerMigrationRepository, cfg.effective_db_path),
         ("dlna_probe_repo", DlnaSearchProbeRepository, cfg.effective_db_path),
         ("sleep_timer_repo", SleepTimerRepository, cfg.effective_db_path),
+        ("alarm_repo", AlarmRepository, cfg.effective_db_path),
     ]
 
     repos = {}
@@ -232,6 +236,9 @@ async def _init_services(
     logger.info("DeviceService initialized")
     app.state.sleep_timer_service = SleepTimerService(device_repo, store=repos["sleep_timer_repo"])
     await app.state.sleep_timer_service.restore()
+    app.state.alarm_service = AlarmService(repos["alarm_repo"], device_repo)
+    if not cfg.mock_mode:
+        app.state.alarm_service.start()
     app.state.server_backup_service = ServerBackupService(
         backup_root(cfg.effective_db_path), device_repo
     )
@@ -493,6 +500,8 @@ async def _shutdown(app: FastAPI, repos: dict, logger: logging.Logger) -> None:
         await app.state.notify_listener.stop()
     if getattr(app.state, "sleep_timer_service", None):
         await app.state.sleep_timer_service.stop()
+    if getattr(app.state, "alarm_service", None):
+        await app.state.alarm_service.stop()
     # Stop WebSocket manager first (stops pushing events)
     if hasattr(app.state, "ws_manager"):
         await app.state.ws_manager.stop()
@@ -588,6 +597,7 @@ app.include_router(setup_router)  # Device setup wizard
 app.include_router(wizard_router)  # SSH-driven wizard step endpoints
 app.include_router(swupdate_router)  # SWUpdate firmware index emulation
 app.include_router(zones_router)  # Multi-room zone management
+app.include_router(alarms_router)  # Alarms kept by OCT (the speakers have none)
 app.include_router(stereo_pairs_router)  # Stereo pairs (LEFT/RIGHT)
 app.include_router(server_backup_router)  # Speaker backups on the OCT server
 app.include_router(device_zone_router)  # Per-device zone status
