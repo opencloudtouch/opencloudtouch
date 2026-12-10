@@ -1245,6 +1245,8 @@ dafür bereits bereinigt.
 | `tests/hardware/preset-start-steady.cy.ts` (T41) | 2026-12-10 | aus dem Standby erst rot (DLNA-Preset 3: „spielt“ 0,2–0,5 s vor dem Puffern; die früheren grünen Läufe starteten vom Radio aus), nach der Korrektur grün für die Presets 1, 2, 3 und 4 |
 | `tests/hardware/play-now.cy.ts` (T39) | 2026-12-10 | grün (5/5) nach der Aufteilung des Suchdialogs; ein Lauf davor rot beim DLNA-Titel („fehlgeschlagen“), nicht wiederholbar |
 | `tests/hardware/play-key.cy.ts` | 2026-12-10 | grün nach der Aufteilung der Gerätekarte |
+| `tests/hardware-pw/wizard-pairing.spec.ts` (T40) | 2026-12-10 | grün nach einem Werksreset (WLAN per Bluetooth über den Raspberry Pi): der Assistent setzte die Sprache von 0 auf 2 |
+| `tests/hardware/language-wake.cy.ts` (T40) | 2026-12-10 | grün nach dem Werksreset und dem Assistenten: kein Aufwachen in SETUP |
 
 **Bekannte Fehler aus diesen Läufen**
 

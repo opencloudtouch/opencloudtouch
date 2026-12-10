@@ -951,3 +951,23 @@ local commit, no push.
   "failed" once, not reproduced; the recording of the repeat shows BUFFERING before PLAY);
   `play-key` green.
 - Verification: frontend 1608 passed; `tsc`, `eslint` clean. Speaker in standby at volume 1.
+
+### Language re-test after a factory reset (2026-12-10)
+
+Closes the open hardware item of task 71 (wizard path).
+
+- Before: server backup (Milestone 12) and an SSH copy of `/mnt/nv`, `/etc/hosts`, the NTP list
+  (`.out/hw-verify/factory-1210/`); Testgerät at language 2, presets 1-4 and 6.
+- Factory reset without buttons: BLE peripheral on the Raspberry Pi `oct32`
+  (`~/.oct-ble-test/ble_setup.py`, Wi-Fi data from its `wifi.conf`, never printed), then
+  `sys factorydefault` on CLI port 17000. The speaker joined the Wi-Fi over BLE about 1.5 min later
+  (`result: OK`), same address, name `Bose SoundTouch 4F7D2F`, `margeURL` Bose, no presets,
+  volume 50 (set to 1 at once), **language 0, `SETUP_LANG_NOT_SET`**. SSH came back because the
+  USB stick with `remote_services` stays plugged in.
+- `wizard-pairing.spec.ts` (German UI, `CYPRESS_HW_STAY_PAIRED=1`) green in 2.6 min: afterwards
+  **language 2, `SETUP_LANG_SET`**. `language-wake.cy.ts` green: no SETUP wake.
+- `server-backup.spec.ts` phase "after" green: service address, account and OCT files as before.
+  The server restore covers OCT's files only, so the five presets were stored back from the
+  capture (identical content). Not restored: the name ("Testgerät"; a `/name` write is excluded),
+  the speaker's play history, clock, balance and time zone files, Bluetooth pairings.
+- Speaker in standby at volume 1; the BLE peripheral ended by itself after the run.
