@@ -155,6 +155,20 @@ milestone run of 2026-12-05..07. The product so far backs up only to a USB stick
 - [x] **63. UI** in the restore area: backups per speaker, back up now, restore with a high-risk confirmation and progress, delete; 10 locales. **Deps:** T61, T62.
 - [x] **64. Re-test entry and hardware spec**: backup, pair through the wizard, restore from the server backup, byte-exact checksums, previous margeURL, volume 1, standby. **Deps:** T60-T63.
 
+### Milestone 13 (alarm, persistent sleep timer, mDNS discovery)
+
+Evidence: the SoundTouch 10 has no alarm and no sleep timer (`/alarm`, `/sleepTimer` answer 404,
+no strings; pkg-11 section 9), so both stay OCT functions. OCT's sleep timers live in memory and
+an OCT restart drops them (Milestone 11). The speakers answer an mDNS query for
+`_soundtouch._tcp` from an ephemeral port (legacy unicast), `TXT MAC` = deviceID, 15 of 15
+household speakers answered (GAP-22); `MODEL` is always `SoundTouch` (GAP-29).
+
+- [x] **78. Alarm backend:** per speaker or zone master: time (server local time), weekdays or once, preset 1-6, target volume, fade-in 0-600 s, on/off, last result; stored in the DB (survives restart). At the time OCT wakes the speaker on the preset at volume 1, raises it to the target over the fade-in (a hand-changed volume stops the fade) and records the result; a one-time alarm switches itself off. API `GET/POST /api/alarms`, `PUT/DELETE /api/alarms/{id}`, the list carries the server time and time-zone name; OpenAPI + `generate:api`. Paths: new `alarms/` module, `main.py`, tests. **Deps:** none.
+- [x] **79. Alarm page "Wecker":** list, create, edit, switch on/off, delete with confirmation, last result, server time; nav entry; 10 locales; keyboard and screen reader. Paths: frontend page, `api/`, i18n, tests. **Deps:** T78.
+- [x] **80. Sleep timer survives an OCT restart:** a started timer is stored with its end time; on start OCT re-arms the stored timers, drops those that ended while OCT was down (logged, no late standby) and removes a timer once it ran or was cancelled. Paths: `devices/services/sleep_timer.py`, a small repository, tests. **Deps:** none.
+- [x] **81. mDNS discovery (GAP-22, GAP-29):** stdlib query for `_soundtouch._tcp.local` from an ephemeral port on the pinned LAN interface (no new dependency, no bind of 5353); parse PTR/SRV/TXT/A from either section; `TXT MAC` as deviceID; union with SSDP by deviceID; the product model stays from `/info`. Paths: `discovery/`, tests. **Deps:** none.
+- [x] **82. Specs and docs:** hardware specs for an alarm on the Testgerät (volume 1 as target), a sleep timer across an OCT restart, and an mDNS listing that only reads answers (probes only the approved speakers); re-test guide entries; progress log. **Deps:** T78-T81.
+
 ### Milestone 14 (Setup complete, playback confirmed)
 
 Evidence: a speaker whose language is 0 counts as not set up for the firmware: it always wakes into
