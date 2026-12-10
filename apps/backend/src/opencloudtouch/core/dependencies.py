@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Depends, Request
 
+from opencloudtouch.alarms.service import AlarmService
 from opencloudtouch.dlna.native_service import DlnaNativeService
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.repository import DeviceRepository
@@ -121,6 +122,11 @@ def get_play_service(request: Request) -> PlayService:
 def get_sleep_timer_service(request: Request) -> SleepTimerService:
     """Get the sleep timer service from app.state (FastAPI dependency)."""
     return request.app.state.sleep_timer_service
+
+
+def get_alarm_service(request: Request) -> AlarmService:
+    """Get the alarm service from app.state (FastAPI dependency)."""
+    return request.app.state.alarm_service
 
 
 def get_marge_service(request: Request) -> MargeService:

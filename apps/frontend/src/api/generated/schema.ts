@@ -731,7 +731,7 @@ export interface paths {
      * @description Put the speaker (a zone master: the whole zone) into standby after *minutes*.
      *
      *     The last minute fades the volume down; after standby the volume is set back. A new
-     *     timer replaces a running one. Timers live in memory: an OCT restart drops them.
+     *     timer replaces a running one. A running timer survives an OCT restart.
      */
     put: operations["set_sleep_timer_api_devices__device_id__sleep_timer_put"];
     post?: never;
@@ -2400,6 +2400,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/alarms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Alarms
+     * @description All alarms, with the OCT server's local time and time zone they ring in.
+     */
+    get: operations["list_alarms_api_alarms_get"];
+    put?: never;
+    /**
+     * Create Alarm
+     * @description Add an alarm: at the time the speaker wakes on the preset and fades in to the volume.
+     */
+    post: operations["create_alarm_api_alarms_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/alarms/{alarm_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Update Alarm
+     * @description Change an alarm (also to switch it on or off).
+     */
+    put: operations["update_alarm_api_alarms__alarm_id__put"];
+    post?: never;
+    /**
+     * Delete Alarm
+     * @description Remove an alarm.
+     */
+    delete: operations["delete_alarm_api_alarms__alarm_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/stereo-pairs": {
     parameters: {
       query?: never;
@@ -2894,6 +2942,111 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Alarm */
+    Alarm: {
+      /**
+       * Device Id
+       * @description Speaker (a zone master plays to its zone)
+       */
+      device_id: string;
+      /**
+       * Time
+       * @description HH:MM in the OCT server's local time
+       */
+      time: string;
+      /**
+       * Days
+       * @description Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off
+       */
+      days?: number[];
+      /**
+       * Preset
+       * @description Preset slot the speaker plays
+       */
+      preset: number;
+      /**
+       * Volume
+       * @description Volume at the end of the fade-in
+       * @default 20
+       */
+      volume: number;
+      /**
+       * Fade In
+       * @description Seconds from volume 1 to the target
+       * @default 60
+       */
+      fade_in: number;
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled: boolean;
+      /** Id */
+      id: number;
+      /** Last Run At */
+      last_run_at?: string | null;
+      /**
+       * Last Result
+       * @description played; no_playback: the speaker played nothing (empty slot); failed
+       */
+      last_result?: ("played" | "no_playback" | "failed") | null;
+    };
+    /** AlarmIn */
+    AlarmIn: {
+      /**
+       * Device Id
+       * @description Speaker (a zone master plays to its zone)
+       */
+      device_id: string;
+      /**
+       * Time
+       * @description HH:MM in the OCT server's local time
+       */
+      time: string;
+      /**
+       * Days
+       * @description Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off
+       */
+      days?: number[];
+      /**
+       * Preset
+       * @description Preset slot the speaker plays
+       */
+      preset: number;
+      /**
+       * Volume
+       * @description Volume at the end of the fade-in
+       * @default 20
+       */
+      volume: number;
+      /**
+       * Fade In
+       * @description Seconds from volume 1 to the target
+       * @default 60
+       */
+      fade_in: number;
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled: boolean;
+    };
+    /** AlarmList */
+    AlarmList: {
+      /**
+       * Server Time
+       * Format: date-time
+       * @description The OCT server's local time
+       */
+      server_time: string;
+      /**
+       * Time Zone
+       * @description Name of the OCT server's time zone
+       */
+      time_zone: string;
+      /** Alarms */
+      alarms: components["schemas"]["Alarm"][];
+    };
     /**
      * AuditBatchRequest
      * @description Batch of audit entries (reduces HTTP roundtrips).
@@ -9016,6 +9169,144 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  list_alarms_api_alarms_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlarmList"];
+        };
+      };
+    };
+  };
+  create_alarm_api_alarms_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlarmIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alarm"];
+        };
+      };
+      /** @description Alarm or speaker not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_alarm_api_alarms__alarm_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alarm_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlarmIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alarm"];
+        };
+      };
+      /** @description Alarm or speaker not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_alarm_api_alarms__alarm_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alarm_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Alarm or speaker not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };

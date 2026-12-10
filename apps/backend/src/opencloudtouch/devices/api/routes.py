@@ -950,7 +950,7 @@ async def set_sleep_timer(
     """Put the speaker (a zone master: the whole zone) into standby after *minutes*.
 
     The last minute fades the volume down; after standby the volume is set back. A new
-    timer replaces a running one. Timers live in memory: an OCT restart drops them.
+    timer replaces a running one. A running timer survives an OCT restart.
     """
     try:
         timer = await timers.start(device_id, body.minutes)

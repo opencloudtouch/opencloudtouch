@@ -1,0 +1,215 @@
+"""Alarm kept by OCT (Milestone 13, task 78): the SoundTouch 10 has none (pkg-11 section 9).
+
+Hardware facts used here: a preset key wakes a speaker in standby and plays the slot; the wake
+forces the turn-on volume (10) about a second later (GAP-32); an empty slot plays nothing and
+reports INVALID_SOURCE (pkg-11, verified 2026-12-01).
+"""
+
+import asyncio
+from datetime import datetime
+from types import SimpleNamespace
+
+import pytest
+
+from opencloudtouch.alarms.models import Alarm, AlarmIn
+from opencloudtouch.alarms.repository import AlarmRepository
+from opencloudtouch.alarms.service import AlarmService, next_run
+
+WED = datetime(2026, 12, 9, 6, 30)  # a Wednesday (weekday 2)
+
+
+def _alarm(**kw) -> Alarm:
+    data = {"id": 1, "device_id": "A", "time": "07:00", "days": [], "preset": 2, "volume": 20,
+            "fade_in": 30}
+    return Alarm(**{**data, **kw})
+
+
+@pytest.mark.parametrize(
+    ("time", "days", "after", "expected"),
+    [
+        ("07:00", [], WED, datetime(2026, 12, 9, 7, 0)),  # once: today, still ahead
+        ("06:00", [], WED, datetime(2026, 12, 10, 6, 0)),  # once: today passed -> tomorrow
+        ("07:00", [4, 5], WED, datetime(2026, 12, 11, 7, 0)),  # Fri/Sat -> Friday
+        ("06:30", [2], WED, datetime(2026, 12, 16, 6, 30)),  # exactly now counts as past
+        ("23:59", [0], datetime(2026, 12, 14, 23, 59, 30), datetime(2026, 12, 21, 23, 59)),
+    ],
+)
+def test_next_run(time, days, after, expected):
+    assert next_run(_alarm(time=time, days=days), after) == expected
+
+
+class FakeSpeaker:
+    def __init__(self, source="STANDBY", volume=30, plays=True):
+        self.source, self.volume, self.plays = source, volume, plays
+        self.keys: list[str] = []
+        self.volumes: list[int] = []
+        self.hand: dict[int, int] = {}  # after the n-th volume write, a user sets this level
+
+    async def get_now_playing(self):
+        return SimpleNamespace(source=self.source)
+
+    async def get_volume(self):
+        return SimpleNamespace(actual=self.volume)
+
+    async def set_volume(self, level):
+        self.volume = level
+        self.volumes.append(level)
+        if len(self.volumes) in self.hand:
+            self.volume = self.hand[len(self.volumes)]
+
+    async def press_key(self, key, state="both"):
+        self.keys.append(key)
+        self.source = "STORED_MUSIC" if self.plays else "INVALID_SOURCE"
+        self.volume = 10  # the firmware's turn-on volume (GAP-32)
+
+    async def close(self):
+        pass
+
+
+async def _instant(_seconds):
+    await asyncio.sleep(0)
+
+
+@pytest.fixture
+async def service(tmp_path):
+    repo = AlarmRepository(tmp_path / "oct.db")
+    await repo.initialize()
+    speaker = FakeSpeaker()
+
+    class Devices:
+        async def get_by_device_id(self, device_id):
+            return SimpleNamespace(device_id="A", ip="10.0.0.1") if device_id == "A" else None
+
+    svc = AlarmService(repo, Devices(), client_factory=lambda url: svc.speaker, sleep=_instant)
+    svc.speaker = speaker
+    yield svc
+    await svc.stop()
+    await repo.close()
+
+
+async def test_create_list_update_delete(service):
+    alarm = await service.create(AlarmIn(device_id="A", time="07:15", days=[0, 1], preset=3))
+    assert alarm.id and alarm.enabled and alarm.volume == 20 and alarm.fade_in == 60
+    assert [a.id for a in await service.list()] == [alarm.id]
+    changed = await service.update(alarm.id, AlarmIn(device_id="A", time="08:00", preset=1))
+    assert changed is not None and changed.time == "08:00" and changed.days == []
+    assert await service.delete(alarm.id) is True
+    assert await service.list() == []
+    assert await service.update(alarm.id, AlarmIn(device_id="A", time="08:00", preset=1)) is None
+
+
+async def test_an_unknown_speaker_is_refused(service):
+    with pytest.raises(LookupError):
+        await service.create(AlarmIn(device_id="nope", time="07:00", preset=1))
+
+
+async def test_firing_from_standby_starts_at_volume_1_and_fades_in(service):
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, volume=13, fade_in=60)
+    )
+    await service.fire(alarm)
+
+    speaker = service.speaker
+    assert speaker.keys == ["PRESET_2"]
+    assert speaker.volumes[0] == 1  # set before the wake, kept in standby
+    assert 1 in speaker.volumes[1:3]  # and again after the firmware's turn-on volume
+    assert speaker.volumes[-1] == 13
+    assert speaker.volumes == sorted(speaker.volumes)  # only rising
+    stored = (await service.list())[0]
+    assert stored.last_result == "played" and stored.last_run_at is not None
+    assert stored.enabled  # a repeating alarm stays on
+
+
+async def test_a_one_time_alarm_switches_itself_off(service):
+    alarm = await service.create(AlarmIn(device_id="A", time="07:00", preset=2, fade_in=0))
+    await service.fire(alarm)
+    stored = (await service.list())[0]
+    assert stored.enabled is False and service.speaker.volume == 20
+
+
+async def test_a_volume_changed_by_hand_stops_the_fade(service):
+    service.speaker.hand = {4: 25}  # during the fade the user turns it up to 25
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, volume=40, fade_in=60)
+    )
+    await service.fire(alarm)
+    assert service.speaker.volume == 25
+    assert (await service.list())[0].last_result == "played"
+
+
+async def test_an_empty_slot_is_reported_and_not_faded(service):
+    service.speaker.plays = False
+    alarm = await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=5))
+    await service.fire(alarm)
+    assert (await service.list())[0].last_result == "no_playback"
+    assert service.speaker.volume == 1
+
+
+async def test_a_playing_speaker_keeps_its_volume_as_the_start(service):
+    service.speaker.source, service.speaker.volume = "LOCAL_INTERNET_RADIO", 30
+
+    async def press(key, state="both"):  # no wake: no turn-on volume
+        service.speaker.keys.append(key)
+
+    service.speaker.press_key = press
+    alarm = await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    await service.fire(alarm)
+    assert 1 not in service.speaker.volumes  # never jumps down to 1
+    assert service.speaker.volume == 30  # above the target: left as it is
+
+
+async def test_a_speaker_that_cannot_be_reached_gives_failed(service):
+    async def broken(key, state="both"):
+        raise OSError("unreachable")
+
+    service.speaker.press_key = broken
+    alarm = await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    await service.fire(alarm)
+    assert (await service.list())[0].last_result == "failed"
+
+
+async def test_tick_fires_the_alarms_due_since_the_last_check(service):
+    service._now = lambda: datetime(2026, 12, 9, 6, 0)  # saved before the checked window
+    due = await service.create(AlarmIn(device_id="A", time="06:45", days=[2], preset=2))
+    await service.create(AlarmIn(device_id="A", time="07:30", days=[2], preset=3))
+    off = await service.create(
+        AlarmIn(device_id="A", time="06:40", days=[2], preset=4, enabled=False)
+    )
+    fired: list[int] = []
+
+    async def record(alarm):
+        fired.append(alarm.id)
+
+    service.fire = record
+    await service.tick(WED, datetime(2026, 12, 9, 6, 50))
+    assert fired == [due.id] and off.id not in fired
+
+
+async def test_an_alarm_saved_after_its_time_does_not_ring_at_once(service):
+    service._now = lambda: datetime(2026, 12, 9, 7, 0, 30)
+    await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    fired: list[int] = []
+
+    async def record(alarm):
+        fired.append(alarm.id)
+
+    service.fire = record
+    await service.tick(WED, datetime(2026, 12, 9, 7, 1))
+    assert fired == []
+
+
+async def test_the_running_schedule_rings_an_alarm_at_its_time(service):
+    import time
+    from datetime import timedelta
+
+    base, t0 = datetime(2026, 12, 9, 6, 59, 59, 800000), time.monotonic()
+    service._now = lambda: base + timedelta(seconds=time.monotonic() - t0)
+    rang = asyncio.Event()
+
+    async def record(alarm):
+        rang.set()
+
+    service.fire = record
+    service.start()
+    await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    await asyncio.wait_for(rang.wait(), timeout=3)

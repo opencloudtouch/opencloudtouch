@@ -1076,8 +1076,7 @@ paths:
         The last minute fades the volume down; after standby the volume is set back.
         A new
 
-        timer replaces a running one. Timers live in memory: an OCT restart drops
-        them.'
+        timer replaces a running one. A running timer survives an OCT restart.'
       operationId: set_sleep_timer_api_devices__device_id__sleep_timer_put
       parameters:
       - name: device_id
@@ -3501,6 +3500,108 @@ paths:
                 $ref: '#/components/schemas/ZoneStatus'
         '422':
           description: Invalid new master
+  /api/alarms:
+    get:
+      tags:
+      - Alarms
+      summary: List Alarms
+      description: All alarms, with the OCT server's local time and time zone they
+        ring in.
+      operationId: list_alarms_api_alarms_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlarmList'
+    post:
+      tags:
+      - Alarms
+      summary: Create Alarm
+      description: 'Add an alarm: at the time the speaker wakes on the preset and
+        fades in to the volume.'
+      operationId: create_alarm_api_alarms_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlarmIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alarm'
+        '404':
+          description: Alarm or speaker not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/alarms/{alarm_id}:
+    put:
+      tags:
+      - Alarms
+      summary: Update Alarm
+      description: Change an alarm (also to switch it on or off).
+      operationId: update_alarm_api_alarms__alarm_id__put
+      parameters:
+      - name: alarm_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Alarm Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlarmIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alarm'
+        '404':
+          description: Alarm or speaker not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Alarms
+      summary: Delete Alarm
+      description: Remove an alarm.
+      operationId: delete_alarm_api_alarms__alarm_id__delete
+      parameters:
+      - name: alarm_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Alarm Id
+      responses:
+        '204':
+          description: Successful Response
+        '404':
+          description: Alarm or speaker not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/stereo-pairs:
     get:
       tags:
@@ -4258,6 +4359,147 @@ paths:
               schema: {}
 components:
   schemas:
+    Alarm:
+      properties:
+        device_id:
+          type: string
+          minLength: 1
+          title: Device Id
+          description: Speaker (a zone master plays to its zone)
+        time:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          title: Time
+          description: HH:MM in the OCT server's local time
+        days:
+          items:
+            type: integer
+          type: array
+          title: Days
+          description: 'Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches
+            itself off'
+        preset:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Preset
+          description: Preset slot the speaker plays
+        volume:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Volume
+          description: Volume at the end of the fade-in
+          default: 20
+        fade_in:
+          type: integer
+          maximum: 600.0
+          minimum: 0.0
+          title: Fade In
+          description: Seconds from volume 1 to the target
+          default: 60
+        enabled:
+          type: boolean
+          title: Enabled
+          default: true
+        id:
+          type: integer
+          title: Id
+        last_run_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Run At
+        last_result:
+          anyOf:
+          - type: string
+            enum:
+            - played
+            - no_playback
+            - failed
+          - type: 'null'
+          title: Last Result
+          description: 'played; no_playback: the speaker played nothing (empty slot);
+            failed'
+      type: object
+      required:
+      - device_id
+      - time
+      - preset
+      - id
+      title: Alarm
+    AlarmIn:
+      properties:
+        device_id:
+          type: string
+          minLength: 1
+          title: Device Id
+          description: Speaker (a zone master plays to its zone)
+        time:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          title: Time
+          description: HH:MM in the OCT server's local time
+        days:
+          items:
+            type: integer
+          type: array
+          title: Days
+          description: 'Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches
+            itself off'
+        preset:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Preset
+          description: Preset slot the speaker plays
+        volume:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Volume
+          description: Volume at the end of the fade-in
+          default: 20
+        fade_in:
+          type: integer
+          maximum: 600.0
+          minimum: 0.0
+          title: Fade In
+          description: Seconds from volume 1 to the target
+          default: 60
+        enabled:
+          type: boolean
+          title: Enabled
+          default: true
+      type: object
+      required:
+      - device_id
+      - time
+      - preset
+      title: AlarmIn
+    AlarmList:
+      properties:
+        server_time:
+          type: string
+          format: date-time
+          title: Server Time
+          description: The OCT server's local time
+        time_zone:
+          type: string
+          title: Time Zone
+          description: Name of the OCT server's time zone
+        alarms:
+          items:
+            $ref: '#/components/schemas/Alarm'
+          type: array
+          title: Alarms
+      type: object
+      required:
+      - server_time
+      - time_zone
+      - alarms
+      title: AlarmList
     AuditBatchRequest:
       properties:
         entries:
