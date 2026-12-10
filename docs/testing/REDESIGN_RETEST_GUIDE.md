@@ -1189,6 +1189,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/discovery.spec.ts` (Test 1) | 2026-12-07 | grün; Tests 2/3 liefen einmal rot (Suche über die falsche Netzwerkkarte, behoben), danach als opt-in markiert, weil sie in diesem Haushalt alle 16 Lautsprecher lesen würden; Listener-Nachweis von Hand: Zweitgerät nach 21 s zurück |
 | `tests/hardware/play-now.cy.ts` (T39) | 2026-12-09 | erst rot (zu frühes „Spielt auf“ beim Neustart und bei DLNA, behoben), dann zweimal grün (5/5); ein Zwischenlauf rot durch einen Serverfehler der RadioBrowser-Suche (externer Dienst) |
 | `tests/hardware-pw/state-sync.spec.ts` | 2026-12-09 | rot nur im letzten Schritt: der Lautsprecher wacht über die Einschalttaste im Modus SETUP auf (Gerätesprache nicht gesetzt, eigener Punkt), alle Synchronprüfungen davor grün |
+| `tests/hardware/preset-start-steady.cy.ts` (DLNA-Preset 3) | 2026-12-10 | grün (3 Läufe): die Zeile zeigt „spielt“ erst nach dem Puffern des Lautsprechers; seine frühen PLAY-Meldungen beim Preset-Start tragen keinen Preset-Bezug und lassen die Zeile auf „startet“ |
 
 **Bekannte Fehler aus diesen Läufen**
 

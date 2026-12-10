@@ -873,3 +873,19 @@ local commit, no push.
   not checked.
 - Verification: backend unit+regression 3413 passed; frontend 1600 passed; `tsc`, `eslint` clean.
   Testgerät left in standby, volume 1, presets unchanged (1, 2, 3, 4, 6).
+
+### Follow-up: throttle scope, DLNA presets, preset rows (2026-12-10)
+
+- **Throttle:** the backend SSE throttle (`THROTTLE_INTERVALS`) holds only `EventType.VOLUME`; no
+  other backend coalescing of device events exists (the ICY worker debounces only its own probes).
+- **DLNA presets on the Testgerät:** preset 4 ("25") now points to the current Gerbera album
+  (location 151533, was 151679; backup `.out/hw-verify/presets-1210/presets-before.xml`). It still
+  fails: the album is FLAC 24 bit / 96 kHz, which the speaker does not play (`errorUpdate`, then
+  `INVALID_SOURCE`); "The Doors" (MP3) plays. Preset 1 ("The Fray") is not on the Gerbera server
+  any more (no match among 11444 entries), so it was left unchanged.
+- **Preset rows:** measured twice with the old code, DLNA preset 3 started from a radio station:
+  the speaker's early PLAY reports carry no preset match (`preset_number` null), so the row stays
+  "starting" and turns "playing" only with the PLAY after BUFFERING (about 3.4-3.8 s). No code
+  change needed. `preset-start-steady.cy.ts` now asserts this (row "playing" not before the
+  speaker's BUFFERING since the click) and ran green.
+- Testgerät left in standby, volume 1; test OCT stopped.
