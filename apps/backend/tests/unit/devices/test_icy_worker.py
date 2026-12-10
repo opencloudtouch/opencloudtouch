@@ -298,6 +298,7 @@ class TestEnrichmentKeepsSettings:
 
         result = await IcyWorker(get_stream_url=_stream_url_found).on_event(event)
 
-        assert result is not None and result.now_playing is not None
+        assert result is not None
+        assert result.now_playing is not None
         assert result.now_playing.shuffle_setting == "SHUFFLE_ON"
         assert result.now_playing.repeat_setting == "REPEAT_ALL"

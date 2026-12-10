@@ -7,6 +7,7 @@ import json
 import logging
 import secrets
 import unicodedata
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, List, Optional
 
@@ -17,44 +18,31 @@ from opencloudtouch.core.repository import BaseRepository
 logger = logging.getLogger(__name__)
 
 
+@dataclass(eq=False)  # identity equality/hash as before
 class Device:
     """Device model."""
 
-    def __init__(
-        self,
-        device_id: str,
-        ip: str,
-        name: str,
-        model: str,
-        mac_address: str,
-        firmware_version: str,
-        schema_version: Optional[str] = None,
-        last_seen: Optional[datetime] = None,
-        id: Optional[int] = None,
-        setup_status: str = "unknown",
-        ssh_permanent: bool = False,
-        setup_completed_at: Optional[datetime] = None,
-        marge_account_uuid: Optional[str] = None,
-        capabilities: Optional[dict[str, Any]] = None,
-        uuid_source: str = "unknown",
-    ):
-        self.id = id
-        self.device_id = device_id
-        self.ip = ip
-        self.name = name
-        self.model = model
-        self.mac_address = mac_address
-        self.firmware_version = firmware_version
-        self.schema_version = schema_version or self._extract_schema_version(
-            firmware_version
+    device_id: str
+    ip: str
+    name: str
+    model: str
+    mac_address: str
+    firmware_version: str
+    schema_version: Optional[str] = None
+    last_seen: Optional[datetime] = None
+    id: Optional[int] = None
+    setup_status: str = "unknown"
+    ssh_permanent: bool = False
+    setup_completed_at: Optional[datetime] = None
+    marge_account_uuid: Optional[str] = None
+    capabilities: Optional[dict[str, Any]] = None
+    uuid_source: str = "unknown"
+
+    def __post_init__(self) -> None:
+        self.schema_version = self.schema_version or self._extract_schema_version(
+            self.firmware_version
         )
-        self.last_seen = last_seen or datetime.now(UTC)
-        self.setup_status = setup_status
-        self.ssh_permanent = ssh_permanent
-        self.setup_completed_at = setup_completed_at
-        self.marge_account_uuid = marge_account_uuid
-        self.capabilities = capabilities
-        self.uuid_source = uuid_source
+        self.last_seen = self.last_seen or datetime.now(UTC)
 
     @staticmethod
     def _extract_schema_version(firmware_version: str) -> str:

@@ -273,61 +273,40 @@ describe("NowPlaying Component", () => {
       expect(container.querySelector(".np-source")).not.toBeInTheDocument();
     });
 
-    it("should show AUX badge for AUX source", () => {
+    it.each([
+      { badge: "AUX", source: "AUX", selector: ".np-source.aux" },
+      { badge: "AirPlay", source: "AIRPLAY", selector: ".np-source.airplay" },
+      { badge: "TV", source: "TV", selector: ".np-source.tv" },
+      { badge: "streaming", source: "SPOTIFY", selector: ".np-source.streaming" },
+    ])("should show $badge badge for $source source", ({ source, selector }) => {
       const nowPlaying = {
-        source: "AUX",
+        source,
         play_status: "PLAY_STATE",
       };
 
       const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
 
-      expect(container.querySelector(".np-source.aux")).toBeInTheDocument();
-    });
-
-    it("should show AirPlay badge for AIRPLAY source", () => {
-      const nowPlaying = {
-        source: "AIRPLAY",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.airplay")).toBeInTheDocument();
-    });
-
-    it("should show TV badge for TV source", () => {
-      const nowPlaying = {
-        source: "TV",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.tv")).toBeInTheDocument();
-    });
-
-    it("should show streaming badge for SPOTIFY source", () => {
-      const nowPlaying = {
-        source: "SPOTIFY",
-        play_status: "PLAY_STATE",
-      };
-
-      const { container } = render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(container.querySelector(".np-source.streaming")).toBeInTheDocument();
+      expect(container.querySelector(selector)).toBeInTheDocument();
     });
   });
 
   describe("Bluetooth Source Display", () => {
-    it('should show "Bluetooth" for BLUETOOTH source without station', () => {
+    it.each([
+      { source: "BLUETOOTH", label: "Bluetooth" },
+      { source: "INTERNET_RADIO", label: "No station" },
+      { source: "AUX", label: "AUX" },
+      { source: "AIRPLAY", label: "AirPlay" },
+      { source: "DLNA", label: "DLNA" },
+      { source: "TV", label: "TV / HDMI" },
+    ])('should show "$label" for $source source without station', ({ source, label }) => {
       const nowPlaying = {
-        source: "BLUETOOTH",
+        source,
         play_status: "PLAY_STATE",
       };
 
       render(<NowPlaying nowPlaying={nowPlaying} />);
 
-      expect(screen.getByText("Bluetooth")).toBeInTheDocument();
+      expect(screen.getByText(label)).toBeInTheDocument();
     });
 
     it("should show source and device name for BLUETOOTH source with station", () => {
@@ -340,61 +319,6 @@ describe("NowPlaying Component", () => {
       render(<NowPlaying nowPlaying={nowPlaying} />);
 
       expect(screen.getByText("Bluetooth · iPhone von Max")).toBeInTheDocument();
-    });
-
-    it('should show "No station" for non-BLUETOOTH source without station', () => {
-      const nowPlaying = {
-        source: "INTERNET_RADIO",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("No station")).toBeInTheDocument();
-    });
-
-    it('should show "AUX" for AUX source', () => {
-      const nowPlaying = {
-        source: "AUX",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("AUX")).toBeInTheDocument();
-    });
-
-    it('should show "AirPlay" for AIRPLAY source', () => {
-      const nowPlaying = {
-        source: "AIRPLAY",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("AirPlay")).toBeInTheDocument();
-    });
-
-    it('should show "DLNA" for DLNA source', () => {
-      const nowPlaying = {
-        source: "DLNA",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("DLNA")).toBeInTheDocument();
-    });
-
-    it('should show "TV / HDMI" for TV source', () => {
-      const nowPlaying = {
-        source: "TV",
-        play_status: "PLAY_STATE",
-      };
-
-      render(<NowPlaying nowPlaying={nowPlaying} />);
-
-      expect(screen.getByText("TV / HDMI")).toBeInTheDocument();
     });
   });
 

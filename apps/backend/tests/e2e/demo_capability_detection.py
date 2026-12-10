@@ -256,7 +256,7 @@ async def demo_real_device(device_ip: str):
         print("\n\n🧪 Testing graceful degradation (HDMI endpoint)...")
         from bosesoundtouchapi.uri import SoundTouchNodes
 
-        hdmi_result = await safe_api_call(
+        hdmi_result = safe_api_call(
             client, SoundTouchNodes.productcechdmicontrol, "HDMI Control"
         )
 

@@ -27,60 +27,33 @@ describe("VolumeSlider Component", () => {
       expect(slider).toHaveAttribute("aria-valuenow", "45");
     });
 
-    it("should call onVolumeChange with +5 on ArrowRight", () => {
+    it.each([
+      {
+        title: "should call onVolumeChange with +5 on ArrowRight",
+        volume: 50,
+        key: "ArrowRight",
+        expected: 55,
+      },
+      {
+        title: "should call onVolumeChange with -5 on ArrowLeft",
+        volume: 50,
+        key: "ArrowLeft",
+        expected: 45,
+      },
+      { title: "should clamp ArrowLeft at 0", volume: 3, key: "ArrowLeft", expected: 0 },
+      { title: "should clamp ArrowRight at 100", volume: 98, key: "ArrowRight", expected: 100 },
+    ])("$title", ({ volume, key, expected }) => {
       const mockOnVolumeChange = vi.fn();
       render(
         <VolumeSlider
-          volume={50}
+          volume={volume}
           onVolumeChange={mockOnVolumeChange}
           muted={false}
           onMuteToggle={vi.fn()}
         />
       );
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
-      expect(mockOnVolumeChange).toHaveBeenCalledWith(55);
-    });
-
-    it("should call onVolumeChange with -5 on ArrowLeft", () => {
-      const mockOnVolumeChange = vi.fn();
-      render(
-        <VolumeSlider
-          volume={50}
-          onVolumeChange={mockOnVolumeChange}
-          muted={false}
-          onMuteToggle={vi.fn()}
-        />
-      );
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
-      expect(mockOnVolumeChange).toHaveBeenCalledWith(45);
-    });
-
-    it("should clamp ArrowLeft at 0", () => {
-      const mockOnVolumeChange = vi.fn();
-      render(
-        <VolumeSlider
-          volume={3}
-          onVolumeChange={mockOnVolumeChange}
-          muted={false}
-          onMuteToggle={vi.fn()}
-        />
-      );
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
-      expect(mockOnVolumeChange).toHaveBeenCalledWith(0);
-    });
-
-    it("should clamp ArrowRight at 100", () => {
-      const mockOnVolumeChange = vi.fn();
-      render(
-        <VolumeSlider
-          volume={98}
-          onVolumeChange={mockOnVolumeChange}
-          muted={false}
-          onMuteToggle={vi.fn()}
-        />
-      );
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
-      expect(mockOnVolumeChange).toHaveBeenCalledWith(100);
+      fireEvent.keyDown(screen.getByRole("slider"), { key });
+      expect(mockOnVolumeChange).toHaveBeenCalledWith(expected);
     });
   });
 

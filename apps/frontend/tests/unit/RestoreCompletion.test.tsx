@@ -40,40 +40,28 @@ describe("RestoreCompletion", () => {
     },
   ];
 
-  it("renders title", () => {
+  it.each([
+    { title: "renders title", restoreType: "clean", text: "Restore Complete" },
+    {
+      title: "shows clean restore summary for clean type",
+      restoreType: "clean",
+      text: "Clean Restore Summary",
+    },
+    {
+      title: "shows backup restore summary for backup type",
+      restoreType: "backup",
+      text: "Backup Restore Summary",
+    },
+  ] as const)("$title", ({ restoreType, text }) => {
     render(
       <RestoreCompletion
         stepNumber={5}
-        restoreType="clean"
+        restoreType={restoreType}
         steps={completedSteps}
         onFinish={vi.fn()}
       />
     );
-    expect(screen.getByText("Restore Complete")).toBeInTheDocument();
-  });
-
-  it("shows clean restore summary for clean type", () => {
-    render(
-      <RestoreCompletion
-        stepNumber={5}
-        restoreType="clean"
-        steps={completedSteps}
-        onFinish={vi.fn()}
-      />
-    );
-    expect(screen.getByText("Clean Restore Summary")).toBeInTheDocument();
-  });
-
-  it("shows backup restore summary for backup type", () => {
-    render(
-      <RestoreCompletion
-        stepNumber={5}
-        restoreType="backup"
-        steps={completedSteps}
-        onFinish={vi.fn()}
-      />
-    );
-    expect(screen.getByText("Backup Restore Summary")).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it("lists completed steps", () => {

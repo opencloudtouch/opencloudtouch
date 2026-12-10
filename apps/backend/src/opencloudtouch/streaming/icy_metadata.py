@@ -153,15 +153,8 @@ def _parse_metadata_block(
     return remaining, consumed, result
 
 
-async def _read_icy_stream(
-    response: httpx.Response,
-    station_name: str | None,
-) -> IcyMetadata | None:
-    """Read ICY metadata from an open stream response."""
-    # icy-url usually names the station homepage: only an image URL can be artwork
-    icy_url = response.headers.get("icy-url") or ""
-    icy_logo_url = icy_url if is_image_url(icy_url) else None
-    metaint_str = response.headers.get("icy-metaint")
+def _parse_metaint(metaint_str: str | None) -> int | None:
+    """Metadata interval of the icy-metaint header; None if missing or unusable."""
     if not metaint_str:
         logger.debug("No icy-metaint header")
         return None
@@ -174,6 +167,20 @@ async def _read_icy_stream(
 
     if metaint <= 0:
         logger.debug("icy-metaint <= 0")
+        return None
+    return metaint
+
+
+async def _read_icy_stream(
+    response: httpx.Response,
+    station_name: str | None,
+) -> IcyMetadata | None:
+    """Read ICY metadata from an open stream response."""
+    # icy-url usually names the station homepage: only an image URL can be artwork
+    icy_url = response.headers.get("icy-url") or ""
+    icy_logo_url = icy_url if is_image_url(icy_url) else None
+    metaint = _parse_metaint(response.headers.get("icy-metaint"))
+    if metaint is None:
         return None
 
     buffer = bytearray()

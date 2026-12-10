@@ -247,43 +247,35 @@ function MarqueeText({
   );
 }
 
-export default function NowPlaying({
+function EmptyNowPlaying({ headerAction }: Readonly<Pick<NowPlayingProps, "headerAction">>) {
+  const { t } = useTranslation();
+  return (
+    <div className="np np--empty">
+      <div className="np-header si-head">
+        {headerAction ? <div className="si-b-left" /> : null}
+        {headerAction}
+      </div>
+      <div className="np-art">
+        <div className="np-empty-inner">
+          <span className="np-empty-icon" aria-hidden="true">
+            {Icon.Music(28)}
+          </span>
+          <div className="np-placeholder">{t("player.noPlayback")}</div>
+        </div>
+      </div>
+      <div className="np-info" />
+    </div>
+  );
+}
+
+function NowPlayingHeader({
   nowPlaying,
   headerLabel,
   headerAction,
-}: Readonly<NowPlayingProps>) {
+}: Readonly<
+  { nowPlaying: NowPlayingData } & Pick<NowPlayingProps, "headerLabel" | "headerAction">
+>) {
   const { t } = useTranslation();
-  const [trackOverflows, setTrackOverflows] = useState(false);
-  const [artistOverflows, setArtistOverflows] = useState(false);
-  const [activeMarquee, setActiveMarquee] = useState<"track" | "artist">("track");
-
-  const track = nowPlaying?.track;
-  const artist = nowPlaying?.artist;
-  useEffect(() => setTrackOverflows(false), [track]);
-  useEffect(() => setArtistOverflows(false), [artist]);
-
-  const bothOverflow = trackOverflows && artistOverflows;
-
-  if (!nowPlaying) {
-    return (
-      <div className="np np--empty">
-        <div className="np-header si-head">
-          {headerAction ? <div className="si-b-left" /> : null}
-          {headerAction}
-        </div>
-        <div className="np-art">
-          <div className="np-empty-inner">
-            <span className="np-empty-icon" aria-hidden="true">
-              {Icon.Music(28)}
-            </span>
-            <div className="np-placeholder">{t("player.noPlayback")}</div>
-          </div>
-        </div>
-        <div className="np-info" />
-      </div>
-    );
-  }
-
   // With the source switch the three choosable sources are shown by its pressed button: no extra badge for them.
   const badge =
     headerAction && SWITCH_SOURCES.has(nowPlaying.source ?? "")
@@ -302,39 +294,72 @@ export default function NowPlaying({
       nowPlaying.preset_number,
       nowPlaying.preset_name
     );
+  return (
+    <div className={`np-header${headerAction ? " si-head" : ""}`}>
+      {headerAction ? (
+        <div className="si-b-left">
+          {badge}
+          <div className="np-station si-label" title={label}>
+            {label}
+          </div>
+        </div>
+      ) : (
+        <>
+          {badge}
+          <div className="np-station" title={label}>
+            {label}
+          </div>
+        </>
+      )}
+      {headerAction}
+    </div>
+  );
+}
+
+function NowPlayingArt({ nowPlaying }: Readonly<{ nowPlaying: NowPlayingData }>) {
   // AUX has no cover; Bluetooth often has none: a quiet icon tile instead of a stock picture
   const tile =
     !nowPlaying.art_url && (nowPlaying.source === "AUX" || nowPlaying.source === "BLUETOOTH");
+  if (tile) {
+    return (
+      <div className="np-art np-art--none" aria-hidden="true">
+        {nowPlaying.source === "AUX" ? Icon.Headphones(56) : Icon.Bluetooth(56)}
+      </div>
+    );
+  }
+  return (
+    <div className="np-art">
+      <ArtworkImage artUrl={nowPlaying.art_url} />
+    </div>
+  );
+}
+
+export default function NowPlaying({
+  nowPlaying,
+  headerLabel,
+  headerAction,
+}: Readonly<NowPlayingProps>) {
+  const [trackOverflows, setTrackOverflows] = useState(false);
+  const [artistOverflows, setArtistOverflows] = useState(false);
+  const [activeMarquee, setActiveMarquee] = useState<"track" | "artist">("track");
+
+  const track = nowPlaying?.track;
+  const artist = nowPlaying?.artist;
+  useEffect(() => setTrackOverflows(false), [track]);
+  useEffect(() => setArtistOverflows(false), [artist]);
+
+  const bothOverflow = trackOverflows && artistOverflows;
+
+  if (!nowPlaying) return <EmptyNowPlaying headerAction={headerAction} />;
 
   return (
     <div className="np">
-      <div className={`np-header${headerAction ? " si-head" : ""}`}>
-        {headerAction ? (
-          <div className="si-b-left">
-            {badge}
-            <div className="np-station si-label" title={label}>
-              {label}
-            </div>
-          </div>
-        ) : (
-          <>
-            {badge}
-            <div className="np-station" title={label}>
-              {label}
-            </div>
-          </>
-        )}
-        {headerAction}
-      </div>
-      {tile ? (
-        <div className="np-art np-art--none" aria-hidden="true">
-          {nowPlaying.source === "AUX" ? Icon.Headphones(56) : Icon.Bluetooth(56)}
-        </div>
-      ) : (
-        <div className="np-art">
-          <ArtworkImage artUrl={nowPlaying.art_url} />
-        </div>
-      )}
+      <NowPlayingHeader
+        nowPlaying={nowPlaying}
+        headerLabel={headerLabel}
+        headerAction={headerAction}
+      />
+      <NowPlayingArt nowPlaying={nowPlaying} />
       <div className="np-info">
         {nowPlaying.track && (
           <MarqueeText

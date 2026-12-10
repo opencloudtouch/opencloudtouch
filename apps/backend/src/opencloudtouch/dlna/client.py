@@ -243,85 +243,75 @@ class DlnaClient:
             return BrowsePage([], returned or 0, total)
 
         didl_root = parse_xml_string(result)
-        items: list[DlnaItem] = []
-
-        for element in didl_root:
-            local_name = cls._local_name(element.tag)
-
-            if local_name not in {"container", "item"}:
-                continue
-
-            item_id = element.attrib.get("id")
-            parent_id = element.attrib.get("parentID")
-
-            if not item_id or parent_id is None:
-                continue
-
-            title = cls._find_text(element, "title")
-            media_class = cls._find_text(element, "class")
-
-            artist = cls._find_text(element, "artist")
-            album = cls._find_text(element, "album")
-            genre = cls._find_text(element, "genre")
-            creator = cls._find_text(element, "creator")
-            album_art_url = cls._find_text(element, "albumArtURI")
-
-            resource = cls._find_element(element, "res")
-            ref_id = element.attrib.get("refID") or None
-            child_count = cls._parse_int(element.attrib.get("childCount"))
-
-            resource_url = None
-            duration = None
-            size = None
-            bitrate = None
-            sample_frequency = None
-            bits_per_sample = None
-            audio_channels = None
-            protocol_info = None
-
-            if resource is not None:
-                if resource.text:
-                    resource_url = resource.text.strip()
-
-                duration = resource.attrib.get("duration")
-                protocol_info = resource.attrib.get("protocolInfo")
-
-                size = cls._parse_int(resource.attrib.get("size"))
-                bitrate = cls._parse_int(resource.attrib.get("bitrate"))
-                sample_frequency = cls._parse_int(
-                    resource.attrib.get("sampleFrequency")
-                )
-                bits_per_sample = cls._parse_int(resource.attrib.get("bitsPerSample"))
-                audio_channels = cls._parse_int(resource.attrib.get("nrAudioChannels"))
-
-            items.append(
-                DlnaItem(
-                    id=item_id,
-                    parent_id=parent_id,
-                    title=title or item_id,
-                    is_container=local_name == "container",
-                    resource_url=resource_url,
-                    media_class=media_class,
-                    artist=artist,
-                    album=album,
-                    genre=genre,
-                    creator=creator,
-                    album_art_url=album_art_url,
-                    duration=duration,
-                    size=size,
-                    bitrate=bitrate,
-                    sample_frequency=sample_frequency,
-                    bits_per_sample=bits_per_sample,
-                    audio_channels=audio_channels,
-                    protocol_info=protocol_info,
-                    ref_id=ref_id,
-                    child_count=child_count,
-                )
-            )
+        items = [
+            item
+            for element in didl_root
+            if (item := cls._parse_didl_element(element)) is not None
+        ]
 
         if returned is None:
             returned = len(items)
         return BrowsePage(items, returned, total)
+
+    @classmethod
+    def _parse_didl_element(cls, element: Element) -> DlnaItem | None:
+        """Build a DlnaItem from a DIDL-Lite container/item; None if unusable."""
+        local_name = cls._local_name(element.tag)
+
+        if local_name not in {"container", "item"}:
+            return None
+
+        item_id = element.attrib.get("id")
+        parent_id = element.attrib.get("parentID")
+
+        if not item_id or parent_id is None:
+            return None
+
+        resource = cls._find_element(element, "res")
+        resource_url = None
+        duration = None
+        size = None
+        bitrate = None
+        sample_frequency = None
+        bits_per_sample = None
+        audio_channels = None
+        protocol_info = None
+
+        if resource is not None:
+            if resource.text:
+                resource_url = resource.text.strip()
+
+            duration = resource.attrib.get("duration")
+            protocol_info = resource.attrib.get("protocolInfo")
+
+            size = cls._parse_int(resource.attrib.get("size"))
+            bitrate = cls._parse_int(resource.attrib.get("bitrate"))
+            sample_frequency = cls._parse_int(resource.attrib.get("sampleFrequency"))
+            bits_per_sample = cls._parse_int(resource.attrib.get("bitsPerSample"))
+            audio_channels = cls._parse_int(resource.attrib.get("nrAudioChannels"))
+
+        return DlnaItem(
+            id=item_id,
+            parent_id=parent_id,
+            title=cls._find_text(element, "title") or item_id,
+            is_container=local_name == "container",
+            resource_url=resource_url,
+            media_class=cls._find_text(element, "class"),
+            artist=cls._find_text(element, "artist"),
+            album=cls._find_text(element, "album"),
+            genre=cls._find_text(element, "genre"),
+            creator=cls._find_text(element, "creator"),
+            album_art_url=cls._find_text(element, "albumArtURI"),
+            duration=duration,
+            size=size,
+            bitrate=bitrate,
+            sample_frequency=sample_frequency,
+            bits_per_sample=bits_per_sample,
+            audio_channels=audio_channels,
+            protocol_info=protocol_info,
+            ref_id=element.attrib.get("refID") or None,
+            child_count=cls._parse_int(element.attrib.get("childCount")),
+        )
 
     @classmethod
     def _parse_error_response(

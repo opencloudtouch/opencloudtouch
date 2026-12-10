@@ -146,24 +146,31 @@ class PlayService:
         ]
         if candidates:
             async with self._client(base_url) as client:
-                ready: dict[str, str] | None = None
-                for recent in candidates:
-                    if recent.source == RADIO_SOURCE:
-                        item = ContentItem(
-                            RADIO_SOURCE, recent.location, "", recent.name, "stationurl"
-                        )
-                    else:
-                        if ready is None:
-                            ready = await self._ready_accounts(client)
-                        account = ready.get((recent.source_account or "").lower())
-                        if account is None:
-                            continue  # server no longer registered on the speaker
-                        item = ContentItem(
-                            DLNA_SOURCE, recent.location, account, recent.name
-                        )
-                    await self._select(client, device_id, item)
-                    return item
+                item = await self._select_first_playable(client, device_id, candidates)
+            if item is not None:
+                return item
         raise_coded(404, error_codes.NO_RECENT_ITEM, "No playable recent item")
+
+    async def _select_first_playable(
+        self, client: DeviceClient, device_id: str, candidates: list[RecentPlay]
+    ) -> ContentItem | None:
+        """Select the first candidate that can be played; None if none can."""
+        ready: dict[str, str] | None = None
+        for recent in candidates:
+            if recent.source == RADIO_SOURCE:
+                item = ContentItem(
+                    RADIO_SOURCE, recent.location, "", recent.name, "stationurl"
+                )
+            else:
+                if ready is None:
+                    ready = await self._ready_accounts(client)
+                account = ready.get((recent.source_account or "").lower())
+                if account is None:
+                    continue  # server no longer registered on the speaker
+                item = ContentItem(DLNA_SOURCE, recent.location, account, recent.name)
+            await self._select(client, device_id, item)
+            return item
+        return None
 
 
 def _replayable(recent: RecentPlay) -> bool:

@@ -207,7 +207,7 @@ async def get_capabilities_for_ip(ip: str) -> DeviceCapabilities:
     return await get_device_capabilities(client)
 
 
-async def safe_api_call(
+def safe_api_call(
     client: SoundTouchClient, endpoint_uri, endpoint_name: Optional[str] = None
 ):
     """

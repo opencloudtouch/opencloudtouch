@@ -337,36 +337,48 @@ class DlnaService:
             return []
         return record.fields if record is not None else listed
 
+    async def _probe_fields(
+        self, server: DlnaServer, caps: list[str]
+    ) -> tuple[list[ProbeStep], ProbeResult, str | None]:
+        """Query the probe fields in order; stop at the first failing one."""
+        if not _listed(_TITLE, caps):
+            return [], "unsupported", None
+        steps: list[ProbeStep] = []
+        for field in _PROBE_FIELDS:
+            if not _listed(field, caps):
+                continue
+            step, error = await self._probe_field(server, field, caps)
+            steps.append(step)
+            if error is not None:
+                if field == _TITLE:
+                    return steps, step.result, error.error_code
+                break
+        return steps, "passed", None
+
+    async def _probe_field(
+        self, server: DlnaServer, field: str, caps: list[str]
+    ) -> tuple[ProbeStep, DlnaBrowseError | None]:
+        """One probe query; a timeout or UPnP error is returned, anything else raised."""
+        criteria = build_search_criteria(field, _PROBE_TERM, "all", caps)
+        start = time.monotonic()
+        try:
+            await self._search_field(server, "0", criteria, 1)
+        except DlnaBrowseError as exc:
+            if not (isinstance(exc, DlnaTimeoutError) or exc.error_code):
+                raise
+            failed: Literal["slow", "error"] = (
+                "slow" if isinstance(exc, DlnaTimeoutError) else "error"
+            )
+            return ProbeStep(field, failed, _since(start)), exc
+        return ProbeStep(field, "passed", _since(start)), None
+
     async def _probe(self, server: DlnaServer, caps: list[str]) -> list[ProbeStep]:
         """Sequential probe that stops at the first failing field; stores the result.
 
         Only a timeout or a UPnP error counts as failing: an unreachable server
         raises and stores nothing, so the next search probes again.
         """
-        steps: list[ProbeStep] = []
-        result: ProbeResult = "passed"
-        code: str | None = None
-        if not _listed(_TITLE, caps):
-            result = "unsupported"
-        else:
-            for field in _PROBE_FIELDS:
-                if not _listed(field, caps):
-                    continue
-                criteria = build_search_criteria(field, _PROBE_TERM, "all", caps)
-                start = time.monotonic()
-                try:
-                    await self._search_field(server, "0", criteria, 1)
-                except DlnaBrowseError as exc:
-                    if not (isinstance(exc, DlnaTimeoutError) or exc.error_code):
-                        raise
-                    failed: Literal["slow", "error"] = (
-                        "slow" if isinstance(exc, DlnaTimeoutError) else "error"
-                    )
-                    steps.append(ProbeStep(field, failed, _since(start)))
-                    if field == _TITLE:
-                        result, code = failed, exc.error_code
-                    break
-                steps.append(ProbeStep(field, "passed", _since(start)))
+        steps, result, code = await self._probe_fields(server, caps)
         passed = [s.field for s in steps if s.result == "passed"]
         logger.info("DLNA search probe of %s: %s", server.id, passed or result)
         if self._probe_repo is not None:

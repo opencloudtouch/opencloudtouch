@@ -53,7 +53,15 @@ router = APIRouter(prefix="/device", tags=["device-presets"])
 descriptor_router = APIRouter(prefix="/descriptor/device", tags=["device-descriptors"])
 
 
-@router.get("/{device_id}/preset/{preset_id}")
+@router.get(
+    "/{device_id}/preset/{preset_id}",
+    responses={
+        400: {"description": "Stream URL rejected by SSRF validation"},
+        404: {"description": "Preset not configured for this device"},
+        500: {"description": "Failed to serve preset stream"},
+        502: {"description": "Upstream radio stream unavailable"},
+    },
+)
 async def stream_device_preset(
     state_manager: DeviceStateManagerDep,
     device_id: Annotated[str, FastAPIPath(description="Device identifier")],
@@ -277,7 +285,13 @@ async def stream_device_preset(
         )
 
 
-@descriptor_router.get("/{device_id}/preset/{preset_id}")
+@descriptor_router.get(
+    "/{device_id}/preset/{preset_id}",
+    responses={
+        400: {"description": "Stream URL rejected by SSRF validation"},
+        404: {"description": "Preset not configured for this device"},
+    },
+)
 async def get_preset_descriptor(
     device_id: Annotated[str, FastAPIPath(description="Device identifier")],
     preset_id: Annotated[

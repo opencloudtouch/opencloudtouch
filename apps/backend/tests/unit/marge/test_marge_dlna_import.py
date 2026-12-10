@@ -67,7 +67,8 @@ async def test_callback_prefers_reported_account():
 @pytest.mark.asyncio
 async def test_callback_without_account_or_source_row_no_dlna_marker():
     p = await _service(None).store_preset("DEV1", 1, "20000009", "S", "1$4")
-    assert p.source_account is None and not p.is_dlna
+    assert p.source_account is None
+    assert not p.is_dlna
 
 
 @pytest.mark.asyncio

@@ -68,7 +68,8 @@ async def test_post_registers_201_decision11_shape(ctx):
     assert r.headers["METHOD_NAME"] == "addSource"
     assert r.headers["content-type"].startswith(STREAMING_XML)
     root = ElementTree.fromstring(r.content)
-    assert root.tag == "source" and root.attrib == {}
+    assert root.tag == "source"
+    assert root.attrib == {}
     assert [c.tag for c in root] == [
         "sourceID",
         "sourceProviderID",
@@ -146,12 +147,14 @@ async def test_delete_removes_and_idempotent(ctx):
     http, client, repo, _ = ctx
     sid = ElementTree.fromstring(_post(http).content).findtext("sourceID")
     r = http.delete(f"{BASE}/source/{sid}")
-    assert r.status_code == 200 and r.headers["METHOD_NAME"] == "removeSource"
+    assert r.status_code == 200
+    assert r.headers["METHOD_NAME"] == "removeSource"
     assert r.content == b""
     assert await repo.list_for_account("acc1") == []
     assert client.notify_sources_updated.await_count == 2
     again = http.delete(f"{BASE}/source/{sid}")
-    assert again.status_code == 200 and again.headers["METHOD_NAME"] == "removeSource"
+    assert again.status_code == 200
+    assert again.headers["METHOD_NAME"] == "removeSource"
     assert client.notify_sources_updated.await_count == 2
 
 

@@ -8,7 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   // Public configuration values accessible in tests via Cypress.expose()
   expose: {
-    apiUrl: "http://localhost:7778/api",
+    // CYPRESS_API_URL must win: a hardcoded port sends cy.request to whatever OCT runs there.
+    apiUrl: process.env.CYPRESS_API_URL || "http://localhost:7778/api",
   },
 
   e2e: {

@@ -315,6 +315,27 @@ class RadioBrowserAdapter(RadioProvider):
                 f"HTTP error {e.response.status_code}: {e.response.text}"
             ) from e
 
+    async def _get_from_server(
+        self,
+        client: httpx.AsyncClient,
+        url: str,
+        params: Optional[Dict[str, Any]],
+    ) -> Any:
+        """GET one server with retries; raises the last connect/timeout error."""
+        for attempt in range(self.max_retries):
+            try:
+                response = await client.get(url, params=params or {})
+                response.raise_for_status()
+                return response.json()
+            except httpx.ConnectError:
+                # DNS/connection failure — skip to next server immediately
+                raise
+            except httpx.TimeoutException:
+                if attempt >= self.max_retries - 1:
+                    raise  # Exhausted retries for this server, try next
+                await asyncio.sleep(0.5 * (attempt + 1))
+        raise AssertionError("max_retries < 1")  # pragma: no cover
+
     async def _make_request(
         self, endpoint: str, params: Optional[Dict[str, Any]] = None
     ) -> Any:
@@ -342,28 +363,18 @@ class RadioBrowserAdapter(RadioProvider):
 
         for server_offset in range(len(self.API_SERVERS)):
             server_idx = (self._server_index + server_offset) % len(self.API_SERVERS)
-            server_url = self.API_SERVERS[server_idx]
-            url = f"{server_url}{endpoint}"
+            url = f"{self.API_SERVERS[server_idx]}{endpoint}"
             servers_tried += 1
-
-            for attempt in range(self.max_retries):
-                try:
-                    response = await client.get(url, params=params or {})
-                    response.raise_for_status()
-                    # Success — remember this server for next time
-                    self._server_index = server_idx
-                    return response.json()
-                except httpx.ConnectError as e:
-                    last_exception = e
-                    # DNS/connection failure — skip to next server immediately
-                    break
-                except httpx.TimeoutException as e:
-                    last_exception = e
-                    if attempt < self.max_retries - 1:
-                        await asyncio.sleep(0.5 * (attempt + 1))
-                        continue
-                    # Exhausted retries for this server, try next
-                    break
+            if self.max_retries < 1:
+                continue
+            try:
+                result = await self._get_from_server(client, url, params)
+            except (httpx.ConnectError, httpx.TimeoutException) as e:
+                last_exception = e
+                continue
+            # Success — remember this server for next time
+            self._server_index = server_idx
+            return result
 
         # All servers exhausted
         if isinstance(last_exception, httpx.TimeoutException):

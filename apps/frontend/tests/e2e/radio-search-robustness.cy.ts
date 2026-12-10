@@ -130,12 +130,21 @@ describe("Radio Search Robustness", () => {
   });
 
   describe("Special Characters & Edge Cases", () => {
-    it("should handle special characters without 503", () => {
-      cy.get(".rs-search").type("rock!@#$%");
-      cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
-
-      cy.get(".search-error").should("not.exist");
+    [
       // May return no results, but no server error
+      { title: "should handle special characters without 503", query: "rock!@#$%" },
+      { title: "should handle unicode characters", query: "Müller Café" },
+      // Characters that need URL encoding
+      { title: "should handle URL-unfriendly characters", query: "rock & roll / blues" },
+      // Should return results or empty (not error)
+      { title: "should handle single character search", query: "a" },
+    ].forEach(({ title, query }) => {
+      it(title, () => {
+        cy.get(".rs-search").type(query);
+        cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
+
+        cy.get(".search-error").should("not.exist");
+      });
     });
 
     it("should handle very long search strings", () => {
@@ -156,29 +165,6 @@ describe("Radio Search Robustness", () => {
 
       // Should show empty state or placeholder
       cy.get(".rs-note, .rs-results").should("exist");
-    });
-
-    it("should handle unicode characters", () => {
-      cy.get(".rs-search").type("Müller Café");
-      cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
-
-      cy.get(".search-error").should("not.exist");
-    });
-
-    it("should handle URL-unfriendly characters", () => {
-      // Characters that need URL encoding
-      cy.get(".rs-search").type("rock & roll / blues");
-      cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
-
-      cy.get(".search-error").should("not.exist");
-    });
-
-    it("should handle single character search", () => {
-      cy.get(".rs-search").type("a");
-      cy.get(".rs-results", { timeout: 10000 }).should("be.visible");
-
-      // Should return results or empty (not error)
-      cy.get(".search-error").should("not.exist");
     });
   });
 

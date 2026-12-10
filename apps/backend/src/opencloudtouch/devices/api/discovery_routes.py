@@ -66,7 +66,10 @@ async def discover_devices(
         raise DiscoveryError(f"Device discovery failed: {str(e)}") from e
 
 
-@discovery_router.post("/sync")
+@discovery_router.post(
+    "/sync",
+    responses={409: {"description": "Discovery already in progress"}},
+)
 async def sync_devices(
     device_service: Annotated[DeviceService, Depends(get_device_service)],
 ):

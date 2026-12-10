@@ -171,6 +171,13 @@ async def pair_with_account(
         await asyncio.sleep(_PAIR_POLL_SECONDS)
 
 
+async def _move_sources(source_repo, old_accounts: set, household: str) -> None:
+    """Copy the sources registered under old accounts into the household account."""
+    for old in old_accounts - {household, None}:
+        for row in await source_repo.list_for_account(old):
+            await source_repo.upsert(household, row.server_id, row.display_name)
+
+
 async def ensure_household_account_uuid(
     device_ip: str,
     device_id: str,
@@ -209,9 +216,7 @@ async def ensure_household_account_uuid(
         device_id, household, uuid_source="household"
     )
     if source_repo is not None:
-        for old in {existing, previous} - {household, None}:
-            for row in await source_repo.list_for_account(old):
-                await source_repo.upsert(household, row.server_id, row.display_name)
+        await _move_sources(source_repo, {existing, previous}, household)
 
     if existing == household:
         logger.info(
@@ -227,7 +232,11 @@ async def ensure_household_account_uuid(
             uuid_source="household",
         )
 
-    logger.info("Pairing device %s with household account %s", device_id, household)
+    logger.info(
+        "Pairing device %s with household account %s",
+        clip_for_log(device_id, 64),
+        household,
+    )
     error = await pair_with_account(device_ip, household, device_port)
     if error:
         if previous and stored:

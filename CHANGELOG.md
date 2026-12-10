@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Household account: setup wizard step 8 puts every speaker into one shared Marge account (OCT's DB is written before the speaker); `/full` answers only the calling speaker, identified by a per-device Marge token (`Refresh`/`Credentials` headers), else by its IP, else HTTP 503; a speaker identified by its token from a new IP gets its IP updated
 - Household media servers: a server set up on one speaker is stored for the account and pushed to every speaker; a new `pending` state shows a speaker that has not picked it up yet, and removing a ready server removes it on all speakers without touching presets
 
+### Changed
+- API documentation: the routes document the HTTP error statuses they raise (`responses` in `openapi.yaml`); `station_homepage`, `station_favicon` and `source` of the preset response are optional (they were nullable before, the response itself is unchanged)
+
 ### Removed
 - The meaningless `uuid_was_collision` field of the setup wizard finalize response (`POST /api/setup/wizard/finalize`); no client reads it
 
@@ -28,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Play now: when a speaker refuses a station or reports a source error, OCT reads its margeURL once; if it does not point at this OCT, the play dialog adds that the speaker must be set up with the setup wizard first (502 `speaker_not_set_up`, `not_set_up` on the `source_error` event). Normal playback adds no request.
 
 ### Security
+- Development tooling: black 26.10.1 (GHSA-cg8m-r9f2-5wm2) in the dev requirements and the CI formatter job
 - The container image is based on the current `python:3.11-slim` (3.11.18, Debian 13) and no longer ships curl and its 21 dependent libraries (Kerberos, LDAP, SASL, GnuTLS, ...) or pip/setuptools/wheel; the health check uses bash instead of curl. Release builds no longer reuse a cached `apt-get upgrade` layer, so every release ships the Debian security fixes available at build time
 
 ---

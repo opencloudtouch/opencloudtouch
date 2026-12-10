@@ -60,7 +60,12 @@ async def get_all_zones(
         raise HTTPException(status_code=500, detail="Failed to get zones") from e
 
 
-@router.post("", response_model=ZoneStatus, status_code=201)
+@router.post(
+    "",
+    response_model=ZoneStatus,
+    status_code=201,
+    responses={422: {"description": "Invalid zone members"}},
+)
 async def create_zone(
     request: CreateZoneRequest,
     zone_service: ZoneServiceDep,
@@ -109,7 +114,11 @@ async def remove_zone_members(
     await zone_service.remove_members(master_id, request.device_ids)
 
 
-@router.put("/{master_id}/master", response_model=ZoneStatus)
+@router.put(
+    "/{master_id}/master",
+    response_model=ZoneStatus,
+    responses={422: {"description": "Invalid new master"}},
+)
 async def change_master(
     master_id: str,
     request: ChangeMasterRequest,

@@ -14,7 +14,7 @@ from opencloudtouch.core.exceptions import (
     raise_coded,
 )
 from opencloudtouch.devices.adapter import get_device_client
-from opencloudtouch.devices.client import DeviceClient
+from opencloudtouch.devices.client import DeviceClient, SpeakerSource
 from opencloudtouch.devices.repository import Device, DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.marge.source_repository import MargeSourceRepository
@@ -228,22 +228,8 @@ class DlnaNativeService:
     async def _states(
         self, client: DeviceClient, row_ids: list[str], only: str | None
     ) -> dict[str, NativeState]:
-        try:
-            sources = [
-                s
-                for s in await client.get_source_list()
-                if s.source == "STORED_MUSIC"
-                and s.account.endswith("/0")
-                and len(s.account) > 2  # empty-account placeholders (T15)
-            ]
-        except DeviceConnectionError:
-            sources = None
-        # Registered = OCT row or speaker entry; the speaker's spelling wins (decision 48).
-        udns: dict[str, str] = {}
-        for udn in [s.account[:-2] for s in sources or []] + row_ids:
-            udns.setdefault(udn.lower(), udn)
-        if only is not None:
-            udns = {k: v for k, v in udns.items() if k == only.lower()}
+        sources = await self._speaker_sources(client)
+        udns = self._registered_udns(sources, row_ids, only)
         if sources is None:
             return {udn: NativeState.UNAVAILABLE for udn in udns.values()}
         ready = {s.account[:-2].lower() for s in sources if s.status.upper() == "READY"}
@@ -260,20 +246,53 @@ class DlnaNativeService:
                 continue
             if not listed_read:
                 listed_read = True
-                try:
-                    listed = {u.lower() for u in await client.list_media_servers()}
-                except DeviceConnectionError:
-                    logger.warning("listMediaServers failed; relying on browse result")
+                listed = await self._listed_servers(client)
             if listed is not None and key not in listed:
                 result[udn] = NativeState.UNAVAILABLE
                 continue
-            try:
-                browse = await client.browse_stored_music(f"{udn}/0")
-            except DeviceConnectionError:
-                result[udn] = NativeState.UNAVAILABLE
-                continue
-            # 1602 is retried once in the client (task 3); any other code is final.
-            result[udn] = (
-                NativeState.UNAVAILABLE if browse.error_code else NativeState.READY
-            )
+            result[udn] = await self._browse_state(client, udn)
         return result
+
+    @staticmethod
+    async def _speaker_sources(client: DeviceClient) -> list[SpeakerSource] | None:
+        """Stored-music sources of the speaker; None when it is unreachable."""
+        try:
+            return [
+                s
+                for s in await client.get_source_list()
+                if s.source == "STORED_MUSIC"
+                and s.account.endswith("/0")
+                and len(s.account) > 2  # empty-account placeholders (T15)
+            ]
+        except DeviceConnectionError:
+            return None
+
+    @staticmethod
+    def _registered_udns(
+        sources: list[SpeakerSource] | None, row_ids: list[str], only: str | None
+    ) -> dict[str, str]:
+        """Registered = OCT row or speaker entry; the speaker's spelling wins (decision 48)."""
+        udns: dict[str, str] = {}
+        for udn in [s.account[:-2] for s in sources or []] + row_ids:
+            udns.setdefault(udn.lower(), udn)
+        if only is not None:
+            udns = {k: v for k, v in udns.items() if k == only.lower()}
+        return udns
+
+    @staticmethod
+    async def _listed_servers(client: DeviceClient) -> set[str] | None:
+        """Lower-cased UDNs from listMediaServers; None when the call fails."""
+        try:
+            return {u.lower() for u in await client.list_media_servers()}
+        except DeviceConnectionError:
+            logger.warning("listMediaServers failed; relying on browse result")
+            return None
+
+    @staticmethod
+    async def _browse_state(client: DeviceClient, udn: str) -> NativeState:
+        try:
+            browse = await client.browse_stored_music(f"{udn}/0")
+        except DeviceConnectionError:
+            return NativeState.UNAVAILABLE
+        # 1602 is retried once in the client (task 3); any other code is final.
+        return NativeState.UNAVAILABLE if browse.error_code else NativeState.READY
