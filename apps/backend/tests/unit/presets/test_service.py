@@ -764,6 +764,20 @@ async def test_stream_validation_blocks_non_public_addresses(service, monkeypatc
 
 
 @pytest.mark.asyncio
+async def test_stream_validation_rejects_redirect_without_location(
+    service, monkeypatch
+):
+    _mock_stream_network(
+        monkeypatch,
+        {"radio.example.org": ["1.1.1.1"]},
+        lambda req: httpx.Response(302),
+    )
+
+    with pytest.raises(ValueError, match="not reachable"):
+        await service._check_stream_reachable("http://radio.example.org/live")
+
+
+@pytest.mark.asyncio
 async def test_stream_validation_rechecks_and_pins_public_redirect(
     service, monkeypatch
 ):

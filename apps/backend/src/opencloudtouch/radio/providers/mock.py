@@ -135,7 +135,7 @@ class MockRadioAdapter(RadioProvider):
         logger.info("[MOCK] Found %d stations with tag '%s'", len(results), query)
         return results[offset : offset + limit]
 
-    async def get_by_uuid(self, uuid: str) -> RadioStation:
+    def get_by_uuid(self, uuid: str) -> RadioStation:
         """
         Get station by UUID (station_id in models).
 
@@ -155,4 +155,4 @@ class MockRadioAdapter(RadioProvider):
 
     async def get_station_by_uuid(self, uuid: str) -> RadioStation:
         """Implement RadioProvider abstract method — delegates to get_by_uuid."""
-        return await self.get_by_uuid(uuid)
+        return self.get_by_uuid(uuid)

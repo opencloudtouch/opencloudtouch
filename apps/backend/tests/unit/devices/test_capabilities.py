@@ -159,22 +159,20 @@ async def test_get_device_capabilities_st300(mock_client_st300):
     assert capabilities.is_wireless_speaker() is False
 
 
-@pytest.mark.asyncio
-async def test_safe_api_call_success(mock_client_st30):
+def test_safe_api_call_success(mock_client_st30):
     """Test safe_api_call with successful response."""
     from bosesoundtouchapi.uri import SoundTouchNodes
 
     mock_response = MagicMock()
     mock_client_st30.Get.return_value = mock_response
 
-    result = await safe_api_call(mock_client_st30, SoundTouchNodes.volume)
+    result = safe_api_call(mock_client_st30, SoundTouchNodes.volume)
 
     assert result == mock_response
     mock_client_st30.Get.assert_called_once_with(SoundTouchNodes.volume)
 
 
-@pytest.mark.asyncio
-async def test_safe_api_call_404_not_found(mock_client_st30):
+def test_safe_api_call_404_not_found(mock_client_st30):
     """Test safe_api_call with 404 (endpoint not supported)."""
     from bosesoundtouchapi.uri import SoundTouchNodes
 
@@ -182,7 +180,7 @@ async def test_safe_api_call_404_not_found(mock_client_st30):
     error = SoundTouchError("Not found", errorCode=404)
     mock_client_st30.Get.side_effect = error
 
-    result = await safe_api_call(
+    result = safe_api_call(
         mock_client_st30, SoundTouchNodes.productcechdmicontrol, "HDMI Control"
     )
 
@@ -190,8 +188,7 @@ async def test_safe_api_call_404_not_found(mock_client_st30):
     assert result is None
 
 
-@pytest.mark.asyncio
-async def test_safe_api_call_401_unauthorized(mock_client_st30):
+def test_safe_api_call_401_unauthorized(mock_client_st30):
     """Test safe_api_call with 401 (authentication required)."""
     from bosesoundtouchapi.uri import SoundTouchNodes
 
@@ -199,14 +196,13 @@ async def test_safe_api_call_401_unauthorized(mock_client_st30):
     error = SoundTouchError("Unauthorized", errorCode=401)
     mock_client_st30.Get.side_effect = error
 
-    result = await safe_api_call(mock_client_st30, SoundTouchNodes.speaker)
+    result = safe_api_call(mock_client_st30, SoundTouchNodes.speaker)
 
     # Should return None instead of raising
     assert result is None
 
 
-@pytest.mark.asyncio
-async def test_safe_api_call_unexpected_error(mock_client_st30):
+def test_safe_api_call_unexpected_error(mock_client_st30):
     """Test safe_api_call re-raises unexpected errors."""
     from bosesoundtouchapi.uri import SoundTouchNodes
 
@@ -216,7 +212,7 @@ async def test_safe_api_call_unexpected_error(mock_client_st30):
 
     # Should re-raise unexpected errors
     with pytest.raises(SoundTouchError) as exc_info:
-        await safe_api_call(mock_client_st30, SoundTouchNodes.volume)
+        safe_api_call(mock_client_st30, SoundTouchNodes.volume)
 
     assert exc_info.value.ErrorCode == 500
 

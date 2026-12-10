@@ -75,7 +75,8 @@ def test_has_more_with_total():
     body = res.json()
     assert res.status_code == 200
     assert (body["next_index"], body["has_more"], body["total_matches"]) == (4, True, 5)
-    assert body["number_returned"] == 2 and len(body["items"]) == 1
+    assert body["number_returned"] == 2
+    assert len(body["items"]) == 1
     service.browse_page.assert_awaited_once_with("s1", "m", 2, 2)
 
 

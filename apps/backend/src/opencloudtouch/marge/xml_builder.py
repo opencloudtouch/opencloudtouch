@@ -36,6 +36,62 @@ def build_orion_location(station_url: str, station_name: str, image_url: str) ->
     return f"{oct_base}/core02{_ORION_PATH}{b64}"
 
 
+_PresetFields = tuple[str, str, str, str, str]  # id, source, location, name, image
+
+
+def _native_fields(preset: Any) -> _PresetFields:
+    """Native DLNA item exactly as the speaker stored it (T21 4i).
+
+    An Orion URL in /full overwrote the speaker's slot on every sync.
+    """
+    return (
+        str(preset.preset_number),
+        "STORED_MUSIC",
+        preset.station_url,
+        preset.station_name,
+        preset.station_favicon or "",
+    )
+
+
+def _soundtouch_fields(preset: Any) -> _PresetFields:
+    """SoundTouch preset (mock/test format)."""
+    return (
+        str(preset.slot),
+        preset.source,
+        preset.location,
+        preset.name,
+        getattr(preset, "image_url", ""),
+    )
+
+
+def _radiobrowser_fields(preset: Any) -> _PresetFields:
+    """RadioBrowser preset (real format)."""
+    preset_id = str(preset.preset_number)
+    source = getattr(preset, "source", None) or "LOCAL_INTERNET_RADIO"
+    if source not in _sources_by_name():
+        # e.g. INTERNET_RADIO imported from a speaker: without a known <source>
+        # the speaker drops the preset; the Orion location plays it anyway.
+        source = "LOCAL_INTERNET_RADIO"
+    name = preset.station_name
+    image_url = preset.station_favicon or ""
+    # Build Orion adapter URL so the device resolves streams via BMX
+    # instead of attempting direct playback of raw stream URLs.
+    if source == "TUNEIN":
+        location = getattr(preset, "station_url", "") or ""
+        if location and not location.startswith("/"):
+            logger.warning(
+                "TUNEIN preset %s has non-relative location: %s",
+                preset_id,
+                location[:80],
+            )
+    elif _ORION_PATH in preset.station_url:
+        # Imported preset without stream URL kept its Orion location: no second wrap.
+        location = preset.station_url
+    else:
+        location = build_orion_location(preset.station_url, name, image_url)
+    return preset_id, source, location, name, image_url
+
+
 def build_preset_xml(preset: Any) -> ET.Element:
     """Build XML element for a single preset.
 
@@ -61,47 +117,13 @@ def build_preset_xml(preset: Any) -> ET.Element:
         return preset_elem
 
     native = getattr(preset, "is_dlna", False) is True
-    # Determine preset type and extract attributes
     if native:
-        # Native DLNA item exactly as the speaker stored it (T21 4i: an Orion URL
-        # in /full overwrote the speaker's slot on every sync).
-        preset_id = str(preset.preset_number)
-        source = "STORED_MUSIC"
-        location = preset.station_url
-        name = preset.station_name
-        image_url = preset.station_favicon or ""
+        fields = _native_fields(preset)
     elif hasattr(preset, "slot"):
-        # SoundTouch preset (mock/test format)
-        preset_id = str(preset.slot)
-        source = preset.source
-        location = preset.location
-        name = preset.name
-        image_url = getattr(preset, "image_url", "")
+        fields = _soundtouch_fields(preset)
     else:
-        # RadioBrowser preset (real format)
-        preset_id = str(preset.preset_number)
-        source = getattr(preset, "source", None) or "LOCAL_INTERNET_RADIO"
-        if source not in _sources_by_name():
-            # e.g. INTERNET_RADIO imported from a speaker: without a known <source>
-            # the speaker drops the preset; the Orion location plays it anyway.
-            source = "LOCAL_INTERNET_RADIO"
-        name = preset.station_name
-        image_url = preset.station_favicon or ""
-        # Build Orion adapter URL so the device resolves streams via BMX
-        # instead of attempting direct playback of raw stream URLs.
-        if source == "TUNEIN":
-            location = getattr(preset, "station_url", "") or ""
-            if location and not location.startswith("/"):
-                logger.warning(
-                    "TUNEIN preset %s has non-relative location: %s",
-                    preset_id,
-                    location[:80],
-                )
-        elif _ORION_PATH in preset.station_url:
-            # Imported preset without stream URL kept its Orion location: no second wrap.
-            location = preset.station_url
-        else:
-            location = build_orion_location(preset.station_url, name, image_url)
+        fields = _radiobrowser_fields(preset)
+    preset_id, source, location, name, image_url = fields
 
     preset_elem = ET.Element("preset")
     preset_elem.set("id", preset_id)

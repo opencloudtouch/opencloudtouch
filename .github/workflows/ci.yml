@@ -806,7 +806,7 @@ jobs:
 
       - name: Install formatting tools
         run: |
-          pip install black==26.1.0 ruff==0.15.0
+          pip install black==26.10.1 ruff==0.15.0
           npm ci --prefer-offline
 
       - name: Run formatters

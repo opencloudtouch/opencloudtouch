@@ -71,7 +71,11 @@ class DiagnosticsRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-@router.post("/bug-report", response_model=BugReportResponse)
+@router.post(
+    "/bug-report",
+    response_model=BugReportResponse,
+    responses={503: {"description": "Bug reporting is not configured"}},
+)
 async def create_bug_report(request_body: BugReportRequest, request: Request):
     """Create a bug report as a GitHub Issue with auto-collected diagnostics."""
     config = get_config()

@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import AsyncIterator, List, Optional
 
+from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.core.repository import BaseRepository
 
 logger = logging.getLogger(__name__)
@@ -237,7 +238,7 @@ class ZoneRepository(BaseRepository):
                 (zone_id,),
             )
 
-        logger.info("Dissolved and deleted zone %d", zone_id)
+        logger.info("Dissolved and deleted zone %s", clip_for_log(str(zone_id), 16))
 
     async def get_active_zone_by_master(self, master_device_id: str) -> Optional[Zone]:
         """Get active zone by master device ID."""

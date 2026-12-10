@@ -59,7 +59,8 @@ class TestRepository:
         assert len(first) >= 32
         assert await repo.ensure_marge_token("AA") == first
         found = await repo.get_by_marge_token(first)
-        assert found and found.device_id == "AA"
+        assert found
+        assert found.device_id == "AA"
 
     async def test_unknown_token_finds_nothing(self, repo):
         assert await repo.get_by_marge_token("nope") is None
@@ -118,7 +119,8 @@ class TestResolveCaller:
             f"[MARGE] Caller of account acc resolved by ip: device AA, token {ta}",
             "[MARGE] Caller of account acc resolved by none: answering 503",
         ]
-        assert token not in " ".join(lines) and aa not in " ".join(lines)
+        assert token not in " ".join(lines)
+        assert aa not in " ".join(lines)
 
 
 class TestCallerIpUpdate:
@@ -130,8 +132,10 @@ class TestCallerIpUpdate:
         lines = [
             r.getMessage() for r in caplog.records if "IP updated" in r.getMessage()
         ]
-        assert len(lines) == 1 and "resolved by token" in lines[0]
-        assert "BB" in lines[0] and token not in lines[0]
+        assert len(lines) == 1
+        assert "resolved by token" in lines[0]
+        assert "BB" in lines[0]
+        assert token not in lines[0]
 
     async def test_same_ip_writes_nothing(self, marge, repo):
         token = await repo.ensure_marge_token("BB")

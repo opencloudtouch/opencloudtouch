@@ -23,14 +23,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/stations/preset", tags=["stations"])
 
 
-async def get_descriptor_service(
+def get_descriptor_service(
     preset_service: Annotated[PresetService, Depends(get_preset_service)],
 ) -> StationDescriptorService:
     """Dependency: Get StationDescriptorService instance."""
     return StationDescriptorService(preset_service)
 
 
-@router.get("/{device_id}/{preset_number}.json")
+@router.get(
+    "/{device_id}/{preset_number}.json",
+    responses={
+        404: {"description": "Preset not configured for this device"},
+        500: {"description": "Failed to get station descriptor"},
+    },
+)
 async def get_station_descriptor(
     device_id: Annotated[str, FastAPIPath(description="Device identifier")],
     preset_number: Annotated[
