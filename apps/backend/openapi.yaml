@@ -3085,7 +3085,11 @@ paths:
         replaced) and names the household account; the speaker is paired with it after
         the
 
-        reboot (POST /wizard/pair-account). Safe to call multiple times (idempotent).'
+        reboot (POST /wizard/pair-account). A speaker without a language (0, it would
+        wake into
+
+        setup) gets the UI language; a set one is kept. Safe to call multiple times
+        (idempotent).'
       operationId: wizard_finalize_api_setup_wizard_finalize_post
       requestBody:
         content:
@@ -4017,6 +4021,47 @@ paths:
           content:
             application/json:
               schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/diagnostics/devices/{device_id}/language:
+    post:
+      tags:
+      - diagnostics
+      summary: Set Device Language
+      description: 'Set the language of a speaker that has none (0 makes it wake into
+        setup).
+
+
+        A language the speaker already has is never changed. The write goes to the
+
+        speaker''s own ``POST /language`` and is read back.'
+      operationId: set_device_language_api_diagnostics_devices__device_id__language_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetLanguageRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetLanguageResponse'
+        '404':
+          description: Device not found
         '422':
           description: Validation Error
           content:
@@ -5548,6 +5593,14 @@ components:
           type: string
           title: Device Id
           description: Device ID (MAC address)
+        language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+          description: 'OCT UI language (de, en, ...): becomes the speaker''s language
+            when it has none (0 makes the speaker wake into setup); a set language
+            is kept'
       type: object
       required:
       - device_ip
@@ -5592,6 +5645,15 @@ components:
           - type: string
           - type: 'null'
           title: Error
+        language_changed:
+          type: boolean
+          title: Language Changed
+          default: false
+        language_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language Error
       type: object
       required:
       - success
@@ -6762,6 +6824,38 @@ components:
       - level
       title: SetBassRequest
       description: Request body for setting a device's bass level.
+    SetLanguageRequest:
+      properties:
+        ui_language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ui Language
+          description: OCT UI language (de, en, ...); English for any other
+      type: object
+      title: SetLanguageRequest
+    SetLanguageResponse:
+      properties:
+        language:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Language
+        changed:
+          type: boolean
+          title: Changed
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - language
+      - changed
+      title: SetLanguageResponse
+      description: '``language``: the speaker''s language afterwards, null when it
+        could not be read.'
     SetManualIPsRequest:
       properties:
         ips:

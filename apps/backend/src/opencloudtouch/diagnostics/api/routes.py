@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from opencloudtouch.core.config import get_config
 from opencloudtouch.core.dependencies import get_device_repo, get_device_state_manager
@@ -58,3 +59,37 @@ async def export_device_diagnosis(device_id: str, service: Service) -> JSONRespo
             "Content-Disposition": 'attachment; filename="oct-device-diagnosis.json"'
         },
     )
+
+
+class SetLanguageRequest(BaseModel):
+    ui_language: str | None = Field(
+        None, description="OCT UI language (de, en, ...); English for any other"
+    )
+
+
+class SetLanguageResponse(BaseModel):
+    """``language``: the speaker's language afterwards, null when it could not be read."""
+
+    language: int | None
+    changed: bool
+    error: str | None = None
+
+
+@router.post(
+    "/devices/{device_id}/language",
+    response_model=SetLanguageResponse,
+    responses={404: {"description": "Device not found"}},
+)
+async def set_device_language(
+    device_id: str, body: SetLanguageRequest, service: Service
+) -> SetLanguageResponse:
+    """Set the language of a speaker that has none (0 makes it wake into setup).
+
+    A language the speaker already has is never changed. The write goes to the
+    speaker's own ``POST /language`` and is read back.
+    """
+    try:
+        result = await service.set_language(device_id, body.ui_language)
+    except LookupError:
+        raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
+    return SetLanguageResponse(language=result.value, changed=result.changed, error=result.error)

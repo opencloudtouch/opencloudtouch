@@ -49,6 +49,7 @@ from opencloudtouch.setup.persistence_service import (
     REQUIRED_SOURCE_TYPES,
     ensure_sources_xml,
 )
+from opencloudtouch.setup.speaker_language import ensure_sys_language
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 from opencloudtouch.setup.wizard.base import _ERR_DEVICE_REPO_UNAVAILABLE
 from opencloudtouch.setup.wizard_helpers import ssh_operation
@@ -734,7 +735,8 @@ async def wizard_finalize(
     replaces its presets with OCT's list, so a speaker moved from another server would lose
     the ones OCT never imported. Ensures Sources.xml exists (an existing one is never
     replaced) and names the household account; the speaker is paired with it after the
-    reboot (POST /wizard/pair-account). Safe to call multiple times (idempotent).
+    reboot (POST /wizard/pair-account). A speaker without a language (0, it would wake into
+    setup) gets the UI language; a set one is kept. Safe to call multiple times (idempotent).
     """
     logger.info("Finalizing device %s (%s)", request.device_id, request.device_ip)
     presets = getattr(http_request.app.state, "preset_service", None)
@@ -765,6 +767,7 @@ async def wizard_finalize(
         )
     if marge is not None and servers and result.get("uuid"):
         await marge.adopt_media_servers(result["uuid"], servers)
+    language = await ensure_sys_language(request.device_ip, request.language)
 
     return FinalizeResponse(
         success=True,
@@ -775,6 +778,8 @@ async def wizard_finalize(
         sources_backup_path=result.get("sources_backup_path", ""),
         system_config_written=result.get("system_config_written", False),
         message=result.get("message", ""),
+        language_changed=language.changed,
+        language_error=language.error,
     )
 
 

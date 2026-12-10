@@ -1,9 +1,10 @@
 """Read-only device diagnosis: explainable findings from what OCT can observe.
 
 Every finding comes from a read (the speaker's ``/info``, OCT's database, the live
-WebSocket state). Nothing is written to the speaker and nothing is repaired
-automatically. A read that fails yields ``unknown`` findings, never a defect: one
-failed request does not prove a broken speaker.
+WebSocket state). Nothing is repaired automatically; the one write is the user's
+"set language" action on the language finding, which only replaces language 0.
+A read that fails yields ``unknown`` findings, never a defect: one failed request
+does not prove a broken speaker.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from pydantic import BaseModel
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
+from opencloudtouch.setup.speaker_language import LanguageResult, ensure_sys_language
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +154,12 @@ class DiagnosticsService:
             findings.append(
                 self._services((await self._read(device.ip, "/serviceAvailability"))[0])
             )
+            findings.append(
+                self._language(
+                    (await self._read(device.ip, "/language"))[0],
+                    (await self._read(device.ip, "/setup"))[0],
+                )
+            )
         findings.append(self._live_connection(device_id))
         findings.append(self._capabilities(device))
         error = self._state_manager.last_error(device_id)
@@ -163,6 +171,16 @@ class DiagnosticsService:
         return DeviceDiagnosticReport(
             device_id=device_id, collected_at=datetime.now(UTC), findings=findings
         )
+
+    async def set_language(self, device_id: str, ui_language: str | None) -> LanguageResult:
+        """Give a speaker without a language (0) the UI language; a set one is kept.
+
+        Raises ``LookupError`` for an unknown device.
+        """
+        device = await self._device_repo.get_by_device_id(device_id)
+        if device is None:
+            raise LookupError(device_id)
+        return await ensure_sys_language(device.ip, ui_language)
 
     def _reachability(self, device, info, error: str) -> Finding:
         if info is not None:
@@ -388,6 +406,30 @@ class DiagnosticsService:
         return _f(
             "services", "Internet radio is available on the speaker", "services.ok",
             "ok", "verified", evidence, "None.", "Nothing to do.",
+        )
+
+    def _language(self, language: Any | None, setup: Any | None) -> Finding:
+        """sysLanguage 0 (systemstate SETUP_LANG_NOT_SET): the firmware treats the speaker as
+        not set up and wakes it into the SETUP source (Milestone 14)."""
+        value = (language.text or "").strip() if language is not None else ""
+        system_state = setup.get("systemstate", "") if setup is not None else ""
+        if not value.isdigit() and not system_state:
+            return _f(
+                "language", "Speaker language not read", "language.unknown", "unknown",
+                "unknown", {}, "Not known.", _UNKNOWN_STEP,
+            )
+        evidence = {"language": int(value) if value.isdigit() else None, "system_state": system_state}
+        if value == "0" or system_state == "SETUP_LANG_NOT_SET":
+            return _f(
+                "language", "The speaker's language is not set", "language.not_set",
+                "problem", "verified", evidence,
+                "The speaker counts as not set up: after standby it wakes into setup mode "
+                "instead of its last source.",
+                "Set the speaker's language here; OCT never changes a language that is set.",
+            )
+        return _f(
+            "language", "The speaker's language is set", "language.ok", "ok", "verified",
+            evidence, "None.", "Nothing to do.",
         )
 
     def _device_error(self, event: Any) -> Finding:
