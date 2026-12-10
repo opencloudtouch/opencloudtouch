@@ -1,0 +1,89 @@
+/**
+ * Real hardware: an alarm set on the "Wecker" page wakes the speaker on its preset (Milestone 13,
+ * task 78/79; re-test guide T43).
+ *
+ * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
+ * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID, CYPRESS_HW_PRESET (a radio slot) and CYPRESS_HW_ALARM=1.
+ * The browser and the test OCT run on the same host, so the page's clock is the server's. Sets a
+ * one-time alarm two minutes ahead at end volume 1 without fade-in, waits for the speaker to play
+ * the preset, checks the page reports "played" and the alarm switched itself off, then deletes it.
+ * The speaker ends in standby at volume 1.
+ */
+import { expect, test } from "@playwright/test";
+
+const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
+const deviceId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
+const slot = Number(process.env.CYPRESS_HW_PRESET);
+
+test.use({ locale: "de-DE" });
+test.skip(
+  !oct || !deviceId || !(slot >= 1 && slot <= 6) || process.env.CYPRESS_HW_ALARM !== "1",
+  "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_PRESET and _HW_ALARM=1"
+);
+test.setTimeout(6 * 60000);
+
+let ip = "";
+const speaker = async (path: string, body?: string) =>
+  (await fetch(`http://${ip}:8090${path}`, body ? { method: "POST", body } : undefined)).text();
+const source = async () => /source="([^"]*)"/.exec(await speaker("/now_playing"))?.[1];
+const volume = async () => Number(/<actualvolume>(\d+)/.exec(await speaker("/volume"))?.[1]);
+
+test.beforeAll(async ({ request }) => {
+  ip = (await (await request.get(`${oct}/api/devices/${deviceId}`)).json()).ip;
+  test.skip((await source()) !== "STANDBY", "speaker in use");
+  await speaker("/volume", "<volume>1</volume>");
+});
+
+test.afterAll(async ({ request }) => {
+  for (const alarm of (await (await request.get(`${oct}/api/alarms`)).json()).alarms) {
+    if (alarm.device_id === deviceId) await request.delete(`${oct}/api/alarms/${alarm.id}`);
+  }
+  await speaker("/volume", "<volume>1</volume>");
+  if ((await source()) !== "STANDBY") {
+    for (const state of ["press", "release"]) {
+      await speaker("/key", `<key state="${state}" sender="Gabbo">POWER</key>`);
+    }
+  }
+});
+
+test("a one-time alarm wakes the speaker on its preset at volume 1", async ({ page }) => {
+  // Two minutes ahead, so the alarm cannot fall into the minute it is saved in
+  const at = new Date(Date.now() + 120000);
+  const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+
+  await page.goto(`${oct}/alarms?device=${deviceId}`);
+  await page.getByTestId("alarm-add").click();
+  const form = page.getByTestId("alarm-form");
+  await form.getByTestId("alarm-device").selectOption(deviceId);
+  await form.getByTestId("alarm-time").fill(time);
+  await form.getByTestId("alarm-preset").selectOption(String(slot));
+  await form.getByTestId("alarm-volume").fill("1");
+  await form.getByTestId("alarm-fade").fill("0");
+  await form.getByTestId("alarm-save").click();
+  await expect(page.getByTestId("alarm-form")).toHaveCount(0);
+  const item = page.getByTestId("alarm-item").filter({ hasText: time });
+  await expect(item).toHaveCount(1);
+  expect(await source()).toBe("STANDBY");
+
+  await expect.poll(source, { timeout: 200000, intervals: [2000] }).not.toBe("STANDBY");
+  await expect.poll(() => speaker("/now_playing"), { timeout: 30000 }).toContain("PLAY_STATE");
+  await expect.poll(volume, { timeout: 10000 }).toBe(1);
+  expect(await speaker("/now_playing")).not.toContain("INVALID_SOURCE");
+
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        return page
+          .getByTestId("alarm-item")
+          .filter({ hasText: time })
+          .getByTestId("alarm-result")
+          .getAttribute("data-result");
+      },
+      { timeout: 60000, intervals: [3000] }
+    )
+    .toBe("played");
+  await expect(
+    page.getByTestId("alarm-item").filter({ hasText: time }).getByTestId("alarm-enabled")
+  ).not.toBeChecked();
+});
