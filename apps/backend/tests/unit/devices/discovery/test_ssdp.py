@@ -752,7 +752,11 @@ def test_msearch_sends_from_an_ephemeral_port_to_renderers_several_times():
     sent = [c.args[0].decode() for c in sock.sendto.call_args_list]
     assert len(sent) >= 2
     assert all("ST: urn:schemas-upnp-org:device:MediaRenderer:1" in m for m in sent)
-    joined = [c for c in sock.setsockopt.call_args_list if c.args[1] == socket_module.IP_ADD_MEMBERSHIP]
+    joined = [
+        c
+        for c in sock.setsockopt.call_args_list
+        if c.args[1] == socket_module.IP_ADD_MEMBERSHIP
+    ]
     assert joined == []
 
 
@@ -767,5 +771,7 @@ def test_msearch_is_pinned_to_the_configured_interface():
         SSDPDiscovery(timeout=1, interface="192.168.1.5")._ssdp_msearch()
 
     sock.setsockopt.assert_any_call(
-        socket_module.IPPROTO_IP, socket_module.IP_MULTICAST_IF, socket_module.inet_aton("192.168.1.5")
+        socket_module.IPPROTO_IP,
+        socket_module.IP_MULTICAST_IF,
+        socket_module.inet_aton("192.168.1.5"),
     )

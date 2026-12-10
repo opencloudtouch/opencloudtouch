@@ -31,7 +31,9 @@ def get_diagnostics_service(request: Request) -> DiagnosticsService:
 Service = Annotated[DiagnosticsService, Depends(get_diagnostics_service)]
 
 
-async def _report(service: DiagnosticsService, device_id: str) -> DeviceDiagnosticReport:
+async def _report(
+    service: DiagnosticsService, device_id: str
+) -> DeviceDiagnosticReport:
     try:
         return await service.device_report(device_id)
     except LookupError:
@@ -92,4 +94,6 @@ async def set_device_language(
         result = await service.set_language(device_id, body.ui_language)
     except LookupError:
         raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
-    return SetLanguageResponse(language=result.value, changed=result.changed, error=result.error)
+    return SetLanguageResponse(
+        language=result.value, changed=result.changed, error=result.error
+    )

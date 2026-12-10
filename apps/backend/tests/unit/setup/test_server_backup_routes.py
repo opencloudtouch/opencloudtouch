@@ -6,7 +6,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from opencloudtouch.main import app
-from opencloudtouch.setup.restore_models import RestoreResult, RestoreStep, RestoreStepName, StepStatus
+from opencloudtouch.setup.restore_models import (
+    RestoreResult,
+    RestoreStep,
+    RestoreStepName,
+    StepStatus,
+)
 from opencloudtouch.setup.server_backup import BackupInfo, BackupTooLargeError
 from opencloudtouch.setup.server_backup_routes import get_server_backup_service
 
@@ -31,7 +36,9 @@ def backups():
         return_value=RestoreResult(
             success=True,
             restore_type="server_backup",
-            steps=[RestoreStep(name=RestoreStepName.REBOOT, status=StepStatus.COMPLETED)],
+            steps=[
+                RestoreStep(name=RestoreStepName.REBOOT, status=StepStatus.COMPLETED)
+            ],
             device_rebooted=True,
         )
     )

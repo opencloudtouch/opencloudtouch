@@ -154,7 +154,9 @@ async def test_zone_master_timer_covers_the_members():
 @pytest.mark.asyncio
 async def test_a_zone_member_cannot_hold_a_timer():
     a, b = FakeSpeaker(), FakeSpeaker()
-    b.zone = ZoneStatus(master_id="A", master_ip="10.0.0.1", is_master=False, members=[])
+    b.zone = ZoneStatus(
+        master_id="A", master_ip="10.0.0.1", is_master=False, members=[]
+    )
     service = _service({"A": a, "B": b})
 
     with pytest.raises(DomainValidationError):

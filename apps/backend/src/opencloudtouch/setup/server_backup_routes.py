@@ -8,7 +8,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from opencloudtouch.setup.api_models import RestoreStepResponse, RestoreWizardResponse
-from opencloudtouch.setup.server_backup import BackupInfo, BackupTooLargeError, ServerBackupService
+from opencloudtouch.setup.server_backup import (
+    BackupInfo,
+    BackupTooLargeError,
+    ServerBackupService,
+)
 
 router = APIRouter(prefix="/api/devices/{device_id}/backups", tags=["Recovery"])
 
@@ -71,7 +75,9 @@ async def delete_backup(device_id: str, backup_id: str, backups: Backups) -> Non
 
 
 @router.post("/{backup_id}/restore", response_model=RestoreWizardResponse)
-async def restore_backup(device_id: str, backup_id: str, backups: Backups) -> RestoreWizardResponse:
+async def restore_backup(
+    device_id: str, backup_id: str, backups: Backups
+) -> RestoreWizardResponse:
     """Write OCT's setup files from the backup back to the speaker and reboot it."""
     try:
         result = await backups.restore(device_id, backup_id)

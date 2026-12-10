@@ -80,7 +80,9 @@ def test_set_language_route_passes_the_ui_language(client_and_service):
     client, service = client_and_service
     service.set_language.return_value = LanguageResult(2, changed=True)
 
-    response = client.post("/api/diagnostics/devices/AABBCC/language", json={"ui_language": "de"})
+    response = client.post(
+        "/api/diagnostics/devices/AABBCC/language", json={"ui_language": "de"}
+    )
 
     assert response.status_code == 200
     assert response.json() == {"language": 2, "changed": True, "error": None}

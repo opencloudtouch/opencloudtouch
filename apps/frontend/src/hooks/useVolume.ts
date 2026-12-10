@@ -150,7 +150,10 @@ export function useVolume(
         return;
       }
 
-      octDebug("Volume", `← SSE volume for ${deviceId}`, { actual: data.actual, muted: data.muted });
+      octDebug("Volume", `← SSE volume for ${deviceId}`, {
+        actual: data.actual,
+        muted: data.muted,
+      });
 
       // Typed by the contract, but still checked: an older backend may omit a field
       if (typeof data.actual === "number") setVolume(data.actual);

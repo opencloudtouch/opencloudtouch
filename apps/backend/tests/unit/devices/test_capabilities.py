@@ -438,6 +438,8 @@ async def test_a_soundbar_without_aux_does_not_list_aux(mock_client_st300):
 
 
 def test_undetected_sources_are_unknown_not_empty():
-    flags = get_feature_flags_for_ui(DeviceCapabilities("AABBCC112233", "SoundTouch 10"))
+    flags = get_feature_flags_for_ui(
+        DeviceCapabilities("AABBCC112233", "SoundTouch 10")
+    )
 
     assert flags["listed_sources"] is None

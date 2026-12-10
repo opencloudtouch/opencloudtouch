@@ -27,7 +27,9 @@ STEP_SECONDS = 5
 class SleepTimer:
     device_id: str
     ends_at: datetime
-    devices: list[str] = field(default_factory=list)  # the speaker, then its zone members
+    devices: list[str] = field(
+        default_factory=list
+    )  # the speaker, then its zone members
     fading: bool = False
 
 
@@ -64,13 +66,18 @@ class SleepTimerService:
             )
         targets = [(device_id, device.ip)]
         if zone is not None:
-            targets += [(m.device_id, m.ip_address) for m in zone.members if m.device_id != device_id]
+            targets += [
+                (m.device_id, m.ip_address)
+                for m in zone.members
+                if m.device_id != device_id
+            ]
         return targets
 
     async def start(self, device_id: str, minutes: int) -> SleepTimer:
         if not MIN_MINUTES <= minutes <= MAX_MINUTES:
             raise DomainValidationError(
-                f"Minutes must be {MIN_MINUTES}-{MAX_MINUTES}, got {minutes}", field="minutes"
+                f"Minutes must be {MIN_MINUTES}-{MAX_MINUTES}, got {minutes}",
+                field="minutes",
             )
         targets = await self._targets(device_id)
         await self.cancel(device_id)
@@ -81,7 +88,9 @@ class SleepTimerService:
         )
         self._timers[device_id] = timer
         self._tasks[device_id] = asyncio.create_task(self._run(timer, minutes))
-        logger.info("Sleep timer for %s: %d min (%s)", device_id, minutes, timer.devices)
+        logger.info(
+            "Sleep timer for %s: %d min (%s)", device_id, minutes, timer.devices
+        )
         return timer
 
     def get(self, device_id: str) -> SleepTimer | None:
@@ -129,7 +138,10 @@ class SleepTimerService:
                 for device_id in list(fading):
                     client = clients[device_id]
                     if (await client.get_volume()).actual != fading[device_id]:
-                        logger.info("Sleep timer: volume of %s changed by hand, fade stopped", device_id)
+                        logger.info(
+                            "Sleep timer: volume of %s changed by hand, fade stopped",
+                            device_id,
+                        )
                         del fading[device_id]
                         continue
                     level = round(start[device_id] * (steps - step) / steps)
@@ -145,6 +157,8 @@ class SleepTimerService:
                 try:
                     await clients[device_id].set_volume(level)
                 except Exception as exc:  # noqa: BLE001 - restore the others
-                    logger.warning("Sleep timer: volume of %s not restored: %s", device_id, exc)
+                    logger.warning(
+                        "Sleep timer: volume of %s not restored: %s", device_id, exc
+                    )
             for client in clients.values():
                 await client.close()

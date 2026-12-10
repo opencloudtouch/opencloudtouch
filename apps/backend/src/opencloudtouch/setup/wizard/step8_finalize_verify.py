@@ -221,7 +221,10 @@ class Step8FinalizeVerifyMixin:
         if not self._device_repo:
             return {"success": False, "error": _ERR_DEVICE_REPO_UNAVAILABLE}
         if await self._device_repo.get_by_device_id(device_id) is None:
-            return {"success": False, "error": f"Device not found in database: {device_id}"}
+            return {
+                "success": False,
+                "error": f"Device not found in database: {device_id}",
+            }
         result = await ensure_household_account_uuid(
             device_ip=device_ip,
             device_id=device_id,
@@ -715,7 +718,9 @@ async def _speaker_media_servers(device_ip: str) -> list[tuple[str, str]]:
     return [
         (s.account[:-2], s.display_name)
         for s in sources
-        if s.source == "STORED_MUSIC" and s.account.endswith("/0") and len(s.account) > 2
+        if s.source == "STORED_MUSIC"
+        and s.account.endswith("/0")
+        and len(s.account) > 2
     ]
 
 

@@ -644,6 +644,7 @@ async def test_lifespan_runs_shutdown_when_the_app_body_raises():
     shutdown.assert_awaited_once()
     executor_shutdown.assert_called_once_with(wait=True)
 
+
 async def test_ws_state_hook_runs_migrations_then_reconciles_presets():
     """GAP-19: a (re)connected speaker may hold preset changes OCT missed."""
     from fastapi import FastAPI
@@ -714,7 +715,9 @@ async def test_multiroom_event_reconciles_zones_and_pairs():
 
 
 @pytest.mark.asyncio
-async def test_init_services_starts_the_notify_listener_when_enabled(mock_init_services_deps):
+async def test_init_services_starts_the_notify_listener_when_enabled(
+    mock_init_services_deps,
+):
     """GAP-25: with discovery and listening on, the SSDP NOTIFY listener starts."""
     from fastapi import FastAPI
 

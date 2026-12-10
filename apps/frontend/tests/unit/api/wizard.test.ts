@@ -31,7 +31,13 @@ describe("Wizard API Client — Finalize & Verify", () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: () =>
-          Promise.resolve({ success: true, uuid: "1234567", had_uuid: true, message: "", error: null }),
+          Promise.resolve({
+            success: true,
+            uuid: "1234567",
+            had_uuid: true,
+            message: "",
+            error: null,
+          }),
       });
 
       const result = await pairAccount({ device_ip: "192.168.1.100", device_id: "AABBCCDDEEFF" });

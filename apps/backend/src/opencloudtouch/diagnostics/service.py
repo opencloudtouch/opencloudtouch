@@ -150,7 +150,9 @@ class DiagnosticsService:
         findings = [self._reachability(device, info, error)]
         findings += self._from_info(device, info)
         if info is not None:
-            findings.append(self._network((await self._read(device.ip, "/networkInfo"))[0]))
+            findings.append(
+                self._network((await self._read(device.ip, "/networkInfo"))[0])
+            )
             findings.append(
                 self._services((await self._read(device.ip, "/serviceAvailability"))[0])
             )
@@ -172,7 +174,9 @@ class DiagnosticsService:
             device_id=device_id, collected_at=datetime.now(UTC), findings=findings
         )
 
-    async def set_language(self, device_id: str, ui_language: str | None) -> LanguageResult:
+    async def set_language(
+        self, device_id: str, ui_language: str | None
+    ) -> LanguageResult:
         """Give a speaker without a language (0) the UI language; a set one is kept.
 
         Raises ``LookupError`` for an unknown device.
@@ -209,9 +213,22 @@ class DiagnosticsService:
     def _from_info(self, device, info: dict[str, str] | None) -> list[Finding]:
         if info is None:
             return [
-                _f(fid, title, code, "unknown", "unknown", {}, "Not known.", _UNKNOWN_STEP)
+                _f(
+                    fid,
+                    title,
+                    code,
+                    "unknown",
+                    "unknown",
+                    {},
+                    "Not known.",
+                    _UNKNOWN_STEP,
+                )
                 for fid, title, code in (
-                    ("device_identity", "Speaker identity not checked", "identity.unknown"),
+                    (
+                        "device_identity",
+                        "Speaker identity not checked",
+                        "identity.unknown",
+                    ),
                     ("firmware", "Firmware version not read", "firmware.unknown"),
                     ("marge_target", "Service target not read", "marge.unknown"),
                     ("account", "Account not read", "account.unknown"),
@@ -364,48 +381,89 @@ class DiagnosticsService:
         connected = None
         if root is not None:
             connected = next(
-                (i for i in root.iter("interface") if i.get("state", "").endswith("_CONNECTED")),
+                (
+                    i
+                    for i in root.iter("interface")
+                    if i.get("state", "").endswith("_CONNECTED")
+                ),
                 None,
             )
         if connected is None:
             return _f(
-                "network", "Network link not read", "network.unknown", "unknown",
-                "unknown", {}, "Not known.", _UNKNOWN_STEP,
+                "network",
+                "Network link not read",
+                "network.unknown",
+                "unknown",
+                "unknown",
+                {},
+                "Not known.",
+                _UNKNOWN_STEP,
             )
-        evidence = {"state": connected.get("state", ""), "signal": connected.get("signal", "")}
+        evidence = {
+            "state": connected.get("state", ""),
+            "signal": connected.get("signal", ""),
+        }
         if evidence["signal"] in ("POOR_SIGNAL", "MARGINAL_SIGNAL"):
             return _f(
-                "network", "The speaker's Wi-Fi signal is weak", "network.weak",
-                "warning", "verified", evidence,
+                "network",
+                "The speaker's Wi-Fi signal is weak",
+                "network.weak",
+                "warning",
+                "verified",
+                evidence,
                 "Playback may stutter or the speaker may drop off the network.",
                 "Move the speaker or the router closer, or add a repeater.",
             )
         return _f(
-            "network", "The speaker's network link is fine", "network.ok", "ok",
-            "verified", evidence, "None.", "Nothing to do.",
+            "network",
+            "The speaker's network link is fine",
+            "network.ok",
+            "ok",
+            "verified",
+            evidence,
+            "None.",
+            "Nothing to do.",
         )
 
     def _services(self, root: Any | None) -> Finding:
         """Services the speaker reports unavailable; internet radio is what OCT relies on."""
         if root is None:
             return _f(
-                "services", "Service availability not read", "services.unknown",
-                "unknown", "unknown", {}, "Not known.", _UNKNOWN_STEP,
+                "services",
+                "Service availability not read",
+                "services.unknown",
+                "unknown",
+                "unknown",
+                {},
+                "Not known.",
+                _UNKNOWN_STEP,
             )
         unavailable = [
-            s.get("type", "") for s in root.iter("service") if s.get("isAvailable") == "false"
+            s.get("type", "")
+            for s in root.iter("service")
+            if s.get("isAvailable") == "false"
         ]
         evidence = {"unavailable": unavailable}
         if "LOCAL_INTERNET_RADIO" in unavailable:
             return _f(
-                "services", "The speaker reports internet radio as unavailable",
-                "services.radio_unavailable", "warning", "verified", evidence,
+                "services",
+                "The speaker reports internet radio as unavailable",
+                "services.radio_unavailable",
+                "warning",
+                "verified",
+                evidence,
                 "Radio presets served by OCT cannot play.",
                 "Check the speaker's internet connection, then restart it.",
             )
         return _f(
-            "services", "Internet radio is available on the speaker", "services.ok",
-            "ok", "verified", evidence, "None.", "Nothing to do.",
+            "services",
+            "Internet radio is available on the speaker",
+            "services.ok",
+            "ok",
+            "verified",
+            evidence,
+            "None.",
+            "Nothing to do.",
         )
 
     def _language(self, language: Any | None, setup: Any | None) -> Finding:
@@ -415,27 +473,49 @@ class DiagnosticsService:
         system_state = setup.get("systemstate", "") if setup is not None else ""
         if not value.isdigit() and not system_state:
             return _f(
-                "language", "Speaker language not read", "language.unknown", "unknown",
-                "unknown", {}, "Not known.", _UNKNOWN_STEP,
+                "language",
+                "Speaker language not read",
+                "language.unknown",
+                "unknown",
+                "unknown",
+                {},
+                "Not known.",
+                _UNKNOWN_STEP,
             )
-        evidence = {"language": int(value) if value.isdigit() else None, "system_state": system_state}
+        evidence = {
+            "language": int(value) if value.isdigit() else None,
+            "system_state": system_state,
+        }
         if value == "0" or system_state == "SETUP_LANG_NOT_SET":
             return _f(
-                "language", "The speaker's language is not set", "language.not_set",
-                "problem", "verified", evidence,
+                "language",
+                "The speaker's language is not set",
+                "language.not_set",
+                "problem",
+                "verified",
+                evidence,
                 "The speaker counts as not set up: after standby it wakes into setup mode "
                 "instead of its last source.",
                 "Set the speaker's language here; OCT never changes a language that is set.",
             )
         return _f(
-            "language", "The speaker's language is set", "language.ok", "ok", "verified",
-            evidence, "None.", "Nothing to do.",
+            "language",
+            "The speaker's language is set",
+            "language.ok",
+            "ok",
+            "verified",
+            evidence,
+            "None.",
+            "Nothing to do.",
         )
 
     def _device_error(self, event: Any) -> Finding:
         return _f(
-            "device_error", "The speaker reported an error", "device_error.reported",
-            "warning", "verified",
+            "device_error",
+            "The speaker reported an error",
+            "device_error.reported",
+            "warning",
+            "verified",
             {
                 "code": event.error_code,
                 "name": event.error_name,

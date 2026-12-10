@@ -101,7 +101,9 @@ class DeviceStateManager:
         except Exception:
             logger.warning("Set-up check for %s failed", event.device_id, exc_info=True)
 
-    def set_multiroom_callback(self, callback: Callable[[str], Awaitable[None]]) -> None:
+    def set_multiroom_callback(
+        self, callback: Callable[[str], Awaitable[None]]
+    ) -> None:
         """Set the reconcile (device_id) run on a zoneUpdated/groupUpdated event (GAP-33)."""
         self._on_multiroom = callback
 
@@ -346,7 +348,9 @@ class DeviceStateManager:
             if self._on_multiroom is not None:
                 await self._on_multiroom(event.device_id)
         except Exception as exc:
-            logger.warning("Multiroom reconcile after %s failed: %s", event.event_type.value, exc)
+            logger.warning(
+                "Multiroom reconcile after %s failed: %s", event.event_type.value, exc
+            )
         await self.publish(event)
 
     def _apply_now_playing(self, event: DeviceEvent, np: NowPlayingInfo) -> bool:

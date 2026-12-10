@@ -20,7 +20,10 @@ _LOCALHOST_ENTRY = re.compile(r"^[ \t]*127\.0\.0\.1[ \t].*\blocalhost\b", re.MUL
 def require_localhost_entry(content: str) -> None:
     """Raise ValueError for an /etc/hosts without its localhost line (GAP-04)."""
     if not _LOCALHOST_ENTRY.search(content):
-        raise ValueError("refusing to write /etc/hosts without a 127.0.0.1 localhost entry")
+        raise ValueError(
+            "refusing to write /etc/hosts without a 127.0.0.1 localhost entry"
+        )
+
 
 logger = logging.getLogger(__name__)
 

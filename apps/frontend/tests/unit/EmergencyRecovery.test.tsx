@@ -35,7 +35,9 @@ describe("EmergencyRecovery", () => {
     renderPage();
     expect(screen.getByText(/Tried on: SoundTouch 10/)).toBeInTheDocument();
     expect(screen.getByText(/Other models: not checked/)).toBeInTheDocument();
-    expect(screen.getByText(/OCT does not run this procedure and ships no firmware/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/OCT does not run this procedure and ships no firmware/)
+    ).toBeInTheDocument();
     expect(screen.getByText(/checks only checksums, no signature/)).toBeInTheDocument();
   });
 

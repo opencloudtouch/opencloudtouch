@@ -15,7 +15,8 @@ _URL = f"http://{_IP}:8090/language"
 
 def _lang(value: int) -> httpx.Response:
     return httpx.Response(
-        200, text=f'<?xml version="1.0" encoding="UTF-8" ?><sysLanguage>{value}</sysLanguage>'
+        200,
+        text=f'<?xml version="1.0" encoding="UTF-8" ?><sysLanguage>{value}</sysLanguage>',
     )
 
 
@@ -59,7 +60,9 @@ async def test_a_set_language_is_never_overwritten():
 @respx.mock
 async def test_language_0_is_set_to_the_ui_language_and_read_back():
     respx.get(_URL).mock(side_effect=[_lang(0), _lang(2)])
-    write = respx.post(_URL).mock(return_value=httpx.Response(200, text="<status>/language</status>"))
+    write = respx.post(_URL).mock(
+        return_value=httpx.Response(200, text="<status>/language</status>")
+    )
 
     result = await ensure_sys_language(_IP, "de")
 
@@ -83,7 +86,11 @@ async def test_a_write_the_speaker_did_not_keep_is_an_error():
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "failure",
-    [httpx.ConnectError("offline"), httpx.Response(500), httpx.Response(200, text="<broken")],
+    [
+        httpx.ConnectError("offline"),
+        httpx.Response(500),
+        httpx.Response(200, text="<broken"),
+    ],
 )
 @respx.mock
 async def test_an_unreadable_speaker_gives_an_error_and_no_write(failure):

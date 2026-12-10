@@ -16,13 +16,21 @@ DEVICE_ID = "A0B1C2D3E4F5"
 
 @pytest.mark.parametrize(
     "raw",
-    ["A0B1C2D3E4F5", "a0b1c2d3e4f5", "A0:B1:C2:D3:E4:F5", "a0-b1-c2-d3-e4-f5", " A0B1C2D3E4F5 "],
+    [
+        "A0B1C2D3E4F5",
+        "a0b1c2d3e4f5",
+        "A0:B1:C2:D3:E4:F5",
+        "a0-b1-c2-d3-e4-f5",
+        " A0B1C2D3E4F5 ",
+    ],
 )
 def test_parse_normalizes_to_upper_hex_without_separators(raw: str) -> None:
     assert DeviceIdentity.parse(raw).device_id == DEVICE_ID
 
 
-@pytest.mark.parametrize("raw", ["", "A0B1C2D3E4", "A0B1C2D3E4F5A6", "G0B1C2D3E4F5", "A0B1:C2D3E4F5:"])
+@pytest.mark.parametrize(
+    "raw", ["", "A0B1C2D3E4", "A0B1C2D3E4F5A6", "G0B1C2D3E4F5", "A0B1:C2D3E4F5:"]
+)
 def test_parse_rejects_values_that_are_not_twelve_hex_digits(raw: str) -> None:
     with pytest.raises(ValueError):
         DeviceIdentity.parse(raw)
@@ -33,7 +41,9 @@ def test_from_udn_takes_the_firmware_suffix() -> None:
     assert DeviceIdentity.from_udn(udn).device_id == DEVICE_ID
 
 
-@pytest.mark.parametrize("udn", ["", "uuid:", "not-a-udn", f"uuid:12345678-0000-0000-0000-{DEVICE_ID}X"])
+@pytest.mark.parametrize(
+    "udn", ["", "uuid:", "not-a-udn", f"uuid:12345678-0000-0000-0000-{DEVICE_ID}X"]
+)
 def test_from_udn_rejects_unexpected_shapes(udn: str) -> None:
     with pytest.raises(ValueError):
         DeviceIdentity.from_udn(udn)
@@ -74,4 +84,6 @@ def test_oct_core_stays_framework_free() -> None:
             else:
                 continue
             for name in names:
-                assert name.split(".")[0] not in forbidden, f"{source.name} imports {name}"
+                assert (
+                    name.split(".")[0] not in forbidden
+                ), f"{source.name} imports {name}"

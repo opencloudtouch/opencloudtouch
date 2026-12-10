@@ -90,7 +90,8 @@ def backup_files(tar_path: pathlib.Path) -> dict[str, bytes]:
 
 def files_to_remove(in_backup: set[str]) -> list[str]:
     """OCT files the backup did not hold: the setup created them, so the restore deletes them
-    (a speaker backed up after a reset has no override; keeping one would leave it on OCT)."""
+    (a speaker backed up after a reset has no override; keeping one would leave it on OCT).
+    """
     candidates = [n for n in RESTORE_FILES + CREATED_BY_SETUP if n not in _SYSTEM_FILES]
     return [n for n in candidates if n not in in_backup]
 

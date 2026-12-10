@@ -391,7 +391,9 @@ class TestHostsWriteSafety:
 
         write = mock_ssh.execute.call_args_list[0][0][0]
         assert "/tmp/" not in write  # tmpfs -> UBIFS mv is copy + unlink
-        assert "> /etc/hosts.oct-new && sync && mv /etc/hosts.oct-new /etc/hosts" in write
+        assert (
+            "> /etc/hosts.oct-new && sync && mv /etc/hosts.oct-new /etc/hosts" in write
+        )
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -422,7 +424,9 @@ class TestRestoreHosts:
         calls = [c[0][0] for c in mock_ssh.execute.call_args_list]
         write = next(c for c in calls if "base64 -d" in c)
         assert "/tmp/" not in write
-        assert "> /etc/hosts.oct-new && sync && mv /etc/hosts.oct-new /etc/hosts" in write
+        assert (
+            "> /etc/hosts.oct-new && sync && mv /etc/hosts.oct-new /etc/hosts" in write
+        )
         assert not any(c.startswith("cp ") and "/etc/hosts" in c for c in calls)
 
     @pytest.mark.asyncio

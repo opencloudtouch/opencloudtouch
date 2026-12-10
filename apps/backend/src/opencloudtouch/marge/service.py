@@ -385,7 +385,9 @@ class MargeService:
         for server_id, name in servers:
             await self._source_repo.upsert(account_id, server_id, name)
         if servers:
-            logger.info("[MARGE/SOURCE] Adopted %d media server(s) for the setup", len(servers))
+            logger.info(
+                "[MARGE/SOURCE] Adopted %d media server(s) for the setup", len(servers)
+            )
 
     async def remove_source(self, account_id: str, source_id: int) -> bool:
         """Remove a stored source; False (idempotent) if it did not exist."""

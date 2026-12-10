@@ -99,7 +99,9 @@ async def resolve_tunein_station(station_id: str) -> BmxPlaybackResponse:
             name, logo = _parse_tunein_describe_xml(describe_resp.text)
 
             stream_resp = await client.get(TUNEIN_STREAM_URL % station_id)
-            stream_urls = [u.strip() for u in stream_resp.text.splitlines() if u.strip()]
+            stream_urls = [
+                u.strip() for u in stream_resp.text.splitlines() if u.strip()
+            ]
 
             if not stream_urls:
                 raise ValueError(f"No stream URLs found for station {station_id}")

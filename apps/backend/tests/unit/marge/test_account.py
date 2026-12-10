@@ -5,7 +5,6 @@ from unittest.mock import MagicMock
 import pytest
 
 
-
 class TestMargeXMLBuilder:
     """Unit tests for XML building functions."""
 

@@ -284,33 +284,58 @@ class TestMilestone10Findings:
     @respx.mock
     async def test_empty_marge_url_is_a_problem_not_another_host(self):
         # GAP-01: an empty service address makes BoseApp exit at boot (reboot loop)
-        respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info(marge="")))
+        respx.get(_INFO_URL).mock(
+            return_value=httpx.Response(200, text=_info(marge=""))
+        )
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
-        respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        respx.get(_SERVICES_URL).mock(
+            return_value=httpx.Response(200, text=_services())
+        )
         _language()
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["marge_target"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "marge_target"
+        ]
         assert (finding.code, finding.status) == ("marge.missing", "problem")
 
     @respx.mock
     async def test_malformed_marge_url_is_a_problem(self):
-        respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info(marge="not a url")))
+        respx.get(_INFO_URL).mock(
+            return_value=httpx.Response(200, text=_info(marge="not a url"))
+        )
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
-        respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        respx.get(_SERVICES_URL).mock(
+            return_value=httpx.Response(200, text=_services())
+        )
         _language()
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["marge_target"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "marge_target"
+        ]
         assert (finding.code, finding.status) == ("marge.missing", "problem")
 
     @respx.mock
     @pytest.mark.parametrize(
         ("signal", "status"),
-        [("EXCELLENT_SIGNAL", "ok"), ("GOOD_SIGNAL", "ok"), ("MARGINAL_SIGNAL", "warning"), ("POOR_SIGNAL", "warning")],
+        [
+            ("EXCELLENT_SIGNAL", "ok"),
+            ("GOOD_SIGNAL", "ok"),
+            ("MARGINAL_SIGNAL", "warning"),
+            ("POOR_SIGNAL", "warning"),
+        ],
     )
-    async def test_wifi_signal_finding_without_network_identifiers(self, signal, status):
+    async def test_wifi_signal_finding_without_network_identifiers(
+        self, signal, status
+    ):
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
-        respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network(signal)))
-        respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        respx.get(_NET_URL).mock(
+            return_value=httpx.Response(200, text=_network(signal))
+        )
+        respx.get(_SERVICES_URL).mock(
+            return_value=httpx.Response(200, text=_services())
+        )
         _language()
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["network"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "network"
+        ]
         assert finding.status == status
         assert finding.evidence["signal"] == signal
         dumped = json.dumps(finding.evidence)
@@ -320,19 +345,29 @@ class TestMilestone10Findings:
     async def test_unreadable_network_info_is_unknown(self):
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
         respx.get(_NET_URL).mock(side_effect=httpx.ConnectError("x"))
-        respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        respx.get(_SERVICES_URL).mock(
+            return_value=httpx.Response(200, text=_services())
+        )
         _language()
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["network"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "network"
+        ]
         assert finding.status == "unknown"
 
     @respx.mock
-    @pytest.mark.parametrize(("radio", "status"), [("true", "ok"), ("false", "warning")])
+    @pytest.mark.parametrize(
+        ("radio", "status"), [("true", "ok"), ("false", "warning")]
+    )
     async def test_internet_radio_availability(self, radio, status):
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
-        respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services(radio)))
+        respx.get(_SERVICES_URL).mock(
+            return_value=httpx.Response(200, text=_services(radio))
+        )
         _language()
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["services"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "services"
+        ]
         assert finding.status == status
         assert finding.evidence["unavailable"] == (
             ["PANDORA"] if radio == "true" else ["PANDORA", "LOCAL_INTERNET_RADIO"]
@@ -372,14 +407,18 @@ class TestLanguageFinding:
     def _reads(self) -> None:
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
-        respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        respx.get(_SERVICES_URL).mock(
+            return_value=httpx.Response(200, text=_services())
+        )
 
     @respx.mock
     async def test_language_0_is_a_problem_that_names_the_setup_wake(self):
         self._reads()
         _language("0", "SETUP_LANG_NOT_SET")
 
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "language"
+        ]
 
         assert (finding.code, finding.status, finding.confidence) == (
             "language.not_set",
@@ -394,7 +433,9 @@ class TestLanguageFinding:
         self._reads()
         _language("3", "SETUP_LANG_NOT_SET")
 
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "language"
+        ]
 
         assert finding.code == "language.not_set"
 
@@ -403,7 +444,9 @@ class TestLanguageFinding:
         self._reads()
         _language("2")
 
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "language"
+        ]
 
         assert (finding.code, finding.status) == ("language.ok", "ok")
         assert finding.evidence == {"language": 2, "system_state": "SETUP_INACTIVE"}
@@ -414,7 +457,9 @@ class TestLanguageFinding:
         respx.get(_LANGUAGE_URL).mock(side_effect=httpx.ConnectError("x"))
         respx.get(_SETUP_URL).mock(return_value=httpx.Response(500))
 
-        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))[
+            "language"
+        ]
 
         assert (finding.code, finding.status) == ("language.unknown", "unknown")
 
@@ -431,7 +476,9 @@ class TestSetLanguage:
             calls.append((ip, ui_language))
             return LanguageResult(2, changed=True)
 
-        monkeypatch.setattr("opencloudtouch.diagnostics.service.ensure_sys_language", ensure)
+        monkeypatch.setattr(
+            "opencloudtouch.diagnostics.service.ensure_sys_language", ensure
+        )
 
         result = await (await _service()).set_language("689E194F7D2F", "de")
 

@@ -67,7 +67,9 @@ class ZoneService:
                     params={"device_id": device_id},
                 )
 
-    async def _release_from_other_zones(self, master_id: str, slave_ids: list[str]) -> None:
+    async def _release_from_other_zones(
+        self, master_id: str, slave_ids: list[str]
+    ) -> None:
         """A slave the speaker just moved leaves its old zone in OCT's DB too (GAP-35).
 
         The firmware re-homes a slave to the new master without telling the old one, so
@@ -75,9 +77,16 @@ class ZoneService:
         """
         for slave_id in slave_ids:
             old = await self.zone_repo.get_active_zone_by_device(slave_id)
-            if old is not None and old.id is not None and old.master_device_id != master_id:
+            if (
+                old is not None
+                and old.id is not None
+                and old.master_device_id != master_id
+            ):
                 logger.info(
-                    "Zone %d loses %s: it moved to the zone of %s", old.id, slave_id, master_id
+                    "Zone %d loses %s: it moved to the zone of %s",
+                    old.id,
+                    slave_id,
+                    master_id,
                 )
                 await self.zone_repo.remove_member(old.id, slave_id)
 

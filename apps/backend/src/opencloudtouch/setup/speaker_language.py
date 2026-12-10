@@ -77,10 +77,14 @@ async def ensure_sys_language(ip: str, ui_language: str | None) -> LanguageResul
             value = await _read(client, ip)
     except (httpx.HTTPError, ET.ParseError, ValueError) as exc:
         logger.warning("Speaker language on %s not set: %s", ip, type(exc).__name__)
-        return LanguageResult(value, error=f"Speaker language not readable or writable ({type(exc).__name__})")
+        return LanguageResult(
+            value,
+            error=f"Speaker language not readable or writable ({type(exc).__name__})",
+        )
     if value != wanted:
         return LanguageResult(
-            value, error=f"The speaker reports language {value} after OCT wrote {wanted}"
+            value,
+            error=f"The speaker reports language {value} after OCT wrote {wanted}",
         )
     logger.info("Set the speaker language on %s to %d (was not set)", ip, wanted)
     return LanguageResult(value, changed=True)

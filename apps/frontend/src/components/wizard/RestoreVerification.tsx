@@ -51,7 +51,9 @@ export default function RestoreVerification({
 
   const record = useCallback((next: Phase) => {
     setPhase(next);
-    const event = { waiting_online: "wait_online", verifying: "verify" } as Partial<Record<Phase, string>>;
+    const event = { waiting_online: "wait_online", verifying: "verify" } as Partial<
+      Record<Phase, string>
+    >;
     auditRef.current.log("restore_operation", event[next] ?? next);
   }, []);
 
@@ -116,7 +118,11 @@ export default function RestoreVerification({
     outcome_unknown: t("restore.verification.unknown"),
   };
   const tone =
-    phase === "succeeded" ? "success" : phase === "failed" || phase === "outcome_unknown" ? "warning" : "";
+    phase === "succeeded"
+      ? "success"
+      : phase === "failed" || phase === "outcome_unknown"
+        ? "warning"
+        : "";
 
   return (
     <WizardStep
