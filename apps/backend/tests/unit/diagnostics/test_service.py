@@ -76,6 +76,7 @@ async def test_healthy_speaker_reports_ok_everywhere():
         "account": "ok",
         "network": "ok",
         "services": "ok",
+        "language": "ok",
         "live_connection": "ok",
         "capabilities": "ok",
     }
@@ -249,6 +250,24 @@ def _extras() -> None:
     """The report also reads /networkInfo and /serviceAvailability (Milestone 10)."""
     respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
     respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+    _language()
+
+
+_LANGUAGE_URL = f"http://{_IP}:8090/language"
+_SETUP_URL = f"http://{_IP}:8090/setup"
+
+
+def _language(value="2", system_state="SETUP_INACTIVE") -> None:
+    """The report reads /language and /setup too (Milestone 14, task 70)."""
+    respx.get(_LANGUAGE_URL).mock(
+        return_value=httpx.Response(200, text=f"<sysLanguage>{value}</sysLanguage>")
+    )
+    respx.get(_SETUP_URL).mock(
+        return_value=httpx.Response(
+            200,
+            text=f'<setupStateResponse state="SETUP_INACTIVE" systemstate="{system_state}" />',
+        )
+    )
 
 
 def _services(radio="true") -> str:
@@ -268,6 +287,7 @@ class TestMilestone10Findings:
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info(marge="")))
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
         respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        _language()
         finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["marge_target"]
         assert (finding.code, finding.status) == ("marge.missing", "problem")
 
@@ -276,6 +296,7 @@ class TestMilestone10Findings:
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info(marge="not a url")))
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
         respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        _language()
         finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["marge_target"]
         assert (finding.code, finding.status) == ("marge.missing", "problem")
 
@@ -288,6 +309,7 @@ class TestMilestone10Findings:
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network(signal)))
         respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        _language()
         finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["network"]
         assert finding.status == status
         assert finding.evidence["signal"] == signal
@@ -299,6 +321,7 @@ class TestMilestone10Findings:
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
         respx.get(_NET_URL).mock(side_effect=httpx.ConnectError("x"))
         respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+        _language()
         finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["network"]
         assert finding.status == "unknown"
 
@@ -308,6 +331,7 @@ class TestMilestone10Findings:
         respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
         respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
         respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services(radio)))
+        _language()
         finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["services"]
         assert finding.status == status
         assert finding.evidence["unavailable"] == (
@@ -340,3 +364,83 @@ class TestMilestone10Findings:
         _extras()
         report = await (await _service()).device_report("689E194F7D2F")
         assert "device_error" not in _by_id(report)
+
+
+class TestLanguageFinding:
+    """Milestone 14, task 70: language 0 makes the speaker wake into SETUP."""
+
+    def _reads(self) -> None:
+        respx.get(_INFO_URL).mock(return_value=httpx.Response(200, text=_info()))
+        respx.get(_NET_URL).mock(return_value=httpx.Response(200, text=_network()))
+        respx.get(_SERVICES_URL).mock(return_value=httpx.Response(200, text=_services()))
+
+    @respx.mock
+    async def test_language_0_is_a_problem_that_names_the_setup_wake(self):
+        self._reads()
+        _language("0", "SETUP_LANG_NOT_SET")
+
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+
+        assert (finding.code, finding.status, finding.confidence) == (
+            "language.not_set",
+            "problem",
+            "verified",
+        )
+        assert finding.evidence == {"language": 0, "system_state": "SETUP_LANG_NOT_SET"}
+        assert "setup" in finding.impact.lower()
+
+    @respx.mock
+    async def test_the_setup_state_alone_also_reports_it(self):
+        self._reads()
+        _language("3", "SETUP_LANG_NOT_SET")
+
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+
+        assert finding.code == "language.not_set"
+
+    @respx.mock
+    async def test_a_set_language_is_ok(self):
+        self._reads()
+        _language("2")
+
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+
+        assert (finding.code, finding.status) == ("language.ok", "ok")
+        assert finding.evidence == {"language": 2, "system_state": "SETUP_INACTIVE"}
+
+    @respx.mock
+    async def test_unreadable_language_is_unknown_not_a_problem(self):
+        self._reads()
+        respx.get(_LANGUAGE_URL).mock(side_effect=httpx.ConnectError("x"))
+        respx.get(_SETUP_URL).mock(return_value=httpx.Response(500))
+
+        finding = _by_id(await (await _service()).device_report("689E194F7D2F"))["language"]
+
+        assert (finding.code, finding.status) == ("language.unknown", "unknown")
+
+
+class TestSetLanguage:
+    """Milestone 14, task 72: the only write of the diagnostics, same rules as the wizard."""
+
+    async def test_sets_the_language_at_the_stored_address(self, monkeypatch):
+        from opencloudtouch.setup.speaker_language import LanguageResult
+
+        calls = []
+
+        async def ensure(ip, ui_language):
+            calls.append((ip, ui_language))
+            return LanguageResult(2, changed=True)
+
+        monkeypatch.setattr("opencloudtouch.diagnostics.service.ensure_sys_language", ensure)
+
+        result = await (await _service()).set_language("689E194F7D2F", "de")
+
+        assert calls == [(_IP, "de")]
+        assert (result.value, result.changed) == (2, True)
+
+    async def test_unknown_device_raises_lookup_error(self):
+        service = await _service()
+        service._device_repo.get_by_device_id = AsyncMock(return_value=None)
+
+        with pytest.raises(LookupError):
+            await service.set_language("NOPE", "de")

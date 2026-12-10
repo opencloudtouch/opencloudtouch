@@ -1637,6 +1637,62 @@ class TestWizardFinalize:
             assert body["success"] is False
             assert "SSH" in body["error"]
 
+    _OK = {"success": True, "uuid": "1234567", "had_uuid": False}
+
+    def _finalize(self, client, **extra):
+        from opencloudtouch.setup.wizard import WizardService
+
+        with patch.object(
+            WizardService, "finalize_device", new_callable=AsyncMock, return_value=self._OK
+        ):
+            return client.post(
+                "/api/setup/wizard/finalize",
+                json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF", **extra},
+            ).json()
+
+    def test_finalize_sets_a_missing_language_to_the_ui_language(
+        self, client, speaker_language
+    ):
+        """Language 0 makes the speaker wake into SETUP (Milestone 14, task 71)."""
+        from opencloudtouch.setup.speaker_language import LanguageResult
+
+        speaker_language.return_value = LanguageResult(2, changed=True)
+
+        body = self._finalize(client, language="de")
+
+        speaker_language.assert_awaited_once_with("192.168.1.100", "de")
+        assert body["success"] is True
+        assert (body["language_changed"], body["language_error"]) == (True, None)
+
+    def test_a_language_failure_is_a_hint_and_finalize_still_succeeds(
+        self, client, speaker_language
+    ):
+        from opencloudtouch.setup.speaker_language import LanguageResult
+
+        speaker_language.return_value = LanguageResult(None, error="unreadable")
+
+        body = self._finalize(client)
+
+        speaker_language.assert_awaited_once_with("192.168.1.100", None)
+        assert body["success"] is True
+        assert (body["language_changed"], body["language_error"]) == (False, "unreadable")
+
+    def test_a_failed_finalize_leaves_the_language_alone(self, client, speaker_language):
+        from opencloudtouch.setup.wizard import WizardService
+
+        with patch.object(
+            WizardService,
+            "finalize_device",
+            new_callable=AsyncMock,
+            return_value={"success": False, "error": "SSH connection failed"},
+        ):
+            client.post(
+                "/api/setup/wizard/finalize",
+                json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+            )
+
+        speaker_language.assert_not_awaited()
+
 
 # ── wizard/verify-setup ──────────────────────────────────────────────────────
 

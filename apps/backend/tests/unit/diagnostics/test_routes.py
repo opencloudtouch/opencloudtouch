@@ -71,3 +71,26 @@ def test_export_is_a_redacted_download(client_and_service):
     assert "attachment" in response.headers["content-disposition"]
     assert "192.168.1.79" not in response.text
     assert "192.x.x.79" in response.text
+
+
+def test_set_language_route_passes_the_ui_language(client_and_service):
+    """Milestone 14, task 72: the action on the "language not set" finding."""
+    from opencloudtouch.setup.speaker_language import LanguageResult
+
+    client, service = client_and_service
+    service.set_language.return_value = LanguageResult(2, changed=True)
+
+    response = client.post("/api/diagnostics/devices/AABBCC/language", json={"ui_language": "de"})
+
+    assert response.status_code == 200
+    assert response.json() == {"language": 2, "changed": True, "error": None}
+    service.set_language.assert_awaited_once_with("AABBCC", "de")
+
+
+def test_set_language_for_an_unknown_device_is_404(client_and_service):
+    client, service = client_and_service
+    service.set_language.side_effect = LookupError("AABBCC")
+
+    response = client.post("/api/diagnostics/devices/AABBCC/language", json={})
+
+    assert response.status_code == 404

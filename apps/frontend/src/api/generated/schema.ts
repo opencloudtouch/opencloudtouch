@@ -2126,7 +2126,8 @@ export interface paths {
      *     replaces its presets with OCT's list, so a speaker moved from another server would lose
      *     the ones OCT never imported. Ensures Sources.xml exists (an existing one is never
      *     replaced) and names the household account; the speaker is paired with it after the
-     *     reboot (POST /wizard/pair-account). Safe to call multiple times (idempotent).
+     *     reboot (POST /wizard/pair-account). A speaker without a language (0, it would wake into
+     *     setup) gets the UI language; a set one is kept. Safe to call multiple times (idempotent).
      */
     post: operations["wizard_finalize_api_setup_wizard_finalize_post"];
     delete?: never;
@@ -2724,6 +2725,29 @@ export interface paths {
     get: operations["export_device_diagnosis_api_diagnostics_devices__device_id__export_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/diagnostics/devices/{device_id}/language": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set Device Language
+     * @description Set the language of a speaker that has none (0 makes it wake into setup).
+     *
+     *     A language the speaker already has is never changed. The write goes to the
+     *     speaker's own ``POST /language`` and is read back.
+     */
+    post: operations["set_device_language_api_diagnostics_devices__device_id__language_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3749,6 +3773,11 @@ export interface components {
        * @description Device ID (MAC address)
        */
       device_id: string;
+      /**
+       * Language
+       * @description OCT UI language (de, en, ...): becomes the speaker's language when it has none (0 makes the speaker wake into setup); a set language is kept
+       */
+      language?: string | null;
     };
     /**
      * FinalizeResponse
@@ -3794,6 +3823,13 @@ export interface components {
       message: string;
       /** Error */
       error?: string | null;
+      /**
+       * Language Changed
+       * @default false
+       */
+      language_changed: boolean;
+      /** Language Error */
+      language_error?: string | null;
     };
     /**
      * Finding
@@ -4598,6 +4634,26 @@ export interface components {
     SetBassRequest: {
       /** Level */
       level: number;
+    };
+    /** SetLanguageRequest */
+    SetLanguageRequest: {
+      /**
+       * Ui Language
+       * @description OCT UI language (de, en, ...); English for any other
+       */
+      ui_language?: string | null;
+    };
+    /**
+     * SetLanguageResponse
+     * @description ``language``: the speaker's language afterwards, null when it could not be read.
+     */
+    SetLanguageResponse: {
+      /** Language */
+      language: number | null;
+      /** Changed */
+      changed: boolean;
+      /** Error */
+      error?: string | null;
     };
     /**
      * SetManualIPsRequest
@@ -9571,6 +9627,48 @@ export interface operations {
         content: {
           "application/json": unknown;
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_device_language_api_diagnostics_devices__device_id__language_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetLanguageRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetLanguageResponse"];
+        };
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
