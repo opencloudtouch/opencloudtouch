@@ -971,3 +971,25 @@ Closes the open hardware item of task 71 (wizard path).
   capture (identical content). Not restored: the name ("Testgerät"; a `/name` write is excluded),
   the speaker's play history, clock, balance and time zone files, Bluetooth pairings.
 - Speaker in standby at volume 1; the BLE peripheral ended by itself after the run.
+
+### Milestone 13 (2026-12-10): alarm, sleep timer across restarts, mDNS discovery
+
+- **Task 80:** running sleep timers are stored (`sleep_timers` table) and re-armed on start; a
+  timer that ended while OCT was down is dropped without a late standby; a shutdown keeps them.
+  Hardware: `sleep-timer-restart.spec.ts` green (restored with 114 s left, standby, volume 1).
+- **Task 81 (GAP-22, GAP-29):** stdlib mDNS query for `_soundtouch._tcp.local` from an ephemeral
+  port on the pinned interface (no bind of 5353, no new dependency), PTR/SRV/TXT/A from any
+  section with name compression, `TXT MAC` as deviceID, joined with SSDP by deviceID (SSDP's
+  entry first). Hardware: 16 speakers answered; both test speakers with their `/info` deviceID
+  and address (`scripts/hw_mdns.py`, reads answers only).
+- **Task 78:** `alarms/` module (DB table, scheduler that re-plans at least every minute,
+  `/api/alarms`). Ringing: volume 1 before the preset key on a speaker in standby and again after
+  the wake (GAP-32), then a fade to the target; a hand-changed volume stops it; results `played`,
+  `no_playback`, `failed`; a one-time alarm switches itself off; an alarm saved after its time
+  waits for the next one; missed alarms while OCT was down are not caught up. Zone members are
+  not faded (the zone master's preset plays on the zone).
+- **Task 79:** page "Wecker" with a nav entry, 10 locales. Hardware: `alarm.spec.ts` green
+  (one-time alarm, radio preset 2, end volume 1, result "played", switched off afterwards).
+- Verification: backend 3619 passed (unit, integration, contract); frontend 1615 passed; `tsc`,
+  ESLint clean; Ruff E/F/W clean on the new code; Bandit clean; cognitive complexity of the new
+  page below 15. Testgerät in standby at volume 1; no alarm left.

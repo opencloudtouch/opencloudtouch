@@ -1116,6 +1116,76 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T42 — Sleep-Timer läuft nach einem Neustart von OCT weiter
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein laufender Sleep-Timer wird gespeichert und nach einem Neustart von OCT weitergeführt. War seine Zeit während des Neustarts schon abgelaufen, schaltet OCT den Lautsprecher nicht mehr nachträglich aus. |
+| **Altes Verhalten** | Ein Neustart von OCT (Update, Stromausfall des Servers) löschte alle laufenden Sleep-Timer; der Lautsprecher spielte weiter. |
+| **Vorher** | Ein Lautsprecher spielt bei Lautstärke 1. Wer OCT neu starten kann (z. B. den Container), hilft beim Test. |
+
+**Schritte**
+1. Geräte → auf der Gerätekarte einen Sleep-Timer von 2 Minuten stellen.
+2. OCT neu starten lassen und die Seite neu laden.
+3. Die Restzeit auf der Gerätekarte ansehen und bis zum Ende warten.
+
+**Erwartet**
+- Nach dem Neustart zeigt die Karte dieselbe Endzeit wie vorher.
+- In der letzten Minute wird es leiser, dann geht der Lautsprecher in den Standby und hat danach wieder Lautstärke 1.
+
+**Automatisch:** `tests/hardware-pw/sleep-timer-restart.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T43 — Wecker
+
+| | |
+|---|---|
+| **Was wurde geändert** | Neue Seite „Wecker“ in der Navigation. Ein Wecker schaltet einen Lautsprecher zur eingestellten Zeit mit einem Preset ein, beginnt bei Lautstärke 1 und wird bis zur gewählten Lautstärke lauter. Wochentage wählbar; ohne Wochentag klingelt er einmal und schaltet sich dann aus. Die Lautsprecher haben selbst keinen Wecker, OCT muss laufen. |
+| **Altes Verhalten** | Keine Weckfunktion. |
+| **Vorher** | Ein Lautsprecher im Standby, Lautstärke 1, mit einem Radio-Preset. |
+
+**Schritte**
+1. Wecker → „Wecker hinzufügen“.
+2. Lautsprecher wählen, Uhrzeit zwei Minuten nach jetzt, keinen Wochentag, das Radio-Preset, Lautstärke am Ende 1, Einblenden 0. Speichern.
+3. Warten, bis die Zeit erreicht ist.
+4. Die Seite neu laden; danach den Wecker löschen (Bestätigung) und den Lautsprecher in den Standby schalten.
+
+**Erwartet**
+- Oben steht die Zeit des OCT-Servers mit Zeitzone.
+- Zur eingestellten Zeit geht der Lautsprecher an und spielt das Preset leise (Lautstärke 1).
+- Nach dem Neuladen steht beim Wecker „Zuletzt …: gespielt“, und sein Schalter steht auf aus.
+- Ein Wecker auf einem leeren Preset zeigt „nichts gespielt (Preset leer?)“.
+
+**Automatisch:** `tests/hardware-pw/alarm.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T44 — Lautsprecher werden auch über mDNS gefunden
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Gerätesuche fragt zusätzlich über mDNS (wie die Bose-App) und führt beide Ergebnisse über die Geräte-ID zusammen. |
+| **Altes Verhalten** | Nur SSDP: Ging dort eine Antwort verloren, fehlte der Lautsprecher in der Suche. |
+| **Vorher** | OCT läuft im selben Netz wie die Lautsprecher. |
+
+**Schritte**
+1. Einstellungen → Geräte suchen.
+2. Die gefundenen Lautsprecher mit der Bose-App oder den Gerätekarten vergleichen.
+
+**Erwartet**
+- Jeder Lautsprecher erscheint genau einmal, mit seinem Namen und seiner Adresse.
+
+**Automatisch:** `apps/backend/scripts/hw_mdns.py` (fragt nur und liest die Antworten; prüft den Testlautsprecher).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1247,6 +1317,9 @@ dafür bereits bereinigt.
 | `tests/hardware/play-key.cy.ts` | 2026-12-10 | grün nach der Aufteilung der Gerätekarte |
 | `tests/hardware-pw/wizard-pairing.spec.ts` (T40) | 2026-12-10 | grün nach einem Werksreset (WLAN per Bluetooth über den Raspberry Pi): der Assistent setzte die Sprache von 0 auf 2 |
 | `tests/hardware/language-wake.cy.ts` (T40) | 2026-12-10 | grün nach dem Werksreset und dem Assistenten: kein Aufwachen in SETUP |
+| `tests/hardware-pw/sleep-timer-restart.spec.ts` (T42) | 2026-12-10 | grün: nach dem Neustart der Test-OCT lief der Timer mit 114 s Rest weiter; Standby, Lautstärke 1 |
+| `tests/hardware-pw/alarm.spec.ts` (T43) | 2026-12-10 | grün: einmaliger Wecker auf Radio-Preset 2 weckte das Testgerät bei Lautstärke 1; Ergebnis „gespielt“, Wecker danach aus |
+| `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**
 

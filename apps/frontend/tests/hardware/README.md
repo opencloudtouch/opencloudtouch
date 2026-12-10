@@ -37,6 +37,13 @@ npm run test:hw
 `play-now.cy.ts` also starts the playing station again (other provider, then the same row) when
 both station variables name the same station; the dock must reach "Spielt auf", not the failure.
 
+`tests/hardware-pw/alarm.spec.ts` (`CYPRESS_HW_ALARM=1`, `CYPRESS_HW_PRESET` a radio slot) sets a
+one-time alarm on the "Wecker" page two minutes ahead at end volume 1 and waits for it;
+`tests/hardware-pw/sleep-timer-restart.spec.ts` (`CYPRESS_HW_SLEEP=1`, `CYPRESS_HW_RESTART_CMD`)
+restarts the TEST OCT during a 2-minute sleep timer. `apps/backend/scripts/hw_mdns.py`
+(`OCT_HW_SPEAKER_IP`, optional `OCT_DISCOVERY_INTERFACE`) checks that OCT's mDNS query finds the
+test speaker; it only reads the answers.
+
 Multi-user latency (second browser follows a change): `node scripts/state-sync-latency.mjs`, usage at the top of the script; writes volume, playback, power and a preset name.
 
 Choosing the slots: the speaker keeps each content on one slot only; storing it on a second slot
