@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Settings",
     "about": "Info",
-    "ariaLabel": "Main navigation"
+    "ariaLabel": "Main navigation",
+    "alarms": "Alarms"
   },
   "player": {
     "noPlayback": "No playback",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Delete this backup?",
     "deleteWarning": "This backup is deleted from the server.",
     "deleted": "Backup deleted."
+  },
+  "alarms": {
+    "title": "Alarms",
+    "intro": "An alarm wakes a speaker with a preset: at the alarm time OCT switches it on, starts at volume 1 and fades in to the chosen volume. The speakers have no alarm of their own; OCT has to be running.",
+    "serverTime": "Times are in the OCT server's time: now {{time}} ({{zone}}).",
+    "loading": "Loading alarms …",
+    "none": "No alarm yet.",
+    "add": "Add alarm",
+    "speaker": "Speaker",
+    "time": "Time",
+    "days": "Weekdays",
+    "daysHint": "No day selected: once, then the alarm switches itself off.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Volume at the end",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Fade-in (seconds)",
+    "fadeInHint": "0 to 600 seconds from volume 1 to the chosen volume. Changing the volume by hand ends the fade-in.",
+    "save": "Save",
+    "once": "once",
+    "enabled": "On",
+    "edit": "Edit",
+    "editAria": "Edit alarm {{time}}",
+    "delete": "Delete",
+    "deleteAria": "Delete alarm {{time}}",
+    "deleteTitle": "Delete alarm?",
+    "deleteWarning": "The alarm at {{time}} will be deleted.",
+    "saved": "Alarm saved.",
+    "deleted": "Alarm deleted.",
+    "switchedOn": "Alarm switched on.",
+    "switchedOff": "Alarm switched off.",
+    "result": {
+      "never": "Has not rung yet",
+      "running": "Ringing now (since {{when}})",
+      "played": "Last {{when}}: played",
+      "no_playback": "Last {{when}}: nothing played (empty preset?)",
+      "failed": "Last {{when}}: failed (speaker unreachable?)"
+    }
   }
 }

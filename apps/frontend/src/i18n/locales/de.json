@@ -24,7 +24,8 @@
     "zones": "Zonen",
     "settings": "Einstellungen",
     "about": "Info",
-    "ariaLabel": "Hauptnavigation"
+    "ariaLabel": "Hauptnavigation",
+    "alarms": "Wecker"
   },
   "player": {
     "noPlayback": "Keine Wiedergabe",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Sicherung löschen?",
     "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
     "deleted": "Sicherung gelöscht."
+  },
+  "alarms": {
+    "title": "Wecker",
+    "intro": "Ein Wecker weckt einen Lautsprecher mit einem Preset: OCT schaltet ihn zur Weckzeit ein, beginnt bei Lautstärke 1 und blendet bis zur gewählten Lautstärke ein. Die Lautsprecher haben selbst keinen Wecker; OCT muss dafür laufen.",
+    "serverTime": "Zeiten gelten in der Zeit des OCT-Servers: jetzt {{time}} ({{zone}}).",
+    "loading": "Wecker werden geladen …",
+    "none": "Noch kein Wecker.",
+    "add": "Wecker hinzufügen",
+    "speaker": "Lautsprecher",
+    "time": "Uhrzeit",
+    "days": "Wochentage",
+    "daysHint": "Keinen Tag gewählt: einmalig, danach schaltet sich der Wecker aus.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Lautstärke am Ende",
+    "volumeShort": "Lautstärke {{volume}}",
+    "fadeIn": "Einblenden (Sekunden)",
+    "fadeInHint": "0 bis 600 Sekunden von Lautstärke 1 bis zur gewählten Lautstärke. Wer die Lautstärke von Hand ändert, beendet das Einblenden.",
+    "save": "Speichern",
+    "once": "einmalig",
+    "enabled": "Ein",
+    "edit": "Bearbeiten",
+    "editAria": "Wecker {{time}} bearbeiten",
+    "delete": "Löschen",
+    "deleteAria": "Wecker {{time}} löschen",
+    "deleteTitle": "Wecker löschen?",
+    "deleteWarning": "Der Wecker um {{time}} wird gelöscht.",
+    "saved": "Wecker gespeichert.",
+    "deleted": "Wecker gelöscht.",
+    "switchedOn": "Wecker eingeschaltet.",
+    "switchedOff": "Wecker ausgeschaltet.",
+    "result": {
+      "never": "Noch nicht geklingelt",
+      "running": "Klingelt gerade (seit {{when}})",
+      "played": "Zuletzt {{when}}: gespielt",
+      "no_playback": "Zuletzt {{when}}: nichts gespielt (Preset leer?)",
+      "failed": "Zuletzt {{when}}: fehlgeschlagen (Lautsprecher nicht erreichbar?)"
+    }
   }
 }

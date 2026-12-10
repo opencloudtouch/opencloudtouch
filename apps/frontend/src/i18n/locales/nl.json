@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Instellingen",
     "about": "Info",
-    "ariaLabel": "Hoofdnavigatie"
+    "ariaLabel": "Hoofdnavigatie",
+    "alarms": "Wekkers"
   },
   "player": {
     "noPlayback": "Geen weergave",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Deze back-up verwijderen?",
     "deleteWarning": "Deze back-up wordt van de server verwijderd.",
     "deleted": "Back-up verwijderd."
+  },
+  "alarms": {
+    "title": "Wekkers",
+    "intro": "Een wekker wekt een speaker met een preset: op de wektijd zet OCT hem aan, begint op volume 1 en laat het geluid aanzwellen tot het gekozen volume. De speakers hebben zelf geen wekker; OCT moet daarvoor draaien.",
+    "serverTime": "Tijden gelden in de tijd van de OCT-server: nu {{time}} ({{zone}}).",
+    "loading": "Wekkers laden …",
+    "none": "Nog geen wekker.",
+    "add": "Wekker toevoegen",
+    "speaker": "Speaker",
+    "time": "Tijd",
+    "days": "Weekdagen",
+    "daysHint": "Geen dag gekozen: eenmalig, daarna schakelt de wekker zichzelf uit.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Eindvolume",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Aanzwellen (seconden)",
+    "fadeInHint": "0 tot 600 seconden van volume 1 tot het gekozen volume. Het volume met de hand wijzigen stopt het aanzwellen.",
+    "save": "Opslaan",
+    "once": "eenmalig",
+    "enabled": "Aan",
+    "edit": "Bewerken",
+    "editAria": "Wekker {{time}} bewerken",
+    "delete": "Verwijderen",
+    "deleteAria": "Wekker {{time}} verwijderen",
+    "deleteTitle": "Wekker verwijderen?",
+    "deleteWarning": "De wekker van {{time}} wordt verwijderd.",
+    "saved": "Wekker opgeslagen.",
+    "deleted": "Wekker verwijderd.",
+    "switchedOn": "Wekker ingeschakeld.",
+    "switchedOff": "Wekker uitgeschakeld.",
+    "result": {
+      "never": "Nog niet afgegaan",
+      "running": "Gaat nu af (sinds {{when}})",
+      "played": "Laatst {{when}}: gespeeld",
+      "no_playback": "Laatst {{when}}: niets gespeeld (preset leeg?)",
+      "failed": "Laatst {{when}}: mislukt (speaker niet bereikbaar?)"
+    }
   }
 }

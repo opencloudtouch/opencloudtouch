@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Paramètres",
     "about": "Infos",
-    "ariaLabel": "Navigation principale"
+    "ariaLabel": "Navigation principale",
+    "alarms": "Réveils"
   },
   "player": {
     "noPlayback": "Pas de lecture",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Supprimer cette sauvegarde ?",
     "deleteWarning": "Cette sauvegarde est supprimée du serveur.",
     "deleted": "Sauvegarde supprimée."
+  },
+  "alarms": {
+    "title": "Réveils",
+    "intro": "Un réveil réveille une enceinte avec un préréglage : à l'heure du réveil, OCT l'allume, commence au volume 1 et monte progressivement jusqu'au volume choisi. Les enceintes n'ont pas de réveil propre ; OCT doit être en marche.",
+    "serverTime": "Les heures sont celles du serveur OCT : il est {{time}} ({{zone}}).",
+    "loading": "Chargement des réveils …",
+    "none": "Aucun réveil pour l'instant.",
+    "add": "Ajouter un réveil",
+    "speaker": "Enceinte",
+    "time": "Heure",
+    "days": "Jours de la semaine",
+    "daysHint": "Aucun jour choisi : une seule fois, puis le réveil se désactive.",
+    "preset": "Préréglage",
+    "presetN": "Préréglage {{n}}",
+    "volume": "Volume final",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Montée progressive (secondes)",
+    "fadeInHint": "De 0 à 600 secondes du volume 1 au volume choisi. Modifier le volume à la main arrête la montée.",
+    "save": "Enregistrer",
+    "once": "une fois",
+    "enabled": "Actif",
+    "edit": "Modifier",
+    "editAria": "Modifier le réveil {{time}}",
+    "delete": "Supprimer",
+    "deleteAria": "Supprimer le réveil {{time}}",
+    "deleteTitle": "Supprimer le réveil ?",
+    "deleteWarning": "Le réveil de {{time}} sera supprimé.",
+    "saved": "Réveil enregistré.",
+    "deleted": "Réveil supprimé.",
+    "switchedOn": "Réveil activé.",
+    "switchedOff": "Réveil désactivé.",
+    "result": {
+      "never": "N'a pas encore sonné",
+      "running": "Sonne en ce moment (depuis {{when}})",
+      "played": "Dernière fois {{when}} : joué",
+      "no_playback": "Dernière fois {{when}} : rien joué (préréglage vide ?)",
+      "failed": "Dernière fois {{when}} : échec (enceinte injoignable ?)"
+    }
   }
 }

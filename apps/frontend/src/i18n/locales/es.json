@@ -24,7 +24,8 @@
     "zones": "Zonas",
     "settings": "Ajustes",
     "about": "Info",
-    "ariaLabel": "Navegación principal"
+    "ariaLabel": "Navegación principal",
+    "alarms": "Alarmas"
   },
   "player": {
     "noPlayback": "Sin reproducción",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "¿Eliminar esta copia?",
     "deleteWarning": "Esta copia se elimina del servidor.",
     "deleted": "Copia eliminada."
+  },
+  "alarms": {
+    "title": "Alarmas",
+    "intro": "Una alarma despierta un altavoz con una presintonía: a la hora de la alarma OCT lo enciende, empieza con volumen 1 y sube hasta el volumen elegido. Los altavoces no tienen alarma propia; OCT tiene que estar en marcha.",
+    "serverTime": "Las horas son las del servidor OCT: ahora {{time}} ({{zone}}).",
+    "loading": "Cargando alarmas …",
+    "none": "Todavía no hay alarmas.",
+    "add": "Añadir alarma",
+    "speaker": "Altavoz",
+    "time": "Hora",
+    "days": "Días de la semana",
+    "daysHint": "Ningún día elegido: una sola vez, luego la alarma se desactiva.",
+    "preset": "Presintonía",
+    "presetN": "Presintonía {{n}}",
+    "volume": "Volumen final",
+    "volumeShort": "Volumen {{volume}}",
+    "fadeIn": "Subida gradual (segundos)",
+    "fadeInHint": "De 0 a 600 segundos desde el volumen 1 hasta el volumen elegido. Cambiar el volumen a mano termina la subida.",
+    "save": "Guardar",
+    "once": "una vez",
+    "enabled": "Activa",
+    "edit": "Editar",
+    "editAria": "Editar la alarma {{time}}",
+    "delete": "Eliminar",
+    "deleteAria": "Eliminar la alarma {{time}}",
+    "deleteTitle": "¿Eliminar la alarma?",
+    "deleteWarning": "Se eliminará la alarma de las {{time}}.",
+    "saved": "Alarma guardada.",
+    "deleted": "Alarma eliminada.",
+    "switchedOn": "Alarma activada.",
+    "switchedOff": "Alarma desactivada.",
+    "result": {
+      "never": "Aún no ha sonado",
+      "running": "Sonando ahora (desde {{when}})",
+      "played": "Última {{when}}: sonó",
+      "no_playback": "Última {{when}}: no sonó nada (¿presintonía vacía?)",
+      "failed": "Última {{when}}: falló (¿altavoz no accesible?)"
+    }
   }
 }

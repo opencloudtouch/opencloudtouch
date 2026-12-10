@@ -42,6 +42,12 @@ export default function Navigation() {
             </span>
             <span className="nav-label">{t("nav.zones")}</span>
           </NavLink>
+          <NavLink to={withDevice("/alarms")} className="nav-link">
+            <span className="nav-icon" aria-hidden="true">
+              {Icon.Clock(22)}
+            </span>
+            <span className="nav-label">{t("nav.alarms")}</span>
+          </NavLink>
           <NavLink to={withDevice("/settings")} className="nav-link">
             <span className="nav-icon" aria-hidden="true">
               {Icon.Settings(22)}

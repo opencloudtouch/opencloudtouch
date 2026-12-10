@@ -24,7 +24,8 @@
     "zones": "Zonas",
     "settings": "Configurações",
     "about": "Info",
-    "ariaLabel": "Navegação principal"
+    "ariaLabel": "Navegação principal",
+    "alarms": "Alarmes"
   },
   "player": {
     "noPlayback": "Sem reprodução",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Excluir este backup?",
     "deleteWarning": "Este backup é excluído do servidor.",
     "deleted": "Backup excluído."
+  },
+  "alarms": {
+    "title": "Alarmes",
+    "intro": "Um alarme desperta uma caixa de som com um preset: no horário do alarme o OCT a liga, começa no volume 1 e aumenta gradualmente até o volume escolhido. As caixas de som não têm alarme próprio; o OCT precisa estar em execução.",
+    "serverTime": "Os horários são os do servidor OCT: agora {{time}} ({{zone}}).",
+    "loading": "Carregando alarmes …",
+    "none": "Nenhum alarme ainda.",
+    "add": "Adicionar alarme",
+    "speaker": "Caixa de som",
+    "time": "Horário",
+    "days": "Dias da semana",
+    "daysHint": "Nenhum dia escolhido: uma vez só, depois o alarme se desliga.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Volume final",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Aumento gradual (segundos)",
+    "fadeInHint": "De 0 a 600 segundos do volume 1 até o volume escolhido. Mudar o volume manualmente encerra o aumento.",
+    "save": "Salvar",
+    "once": "uma vez",
+    "enabled": "Ligado",
+    "edit": "Editar",
+    "editAria": "Editar alarme {{time}}",
+    "delete": "Excluir",
+    "deleteAria": "Excluir alarme {{time}}",
+    "deleteTitle": "Excluir o alarme?",
+    "deleteWarning": "O alarme das {{time}} será excluído.",
+    "saved": "Alarme salvo.",
+    "deleted": "Alarme excluído.",
+    "switchedOn": "Alarme ligado.",
+    "switchedOff": "Alarme desligado.",
+    "result": {
+      "never": "Ainda não tocou",
+      "running": "Tocando agora (desde {{when}})",
+      "played": "Última vez {{when}}: tocou",
+      "no_playback": "Última vez {{when}}: nada tocou (preset vazio?)",
+      "failed": "Última vez {{when}}: falhou (caixa de som inacessível?)"
+    }
   }
 }

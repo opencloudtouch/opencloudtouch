@@ -24,7 +24,8 @@
     "zones": "Strefy",
     "settings": "Ustawienia",
     "about": "Info",
-    "ariaLabel": "Nawigacja główna"
+    "ariaLabel": "Nawigacja główna",
+    "alarms": "Budziki"
   },
   "player": {
     "noPlayback": "Brak odtwarzania",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Usunąć tę kopię?",
     "deleteWarning": "Ta kopia zostanie usunięta z serwera.",
     "deleted": "Kopia usunięta."
+  },
+  "alarms": {
+    "title": "Budziki",
+    "intro": "Budzik budzi głośnik presetem: o ustawionej godzinie OCT włącza go, zaczyna od głośności 1 i stopniowo zwiększa ją do wybranej. Głośniki nie mają własnego budzika; OCT musi działać.",
+    "serverTime": "Godziny według czasu serwera OCT: teraz {{time}} ({{zone}}).",
+    "loading": "Wczytywanie budzików …",
+    "none": "Brak budzików.",
+    "add": "Dodaj budzik",
+    "speaker": "Głośnik",
+    "time": "Godzina",
+    "days": "Dni tygodnia",
+    "daysHint": "Bez wybranego dnia: jednorazowo, potem budzik sam się wyłącza.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Głośność końcowa",
+    "volumeShort": "Głośność {{volume}}",
+    "fadeIn": "Narastanie (sekundy)",
+    "fadeInHint": "Od 0 do 600 sekund od głośności 1 do wybranej. Ręczna zmiana głośności przerywa narastanie.",
+    "save": "Zapisz",
+    "once": "jednorazowo",
+    "enabled": "Wł.",
+    "edit": "Edytuj",
+    "editAria": "Edytuj budzik {{time}}",
+    "delete": "Usuń",
+    "deleteAria": "Usuń budzik {{time}}",
+    "deleteTitle": "Usunąć budzik?",
+    "deleteWarning": "Budzik o {{time}} zostanie usunięty.",
+    "saved": "Budzik zapisany.",
+    "deleted": "Budzik usunięty.",
+    "switchedOn": "Budzik włączony.",
+    "switchedOff": "Budzik wyłączony.",
+    "result": {
+      "never": "Jeszcze nie dzwonił",
+      "running": "Dzwoni teraz (od {{when}})",
+      "played": "Ostatnio {{when}}: odtworzono",
+      "no_playback": "Ostatnio {{when}}: nic nie odtworzono (pusty preset?)",
+      "failed": "Ostatnio {{when}}: błąd (głośnik nieosiągalny?)"
+    }
   }
 }

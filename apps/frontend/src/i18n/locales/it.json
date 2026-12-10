@@ -24,7 +24,8 @@
     "zones": "Zone",
     "settings": "Impostazioni",
     "about": "Info",
-    "ariaLabel": "Navigazione principale"
+    "ariaLabel": "Navigazione principale",
+    "alarms": "Sveglie"
   },
   "player": {
     "noPlayback": "Nessuna riproduzione",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Eliminare questo backup?",
     "deleteWarning": "Questo backup viene eliminato dal server.",
     "deleted": "Backup eliminato."
+  },
+  "alarms": {
+    "title": "Sveglie",
+    "intro": "Una sveglia sveglia un altoparlante con un preset: all'orario della sveglia OCT lo accende, parte dal volume 1 e sale gradualmente fino al volume scelto. Gli altoparlanti non hanno una sveglia propria; OCT deve essere in esecuzione.",
+    "serverTime": "Gli orari sono quelli del server OCT: ora {{time}} ({{zone}}).",
+    "loading": "Caricamento sveglie …",
+    "none": "Ancora nessuna sveglia.",
+    "add": "Aggiungi sveglia",
+    "speaker": "Altoparlante",
+    "time": "Ora",
+    "days": "Giorni della settimana",
+    "daysHint": "Nessun giorno scelto: una volta sola, poi la sveglia si disattiva.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Volume finale",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Aumento graduale (secondi)",
+    "fadeInHint": "Da 0 a 600 secondi dal volume 1 al volume scelto. Cambiare il volume a mano interrompe l'aumento.",
+    "save": "Salva",
+    "once": "una volta",
+    "enabled": "Attiva",
+    "edit": "Modifica",
+    "editAria": "Modifica la sveglia {{time}}",
+    "delete": "Elimina",
+    "deleteAria": "Elimina la sveglia {{time}}",
+    "deleteTitle": "Eliminare la sveglia?",
+    "deleteWarning": "La sveglia delle {{time}} verrà eliminata.",
+    "saved": "Sveglia salvata.",
+    "deleted": "Sveglia eliminata.",
+    "switchedOn": "Sveglia attivata.",
+    "switchedOff": "Sveglia disattivata.",
+    "result": {
+      "never": "Non ha ancora suonato",
+      "running": "Sta suonando (dalle {{when}})",
+      "played": "Ultima {{when}}: riprodotta",
+      "no_playback": "Ultima {{when}}: nessuna riproduzione (preset vuoto?)",
+      "failed": "Ultima {{when}}: non riuscita (altoparlante non raggiungibile?)"
+    }
   }
 }
