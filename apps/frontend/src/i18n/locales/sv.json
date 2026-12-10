@@ -24,7 +24,8 @@
     "zones": "Zoner",
     "settings": "Inställningar",
     "about": "Info",
-    "ariaLabel": "Huvudnavigering"
+    "ariaLabel": "Huvudnavigering",
+    "alarms": "Larm"
   },
   "player": {
     "noPlayback": "Ingen uppspelning",
@@ -1533,5 +1534,43 @@
     "deleteTitle": "Ta bort den här säkerhetskopian?",
     "deleteWarning": "Säkerhetskopian tas bort från servern.",
     "deleted": "Säkerhetskopian borttagen."
+  },
+  "alarms": {
+    "title": "Larm",
+    "intro": "Ett larm väcker en högtalare med en förinställning: vid larmtiden slår OCT på den, börjar på volym 1 och höjer gradvis till den valda volymen. Högtalarna har inget eget larm; OCT måste vara igång.",
+    "serverTime": "Tiderna gäller OCT-serverns tid: nu {{time}} ({{zone}}).",
+    "loading": "Läser in larm …",
+    "none": "Inga larm ännu.",
+    "add": "Lägg till larm",
+    "speaker": "Högtalare",
+    "time": "Tid",
+    "days": "Veckodagar",
+    "daysHint": "Ingen dag vald: en gång, sedan stänger larmet av sig självt.",
+    "preset": "Förinställning",
+    "presetN": "Förinställning {{n}}",
+    "volume": "Slutvolym",
+    "volumeShort": "Volym {{volume}}",
+    "fadeIn": "Intoning (sekunder)",
+    "fadeInHint": "0 till 600 sekunder från volym 1 till den valda volymen. Att ändra volymen för hand avbryter intoningen.",
+    "save": "Spara",
+    "once": "en gång",
+    "enabled": "På",
+    "edit": "Redigera",
+    "editAria": "Redigera larmet {{time}}",
+    "delete": "Ta bort",
+    "deleteAria": "Ta bort larmet {{time}}",
+    "deleteTitle": "Ta bort larmet?",
+    "deleteWarning": "Larmet kl. {{time}} tas bort.",
+    "saved": "Larmet sparat.",
+    "deleted": "Larmet borttaget.",
+    "switchedOn": "Larmet påslaget.",
+    "switchedOff": "Larmet avstängt.",
+    "result": {
+      "never": "Har inte ringt än",
+      "running": "Ringer nu (sedan {{when}})",
+      "played": "Senast {{when}}: spelade",
+      "no_playback": "Senast {{when}}: inget spelades (tom förinställning?)",
+      "failed": "Senast {{when}}: misslyckades (högtalaren onåbar?)"
+    }
   }
 }

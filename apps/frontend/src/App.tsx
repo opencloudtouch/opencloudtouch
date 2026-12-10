@@ -17,6 +17,7 @@ import Licenses from "./pages/Licenses";
 import Diagnostics from "./pages/Diagnostics";
 import EmergencyRecovery from "./pages/EmergencyRecovery";
 import ServerBackups from "./pages/ServerBackups";
+import Alarms from "./pages/Alarms";
 import SetupWizard from "./pages/SetupWizard";
 import NotFound from "./pages/NotFound";
 import { Device } from "./api/devices";
@@ -181,6 +182,7 @@ function AppRouter({
                             />
                           }
                         />
+                        <Route path="/alarms" element={<Alarms />} />
                         <Route path="/settings" element={<Settings />} />
                         <Route path="/diagnostics" element={<Diagnostics />} />
                         <Route path="/recovery/emergency" element={<EmergencyRecovery />} />
