@@ -889,3 +889,40 @@ local commit, no push.
   change needed. `preset-start-steady.cy.ts` now asserts this (row "playing" not before the
   speaker's BUFFERING since the click) and ran green.
 - Testgerät left in standby, volume 1; test OCT stopped.
+
+### Merge of main's cleanup (2026-12-10)
+
+- Merged `test/household-preset-rows` from the original clone: "refactor: clear the open sonar
+  findings on main and bump black to 26.10.1" (the squashed `chore/later-plan-cleanup`) plus the
+  household-move test. Conflicts: `devices/state.py` (main's helpers plus the redesign's
+  zone/group reconcile and source errors, `nowSelectionUpdated` stays ignored),
+  `setup/account_pairing_service.py` (setMargeAccount kept; main's SSH helpers and two SSH tests
+  dropped; the household test stubs `pair_with_account`), `RadioSearch.tsx`, `Devices.tsx`,
+  `DevicesParts.tsx` (redesign versions; main only split them into helpers, so re-splitting them
+  for Sonar is open). Backend 3425 and frontend 1600 tests green after the merge; the contract
+  drift of the wizard setup description (from c8f7b0cf) regenerated separately.
+
+### Milestone 14 (2026-12-10): setup complete, playback confirmed
+
+- **Evidence:** both speakers reported `<sysLanguage>0</sysLanguage>` and
+  `systemstate="SETUP_LANG_NOT_SET"`; a power-key wake brought the Testgerät into `SETUP`
+  (baseline asserted by the new spec). Write format `<sysLanguage>N</sysLanguage>` and codes
+  confirmed against the ueberboese app and streborn (de 2, en 3, es 4, fr 5, it 6, nl 7, sv 8,
+  ja 9, pl 19, pt 20).
+- **T70:** diagnostics finding `language` (`language.not_set` problem, `language.ok`,
+  `language.unknown`) from `/language` and `/setup`.
+- **T71:** `setup/speaker_language.py` (read, write only at 0, read back); the wizard finalize step
+  sends the UI language and reports `language_changed`/`language_error` (a hint, never a stop).
+- **T72:** `POST /api/diagnostics/devices/{id}/language` and "Sprache einstellen" with a
+  confirmation on the finding; 10 locales.
+- **T73:** done earlier by 26d467e8 (PLAY after BUFFERING instead of a fixed 1 s hold).
+- **T74:** `language-wake.cy.ts` (new) green on the Testgerät and the Zweitgerät (both now
+  language 2, `SETUP_LANG_SET`, wake to the last source); `diagnosis.cy.ts` green; `play-now`
+  green 5/5; `state-sync` green including the last step; `radio-now-playing` green after making
+  its cleanup robust (standby check without retrying in five specs, close a left-over dialog,
+  nothing to do without a card). Re-test guide T40.
+- **Not verified on hardware:** the wizard path of T71 (unit tests only): no speaker is at
+  language 0 any more and a factory reset is excluded.
+- Verification: backend 3458 passed; frontend 1607 passed; `tsc`, `eslint` clean; ruff/mypy
+  findings only pre-existing ones. Both speakers in standby at volume 1; Testgerät presets 1, 2,
+  3, 6 unchanged, 4 re-pointed (above), slot 5 written by the spec and emptied again.

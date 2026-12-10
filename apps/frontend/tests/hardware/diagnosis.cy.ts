@@ -1,7 +1,7 @@
 /**
  * Real hardware: "Gerät prüfen" on the diagnostics page diagnoses the test speaker from reads
  * only, and the exported report carries no address, account, full deviceID or Wi-Fi name
- * (re-test guide T01, T17, T18, T35).
+ * (re-test guide T01, T17, T18, T35, T40).
  *
  * Local only (cypress.hardware.config.ts, npm run test:hw); skips without CYPRESS_OCT_URL and
  * CYPRESS_HW_DEVICE_ID. Read-only: nothing changes on the speaker.
@@ -23,10 +23,10 @@ const deviceId = String(Cypress.expose("deviceId") ?? "");
         .find('[data-test="device-diagnosis-run"]')
         .click();
 
-      // 9 findings; a device-error finding is added only after the speaker reported one
+      // 10 findings; a device-error finding is added only after the speaker reported one
       cy.get("@check")
         .find("li[data-code]", { timeout: 20000 })
-        .should("have.length.within", 9, 10);
+        .should("have.length.within", 10, 11);
       // Milestone 10: network link and service availability are read from the speaker
       cy.get("@check")
         .find('li[data-code^="network."]')
@@ -34,6 +34,10 @@ const deviceId = String(Cypress.expose("deviceId") ?? "");
       cy.get("@check")
         .find('li[data-code^="services."]')
         .should("not.have.attr", "data-code", "services.unknown");
+      // Milestone 14: the speaker's language (0 makes it wake into setup) is read too
+      cy.get("@check")
+        .find('li[data-code^="language."]')
+        .should("not.have.attr", "data-code", "language.unknown");
       // The speaker answers and is the one OCT expects at this address (T01)
       cy.get("@check").find('li[data-code="reachable.ok"]').should("exist");
       cy.get("@check").find('li[data-code="identity.ok"]').should("exist");

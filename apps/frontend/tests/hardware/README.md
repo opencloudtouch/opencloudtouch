@@ -28,6 +28,7 @@ npm run test:hw
 | `edit-prefill.cy.ts`        | OCT URL, device, preset, RadioBrowser and TuneIn station    | overwrites the preset slot                                                       |
 | `play-now.cy.ts`            | OCT URL, device; stations and/or DLNA server + paths        | volume 1, plays each item from "Durchsuchen", standby; presets must not change   |
 | `diagnosis.cy.ts`           | OCT URL, device                                             | none (read-only); checks the redacted export                                     |
+| `language-wake.cy.ts`       | OCT URL, device                                             | language 0 only: wakes it once (SETUP), sets language 2, wakes again; standby    |
 | `source-keys.cy.ts`         | OCT URL, device                                             | none (read-only)                                                                 |
 | `firmware-index.cy.ts`      | OCT URL                                                     | none (the speaker is not contacted)                                              |
 | `preset-rename.cy.ts`       | OCT URL, device, preset (a radio slot)                      | renames that slot on the speaker (same station), restores the old name           |
