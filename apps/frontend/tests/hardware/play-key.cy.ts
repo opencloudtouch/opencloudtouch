@@ -43,7 +43,9 @@ function waitForPlayback(triesLeft: number) {
 
   after(() => {
     // Standby through the card's power button, as a user would.
-    cy.get(`${card} .rp-power--on`).then(($on) => {
+    // cy.get would fail on a card already in standby: look without retrying
+    cy.get(card).then(($card) => {
+      const $on = $card.find(".rp-power--on");
       if ($on.length) cy.wrap($on).click();
     });
     cy.get(`${card} .rp-power--off`, { timeout: 20000 }).should("exist");

@@ -161,11 +161,11 @@ Evidence: a speaker whose language is 0 counts as not set up for the firmware: i
 `SETUP` and reports `NOT_CONFIGURED` (firmware analysis; seen live on the Testgerät and the
 Zweitgerät, 2026-12-08..10). OCT neither reports nor repairs it.
 
-- [ ] **70. Diagnostics finding "language not set"** from `GET /language` (and `/setup`): explains the SETUP wake and names the next step; a failed read gives `unknown`. Paths: `diagnostics/`, tests. **Deps:** none.
-- [ ] **71. Setup sets the language:** the wizard's finalize step reads `/language`; only at 0 it writes `POST /language` with the OCT UI language (de 2, en 3, es 4, fr 5, it 6, ja 9, nl 7, pl 19, pt 20, sv 8; else English 3) and reads it back. A set value is never overwritten; a failure shows a hint and does not abort. Paths: `setup/wizard/`, device client, tests. **Deps:** none.
-- [ ] **72. "Set language" action** on the diagnostics finding for speakers already set up, same rules as 71, with a confirmation; OpenAPI + `generate:api`, 10 locales. Paths: `diagnostics/`, `api/`, frontend diagnostics view. **Deps:** T70, T71.
+- [x] **70. Diagnostics finding "language not set"** from `GET /language` (and `/setup`): explains the SETUP wake and names the next step; a failed read gives `unknown`. Paths: `diagnostics/`, tests. **Deps:** none.
+- [x] **71. Setup sets the language:** the wizard's finalize step reads `/language`; only at 0 it writes `POST /language` with the OCT UI language (de 2, en 3, es 4, fr 5, it 6, ja 9, nl 7, pl 19, pt 20, sv 8; else English 3) and reads it back. A set value is never overwritten; a failure shows a hint and does not abort. Paths: `setup/wizard/`, device client, tests. **Deps:** none.
+- [x] **72. "Set language" action** on the diagnostics finding for speakers already set up, same rules as 71, with a confirmation; OpenAPI + `generate:api`, 10 locales. Paths: `diagnostics/`, `api/`, frontend diagnostics view. **Deps:** T70, T71.
 - [x] **73. Confirmed playback:** "Spielt auf" only once the speaker plays the requested item. Done by 26d467e8 with the measured rule (a PLAY_STATE after BUFFERING since the click) instead of a fixed 1 s hold. **Deps:** none.
-- [ ] **74. Specs and docs:** `play-now` re-run, the `after()` fix in `radio-now-playing`, re-test entries, a hardware spec "language 0 -> setup -> no SETUP wake", `state-sync` re-run. Paths: `tests/hardware*`, `docs/testing/`, progress log. **Deps:** T70-T73.
+- [x] **74. Specs and docs:** `play-now` re-run, the `after()` fix in `radio-now-playing`, re-test entries, a hardware spec "language 0 -> setup -> no SETUP wake", `state-sync` re-run. Paths: `tests/hardware*`, `docs/testing/`, progress log. **Deps:** T70-T73.
 
 ## Exclusions (require separate, explicitly named authorization)
 

@@ -1069,6 +1069,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T40 — Lautsprecher ohne Sprache wacht nicht mehr im Einrichtungsmodus auf
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein Lautsprecher ohne eingestellte Sprache gilt für seine Firmware als „nicht eingerichtet“. OCT erkennt das jetzt in der Gerätediagnose („Die Sprache des Lautsprechers ist nicht eingestellt“) und kann die Sprache dort mit „Sprache einstellen“ setzen. Der Einrichtungsassistent setzt sie im Schritt „Abschließen“ automatisch. Eine bereits eingestellte Sprache ändert OCT nie. |
+| **Altes Verhalten** | Nach dem Standby wachte so ein Lautsprecher im Einrichtungsmodus auf (Quelle SETUP) statt mit dem zuletzt gespielten Sender. OCT zeigte dazu keinen Hinweis. |
+| **Vorher** | Ein Lautsprecher, dessen Sprache nicht eingestellt ist (z. B. nach einer Einrichtung ohne die Bose-App), im Standby, Lautstärke 1. |
+
+**Schritte**
+1. Info → Diagnose → beim Lautsprecher „Gerät prüfen“.
+2. Beim Befund „Die Sprache des Lautsprechers ist nicht eingestellt“ auf „Sprache einstellen“ klicken und bestätigen.
+3. Den Lautsprecher am Gerät ausschalten und wieder einschalten (Ein/Aus-Taste).
+4. Auf die Gerätekarte schauen, danach die Lautstärke wieder auf 1 stellen und den Lautsprecher in den Standby schalten.
+
+**Erwartet**
+- Nach Schritt 2 steht „Sprache eingestellt …“, und die erneute Prüfung zeigt „Die Sprache des Lautsprechers ist eingestellt“.
+- Nach Schritt 3 spielt der Lautsprecher wieder seine letzte Quelle; er zeigt nicht mehr den Einrichtungsmodus.
+- Bei einem Lautsprecher mit eingestellter Sprache erscheint der Knopf gar nicht.
+
+**Automatisch:** `tests/hardware/language-wake.cy.ts` (Ausgangszustand SETUP, Sprache setzen, Aufwachen ohne SETUP) und `tests/hardware/diagnosis.cy.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1189,6 +1214,11 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/discovery.spec.ts` (Test 1) | 2026-12-07 | grün; Tests 2/3 liefen einmal rot (Suche über die falsche Netzwerkkarte, behoben), danach als opt-in markiert, weil sie in diesem Haushalt alle 16 Lautsprecher lesen würden; Listener-Nachweis von Hand: Zweitgerät nach 21 s zurück |
 | `tests/hardware/play-now.cy.ts` (T39) | 2026-12-09 | erst rot (zu frühes „Spielt auf“ beim Neustart und bei DLNA, behoben), dann zweimal grün (5/5); ein Zwischenlauf rot durch einen Serverfehler der RadioBrowser-Suche (externer Dienst) |
 | `tests/hardware-pw/state-sync.spec.ts` | 2026-12-09 | rot nur im letzten Schritt: der Lautsprecher wacht über die Einschalttaste im Modus SETUP auf (Gerätesprache nicht gesetzt, eigener Punkt), alle Synchronprüfungen davor grün |
+| `tests/hardware/language-wake.cy.ts` (T40) | 2026-12-10 | grün auf dem Testgerät und dem Zweitgerät: beide wachten vorher in SETUP auf (Sprache 0), danach mit ihrer letzten Quelle; Sprache jetzt 2 |
+| `tests/hardware/diagnosis.cy.ts` | 2026-12-10 | grün (mit dem neuen Befund zur Sprache) |
+| `tests/hardware/play-now.cy.ts` (T39) | 2026-12-10 | grün (5/5) nach dem Zusammenführen mit `main` |
+| `tests/hardware-pw/state-sync.spec.ts` | 2026-12-10 | grün, auch der letzte Schritt: das Aufwachen über die Einschalttaste landet beim Radio statt in SETUP |
+| `tests/hardware/radio-now-playing.cy.ts` | 2026-12-10 | erst rot (die Senderdetails von RadioBrowser hingen über 10 s, externer Dienst; das Aufräumen scheiterte am offenen Dialog), nach dem Fix des Aufräumens grün (2/2); Slot 5 danach wieder geleert |
 | `tests/hardware/preset-start-steady.cy.ts` (DLNA-Preset 3) | 2026-12-10 | grün (3 Läufe): die Zeile zeigt „spielt“ erst nach dem Puffern des Lautsprechers; seine frühen PLAY-Meldungen beim Preset-Start tragen keinen Preset-Bezug und lassen die Zeile auf „startet“ |
 
 **Bekannte Fehler aus diesen Läufen**

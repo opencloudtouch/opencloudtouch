@@ -39,7 +39,9 @@ function waitFor(path: string, ok: (body: string) => boolean, what: string, trie
 
     after(() => {
       cy.request("PUT", `${device}/volume`, { level: 1 });
-      cy.get(`${card} .rp-power--on`).then(($on) => {
+      // cy.get would fail on a card already in standby: look without retrying
+      cy.get(card).then(($card) => {
+        const $on = $card.find(".rp-power--on");
         if ($on.length) cy.wrap($on).click();
       });
       cy.get(`${card} .rp-power--off`, { timeout: 20000 }).should("exist");

@@ -66,7 +66,9 @@ function play(ip: string, slot: number, location: string) {
   });
 
   after(() => {
-    cy.get(`${card} .rp-power--on`).then(($on) => {
+    // cy.get would fail on a card already in standby: look without retrying
+    cy.get(card).then(($card) => {
+      const $on = $card.find(".rp-power--on");
       if ($on.length) cy.wrap($on).click();
     });
     cy.get(`${card} .rp-power--off`, { timeout: 20000 }).should("exist");
