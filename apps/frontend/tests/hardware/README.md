@@ -46,8 +46,12 @@ no other spec uses (not `CYPRESS_HW_PRESET`, not a slot in `CYPRESS_HW_PRESET_KI
 example another album, or a single track instead of the `dlna-folder` album). The spec refuses a
 non-empty slot, fails when another slot changed, and empties its slot at the end.
 
-Paths are titles as the DLNA tab lists them, from the server root, separated by `>`.
+Paths are titles as the DLNA tab lists them, from the server root, separated by `>`. The DLNA view
+lists 50 entries per page: a folder in the path must be among the first 50 of its parent.
 Retries are off: a hardware run happens once.
+
+The test OCT serves the frontend from `apps/frontend/dist`, but `npm run build` writes to
+`.out/dist`: copy the fresh build to `apps/frontend/dist` before a run, or the specs test an old UI.
 
 `tests/hardware-pw/` holds the checks Cypress cannot do, run with Playwright
 (`npm run test:hw:pw`, config `playwright.hardware.config.ts`, same environment):

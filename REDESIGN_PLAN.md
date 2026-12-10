@@ -167,6 +167,18 @@ Zweitgerät, 2026-12-08..10). OCT neither reports nor repairs it.
 - [x] **73. Confirmed playback:** "Spielt auf" only once the speaker plays the requested item. Done by 26d467e8 with the measured rule (a PLAY_STATE after BUFFERING since the click) instead of a fixed 1 s hold. **Deps:** none.
 - [x] **74. Specs and docs:** `play-now` re-run, the `after()` fix in `radio-now-playing`, re-test entries, a hardware spec "language 0 -> setup -> no SETUP wake", `state-sync` re-run. Paths: `tests/hardware*`, `docs/testing/`, progress log. **Deps:** T70-T73.
 
+### Milestone 15 (frontend split after the merge, DLNA preset row)
+
+Evidence: the merge of main's cleanup kept the redesign versions of `RadioSearch.tsx`, `Devices.tsx`
+and `DevicesParts.tsx`, so main's split (Sonar `typescript:S3776`) was lost: cognitive complexity
+RadioSearch 48, Devices 24, `handleSelectSource` 18 (limit 15, measured with eslint-plugin-sonarjs).
+A DLNA preset started from standby reports PLAY_STATE with its preset match before its BUFFERING
+(recorded on the Testgerät, 2026-12-10): the preset row showed "playing" too early.
+
+- [x] **75. RadioSearch split:** main's views and hooks, with the redesign's play rule (`buffered`). Behaviour unchanged. **Deps:** none.
+- [x] **76. Devices split:** pure helpers and main's card parts (`CardHead`, `StandbyCard`, `PresetsSection`, `CardNotices` with the sleep timer, `DevicesInfo`); `handleSelectSource` split. Behaviour unchanged. **Deps:** none.
+- [x] **77. Preset row waits for BUFFERING:** a started preset shows "playing" only on a PLAY_STATE after BUFFERING since the start (same rule as "Spielt auf"); unit test from the recording, `preset-start-steady` from standby. **Deps:** none.
+
 ## Exclusions (require separate, explicitly named authorization)
 
 Any real-device read/write, SSH to real speakers, AP-mode/BLE live, firmware flashing, recovery/factory-reset execution, boot-slot changes, credential changes; **push/PR/merge/deploy**; GitHub issue/PR writes; **deletion of old code** (per-area retirement comes after proven parity and is separately authorized); custom-firmware development (Firmware area stays research-gated). Hardware verification of every class-A correction (GAP-01/02/03/04/07) is a separate named gate, not part of this grant.
@@ -201,3 +213,4 @@ No GitHub issue (maintainer decision 2026-12-03: spec kept locally in this plan)
 - **Extension 2026-12-07 (Milestone 11):** maintainer approved the revised sleep-timer plan ("Freigeben" after asking for free minutes with preset choices, a fade-out and zone timers): tasks 54-59, branch `oct-redesign`, local only. Real-device playback at volume 1, standby, volume writes and zone creation/dissolution on the Testgerät and the Zweitgerät only; zones dissolved and both speakers in standby at the end. Timers surviving an OCT restart, alarms, push/PR/merge/deploy and any other speaker remain excluded.
 - **Extension 2026-12-07 (Milestone 12):** maintainer approved tasks 60-64 ("Freigeben"): server-side speaker backup, its API and UI, restore of OCT's setup files from it, re-test entry and hardware spec; branch `oct-redesign`, local only. Real-device SSH reads on the Testgerät and the Zweitgerät, writes/pairing/reboots on the Testgerät for the restore spec (backup before, byte-exact restore, volume 1, standby). Backup download, full-partition backups, restoring firmware persistence, push/PR/merge/deploy and any other speaker remain excluded.
 - **Extension 2026-12-10 (Milestone 14):** maintainer approved tasks 70-74 ("Wenn das alles erledigt ist, dann können wir gerne mit Meilenstein 14 weitermachen", after the play-state follow-up and the merge of main's cleanup). Branch `oct-redesign`, local only. Real-device reads and `POST /language` (value 2) on the Testgerät and the Zweitgerät, wizard runs and reboots on the Testgerät with a backup before (volume 1, standby at the end). Language follows the OCT UI language, English as the fallback. Push/PR/merge/deploy, factory reset, BLE/AP mode live, `/name` writes, Milestone 13 (alarm, mDNS, persistent sleep timer) and any other speaker remain excluded.
+- **Extension 2026-12-10 (Milestone 15, push, PR, Milestone 13, language re-test):** maintainer approved the split of the three frontend files as Milestone 15 ("Vorschlag angenommen. Als kleiner Meilenstein 15"), new Gerbera albums for DLNA presets 1 and 4 (FLAC up to 16 bit, else MP3), a push and a PR of `oct-redesign`, then Milestone 13, and the hardware re-test of the speaker language including a factory reset with Wi-Fi setup over Bluetooth if the documented way is known. Merge and deploy remain excluded.

@@ -926,3 +926,28 @@ local commit, no push.
 - Verification: backend 3458 passed; frontend 1607 passed; `tsc`, `eslint` clean; ruff/mypy
   findings only pre-existing ones. Both speakers in standby at volume 1; Testgerät presets 1, 2,
   3, 6 unchanged, 4 re-pointed (above), slot 5 written by the spec and emptied again.
+
+### Milestone 15 (2026-12-10): frontend split, DLNA preset row, new DLNA presets
+
+- **DLNA presets 1 and 4 (Testgerät):** the Gerbera server has no FLAC album at 16 bit or less
+  (only "25" at 24 bit / 96 kHz and the OCT test tones), so both are MP3: preset 1 "Black Holes &
+  Revelations" (location 22053), preset 4 "Day & Age" (14567). Saved through the test OCT's DLNA
+  preset route (OCT and speaker agree); backup `.out/hw-verify/presets-1210b/presets-before.xml`.
+  Both play.
+- **Split (tasks 75, 76):** RadioSearch is main's split version plus the redesign's `buffered`
+  rule; Devices uses main's helpers and card parts, the sleep timer passes into `CardNotices`.
+  eslint-plugin-sonarjs (scratch install, not a project dependency) reports no cognitive
+  complexity above 15 in the three files.
+- **Correction to the follow-up above:** the earlier measurement started DLNA preset 3 from a
+  playing radio station. Started from standby, the speaker sends PLAY_STATE with `preset_number` 3
+  about 0.45 s before its BUFFERING (recorded twice, `.out/hw-verify/m15-sse*.txt`), and the row
+  showed "playing" 0.2-0.5 s early. Task 77: `useSettledPresetState` ends "starting" only on a
+  PLAY_STATE after BUFFERING since the start; without a BUFFERING the 20 s start timeout applies.
+- **Test setup trap:** `vite build` writes to `.out/dist`, while the test OCT serves
+  `apps/frontend/dist`. Earlier hardware runs today used the build from 04:57; the runs below
+  used a fresh build copied there.
+- Hardware (Testgerät, from standby, volume 1): `preset-start-steady` green for presets 1, 2, 3
+  and 4 (DLNA 1, 3, 4; radio 2); `play-now` 5/5 green (one earlier run: the DLNA track ended
+  "failed" once, not reproduced; the recording of the repeat shows BUFFERING before PLAY);
+  `play-key` green.
+- Verification: frontend 1608 passed; `tsc`, `eslint` clean. Speaker in standby at volume 1.
