@@ -1094,6 +1094,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T41 — DLNA-Preset zeigt „spielt“ erst, wenn der Lautsprecher wirklich spielt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Wird ein Preset mit Musik vom Medienserver (DLNA) aus dem Standby gestartet, bleibt die Preset-Zeile auf „startet“, bis der Lautsprecher den Titel wirklich spielt. |
+| **Altes Verhalten** | Die Zeile sprang kurz zu früh auf „spielt“, noch bevor der Lautsprecher den Titel geladen hatte. |
+| **Vorher** | Ein Lautsprecher im Standby, Lautstärke 1, mit einem DLNA-Preset (z. B. ein Album vom Medienserver). |
+
+**Schritte**
+1. Geräte → auf der Gerätekarte beim DLNA-Preset auf Abspielen klicken.
+2. Die Preset-Zeile beobachten, bis Musik zu hören ist.
+3. Danach den Lautsprecher in den Standby schalten.
+
+**Erwartet**
+- Die Zeile zeigt erst „startet“ und wechselt zu „spielt“, wenn die Musik einsetzt; dazwischen kein „pausiert“ oder leerer Zustand.
+
+**Automatisch:** `tests/hardware/preset-start-steady.cy.ts` (aus dem Standby, mit einem DLNA-Preset).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1220,6 +1242,9 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/state-sync.spec.ts` | 2026-12-10 | grün, auch der letzte Schritt: das Aufwachen über die Einschalttaste landet beim Radio statt in SETUP |
 | `tests/hardware/radio-now-playing.cy.ts` | 2026-12-10 | erst rot (die Senderdetails von RadioBrowser hingen über 10 s, externer Dienst; das Aufräumen scheiterte am offenen Dialog), nach dem Fix des Aufräumens grün (2/2); Slot 5 danach wieder geleert |
 | `tests/hardware/preset-start-steady.cy.ts` (DLNA-Preset 3) | 2026-12-10 | grün (3 Läufe): die Zeile zeigt „spielt“ erst nach dem Puffern des Lautsprechers; seine frühen PLAY-Meldungen beim Preset-Start tragen keinen Preset-Bezug und lassen die Zeile auf „startet“ |
+| `tests/hardware/preset-start-steady.cy.ts` (T41) | 2026-12-10 | aus dem Standby erst rot (DLNA-Preset 3: „spielt“ 0,2–0,5 s vor dem Puffern; die früheren grünen Läufe starteten vom Radio aus), nach der Korrektur grün für die Presets 1, 2, 3 und 4 |
+| `tests/hardware/play-now.cy.ts` (T39) | 2026-12-10 | grün (5/5) nach der Aufteilung des Suchdialogs; ein Lauf davor rot beim DLNA-Titel („fehlgeschlagen“), nicht wiederholbar |
+| `tests/hardware/play-key.cy.ts` | 2026-12-10 | grün nach der Aufteilung der Gerätekarte |
 
 **Bekannte Fehler aus diesen Läufen**
 
