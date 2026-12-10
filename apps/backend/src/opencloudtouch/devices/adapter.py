@@ -3,6 +3,7 @@ Adapter for bosesoundtouchapi library
 Wraps external library with our internal device client interfaces
 """
 
+import asyncio
 import logging
 import os
 from typing import List
@@ -11,6 +12,7 @@ from opencloudtouch.core.config import get_config
 from opencloudtouch.core.exceptions import DiscoveryError
 from opencloudtouch.devices.client import DeviceClient
 from opencloudtouch.devices.client_adapter import BoseDeviceClientAdapter  # re-export
+from opencloudtouch.devices.discovery.mdns import MdnsDiscovery
 from opencloudtouch.devices.discovery.ssdp import SSDPDiscovery
 from opencloudtouch.discovery import (
     SOUNDTOUCH_HTTP_PORT,
@@ -22,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 class BoseDeviceDiscoveryAdapter(DeviceDiscovery):
-    """Adapter using SSDP discovery for compatible devices."""
+    """SSDP and mDNS discovery, joined by deviceID (GAP-22)."""
 
     async def discover(self, timeout: int = 10) -> List[DiscoveredDevice]:
         """
@@ -37,16 +39,23 @@ class BoseDeviceDiscoveryAdapter(DeviceDiscovery):
         Raises:
             DiscoveryError: If discovery fails
         """
-        logger.info("Starting discovery via SSDP (timeout: %ss)", timeout)
+        logger.info("Starting discovery via SSDP and mDNS (timeout: %ss)", timeout)
 
         try:
-            # Use SSDP discovery instead of mDNS (avoids port 5353 conflicts)
-            ssdp = SSDPDiscovery(
-                timeout=timeout, interface=get_config().discovery_interface_ip
-            )
-            devices_dict = await ssdp.discover()
+            interface = get_config().discovery_interface_ip
+            ssdp = SSDPDiscovery(timeout=timeout, interface=interface)
+            # mDNS answers within about a second; it never binds 5353 (legacy unicast query)
+            mdns = MdnsDiscovery(timeout=min(timeout, 3), interface=interface)
+            by_ssdp, by_mdns = await asyncio.gather(ssdp.discover(), mdns.discover())
+            # One entry per deviceID; SSDP's entry wins (its address came with the description)
+            devices_dict = {**by_mdns, **by_ssdp}
 
-            logger.info("Discovery completed: %d device(s) found", len(devices_dict))
+            logger.info(
+                "Discovery completed: %d device(s) found (SSDP %d, mDNS %d)",
+                len(devices_dict),
+                len(by_ssdp),
+                len(by_mdns),
+            )
 
             discovered: List[DiscoveredDevice] = []
 
