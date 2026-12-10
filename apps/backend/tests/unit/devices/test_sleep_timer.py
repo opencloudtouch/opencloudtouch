@@ -202,3 +202,67 @@ async def test_a_new_timer_replaces_the_old_one():
     first = await service.start("A", 30)
     second = await service.start("A", 5)
     assert service.get("A") is second and first is not second
+
+
+# Milestone 13, task 80: a timer survives an OCT restart.
+
+
+@pytest.fixture
+async def store(tmp_path):
+    from opencloudtouch.devices.sleep_timer_repository import SleepTimerRepository
+
+    repo = SleepTimerRepository(tmp_path / "oct.db")
+    await repo.initialize()
+    yield repo
+    await repo.close()
+
+
+@pytest.mark.asyncio
+async def test_a_started_timer_is_stored_and_removed_when_it_ran(store):
+    a = FakeSpeaker()
+    service = _service({"A": a})
+    service._store = store
+    timer = await service.start("A", 2)
+    task = service._tasks["A"]
+
+    assert await store.all() == [("A", timer.ends_at, ["A"])]
+    await task
+    assert await store.all() == []
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_timer_is_removed_from_the_store(store):
+    service = _service({"A": FakeSpeaker()})
+    service._store = store
+    await service.start("A", 30)
+    await service.cancel("A")
+    assert await store.all() == []
+
+
+@pytest.mark.asyncio
+async def test_restore_rearms_a_running_timer_and_drops_an_ended_one(store):
+    from datetime import UTC, datetime, timedelta
+
+    a, b = FakeSpeaker(), FakeSpeaker()
+    now = datetime.now(UTC)
+    await store.save("A", now + timedelta(minutes=10), ["A"])
+    await store.save("B", now - timedelta(minutes=1), ["B"])
+    sleeps = []
+
+    async def sleep(seconds):
+        sleeps.append(seconds)
+        await asyncio.Event().wait()  # stays armed
+
+    service = _service({"A": a, "B": b})
+    service._store, service._sleep = store, sleep
+    await service.restore()
+    await asyncio.sleep(0)
+
+    restored = service.get("A")
+    assert restored is not None and restored.ends_at == now + timedelta(minutes=10)
+    assert 530 < sleeps[0] <= 540  # 10 min left minus the 60 s fade
+    # Ended while OCT was down: no late standby, gone from the store
+    assert service.get("B") is None and b.keys == []
+    assert [row[0] for row in await store.all()] == ["A"]
+    await service.stop()
+    assert [row[0] for row in await store.all()] == ["A"]  # a shutdown keeps it for the restart

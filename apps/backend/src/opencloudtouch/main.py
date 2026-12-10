@@ -57,6 +57,7 @@ from opencloudtouch.devices.health_check import DeviceHealthCheck
 from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.sleep_timer import SleepTimerService
+from opencloudtouch.devices.sleep_timer_repository import SleepTimerRepository
 from opencloudtouch.setup.server_backup import ServerBackupService
 from opencloudtouch.setup.server_backup_routes import backup_root
 from opencloudtouch.setup.server_backup_routes import router as server_backup_router
@@ -170,6 +171,7 @@ async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
         ("marge_source_repo", MargeSourceRepository, cfg.effective_db_path),
         ("speaker_migration_repo", SpeakerMigrationRepository, cfg.effective_db_path),
         ("dlna_probe_repo", DlnaSearchProbeRepository, cfg.effective_db_path),
+        ("sleep_timer_repo", SleepTimerRepository, cfg.effective_db_path),
     ]
 
     repos = {}
@@ -228,7 +230,8 @@ async def _init_services(
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
-    app.state.sleep_timer_service = SleepTimerService(device_repo)
+    app.state.sleep_timer_service = SleepTimerService(device_repo, store=repos["sleep_timer_repo"])
+    await app.state.sleep_timer_service.restore()
     app.state.server_backup_service = ServerBackupService(
         backup_root(cfg.effective_db_path), device_repo
     )

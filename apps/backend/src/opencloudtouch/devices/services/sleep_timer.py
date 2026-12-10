@@ -2,7 +2,8 @@
 
 At expiry the speaker (and the members of its zone) fade out over the last minute, go into
 standby and get their volume back. POWER is a toggle, so it is sent only to a speaker that
-is not in standby already. Timers live in memory: an OCT restart drops them.
+is not in standby already. With a store, running timers survive an OCT restart: ``restore``
+re-arms them, and a timer that ended while OCT was down is dropped without a late standby.
 """
 
 import asyncio
@@ -39,8 +40,10 @@ class SleepTimerService:
         device_repo,
         client_factory: Callable = get_device_client,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        store=None,
     ) -> None:
         self._device_repo = device_repo
+        self._store = store
         self._client_factory = client_factory
         self._sleep = sleep
         self._timers: dict[str, SleepTimer] = {}
@@ -86,17 +89,38 @@ class SleepTimerService:
             ends_at=datetime.fromtimestamp(time.time() + minutes * 60, UTC),
             devices=[d for d, _ in targets],
         )
-        self._timers[device_id] = timer
-        self._tasks[device_id] = asyncio.create_task(self._run(timer, minutes))
-        logger.info(
-            "Sleep timer for %s: %d min (%s)", device_id, minutes, timer.devices
-        )
+        if self._store is not None:
+            await self._store.save(device_id, timer.ends_at, timer.devices)
+        self._arm(timer, minutes * 60)
+        logger.info("Sleep timer for %s: %d min (%s)", device_id, minutes, timer.devices)
         return timer
+
+    async def restore(self) -> None:
+        """Re-arms the stored timers after an OCT restart; drops those that ended meanwhile."""
+        if self._store is None:
+            return
+        for device_id, ends_at, devices in await self._store.all():
+            left = (ends_at - datetime.now(UTC)).total_seconds()
+            if left <= 0:
+                logger.info("Sleep timer for %s ended while OCT was down: dropped", device_id)
+                await self._store.delete(device_id)
+                continue
+            self._arm(SleepTimer(device_id=device_id, ends_at=ends_at, devices=devices), left)
+            logger.info("Sleep timer for %s restored: %d s left", device_id, left)
+
+    def _arm(self, timer: SleepTimer, seconds: float) -> None:
+        self._timers[timer.device_id] = timer
+        self._tasks[timer.device_id] = asyncio.create_task(self._run(timer, seconds))
 
     def get(self, device_id: str) -> SleepTimer | None:
         return self._timers.get(device_id)
 
     async def cancel(self, device_id: str) -> bool:
+        if self._store is not None:
+            await self._store.delete(device_id)
+        return await self._stop_task(device_id)
+
+    async def _stop_task(self, device_id: str) -> bool:
         task = self._tasks.pop(device_id, None)
         self._timers.pop(device_id, None)
         if task is None:
@@ -107,12 +131,13 @@ class SleepTimerService:
         return True
 
     async def stop(self) -> None:
+        """OCT shuts down: the stored timers stay for ``restore``."""
         for device_id in list(self._tasks):
-            await self.cancel(device_id)
+            await self._stop_task(device_id)
 
-    async def _run(self, timer: SleepTimer, minutes: int) -> None:
+    async def _run(self, timer: SleepTimer, seconds: float) -> None:
         try:
-            await self._sleep(max(0, minutes * 60 - FADE_SECONDS))
+            await self._sleep(max(0, seconds - FADE_SECONDS))
             timer.fading = True
             # The zone as it is now: members may have joined or left since the start
             targets = await self._targets(timer.device_id)
@@ -125,6 +150,8 @@ class SleepTimerService:
             if self._timers.get(timer.device_id) is timer:
                 self._timers.pop(timer.device_id, None)
                 self._tasks.pop(timer.device_id, None)
+                if self._store is not None:
+                    await self._store.delete(timer.device_id)
 
     async def _fade_and_standby(self, targets: list[tuple[str, str]]) -> None:
         clients = {device_id: self._client(ip) for device_id, ip in targets}
