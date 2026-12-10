@@ -631,7 +631,9 @@
         "phaseFinalize": "Configurar",
         "phaseReboot": "Reinicio",
         "phaseVerify": "Verificar",
-        "nextDisabled": "Completa primero todas las comprobaciones con éxito."
+        "nextDisabled": "Completa primero todas las comprobaciones con éxito.",
+        "finalizeLanguageSet": "Idioma del altavoz configurado (ya no se activa en modo de configuración)",
+        "finalizeLanguageFailed": "No se pudo configurar el idioma del altavoz; puedes hacerlo más tarde en el diagnóstico del dispositivo"
       },
       "step9": {
         "title": "¡Configuración completada!",
@@ -971,7 +973,12 @@
         "warning": "Advertencia",
         "problem": "Problema",
         "unknown": "Desconocido"
-      }
+      },
+      "setLanguage": "Configurar idioma",
+      "setLanguageTitle": "¿Configurar el idioma del altavoz?",
+      "setLanguageMessage": "El altavoz recibe el idioma de esta página. Después se activa con su última fuente en lugar del modo de configuración. Un idioma ya configurado no se cambia.",
+      "setLanguageDone": "Idioma configurado. El altavoz se activa ahora con su última fuente.",
+      "setLanguageFailed": "No se pudo configurar el idioma. Comprueba que el altavoz esté accesible e inténtalo de nuevo."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "El altavoz ha informado de un error",
           "impact": "La última reproducción o selección de fuente puede haber fallado.",
           "next": "Repite la acción; si el mismo error se repite, exporta este informe."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "El idioma del altavoz está configurado"
+        },
+        "not_set": {
+          "title": "El idioma del altavoz no está configurado",
+          "impact": "El altavoz se considera no configurado: tras el modo de espera se activa en modo de configuración en lugar de con su última fuente.",
+          "next": "Configura aquí el idioma del altavoz; OCT nunca cambia un idioma ya configurado."
+        },
+        "unknown": {
+          "title": "Idioma del altavoz no leído"
         }
       }
     }

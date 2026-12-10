@@ -631,7 +631,9 @@
         "phaseFinalize": "Konfiguracja",
         "phaseReboot": "Restart",
         "phaseVerify": "Weryfikacja",
-        "nextDisabled": "Najpierw pomyślnie ukończ wszystkie testy."
+        "nextDisabled": "Najpierw pomyślnie ukończ wszystkie testy.",
+        "finalizeLanguageSet": "Język głośnika ustawiony (nie budzi się już w trybie konfiguracji)",
+        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia"
       },
       "step9": {
         "title": "Konfiguracja zakończona!",
@@ -971,7 +973,12 @@
         "warning": "Ostrzeżenie",
         "problem": "Problem",
         "unknown": "Nieznane"
-      }
+      },
+      "setLanguage": "Ustaw język",
+      "setLanguageTitle": "Ustawić język głośnika?",
+      "setLanguageMessage": "Głośnik otrzyma język tej strony. Potem budzi się z ostatnim źródłem zamiast w trybie konfiguracji. Już ustawiony język nie jest zmieniany.",
+      "setLanguageDone": "Język ustawiony. Głośnik budzi się teraz z ostatnim źródłem.",
+      "setLanguageFailed": "Nie udało się ustawić języka. Sprawdź, czy głośnik jest osiągalny, i spróbuj ponownie."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "Głośnik zgłosił błąd",
           "impact": "Ostatnie odtwarzanie lub wybór źródła mogły się nie powieść.",
           "next": "Powtórz czynność; jeśli ten sam błąd się powtórzy, wyeksportuj ten raport."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "Język głośnika jest ustawiony"
+        },
+        "not_set": {
+          "title": "Język głośnika nie jest ustawiony",
+          "impact": "Głośnik jest traktowany jako nieskonfigurowany: po trybie czuwania budzi się w trybie konfiguracji zamiast z ostatnim źródłem.",
+          "next": "Ustaw tutaj język głośnika; OCT nigdy nie zmienia już ustawionego języka."
+        },
+        "unknown": {
+          "title": "Nie odczytano języka głośnika"
         }
       }
     }

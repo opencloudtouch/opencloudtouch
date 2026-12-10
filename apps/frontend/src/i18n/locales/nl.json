@@ -631,7 +631,9 @@
         "phaseFinalize": "Instellen",
         "phaseReboot": "Herstart",
         "phaseVerify": "Controleren",
-        "nextDisabled": "Voltooi eerst alle controles met succes."
+        "nextDisabled": "Voltooi eerst alle controles met succes.",
+        "finalizeLanguageSet": "Taal van de speaker ingesteld (hij wordt niet meer wakker in de installatiemodus)",
+        "finalizeLanguageFailed": "De taal van de speaker kon niet worden ingesteld; dit kan later in de apparaatdiagnose"
       },
       "step9": {
         "title": "Installatie voltooid!",
@@ -971,7 +973,12 @@
         "warning": "Waarschuwing",
         "problem": "Probleem",
         "unknown": "Onbekend"
-      }
+      },
+      "setLanguage": "Taal instellen",
+      "setLanguageTitle": "De taal van de speaker instellen?",
+      "setLanguageMessage": "De speaker krijgt de taal van deze pagina. Daarna wordt hij wakker met zijn laatste bron in plaats van in de installatiemodus. Een taal die al is ingesteld, wordt niet gewijzigd.",
+      "setLanguageDone": "Taal ingesteld. De speaker wordt nu wakker met zijn laatste bron.",
+      "setLanguageFailed": "De taal kon niet worden ingesteld. Controleer of de speaker bereikbaar is en probeer het opnieuw."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "De speaker heeft een fout gemeld",
           "impact": "Het laatste afspelen of de laatste bronkeuze is mogelijk mislukt.",
           "next": "Probeer het opnieuw; komt dezelfde fout terug, exporteer dan dit rapport."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "De taal van de speaker is ingesteld"
+        },
+        "not_set": {
+          "title": "De taal van de speaker is niet ingesteld",
+          "impact": "De speaker geldt als niet ingesteld: na stand-by wordt hij wakker in de installatiemodus in plaats van met zijn laatste bron.",
+          "next": "Stel hier de taal van de speaker in; OCT wijzigt nooit een taal die al is ingesteld."
+        },
+        "unknown": {
+          "title": "Taal van de speaker niet gelezen"
         }
       }
     }

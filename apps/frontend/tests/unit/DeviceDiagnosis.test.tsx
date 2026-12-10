@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
@@ -7,12 +7,14 @@ import type { DeviceDiagnosticReport } from "../../src/api/diagnostics";
 
 vi.mock("../../src/api/diagnostics", () => ({
   getDeviceDiagnosis: vi.fn(),
+  setDeviceLanguage: vi.fn(),
   deviceDiagnosisExportUrl: (id: string) => `/api/diagnostics/devices/${id}/export`,
 }));
 
-import { getDeviceDiagnosis } from "../../src/api/diagnostics";
+import { getDeviceDiagnosis, setDeviceLanguage } from "../../src/api/diagnostics";
 
 const mocked = vi.mocked(getDeviceDiagnosis);
+const mockedSetLanguage = vi.mocked(setDeviceLanguage);
 
 function finding(
   code: string,
@@ -52,12 +54,7 @@ describe("DeviceDiagnosis", () => {
     await userEvent.click(screen.getByRole("button", { name: "Check device" }));
 
     const items = await screen.findAllByRole("listitem");
-    expect(items.map((li) => li.dataset.status)).toEqual([
-      "problem",
-      "warning",
-      "unknown",
-      "ok",
-    ]);
+    expect(items.map((li) => li.dataset.status)).toEqual(["problem", "warning", "unknown", "ok"]);
     // Translated by code; next step shown for findings that need attention
     expect(within(items[0]).getByText("The speaker still uses the Bose cloud")).toBeVisible();
     expect(within(items[0]).getByText(/Run the setup wizard/)).toBeVisible();
@@ -85,5 +82,68 @@ describe("DeviceDiagnosis", () => {
     await user.click(screen.getByRole("button", { name: "Check device" }));
 
     await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
+  });
+
+  describe("language not set (Milestone 14, task 72)", () => {
+    beforeEach(() => vi.resetAllMocks());
+
+    const NOT_SET: DeviceDiagnosticReport = {
+      ...REPORT,
+      findings: [finding("language.not_set", "problem"), finding("reachable.ok", "ok")],
+    };
+    const SET: DeviceDiagnosticReport = { ...REPORT, findings: [finding("language.ok", "ok")] };
+
+    async function openCheck() {
+      render(<DeviceDiagnosis deviceId="AABBCC" />);
+      await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+      return screen.findByRole("button", { name: "Set language" });
+    }
+
+    it("offers the action only on that finding", async () => {
+      mocked.mockResolvedValue(SET);
+      render(<DeviceDiagnosis deviceId="AABBCC" />);
+      await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+      await screen.findAllByRole("listitem");
+      expect(screen.queryByRole("button", { name: "Set language" })).toBeNull();
+    });
+
+    it("sets the page language after a confirmation and checks again", async () => {
+      mocked.mockResolvedValueOnce(NOT_SET).mockResolvedValueOnce(SET);
+      mockedSetLanguage.mockResolvedValue({ language: 3, changed: true, error: null });
+
+      await userEvent.click(await openCheck());
+      expect(mockedSetLanguage).not.toHaveBeenCalled();
+      const dialog = await screen.findByRole("alertdialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Set language" }));
+
+      expect(mockedSetLanguage).toHaveBeenCalledWith("AABBCC", "en");
+      expect(await screen.findByText(/Language set/)).toBeVisible();
+      await waitFor(() => expect(mocked).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText("The speaker's language is set")).toBeVisible();
+    });
+
+    it("cancelling writes nothing", async () => {
+      mocked.mockResolvedValue(NOT_SET);
+      await userEvent.click(await openCheck());
+      await userEvent.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" })
+      );
+      expect(mockedSetLanguage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        "an error answer",
+        () => mockedSetLanguage.mockResolvedValue({ language: 0, changed: false, error: "x" }),
+      ],
+      ["a failed request", () => mockedSetLanguage.mockRejectedValue(new Error("offline"))],
+    ])("reports %s as an alert", async (_label, arrange) => {
+      mocked.mockResolvedValue(NOT_SET);
+      arrange();
+      await userEvent.click(await openCheck());
+      const dialog = await screen.findByRole("alertdialog");
+      await userEvent.click(within(dialog).getByRole("button", { name: "Set language" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("could not be set");
+    });
   });
 });

@@ -89,7 +89,7 @@ export default function Step8Verification({
   onPrevious,
   onSkip,
 }: Readonly<Step8Props>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [allTestsPassed, setAllTestsPassed] = useState(false);
 
@@ -200,9 +200,11 @@ export default function Step8Verification({
 
     try {
       // Phase 1: Finalize (Sources.xml; the account is paired after the reboot)
+      // A speaker without a language (0) gets this page's language: else it wakes into setup
       const finResult = await finalizeDevice({
         device_ip: deviceIp,
         device_id: deviceId,
+        language: i18n.language,
       });
       setFinalizeResult(finResult);
 
@@ -410,6 +412,20 @@ export default function Step8Verification({
               {checkIcon(true)}
               <span className="check-message">{t("setup.wizard.step8.finalizeSystemConfig")}</span>
             </div>
+            {finalizeResult.language_changed && (
+              <div className="verify-check-item passed">
+                {checkIcon(true)}
+                <span className="check-message">{t("setup.wizard.step8.finalizeLanguageSet")}</span>
+              </div>
+            )}
+            {finalizeResult.language_error && (
+              <div className="verify-check-item failed">
+                {checkIcon(false)}
+                <span className="check-message">
+                  {t("setup.wizard.step8.finalizeLanguageFailed")}
+                </span>
+              </div>
+            )}
           </div>
         )}
 

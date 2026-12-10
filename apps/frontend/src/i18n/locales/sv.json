@@ -631,7 +631,9 @@
         "phaseFinalize": "Konfigurera",
         "phaseReboot": "Omstart",
         "phaseVerify": "Kontrollera",
-        "nextDisabled": "Slutför först alla kontroller."
+        "nextDisabled": "Slutför först alla kontroller.",
+        "finalizeLanguageSet": "Högtalarens språk inställt (den vaknar inte längre i installationsläget)",
+        "finalizeLanguageFailed": "Högtalarens språk kunde inte ställas in; det går att göra senare i enhetsdiagnosen"
       },
       "step9": {
         "title": "Installation klar!",
@@ -971,7 +973,12 @@
         "warning": "Varning",
         "problem": "Problem",
         "unknown": "Okänt"
-      }
+      },
+      "setLanguage": "Ställ in språk",
+      "setLanguageTitle": "Ställa in högtalarens språk?",
+      "setLanguageMessage": "Högtalaren får språket på den här sidan. Sedan vaknar den med sin senaste källa i stället för i installationsläget. Ett språk som redan är inställt ändras inte.",
+      "setLanguageDone": "Språket är inställt. Högtalaren vaknar nu med sin senaste källa.",
+      "setLanguageFailed": "Språket kunde inte ställas in. Kontrollera att högtalaren går att nå och försök igen."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "Högtalaren rapporterade ett fel",
           "impact": "Den senaste uppspelningen eller källvalet kan ha misslyckats.",
           "next": "Försök igen; om samma fel upprepas, exportera den här rapporten."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "Högtalarens språk är inställt"
+        },
+        "not_set": {
+          "title": "Högtalarens språk är inte inställt",
+          "impact": "Högtalaren räknas som inte konfigurerad: efter viloläge vaknar den i installationsläget i stället för med sin senaste källa.",
+          "next": "Ställ in högtalarens språk här; OCT ändrar aldrig ett språk som redan är inställt."
+        },
+        "unknown": {
+          "title": "Högtalarens språk har inte lästs"
         }
       }
     }

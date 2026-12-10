@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   deviceDiagnosisExportUrl,
   getDeviceDiagnosis,
+  setDeviceLanguage,
   type DeviceDiagnosticReport,
   type DiagnosticFinding,
 } from "../api/diagnostics";
+import ConfirmDialog from "./ConfirmDialog";
 import { Icon } from "./Icon";
 
 type Status = DiagnosticFinding["status"];
@@ -20,7 +22,10 @@ const STATUS_STYLE: Record<Status, { variant: string; icon: (s?: number) => Reac
   unknown: { variant: "", icon: Icon.CircleHelp },
 };
 
-function FindingItem({ finding }: Readonly<{ finding: DiagnosticFinding }>) {
+function FindingItem({
+  finding,
+  action,
+}: Readonly<{ finding: DiagnosticFinding; action?: ReactNode }>) {
   const { t } = useTranslation();
   const unknown = finding.status === "unknown";
   const style = STATUS_STYLE[finding.status];
@@ -33,7 +38,9 @@ function FindingItem({ finding }: Readonly<{ finding: DiagnosticFinding }>) {
         <span>{t(`diagnostics.check.status.${finding.status}`)}</span>
       </span>
       <div className="dg-finding-body">
-        <strong>{t(`diagnostics.finding.${finding.code}.title`, { defaultValue: finding.title })}</strong>
+        <strong>
+          {t(`diagnostics.finding.${finding.code}.title`, { defaultValue: finding.title })}
+        </strong>
         {finding.status !== "ok" && (
           <>
             <p className="ui-small">
@@ -50,6 +57,7 @@ function FindingItem({ finding }: Readonly<{ finding: DiagnosticFinding }>) {
             </p>
           </>
         )}
+        {action}
       </div>
     </li>
   );
@@ -57,10 +65,14 @@ function FindingItem({ finding }: Readonly<{ finding: DiagnosticFinding }>) {
 
 /** On-demand, read-only check of one speaker with a redacted export. */
 export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: string }>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [report, setReport] = useState<DeviceDiagnosticReport | null>(null);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The one write of this view: a speaker without a language (0) wakes into setup mode
+  const [confirmLanguage, setConfirmLanguage] = useState(false);
+  const [settingLanguage, setSettingLanguage] = useState(false);
+  const [languageNote, setLanguageNote] = useState<"done" | "failed" | null>(null);
 
   const run = async () => {
     if (running) return; // aria-disabled keeps the button focusable
@@ -75,6 +87,33 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
     }
   };
 
+  const setLanguage = async () => {
+    setConfirmLanguage(false);
+    setSettingLanguage(true);
+    try {
+      const result = await setDeviceLanguage(deviceId, i18n.language);
+      setLanguageNote(result.error ? "failed" : "done");
+    } catch {
+      setLanguageNote("failed");
+    } finally {
+      setSettingLanguage(false);
+    }
+    await run();
+  };
+
+  const languageAction = (
+    <button
+      type="button"
+      className="btn btn-secondary"
+      data-test="device-diagnosis-set-language"
+      onClick={() => !settingLanguage && setConfirmLanguage(true)}
+      aria-disabled={settingLanguage}
+      aria-busy={settingLanguage}
+    >
+      {t("diagnostics.check.setLanguage")}
+    </button>
+  );
+
   const findings = report
     ? [...report.findings].sort((a, b) => ORDER[a.status] - ORDER[b.status])
     : [];
@@ -86,7 +125,10 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
           type="button"
           className="btn btn-secondary"
           data-test="device-diagnosis-run"
-          onClick={run}
+          onClick={() => {
+            setLanguageNote(null);
+            void run();
+          }}
           aria-disabled={running}
           aria-busy={running}
         >
@@ -114,6 +156,16 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
           </a>
         )}
       </div>
+      {languageNote === "done" && (
+        <p className="ui-state" role="status">
+          {t("diagnostics.check.setLanguageDone")}
+        </p>
+      )}
+      {languageNote === "failed" && (
+        <p className="ui-state ui-state--error" role="alert">
+          {t("diagnostics.check.setLanguageFailed")}
+        </p>
+      )}
       {failed && (
         <p className="ui-state ui-state--error" role="alert">
           {t("diagnostics.check.failed")}
@@ -128,11 +180,23 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
           </p>
           <ul className="dg-findings" aria-label={t("diagnostics.check.listLabel")}>
             {findings.map((finding) => (
-              <FindingItem key={finding.code} finding={finding} />
+              <FindingItem
+                key={finding.code}
+                finding={finding}
+                action={finding.code === "language.not_set" ? languageAction : undefined}
+              />
             ))}
           </ul>
         </>
       )}
+      <ConfirmDialog
+        open={confirmLanguage}
+        title={t("diagnostics.check.setLanguageTitle")}
+        message={t("diagnostics.check.setLanguageMessage")}
+        confirmLabel={t("diagnostics.check.setLanguage")}
+        onConfirm={() => void setLanguage()}
+        onCancel={() => setConfirmLanguage(false)}
+      />
     </div>
   );
 }

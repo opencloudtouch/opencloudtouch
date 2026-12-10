@@ -264,6 +264,8 @@ export async function verifyRedirect(
 export interface FinalizeRequest {
   device_ip: string;
   device_id: string;
+  /** UI language: becomes the speaker's language when it has none (0 wakes into setup). */
+  language?: string;
 }
 
 export interface FinalizeResponse {
@@ -277,6 +279,9 @@ export interface FinalizeResponse {
   system_config_written: boolean;
   message: string;
   error?: string;
+  /** The speaker had no language and got the UI language; an error is a hint, not a failure. */
+  language_changed?: boolean;
+  language_error?: string | null;
 }
 
 export interface VerifyCheck {

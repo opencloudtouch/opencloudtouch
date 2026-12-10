@@ -631,7 +631,9 @@
         "phaseFinalize": "Setup",
         "phaseReboot": "Restart",
         "phaseVerify": "Verify",
-        "nextDisabled": "Please complete all checks successfully first."
+        "nextDisabled": "Please complete all checks successfully first.",
+        "finalizeLanguageSet": "Speaker language set (it no longer wakes into setup mode)",
+        "finalizeLanguageFailed": "Speaker language could not be set; you can set it later in the device diagnostics"
       },
       "step9": {
         "title": "Setup complete!",
@@ -971,7 +973,12 @@
         "warning": "Warning",
         "problem": "Problem",
         "unknown": "Unknown"
-      }
+      },
+      "setLanguage": "Set language",
+      "setLanguageTitle": "Set the speaker's language?",
+      "setLanguageMessage": "The speaker gets the language of this page. It then wakes up with its last source instead of setup mode. A language that is already set is not changed.",
+      "setLanguageDone": "Language set. The speaker now wakes up with its last source.",
+      "setLanguageFailed": "The language could not be set. Check that the speaker is reachable and try again."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "The speaker reported an error",
           "impact": "The last playback or source action may have failed.",
           "next": "Try the action again; if the same error repeats, export this report."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "The speaker's language is set"
+        },
+        "not_set": {
+          "title": "The speaker's language is not set",
+          "impact": "The speaker counts as not set up: after standby it wakes into setup mode instead of its last source.",
+          "next": "Set the speaker's language here; OCT never changes a language that is set."
+        },
+        "unknown": {
+          "title": "Speaker language not read"
         }
       }
     }

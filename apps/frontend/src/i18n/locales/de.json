@@ -631,7 +631,9 @@
         "phaseFinalize": "Einrichten",
         "phaseReboot": "Neustart",
         "phaseVerify": "Prüfen",
-        "nextDisabled": "Bitte zuerst alle Prüfungen erfolgreich abschließen."
+        "nextDisabled": "Bitte zuerst alle Prüfungen erfolgreich abschließen.",
+        "finalizeLanguageSet": "Sprache des Lautsprechers eingestellt (er wacht nicht mehr im Einrichtungsmodus auf)",
+        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose"
       },
       "step9": {
         "title": "Setup abgeschlossen!",
@@ -971,7 +973,12 @@
         "warning": "Warnung",
         "problem": "Problem",
         "unknown": "Unbekannt"
-      }
+      },
+      "setLanguage": "Sprache einstellen",
+      "setLanguageTitle": "Sprache des Lautsprechers einstellen?",
+      "setLanguageMessage": "Der Lautsprecher bekommt die Sprache dieser Seite. Danach wacht er mit seiner letzten Quelle auf statt im Einrichtungsmodus. Eine bereits eingestellte Sprache wird nicht geändert.",
+      "setLanguageDone": "Sprache eingestellt. Der Lautsprecher wacht jetzt mit seiner letzten Quelle auf.",
+      "setLanguageFailed": "Die Sprache konnte nicht eingestellt werden. Prüfe, ob der Lautsprecher erreichbar ist, und versuche es erneut."
     },
     "finding": {
       "reachable": {
@@ -1109,6 +1116,19 @@
           "title": "Der Lautsprecher hat einen Fehler gemeldet",
           "impact": "Die letzte Wiedergabe oder Quellenwahl ist möglicherweise fehlgeschlagen.",
           "next": "Die Aktion wiederholen; tritt derselbe Fehler erneut auf, diesen Bericht exportieren."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "Die Sprache des Lautsprechers ist eingestellt"
+        },
+        "not_set": {
+          "title": "Die Sprache des Lautsprechers ist nicht eingestellt",
+          "impact": "Der Lautsprecher gilt als nicht eingerichtet: Nach dem Standby wacht er im Einrichtungsmodus auf statt mit seiner letzten Quelle.",
+          "next": "Stelle die Sprache des Lautsprechers hier ein; OCT ändert nie eine bereits eingestellte Sprache."
+        },
+        "unknown": {
+          "title": "Sprache des Lautsprechers nicht gelesen"
         }
       }
     }
