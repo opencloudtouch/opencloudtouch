@@ -11,6 +11,35 @@ from opencloudtouch.devices.adapter import BoseDeviceDiscoveryAdapter
 from opencloudtouch.discovery import DiscoveredDevice
 
 
+@pytest.fixture(autouse=True)
+def mdns():
+    """No multicast from unit tests: mDNS finds nothing unless a test says otherwise."""
+    with patch("opencloudtouch.devices.adapter.MdnsDiscovery") as mdns_class:
+        mdns_class.return_value.discover = AsyncMock(return_value={})
+        yield mdns_class.return_value
+
+
+@pytest.mark.asyncio
+async def test_discovery_joins_ssdp_and_mdns_by_device_id(mdns):
+    """GAP-22: a speaker found by either source counts once; SSDP's address wins."""
+    mdns.discover.return_value = {
+        "689E194F7D2F": {"ip": "192.168.178.79", "device_id": "689E194F7D2F", "name": "Testgerät"},
+        "A0F6FD5B6834": {"ip": "192.168.178.124", "device_id": "A0F6FD5B6834", "name": "Zweit"},
+    }
+    with patch("opencloudtouch.devices.adapter.SSDPDiscovery") as ssdp_class:
+        ssdp_class.return_value.discover = AsyncMock(
+            return_value={
+                "689E194F7D2F": {"ip": "192.168.178.80", "device_id": "689E194F7D2F", "name": "T"}
+            }
+        )
+        devices = await BoseDeviceDiscoveryAdapter().discover(timeout=3)
+
+    assert sorted((d.ip, d.name) for d in devices) == [
+        ("192.168.178.124", "Zweit"),
+        ("192.168.178.80", "T"),
+    ]
+
+
 @pytest.mark.asyncio
 async def test_discovery_success():
     """Test successful device discovery."""
