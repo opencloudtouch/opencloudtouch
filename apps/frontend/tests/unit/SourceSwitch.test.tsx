@@ -2,6 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import SourceSwitch, { sourcesFromCapabilities } from "../../src/components/SourceSwitch";
+import type { DeviceCapabilities } from "../../src/api/devices";
+
+/** Only the fields sourcesFromCapabilities reads. */
+const caps = (fields: Partial<DeviceCapabilities>) => fields as DeviceCapabilities;
 
 const setup = (props: Partial<ComponentProps<typeof SourceSwitch>> = {}) => {
   const onSelect = vi.fn();
@@ -129,20 +133,18 @@ describe("SourceSwitch shows only sources the device has", () => {
 
 describe("sourcesFromCapabilities", () => {
   it("maps the listed sources, whatever their status", () => {
-    expect(sourcesFromCapabilities({ listed_sources: ["AUX", "SPOTIFY", "BLUETOOTH"] })).toEqual([
-      "presets",
-      "bluetooth",
-      "aux",
-    ]);
-    expect(sourcesFromCapabilities({ listed_sources: ["PRODUCT", "BLUETOOTH"] })).toEqual([
+    expect(
+      sourcesFromCapabilities(caps({ listed_sources: ["AUX", "SPOTIFY", "BLUETOOTH"] }))
+    ).toEqual(["presets", "bluetooth", "aux"]);
+    expect(sourcesFromCapabilities(caps({ listed_sources: ["PRODUCT", "BLUETOOTH"] }))).toEqual([
       "presets",
       "bluetooth",
     ]);
   });
 
   it("is unknown when the device's sources were not detected", () => {
-    expect(sourcesFromCapabilities({ listed_sources: null })).toBeNull();
-    expect(sourcesFromCapabilities({ sources: ["AUX"] })).toBeNull();
+    expect(sourcesFromCapabilities(caps({ listed_sources: null }))).toBeNull();
+    expect(sourcesFromCapabilities(caps({ sources: ["AUX"] }))).toBeNull();
     expect(sourcesFromCapabilities(undefined)).toBeNull();
   });
 });

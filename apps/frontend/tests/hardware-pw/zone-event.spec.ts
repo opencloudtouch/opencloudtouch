@@ -40,7 +40,7 @@ test("a zone removed on the speaker leaves OCT within seconds", async ({ request
   for (const [id, addr] of [
     [masterId, masterIp],
     [memberId, memberIp],
-  ]) {
+  ] as const) {
     expect(addr, `${id} known to OCT`).not.toBe("");
     test.skip(!(await speaker(addr, "/now_playing")).includes('source="STANDBY"'), `${id} plays`);
     await speaker(addr, "/volume", "<volume>1</volume>");

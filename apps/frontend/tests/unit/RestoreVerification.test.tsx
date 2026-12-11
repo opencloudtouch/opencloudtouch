@@ -43,7 +43,7 @@ function report(...codes: string[]): DeviceDiagnosticReport {
     device_id: "AABBCC",
     collected_at: "2026-12-05T12:00:00Z",
     findings: codes.map((code) => ({
-      id: code.split(".")[0],
+      id: code.split(".")[0] ?? code,
       code,
       title: code,
       status: "ok",
