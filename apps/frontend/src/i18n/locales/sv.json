@@ -1572,5 +1572,24 @@
       "no_playback": "Senast {{when}}: inget spelades (tom förinställning?)",
       "failed": "Senast {{when}}: misslyckades (högtalaren onåbar?)"
     }
+  },
+  "timer": {
+    "title": "Timers",
+    "sleep": "Insomningstimer",
+    "wake": "Starttimer",
+    "offIn": "Av om {{time}}",
+    "onAt": "På kl. {{time}}",
+    "stop": "Stoppa",
+    "remove": "Ta bort",
+    "start": "Starta",
+    "close": "Stäng",
+    "extend": "+15 minuter",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Egen längd",
+    "timeOfDay": "Tid på dygnet",
+    "alarmsLink": "Varje dag? Ställ in en alarmklocka"
   }
 }

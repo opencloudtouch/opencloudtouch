@@ -1572,5 +1572,24 @@
       "no_playback": "Last {{when}}: nothing played (empty preset?)",
       "failed": "Last {{when}}: failed (speaker unreachable?)"
     }
+  },
+  "timer": {
+    "title": "Timers",
+    "sleep": "Sleep timer",
+    "wake": "Wake timer",
+    "offIn": "Off in {{time}}",
+    "onAt": "On at {{time}}",
+    "stop": "Stop",
+    "remove": "Delete",
+    "start": "Start",
+    "close": "Close",
+    "extend": "+15 minutes",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Custom duration",
+    "timeOfDay": "Time of day",
+    "alarmsLink": "Every day? Set up an alarm"
   }
 }

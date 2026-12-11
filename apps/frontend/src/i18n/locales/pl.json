@@ -1572,5 +1572,24 @@
       "no_playback": "Ostatnio {{when}}: nic nie odtworzono (pusty preset?)",
       "failed": "Ostatnio {{when}}: błąd (głośnik nieosiągalny?)"
     }
+  },
+  "timer": {
+    "title": "Timery",
+    "sleep": "Timer wyłączenia",
+    "wake": "Timer włączenia",
+    "offIn": "Wyłączenie za {{time}}",
+    "onAt": "Włączenie o {{time}}",
+    "stop": "Zatrzymaj",
+    "remove": "Usuń",
+    "start": "Start",
+    "close": "Zamknij",
+    "extend": "+15 minut",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} godz.",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Własny czas",
+    "timeOfDay": "Godzina",
+    "alarmsLink": "Codziennie? Ustaw budzik"
   }
 }

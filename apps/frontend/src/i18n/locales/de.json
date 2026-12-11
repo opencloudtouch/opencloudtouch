@@ -1572,5 +1572,24 @@
       "no_playback": "Zuletzt {{when}}: nichts gespielt (Preset leer?)",
       "failed": "Zuletzt {{when}}: fehlgeschlagen (Lautsprecher nicht erreichbar?)"
     }
+  },
+  "timer": {
+    "title": "Timer",
+    "sleep": "Aus-Timer",
+    "wake": "Ein-Timer",
+    "offIn": "Aus in {{time}}",
+    "onAt": "An um {{time}}",
+    "stop": "Beenden",
+    "remove": "Löschen",
+    "start": "Start",
+    "close": "Schließen",
+    "extend": "+15 Minuten",
+    "minutes": "{{value}} Min.",
+    "hours": "{{value}} Std.",
+    "minusMinutes": "−{{value}} Min.",
+    "plusMinutes": "+{{value}} Min.",
+    "customDuration": "Eigene Dauer",
+    "timeOfDay": "Uhrzeit",
+    "alarmsLink": "Täglich? Wecker einrichten"
   }
 }
