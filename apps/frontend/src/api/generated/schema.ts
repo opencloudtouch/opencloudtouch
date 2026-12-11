@@ -745,6 +745,37 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/{device_id}/wake-timer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Wake Timer
+     * @description The running wake timer of the speaker, if any.
+     */
+    get: operations["get_wake_timer_api_devices__device_id__wake_timer_get"];
+    /**
+     * Set Wake Timer
+     * @description Switch the speaker on once after *seconds* (POWER only if it is in standby).
+     *
+     *     The standby volume is kept. A new timer replaces a running one. A running timer survives
+     *     an OCT restart; a time that passed while OCT was down is dropped.
+     */
+    put: operations["set_wake_timer_api_devices__device_id__wake_timer_put"];
+    post?: never;
+    /**
+     * Cancel Wake Timer
+     * @description Cancel the speaker's wake timer.
+     */
+    delete: operations["cancel_wake_timer_api_devices__device_id__wake_timer_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/presets/set": {
     parameters: {
       query?: never;
@@ -2965,17 +2996,16 @@ export interface components {
        */
       preset: number;
       /**
-       * Volume
-       * @description Volume at the end of the fade-in
-       * @default 20
+       * Duration
+       * @description Minutes the speaker plays before it goes into standby; null: until switched off
        */
-      volume: number;
+      duration?: (15 | 30 | 60 | 90) | null;
       /**
-       * Fade In
-       * @description Seconds from volume 1 to the target
-       * @default 60
+       * Raise Volume
+       * @description Start quietly and raise the volume to the speaker's own volume (the one it keeps in standby)
+       * @default false
        */
-      fade_in: number;
+      raise_volume: boolean;
       /**
        * Enabled
        * @default true
@@ -3014,17 +3044,16 @@ export interface components {
        */
       preset: number;
       /**
-       * Volume
-       * @description Volume at the end of the fade-in
-       * @default 20
+       * Duration
+       * @description Minutes the speaker plays before it goes into standby; null: until switched off
        */
-      volume: number;
+      duration?: (15 | 30 | 60 | 90) | null;
       /**
-       * Fade In
-       * @description Seconds from volume 1 to the target
-       * @default 60
+       * Raise Volume
+       * @description Start quietly and raise the volume to the speaker's own volume (the one it keeps in standby)
+       * @default false
        */
-      fade_in: number;
+      raise_volume: boolean;
       /**
        * Enabled
        * @default true
@@ -3759,8 +3788,8 @@ export interface components {
      */
     DlnaPlayRequest: {
       /**
-       * Kind
-       * @constant
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
        */
       kind: "dlna";
       /** Server Id */
@@ -4566,8 +4595,8 @@ export interface components {
      */
     RadioPlayRequest: {
       /**
-       * Kind
-       * @constant
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
        */
       kind: "radio";
       /** Name */
@@ -5063,6 +5092,24 @@ export interface components {
        * @default
        */
       message: string;
+    };
+    /** WakeTimerRequest */
+    WakeTimerRequest: {
+      /**
+       * Seconds
+       * @description Seconds from now until the speaker is switched on
+       */
+      seconds: number;
+    };
+    /**
+     * WakeTimerResponse
+     * @description A running wake timer, or ``wakes_at`` null when there is none.
+     */
+    WakeTimerResponse: {
+      /** Device Id */
+      device_id: string;
+      /** Wakes At */
+      wakes_at?: string | null;
     };
     /**
      * WizardCompleteRequest
@@ -6651,6 +6698,108 @@ export interface operations {
     };
   };
   cancel_sleep_timer_api_devices__device_id__sleep_timer_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_wake_timer_api_devices__device_id__wake_timer_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WakeTimerResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_wake_timer_api_devices__device_id__wake_timer_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WakeTimerRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WakeTimerResponse"];
+        };
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_wake_timer_api_devices__device_id__wake_timer_delete: {
     parameters: {
       query?: never;
       header?: never;

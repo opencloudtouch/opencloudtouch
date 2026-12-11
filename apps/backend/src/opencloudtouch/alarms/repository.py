@@ -6,7 +6,7 @@ from datetime import datetime
 from opencloudtouch.alarms.models import Alarm, AlarmIn
 from opencloudtouch.core.repository import BaseRepository
 
-_COLUMNS = "id, device_id, time, days, preset, volume, fade_in, enabled, last_run_at, last_result"
+_COLUMNS = "id, device_id, time, days, preset, duration, raise_volume, enabled, last_run_at, last_result"
 
 
 def _row(row) -> Alarm:
@@ -16,8 +16,8 @@ def _row(row) -> Alarm:
         time=row[2],
         days=json.loads(row[3]),
         preset=row[4],
-        volume=row[5],
-        fade_in=row[6],
+        duration=row[5],
+        raise_volume=bool(row[6]),
         enabled=bool(row[7]),
         last_run_at=datetime.fromisoformat(row[8]) if row[8] else None,
         last_result=row[9],
@@ -41,6 +41,33 @@ class AlarmRepository(BaseRepository):
             )
         """)
         await self._conn.commit()
+        # Migrations 900-999 are reserved for alarms. The model dropped the target volume and
+        # the fade seconds: an alarm keeps the speaker's own volume, a fade-in is a switch.
+        await self._apply_migration(
+            version=900,
+            description="Add duration to alarms",
+            sql="ALTER TABLE alarms ADD COLUMN duration INTEGER",
+        )
+        await self._apply_migration(
+            version=901,
+            description="Add raise_volume to alarms",
+            sql="ALTER TABLE alarms ADD COLUMN raise_volume INTEGER NOT NULL DEFAULT 0",
+        )
+        await self._apply_migration(
+            version=902,
+            description="Alarms with a fade-in raise the volume slowly",
+            sql="UPDATE alarms SET raise_volume = CASE WHEN fade_in > 0 THEN 1 ELSE 0 END",
+        )
+        await self._apply_migration(
+            version=903,
+            description="Drop alarms.volume",
+            sql="ALTER TABLE alarms DROP COLUMN volume",
+        )
+        await self._apply_migration(
+            version=904,
+            description="Drop alarms.fade_in",
+            sql="ALTER TABLE alarms DROP COLUMN fade_in",
+        )
 
     async def all(self) -> list[Alarm]:
         cursor = await self._conn.execute(
@@ -58,15 +85,15 @@ class AlarmRepository(BaseRepository):
 
     async def add(self, data: AlarmIn) -> Alarm:
         cursor = await self._conn.execute(
-            "INSERT INTO alarms (device_id, time, days, preset, volume, fade_in, enabled)"
+            "INSERT INTO alarms (device_id, time, days, preset, duration, raise_volume, enabled)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 data.device_id,
                 data.time,
                 json.dumps(data.days),
                 data.preset,
-                data.volume,
-                data.fade_in,
+                data.duration,
+                int(data.raise_volume),
                 int(data.enabled),
             ),
         )
@@ -75,15 +102,15 @@ class AlarmRepository(BaseRepository):
 
     async def update(self, alarm_id: int, data: AlarmIn) -> bool:
         cursor = await self._conn.execute(
-            "UPDATE alarms SET device_id = ?, time = ?, days = ?, preset = ?, volume = ?,"
-            " fade_in = ?, enabled = ? WHERE id = ?",
+            "UPDATE alarms SET device_id = ?, time = ?, days = ?, preset = ?, duration = ?,"
+            " raise_volume = ?, enabled = ? WHERE id = ?",
             (
                 data.device_id,
                 data.time,
                 json.dumps(data.days),
                 data.preset,
-                data.volume,
-                data.fade_in,
+                data.duration,
+                int(data.raise_volume),
                 int(data.enabled),
                 alarm_id,
             ),

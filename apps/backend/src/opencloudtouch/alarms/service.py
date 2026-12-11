@@ -1,10 +1,13 @@
 """Alarm kept by OCT (Milestone 13): the SoundTouch 10 has none (pkg-11 section 9).
 
 At the alarm time OCT presses the preset key, which wakes a speaker in standby and plays the
-slot. A wake forces the firmware's turn-on volume (GAP-32), so a speaker in standby gets volume 1
-before the key and again after the wake, then OCT raises it to the target over the fade-in. A
-volume changed by hand stops the fade. Times are the OCT server's local time; an alarm that fell
-due while OCT was down is not caught up.
+slot. A wake forces the firmware's turn-on volume (GAP-32), so the volume the speaker had in
+standby is set again afterwards: an alarm never sets a volume of its own. With "raise volume
+slowly" a speaker in standby gets volume 1 before the key and again after the wake, then OCT
+raises it to its own volume. A volume changed by hand stops the raise. With a duration OCT starts
+the sleep timer (``SleepTimerService``) once the alarm plays: it is persisted, fades out and
+survives an OCT restart, and it presses POWER only if the speaker still plays. Times are the OCT server's local time; an alarm that fell due while OCT
+was down is not caught up.
 """
 
 import asyncio
@@ -15,12 +18,13 @@ from datetime import datetime, timedelta
 from opencloudtouch.alarms.models import Alarm, AlarmIn
 from opencloudtouch.alarms.repository import AlarmRepository
 from opencloudtouch.devices.adapter import get_device_client
-from opencloudtouch.devices.services.wake_volume import restore_volume
+from opencloudtouch.devices.services.wake_volume import restore_volume, standby_volume
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 
 logger = logging.getLogger(__name__)
 
 STEP_SECONDS = 5
+RAISE_SECONDS = 60  # from volume 1 to the speaker's own volume
 MAX_WAIT_SECONDS = 60  # re-plan at least every minute (clock or time-zone change)
 START_POLLS = 30  # the speaker leaves STANDBY within a few seconds of the key
 
@@ -45,12 +49,14 @@ class AlarmService:
         client_factory: Callable = get_device_client,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         now: Callable[[], datetime] = datetime.now,
+        sleep_timers=None,
     ) -> None:
         self._repo = repo
         self._devices = device_repo
         self._client_factory = client_factory
         self._sleep = sleep
         self._now = now
+        self._sleep_timers = sleep_timers
         self._changed = asyncio.Event()
         # An alarm saved at 07:00:30 for 07:00 must not ring at once: it counts from its save
         self._armed_from: dict[int, datetime] = {}
@@ -158,12 +164,12 @@ class AlarmService:
             return "failed"
         client = self._client_factory(f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}")
         try:
-            woke = (await client.get_now_playing()).source == "STANDBY"
-            if woke:
+            own = await standby_volume(client)  # None: the speaker is on already
+            if own is not None and alarm.raise_volume:
                 await client.set_volume(1)  # kept in standby; the wake forces 10 later
             await client.press_key(f"PRESET_{alarm.preset}")
-            if woke:
-                await restore_volume(client, 1)
+            if own is not None:
+                await restore_volume(client, 1 if alarm.raise_volume else own)
             source = "STANDBY"
             for _ in range(START_POLLS):
                 source = (await client.get_now_playing()).source
@@ -172,23 +178,36 @@ class AlarmService:
                 await self._sleep(0.5)
             if source in ("STANDBY", "INVALID_SOURCE"):
                 return "no_playback"
-            await self._fade_in(
-                client, alarm, 1 if woke else (await client.get_volume()).actual
-            )
+            if own is not None and alarm.raise_volume:
+                await self._raise_volume(client, alarm, own)
+            await self._start_sleep_timer(alarm)
             return "played"
         finally:
             await client.close()
 
-    async def _fade_in(self, client, alarm: Alarm, start: int) -> None:
-        if start >= alarm.volume:
+    async def _raise_volume(self, client, alarm: Alarm, target: int) -> None:
+        if target <= 1:
             return
-        steps = max(1, alarm.fade_in // STEP_SECONDS)
-        level = start
+        steps = max(1, RAISE_SECONDS // STEP_SECONDS)
+        level = 1
         for step in range(1, steps + 1):
             if (await client.get_volume()).actual != level:
-                logger.info("Alarm %d: volume changed by hand, fade stopped", alarm.id)
+                logger.info("Alarm %d: volume changed by hand, raise stopped", alarm.id)
                 return
-            level = start + round((alarm.volume - start) * step / steps)
+            level = 1 + round((target - 1) * step / steps)
             await client.set_volume(level)
             if step < steps:
                 await self._sleep(STEP_SECONDS)
+
+    async def _start_sleep_timer(self, alarm: Alarm) -> None:
+        """Ends the alarm after its duration with the persisted sleep timer; never raises."""
+        if alarm.duration is None or self._sleep_timers is None:
+            return
+        try:
+            await self._sleep_timers.start(alarm.device_id, alarm.duration)
+        except (
+            Exception
+        ) as exc:  # noqa: BLE001 - the alarm played; only its end is lost
+            logger.warning(
+                "Alarm %d: sleep timer for the duration not started: %s", alarm.id, exc
+            )

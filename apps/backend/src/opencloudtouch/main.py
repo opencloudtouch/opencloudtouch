@@ -245,7 +245,11 @@ async def _init_services(
         device_repo, store=repos["wake_timer_repo"]
     )
     await app.state.wake_timer_service.restore()
-    app.state.alarm_service = AlarmService(repos["alarm_repo"], device_repo)
+    app.state.alarm_service = AlarmService(
+        repos["alarm_repo"],
+        device_repo,
+        sleep_timers=app.state.sleep_timer_service,
+    )
     if not cfg.mock_mode:
         app.state.alarm_service.start()
     app.state.server_backup_service = ServerBackupService(

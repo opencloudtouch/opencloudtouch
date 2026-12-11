@@ -1155,6 +1155,96 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/wake-timer:
+    put:
+      tags:
+      - Devices
+      summary: Set Wake Timer
+      description: 'Switch the speaker on once after *seconds* (POWER only if it is
+        in standby).
+
+
+        The standby volume is kept. A new timer replaces a running one. A running
+        timer survives
+
+        an OCT restart; a time that passed while OCT was down is dropped.'
+      operationId: set_wake_timer_api_devices__device_id__wake_timer_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WakeTimerRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WakeTimerResponse'
+        '404':
+          description: Device not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Devices
+      summary: Get Wake Timer
+      description: The running wake timer of the speaker, if any.
+      operationId: get_wake_timer_api_devices__device_id__wake_timer_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WakeTimerResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Devices
+      summary: Cancel Wake Timer
+      description: Cancel the speaker's wake timer.
+      operationId: cancel_wake_timer_api_devices__device_id__wake_timer_delete
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/presets/set:
     post:
       tags:
@@ -4384,20 +4474,24 @@ components:
           minimum: 1.0
           title: Preset
           description: Preset slot the speaker plays
-        volume:
-          type: integer
-          maximum: 100.0
-          minimum: 1.0
-          title: Volume
-          description: Volume at the end of the fade-in
-          default: 20
-        fade_in:
-          type: integer
-          maximum: 600.0
-          minimum: 0.0
-          title: Fade In
-          description: Seconds from volume 1 to the target
-          default: 60
+        duration:
+          anyOf:
+          - type: integer
+            enum:
+            - 15
+            - 30
+            - 60
+            - 90
+          - type: 'null'
+          title: Duration
+          description: 'Minutes the speaker plays before it goes into standby; null:
+            until switched off'
+        raise_volume:
+          type: boolean
+          title: Raise Volume
+          description: Start quietly and raise the volume to the speaker's own volume
+            (the one it keeps in standby)
+          default: false
         enabled:
           type: boolean
           title: Enabled
@@ -4454,20 +4548,24 @@ components:
           minimum: 1.0
           title: Preset
           description: Preset slot the speaker plays
-        volume:
-          type: integer
-          maximum: 100.0
-          minimum: 1.0
-          title: Volume
-          description: Volume at the end of the fade-in
-          default: 20
-        fade_in:
-          type: integer
-          maximum: 600.0
-          minimum: 0.0
-          title: Fade In
-          description: Seconds from volume 1 to the target
-          default: 60
+        duration:
+          anyOf:
+          - type: integer
+            enum:
+            - 15
+            - 30
+            - 60
+            - 90
+          - type: 'null'
+          title: Duration
+          description: 'Minutes the speaker plays before it goes into standby; null:
+            until switched off'
+        raise_volume:
+          type: boolean
+          title: Raise Volume
+          description: Start quietly and raise the volume to the speaker's own volume
+            (the one it keeps in standby)
+          default: false
         enabled:
           type: boolean
           title: Enabled
@@ -7431,6 +7529,34 @@ components:
       - success
       title: VerifySetupResponse
       description: Response from device setup verification.
+    WakeTimerRequest:
+      properties:
+        seconds:
+          type: integer
+          maximum: 86400.0
+          minimum: 60.0
+          title: Seconds
+          description: Seconds from now until the speaker is switched on
+      type: object
+      required:
+      - seconds
+      title: WakeTimerRequest
+    WakeTimerResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        wakes_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Wakes At
+      type: object
+      required:
+      - device_id
+      title: WakeTimerResponse
+      description: A running wake timer, or ``wakes_at`` null when there is none.
     WizardCompleteRequest:
       properties:
         device_id:
