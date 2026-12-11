@@ -20,7 +20,11 @@ async def client(tmp_path):
 
     class Devices:
         async def get_by_device_id(self, device_id):
-            return SimpleNamespace(device_id="A", ip="10.0.0.1") if device_id == "A" else None
+            return (
+                SimpleNamespace(device_id="A", ip="10.0.0.1")
+                if device_id == "A"
+                else None
+            )
 
     service = AlarmService(repo, Devices())
     app.dependency_overrides[get_alarm_service] = lambda: service

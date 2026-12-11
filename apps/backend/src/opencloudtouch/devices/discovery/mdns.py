@@ -22,13 +22,18 @@ PTR, TXT, SRV, A = 12, 16, 33, 1
 
 
 def _encode_name(name: str) -> bytes:
-    return b"".join(bytes([len(p)]) + p for p in (s.encode() for s in name.split("."))) + b"\0"
+    return (
+        b"".join(bytes([len(p)]) + p for p in (s.encode() for s in name.split(".")))
+        + b"\0"
+    )
 
 
 def build_query() -> bytes:
     """One PTR question for the SoundTouch service."""
-    return struct.pack("!HHHHHH", 0, 0, 1, 0, 0, 0) + _encode_name(SERVICE) + struct.pack(
-        "!HH", PTR, 1
+    return (
+        struct.pack("!HHHHHH", 0, 0, 1, 0, 0, 0)
+        + _encode_name(SERVICE)
+        + struct.pack("!HH", PTR, 1)
     )
 
 
@@ -84,7 +89,9 @@ def speakers_from(packets: list[tuple[bytes, str]]) -> dict[str, dict[str, str]]
                 elif rtype == TXT:
                     end, pos = at + length, at
                     while pos < end:
-                        entry = data[pos + 1 : pos + 1 + data[pos]].decode("utf-8", "replace")
+                        entry = data[pos + 1 : pos + 1 + data[pos]].decode(
+                            "utf-8", "replace"
+                        )
                         pos += 1 + data[pos]
                         if entry.upper().startswith("MAC="):
                             macs[key] = entry[4:]
@@ -128,7 +135,9 @@ class MdnsDiscovery:
         try:
             if self.interface:
                 sock.setsockopt(
-                    socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(self.interface)
+                    socket.IPPROTO_IP,
+                    socket.IP_MULTICAST_IF,
+                    socket.inet_aton(self.interface),
                 )
             sock.bind(("", 0))  # ephemeral port: answers come back by unicast
             query, pending, packets = build_query(), list(self.SEND_AT), []

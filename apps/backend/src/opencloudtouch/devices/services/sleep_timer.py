@@ -92,7 +92,9 @@ class SleepTimerService:
         if self._store is not None:
             await self._store.save(device_id, timer.ends_at, timer.devices)
         self._arm(timer, minutes * 60)
-        logger.info("Sleep timer for %s: %d min (%s)", device_id, minutes, timer.devices)
+        logger.info(
+            "Sleep timer for %s: %d min (%s)", device_id, minutes, timer.devices
+        )
         return timer
 
     async def restore(self) -> None:
@@ -102,10 +104,14 @@ class SleepTimerService:
         for device_id, ends_at, devices in await self._store.all():
             left = (ends_at - datetime.now(UTC)).total_seconds()
             if left <= 0:
-                logger.info("Sleep timer for %s ended while OCT was down: dropped", device_id)
+                logger.info(
+                    "Sleep timer for %s ended while OCT was down: dropped", device_id
+                )
                 await self._store.delete(device_id)
                 continue
-            self._arm(SleepTimer(device_id=device_id, ends_at=ends_at, devices=devices), left)
+            self._arm(
+                SleepTimer(device_id=device_id, ends_at=ends_at, devices=devices), left
+            )
             logger.info("Sleep timer for %s restored: %d s left", device_id, left)
 
     def _arm(self, timer: SleepTimer, seconds: float) -> None:

@@ -25,7 +25,9 @@ class SleepTimerRepository(BaseRepository):
         await self._conn.commit()
 
     async def delete(self, device_id: str) -> None:
-        await self._conn.execute("DELETE FROM sleep_timers WHERE device_id = ?", (device_id,))
+        await self._conn.execute(
+            "DELETE FROM sleep_timers WHERE device_id = ?", (device_id,)
+        )
         await self._conn.commit()
 
     async def all(self) -> list[tuple[str, datetime, list[str]]]:

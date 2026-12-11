@@ -7,17 +7,24 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class AlarmIn(BaseModel):
-    device_id: str = Field(min_length=1, description="Speaker (a zone master plays to its zone)")
+    device_id: str = Field(
+        min_length=1, description="Speaker (a zone master plays to its zone)"
+    )
     time: str = Field(
-        pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="HH:MM in the OCT server's local time"
+        pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
+        description="HH:MM in the OCT server's local time",
     )
     days: list[int] = Field(
         default_factory=list,
         description="Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off",
     )
     preset: int = Field(ge=1, le=6, description="Preset slot the speaker plays")
-    volume: int = Field(default=20, ge=1, le=100, description="Volume at the end of the fade-in")
-    fade_in: int = Field(default=60, ge=0, le=600, description="Seconds from volume 1 to the target")
+    volume: int = Field(
+        default=20, ge=1, le=100, description="Volume at the end of the fade-in"
+    )
+    fade_in: int = Field(
+        default=60, ge=0, le=600, description="Seconds from volume 1 to the target"
+    )
     enabled: bool = True
 
     @field_validator("days")

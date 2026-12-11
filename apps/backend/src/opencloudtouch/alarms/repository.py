@@ -43,7 +43,9 @@ class AlarmRepository(BaseRepository):
         await self._conn.commit()
 
     async def all(self) -> list[Alarm]:
-        cursor = await self._conn.execute(f"SELECT {_COLUMNS} FROM alarms ORDER BY time, id")
+        cursor = await self._conn.execute(
+            f"SELECT {_COLUMNS} FROM alarms ORDER BY time, id"
+        )
         return [_row(r) for r in await cursor.fetchall()]
 
     async def get(self, alarm_id: int) -> Alarm | None:
@@ -58,8 +60,15 @@ class AlarmRepository(BaseRepository):
         cursor = await self._conn.execute(
             "INSERT INTO alarms (device_id, time, days, preset, volume, fade_in, enabled)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (data.device_id, data.time, json.dumps(data.days), data.preset, data.volume,
-             data.fade_in, int(data.enabled)),
+            (
+                data.device_id,
+                data.time,
+                json.dumps(data.days),
+                data.preset,
+                data.volume,
+                data.fade_in,
+                int(data.enabled),
+            ),
         )
         await self._conn.commit()
         return Alarm(id=cursor.lastrowid, **data.model_dump())
@@ -68,8 +77,16 @@ class AlarmRepository(BaseRepository):
         cursor = await self._conn.execute(
             "UPDATE alarms SET device_id = ?, time = ?, days = ?, preset = ?, volume = ?,"
             " fade_in = ?, enabled = ? WHERE id = ?",
-            (data.device_id, data.time, json.dumps(data.days), data.preset, data.volume,
-             data.fade_in, int(data.enabled), alarm_id),
+            (
+                data.device_id,
+                data.time,
+                json.dumps(data.days),
+                data.preset,
+                data.volume,
+                data.fade_in,
+                int(data.enabled),
+                alarm_id,
+            ),
         )
         await self._conn.commit()
         return cursor.rowcount > 0
@@ -84,6 +101,8 @@ class AlarmRepository(BaseRepository):
         await self._conn.commit()
 
     async def delete(self, alarm_id: int) -> bool:
-        cursor = await self._conn.execute("DELETE FROM alarms WHERE id = ?", (alarm_id,))
+        cursor = await self._conn.execute(
+            "DELETE FROM alarms WHERE id = ?", (alarm_id,)
+        )
         await self._conn.commit()
         return cursor.rowcount > 0

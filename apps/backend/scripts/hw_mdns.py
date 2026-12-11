@@ -23,10 +23,14 @@ from opencloudtouch.devices.discovery.mdns import MdnsDiscovery  # noqa: E402
 
 def main() -> int:
     ip = os.environ["OCT_HW_SPEAKER_IP"]
-    info = urllib.request.urlopen(f"http://{ip}:8090/info", timeout=5).read().decode()  # noqa: S310
+    info = (
+        urllib.request.urlopen(f"http://{ip}:8090/info", timeout=5).read().decode()
+    )  # noqa: S310
     device_id = re.search(r'deviceID="([0-9A-F]{12})"', info).group(1)
     found = asyncio.run(
-        MdnsDiscovery(timeout=3, interface=os.environ.get("OCT_DISCOVERY_INTERFACE")).discover()
+        MdnsDiscovery(
+            timeout=3, interface=os.environ.get("OCT_DISCOVERY_INTERFACE")
+        ).discover()
     )
     entry = found.get(device_id)
     print(f"speakers answering: {len(found)}; test speaker {device_id}: {entry}")
