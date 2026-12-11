@@ -1125,7 +1125,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | **Vorher** | Ein Lautsprecher spielt bei Lautstärke 1. Wer OCT neu starten kann (z. B. den Container), hilft beim Test. |
 
 **Schritte**
-1. Geräte → auf der Gerätekarte einen Sleep-Timer von 2 Minuten stellen.
+1. Geräte → auf der Gerätekarte den „Aus-Timer“ antippen, „…“ (Eigene Dauer) wählen, mit − auf 5 Minuten stellen und „Start“ tippen.
 2. OCT neu starten lassen und die Seite neu laden.
 3. Die Restzeit auf der Gerätekarte ansehen und bis zum Ende warten.
 
@@ -1143,23 +1143,26 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Neue Seite „Wecker“ in der Navigation. Ein Wecker schaltet einen Lautsprecher zur eingestellten Zeit mit einem Preset ein, beginnt bei Lautstärke 1 und wird bis zur gewählten Lautstärke lauter. Wochentage wählbar; ohne Wochentag klingelt er einmal und schaltet sich dann aus. Die Lautsprecher haben selbst keinen Wecker, OCT muss laufen. |
-| **Altes Verhalten** | Keine Weckfunktion. |
+| **Was wurde geändert** | Die Seite „Wecker“ ist neu gestaltet: ein Wecker ist eine Karte mit Uhrzeit, Tagen (Mo–So), Gerät, Sender (Preset), Dauer (15/30/60/90 Minuten oder unbegrenzt) und dem Schalter „Lautstärke langsam erhöhen“. Lautstärke und Einblendsekunden gibt es nicht mehr: der Lautsprecher behält die Lautstärke, die er im Standby hatte. Bestehende Wecker werden beim Update übernommen (mit Einblenden wird daraus „langsam erhöhen“). |
+| **Altes Verhalten** | Ein Wecker hatte eine Ziellautstärke und Einblendsekunden und lief ohne Ende. |
 | **Vorher** | Ein Lautsprecher im Standby, Lautstärke 1, mit einem Radio-Preset. |
 
 **Schritte**
 1. Wecker → „Wecker hinzufügen“.
-2. Lautsprecher wählen, Uhrzeit zwei Minuten nach jetzt, keinen Wochentag, das Radio-Preset, Lautstärke am Ende 1, Einblenden 0. Speichern.
+2. Lautsprecher wählen, Uhrzeit zwei Minuten nach jetzt, keinen Tag, das Radio-Preset, Dauer „∞“, „Lautstärke langsam erhöhen“ aus. Speichern.
 3. Warten, bis die Zeit erreicht ist.
 4. Die Seite neu laden; danach den Wecker löschen (Bestätigung) und den Lautsprecher in den Standby schalten.
+5. Zweiter Durchgang: Dauer 15 Minuten, „Lautstärke langsam erhöhen“ an, Standby-Lautstärke vorher auf 10 stellen; Tage so wählen, dass der Wecker heute noch klingelt.
 
 **Erwartet**
 - Oben steht die Zeit des OCT-Servers mit Zeitzone.
-- Zur eingestellten Zeit geht der Lautsprecher an und spielt das Preset leise (Lautstärke 1).
-- Nach dem Neuladen steht beim Wecker „Zuletzt …: gespielt“, und sein Schalter steht auf aus.
+- Zur eingestellten Zeit geht der Lautsprecher an und spielt das Preset in der Lautstärke, die er im Standby hatte (Durchgang 1: 1).
+- Durchgang 2: Es beginnt leise und wird bis Lautstärke 10 lauter; nach 15 Minuten geht der Lautsprecher in den Standby. Wurde er vorher von Hand ausgeschaltet, passiert nichts.
+- Nach dem Neuladen steht beim Wecker „Zuletzt …: gespielt“; ein einmaliger Wecker steht danach auf aus.
 - Ein Wecker auf einem leeren Preset zeigt „nichts gespielt (Preset leer?)“.
+- Alle Tasten sind mindestens 44 px hoch; ausgewählte Tage und die gewählte Dauer sind auch ohne Farbe erkennbar (fett, Rahmen).
 
-**Automatisch:** `tests/hardware-pw/alarm.spec.ts`.
+**Automatisch:** `tests/hardware-pw/alarm.spec.ts`. Die Dauer „danach aus“ und das langsame Erhöhen sind nur durch Unit-Tests abgedeckt und hier von Hand zu prüfen.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1181,6 +1184,56 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Jeder Lautsprecher erscheint genau einmal, mit seinem Namen und seiner Adresse.
 
 **Automatisch:** `apps/backend/scripts/hw_mdns.py` (fragt nur und liest die Antworten; prüft den Testlautsprecher).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T45 — Ein-Timer: Lautsprecher einmal einschalten
+
+| | |
+|---|---|
+| **Was wurde geändert** | Auf der Gerätekarte schaltet der „Ein-Timer“ einen Lautsprecher einmal ein (in 1, 2, 4 oder 8 Stunden oder zu einer Uhrzeit). OCT drückt Power nur, wenn der Lautsprecher im Standby ist, und stellt danach seine Standby-Lautstärke wieder ein. Der Timer bleibt nach einem Neustart von OCT erhalten; eine Zeit, die während des Neustarts verstrich, wird verworfen. Ein Ein-Timer auf einem Zonen-Mitglied weckt nur diesen Lautsprecher; die Zone wird nicht mit aufgeweckt. Täglich wiederkehrende Weckzeiten bleiben auf der Seite „Wecker“ („Täglich? Wecker einrichten“). |
+| **Altes Verhalten** | Der Ein-Timer war ein Link auf die Wecker-Seite; es gab keinen Einmal-Timer. |
+| **Vorher** | Ein Lautsprecher im Standby mit Lautstärke 7. |
+
+**Schritte**
+1. Geräte → „Ein-Timer“ antippen, „1h“ wählen. Die Pille zeigt jetzt die Uhrzeit.
+2. Die Seite neu laden: die Pille zeigt dieselbe Uhrzeit. Pille antippen → „Löschen“: der Timer ist weg.
+3. Erneut setzen (Uhrzeit-Symbol, mit + / − auf etwa 3 Minuten nach jetzt, „Start“) und warten.
+4. Wiederholen mit eingeschaltetem Lautsprecher: Er bekommt keinen Power-Befehl und bleibt an.
+
+**Erwartet**
+- Der Ein-Timer lässt sich auch im Standby und bei einem Offline-Gerät bedienen.
+- Zur Zeit geht der Lautsprecher aus dem Standby an und hat danach wieder Lautstärke 7; die Pille verschwindet.
+- Ein bereits eingeschalteter Lautsprecher wird nicht ausgeschaltet.
+- Auf einem Zonen-Mitglied geht nur dieses eine Gerät an; Master und andere Mitglieder bleiben unverändert.
+
+**Automatisch:** `tests/hardware-pw/wake-timer.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T46 — Gerätekarte: Timer-Zeile und eine Tastenreihe
+
+| | |
+|---|---|
+| **Was wurde geändert** | Unter dem Gerätenamen stehen die zwei Timer-Pillen „Aus-Timer“ und „Ein-Timer“ statt des Eingabefelds. Shuffle, Zurück, Play, Weiter und Wiederholen stehen in einer Reihe, die Lautstärke direkt darunter. Die Timer hängen nicht vom Zustand des Lautsprechers ab; nur ein Zonen-Mitglied folgt dem Aus-Timer des Masters. |
+| **Altes Verhalten** | Das Sleep-Timer-Formular belegte einen eigenen Block; Shuffle und Wiederholen standen in einer zweiten Reihe. |
+| **Vorher** | Ein Gerät im Standby und eines mit laufender Wiedergabe; ein Handy (Breite 320–390 px) und ein Desktop-Browser. |
+
+**Schritte**
+1. Die Gerätekarte auf dem Handy und am Desktop ansehen; die Seite seitlich nicht scrollen.
+2. Beim Gerät im Standby beide Pillen antippen.
+3. Aus-Timer „30“ wählen; die Pille zeigt den Countdown; antippen → „+15“, dann „Beenden“.
+
+**Erwartet**
+- Fünf Tasten in einer Reihe, kein seitliches Scrollen, alle gut treffbar.
+- Beide Pillen sind im Standby bedienbar.
+- Der Countdown läuft, „+15“ verlängert, „Beenden“ löscht den Timer.
+
+**Automatisch:** keine (Unit-Tests `DeviceTimers`, `TimerPills`, `TransportKeys`, `Devices`).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1319,6 +1372,7 @@ dafür bereits bereinigt.
 | `tests/hardware/language-wake.cy.ts` (T40) | 2026-12-10 | grün nach dem Werksreset und dem Assistenten: kein Aufwachen in SETUP |
 | `tests/hardware-pw/sleep-timer-restart.spec.ts` (T42) | 2026-12-10 | grün: nach dem Neustart der Test-OCT lief der Timer mit 114 s Rest weiter; Standby, Lautstärke 1 |
 | `tests/hardware-pw/alarm.spec.ts` (T43) | 2026-12-10 | grün: einmaliger Wecker auf Radio-Preset 2 weckte das Testgerät bei Lautstärke 1; Ergebnis „gespielt“, Wecker danach aus |
+| `tests/hardware-pw/wake-timer.spec.ts` (T45) | nicht gelaufen | auf dem Testgerät noch nicht ausgeführt |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**
