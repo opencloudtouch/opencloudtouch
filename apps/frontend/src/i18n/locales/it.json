@@ -1572,5 +1572,24 @@
       "no_playback": "Ultima {{when}}: nessuna riproduzione (preset vuoto?)",
       "failed": "Ultima {{when}}: non riuscita (altoparlante non raggiungibile?)"
     }
+  },
+  "timer": {
+    "title": "Timer",
+    "sleep": "Timer di spegnimento",
+    "wake": "Timer di accensione",
+    "offIn": "Spegnimento tra {{time}}",
+    "onAt": "Accensione alle {{time}}",
+    "stop": "Interrompi",
+    "remove": "Elimina",
+    "start": "Avvia",
+    "close": "Chiudi",
+    "extend": "+15 minuti",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Durata personalizzata",
+    "timeOfDay": "Orario",
+    "alarmsLink": "Ogni giorno? Imposta una sveglia"
   }
 }

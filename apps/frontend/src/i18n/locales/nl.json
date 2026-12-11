@@ -1572,5 +1572,24 @@
       "no_playback": "Laatst {{when}}: niets gespeeld (preset leeg?)",
       "failed": "Laatst {{when}}: mislukt (speaker niet bereikbaar?)"
     }
+  },
+  "timer": {
+    "title": "Timers",
+    "sleep": "Slaaptimer",
+    "wake": "Inschakeltimer",
+    "offIn": "Uit over {{time}}",
+    "onAt": "Aan om {{time}}",
+    "stop": "Stoppen",
+    "remove": "Verwijderen",
+    "start": "Starten",
+    "close": "Sluiten",
+    "extend": "+15 minuten",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} u",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Eigen duur",
+    "timeOfDay": "Tijdstip",
+    "alarmsLink": "Elke dag? Stel een wekker in"
   }
 }

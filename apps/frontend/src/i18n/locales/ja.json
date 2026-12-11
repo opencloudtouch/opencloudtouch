@@ -1572,5 +1572,24 @@
       "no_playback": "前回 {{when}}：何も再生されませんでした（プリセットが空？）",
       "failed": "前回 {{when}}：失敗しました（スピーカーに接続できない？）"
     }
+  },
+  "timer": {
+    "title": "タイマー",
+    "sleep": "スリープタイマー",
+    "wake": "オンタイマー",
+    "offIn": "{{time}}後にオフ",
+    "onAt": "{{time}}にオン",
+    "stop": "停止",
+    "remove": "削除",
+    "start": "開始",
+    "close": "閉じる",
+    "extend": "+15分",
+    "minutes": "{{value}}分",
+    "hours": "{{value}}時間",
+    "minusMinutes": "−{{value}}分",
+    "plusMinutes": "+{{value}}分",
+    "customDuration": "時間を指定",
+    "timeOfDay": "時刻",
+    "alarmsLink": "毎日鳴らす？アラームを設定"
   }
 }
