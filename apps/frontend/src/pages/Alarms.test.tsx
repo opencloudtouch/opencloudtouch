@@ -20,8 +20,8 @@ const ALARM: api.Alarm = {
   time: "06:45",
   days: [0, 1, 2, 3, 4],
   preset: 2,
-  volume: 20,
-  fade_in: 60,
+  duration: 30,
+  raise_volume: true,
   enabled: true,
   last_run_at: "2026-12-10T06:45:00",
   last_result: "played",
@@ -57,6 +57,38 @@ describe("Alarms", () => {
     expect(screen.getByTestId("alarm-server-time")).toHaveTextContent("CET");
   });
 
+  it("shows the duration and the slow volume raise of an alarm", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+    view();
+    const item = await screen.findByTestId("alarm-item");
+    expect(item).toHaveTextContent("plays 30 min");
+    expect(item).toHaveTextContent("Raise volume slowly");
+  });
+
+  it("offers no volume and no fade seconds", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    view();
+    fireEvent.click(await screen.findByTestId("alarm-add"));
+    const form = screen.getByTestId("alarm-form");
+    expect(within(form).queryByTestId("alarm-volume")).toBeNull();
+    expect(within(form).queryByTestId("alarm-fade")).toBeNull();
+    expect(within(form).getByTestId("alarm-duration-none")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("sets unlimited again after a duration", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+    const update = vi.spyOn(api, "updateAlarm").mockResolvedValue(ALARM);
+    view();
+    fireEvent.click(await screen.findByTestId("alarm-edit"));
+    const form = screen.getByTestId("alarm-form");
+    expect(within(form).getByTestId("alarm-duration-30")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(form).getByTestId("alarm-duration-none"));
+    fireEvent.click(within(form).getByTestId("alarm-save"));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(7, expect.objectContaining({ duration: null }))
+    );
+  });
+
   it("shows an empty state", async () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
     view();
@@ -76,8 +108,8 @@ describe("Alarms", () => {
     fireEvent.click(within(form).getByTestId("alarm-day-0"));
     fireEvent.click(within(form).getByTestId("alarm-day-4"));
     fireEvent.change(within(form).getByTestId("alarm-preset"), { target: { value: "3" } });
-    fireEvent.change(within(form).getByTestId("alarm-volume"), { target: { value: "15" } });
-    fireEvent.change(within(form).getByTestId("alarm-fade"), { target: { value: "120" } });
+    fireEvent.click(within(form).getByTestId("alarm-duration-60"));
+    fireEvent.click(within(form).getByTestId("alarm-raise"));
     fireEvent.click(within(form).getByTestId("alarm-save"));
 
     await waitFor(() =>
@@ -86,8 +118,8 @@ describe("Alarms", () => {
         time: "06:45",
         days: [0, 4],
         preset: 3,
-        volume: 15,
-        fade_in: 120,
+        duration: 60,
+        raise_volume: true,
         enabled: true,
       })
     );

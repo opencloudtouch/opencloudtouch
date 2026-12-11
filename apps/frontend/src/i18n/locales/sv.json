@@ -1506,7 +1506,6 @@
   },
   "sleepTimer": {
     "zoneMember": "Den här högtalaren följer zonmasterns timer.",
-    "remaining": "Av om {{time}}",
     "zone": "(zon: {{count}} högtalare)",
     "fading": "– sänker volymen"
   },
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Larm",
-    "intro": "Ett larm väcker en högtalare med en förinställning: vid larmtiden slår OCT på den, börjar på volym 1 och höjer gradvis till den valda volymen. Högtalarna har inget eget larm; OCT måste vara igång.",
+    "intro": "Ett larm väcker en högtalare med en förinställning vid vald tid. Högtalaren behåller sin egen volym. Högtalarna har inget eget larm; OCT måste vara igång.",
     "serverTime": "Tiderna gäller OCT-serverns tid: nu {{time}} ({{zone}}).",
     "loading": "Läser in larm …",
     "none": "Inga larm ännu.",
@@ -1542,10 +1541,6 @@
     "daysHint": "Ingen dag vald: en gång, sedan stänger larmet av sig självt.",
     "preset": "Förinställning",
     "presetN": "Förinställning {{n}}",
-    "volume": "Slutvolym",
-    "volumeShort": "Volym {{volume}}",
-    "fadeIn": "Intoning (sekunder)",
-    "fadeInHint": "0 till 600 sekunder från volym 1 till den valda volymen. Att ändra volymen för hand avbryter intoningen.",
     "save": "Spara",
     "once": "en gång",
     "enabled": "På",
@@ -1565,12 +1560,20 @@
       "played": "Senast {{when}}: spelade",
       "no_playback": "Senast {{when}}: inget spelades (tom förinställning?)",
       "failed": "Senast {{when}}: misslyckades (högtalaren onåbar?)"
-    }
+    },
+    "duration": "Längd (sedan av)",
+    "unlimited": "Obegränsad",
+    "durationHint": "Efter den tiden går högtalaren i standby.",
+    "durationHintNone": "Högtalaren spelar tills den stängs av.",
+    "raiseVolume": "Höj volymen långsamt",
+    "raiseVolumeHint": "Börjar tyst och stiger till högtalarens egen volym.",
+    "playsFor": "spelar {{minutes}} min",
+    "playsUnlimited": "spelar tills den stängs av"
   },
   "timer": {
     "title": "Timers",
     "sleep": "Insomningstimer",
-    "wake": "Starttimer",
+    "wake": "Väckningstimer",
     "offIn": "Av om {{time}}",
     "onAt": "På kl. {{time}}",
     "stop": "Stoppa",
@@ -1584,6 +1587,6 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Egen längd",
     "timeOfDay": "Tid på dygnet",
-    "alarmsLink": "Varje dag? Ställ in en alarmklocka"
+    "alarmsLink": "Varje dag? Lägg till ett larm"
   }
 }

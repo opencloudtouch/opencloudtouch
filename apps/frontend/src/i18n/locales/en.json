@@ -1506,7 +1506,6 @@
   },
   "sleepTimer": {
     "zoneMember": "This speaker follows the zone master's timer.",
-    "remaining": "Off in {{time}}",
     "zone": "(zone: {{count}} speakers)",
     "fading": "– fading out"
   },
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Alarms",
-    "intro": "An alarm wakes a speaker with a preset: at the alarm time OCT switches it on, starts at volume 1 and fades in to the chosen volume. The speakers have no alarm of their own; OCT has to be running.",
+    "intro": "An alarm wakes a speaker with a preset at the alarm time. The speaker keeps its own volume. The speakers have no alarm of their own; OCT has to be running.",
     "serverTime": "Times are in the OCT server's time: now {{time}} ({{zone}}).",
     "loading": "Loading alarms …",
     "none": "No alarm yet.",
@@ -1542,10 +1541,6 @@
     "daysHint": "No day selected: once, then the alarm switches itself off.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
-    "volume": "Volume at the end",
-    "volumeShort": "Volume {{volume}}",
-    "fadeIn": "Fade-in (seconds)",
-    "fadeInHint": "0 to 600 seconds from volume 1 to the chosen volume. Changing the volume by hand ends the fade-in.",
     "save": "Save",
     "once": "once",
     "enabled": "On",
@@ -1565,7 +1560,15 @@
       "played": "Last {{when}}: played",
       "no_playback": "Last {{when}}: nothing played (empty preset?)",
       "failed": "Last {{when}}: failed (speaker unreachable?)"
-    }
+    },
+    "duration": "Duration (then off)",
+    "unlimited": "Unlimited",
+    "durationHint": "After this time the speaker goes into standby.",
+    "durationHintNone": "The speaker keeps playing until it is switched off.",
+    "raiseVolume": "Raise volume slowly",
+    "raiseVolumeHint": "Starts quietly and rises to the speaker's own volume.",
+    "playsFor": "plays {{minutes}} min",
+    "playsUnlimited": "plays until switched off"
   },
   "timer": {
     "title": "Timers",

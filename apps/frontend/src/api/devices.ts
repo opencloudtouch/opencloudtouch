@@ -366,3 +366,31 @@ export async function cancelSleepTimer(deviceId: string): Promise<void> {
   const response = await fetch(sleepTimerUrl(deviceId), { method: "DELETE" });
   await throwIfNotOk(response, "Failed to cancel sleep timer");
 }
+
+export type WakeTimer = components["schemas"]["WakeTimerResponse"];
+
+const wakeTimerUrl = (deviceId: string) =>
+  `${API_BASE_URL}/api/devices/${encodeURIComponent(deviceId)}/wake-timer`;
+
+/** The wake timer of a speaker (`wakes_at` null when none). */
+export async function getWakeTimer(deviceId: string): Promise<WakeTimer> {
+  const response = await fetch(wakeTimerUrl(deviceId));
+  await throwIfNotOk(response, "Failed to read wake timer");
+  return response.json();
+}
+
+/** Switch the speaker on once after *seconds* (60-86400). */
+export async function setWakeTimer(deviceId: string, seconds: number): Promise<WakeTimer> {
+  const response = await fetch(wakeTimerUrl(deviceId), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ seconds }),
+  });
+  await throwIfNotOk(response, "Failed to set wake timer");
+  return response.json();
+}
+
+export async function cancelWakeTimer(deviceId: string): Promise<void> {
+  const response = await fetch(wakeTimerUrl(deviceId), { method: "DELETE" });
+  await throwIfNotOk(response, "Failed to cancel wake timer");
+}

@@ -1506,7 +1506,6 @@
   },
   "sleepTimer": {
     "zoneMember": "Questo altoparlante segue il timer del master della zona.",
-    "remaining": "Spento tra {{time}}",
     "zone": "(zona: {{count}} altoparlanti)",
     "fading": "– volume in calo"
   },
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Sveglie",
-    "intro": "Una sveglia sveglia un altoparlante con un preset: all'orario della sveglia OCT lo accende, parte dal volume 1 e sale gradualmente fino al volume scelto. Gli altoparlanti non hanno una sveglia propria; OCT deve essere in esecuzione.",
+    "intro": "Una sveglia sveglia un altoparlante con un preset all'orario scelto. L'altoparlante mantiene il proprio volume. Gli altoparlanti non hanno una sveglia propria; OCT deve essere in esecuzione.",
     "serverTime": "Gli orari sono quelli del server OCT: ora {{time}} ({{zone}}).",
     "loading": "Caricamento sveglie …",
     "none": "Ancora nessuna sveglia.",
@@ -1542,10 +1541,6 @@
     "daysHint": "Nessun giorno scelto: una volta sola, poi la sveglia si disattiva.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
-    "volume": "Volume finale",
-    "volumeShort": "Volume {{volume}}",
-    "fadeIn": "Aumento graduale (secondi)",
-    "fadeInHint": "Da 0 a 600 secondi dal volume 1 al volume scelto. Cambiare il volume a mano interrompe l'aumento.",
     "save": "Salva",
     "once": "una volta",
     "enabled": "Attiva",
@@ -1565,7 +1560,15 @@
       "played": "Ultima {{when}}: riprodotta",
       "no_playback": "Ultima {{when}}: nessuna riproduzione (preset vuoto?)",
       "failed": "Ultima {{when}}: non riuscita (altoparlante non raggiungibile?)"
-    }
+    },
+    "duration": "Durata (poi spegnimento)",
+    "unlimited": "Illimitata",
+    "durationHint": "Trascorso questo tempo l'altoparlante passa in standby.",
+    "durationHintNone": "L'altoparlante continua a suonare finché non viene spento.",
+    "raiseVolume": "Aumenta il volume gradualmente",
+    "raiseVolumeHint": "Parte piano e sale fino al volume proprio dell'altoparlante.",
+    "playsFor": "suona per {{minutes}} min",
+    "playsUnlimited": "suona fino allo spegnimento"
   },
   "timer": {
     "title": "Timer",

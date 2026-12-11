@@ -1,64 +1,204 @@
 .al-form {
   display: grid;
-  gap: var(--space-3, 12px);
+  gap: var(--space-md);
   max-width: 32rem;
-  margin-bottom: var(--space-4, 16px);
+  margin-bottom: var(--space-md);
 }
 
-.al-days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2, 8px) var(--space-3, 12px);
+.al-days,
+.al-durations {
   border: 0;
   padding: 0;
   margin: 0;
 }
 
-.al-days legend,
-.al-days .ui-field-hint {
-  flex-basis: 100%;
+.al-daybar {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.al-day,
+.al-durations .al-daybar {
+  gap: var(--space-sm);
+}
+
+/* weekday toggle: a checkbox kept in the tab order, drawn as a round chip */
+.al-day {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.al-day-in {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.al-chip {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: var(--touch-target-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 22px;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.al-day-in:checked + .al-chip,
+.al-chip[data-on="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+.al-day-in:focus-visible + .al-chip {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* read-only chips in the list are smaller than a target: they are not controls */
+.al-daybar--read .al-chip {
+  height: 28px;
+  font-size: var(--fs-xs);
+}
+
+.al-dur {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: var(--touch-target-min);
+  padding: 0;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 22px;
+  background: none;
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+.al-dur[aria-pressed="true"] {
+  border: 2px solid var(--primary-color);
+  background: rgba(var(--primary-rgb), 0.14);
+  font-weight: 700;
+}
+
 .al-switch {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
+  gap: var(--space-sm);
+  min-height: var(--touch-target-min);
+}
+.al-switch--row {
+  display: flex;
+  justify-content: space-between;
+}
+/* native checkbox drawn as a switch: keeps its semantics, keyboard and form behaviour */
+.al-switch input[role="switch"] {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  flex: none;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 13px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.al-switch input[role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ui-control-border);
+  transition:
+    transform 0.15s,
+    background-color 0.15s;
+}
+.al-switch input[role="switch"]:checked {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+}
+.al-switch input[role="switch"]:checked::before {
+  background: var(--color-text-primary);
+  transform: translateX(18px);
+}
+.al-switch input[role="switch"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.al-switch input[role="switch"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-switch input[role="switch"],
+  .al-switch input[role="switch"]::before {
+    transition: none;
+  }
 }
 
 .al-actions {
   display: flex;
-  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 
 .al-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
+/* one alarm = one card */
 .al-item {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-lg);
+  background: var(--color-bg-card);
+}
+.al-item--off .al-body {
+  opacity: 0.55;
+}
+.al-head {
+  display: flex;
   align-items: center;
-  gap: var(--space-2, 8px) var(--space-3, 12px);
-  padding: var(--space-3, 12px) 0;
-  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+  justify-content: space-between;
 }
-
-.al-item:last-child {
-  border-bottom: 0;
-}
-
 .al-time {
-  font-size: 1.5rem;
+  font-size: 2rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  min-width: 4.5ch;
 }
-
-.al-what {
+.al-body {
   display: flex;
   flex-direction: column;
-  flex: 1 1 14rem;
+  gap: var(--space-sm);
+}
+.al-meta,
+.al-once {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+}
+.al-meta b {
+  color: var(--color-text-primary);
+  font-weight: 500;
 }

@@ -1505,9 +1505,8 @@
     "linkHint": "A caixa de som não inicia mais? Recuperação de emergência"
   },
   "sleepTimer": {
-    "zoneMember": "Este alto-falante segue o timer do mestre da zona.",
-    "remaining": "Desliga em {{time}}",
-    "zone": "(zona: {{count}} alto-falantes)",
+    "zoneMember": "Esta caixa de som segue o temporizador da principal da zona.",
+    "zone": "(zona: {{count}} caixas de som)",
     "fading": "– abaixando o volume"
   },
   "backups": {
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Alarmes",
-    "intro": "Um alarme desperta uma caixa de som com um preset: no horário do alarme o OCT a liga, começa no volume 1 e aumenta gradualmente até o volume escolhido. As caixas de som não têm alarme próprio; o OCT precisa estar em execução.",
+    "intro": "Um alarme desperta uma caixa de som com um preset no horário escolhido. A caixa de som mantém o próprio volume. As caixas de som não têm alarme próprio; o OCT precisa estar em execução.",
     "serverTime": "Os horários são os do servidor OCT: agora {{time}} ({{zone}}).",
     "loading": "Carregando alarmes …",
     "none": "Nenhum alarme ainda.",
@@ -1542,10 +1541,6 @@
     "daysHint": "Nenhum dia escolhido: uma vez só, depois o alarme se desliga.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
-    "volume": "Volume final",
-    "volumeShort": "Volume {{volume}}",
-    "fadeIn": "Aumento gradual (segundos)",
-    "fadeInHint": "De 0 a 600 segundos do volume 1 até o volume escolhido. Mudar o volume manualmente encerra o aumento.",
     "save": "Salvar",
     "once": "uma vez",
     "enabled": "Ligado",
@@ -1565,7 +1560,15 @@
       "played": "Última vez {{when}}: tocou",
       "no_playback": "Última vez {{when}}: nada tocou (preset vazio?)",
       "failed": "Última vez {{when}}: falhou (caixa de som inacessível?)"
-    }
+    },
+    "duration": "Duração (depois desliga)",
+    "unlimited": "Ilimitada",
+    "durationHint": "Depois desse tempo, a caixa de som entra em standby.",
+    "durationHintNone": "A caixa de som continua tocando até ser desligada.",
+    "raiseVolume": "Aumentar o volume aos poucos",
+    "raiseVolumeHint": "Começa baixo e sobe até o volume próprio da caixa de som.",
+    "playsFor": "toca por {{minutes}} min",
+    "playsUnlimited": "toca até ser desligada"
   },
   "timer": {
     "title": "Temporizadores",

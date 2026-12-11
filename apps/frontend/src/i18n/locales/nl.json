@@ -1506,7 +1506,6 @@
   },
   "sleepTimer": {
     "zoneMember": "Deze speaker volgt de timer van de zonemaster.",
-    "remaining": "Uit over {{time}}",
     "zone": "(zone: {{count}} speakers)",
     "fading": "– wordt zachter"
   },
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Wekkers",
-    "intro": "Een wekker wekt een speaker met een preset: op de wektijd zet OCT hem aan, begint op volume 1 en laat het geluid aanzwellen tot het gekozen volume. De speakers hebben zelf geen wekker; OCT moet daarvoor draaien.",
+    "intro": "Een wekker wekt een speaker met een preset op de gekozen tijd. De speaker behoudt zijn eigen volume. De speakers hebben zelf geen wekker; OCT moet daarvoor draaien.",
     "serverTime": "Tijden gelden in de tijd van de OCT-server: nu {{time}} ({{zone}}).",
     "loading": "Wekkers laden …",
     "none": "Nog geen wekker.",
@@ -1542,10 +1541,6 @@
     "daysHint": "Geen dag gekozen: eenmalig, daarna schakelt de wekker zichzelf uit.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
-    "volume": "Eindvolume",
-    "volumeShort": "Volume {{volume}}",
-    "fadeIn": "Aanzwellen (seconden)",
-    "fadeInHint": "0 tot 600 seconden van volume 1 tot het gekozen volume. Het volume met de hand wijzigen stopt het aanzwellen.",
     "save": "Opslaan",
     "once": "eenmalig",
     "enabled": "Aan",
@@ -1565,7 +1560,15 @@
       "played": "Laatst {{when}}: gespeeld",
       "no_playback": "Laatst {{when}}: niets gespeeld (preset leeg?)",
       "failed": "Laatst {{when}}: mislukt (speaker niet bereikbaar?)"
-    }
+    },
+    "duration": "Duur (daarna uit)",
+    "unlimited": "Onbeperkt",
+    "durationHint": "Na deze tijd gaat de speaker naar stand-by.",
+    "durationHintNone": "De speaker blijft spelen tot hij wordt uitgezet.",
+    "raiseVolume": "Volume langzaam verhogen",
+    "raiseVolumeHint": "Begint zacht en stijgt tot het eigen volume van de speaker.",
+    "playsFor": "speelt {{minutes}} min",
+    "playsUnlimited": "speelt tot uitgezet"
   },
   "timer": {
     "title": "Timers",

@@ -1506,7 +1506,6 @@
   },
   "sleepTimer": {
     "zoneMember": "Dieser Lautsprecher folgt dem Timer des Zonen-Masters.",
-    "remaining": "Aus in {{time}}",
     "zone": "(Zone: {{count}} Lautsprecher)",
     "fading": "– wird leiser"
   },
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Wecker",
-    "intro": "Ein Wecker weckt einen Lautsprecher mit einem Preset: OCT schaltet ihn zur Weckzeit ein, beginnt bei Lautstärke 1 und blendet bis zur gewählten Lautstärke ein. Die Lautsprecher haben selbst keinen Wecker; OCT muss dafür laufen.",
+    "intro": "Ein Wecker weckt einen Lautsprecher zur Weckzeit mit einem Preset. Der Lautsprecher behält seine eigene Lautstärke. Die Lautsprecher haben selbst keinen Wecker; OCT muss dafür laufen.",
     "serverTime": "Zeiten gelten in der Zeit des OCT-Servers: jetzt {{time}} ({{zone}}).",
     "loading": "Wecker werden geladen …",
     "none": "Noch kein Wecker.",
@@ -1542,10 +1541,6 @@
     "daysHint": "Keinen Tag gewählt: einmalig, danach schaltet sich der Wecker aus.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
-    "volume": "Lautstärke am Ende",
-    "volumeShort": "Lautstärke {{volume}}",
-    "fadeIn": "Einblenden (Sekunden)",
-    "fadeInHint": "0 bis 600 Sekunden von Lautstärke 1 bis zur gewählten Lautstärke. Wer die Lautstärke von Hand ändert, beendet das Einblenden.",
     "save": "Speichern",
     "once": "einmalig",
     "enabled": "Ein",
@@ -1565,7 +1560,15 @@
       "played": "Zuletzt {{when}}: gespielt",
       "no_playback": "Zuletzt {{when}}: nichts gespielt (Preset leer?)",
       "failed": "Zuletzt {{when}}: fehlgeschlagen (Lautsprecher nicht erreichbar?)"
-    }
+    },
+    "duration": "Dauer (danach aus)",
+    "unlimited": "Unbegrenzt",
+    "durationHint": "Nach dieser Zeit geht der Lautsprecher in den Standby.",
+    "durationHintNone": "Der Lautsprecher spielt weiter, bis er ausgeschaltet wird.",
+    "raiseVolume": "Lautstärke langsam erhöhen",
+    "raiseVolumeHint": "Startet leise und steigt bis zur eigenen Lautstärke des Lautsprechers.",
+    "playsFor": "spielt {{minutes}} Min.",
+    "playsUnlimited": "spielt bis zum Ausschalten"
   },
   "timer": {
     "title": "Timer",

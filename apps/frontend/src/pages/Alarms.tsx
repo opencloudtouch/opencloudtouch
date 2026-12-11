@@ -1,11 +1,14 @@
 /**
  * Alarms ("Wecker", Milestone 13): kept by OCT, the speakers have none. At the time OCT wakes the
- * speaker on a preset at volume 1 and fades in to the chosen volume. Times are the OCT server's
- * local time, shown at the top.
+ * speaker on a preset; it keeps its own volume, optionally rising slowly from quiet, and goes
+ * back to standby after the chosen duration. Times are the OCT server's local time, shown at
+ * the top.
  */
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getDevicePresets } from "../api/presets";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useDevices } from "../hooks/useDevices";
 import {
@@ -22,6 +25,7 @@ import "./Alarms.css";
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const PRESETS = [1, 2, 3, 4, 5, 6];
+const DURATIONS = [15, 30, 60, 90] as const;
 type Device = { device_id: string; name: string };
 
 /** Short weekday name, 0 = Monday (1 Jan 2024 was a Monday). */
@@ -29,9 +33,29 @@ const weekday = (day: number, language: string) =>
   new Intl.DateTimeFormat(language, { weekday: "short" }).format(new Date(2024, 0, 1 + day));
 
 function toInput(alarm: Alarm): AlarmIn {
-  const { device_id, time, days, preset, volume, fade_in, enabled } = alarm;
-  return { device_id, time, days, preset, volume, fade_in, enabled };
+  const { device_id, time, days, preset, duration, raise_volume, enabled } = alarm;
+  return { device_id, time, days, preset, duration, raise_volume, enabled };
 }
+
+/** Station names of a speaker's presets by slot; empty while unknown (the label is then "Preset n"). */
+function usePresetNames(deviceId: string): Record<number, string> {
+  const { data } = useQuery({
+    queryKey: ["presets", deviceId],
+    queryFn: () => getDevicePresets(deviceId),
+    enabled: deviceId !== "",
+    staleTime: 60_000,
+    retry: false,
+  });
+  const names: Record<number, string> = {};
+  for (const preset of Array.isArray(data) ? data : []) {
+    if (preset.station_name) names[preset.preset_number] = preset.station_name;
+  }
+  return names;
+}
+
+/** "Preset 2 · Radio Paradise", or "Preset 2" while the names are unknown. */
+const presetLabel = (t: TFunction, n: number, names: Record<number, string>) =>
+  names[n] ? `${t("alarms.presetN", { n })} · ${names[n]}` : t("alarms.presetN", { n });
 
 function AlarmForm({
   initial,
@@ -49,6 +73,7 @@ function AlarmForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<AlarmIn>) => setAlarm((a) => ({ ...a, ...change }));
+  const names = usePresetNames(alarm.device_id);
   const days = alarm.days ?? [];
   const toggleDay = (day: number) =>
     set({ days: days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort() });
@@ -96,17 +121,20 @@ function AlarmForm({
       </label>
       <fieldset className="ui-field al-days">
         <legend className="ui-label">{t("alarms.days")}</legend>
-        {WEEKDAYS.map((day) => (
-          <label key={day} className="al-day">
-            <input
-              type="checkbox"
-              checked={days.includes(day)}
-              onChange={() => toggleDay(day)}
-              data-testid={`alarm-day-${day}`}
-            />
-            {weekday(day, i18n.language)}
-          </label>
-        ))}
+        <div className="al-daybar">
+          {WEEKDAYS.map((day) => (
+            <label key={day} className="al-day">
+              <input
+                type="checkbox"
+                className="al-day-in"
+                checked={days.includes(day)}
+                onChange={() => toggleDay(day)}
+                data-testid={`alarm-day-${day}`}
+              />
+              <span className="al-chip">{weekday(day, i18n.language)}</span>
+            </label>
+          ))}
+        </div>
         <span className="ui-field-hint">{t("alarms.daysHint")}</span>
       </fieldset>
       <label className="ui-field">
@@ -119,37 +147,54 @@ function AlarmForm({
         >
           {PRESETS.map((n) => (
             <option key={n} value={n}>
-              {t("alarms.presetN", { n })}
+              {presetLabel(t, n, names)}
             </option>
           ))}
         </select>
       </label>
-      <label className="ui-field">
-        <span className="ui-label">{t("alarms.volume")}</span>
+      <fieldset className="ui-field al-durations">
+        <legend className="ui-label">{t("alarms.duration")}</legend>
+        <div className="al-daybar" role="group">
+          {DURATIONS.map((minutes) => (
+            <button
+              key={minutes}
+              type="button"
+              className="al-dur"
+              aria-pressed={alarm.duration === minutes}
+              aria-label={t("timer.minutes", { value: minutes })}
+              onClick={() => set({ duration: minutes })}
+              data-testid={`alarm-duration-${minutes}`}
+            >
+              {minutes}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="al-dur"
+            aria-pressed={alarm.duration == null}
+            aria-label={t("alarms.unlimited")}
+            onClick={() => set({ duration: null })}
+            data-testid="alarm-duration-none"
+          >
+            ∞
+          </button>
+        </div>
+        <span className="ui-field-hint">
+          {alarm.duration == null ? t("alarms.durationHintNone") : t("alarms.durationHint")}
+        </span>
+      </fieldset>
+      <label className="al-switch al-switch--row">
+        <span>
+          {t("alarms.raiseVolume")}
+          <span className="ui-field-hint">{t("alarms.raiseVolumeHint")}</span>
+        </span>
         <input
-          className="ui-input"
-          type="number"
-          min={1}
-          max={100}
-          required
-          value={alarm.volume}
-          onChange={(e) => set({ volume: Number(e.target.value) })}
-          data-testid="alarm-volume"
+          type="checkbox"
+          role="switch"
+          checked={alarm.raise_volume ?? false}
+          onChange={(e) => set({ raise_volume: e.target.checked })}
+          data-testid="alarm-raise"
         />
-      </label>
-      <label className="ui-field">
-        <span className="ui-label">{t("alarms.fadeIn")}</span>
-        <input
-          className="ui-input"
-          type="number"
-          min={0}
-          max={600}
-          required
-          value={alarm.fade_in}
-          onChange={(e) => set({ fade_in: Number(e.target.value) })}
-          data-testid="alarm-fade"
-        />
-        <span className="ui-field-hint">{t("alarms.fadeInHint")}</span>
       </label>
       {error && (
         <p className="ui-field-error" role="alert">
@@ -188,15 +233,48 @@ function AlarmRow({
   onDelete: () => void;
 }>) {
   const { t, i18n } = useTranslation();
+  const names = usePresetNames(alarm.device_id);
   const days = alarm.days ?? [];
-  const when =
-    days.length === 0 ? t("alarms.once") : days.map((d) => weekday(d, i18n.language)).join(", ");
+  const lasts =
+    alarm.duration == null
+      ? t("alarms.playsUnlimited")
+      : t("alarms.playsFor", { minutes: alarm.duration });
   return (
-    <li className="al-item" data-testid="alarm-item">
-      <span className="al-time">{alarm.time}</span>
-      <span className="al-what">
-        {deviceName} · {when} · {t("alarms.presetN", { n: alarm.preset })} ·{" "}
-        {t("alarms.volumeShort", { volume: alarm.volume })}
+    <li className={`al-item${alarm.enabled ? "" : " al-item--off"}`} data-testid="alarm-item">
+      <div className="al-head">
+        <span className="al-time">{alarm.time}</span>
+        <label className="al-switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={alarm.enabled ?? true}
+            onChange={onToggle}
+            data-testid="alarm-enabled"
+          />
+          {t("alarms.enabled")}
+        </label>
+      </div>
+      <div className="al-body">
+        {days.length === 0 ? (
+          <span className="al-once">{t("alarms.once")}</span>
+        ) : (
+          <ul className="al-daybar al-daybar--read" aria-label={t("alarms.days")}>
+            {WEEKDAYS.map((day) => (
+              <li
+                key={day}
+                className="al-chip"
+                data-on={days.includes(day)}
+                aria-current={days.includes(day) ? "true" : undefined}
+              >
+                {weekday(day, i18n.language)}
+              </li>
+            ))}
+          </ul>
+        )}
+        <span className="al-meta">
+          <b>{presetLabel(t, alarm.preset, names)}</b> · {lasts}
+          {alarm.raise_volume && ` · ${t("alarms.raiseVolume")}`} · {deviceName}
+        </span>
         <span
           className="ui-small al-result"
           data-testid="alarm-result"
@@ -208,35 +286,27 @@ function AlarmRow({
               })
             : t("alarms.result.never")}
         </span>
-      </span>
-      <label className="al-switch">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={alarm.enabled ?? true}
-          onChange={onToggle}
-          data-testid="alarm-enabled"
-        />
-        {t("alarms.enabled")}
-      </label>
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
-        onClick={onEdit}
-        aria-label={t("alarms.editAria", { time: alarm.time })}
-        data-testid="alarm-edit"
-      >
-        {t("alarms.edit")}
-      </button>
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
-        onClick={onDelete}
-        aria-label={t("alarms.deleteAria", { time: alarm.time })}
-        data-testid="alarm-delete"
-      >
-        {t("alarms.delete")}
-      </button>
+      </div>
+      <div className="al-actions">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={onEdit}
+          aria-label={t("alarms.editAria", { time: alarm.time })}
+          data-testid="alarm-edit"
+        >
+          {t("alarms.edit")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={onDelete}
+          aria-label={t("alarms.deleteAria", { time: alarm.time })}
+          data-testid="alarm-delete"
+        >
+          {t("alarms.delete")}
+        </button>
+      </div>
     </li>
   );
 }
@@ -277,8 +347,8 @@ export default function Alarms() {
     time: "07:00",
     days: [],
     preset: 1,
-    volume: 20,
-    fade_in: 60,
+    duration: null,
+    raise_volume: false,
     enabled: true,
   });
   const alarms = data?.alarms ?? [];
@@ -337,7 +407,7 @@ export default function Alarms() {
           </p>
         )}
         {alarms.length > 0 && (
-          <ul className="ui-card al-list">
+          <ul className="al-list">
             {alarms.map((alarm) => (
               <AlarmRow
                 key={alarm.id}
