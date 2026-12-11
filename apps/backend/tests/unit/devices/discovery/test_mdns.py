@@ -14,7 +14,10 @@ SERVICE = "_soundtouch._tcp.local"
 
 
 def _name(name: str) -> bytes:
-    return b"".join(bytes([len(p)]) + p for p in (s.encode() for s in name.split("."))) + b"\0"
+    return (
+        b"".join(bytes([len(p)]) + p for p in (s.encode() for s in name.split(".")))
+        + b"\0"
+    )
 
 
 def _rr(name: bytes, rtype: int, rdata: bytes) -> bytes:
@@ -34,7 +37,9 @@ def _speaker(label: str, mac: str, host: str, ip: str) -> bytes:
     instance = _name(f"{label}.{SERVICE}")
     ptr = _rr(_name(SERVICE), 12, instance)
     srv = _rr(instance, 33, struct.pack("!HHH", 0, 0, 8090) + _name(host))
-    txt = _rr(instance, 16, _txt("DESCRIPTION=SoundTouch", f"MAC={mac}", "MODEL=SoundTouch"))
+    txt = _rr(
+        instance, 16, _txt("DESCRIPTION=SoundTouch", f"MAC={mac}", "MODEL=SoundTouch")
+    )
     a = _rr(_name(host), 1, bytes(int(x) for x in ip.split(".")))
     return _packet([ptr], [srv, txt, a])
 
@@ -46,10 +51,16 @@ def test_the_query_asks_for_the_soundtouch_service_pointer():
 
 
 def test_a_speaker_answer_gives_its_device_id_name_and_address():
-    packet = _speaker("Testgerät", "689E194F7D2F", "Bose-SM2-689e194f7d2f.local", "192.168.178.79")
+    packet = _speaker(
+        "Testgerät", "689E194F7D2F", "Bose-SM2-689e194f7d2f.local", "192.168.178.79"
+    )
     found = speakers_from([(packet, "192.168.178.79")])
     assert found == {
-        "689E194F7D2F": {"ip": "192.168.178.79", "device_id": "689E194F7D2F", "name": "Testgerät"}
+        "689E194F7D2F": {
+            "ip": "192.168.178.79",
+            "device_id": "689E194F7D2F",
+            "name": "Testgerät",
+        }
     }
 
 
@@ -85,8 +96,17 @@ def test_an_answer_without_a_valid_device_id_is_skipped(mac):
 
 def test_broken_packets_are_ignored():
     good = _speaker("Testgerät", "689E194F7D2F", "h.local", "192.168.178.79")
-    loop = _packet([_name(SERVICE)[:0] + b"\xc0\x0c" + struct.pack("!HHIH", 12, 1, 1, 2) + b"\xc0\x0c"])
-    found = speakers_from([(b"\x00\x01", "10.0.0.1"), (loop, "10.0.0.2"), (good, "192.168.178.79")])
+    loop = _packet(
+        [
+            _name(SERVICE)[:0]
+            + b"\xc0\x0c"
+            + struct.pack("!HHIH", 12, 1, 1, 2)
+            + b"\xc0\x0c"
+        ]
+    )
+    found = speakers_from(
+        [(b"\x00\x01", "10.0.0.1"), (loop, "10.0.0.2"), (good, "192.168.178.79")]
+    )
     assert list(found) == ["689E194F7D2F"]
 
 

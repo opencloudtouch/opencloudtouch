@@ -29,7 +29,9 @@ def next_run(alarm: Alarm, after: datetime) -> datetime | None:
     """The first alarm time strictly after *after* (local time), None for no weekday match."""
     hour, minute = (int(p) for p in alarm.time.split(":"))
     for day in range(8):
-        at = (after + timedelta(days=day)).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        at = (after + timedelta(days=day)).replace(
+            hour=hour, minute=minute, second=0, microsecond=0
+        )
         if at > after and (not alarm.days or at.weekday() in alarm.days):
             return at
     return None
@@ -72,7 +74,13 @@ class AlarmService:
         await self._check_device(data.device_id)
         alarm = await self._repo.add(data)
         self._saved(alarm.id)
-        logger.info("Alarm %d for %s at %s %s", alarm.id, alarm.device_id, alarm.time, alarm.days)
+        logger.info(
+            "Alarm %d for %s at %s %s",
+            alarm.id,
+            alarm.device_id,
+            alarm.time,
+            alarm.days,
+        )
         return alarm
 
     async def update(self, alarm_id: int, data: AlarmIn) -> Alarm | None:
@@ -110,7 +118,8 @@ class AlarmService:
             self._changed.clear()
             try:
                 await asyncio.wait_for(
-                    self._changed.wait(), timeout=max(0.0, min([MAX_WAIT_SECONDS, *waits]))
+                    self._changed.wait(),
+                    timeout=max(0.0, min([MAX_WAIT_SECONDS, *waits])),
                 )
             except TimeoutError:
                 pass
@@ -163,7 +172,9 @@ class AlarmService:
                 await self._sleep(0.5)
             if source in ("STANDBY", "INVALID_SOURCE"):
                 return "no_playback"
-            await self._fade_in(client, alarm, 1 if woke else (await client.get_volume()).actual)
+            await self._fade_in(
+                client, alarm, 1 if woke else (await client.get_volume()).actual
+            )
             return "played"
         finally:
             await client.close()

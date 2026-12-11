@@ -234,7 +234,9 @@ async def _init_services(
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
-    app.state.sleep_timer_service = SleepTimerService(device_repo, store=repos["sleep_timer_repo"])
+    app.state.sleep_timer_service = SleepTimerService(
+        device_repo, store=repos["sleep_timer_repo"]
+    )
     await app.state.sleep_timer_service.restore()
     app.state.alarm_service = AlarmService(repos["alarm_repo"], device_repo)
     if not cfg.mock_mode:

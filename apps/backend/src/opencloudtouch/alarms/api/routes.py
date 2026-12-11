@@ -25,7 +25,9 @@ def _alarm_not_found(alarm_id: int):
 async def list_alarms(alarms: Alarms) -> AlarmList:
     """All alarms, with the OCT server's local time and time zone they ring in."""
     now = datetime.now().astimezone()
-    return AlarmList(server_time=now, time_zone=now.tzname() or "", alarms=await alarms.list())
+    return AlarmList(
+        server_time=now, time_zone=now.tzname() or "", alarms=await alarms.list()
+    )
 
 
 @router.post("", response_model=Alarm, status_code=201, responses=_NOT_FOUND)

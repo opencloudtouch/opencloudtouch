@@ -19,8 +19,15 @@ WED = datetime(2026, 12, 9, 6, 30)  # a Wednesday (weekday 2)
 
 
 def _alarm(**kw) -> Alarm:
-    data = {"id": 1, "device_id": "A", "time": "07:00", "days": [], "preset": 2, "volume": 20,
-            "fade_in": 30}
+    data = {
+        "id": 1,
+        "device_id": "A",
+        "time": "07:00",
+        "days": [],
+        "preset": 2,
+        "volume": 20,
+        "fade_in": 30,
+    }
     return Alarm(**{**data, **kw})
 
 
@@ -28,10 +35,25 @@ def _alarm(**kw) -> Alarm:
     ("time", "days", "after", "expected"),
     [
         ("07:00", [], WED, datetime(2026, 12, 9, 7, 0)),  # once: today, still ahead
-        ("06:00", [], WED, datetime(2026, 12, 10, 6, 0)),  # once: today passed -> tomorrow
+        (
+            "06:00",
+            [],
+            WED,
+            datetime(2026, 12, 10, 6, 0),
+        ),  # once: today passed -> tomorrow
         ("07:00", [4, 5], WED, datetime(2026, 12, 11, 7, 0)),  # Fri/Sat -> Friday
-        ("06:30", [2], WED, datetime(2026, 12, 16, 6, 30)),  # exactly now counts as past
-        ("23:59", [0], datetime(2026, 12, 14, 23, 59, 30), datetime(2026, 12, 21, 23, 59)),
+        (
+            "06:30",
+            [2],
+            WED,
+            datetime(2026, 12, 16, 6, 30),
+        ),  # exactly now counts as past
+        (
+            "23:59",
+            [0],
+            datetime(2026, 12, 14, 23, 59, 30),
+            datetime(2026, 12, 21, 23, 59),
+        ),
     ],
 )
 def test_next_run(time, days, after, expected):
@@ -43,7 +65,9 @@ class FakeSpeaker:
         self.source, self.volume, self.plays = source, volume, plays
         self.keys: list[str] = []
         self.volumes: list[int] = []
-        self.hand: dict[int, int] = {}  # after the n-th volume write, a user sets this level
+        self.hand: dict[int, int] = (
+            {}
+        )  # after the n-th volume write, a user sets this level
 
     async def get_now_playing(self):
         return SimpleNamespace(source=self.source)
@@ -78,9 +102,15 @@ async def service(tmp_path):
 
     class Devices:
         async def get_by_device_id(self, device_id):
-            return SimpleNamespace(device_id="A", ip="10.0.0.1") if device_id == "A" else None
+            return (
+                SimpleNamespace(device_id="A", ip="10.0.0.1")
+                if device_id == "A"
+                else None
+            )
 
-    svc = AlarmService(repo, Devices(), client_factory=lambda url: svc.speaker, sleep=_instant)
+    svc = AlarmService(
+        repo, Devices(), client_factory=lambda url: svc.speaker, sleep=_instant
+    )
     svc.speaker = speaker
     yield svc
     await svc.stop()
@@ -88,14 +118,21 @@ async def service(tmp_path):
 
 
 async def test_create_list_update_delete(service):
-    alarm = await service.create(AlarmIn(device_id="A", time="07:15", days=[0, 1], preset=3))
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:15", days=[0, 1], preset=3)
+    )
     assert alarm.id and alarm.enabled and alarm.volume == 20 and alarm.fade_in == 60
     assert [a.id for a in await service.list()] == [alarm.id]
-    changed = await service.update(alarm.id, AlarmIn(device_id="A", time="08:00", preset=1))
+    changed = await service.update(
+        alarm.id, AlarmIn(device_id="A", time="08:00", preset=1)
+    )
     assert changed is not None and changed.time == "08:00" and changed.days == []
     assert await service.delete(alarm.id) is True
     assert await service.list() == []
-    assert await service.update(alarm.id, AlarmIn(device_id="A", time="08:00", preset=1)) is None
+    assert (
+        await service.update(alarm.id, AlarmIn(device_id="A", time="08:00", preset=1))
+        is None
+    )
 
 
 async def test_an_unknown_speaker_is_refused(service):
@@ -121,7 +158,9 @@ async def test_firing_from_standby_starts_at_volume_1_and_fades_in(service):
 
 
 async def test_a_one_time_alarm_switches_itself_off(service):
-    alarm = await service.create(AlarmIn(device_id="A", time="07:00", preset=2, fade_in=0))
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", preset=2, fade_in=0)
+    )
     await service.fire(alarm)
     stored = (await service.list())[0]
     assert stored.enabled is False and service.speaker.volume == 20
@@ -139,7 +178,9 @@ async def test_a_volume_changed_by_hand_stops_the_fade(service):
 
 async def test_an_empty_slot_is_reported_and_not_faded(service):
     service.speaker.plays = False
-    alarm = await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=5))
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=5)
+    )
     await service.fire(alarm)
     assert (await service.list())[0].last_result == "no_playback"
     assert service.speaker.volume == 1
@@ -152,7 +193,9 @@ async def test_a_playing_speaker_keeps_its_volume_as_the_start(service):
         service.speaker.keys.append(key)
 
     service.speaker.press_key = press
-    alarm = await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
+    )
     await service.fire(alarm)
     assert 1 not in service.speaker.volumes  # never jumps down to 1
     assert service.speaker.volume == 30  # above the target: left as it is
@@ -163,13 +206,17 @@ async def test_a_speaker_that_cannot_be_reached_gives_failed(service):
         raise OSError("unreachable")
 
     service.speaker.press_key = broken
-    alarm = await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
+    )
     await service.fire(alarm)
     assert (await service.list())[0].last_result == "failed"
 
 
 async def test_tick_fires_the_alarms_due_since_the_last_check(service):
-    service._now = lambda: datetime(2026, 12, 9, 6, 0)  # saved before the checked window
+    service._now = lambda: datetime(
+        2026, 12, 9, 6, 0
+    )  # saved before the checked window
     due = await service.create(AlarmIn(device_id="A", time="06:45", days=[2], preset=2))
     await service.create(AlarmIn(device_id="A", time="07:30", days=[2], preset=3))
     off = await service.create(

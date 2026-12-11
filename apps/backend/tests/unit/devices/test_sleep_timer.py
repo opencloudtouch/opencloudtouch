@@ -265,4 +265,6 @@ async def test_restore_rearms_a_running_timer_and_drops_an_ended_one(store):
     assert service.get("B") is None and b.keys == []
     assert [row[0] for row in await store.all()] == ["A"]
     await service.stop()
-    assert [row[0] for row in await store.all()] == ["A"]  # a shutdown keeps it for the restart
+    assert [row[0] for row in await store.all()] == [
+        "A"
+    ]  # a shutdown keeps it for the restart
