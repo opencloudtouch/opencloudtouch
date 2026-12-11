@@ -4,34 +4,34 @@ Ensures the device has a margeAccountUUID. Without it, the device
 cannot sync presets with the Marge server and preset playback fails
 with INVALID_SOURCE (GitHub Issue #167).
 
-The UUID is checked via the device's HTTP API (GET :8090/info).
-If missing, it is written directly to the persistence file via SSH:
-    /mnt/nv/BoseApp-Persistence/1/SystemConfigurationDB.xml
+The UUID is read via GET :8090/info and set with the firmware's own
+POST :8090/setMargeAccount (GAP-03): the speaker then registers itself at
+OCT (AddDevice), stores the returned token and persists its account state.
+OCT never writes BoseApp's SystemConfigurationDB.xml.
 """
 
+import asyncio
 import hashlib
 import logging
 from dataclasses import dataclass
 from typing import Optional
+from xml.sax.saxutils import escape as xml_escape
 
 import httpx
 from defusedxml import ElementTree as ET
 
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT as _DEFAULT_DEVICE_HTTP_PORT
-from opencloudtouch.setup.persistence_service import (
-    _PERSISTENCE_DIR,
-    _file_exists,
-    _write_file_atomic,
-    build_system_config_xml,
-)
-from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
-from opencloudtouch.setup.wizard_helpers import ssh_operation
 
 logger = logging.getLogger(__name__)
 
 _INFO_TIMEOUT = 5.0
-_SYS_CONFIG_PATH = f"{_PERSISTENCE_DIR}/SystemConfigurationDB.xml"
+_PAIR_TIMEOUT = 15.0
+# How long the speaker gets to finish AddDevice + /full and report the account in /info.
+_PAIR_SETTLE_SECONDS = 30.0
+_PAIR_POLL_SECONDS = 1.0
+# The firmware requires a non-empty userAuthToken; OCT's AddDevice does not check it.
+_USER_AUTH_TOKEN = "opencloudtouch"
 
 
 @dataclass
@@ -120,163 +120,55 @@ async def check_marge_account_uuid(
     return uuid
 
 
-def _update_uuid_in_xml(xml_content: str, uuid: str) -> str:
-    """Update AccountUUID, acctMode, isMultiDeviceAccount in existing XML."""
-    from xml.etree.ElementTree import SubElement, tostring  # noqa: S405
+async def household_account_uuid(device_repo, device_id: str) -> str:
+    """OCT's one shared account; derived once from this speaker's MAC if none exists.
 
-    root = ET.fromstring(xml_content)
-
-    uuid_elem = root.find("AccountUUID")
-    if uuid_elem is None:
-        uuid_elem = SubElement(root, "AccountUUID")
-    uuid_elem.text = uuid
-
-    acct_elem = root.find("acctMode")
-    if acct_elem is None:
-        acct_elem = SubElement(root, "acctMode")
-    acct_elem.text = "local"
-
-    multi_elem = root.find("isMultiDeviceAccount")
-    if multi_elem is None:
-        multi_elem = SubElement(root, "isMultiDeviceAccount")
-    multi_elem.text = "true"
-
-    return '<?xml version="1.0" encoding="UTF-8" ?>\n' + tostring(
-        root, encoding="unicode"
-    )
-
-
-async def set_account_uuid_via_ssh(
-    ssh: SoundTouchSSHClient,
-    uuid: str,
-    device_name: str = "SoundTouch",
-) -> AccountPairingResult:
-    """Set margeAccountUUID on device via SSH by writing SystemConfigurationDB.xml.
-
-    Reads existing file (if present) and updates UUID in-place,
-    or creates from template if missing. Also sets acctMode=local
-    and isMultiDeviceAccount=true. Verifies write by reading back.
-
-    /mnt/nv is made writable by ssh_operation(write=True) if it is mounted read-only.
-
-    Args:
-        ssh: Connected SoundTouchSSHClient
-        uuid: 7-digit account UUID to set
-        device_name: Device name for template (used when creating new file)
-
-    Returns:
-        AccountPairingResult with success status
+    Raises ValueError when it must be derived and device_id is not a MAC.
     """
-    try:
-        await ssh.execute(f"mkdir -p {_PERSISTENCE_DIR}")
-
-        if await _file_exists(ssh, _SYS_CONFIG_PATH):
-            read_result = await ssh.execute(f"cat {_SYS_CONFIG_PATH}")
-            if read_result.success and read_result.output:
-                xml_content = _update_uuid_in_xml(read_result.output.strip(), uuid)
-            else:
-                xml_content = build_system_config_xml(device_name, uuid)
-        else:
-            xml_content = build_system_config_xml(device_name, uuid)
-
-        await _write_file_atomic(ssh, _SYS_CONFIG_PATH, xml_content)
-
-        # Verify write
-        verify = await ssh.execute(f"cat {_SYS_CONFIG_PATH}")
-        if not verify.success or uuid not in (verify.output or ""):
-            return AccountPairingResult(
-                success=False,
-                had_uuid=False,
-                error=f"Verification failed: UUID {uuid} not found after write",
-            )
-
-        logger.info("Set margeAccountUUID=%s via SSH", uuid)
-        return AccountPairingResult(
-            success=True,
-            had_uuid=False,
-            uuid=uuid,
-            message=f"Account UUID {uuid} set via SSH",
-        )
-    except Exception as e:
-        logger.exception("Failed to set account UUID via SSH")
-        return AccountPairingResult(
-            success=False,
-            had_uuid=False,
-            error=f"SSH write failed: {e}",
-        )
-
-
-async def ensure_account_uuid(
-    device_ip: str,
-    device_port: int = _DEFAULT_DEVICE_HTTP_PORT,
-    ssh: Optional[SoundTouchSSHClient] = None,
-    device_name: str = "SoundTouch",
-    device_id: Optional[str] = None,
-) -> AccountPairingResult:
-    """Ensure device has a margeAccountUUID — set one if missing.
-
-    1. GET /info → check <margeAccountUUID>
-    2. If present → return success (no-op)
-    3. If missing → generate UUID → write via SSH
-
-    Args:
-        device_ip: Device IP address
-        device_port: Device HTTP API port
-        ssh: Optional pre-connected SSH client (creates one if not provided)
-        device_name: Device name for XML template
-
-    Returns:
-        AccountPairingResult
-    """
-    try:
-        existing = await check_marge_account_uuid(
-            device_ip, device_port, raise_on_error=True
-        )
-    except (httpx.HTTPError, ET.ParseError) as e:
-        return AccountPairingResult(
-            success=False,
-            had_uuid=False,
-            error=f"Cannot verify existing account UUID: {e}",
-        )
-
-    if existing:
-        logger.info("Device %s already has margeAccountUUID=%s", device_ip, existing)
-        return AccountPairingResult(
-            success=True,
-            had_uuid=True,
-            uuid=existing,
-            message=f"Device already has account UUID: {existing}",
-        )
-
-    if not device_id:
-        return AccountPairingResult(
-            success=False,
-            had_uuid=False,
-            error="Device MAC address is required to derive an account UUID",
-        )
-    try:
-        uuid = _generate_account_uuid(device_id)
-    except ValueError as e:
-        return AccountPairingResult(success=False, had_uuid=False, error=str(e))
-    logger.info(
-        "Device %s has no margeAccountUUID — setting %s via SSH",
-        device_ip,
-        uuid,
-    )
-
-    if ssh:
-        return await set_account_uuid_via_ssh(ssh, uuid, device_name)
-
-    async with SoundTouchSSHClient(device_ip) as ssh_client:
-        return await set_account_uuid_via_ssh(ssh_client, uuid, device_name)
-
-
-async def _household_uuid(device_repo, device_id: str) -> str:
-    """OCT's stored household account, else one derived from the speaker's MAC."""
     household = await device_repo.get_household_account_uuid()
     if household and is_valid_account_uuid(household):
         return household
     return _generate_account_uuid(device_id)
+
+
+async def pair_with_account(
+    device_ip: str,
+    account_id: str,
+    device_port: int = _DEFAULT_DEVICE_HTTP_PORT,
+) -> Optional[str]:
+    """Pair the speaker with ``account_id`` through ``POST /setMargeAccount``.
+
+    The speaker calls AddDevice on the Marge server it is configured for, so the
+    OCT override must already be active (after the setup reboot). Returns None on
+    success, otherwise an error message.
+    """
+    url = f"http://{device_ip}:{device_port}/setMargeAccount"  # NOSONAR — HTTP only
+    body = (
+        "<PairDeviceWithAccount>"
+        f"<accountId>{xml_escape(account_id)}</accountId>"
+        f"<userAuthToken>{_USER_AUTH_TOKEN}</userAuthToken>"
+        "</PairDeviceWithAccount>"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=_PAIR_TIMEOUT) as client:
+            resp = await client.post(
+                url, content=body, headers={"Content-Type": "application/xml"}
+            )
+    except httpx.HTTPError as e:
+        return f"setMargeAccount failed: {e}"
+    if resp.status_code != 200:
+        return f"setMargeAccount answered HTTP {resp.status_code}"
+
+    deadline = asyncio.get_running_loop().time() + _PAIR_SETTLE_SECONDS
+    while True:
+        if await check_marge_account_uuid(device_ip, device_port) == account_id:
+            return None
+        if asyncio.get_running_loop().time() >= deadline:
+            return (
+                f"Speaker did not report account {account_id} within "
+                f"{_PAIR_SETTLE_SECONDS:.0f}s (is the OCT override active?)"
+            )
+        await asyncio.sleep(_PAIR_POLL_SECONDS)
 
 
 async def _move_sources(source_repo, old_accounts: set, household: str) -> None:
@@ -286,41 +178,19 @@ async def _move_sources(source_repo, old_accounts: set, household: str) -> None:
             await source_repo.upsert(household, row.server_id, row.display_name)
 
 
-async def _write_household(
-    device_ip: str,
-    household: str,
-    ssh: Optional[SoundTouchSSHClient],
-    device_name: str,
-) -> AccountPairingResult:
-    """Write the household account to the speaker; SSH errors become a failed result."""
-    try:
-        if ssh:
-            return await set_account_uuid_via_ssh(ssh, household, device_name)
-        async with ssh_operation(device_ip, "account-uuid", write=True) as client:
-            return await set_account_uuid_via_ssh(client, household, device_name)
-    except Exception as e:
-        return AccountPairingResult(
-            success=False, had_uuid=False, error=f"SSH write failed: {e}"
-        )
-
-
 async def ensure_household_account_uuid(
     device_ip: str,
     device_id: str,
     device_repo,
     source_repo=None,
     device_port: int = _DEFAULT_DEVICE_HTTP_PORT,
-    ssh: Optional[SoundTouchSSHClient] = None,
-    device_name: str = "SoundTouch",
 ) -> AccountPairingResult:
     """Put the speaker into OCT's one shared (household) Marge account.
 
-    The household account is the one stored in OCT's DB (see
-    DeviceRepository.get_household_account_uuid); without one it is derived
-    once from this speaker's MAC. OCT's DB gets device -> account and the
-    speaker's registered sources BEFORE the speaker is written, so its first
-    /full after the reboot already resolves (hardware T45/T48/T50). /full
-    answers only the calling speaker, so its presets stay its own.
+    OCT's DB gets device -> account and the speaker's registered sources BEFORE
+    the speaker is paired, so its AddDevice and first /full already resolve
+    (hardware T45/T48/T50). /full answers only the calling speaker, so its
+    presets stay its own. Pairing uses setMargeAccount, never an SSH write (GAP-03).
     """
     try:
         existing = await check_marge_account_uuid(
@@ -334,7 +204,7 @@ async def ensure_household_account_uuid(
         )
 
     try:
-        household = await _household_uuid(device_repo, device_id)
+        household = await household_account_uuid(device_repo, device_id)
     except ValueError as e:
         return AccountPairingResult(
             success=False, had_uuid=existing is not None, error=str(e)
@@ -363,20 +233,25 @@ async def ensure_household_account_uuid(
         )
 
     logger.info(
-        "Moving device %s into household account %s",
+        "Pairing device %s with household account %s",
         clip_for_log(device_id, 64),
         household,
     )
-    result = await _write_household(device_ip, household, ssh, device_name)
-
-    result.had_uuid = existing is not None
-    if not result.success:
+    error = await pair_with_account(device_ip, household, device_port)
+    if error:
         if previous and stored:
             # The speaker keeps its old account, so OCT must keep resolving it.
             await device_repo.update_marge_account_uuid(
                 device_id, previous, uuid_source=stored.uuid_source
             )
-        return result
+        return AccountPairingResult(
+            success=False, had_uuid=existing is not None, error=error
+        )
 
-    result.uuid_source = "household"
-    return result
+    return AccountPairingResult(
+        success=True,
+        had_uuid=existing is not None,
+        uuid=household,
+        message=f"Device paired with the household account {household}",
+        uuid_source="household",
+    )

@@ -2,6 +2,7 @@
  * Restore Wizard API Client
  */
 
+import type { components } from "./generated/schema";
 import { throwIfNotOk } from "./types";
 
 // ---- Request/Response types (manual until OpenAPI types are generated) ----
@@ -104,4 +105,19 @@ export async function executeRestore(
   });
   await throwIfNotOk(response, "Restore execution failed");
   return response.json();
+}
+
+export type RestoreRunEntry = components["schemas"]["AuditLogEntry"];
+
+/** The recorded states of the device's restores (oldest first), from the wizard audit log. */
+export async function getRestoreRun(deviceId: string): Promise<RestoreRunEntry[]> {
+  const params = new URLSearchParams({
+    device_id: deviceId,
+    category: "restore_operation",
+    limit: "30",
+  });
+  const response = await fetch(`/api/wizard/audit-log?${params}`);
+  await throwIfNotOk(response, "Failed to load the last restore");
+  const body: components["schemas"]["AuditLogResponse"] = await response.json();
+  return body.entries;
 }

@@ -62,6 +62,8 @@ A change is **done** when it is shippable: it meets its acceptance criteria, is 
 ### 10. Review and hardware
 - [ ] At least one reviewer other than the author has approved after verifying this checklist; all review threads are resolved.
 - [ ] Behaviour that depends on real SoundTouch hardware was verified on a device, **or** is listed in the PR as an open verification with a named owner and a follow-up issue.
+- [ ] Every user-visible or device-visible change has an entry in the manual re-test guide (`docs/testing/`) with its old behaviour, new behaviour, steps for a non-expert tester and the expected result.
+- [ ] Every such change has a real-hardware spec (`apps/frontend/tests/hardware` with Cypress, or `tests/hardware-pw` with Playwright), written during development and run green on the test speaker before the change counts as done; the run is recorded with date and result. A change without device or UI relevance states in one line why no spec exists.
 - [ ] Follow-up work discovered during implementation is filed as separate spec issues.
 
 ## After merge

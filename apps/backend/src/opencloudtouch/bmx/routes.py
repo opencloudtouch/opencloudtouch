@@ -25,7 +25,6 @@ from opencloudtouch.bmx.models import (
     BmxServicesResponse,
     BmxStream,
 )
-from opencloudtouch.bmx.stream_utils import convert_https_to_http
 from opencloudtouch.bmx.tunein import get_oct_base_url, resolve_tunein_station
 
 logger = logging.getLogger(__name__)
@@ -243,9 +242,7 @@ async def custom_stream_playback(request: Request) -> JSONResponse:
             logger.info("[BMX ORION] TuneIn station detected: %s (%s)", tunein_id, name)
             return await _resolve_tunein_for_orion(tunein_id)
 
-        # Convert HTTPS to HTTP - Bose devices can't play HTTPS streams
-        stream_url = convert_https_to_http(stream_url)
-
+        # HTTPS stays: verified to play on firmware 27.0.6 (GAP-15)
         logger.info("[BMX ORION] Custom stream: %s → %s", name, stream_url)
 
         stream = BmxStream(streamUrl=stream_url)

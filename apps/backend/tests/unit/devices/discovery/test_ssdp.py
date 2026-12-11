@@ -697,49 +697,81 @@ async def test_fetch_device_descriptions_missing_required_fields():
         assert devices == {}
 
 
-def test_ssdp_msearch_serializes_concurrent_searches(monkeypatch):
-    """Concurrent SSDP searches must not share UDP 1900 simultaneously."""
-    import threading
-    import time
-    from concurrent.futures import ThreadPoolExecutor
+# ---------------------------------------------------------------------------
+# GAP-24: the UPnP serialNumber is the deviceID (pkg-02, 15 of 15 speakers),
+# not the Wi-Fi MAC. It is parsed with the validated OCT Core identity.
+# ---------------------------------------------------------------------------
 
-    active = 0
-    max_active = 0
-    counter_lock = threading.Lock()
 
-    def fake_search(self):
-        nonlocal active, max_active
+def _description(serial: str) -> MagicMock:
+    response = MagicMock()
+    response.text = f"""<?xml version="1.0"?>
+    <root xmlns="urn:schemas-upnp-org:device-1-0"><device>
+        <friendlyName>Kitchen</friendlyName><manufacturer>Bose Corporation</manufacturer>
+        <modelName>SoundTouch 10</modelName><serialNumber>{serial}</serialNumber>
+    </device></root>"""
+    response.raise_for_status = MagicMock()
+    return response
 
-        with counter_lock:
-            active += 1
-            max_active = max(max_active, active)
 
-        try:
-            time.sleep(0.05)
-            return ["http://192.168.1.100/device.xml"]
-        finally:
-            with counter_lock:
-                active -= 1
+LOCATION = "http://192.0.2.78:8091/XD/BO5EBO5E-F00D-F00D-FEED-B92C7D383488.xml"
 
-    monkeypatch.setattr(
-        SSDPDiscovery,
-        "_ssdp_msearch_unlocked",
-        fake_search,
+
+@pytest.mark.asyncio
+async def test_description_yields_the_device_id_not_a_mac():
+    client = AsyncMock()
+    client.get.return_value = _description("b92c7d383488")
+
+    device = await SSDPDiscovery()._fetch_and_parse_device(client, LOCATION)
+
+    assert device["device_id"] == "B92C7D383488"
+    assert "mac" not in device
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("serial", ["", "not-an-id", "B92C7D3834", "B92C7D383488FF"])
+async def test_a_serial_that_is_no_device_id_is_not_a_soundtouch(serial):
+    client = AsyncMock()
+    client.get.return_value = _description(serial)
+
+    assert await SSDPDiscovery()._fetch_and_parse_device(client, LOCATION) is None
+
+
+def test_msearch_sends_from_an_ephemeral_port_to_renderers_several_times():
+    """GAP-23/26: speakers answer from any source port; one search per renderer gives
+    one reply per speaker instead of seven, and repeats survive UDP loss."""
+    import socket as socket_module
+
+    with patch("socket.socket") as mock_socket_class:
+        sock = MagicMock()
+        sock.recvfrom.side_effect = socket_module.timeout("quiet")
+        mock_socket_class.return_value = sock
+        SSDPDiscovery(timeout=1)._ssdp_msearch()
+
+    sock.bind.assert_called_once_with(("", 0))
+    sent = [c.args[0].decode() for c in sock.sendto.call_args_list]
+    assert len(sent) >= 2
+    assert all("ST: urn:schemas-upnp-org:device:MediaRenderer:1" in m for m in sent)
+    joined = [
+        c
+        for c in sock.setsockopt.call_args_list
+        if c.args[1] == socket_module.IP_ADD_MEMBERSHIP
+    ]
+    assert joined == []
+
+
+def test_msearch_is_pinned_to_the_configured_interface():
+    """GAP-39: on a multi-homed host the search leaves through the LAN interface."""
+    import socket as socket_module
+
+    with patch("socket.socket") as mock_socket_class:
+        sock = MagicMock()
+        sock.recvfrom.side_effect = socket_module.timeout("quiet")
+        mock_socket_class.return_value = sock
+        SSDPDiscovery(timeout=1, interface="192.168.1.5")._ssdp_msearch()
+
+    sock.setsockopt.assert_any_call(
+        socket_module.IPPROTO_IP,
+        socket_module.IP_MULTICAST_IF,
+        socket_module.inet_aton("192.168.1.5"),
     )
-
-    bose = SSDPDiscovery(timeout=3)
-    dlna = SSDPDiscovery(
-        timeout=3,
-        search_target="urn:schemas-upnp-org:device:MediaServer:1",
-    )
-
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        futures = [
-            executor.submit(bose._ssdp_msearch),
-            executor.submit(dlna._ssdp_msearch),
-        ]
-        results = [future.result() for future in futures]
-
-    assert len(results) == 2
-    assert max_active == 1
-    assert active == 0

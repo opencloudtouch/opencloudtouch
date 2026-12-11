@@ -24,7 +24,8 @@
     "zones": "Zone",
     "settings": "Impostazioni",
     "about": "Info",
-    "ariaLabel": "Navigazione principale"
+    "ariaLabel": "Navigazione principale",
+    "alarms": "Sveglie"
   },
   "player": {
     "noPlayback": "Nessuna riproduzione",
@@ -578,7 +579,7 @@
         "btnRetryFinalize": "Riprova",
         "finalizeUuid": "UUID del dispositivo impostato: {{uuid}}",
         "finalizeHouseholdAccount": "Il diffusore usa l'account OCT condiviso: {{uuid}}",
-        "finalizeSources": "Sources.xml scritto",
+        "finalizeSources": "Sources.xml presente",
         "finalizeSystemConfig": "SystemConfigurationDB.xml presente",
         "groupSources": "Sources.xml",
         "groupConfig": "Configurazione",
@@ -631,7 +632,9 @@
         "phaseFinalize": "Configura",
         "phaseReboot": "Riavvio",
         "phaseVerify": "Verifica",
-        "nextDisabled": "Completa prima con successo tutti i controlli."
+        "nextDisabled": "Completa prima con successo tutti i controlli.",
+        "finalizeLanguageSet": "Lingua dell'altoparlante impostata (non si riattiva più in modalità di configurazione)",
+        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo"
       },
       "step9": {
         "title": "Configurazione completata!",
@@ -713,11 +716,17 @@
     "verification": {
       "title": "In attesa del dispositivo",
       "description": "Il dispositivo si sta riavviando. In attesa che torni online...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Dispositivo non rilevato dopo 120s. Potrebbe aver ricevuto un nuovo indirizzo IP tramite DHCP.",
       "manual_confirm": "Il dispositivo è tornato — lo vedo",
-      "online": "Il dispositivo è di nuovo online!",
-      "continue": "Continua"
+      "continue": "Continua",
+      "waitingReboot": "In attesa del riavvio dell'altoparlante…",
+      "waitingOnline": "L'altoparlante si sta riavviando. In attesa che si riconnetta…",
+      "verifying": "Verifica dell'altoparlante…",
+      "notYet": "L'altoparlante non si è ancora riavviato. Attendere un momento e verificare di nuovo.",
+      "succeededClean": "Ripristino confermato: l'altoparlante si è riavviato e usa di nuovo gli indirizzi Bose.",
+      "succeededBackup": "Ripristino confermato: l'altoparlante si è riavviato e risponde.",
+      "failed": "L'altoparlante non è tornato come previsto. Controllare alimentazione e rete.",
+      "unknown": "Non è stato osservato alcun riavvio, quindi il risultato è sconosciuto. Controllare l'altoparlante.",
+      "checkNow": "Verifica ora"
     },
     "completion": {
       "title": "Ripristino completato",
@@ -745,8 +754,7 @@
       "snapshot_failed": "Snapshot non riuscito",
       "config_restored": "File di configurazione ripristinati",
       "config_restore_failed": "Ripristino della configurazione non riuscito",
-      "presets_clean": "Nessun Presets.xml trovato sul dispositivo (già pulito)",
-      "presets_restored": "Preset ripristinati in {{path}}",
+      "presets_restored": "{{restored}} preset ripristinati, {{removed}} rimossi",
       "presets_restore_failed": "Ripristino dei preset non riuscito",
       "hosts_read_failed": "Impossibile leggere /etc/hosts",
       "hosts_clean": "Nessun blocco OCT trovato in /etc/hosts (già pulito)",
@@ -773,6 +781,13 @@
       "failed": "Non riuscito",
       "in_progress": "In corso",
       "pending": "In attesa"
+    },
+    "lastRun": "Ultimo ripristino: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confermato",
+      "failed": "non riuscito",
+      "outcome_unknown": "risultato sconosciuto",
+      "interrupted": "interrotto"
     }
   },
   "errors": {
@@ -942,7 +957,182 @@
     "statusOnline": "Online",
     "statusStale": "Non visto di recente",
     "statusOffline": "Offline",
-    "unknownValue": "sconosciuto"
+    "unknownValue": "sconosciuto",
+    "check": {
+      "run": "Verifica dispositivo",
+      "running": "Verifica in corso…",
+      "failed": "La verifica non è stata completata.",
+      "export": "Esporta rapporto",
+      "nextStep": "Passo successivo",
+      "impact": "Effetto",
+      "collectedAt": "Verificato {{time}}",
+      "listLabel": "Risultati della verifica",
+      "unknownImpact": "Non noto.",
+      "unknownNext": "Verificare di nuovo quando l'altoparlante è raggiungibile.",
+      "status": {
+        "ok": "OK",
+        "warning": "Avviso",
+        "problem": "Problema",
+        "unknown": "Sconosciuto"
+      },
+      "setLanguage": "Imposta lingua",
+      "setLanguageTitle": "Impostare la lingua dell'altoparlante?",
+      "setLanguageMessage": "L'altoparlante riceve la lingua di questa pagina. Poi si riattiva con l'ultima sorgente invece che in modalità di configurazione. Una lingua già impostata non viene modificata.",
+      "setLanguageDone": "Lingua impostata. Ora l'altoparlante si riattiva con l'ultima sorgente.",
+      "setLanguageFailed": "Impossibile impostare la lingua. Verifica che l'altoparlante sia raggiungibile e riprova."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "L'altoparlante risponde"
+        },
+        "no_answer": {
+          "title": "L'altoparlante al momento non risponde",
+          "impact": "Comandi e stato di questo altoparlante non sono disponibili finché non risponde.",
+          "next": "Verificare che l'altoparlante sia alimentato e in rete; anche in standby risponde. Se l'indirizzo è cambiato, ripetere la ricerca."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "All'indirizzo risponde l'altoparlante previsto"
+        },
+        "other_speaker": {
+          "title": "A questo indirizzo risponde un altro altoparlante",
+          "impact": "I comandi per questo altoparlante raggiungerebbero un altro altoparlante.",
+          "next": "Ripetere la ricerca affinché OCT conosca gli indirizzi attuali."
+        },
+        "unknown": {
+          "title": "Identità dell'altoparlante non verificata"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Versione firmware"
+        },
+        "unknown": {
+          "title": "Versione firmware non letta"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "L'altoparlante usa questo OCT"
+        },
+        "bose_cloud": {
+          "title": "L'altoparlante usa ancora il cloud Bose",
+          "impact": "Preset, ascolti recenti e account non sono gestiti da OCT.",
+          "next": "Eseguire la procedura guidata per questo altoparlante."
+        },
+        "other_host": {
+          "title": "L'altoparlante usa un altro indirizzo OCT",
+          "impact": "Se quell'indirizzo non è questo OCT, preset e ascolti recenti finiscono altrove.",
+          "next": "Se OCT è stato spostato, ripetere la procedura guidata; se l'indirizzo è un altro nome di questo OCT, non serve nulla."
+        },
+        "unknown": {
+          "title": "Destinazione del servizio non letta"
+        },
+        "missing": {
+          "title": "L'altoparlante non ha un indirizzo di servizio valido",
+          "impact": "Al prossimo riavvio l'altoparlante potrebbe riavviarsi in continuazione.",
+          "next": "Non riavviare l'altoparlante; esegui prima il ripristino o la procedura guidata."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "L'altoparlante è associato"
+        },
+        "not_paired": {
+          "title": "L'altoparlante non è associato a un account",
+          "impact": "OCT non conserva preset né ascolti recenti per questo altoparlante.",
+          "next": "Completare la procedura guidata (passo di associazione account)."
+        },
+        "mismatch": {
+          "title": "L'altoparlante indica un account diverso da quello salvato in OCT",
+          "impact": "OCT potrebbe fornire a questo altoparlante i preset di un altro account.",
+          "next": "Ripetere la procedura guidata affinché altoparlante e OCT coincidano."
+        },
+        "unknown": {
+          "title": "Account non letto"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT non riesce ad associare la sincronizzazione dell'account di questo altoparlante",
+          "impact": "L'altoparlante non riesce a caricare preset e ascolti recenti da OCT e riprova ogni minuto.",
+          "next": "Esegui di nuovo la procedura guidata per questo altoparlante, così OCT conosce il suo account."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Gli aggiornamenti in tempo reale sono connessi"
+        },
+        "interrupted": {
+          "title": "Gli aggiornamenti in tempo reale sono interrotti",
+          "impact": "Le modifiche fatte sull'altoparlante compaiono in OCT solo dopo la riconnessione.",
+          "next": "OCT si riconnette da solo; se persiste, controllare la rete dell'altoparlante."
+        },
+        "none": {
+          "title": "Nessuna connessione in tempo reale",
+          "impact": "Non noto.",
+          "next": "OCT si connette dopo la prossima ricerca o un riavvio."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Elenco sorgenti registrato"
+        },
+        "unrecorded": {
+          "title": "Elenco sorgenti non ancora registrato",
+          "impact": "Vengono mostrati tutti i tasti sorgente, anche quelli che l'altoparlante forse non ha.",
+          "next": "Ripetere la ricerca per registrare le sorgenti dell'altoparlante."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "La connessione di rete dell'altoparlante è a posto"
+        },
+        "weak": {
+          "title": "Il segnale Wi-Fi dell'altoparlante è debole",
+          "impact": "La riproduzione può interrompersi o l'altoparlante può perdere la rete.",
+          "next": "Avvicina altoparlante e router o aggiungi un ripetitore."
+        },
+        "unknown": {
+          "title": "Connessione di rete non letta"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "La radio internet è disponibile sull'altoparlante"
+        },
+        "radio_unavailable": {
+          "title": "L'altoparlante segnala la radio internet come non disponibile",
+          "impact": "I preset radio di OCT non possono essere riprodotti.",
+          "next": "Controlla la connessione internet dell'altoparlante, poi riavvialo."
+        },
+        "unknown": {
+          "title": "Disponibilità dei servizi non letta"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "L'altoparlante ha segnalato un errore",
+          "impact": "L'ultima riproduzione o selezione della sorgente potrebbe non essere riuscita.",
+          "next": "Ripeti l'azione; se lo stesso errore si ripete, esporta questo rapporto."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "La lingua dell'altoparlante è impostata"
+        },
+        "not_set": {
+          "title": "La lingua dell'altoparlante non è impostata",
+          "impact": "L'altoparlante risulta non configurato: dopo lo standby si riattiva in modalità di configurazione invece che con l'ultima sorgente.",
+          "next": "Imposta qui la lingua dell'altoparlante; OCT non modifica mai una lingua già impostata."
+        },
+        "unknown": {
+          "title": "Lingua dell'altoparlante non letta"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Clicca per rinominare",
@@ -1281,5 +1471,106 @@
     "slotEmpty": "Vuoto",
     "slotOverwrite": "Verrà sostituito",
     "streamNameHint": "Serve solo per salvare. Per riprodurre basta l'URL."
+  },
+  "emergency": {
+    "title": "Ripristino di emergenza",
+    "intro": "Se un altoparlante non si avvia più, il suo firmware può essere riscritto da una chiavetta USB. Questa pagina spiega come.",
+    "notOct": "OCT non esegue questa procedura e non fornisce firmware. Ogni passo lo fate voi sull'altoparlante.",
+    "whenTitle": "Quando serve",
+    "when1": "L'altoparlante si riavvia circa ogni 40 secondi o non compare mai in rete.",
+    "when2": "Riavviarlo o staccarlo dalla corrente non aiuta.",
+    "modelsTitle": "Quali altoparlanti",
+    "modelsVerified": "Provato su: SoundTouch 10 (firmware 27.0.6, novembre 2026).",
+    "modelsOther": "Altri modelli: non verificati. Tasti e porte possono essere diversi.",
+    "needTitle": "Cosa serve",
+    "need1": "Una chiavetta USB formattata FAT32 che contiene solo il file Update.stu.",
+    "need2": "Update.stu esattamente nella versione firmware dell'altoparlante (mostrata nella pagina Diagnostica quando funzionava).",
+    "need3": "Per un SoundTouch 10: un adattatore micro-USB OTG per la presa di servizio.",
+    "variantsTitle": "Due varianti",
+    "keepTitle": "Mantieni i dati: Volume meno + Preset 4",
+    "keepText": "Riscrive il firmware e mantiene impostazioni, preset e Wi-Fi. Non aiuta se la causa è una configurazione OCT difettosa sull'altoparlante.",
+    "eraseTitle": "Cancella tutto: Volume meno + Preset 1",
+    "eraseText": "Riscrive il firmware e cancella Wi-Fi, account, preset e impostazioni. Usatela se mantenere i dati non ha aiutato.",
+    "stepsTitle": "Passi",
+    "step1": "Inserire la chiavetta nella presa di servizio dell'altoparlante.",
+    "step2": "Staccare l'alimentatore dell'altoparlante.",
+    "step3": "Tenere premuti i tasti della variante scelta e ricollegare l'alimentatore.",
+    "step4": "Rilasciare i tasti quando le spie cambiano, poi attendere alcuni minuti finché resta accesa solo la spia Wi-Fi.",
+    "step5": "Togliere la chiavetta. L'altoparlante è in modalità configurazione con una propria rete Wi-Fi.",
+    "riskTitle": "Rischi",
+    "risk": "L'altoparlante controlla solo checksum, nessuna firma. Usare solo un file non modificato da una fonte affidabile. Non staccare la corrente mentre le spie cambiano.",
+    "afterTitle": "Dopo",
+    "after": "Collegare l'altoparlante al Wi-Fi con l'app Bose, cercarlo in OCT ed eseguire \"Verifica dispositivo\" nella pagina Diagnostica.",
+    "diagnosticsLink": "Apri Diagnostica",
+    "linkHint": "L'altoparlante non si avvia più? Ripristino di emergenza"
+  },
+  "sleepTimer": {
+    "label": "Timer di spegnimento",
+    "placeholder": "Minuti",
+    "start": "Spegni tra",
+    "hint": "Scegli 15, 30, 60 o 90 minuti oppure inserisci 1–240. L'ultimo minuto abbassa il volume; riavviare OCT cancella il timer.",
+    "invalid": "Inserisci un numero intero da 1 a 240.",
+    "zoneMember": "Questo altoparlante segue il timer del master della zona.",
+    "remaining": "Spento tra {{time}}",
+    "zone": "(zona: {{count}} altoparlanti)",
+    "fading": "– volume in calo",
+    "cancel": "Annulla"
+  },
+  "backups": {
+    "title": "Backup sul server OCT",
+    "intro": "OCT può salvare sul server le impostazioni di un altoparlante (indirizzi dei servizi, account, file dei preset). Un backup contiene gli accessi ai servizi musicali e quindi resta sul server. Il ripristino riporta ciò che la procedura guidata ha modificato e riavvia l'altoparlante.",
+    "linkHint": "Backup sul server OCT",
+    "create": "Esegui backup ora",
+    "created": "Backup creato.",
+    "none": "Ancora nessun backup.",
+    "loading": "Caricamento …",
+    "noDevices": "Nessun altoparlante noto.",
+    "restore": "Ripristina",
+    "restoreTitle": "Ripristinare questo backup?",
+    "restoreWarning": "L'altoparlante riceve gli indirizzi dei servizi e i file di rete di questo backup e si riavvia (circa 2 minuti). Preset e account sull'altoparlante restano invariati.",
+    "restored": "Ripristinato; l'altoparlante si riavvia.",
+    "restoreFailed": "Ripristino non riuscito; l'altoparlante non è stato riavviato.",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare questo backup?",
+    "deleteWarning": "Questo backup viene eliminato dal server.",
+    "deleted": "Backup eliminato."
+  },
+  "alarms": {
+    "title": "Sveglie",
+    "intro": "Una sveglia sveglia un altoparlante con un preset: all'orario della sveglia OCT lo accende, parte dal volume 1 e sale gradualmente fino al volume scelto. Gli altoparlanti non hanno una sveglia propria; OCT deve essere in esecuzione.",
+    "serverTime": "Gli orari sono quelli del server OCT: ora {{time}} ({{zone}}).",
+    "loading": "Caricamento sveglie …",
+    "none": "Ancora nessuna sveglia.",
+    "add": "Aggiungi sveglia",
+    "speaker": "Altoparlante",
+    "time": "Ora",
+    "days": "Giorni della settimana",
+    "daysHint": "Nessun giorno scelto: una volta sola, poi la sveglia si disattiva.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Volume finale",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Aumento graduale (secondi)",
+    "fadeInHint": "Da 0 a 600 secondi dal volume 1 al volume scelto. Cambiare il volume a mano interrompe l'aumento.",
+    "save": "Salva",
+    "once": "una volta",
+    "enabled": "Attiva",
+    "edit": "Modifica",
+    "editAria": "Modifica la sveglia {{time}}",
+    "delete": "Elimina",
+    "deleteAria": "Elimina la sveglia {{time}}",
+    "deleteTitle": "Eliminare la sveglia?",
+    "deleteWarning": "La sveglia delle {{time}} verrà eliminata.",
+    "saved": "Sveglia salvata.",
+    "deleted": "Sveglia eliminata.",
+    "switchedOn": "Sveglia attivata.",
+    "switchedOff": "Sveglia disattivata.",
+    "result": {
+      "never": "Non ha ancora suonato",
+      "running": "Sta suonando (dalle {{when}})",
+      "played": "Ultima {{when}}: riprodotta",
+      "no_playback": "Ultima {{when}}: nessuna riproduzione (preset vuoto?)",
+      "failed": "Ultima {{when}}: non riuscita (altoparlante non raggiungibile?)"
+    }
   }
 }

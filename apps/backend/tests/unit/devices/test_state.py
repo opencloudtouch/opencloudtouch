@@ -1157,86 +1157,76 @@ class TestStateManagerCopyKeepsSettings:
         assert published[0].now_playing.repeat_setting == "REPEAT_ONE"
 
 
-class TestNowSelectionFetchesNowPlaying:
-    """nowSelectionUpdated: ask the speaker for /now_playing, emit a normal event."""
-
-    @staticmethod
-    def _event() -> DeviceEvent:
-        return DeviceEvent(device_id="DEV1", event_type=EventType.NOW_SELECTION)
+class TestEventIdsAndConnectionState:
+    """Milestone 2, task 9: ordered event ids and the speaker's live connection state."""
 
     @pytest.mark.asyncio
-    async def test_publishes_fetched_now_playing(self):
+    async def test_publish_numbers_events_even_without_subscribers(self):
         mgr = DeviceStateManager()
+        first = DeviceEvent(device_id="D1", event_type=EventType.VOLUME)
+        second = DeviceEvent(device_id="D1", event_type=EventType.VOLUME)
+
+        await mgr.publish(first)  # nobody listening
         queue = mgr.subscribe()
-        fetch = AsyncMock(
-            return_value=NowPlayingInfo(
-                source="LOCAL_INTERNET_RADIO", state="BUFFERING_STATE"
-            )
-        )
-        mgr.set_now_selection_callback(fetch)
+        await mgr.publish(second)
 
-        await mgr.on_event(self._event())
-        await _wait_for_background_tasks(mgr)
-
-        fetch.assert_awaited_once_with("DEV1")
-        published = queue.get_nowait()
-        assert published.event_type == EventType.NOW_PLAYING
-        assert published.now_playing.state == "BUFFERING_STATE"
-        assert mgr.get_state("DEV1").now_playing.state == "BUFFERING_STATE"
+        assert (first.event_id, second.event_id) == (1, 2)
+        assert mgr.last_event_id == 2
+        assert queue.get_nowait() is second
 
     @pytest.mark.asyncio
-    async def test_retries_while_speaker_reports_standby(self):
+    async def test_connection_change_is_stored_and_published_once(self):
         mgr = DeviceStateManager()
         queue = mgr.subscribe()
-        standby = NowPlayingInfo(source="STANDBY", state="STOP_STATE")
-        buffering = NowPlayingInfo(
-            source="LOCAL_INTERNET_RADIO", state="BUFFERING_STATE"
-        )
-        fetch = AsyncMock(side_effect=[standby, buffering])
-        mgr.set_now_selection_callback(fetch)
 
-        with patch("opencloudtouch.devices.state._NOW_SELECTION_RETRY_DELAY", 0):
-            await mgr.on_event(self._event())
-            await _wait_for_background_tasks(mgr)
+        await mgr.set_connection_state("D1", ConnectionState.RECONNECTING)
+        await mgr.set_connection_state("D1", ConnectionState.RECONNECTING)  # no change
 
-        assert fetch.await_count == 2
-        assert queue.get_nowait().now_playing.state == "BUFFERING_STATE"
-
-    @pytest.mark.asyncio
-    async def test_gives_up_after_three_tries_and_publishes_last_answer(self):
-        mgr = DeviceStateManager()
-        queue = mgr.subscribe()
-        fetch = AsyncMock(
-            return_value=NowPlayingInfo(source="STANDBY", state="STOP_STATE")
-        )
-        mgr.set_now_selection_callback(fetch)
-
-        with patch("opencloudtouch.devices.state._NOW_SELECTION_RETRY_DELAY", 0):
-            await mgr.on_event(self._event())
-            await _wait_for_background_tasks(mgr)
-
-        assert fetch.await_count == 3
-        assert queue.get_nowait().now_playing.source == "STANDBY"
-
-    @pytest.mark.asyncio
-    async def test_failed_fetch_publishes_nothing(self):
-        mgr = DeviceStateManager()
-        queue = mgr.subscribe()
-        mgr.set_now_selection_callback(AsyncMock(side_effect=ConnectionError("down")))
-
-        await mgr.on_event(self._event())
-        await _wait_for_background_tasks(mgr)
-
+        assert mgr.get_state("D1").connection_state == ConnectionState.RECONNECTING
+        event = queue.get_nowait()
+        assert event.event_type == EventType.CONNECTION
+        assert event.connection_state == ConnectionState.RECONNECTING
         assert queue.empty()
 
 
-class TestOnEventNotForwarded:
-    """PRESETS/NOW_SELECTION/UNKNOWN never reach subscribers directly."""
+class TestMultiroomEvents:
+    """GAP-33 (Milestone 5, task 23): a zone/group event reconciles OCT's DB before browsers
+    are told, so their refetch reads the fresh state."""
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        "event_type", [EventType.PRESETS, EventType.NOW_SELECTION, EventType.UNKNOWN]
-    )
+    async def test_reconcile_runs_before_the_event_is_published(self):
+        mgr = DeviceStateManager()
+        order: list[str] = []
+        queue = mgr.subscribe()
+
+        async def reconcile(device_id: str) -> None:
+            order.append(f"reconcile:{device_id}")
+
+        mgr.set_multiroom_callback(reconcile)
+        await mgr.on_event(DeviceEvent(device_id="D1", event_type=EventType.ZONE))
+        await asyncio.gather(*mgr._background_tasks)
+
+        event = queue.get_nowait()
+        order.append(f"published:{event.event_type.value}")
+        assert order == ["reconcile:D1", "published:zone"]
+
+    @pytest.mark.asyncio
+    async def test_a_failing_reconcile_still_publishes(self):
+        mgr = DeviceStateManager()
+        queue = mgr.subscribe()
+        mgr.set_multiroom_callback(AsyncMock(side_effect=RuntimeError("db")))
+
+        await mgr.on_event(DeviceEvent(device_id="D1", event_type=EventType.GROUP))
+        await asyncio.gather(*mgr._background_tasks)
+
+        assert queue.get_nowait().event_type == EventType.GROUP
+
+
+class TestOnEventNotForwarded:
+    """PRESETS/UNKNOWN never reach subscribers directly."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("event_type", [EventType.PRESETS, EventType.UNKNOWN])
     async def test_not_published_without_handler(self, event_type):
         mgr = DeviceStateManager()
         queue = mgr.subscribe()

@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Instellingen",
     "about": "Info",
-    "ariaLabel": "Hoofdnavigatie"
+    "ariaLabel": "Hoofdnavigatie",
+    "alarms": "Wekkers"
   },
   "player": {
     "noPlayback": "Geen weergave",
@@ -578,7 +579,7 @@
         "btnRetryFinalize": "Opnieuw proberen",
         "finalizeUuid": "Apparaat-UUID ingesteld: {{uuid}}",
         "finalizeHouseholdAccount": "Luidspreker gebruikt het gedeelde OCT-account: {{uuid}}",
-        "finalizeSources": "Sources.xml geschreven",
+        "finalizeSources": "Sources.xml aanwezig",
         "finalizeSystemConfig": "SystemConfigurationDB.xml aanwezig",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuratie",
@@ -631,7 +632,9 @@
         "phaseFinalize": "Instellen",
         "phaseReboot": "Herstart",
         "phaseVerify": "Controleren",
-        "nextDisabled": "Voltooi eerst alle controles met succes."
+        "nextDisabled": "Voltooi eerst alle controles met succes.",
+        "finalizeLanguageSet": "Taal van de speaker ingesteld (hij wordt niet meer wakker in de installatiemodus)",
+        "finalizeLanguageFailed": "De taal van de speaker kon niet worden ingesteld; dit kan later in de apparaatdiagnose"
       },
       "step9": {
         "title": "Installatie voltooid!",
@@ -713,11 +716,17 @@
     "verification": {
       "title": "Wachten op apparaat",
       "description": "Apparaat wordt opnieuw opgestart. Wachten tot het weer online is...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Apparaat niet gedetecteerd na 120s. Het heeft mogelijk een nieuw IP-adres via DHCP ontvangen.",
       "manual_confirm": "Apparaat is terug — ik kan het zien",
-      "online": "Apparaat is weer online!",
-      "continue": "Doorgaan"
+      "continue": "Doorgaan",
+      "waitingReboot": "Wachten tot de speaker opnieuw opstart…",
+      "waitingOnline": "De speaker start opnieuw op. Wachten tot hij weer verbonden is…",
+      "verifying": "Speaker controleren…",
+      "notYet": "De speaker is nog niet opnieuw opgestart. Even wachten en opnieuw controleren.",
+      "succeededClean": "Herstel bevestigd: de speaker is opnieuw opgestart en gebruikt weer de Bose-adressen.",
+      "succeededBackup": "Herstel bevestigd: de speaker is opnieuw opgestart en antwoordt.",
+      "failed": "De speaker kwam niet terug zoals verwacht. Controleer stroom en netwerk.",
+      "unknown": "Er is geen herstart gezien, dus het resultaat is onbekend. Controleer de speaker zelf.",
+      "checkNow": "Nu controleren"
     },
     "completion": {
       "title": "Herstel voltooid",
@@ -745,8 +754,7 @@
       "snapshot_failed": "Snapshot mislukt",
       "config_restored": "Configuratiebestanden hersteld",
       "config_restore_failed": "Herstel van de configuratie mislukt",
-      "presets_clean": "Geen Presets.xml op het apparaat gevonden (al schoon)",
-      "presets_restored": "Presets hersteld in {{path}}",
+      "presets_restored": "{{restored}} presets hersteld, {{removed}} verwijderd",
       "presets_restore_failed": "Herstel van de presets mislukt",
       "hosts_read_failed": "/etc/hosts kon niet worden gelezen",
       "hosts_clean": "Geen OCT-blok in /etc/hosts gevonden (al schoon)",
@@ -773,6 +781,13 @@
       "failed": "Mislukt",
       "in_progress": "Bezig",
       "pending": "In afwachting"
+    },
+    "lastRun": "Laatste herstel: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "bevestigd",
+      "failed": "mislukt",
+      "outcome_unknown": "resultaat onbekend",
+      "interrupted": "onderbroken"
     }
   },
   "errors": {
@@ -942,7 +957,182 @@
     "statusOnline": "Online",
     "statusStale": "Lang niet gezien",
     "statusOffline": "Offline",
-    "unknownValue": "onbekend"
+    "unknownValue": "onbekend",
+    "check": {
+      "run": "Apparaat controleren",
+      "running": "Controleren…",
+      "failed": "De controle is niet voltooid.",
+      "export": "Rapport exporteren",
+      "nextStep": "Volgende stap",
+      "impact": "Gevolg",
+      "collectedAt": "Gecontroleerd {{time}}",
+      "listLabel": "Resultaten van de controle",
+      "unknownImpact": "Niet bekend.",
+      "unknownNext": "Opnieuw controleren zodra de speaker bereikbaar is.",
+      "status": {
+        "ok": "OK",
+        "warning": "Waarschuwing",
+        "problem": "Probleem",
+        "unknown": "Onbekend"
+      },
+      "setLanguage": "Taal instellen",
+      "setLanguageTitle": "De taal van de speaker instellen?",
+      "setLanguageMessage": "De speaker krijgt de taal van deze pagina. Daarna wordt hij wakker met zijn laatste bron in plaats van in de installatiemodus. Een taal die al is ingesteld, wordt niet gewijzigd.",
+      "setLanguageDone": "Taal ingesteld. De speaker wordt nu wakker met zijn laatste bron.",
+      "setLanguageFailed": "De taal kon niet worden ingesteld. Controleer of de speaker bereikbaar is en probeer het opnieuw."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "De speaker antwoordt"
+        },
+        "no_answer": {
+          "title": "De speaker antwoordt op dit moment niet",
+          "impact": "Bediening en status van deze speaker zijn niet beschikbaar tot hij antwoordt.",
+          "next": "Controleer of de speaker stroom heeft en in het netwerk zit; ook in stand-by antwoordt hij. Is zijn adres veranderd, zoek dan opnieuw naar apparaten."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Op dit adres antwoordt de verwachte speaker"
+        },
+        "other_speaker": {
+          "title": "Op dit adres antwoordt een andere speaker",
+          "impact": "Opdrachten voor deze speaker zouden een andere speaker bereiken.",
+          "next": "Zoek opnieuw naar apparaten zodat OCT de huidige adressen kent."
+        },
+        "unknown": {
+          "title": "Identiteit van de speaker niet gecontroleerd"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmwareversie"
+        },
+        "unknown": {
+          "title": "Firmwareversie niet gelezen"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "De speaker gebruikt deze OCT"
+        },
+        "bose_cloud": {
+          "title": "De speaker gebruikt nog de Bose-cloud",
+          "impact": "Presets, recent afgespeeld en het account worden niet door OCT bediend.",
+          "next": "Voer de installatiewizard voor deze speaker uit."
+        },
+        "other_host": {
+          "title": "De speaker gebruikt een ander OCT-adres",
+          "impact": "Is dat adres niet deze OCT, dan gaan presets en recent afgespeeld ergens anders heen.",
+          "next": "Is OCT verhuisd, voer de wizard dan opnieuw uit; is het adres een andere naam voor deze OCT, dan hoeft er niets te gebeuren."
+        },
+        "unknown": {
+          "title": "Servicedoel niet gelezen"
+        },
+        "missing": {
+          "title": "De speaker heeft geen bruikbaar serviceadres",
+          "impact": "Na de volgende herstart kan de speaker steeds opnieuw opstarten.",
+          "next": "Start de speaker niet opnieuw; voer eerst het herstel of de installatiewizard uit."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "De speaker is gekoppeld"
+        },
+        "not_paired": {
+          "title": "De speaker is niet aan een account gekoppeld",
+          "impact": "OCT bewaart geen presets en recent afgespeeld voor deze speaker.",
+          "next": "Rond de installatiewizard af (stap account koppelen)."
+        },
+        "mismatch": {
+          "title": "De speaker meldt een ander account dan OCT heeft opgeslagen",
+          "impact": "OCT kan deze speaker de presets van een ander account leveren.",
+          "next": "Voer de wizard opnieuw uit zodat speaker en OCT overeenkomen."
+        },
+        "unknown": {
+          "title": "Account niet gelezen"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT kan de accountsynchronisatie van deze speaker niet koppelen",
+          "impact": "De speaker kan zijn presets en recent afgespeelde items niet van OCT laden en probeert het elke minuut opnieuw.",
+          "next": "Voer de installatiewizard voor deze speaker opnieuw uit zodat OCT zijn account kent."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Live-updates zijn verbonden"
+        },
+        "interrupted": {
+          "title": "Live-updates zijn onderbroken",
+          "impact": "Wijzigingen op de speaker verschijnen pas in OCT na opnieuw verbinden.",
+          "next": "OCT verbindt zelf opnieuw; controleer het netwerk van de speaker als het aanhoudt."
+        },
+        "none": {
+          "title": "Nog geen live-verbinding",
+          "impact": "Niet bekend.",
+          "next": "OCT verbindt na de volgende zoekactie of een herstart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Bronnenlijst vastgelegd"
+        },
+        "unrecorded": {
+          "title": "Bronnenlijst nog niet vastgelegd",
+          "impact": "Alle brontoetsen worden getoond, ook die deze speaker misschien niet heeft.",
+          "next": "Zoek opnieuw naar apparaten om de bronnen van de speaker vast te leggen."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "De netwerkverbinding van de speaker is in orde"
+        },
+        "weak": {
+          "title": "Het wifi-signaal van de speaker is zwak",
+          "impact": "Het afspelen kan haperen of de speaker kan van het netwerk vallen.",
+          "next": "Zet speaker en router dichter bij elkaar of voeg een repeater toe."
+        },
+        "unknown": {
+          "title": "Netwerkverbinding niet gelezen"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internetradio is beschikbaar op de speaker"
+        },
+        "radio_unavailable": {
+          "title": "De speaker meldt internetradio als niet beschikbaar",
+          "impact": "Radiopresets van OCT kunnen niet spelen.",
+          "next": "Controleer de internetverbinding van de speaker en start hem daarna opnieuw."
+        },
+        "unknown": {
+          "title": "Beschikbaarheid van diensten niet gelezen"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "De speaker heeft een fout gemeld",
+          "impact": "Het laatste afspelen of de laatste bronkeuze is mogelijk mislukt.",
+          "next": "Probeer het opnieuw; komt dezelfde fout terug, exporteer dan dit rapport."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "De taal van de speaker is ingesteld"
+        },
+        "not_set": {
+          "title": "De taal van de speaker is niet ingesteld",
+          "impact": "De speaker geldt als niet ingesteld: na stand-by wordt hij wakker in de installatiemodus in plaats van met zijn laatste bron.",
+          "next": "Stel hier de taal van de speaker in; OCT wijzigt nooit een taal die al is ingesteld."
+        },
+        "unknown": {
+          "title": "Taal van de speaker niet gelezen"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Klik om te hernoemen",
@@ -1281,5 +1471,106 @@
     "slotEmpty": "Leeg",
     "slotOverwrite": "Wordt vervangen",
     "streamNameHint": "Alleen nodig om op te slaan. Om af te spelen is de URL genoeg."
+  },
+  "emergency": {
+    "title": "Noodherstel",
+    "intro": "Start een speaker niet meer, dan kan de firmware vanaf een USB-stick opnieuw worden geschreven. Deze pagina legt uit hoe.",
+    "notOct": "OCT voert deze procedure niet uit en levert geen firmware. U doet elke stap zelf aan de speaker.",
+    "whenTitle": "Wanneer dit van toepassing is",
+    "when1": "De speaker start ongeveer elke 40 seconden opnieuw op of verschijnt nooit in het netwerk.",
+    "when2": "Opnieuw opstarten of de stekker eruit trekken helpt niet.",
+    "modelsTitle": "Welke speakers",
+    "modelsVerified": "Geprobeerd op: SoundTouch 10 (firmware 27.0.6, november 2026).",
+    "modelsOther": "Andere modellen: niet gecontroleerd. Toetsen en aansluitingen kunnen afwijken.",
+    "needTitle": "Wat u nodig hebt",
+    "need1": "Een USB-stick met FAT32 waarop alleen het bestand Update.stu staat.",
+    "need2": "Update.stu in precies de firmwareversie van de speaker (stond op de pagina Diagnose toen hij nog werkte).",
+    "need3": "Voor een SoundTouch 10: een micro-USB OTG-adapter voor de service-aansluiting.",
+    "variantsTitle": "Twee varianten",
+    "keepTitle": "Gegevens behouden: Volume min + Preset 4",
+    "keepText": "Schrijft de firmware opnieuw en behoudt instellingen, presets en wifi. Helpt niet als een defecte OCT-configuratie op de speaker de oorzaak is.",
+    "eraseTitle": "Alles wissen: Volume min + Preset 1",
+    "eraseText": "Schrijft de firmware opnieuw en wist wifi, account, presets en instellingen. Gebruik dit als gegevens behouden niet hielp.",
+    "stepsTitle": "Stappen",
+    "step1": "Steek de stick in de service-aansluiting van de speaker.",
+    "step2": "Trek de voedingsadapter van de speaker eruit.",
+    "step3": "Houd de toetsen van uw variant ingedrukt en steek de voeding weer in.",
+    "step4": "Laat de toetsen los als de lampjes veranderen en wacht een paar minuten tot alleen het wifi-lampje brandt.",
+    "step5": "Verwijder de stick. De speaker staat nu in de installatiemodus met een eigen wifi-netwerk.",
+    "riskTitle": "Risico's",
+    "risk": "De speaker controleert alleen controlesommen, geen handtekening. Gebruik alleen een ongewijzigd bestand uit een betrouwbare bron. Haal de stroom er niet af zolang de lampjes veranderen.",
+    "afterTitle": "Daarna",
+    "after": "Verbind de speaker met de Bose-app met uw wifi, zoek hem in OCT en voer \"Apparaat controleren\" uit op de pagina Diagnose.",
+    "diagnosticsLink": "Diagnose openen",
+    "linkHint": "Start de speaker niet meer? Noodherstel"
+  },
+  "sleepTimer": {
+    "label": "Slaaptimer",
+    "placeholder": "Minuten",
+    "start": "Uitschakelen over",
+    "hint": "Kies 15, 30, 60 of 90 minuten of voer 1–240 in. De laatste minuut wordt zachter; een herstart van OCT wist de timer.",
+    "invalid": "Voer een geheel getal van 1 tot 240 in.",
+    "zoneMember": "Deze speaker volgt de timer van de zonemaster.",
+    "remaining": "Uit over {{time}}",
+    "zone": "(zone: {{count}} speakers)",
+    "fading": "– wordt zachter",
+    "cancel": "Annuleren"
+  },
+  "backups": {
+    "title": "Back-ups op de OCT-server",
+    "intro": "OCT kan de instellingen van een speaker (serviceadressen, account, presetbestanden) op de server back-uppen. Een back-up bevat inloggegevens van muziekdiensten en blijft daarom op de server. Bij herstel zet OCT terug wat de installatiewizard heeft gewijzigd en herstart de speaker.",
+    "linkHint": "Back-ups op de OCT-server",
+    "create": "Nu back-uppen",
+    "created": "Back-up gemaakt.",
+    "none": "Nog geen back-up.",
+    "loading": "Laden …",
+    "noDevices": "Nog geen speakers bekend.",
+    "restore": "Herstellen",
+    "restoreTitle": "Deze back-up herstellen?",
+    "restoreWarning": "De speaker krijgt de serviceadressen en netwerkbestanden uit deze back-up terug en herstart (ongeveer 2 minuten). Presets en account op de speaker blijven zoals ze zijn.",
+    "restored": "Hersteld; de speaker herstart.",
+    "restoreFailed": "Herstel mislukt; de speaker is niet herstart.",
+    "delete": "Verwijderen",
+    "deleteTitle": "Deze back-up verwijderen?",
+    "deleteWarning": "Deze back-up wordt van de server verwijderd.",
+    "deleted": "Back-up verwijderd."
+  },
+  "alarms": {
+    "title": "Wekkers",
+    "intro": "Een wekker wekt een speaker met een preset: op de wektijd zet OCT hem aan, begint op volume 1 en laat het geluid aanzwellen tot het gekozen volume. De speakers hebben zelf geen wekker; OCT moet daarvoor draaien.",
+    "serverTime": "Tijden gelden in de tijd van de OCT-server: nu {{time}} ({{zone}}).",
+    "loading": "Wekkers laden …",
+    "none": "Nog geen wekker.",
+    "add": "Wekker toevoegen",
+    "speaker": "Speaker",
+    "time": "Tijd",
+    "days": "Weekdagen",
+    "daysHint": "Geen dag gekozen: eenmalig, daarna schakelt de wekker zichzelf uit.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Eindvolume",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Aanzwellen (seconden)",
+    "fadeInHint": "0 tot 600 seconden van volume 1 tot het gekozen volume. Het volume met de hand wijzigen stopt het aanzwellen.",
+    "save": "Opslaan",
+    "once": "eenmalig",
+    "enabled": "Aan",
+    "edit": "Bewerken",
+    "editAria": "Wekker {{time}} bewerken",
+    "delete": "Verwijderen",
+    "deleteAria": "Wekker {{time}} verwijderen",
+    "deleteTitle": "Wekker verwijderen?",
+    "deleteWarning": "De wekker van {{time}} wordt verwijderd.",
+    "saved": "Wekker opgeslagen.",
+    "deleted": "Wekker verwijderd.",
+    "switchedOn": "Wekker ingeschakeld.",
+    "switchedOff": "Wekker uitgeschakeld.",
+    "result": {
+      "never": "Nog niet afgegaan",
+      "running": "Gaat nu af (sinds {{when}})",
+      "played": "Laatst {{when}}: gespeeld",
+      "no_playback": "Laatst {{when}}: niets gespeeld (preset leeg?)",
+      "failed": "Laatst {{when}}: mislukt (speaker niet bereikbaar?)"
+    }
   }
 }

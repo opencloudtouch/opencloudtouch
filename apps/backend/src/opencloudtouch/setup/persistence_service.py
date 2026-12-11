@@ -5,9 +5,9 @@ firmware requires for proper preset playback and source initialization.
 Without these files the device never fully initialises its playback
 state, causing INVALID_SOURCE on preset recall (GitHub Issue #167).
 
-This service creates the minimal persistence files needed:
-- SystemConfigurationDB.xml  (account UUID, device name, acctMode)
-- Sources.xml                (available music sources)
+This service creates a missing Sources.xml (available music sources).
+SystemConfigurationDB.xml is the firmware's own file: it is created by
+setMargeAccount, never by OCT (GAP-03).
 
 Discovery credit: @Zimbo88 (GitHub Issue #167 comment, 2026-05-12).
 """
@@ -16,7 +16,6 @@ import base64
 import logging
 from dataclasses import dataclass
 from typing import Optional
-from xml.sax.saxutils import escape as xml_escape
 
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
@@ -24,43 +23,6 @@ from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 logger = logging.getLogger(__name__)
 
 _PERSISTENCE_DIR = "/mnt/nv/BoseApp-Persistence/1"
-
-
-@dataclass
-class PersistenceInitResult:
-    """Result of persistence initialization."""
-
-    success: bool
-    created_files: list[str]
-    skipped_files: list[str]
-    message: str = ""
-    error: Optional[str] = None
-
-
-def build_system_config_xml(
-    device_name: str,
-    account_uuid: str,
-) -> str:
-    """Build minimal SystemConfigurationDB.xml.
-
-    Args:
-        device_name: Human-readable device name (from /info)
-        account_uuid: margeAccountUUID (7-digit, from account pairing)
-    """
-    return (
-        '<?xml version="1.0" encoding="UTF-8" ?>\n'
-        "<SystemConfiguration>\n"
-        "    <Password />\n"
-        f"    <DeviceName>{xml_escape(device_name)}</DeviceName>\n"
-        "    <AccountAssociatedEMail />\n"
-        f"    <AccountUUID>{xml_escape(account_uuid)}</AccountUUID>\n"
-        "    <Locale />\n"
-        "    <acctMode>local</acctMode>\n"
-        "    <isMultiDeviceAccount>true</isMultiDeviceAccount>\n"
-        "    <margeAuthServerToken />\n"
-        '    <powerSavingSettings powersaving_en="true" />\n'
-        "</SystemConfiguration>\n"
-    )
 
 
 def build_sources_xml() -> str:
@@ -88,8 +50,8 @@ REQUIRED_SOURCE_TYPES = {src.source_type for src in BASE_SOURCES}
 
 
 @dataclass
-class ForceWriteResult:
-    """Result of a force-write operation."""
+class SourcesXmlResult:
+    """Result of ensure_sources_xml. ``backup_path`` stays empty: nothing is ever replaced."""
 
     success: bool
     backup_path: str = ""
@@ -99,61 +61,37 @@ class ForceWriteResult:
     error: Optional[str] = None
 
 
-async def force_write_sources_xml(
-    ssh: SoundTouchSSHClient,
-    backup: bool = True,
-) -> ForceWriteResult:
-    """Force-write Sources.xml with hardware-tailored content.
+async def ensure_sources_xml(ssh: SoundTouchSSHClient) -> SourcesXmlResult:
+    """Create Sources.xml on a factory-new speaker only; never replace an existing one.
 
-    Unlike ensure_persistence_files() which skips existing files, this
-    function ALWAYS overwrites -- needed when existing Sources.xml is
-    incomplete (e.g. only has AUX, missing TUNEIN).
-
-    Args:
-        ssh: Connected SSH client (filesystem must be mounted rw)
-        backup: If True, back up existing file to Sources.xml.bak
-
-    Returns:
-        ForceWriteResult with backup path and written path
+    GAP-02: the file holds the music-service secrets, which the Bose cloud can no longer
+    restore. BoseApp owns it and rebuilds the source list from the Marge ``/full`` document,
+    which OCT serves with all BASE_SOURCES, so an incomplete list is repaired by the speaker.
     """
     path = f"{_PERSISTENCE_DIR}/Sources.xml"
-    backup_path = f"{path}.bak"
     had_existing = False
 
     try:
         await ssh.execute(f"mkdir -p {_PERSISTENCE_DIR}")
         had_existing = await _file_exists(ssh, path)
+        if had_existing:
+            logger.info("Sources.xml exists; left to the speaker (never overwritten)")
+            return SourcesXmlResult(
+                success=True,
+                had_existing=True,
+                message="Sources.xml kept; the speaker manages it",
+            )
 
-        if had_existing and backup:
-            result = await ssh.execute(f"cp {path} {backup_path}")
-            if not result.success:
-                logger.warning("Failed to backup Sources.xml: %s", result.error)
-
-        content = build_sources_xml()
-        await _write_file_atomic(ssh, path, content)
-        logger.info(
-            "Force-wrote Sources.xml (backup=%s, had_existing=%s)",
-            backup,
-            had_existing,
-        )
-
-        return ForceWriteResult(
+        await _write_file_atomic(ssh, path, build_sources_xml())
+        logger.info("Created Sources.xml on a factory-new speaker")
+        return SourcesXmlResult(
             success=True,
-            backup_path=backup_path if had_existing and backup else "",
             written_path=path,
-            had_existing=had_existing,
-            message=(
-                f"Sources.xml written to {path}"
-                + (f" (backup: {backup_path})" if had_existing else "")
-            ),
+            message=f"Sources.xml created at {path}",
         )
     except Exception as e:
-        logger.exception("Failed to force-write Sources.xml")
-        return ForceWriteResult(
-            success=False,
-            had_existing=had_existing,
-            error=str(e),
-        )
+        logger.exception("Failed to create Sources.xml")
+        return SourcesXmlResult(success=False, had_existing=had_existing, error=str(e))
 
 
 async def _file_exists(ssh: SoundTouchSSHClient, path: str) -> bool:
@@ -162,84 +100,20 @@ async def _file_exists(ssh: SoundTouchSSHClient, path: str) -> bool:
     return "exists" in (result.output or "")
 
 
+def _atomic_copy_cmd(src: str, path: str) -> str:
+    """Shell command that copies ``src`` over ``path`` atomically (same rule as below)."""
+    tmp = f"{path}.oct-new"
+    return f"cp {src} {tmp} && sync && mv {tmp} {path} && sync"
+
+
 async def _write_file_atomic(ssh: SoundTouchSSHClient, path: str, content: str) -> None:
-    """Write content to device atomically via base64 piping."""
+    """Write content atomically: temp file next to the target, sync, same-filesystem rename.
+
+    A /tmp (tmpfs) -> /mnt/nv (UBIFS) ``mv`` is copy + unlink and not atomic (GAP-01/02).
+    """
     b64 = base64.b64encode(content.encode()).decode()
-    write_cmd = (
-        f"echo '{b64}' | base64 -d > /tmp/persist.new && mv /tmp/persist.new {path}"
-    )
+    tmp = f"{path}.oct-new"
+    write_cmd = f"echo '{b64}' | base64 -d > {tmp} && sync && mv {tmp} {path} && sync"
     result = await ssh.execute(write_cmd)
     if not result.success:
         raise RuntimeError(f"Failed to write {path}: {result.error or result.output}")
-
-
-async def ensure_persistence_files(
-    ssh: SoundTouchSSHClient,
-    device_name: str,
-    account_uuid: str,
-) -> PersistenceInitResult:
-    """Ensure minimal persistence files exist on the device.
-
-    Only creates files that are missing — never overwrites existing ones.
-    This preserves user data on devices that already have valid state.
-
-    Must be called AFTER:
-    - Config modification (SDK URLs rewritten)
-    - Hosts modification (domains redirected)
-    - Account pairing (margeAccountUUID set)
-    - Filesystem remounted rw
-
-    Args:
-        ssh: Connected SSH client
-        device_name: Device name (from GET :8090/info <name>)
-        account_uuid: margeAccountUUID (from account pairing)
-
-    Returns:
-        PersistenceInitResult
-    """
-    created: list[str] = []
-    skipped: list[str] = []
-
-    files_to_ensure = [
-        (
-            "SystemConfigurationDB.xml",
-            lambda: build_system_config_xml(device_name, account_uuid),
-        ),
-        ("Sources.xml", lambda: build_sources_xml()),  # Default: include all sources
-    ]
-
-    try:
-        # Ensure directory exists
-        await ssh.execute(f"mkdir -p {_PERSISTENCE_DIR}")
-
-        for filename, content_fn in files_to_ensure:
-            path = f"{_PERSISTENCE_DIR}/{filename}"
-            if await _file_exists(ssh, path):
-                logger.info("%s already exists — skipping", filename)
-                skipped.append(path)
-            else:
-                logger.info("Creating %s", filename)
-                await _write_file_atomic(ssh, path, content_fn())
-                created.append(path)
-
-        msg_parts = []
-        if created:
-            msg_parts.append(f"Created: {', '.join(created)}")
-        if skipped:
-            msg_parts.append(f"Skipped (already exist): {', '.join(skipped)}")
-
-        return PersistenceInitResult(
-            success=True,
-            created_files=created,
-            skipped_files=skipped,
-            message=" | ".join(msg_parts) or "No action needed",
-        )
-
-    except Exception as e:
-        logger.exception("Persistence initialization failed")
-        return PersistenceInitResult(
-            success=False,
-            created_files=created,
-            skipped_files=skipped,
-            error=str(e),
-        )

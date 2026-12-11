@@ -133,7 +133,9 @@ export async function syncDevices(): Promise<SyncResult> {
 /**
  * Get device capabilities
  */
-export async function getDeviceCapabilities(deviceId: string): Promise<Record<string, unknown>> {
+export type DeviceCapabilities = components["schemas"]["DeviceCapabilitiesResponse"];
+
+export async function getDeviceCapabilities(deviceId: string): Promise<DeviceCapabilities> {
   const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/capabilities`);
   await throwIfNotOk(response, "Failed to fetch device capabilities");
   return response.json();
@@ -233,11 +235,12 @@ export async function setMute(deviceId: string, muted: boolean): Promise<VolumeS
 export interface NowPlayingState {
   source: string;
   state: string;
-  station_name?: string;
-  artist?: string;
-  track?: string;
-  album?: string;
-  artwork_url?: string;
+  // null when the speaker reports no value (REST and SSE send null, not a missing key)
+  station_name?: string | null;
+  artist?: string | null;
+  track?: string | null;
+  album?: string | null;
+  artwork_url?: string | null;
   /** DLNA item playing; `preset_number` is the matching slot (null when none). */
   dlna?: boolean;
   preset_number?: number | null;
@@ -334,4 +337,32 @@ export async function rebootDevice(deviceId: string): Promise<void> {
     method: "POST",
   });
   await throwIfNotOk(response, "Failed to reboot device");
+}
+
+export type SleepTimer = components["schemas"]["SleepTimerResponse"];
+
+const sleepTimerUrl = (deviceId: string) =>
+  `${API_BASE_URL}/api/devices/${encodeURIComponent(deviceId)}/sleep-timer`;
+
+/** The running sleep timer of a speaker (`ends_at` null when none). */
+export async function getSleepTimer(deviceId: string): Promise<SleepTimer> {
+  const response = await fetch(sleepTimerUrl(deviceId));
+  await throwIfNotOk(response, "Failed to read sleep timer");
+  return response.json();
+}
+
+/** Standby after *minutes* (1-240); a zone master takes its zone along. */
+export async function setSleepTimer(deviceId: string, minutes: number): Promise<SleepTimer> {
+  const response = await fetch(sleepTimerUrl(deviceId), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ minutes }),
+  });
+  await throwIfNotOk(response, "Failed to set sleep timer");
+  return response.json();
+}
+
+export async function cancelSleepTimer(deviceId: string): Promise<void> {
+  const response = await fetch(sleepTimerUrl(deviceId), { method: "DELETE" });
+  await throwIfNotOk(response, "Failed to cancel sleep timer");
 }

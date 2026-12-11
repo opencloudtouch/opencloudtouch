@@ -24,7 +24,8 @@
     "zones": "Zonas",
     "settings": "Configurações",
     "about": "Info",
-    "ariaLabel": "Navegação principal"
+    "ariaLabel": "Navegação principal",
+    "alarms": "Alarmes"
   },
   "player": {
     "noPlayback": "Sem reprodução",
@@ -578,7 +579,7 @@
         "btnRetryFinalize": "Tentar novamente",
         "finalizeUuid": "UUID do dispositivo definido: {{uuid}}",
         "finalizeHouseholdAccount": "O alto-falante usa a conta OCT compartilhada: {{uuid}}",
-        "finalizeSources": "Sources.xml gravado",
+        "finalizeSources": "Sources.xml presente",
         "finalizeSystemConfig": "SystemConfigurationDB.xml presente",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuração",
@@ -631,7 +632,9 @@
         "phaseFinalize": "Configurar",
         "phaseReboot": "Reinício",
         "phaseVerify": "Verificar",
-        "nextDisabled": "Conclua primeiro todas as verificações com sucesso."
+        "nextDisabled": "Conclua primeiro todas as verificações com sucesso.",
+        "finalizeLanguageSet": "Idioma da caixa de som definido (ela não acorda mais no modo de configuração)",
+        "finalizeLanguageFailed": "Não foi possível definir o idioma da caixa de som; você pode defini-lo depois no diagnóstico do dispositivo"
       },
       "step9": {
         "title": "Configuração concluída!",
@@ -713,11 +716,17 @@
     "verification": {
       "title": "Aguardando dispositivo",
       "description": "O dispositivo está reiniciando. Aguardando reconexão...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Dispositivo não detectado após 120s. Ele pode ter recebido um novo endereço IP via DHCP.",
       "manual_confirm": "O dispositivo voltou — posso vê-lo",
-      "online": "O dispositivo está online novamente!",
-      "continue": "Continuar"
+      "continue": "Continuar",
+      "waitingReboot": "Aguardando a caixa de som reiniciar…",
+      "waitingOnline": "A caixa de som está reiniciando. Aguardando a reconexão…",
+      "verifying": "Verificando a caixa de som…",
+      "notYet": "A caixa de som ainda não reiniciou. Aguarde um momento e verifique novamente.",
+      "succeededClean": "Restauração confirmada: a caixa de som reiniciou e usa de novo os endereços da Bose.",
+      "succeededBackup": "Restauração confirmada: a caixa de som reiniciou e responde.",
+      "failed": "A caixa de som não voltou como esperado. Verifique a energia e a rede.",
+      "unknown": "Nenhuma reinicialização foi observada, então o resultado é desconhecido. Verifique a caixa de som.",
+      "checkNow": "Verificar agora"
     },
     "completion": {
       "title": "Restauração concluída",
@@ -745,8 +754,7 @@
       "snapshot_failed": "Falha no snapshot",
       "config_restored": "Arquivos de configuração restaurados",
       "config_restore_failed": "Falha ao restaurar a configuração",
-      "presets_clean": "Nenhum Presets.xml encontrado no dispositivo (já limpo)",
-      "presets_restored": "Presets restaurados em {{path}}",
+      "presets_restored": "{{restored}} predefinições restauradas, {{removed}} removidas",
       "presets_restore_failed": "Falha ao restaurar os presets",
       "hosts_read_failed": "Não foi possível ler /etc/hosts",
       "hosts_clean": "Nenhum bloco do OCT encontrado em /etc/hosts (já limpo)",
@@ -773,6 +781,13 @@
       "failed": "Falhou",
       "in_progress": "Em andamento",
       "pending": "Pendente"
+    },
+    "lastRun": "Última restauração: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confirmada",
+      "failed": "falhou",
+      "outcome_unknown": "resultado desconhecido",
+      "interrupted": "interrompida"
     }
   },
   "errors": {
@@ -942,7 +957,182 @@
     "statusOnline": "Online",
     "statusStale": "Não visto recentemente",
     "statusOffline": "Offline",
-    "unknownValue": "desconhecido"
+    "unknownValue": "desconhecido",
+    "check": {
+      "run": "Verificar dispositivo",
+      "running": "Verificando…",
+      "failed": "A verificação não foi concluída.",
+      "export": "Exportar relatório",
+      "nextStep": "Próximo passo",
+      "impact": "Efeito",
+      "collectedAt": "Verificado {{time}}",
+      "listLabel": "Resultados da verificação",
+      "unknownImpact": "Desconhecido.",
+      "unknownNext": "Verifique novamente quando a caixa de som estiver acessível.",
+      "status": {
+        "ok": "OK",
+        "warning": "Aviso",
+        "problem": "Problema",
+        "unknown": "Desconhecido"
+      },
+      "setLanguage": "Definir idioma",
+      "setLanguageTitle": "Definir o idioma da caixa de som?",
+      "setLanguageMessage": "A caixa de som recebe o idioma desta página. Depois ela acorda com a última fonte em vez do modo de configuração. Um idioma já definido não é alterado.",
+      "setLanguageDone": "Idioma definido. A caixa de som agora acorda com a última fonte.",
+      "setLanguageFailed": "Não foi possível definir o idioma. Verifique se a caixa de som está acessível e tente novamente."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "A caixa de som responde"
+        },
+        "no_answer": {
+          "title": "A caixa de som não está respondendo agora",
+          "impact": "Controles e status desta caixa de som ficam indisponíveis até ela responder.",
+          "next": "Verifique se a caixa de som tem energia e está na rede; em espera ela também responde. Se o endereço mudou, busque os dispositivos novamente."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Neste endereço responde a caixa de som esperada"
+        },
+        "other_speaker": {
+          "title": "Outra caixa de som responde neste endereço",
+          "impact": "Comandos para esta caixa de som chegariam a outra caixa de som.",
+          "next": "Busque os dispositivos novamente para o OCT conhecer os endereços atuais."
+        },
+        "unknown": {
+          "title": "Identidade da caixa de som não verificada"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Versão do firmware"
+        },
+        "unknown": {
+          "title": "Versão do firmware não lida"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "A caixa de som usa este OCT"
+        },
+        "bose_cloud": {
+          "title": "A caixa de som ainda usa a nuvem da Bose",
+          "impact": "Predefinições, recentes e a conta não são atendidos pelo OCT.",
+          "next": "Execute o assistente de configuração para esta caixa de som."
+        },
+        "other_host": {
+          "title": "A caixa de som usa outro endereço do OCT",
+          "impact": "Se esse endereço não for este OCT, predefinições e recentes vão para outro lugar.",
+          "next": "Se o OCT mudou de lugar, execute o assistente novamente; se o endereço for outro nome deste OCT, nada precisa ser feito."
+        },
+        "unknown": {
+          "title": "Destino do serviço não lido"
+        },
+        "missing": {
+          "title": "O alto-falante não tem um endereço de serviço válido",
+          "impact": "Após a próxima reinicialização, o alto-falante pode reiniciar repetidamente.",
+          "next": "Não reinicie o alto-falante; execute primeiro a restauração ou o assistente de configuração."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "A caixa de som está pareada"
+        },
+        "not_paired": {
+          "title": "A caixa de som não está pareada com uma conta",
+          "impact": "O OCT não guarda predefinições nem recentes para esta caixa de som.",
+          "next": "Conclua o assistente de configuração (etapa de parear conta)."
+        },
+        "mismatch": {
+          "title": "A caixa de som informa uma conta diferente da salva no OCT",
+          "impact": "O OCT pode entregar a esta caixa de som as predefinições de outra conta.",
+          "next": "Execute o assistente novamente para que caixa de som e OCT concordem."
+        },
+        "unknown": {
+          "title": "Conta não lida"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "O OCT não consegue associar a sincronização de conta deste alto-falante",
+          "impact": "O alto-falante não consegue carregar suas predefinições e itens recentes do OCT e tenta novamente a cada minuto.",
+          "next": "Execute novamente o assistente de configuração para este alto-falante para que o OCT conheça a conta dele."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "As atualizações ao vivo estão conectadas"
+        },
+        "interrupted": {
+          "title": "As atualizações ao vivo estão interrompidas",
+          "impact": "Alterações feitas na caixa de som só aparecem no OCT após reconectar.",
+          "next": "O OCT reconecta sozinho; se persistir, verifique a rede da caixa de som."
+        },
+        "none": {
+          "title": "Ainda sem conexão ao vivo",
+          "impact": "Desconhecido.",
+          "next": "O OCT conecta após a próxima busca ou reinício."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Lista de fontes registrada"
+        },
+        "unrecorded": {
+          "title": "Lista de fontes ainda não registrada",
+          "impact": "Todas as teclas de fonte são mostradas, também as que esta caixa de som talvez não tenha.",
+          "next": "Busque os dispositivos novamente para registrar as fontes da caixa de som."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "A conexão de rede do alto-falante está boa"
+        },
+        "weak": {
+          "title": "O sinal Wi-Fi do alto-falante está fraco",
+          "impact": "A reprodução pode falhar ou o alto-falante pode sair da rede.",
+          "next": "Aproxime o alto-falante e o roteador ou adicione um repetidor."
+        },
+        "unknown": {
+          "title": "Conexão de rede não lida"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "O rádio pela internet está disponível no alto-falante"
+        },
+        "radio_unavailable": {
+          "title": "O alto-falante informa o rádio pela internet como indisponível",
+          "impact": "As predefinições de rádio do OCT não podem tocar.",
+          "next": "Verifique a conexão de internet do alto-falante e reinicie-o."
+        },
+        "unknown": {
+          "title": "Disponibilidade dos serviços não lida"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "O alto-falante informou um erro",
+          "impact": "A última reprodução ou seleção de fonte pode ter falhado.",
+          "next": "Tente novamente; se o mesmo erro se repetir, exporte este relatório."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "O idioma da caixa de som está definido"
+        },
+        "not_set": {
+          "title": "O idioma da caixa de som não está definido",
+          "impact": "A caixa de som é considerada não configurada: após o modo de espera, ela acorda no modo de configuração em vez da última fonte.",
+          "next": "Defina aqui o idioma da caixa de som; o OCT nunca altera um idioma já definido."
+        },
+        "unknown": {
+          "title": "Idioma da caixa de som não lido"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Clique para renomear",
@@ -1281,5 +1471,106 @@
     "slotEmpty": "Vazio",
     "slotOverwrite": "Será substituído",
     "streamNameHint": "Necessário apenas para salvar. Para tocar, basta a URL."
+  },
+  "emergency": {
+    "title": "Recuperação de emergência",
+    "intro": "Se uma caixa de som não inicia mais, o firmware pode ser gravado de novo a partir de um pendrive. Esta página explica como.",
+    "notOct": "O OCT não executa este procedimento e não fornece firmware. Você faz cada etapa na própria caixa de som.",
+    "whenTitle": "Quando usar",
+    "when1": "A caixa de som reinicia mais ou menos a cada 40 segundos ou nunca aparece na rede.",
+    "when2": "Reiniciá-la ou tirá-la da tomada não ajuda.",
+    "modelsTitle": "Quais caixas de som",
+    "modelsVerified": "Testado em: SoundTouch 10 (firmware 27.0.6, novembro de 2026).",
+    "modelsOther": "Outros modelos: não verificados. Teclas e conexões podem ser diferentes.",
+    "needTitle": "O que você precisa",
+    "need1": "Um pendrive formatado em FAT32 contendo apenas o arquivo Update.stu.",
+    "need2": "Update.stu exatamente na versão de firmware da caixa de som (mostrada na página Diagnóstico quando ela funcionava).",
+    "need3": "Para uma SoundTouch 10: um adaptador micro-USB OTG para a entrada de serviço.",
+    "variantsTitle": "Duas variantes",
+    "keepTitle": "Manter dados: Volume menos + Preset 4",
+    "keepText": "Grava o firmware de novo e mantém configurações, predefinições e Wi-Fi. Não ajuda se a causa for uma configuração do OCT com defeito na caixa de som.",
+    "eraseTitle": "Apagar tudo: Volume menos + Preset 1",
+    "eraseText": "Grava o firmware de novo e apaga Wi-Fi, conta, predefinições e configurações. Use se manter os dados não ajudou.",
+    "stepsTitle": "Etapas",
+    "step1": "Conecte o pendrive na entrada de serviço da caixa de som.",
+    "step2": "Desconecte a fonte de alimentação da caixa de som.",
+    "step3": "Mantenha pressionadas as teclas da sua variante e conecte a fonte de novo.",
+    "step4": "Solte as teclas quando as luzes mudarem e aguarde alguns minutos até que só a luz do Wi-Fi fique acesa.",
+    "step5": "Retire o pendrive. A caixa de som está no modo de configuração com rede Wi-Fi própria.",
+    "riskTitle": "Riscos",
+    "risk": "A caixa de som verifica apenas somas de verificação, nenhuma assinatura. Use somente um arquivo não modificado de fonte confiável. Não desligue enquanto as luzes mudam.",
+    "afterTitle": "Depois",
+    "after": "Conecte a caixa de som ao Wi-Fi com o app da Bose, procure-a no OCT e execute \"Verificar dispositivo\" na página Diagnóstico.",
+    "diagnosticsLink": "Abrir Diagnóstico",
+    "linkHint": "A caixa de som não inicia mais? Recuperação de emergência"
+  },
+  "sleepTimer": {
+    "label": "Timer de desligamento",
+    "placeholder": "Minutos",
+    "start": "Desligar em",
+    "hint": "Escolha 15, 30, 60 ou 90 minutos ou digite 1–240. O último minuto abaixa o volume; reiniciar o OCT apaga o timer.",
+    "invalid": "Digite um número inteiro de 1 a 240.",
+    "zoneMember": "Este alto-falante segue o timer do mestre da zona.",
+    "remaining": "Desliga em {{time}}",
+    "zone": "(zona: {{count}} alto-falantes)",
+    "fading": "– abaixando o volume",
+    "cancel": "Cancelar"
+  },
+  "backups": {
+    "title": "Backups no servidor OCT",
+    "intro": "O OCT pode fazer backup no servidor das configurações de um alto-falante (endereços de serviço, conta, arquivos de predefinições). O backup contém logins de serviços de música e por isso fica no servidor. A restauração devolve o que o assistente de configuração alterou e reinicia o alto-falante.",
+    "linkHint": "Backups no servidor OCT",
+    "create": "Fazer backup agora",
+    "created": "Backup criado.",
+    "none": "Ainda não há backup.",
+    "loading": "Carregando …",
+    "noDevices": "Nenhum alto-falante conhecido.",
+    "restore": "Restaurar",
+    "restoreTitle": "Restaurar este backup?",
+    "restoreWarning": "O alto-falante recebe de volta os endereços de serviço e os arquivos de rede deste backup e reinicia (cerca de 2 minutos). Predefinições e conta no alto-falante permanecem como estão.",
+    "restored": "Restaurado; o alto-falante está reiniciando.",
+    "restoreFailed": "A restauração falhou; o alto-falante não foi reiniciado.",
+    "delete": "Excluir",
+    "deleteTitle": "Excluir este backup?",
+    "deleteWarning": "Este backup é excluído do servidor.",
+    "deleted": "Backup excluído."
+  },
+  "alarms": {
+    "title": "Alarmes",
+    "intro": "Um alarme desperta uma caixa de som com um preset: no horário do alarme o OCT a liga, começa no volume 1 e aumenta gradualmente até o volume escolhido. As caixas de som não têm alarme próprio; o OCT precisa estar em execução.",
+    "serverTime": "Os horários são os do servidor OCT: agora {{time}} ({{zone}}).",
+    "loading": "Carregando alarmes …",
+    "none": "Nenhum alarme ainda.",
+    "add": "Adicionar alarme",
+    "speaker": "Caixa de som",
+    "time": "Horário",
+    "days": "Dias da semana",
+    "daysHint": "Nenhum dia escolhido: uma vez só, depois o alarme se desliga.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Volume final",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Aumento gradual (segundos)",
+    "fadeInHint": "De 0 a 600 segundos do volume 1 até o volume escolhido. Mudar o volume manualmente encerra o aumento.",
+    "save": "Salvar",
+    "once": "uma vez",
+    "enabled": "Ligado",
+    "edit": "Editar",
+    "editAria": "Editar alarme {{time}}",
+    "delete": "Excluir",
+    "deleteAria": "Excluir alarme {{time}}",
+    "deleteTitle": "Excluir o alarme?",
+    "deleteWarning": "O alarme das {{time}} será excluído.",
+    "saved": "Alarme salvo.",
+    "deleted": "Alarme excluído.",
+    "switchedOn": "Alarme ligado.",
+    "switchedOff": "Alarme desligado.",
+    "result": {
+      "never": "Ainda não tocou",
+      "running": "Tocando agora (desde {{when}})",
+      "played": "Última vez {{when}}: tocou",
+      "no_playback": "Última vez {{when}}: nada tocou (preset vazio?)",
+      "failed": "Última vez {{when}}: falhou (caixa de som inacessível?)"
+    }
   }
 }

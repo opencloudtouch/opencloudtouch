@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Paramètres",
     "about": "Infos",
-    "ariaLabel": "Navigation principale"
+    "ariaLabel": "Navigation principale",
+    "alarms": "Réveils"
   },
   "player": {
     "noPlayback": "Pas de lecture",
@@ -578,7 +579,7 @@
         "btnRetryFinalize": "Réessayer",
         "finalizeUuid": "UUID de l'appareil défini : {{uuid}}",
         "finalizeHouseholdAccount": "L'enceinte utilise le compte OCT partagé : {{uuid}}",
-        "finalizeSources": "Sources.xml écrit",
+        "finalizeSources": "Sources.xml présent",
         "finalizeSystemConfig": "SystemConfigurationDB.xml présent",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuration",
@@ -631,7 +632,9 @@
         "phaseFinalize": "Configuration",
         "phaseReboot": "Redémarrage",
         "phaseVerify": "Vérifier",
-        "nextDisabled": "Veuillez d'abord réussir toutes les vérifications."
+        "nextDisabled": "Veuillez d'abord réussir toutes les vérifications.",
+        "finalizeLanguageSet": "Langue de l'enceinte définie (elle ne se réveille plus en mode configuration)",
+        "finalizeLanguageFailed": "La langue de l'enceinte n'a pas pu être définie ; vous pourrez la définir plus tard dans le diagnostic de l'appareil"
       },
       "step9": {
         "title": "Configuration terminée !",
@@ -713,11 +716,17 @@
     "verification": {
       "title": "En attente de l'appareil",
       "description": "L'appareil redémarre. En attente de reconnexion...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Appareil non détecté après 120s. Il a peut-être reçu une nouvelle adresse IP via DHCP.",
       "manual_confirm": "L'appareil est de retour — je le vois",
-      "online": "L'appareil est de nouveau en ligne !",
-      "continue": "Continuer"
+      "continue": "Continuer",
+      "waitingReboot": "En attente du redémarrage de l'enceinte…",
+      "waitingOnline": "L'enceinte redémarre. En attente de sa reconnexion…",
+      "verifying": "Vérification de l'enceinte…",
+      "notYet": "L'enceinte n'a pas encore redémarré. Patientez un instant et vérifiez à nouveau.",
+      "succeededClean": "Restauration confirmée : l'enceinte a redémarré et utilise de nouveau les adresses Bose.",
+      "succeededBackup": "Restauration confirmée : l'enceinte a redémarré et répond.",
+      "failed": "L'enceinte n'est pas revenue comme prévu. Vérifiez l'alimentation et le réseau.",
+      "unknown": "Aucun redémarrage n'a été observé, le résultat est donc inconnu. Vérifiez l'enceinte vous-même.",
+      "checkNow": "Vérifier maintenant"
     },
     "completion": {
       "title": "Restauration terminée",
@@ -745,8 +754,7 @@
       "snapshot_failed": "Échec de l'instantané",
       "config_restored": "Fichiers de configuration restaurés",
       "config_restore_failed": "Échec de la restauration de la configuration",
-      "presets_clean": "Aucun Presets.xml trouvé sur l'appareil (déjà propre)",
-      "presets_restored": "Presets restaurés dans {{path}}",
+      "presets_restored": "{{restored}} présélections restaurées, {{removed}} supprimées",
       "presets_restore_failed": "Échec de la restauration des presets",
       "hosts_read_failed": "Impossible de lire /etc/hosts",
       "hosts_clean": "Aucun bloc OCT trouvé dans /etc/hosts (déjà propre)",
@@ -773,6 +781,13 @@
       "failed": "Échec",
       "in_progress": "En cours",
       "pending": "En attente"
+    },
+    "lastRun": "Dernière restauration : {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confirmée",
+      "failed": "échouée",
+      "outcome_unknown": "résultat inconnu",
+      "interrupted": "interrompue"
     }
   },
   "errors": {
@@ -942,7 +957,182 @@
     "statusOnline": "En ligne",
     "statusStale": "Pas vu récemment",
     "statusOffline": "Hors ligne",
-    "unknownValue": "inconnu"
+    "unknownValue": "inconnu",
+    "check": {
+      "run": "Vérifier l'appareil",
+      "running": "Vérification…",
+      "failed": "La vérification n'a pas abouti.",
+      "export": "Exporter le rapport",
+      "nextStep": "Étape suivante",
+      "impact": "Effet",
+      "collectedAt": "Vérifié {{time}}",
+      "listLabel": "Résultats de la vérification",
+      "unknownImpact": "Inconnu.",
+      "unknownNext": "Vérifier à nouveau lorsque l'enceinte est joignable.",
+      "status": {
+        "ok": "OK",
+        "warning": "Avertissement",
+        "problem": "Problème",
+        "unknown": "Inconnu"
+      },
+      "setLanguage": "Définir la langue",
+      "setLanguageTitle": "Définir la langue de l'enceinte ?",
+      "setLanguageMessage": "L'enceinte reçoit la langue de cette page. Elle se réveille ensuite avec sa dernière source au lieu du mode configuration. Une langue déjà définie n'est pas modifiée.",
+      "setLanguageDone": "Langue définie. L'enceinte se réveille désormais avec sa dernière source.",
+      "setLanguageFailed": "La langue n'a pas pu être définie. Vérifiez que l'enceinte est accessible et réessayez."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "L'enceinte répond"
+        },
+        "no_answer": {
+          "title": "L'enceinte ne répond pas pour le moment",
+          "impact": "Les commandes et l'état de cette enceinte sont indisponibles jusqu'à ce qu'elle réponde.",
+          "next": "Vérifiez que l'enceinte est alimentée et sur le réseau ; en veille, elle répond quand même. Si son adresse a changé, relancez la recherche."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "L'enceinte à cette adresse est celle attendue"
+        },
+        "other_speaker": {
+          "title": "Une autre enceinte répond à cette adresse",
+          "impact": "Les commandes pour cette enceinte atteindraient une autre enceinte.",
+          "next": "Relancez la recherche pour qu'OCT connaisse les adresses actuelles."
+        },
+        "unknown": {
+          "title": "Identité de l'enceinte non vérifiée"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Version du firmware"
+        },
+        "unknown": {
+          "title": "Version du firmware non lue"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "L'enceinte utilise cet OCT"
+        },
+        "bose_cloud": {
+          "title": "L'enceinte utilise encore le cloud Bose",
+          "impact": "Les présélections, les écoutes récentes et le compte ne sont pas servis par OCT.",
+          "next": "Lancez l'assistant de configuration pour cette enceinte."
+        },
+        "other_host": {
+          "title": "L'enceinte utilise une autre adresse OCT",
+          "impact": "Si cette adresse n'est pas cet OCT, les présélections et écoutes récentes vont ailleurs.",
+          "next": "Si OCT a déménagé, relancez l'assistant ; si l'adresse est un autre nom de cet OCT, rien à faire."
+        },
+        "unknown": {
+          "title": "Cible du service non lue"
+        },
+        "missing": {
+          "title": "L'enceinte n'a pas d'adresse de service valide",
+          "impact": "Après le prochain redémarrage, l'enceinte risque de redémarrer en boucle.",
+          "next": "Ne redémarrez pas l'enceinte ; lancez d'abord la restauration ou l'assistant de configuration."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "L'enceinte est associée"
+        },
+        "not_paired": {
+          "title": "L'enceinte n'est associée à aucun compte",
+          "impact": "OCT ne conserve ni présélections ni écoutes récentes pour cette enceinte.",
+          "next": "Terminez l'assistant de configuration (étape d'association du compte)."
+        },
+        "mismatch": {
+          "title": "L'enceinte indique un autre compte que celui enregistré par OCT",
+          "impact": "OCT pourrait fournir à cette enceinte les présélections d'un autre compte.",
+          "next": "Relancez l'assistant pour que l'enceinte et OCT concordent."
+        },
+        "unknown": {
+          "title": "Compte non lu"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT ne peut pas associer la synchronisation de compte de cette enceinte",
+          "impact": "L'enceinte ne peut pas charger ses présélections ni ses écoutes récentes depuis OCT et réessaie chaque minute.",
+          "next": "Relancez l'assistant de configuration pour cette enceinte afin qu'OCT connaisse son compte."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Les mises à jour en direct sont connectées"
+        },
+        "interrupted": {
+          "title": "Les mises à jour en direct sont interrompues",
+          "impact": "Les changements faits sur l'enceinte n'apparaissent dans OCT qu'après la reconnexion.",
+          "next": "OCT se reconnecte seul ; vérifiez le réseau de l'enceinte si cela persiste."
+        },
+        "none": {
+          "title": "Pas encore de connexion en direct",
+          "impact": "Inconnu.",
+          "next": "OCT se connecte après la prochaine recherche ou un redémarrage."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Liste des sources enregistrée"
+        },
+        "unrecorded": {
+          "title": "Liste des sources pas encore enregistrée",
+          "impact": "Toutes les touches de source sont affichées, même celles que l'enceinte n'a peut-être pas.",
+          "next": "Relancez la recherche pour enregistrer les sources de l'enceinte."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "La connexion réseau de l'enceinte est correcte"
+        },
+        "weak": {
+          "title": "Le signal Wi-Fi de l'enceinte est faible",
+          "impact": "La lecture peut saccader ou l'enceinte peut perdre le réseau.",
+          "next": "Rapprochez l'enceinte et le routeur ou ajoutez un répéteur."
+        },
+        "unknown": {
+          "title": "Connexion réseau non lue"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "La radio Internet est disponible sur l'enceinte"
+        },
+        "radio_unavailable": {
+          "title": "L'enceinte signale la radio Internet comme indisponible",
+          "impact": "Les présélections radio d'OCT ne peuvent pas être lues.",
+          "next": "Vérifiez la connexion Internet de l'enceinte, puis redémarrez-la."
+        },
+        "unknown": {
+          "title": "Disponibilité des services non lue"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "L'enceinte a signalé une erreur",
+          "impact": "La dernière lecture ou sélection de source a peut-être échoué.",
+          "next": "Réessayez ; si la même erreur se répète, exportez ce rapport."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "La langue de l'enceinte est définie"
+        },
+        "not_set": {
+          "title": "La langue de l'enceinte n'est pas définie",
+          "impact": "L'enceinte est considérée comme non configurée : après la veille, elle se réveille en mode configuration au lieu de sa dernière source.",
+          "next": "Définissez ici la langue de l'enceinte ; OCT ne modifie jamais une langue déjà définie."
+        },
+        "unknown": {
+          "title": "Langue de l'enceinte non lue"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Cliquer pour renommer",
@@ -1281,5 +1471,106 @@
     "slotEmpty": "Vide",
     "slotOverwrite": "Sera remplacé",
     "streamNameHint": "Nécessaire uniquement pour enregistrer. L'URL suffit pour la lecture."
+  },
+  "emergency": {
+    "title": "Récupération d'urgence",
+    "intro": "Si une enceinte ne démarre plus, son firmware peut être réécrit depuis une clé USB. Cette page explique comment.",
+    "notOct": "OCT n'exécute pas cette procédure et ne fournit aucun firmware. Vous effectuez chaque étape vous-même sur l'enceinte.",
+    "whenTitle": "Quand l'utiliser",
+    "when1": "L'enceinte redémarre environ toutes les 40 secondes ou n'apparaît jamais sur le réseau.",
+    "when2": "La redémarrer ou la débrancher n'aide pas.",
+    "modelsTitle": "Quelles enceintes",
+    "modelsVerified": "Essayé sur : SoundTouch 10 (firmware 27.0.6, novembre 2026).",
+    "modelsOther": "Autres modèles : non vérifiés. Les touches et les prises peuvent différer.",
+    "needTitle": "Ce qu'il vous faut",
+    "need1": "Une clé USB formatée en FAT32 contenant uniquement le fichier Update.stu.",
+    "need2": "Update.stu exactement dans la version du firmware de l'enceinte (affichée sur la page Diagnostic quand elle fonctionnait).",
+    "need3": "Pour une SoundTouch 10 : un adaptateur micro-USB OTG pour sa prise de service.",
+    "variantsTitle": "Deux variantes",
+    "keepTitle": "Conserver les données : Volume moins + Préréglage 4",
+    "keepText": "Réécrit le firmware et conserve réglages, présélections et Wi-Fi. N'aide pas si une configuration OCT défectueuse sur l'enceinte est la cause.",
+    "eraseTitle": "Tout effacer : Volume moins + Préréglage 1",
+    "eraseText": "Réécrit le firmware et efface Wi-Fi, compte, présélections et réglages. À utiliser si la conservation des données n'a pas aidé.",
+    "stepsTitle": "Étapes",
+    "step1": "Branchez la clé sur la prise de service de l'enceinte.",
+    "step2": "Débranchez l'alimentation de l'enceinte.",
+    "step3": "Maintenez les touches de votre variante et rebranchez l'alimentation.",
+    "step4": "Relâchez les touches quand les voyants changent, puis attendez quelques minutes jusqu'à ce que seul le voyant Wi-Fi reste allumé.",
+    "step5": "Retirez la clé. L'enceinte est en mode configuration avec son propre réseau Wi-Fi.",
+    "riskTitle": "Risques",
+    "risk": "L'enceinte ne vérifie que des sommes de contrôle, aucune signature. N'utilisez qu'un fichier non modifié provenant d'une source fiable. Ne débranchez pas l'enceinte pendant que ses voyants changent.",
+    "afterTitle": "Ensuite",
+    "after": "Connectez l'enceinte à votre Wi-Fi avec l'application Bose, recherchez-la dans OCT et lancez « Vérifier l'appareil » sur la page Diagnostic.",
+    "diagnosticsLink": "Ouvrir le diagnostic",
+    "linkHint": "L'enceinte ne démarre plus ? Récupération d'urgence"
+  },
+  "sleepTimer": {
+    "label": "Minuterie de mise en veille",
+    "placeholder": "Minutes",
+    "start": "Éteindre dans",
+    "hint": "Choisissez 15, 30, 60 ou 90 minutes ou saisissez 1–240. La dernière minute baisse le volume ; redémarrer OCT efface la minuterie.",
+    "invalid": "Saisissez un nombre entier de 1 à 240.",
+    "zoneMember": "Cette enceinte suit la minuterie du maître de la zone.",
+    "remaining": "Arrêt dans {{time}}",
+    "zone": "(zone : {{count}} enceintes)",
+    "fading": "– volume en baisse",
+    "cancel": "Annuler"
+  },
+  "backups": {
+    "title": "Sauvegardes sur le serveur OCT",
+    "intro": "OCT peut sauvegarder sur le serveur les réglages d'une enceinte (adresses de service, compte, fichiers de présélections). Une sauvegarde contient des identifiants de services musicaux et reste donc sur le serveur. Une restauration remet ce que l'assistant de configuration a modifié et redémarre l'enceinte.",
+    "linkHint": "Sauvegardes sur le serveur OCT",
+    "create": "Sauvegarder maintenant",
+    "created": "Sauvegarde créée.",
+    "none": "Aucune sauvegarde.",
+    "loading": "Chargement …",
+    "noDevices": "Aucune enceinte connue.",
+    "restore": "Restaurer",
+    "restoreTitle": "Restaurer cette sauvegarde ?",
+    "restoreWarning": "L'enceinte récupère les adresses de service et les fichiers réseau de cette sauvegarde et redémarre (environ 2 minutes). Les présélections et le compte de l'enceinte restent inchangés.",
+    "restored": "Restauré ; l'enceinte redémarre.",
+    "restoreFailed": "Échec de la restauration ; l'enceinte n'a pas été redémarrée.",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer cette sauvegarde ?",
+    "deleteWarning": "Cette sauvegarde est supprimée du serveur.",
+    "deleted": "Sauvegarde supprimée."
+  },
+  "alarms": {
+    "title": "Réveils",
+    "intro": "Un réveil réveille une enceinte avec un préréglage : à l'heure du réveil, OCT l'allume, commence au volume 1 et monte progressivement jusqu'au volume choisi. Les enceintes n'ont pas de réveil propre ; OCT doit être en marche.",
+    "serverTime": "Les heures sont celles du serveur OCT : il est {{time}} ({{zone}}).",
+    "loading": "Chargement des réveils …",
+    "none": "Aucun réveil pour l'instant.",
+    "add": "Ajouter un réveil",
+    "speaker": "Enceinte",
+    "time": "Heure",
+    "days": "Jours de la semaine",
+    "daysHint": "Aucun jour choisi : une seule fois, puis le réveil se désactive.",
+    "preset": "Préréglage",
+    "presetN": "Préréglage {{n}}",
+    "volume": "Volume final",
+    "volumeShort": "Volume {{volume}}",
+    "fadeIn": "Montée progressive (secondes)",
+    "fadeInHint": "De 0 à 600 secondes du volume 1 au volume choisi. Modifier le volume à la main arrête la montée.",
+    "save": "Enregistrer",
+    "once": "une fois",
+    "enabled": "Actif",
+    "edit": "Modifier",
+    "editAria": "Modifier le réveil {{time}}",
+    "delete": "Supprimer",
+    "deleteAria": "Supprimer le réveil {{time}}",
+    "deleteTitle": "Supprimer le réveil ?",
+    "deleteWarning": "Le réveil de {{time}} sera supprimé.",
+    "saved": "Réveil enregistré.",
+    "deleted": "Réveil supprimé.",
+    "switchedOn": "Réveil activé.",
+    "switchedOff": "Réveil désactivé.",
+    "result": {
+      "never": "N'a pas encore sonné",
+      "running": "Sonne en ce moment (depuis {{when}})",
+      "played": "Dernière fois {{when}} : joué",
+      "no_playback": "Dernière fois {{when}} : rien joué (préréglage vide ?)",
+      "failed": "Dernière fois {{when}} : échec (enceinte injoignable ?)"
+    }
   }
 }

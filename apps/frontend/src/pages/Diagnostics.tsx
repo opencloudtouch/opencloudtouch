@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { getDiagnostics, DiagnosticsResponse } from "../api/diagnostics";
 import { downloadDiagnostics } from "../api/bugReport";
 import { getLogEntries } from "../utils/logBuffer";
@@ -8,6 +9,7 @@ import StatusBadge from "../components/StatusBadge";
 import type { SetupStatus } from "../api/setup";
 import { Icon } from "../components/Icon";
 import BackToAbout from "../components/BackToAbout";
+import DeviceDiagnosis from "../components/DeviceDiagnosis";
 import "./Diagnostics.css";
 import { userErrorMessage } from "../utils/errorMessages";
 
@@ -184,6 +186,11 @@ export default function Diagnostics() {
           </button>
         </div>
       </div>
+      <p className="ui-small">
+        <Link to="/recovery/emergency">{t("emergency.linkHint")}</Link>
+        {" · "}
+        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
+      </p>
 
       {/* Server Info */}
       <div className="dg-pair">
@@ -288,6 +295,7 @@ export default function Diagnostics() {
                     />
                   </Row>
                 </dl>
+                <DeviceDiagnosis deviceId={device.device_id} />
               </article>
             ))}
           </div>

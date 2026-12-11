@@ -93,6 +93,7 @@ class DevicePresetParser:
             content_item.get("sourceAccount", ""),
             station_name,
             (content_item.findtext("containerArt") or "").strip() or None,
+            native_item=ET.tostring(content_item, encoding="unicode"),
         )
 
     # ------------------------------------------------------------------
@@ -172,13 +173,35 @@ class DevicePresetParser:
             data = json.loads(base64.urlsafe_b64decode(data_b64).decode("utf-8"))
             stream_url = data.get("streamUrl")
 
+            if not stream_url and data.get("tuneinId"):
+                # A TuneIn preset (another OCT's Orion item): keep the speaker's own location so
+                # /full hands back exactly this item instead of a stale OCT row (2026-12-05).
+                name = (
+                    station_name
+                    if station_name not in ("", "Unknown")
+                    else data.get("name") or station_name
+                )
+                logger.info("Importing TuneIn Orion preset %d: %s", preset_number, name)
+                return (
+                    f"tunein_{data['tuneinId']}",
+                    location,
+                    "LOCAL_INTERNET_RADIO",
+                    name,
+                )
+
             if not stream_url:
                 logger.warning(
                     "Skipping preset %d: No streamUrl in BMX data", preset_number
                 )
                 return None
 
-            name = data.get("name", station_name)
+            # The speaker's itemName is rewritten with every store, so it wins over the
+            # name frozen into the payload (a preset renamed on the speaker keeps its name).
+            name = (
+                station_name
+                if station_name not in ("", "Unknown")
+                else data.get("name") or station_name
+            )
             station_uuid = (
                 f"bmx_imported_{preset_number}_{hash(stream_url) & 0xFFFFFFFF:08x}"
             )
@@ -244,6 +267,10 @@ def orion_station(location: str) -> dict[str, str]:
     return decoded if isinstance(decoded, dict) else {}
 
 
+# Sources OCT models itself; any other item is kept as the speaker's own ContentItem (GAP-36)
+_MODELLED_SOURCES = {"LOCAL_INTERNET_RADIO", "TUNEIN", "INTERNET_RADIO", "STORED_MUSIC"}
+
+
 def preset_from_content_item(
     device_id: str,
     slot: int,
@@ -252,6 +279,7 @@ def preset_from_content_item(
     source_account: str,
     name: str,
     artwork: str | None,
+    native_item: str | None = None,
 ) -> Optional[Preset]:
     """Turn a speaker-reported ContentItem into a preset row (the one importer).
 
@@ -273,6 +301,7 @@ def preset_from_content_item(
     if resolved is None:
         return None
     station_uuid, station_url, preset_source, resolved_name = resolved
+    native = source not in _MODELLED_SOURCES
     return Preset(
         device_id=device_id,
         preset_number=slot,
@@ -280,4 +309,6 @@ def preset_from_content_item(
         station_name=resolved_name or "Unknown",
         station_url=station_url,
         source=preset_source,
+        source_account=(source_account or None) if native else None,
+        native_item=native_item if native else None,
     )

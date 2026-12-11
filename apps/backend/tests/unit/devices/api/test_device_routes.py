@@ -499,6 +499,27 @@ class TestCapabilitiesEndpoint:
         assert response.status_code == 200
         assert response.json()["device_id"] == "TEST123"
 
+    def test_capabilities_stored_before_listed_sources_still_answer(
+        self, client, mock_device_service
+    ):
+        """Capabilities persisted by an older release lack listed_sources: the typed
+        response reports it as unknown (null) and keeps every stored key (task 10)."""
+        mock_device_service.get_device_capabilities = AsyncMock(
+            return_value={
+                "device_id": "TEST123",
+                "device_type": "SoundTouch 10",
+                "features": {"bass_control": True},
+                "sources": ["AUX"],
+                "legacy_extra": 1,
+            }
+        )
+
+        body = client.get("/api/devices/TEST123/capabilities").json()
+
+        assert body["listed_sources"] is None
+        assert body["features"]["bass_control"] is True
+        assert body["legacy_extra"] == 1
+
     def test_get_capabilities_generic_exception_returns_500(
         self, client, mock_device_service
     ):

@@ -5,10 +5,13 @@
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw); skips without CYPRESS_OCT_URL,
  * CYPRESS_HW_DEVICE_ID and CYPRESS_HW_HOUSEHOLD (the expected household account id).
  * Opens the wizard at step 8 for the device, clicks "Geräte-Setup abschließen" and expects the
- * household line with that account. With CYPRESS_HW_REBOOT=1 it also clicks the restart button
- * and waits until the speaker's own /info (port 8090) reports the household account with the
- * same number of presets as before. Writes to the speaker: the account file when it differs
- * (OCT's finalize), a reboot with CYPRESS_HW_REBOOT=1. Check the file and sources outside.
+ * household line with that account (finalize writes nothing account-related: GAP-03). With
+ * CYPRESS_HW_REBOOT=1 it also clicks the restart button (sync + the firmware's sys reboot), then
+ * "Vollständige Überprüfung starten", which pairs the speaker through its own setMargeAccount
+ * before verifying, and waits until the speaker's own /info (port 8090) reports the household
+ * account with the same number of presets as before. Writes to the speaker: Sources.xml only on
+ * a factory-new speaker; with CYPRESS_HW_REBOOT=1 a reboot and the pairing call. The speaker
+ * must reach this OCT (its override and hosts point here) for the pairing round trip.
  */
 import { expect, test } from "@playwright/test";
 
@@ -49,6 +52,9 @@ test("wizard step 8 puts the speaker into the household account", async ({ page,
   if (!reboot) return;
 
   await page.getByRole("button", { name: "Gerät jetzt neu starten" }).click();
+  await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
+  // GAP-03: the account is paired only now, with the OCT override active after the reboot
+  await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
   await expect
     .poll(
       async () => {

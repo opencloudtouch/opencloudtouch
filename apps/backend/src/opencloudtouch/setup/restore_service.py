@@ -4,13 +4,24 @@ Handles backup scanning and restore execution for undoing all OCT
 modifications on a SoundTouch device.
 """
 
+import json
 import logging
 import re
 import time
-from pathlib import Path
+import xml.etree.ElementTree as StdET  # serialising only; parsing uses defusedxml
 from typing import Optional
 
+import httpx
+from defusedxml import ElementTree as ET
+
+from opencloudtouch.oct_core.cli import sys_reboot
+from opencloudtouch.setup.config_service import validate_override_config
+from opencloudtouch.setup.hosts_service import require_localhost_entry
 from opencloudtouch.setup.ntp_service import SoundTouchNtpService
+from opencloudtouch.setup.persistence_service import (
+    _atomic_copy_cmd,
+    _write_file_atomic,
+)
 from opencloudtouch.setup.restore_models import (
     BackupFileInfo,
     BackupScanResult,
@@ -58,6 +69,16 @@ def _tar_flags(archive_path: str, operation: str) -> str:
     return f"{operation}{gzip}f"
 
 
+# Backup members are extracted here first, then validated and written atomically (GAP-01)
+_EXTRACT_DIR = "/tmp/oct-restore"
+_STOCK_CONFIG = (
+    "opt/Bose/etc/SoundTouchSdkPrivateCfg.xml"  # written in place by old OCT versions
+)
+_OVERRIDES = ("mnt/nv/OverrideSdkPrivateCfg.xml", "mnt/nv/SoundTouchSdkPrivateCfg.xml")
+_PRESETS_MEMBER = "mnt/nv/BoseApp-Persistence/1/Presets.xml"
+_SPEAKER_TIMEOUT = 10.0
+_SPEAKER_HTTP_PORT = 8090
+
 # Map filename volume suffix to VolumeType value
 _VOLUME_MAP = {
     "rootfs": "rootfs",
@@ -74,9 +95,27 @@ class RestoreService:
     for filename parsing) and adds restore-specific logic.
     """
 
-    def __init__(self, wizard_service=None, device_repo=None) -> None:
+    def __init__(self, wizard_service=None, device_repo=None, audit_repo=None) -> None:
         self._wizard_service = wizard_service
         self._device_repo = device_repo
+        self._audit_repo = audit_repo
+
+    async def _record(self, device_id: str, event: str, **detail: object) -> None:
+        """Record a restore state in the wizard audit log (a reloaded page reads it back).
+
+        Best effort: a failing log must never break a restore that writes to a speaker.
+        """
+        if self._audit_repo is None:
+            return
+        try:
+            await self._audit_repo.add_entry(
+                device_id=device_id,
+                category="restore_operation",
+                event=event,
+                detail=json.dumps(detail) if detail else None,
+            )
+        except Exception as exc:
+            logger.warning("Restore audit entry %s not stored: %s", event, exc)
 
     @staticmethod
     def _parse_backup_filename(filename: str) -> Optional[BackupFileInfo]:
@@ -253,6 +292,7 @@ class RestoreService:
         """
         start = time.time()
         steps: list[RestoreStep] = []
+        await self._record(device_id, "started", restore_type=restore_type)
 
         async with ssh_operation(device_ip, "restore", write=True) as ssh:
             # ssh_operation(write=True) made / and /mnt/nv writable and restores their previous mode
@@ -281,18 +321,33 @@ class RestoreService:
             step = await self._remove_remote_services(ssh)
             steps.append(step)
 
-        # Update setup_status
-        if self._device_repo:
-            await self._device_repo.update_setup_status(device_id, "restored")
-
+        for done in steps:
+            await self._record(
+                device_id, f"{done.name.value}:{done.status.value}", error=done.error
+            )
         all_ok = all(
             s.status in (StepStatus.COMPLETED, StepStatus.SKIPPED) for s in steps
         )
+        rebooted = False
+        if all_ok:
+            # GAP-40: the files take effect only after a reboot; a failed restore is not
+            # rebooted, so the speaker is not restarted into a half-restored state.
+            async with ssh_operation(device_ip, "restore-reboot") as ssh:
+                step = await self._reboot_device(ssh)
+            steps.append(step)
+            await self._record(
+                device_id, f"{step.name.value}:{step.status.value}", error=step.error
+            )
+            rebooted = step.status == StepStatus.COMPLETED
+            all_ok = rebooted
+            if self._device_repo:
+                await self._device_repo.update_setup_status(device_id, "restored")
 
         return RestoreResult(
             success=all_ok,
             restore_type=restore_type,
             steps=steps,
+            device_rebooted=rebooted,
             total_duration_seconds=time.time() - start,
         )
 
@@ -325,23 +380,17 @@ class RestoreService:
     async def _restore_config(
         self, ssh, restore_type: str, backup_set: Optional[dict] = None
     ) -> RestoreStep:
-        """Restore config XML files."""
+        """Restore the override (and, for old OCT setups, the stock config) or remove it."""
         step = RestoreStep(name=RestoreStepName.CONFIG)
         start = time.time()
 
-        # Override paths that OCT may have created
-        override_paths = [
-            "/mnt/nv/OverrideSdkPrivateCfg.xml",
-            "/mnt/nv/SoundTouchSdkPrivateCfg.xml",
-        ]
-
         try:
             if restore_type == "backup" and backup_set:
-                await self._extract_config_from_backup(ssh, backup_set, override_paths)
+                await self._restore_config_from_backup(ssh, backup_set)
             else:
                 # Clean restore: delete overrides only, never firmware config
-                for override in override_paths:
-                    await ssh.execute(f"rm -f {override}")
+                for override in _OVERRIDES:
+                    await ssh.execute(f"rm -f /{override}")
 
             step.status = StepStatus.COMPLETED
             step.set_message("config_restored", "Config files restored")
@@ -355,72 +404,95 @@ class RestoreService:
         step.duration_seconds = time.time() - start
         return step
 
-    async def _extract_config_from_backup(
-        self, ssh, backup_set: dict, override_paths: list[str]
-    ) -> None:
-        """Extract config files from backup archives on device."""
+    async def _extract_member(self, ssh, archive: str, member: str) -> Optional[str]:
+        """Content of *member* from *archive*, extracted into a temp folder (None if absent)."""
+        await ssh.execute(f"rm -rf {_EXTRACT_DIR} && mkdir -p {_EXTRACT_DIR}")
+        result = await ssh.execute(
+            f"tar {_tar_flags(archive, 'x')} {archive} -C {_EXTRACT_DIR} {member} 2>/dev/null"
+        )
+        if result.exit_code != 0:
+            return None
+        read = await ssh.execute(f"cat {_EXTRACT_DIR}/{member}")
+        return read.output if read.exit_code == 0 else None
+
+    async def _restore_validated_config(self, ssh, archive: str, member: str) -> bool:
+        """Validate a backed-up config file and write it atomically; False if not in backup."""
+        content = await self._extract_member(ssh, archive, member)
+        if content is None:
+            return False
+        validate_override_config(
+            content
+        )  # raises: a bad file must never reach the speaker
+        await _write_file_atomic(ssh, f"/{member}", content)
+        return True
+
+    async def _restore_config_from_backup(self, ssh, backup_set: dict) -> None:
         files = backup_set.get("files", [])
         has_config_archive = any(f.get("volume_type") == "config" for f in files)
-        for file_ref in files:
-            file_path = file_ref.get("file_path", "")
-            vol = file_ref.get("volume_type", "")
-            # The small config archive is read in about a second; the rootfs archive (the whole 140 MB tar)
-            # only for backups made before the config archive existed.
-            if vol == "config" or (vol == "rootfs" and not has_config_archive):
-                await ssh.execute(
-                    f"tar {_tar_flags(file_path, 'x')} {file_path} -C / "
-                    "opt/Bose/etc/SoundTouchSdkPrivateCfg.xml 2>/dev/null"
-                )
-            elif vol == "persistent":
-                await self._extract_or_delete_overrides(ssh, file_path, override_paths)
-
-    async def _extract_or_delete_overrides(
-        self, ssh, archive_path: str, override_paths: list[str]
-    ) -> None:
-        """Try extracting overrides from archive; delete if not present."""
-        for override in override_paths:
-            result = await ssh.execute(
-                f"tar {_tar_flags(archive_path, 'x')} {archive_path} -C / "
-                f"{override.lstrip('/')} 2>/dev/null"
-            )
-            if result.exit_code != 0:
-                # Not in archive → delete override (OCT created it)
-                await ssh.execute(f"rm -f {override}")
+        try:
+            for file_ref in files:
+                archive = file_ref.get("file_path", "")
+                vol = file_ref.get("volume_type", "")
+                # The small config archive is read in about a second; the rootfs archive (the
+                # whole 140 MB tar) only for backups made before the config archive existed.
+                if vol == "config" or (vol == "rootfs" and not has_config_archive):
+                    await self._restore_validated_config(ssh, archive, _STOCK_CONFIG)
+                elif vol == "persistent":
+                    for override in _OVERRIDES:
+                        if not await self._restore_validated_config(
+                            ssh, archive, override
+                        ):
+                            # Not in the backup: OCT created it, so it goes
+                            await ssh.execute(f"rm -f /{override}")
+        finally:
+            await ssh.execute(f"rm -rf {_EXTRACT_DIR}")
 
     async def _restore_presets(
         self, ssh, restore_type: str = "clean", backup_set: Optional[dict] = None
     ) -> RestoreStep:
-        """Restore presets to empty template or from backup."""
+        """Restore presets through the speaker's own API (removePreset / storePreset).
+
+        Writing Presets.xml while BoseApp runs is undone on the firmware reboot, which
+        persists BoseApp's in-memory list (GAP-40). The API is persisted by BoseApp itself.
+        """
         step = RestoreStep(name=RestoreStepName.PRESETS)
         start = time.time()
+        speaker = f"http://{ssh.host}:{_SPEAKER_HTTP_PORT}"  # NOSONAR: speakers serve HTTP only
 
         try:
-            # Find Presets.xml on device
-            result = await ssh.execute("find /mnt/nv -name Presets.xml 2>/dev/null")
-            if result.exit_code != 0 or not result.output.strip():
-                step.status = StepStatus.SKIPPED
-                step.set_message(
-                    "presets_clean", "No Presets.xml found on device (already clean)"
-                )
-                step.duration_seconds = time.time() - start
-                return step
-
-            preset_path = result.output.strip().split("\n")[0].strip()
-
+            wanted: dict[str, StdET.Element] = {}
             if restore_type == "backup" and backup_set:
-                extracted = await self._extract_presets_from_backup(
-                    ssh, backup_set, preset_path
-                )
-                if not extracted:
-                    await self._write_empty_presets(ssh, preset_path)
-            else:
-                await self._write_empty_presets(ssh, preset_path)
+                wanted = await self._backed_up_presets(ssh, backup_set)
+            async with httpx.AsyncClient(timeout=_SPEAKER_TIMEOUT) as client:
+                current = await client.get(f"{speaker}/presets")
+                current.raise_for_status()
+                on_speaker = {
+                    p.get("id", "")
+                    for p in ET.fromstring(current.text).findall("preset")
+                }
+                for slot, item in sorted(wanted.items()):
+                    body = f'<preset id="{slot}">{StdET.tostring(item, encoding="unicode")}</preset>'
+                    response = await client.post(
+                        f"{speaker}/storePreset",
+                        content=body,
+                        headers={"Content-Type": "application/xml"},
+                    )
+                    response.raise_for_status()
+                for slot in sorted(on_speaker - set(wanted)):
+                    response = await client.post(
+                        f"{speaker}/removePreset",
+                        content=f'<preset id="{slot}"/>',
+                        headers={"Content-Type": "application/xml"},
+                    )
+                    response.raise_for_status()
 
             step.status = StepStatus.COMPLETED
+            removed = len(on_speaker - set(wanted))
             step.set_message(
                 "presets_restored",
-                f"Presets restored at {preset_path}",
-                path=preset_path,
+                f"{len(wanted)} presets restored, {removed} removed",
+                restored=len(wanted),
+                removed=removed,
             )
         except Exception as e:
             step.status = StepStatus.FAILED
@@ -432,30 +504,27 @@ class RestoreService:
         step.duration_seconds = time.time() - start
         return step
 
-    async def _extract_presets_from_backup(
-        self, ssh, backup_set: dict, preset_path: str
-    ) -> bool:
-        """Try extracting Presets.xml from nv archive. Returns True on success."""
-        for file_ref in backup_set.get("files", []):
-            if file_ref.get("volume_type") != "persistent":
-                continue
-            file_path = file_ref.get("file_path", "")
-            r = await ssh.execute(
-                f"tar {_tar_flags(file_path, 'x')} {file_path} -C / "
-                f"{preset_path.lstrip('/')} 2>/dev/null"
-            )
-            if r.exit_code == 0:
-                return True
-        return False
-
-    async def _write_empty_presets(self, ssh, preset_path: str) -> None:
-        """Write empty presets template to device via base64 pipe."""
-        import base64
-
-        template_path = Path(__file__).parent / "data" / "empty_presets.xml"
-        content = template_path.read_bytes()
-        b64 = base64.b64encode(content).decode("ascii")
-        await ssh.execute(f"echo '{b64}' | base64 -d > {preset_path}")
+    async def _backed_up_presets(
+        self, ssh, backup_set: dict
+    ) -> dict[str, StdET.Element]:
+        """slot -> ContentItem from the backup's Presets.xml (empty if it has none)."""
+        try:
+            for file_ref in backup_set.get("files", []):
+                if file_ref.get("volume_type") != "persistent":
+                    continue
+                content = await self._extract_member(
+                    ssh, file_ref.get("file_path", ""), _PRESETS_MEMBER
+                )
+                if content:
+                    root = ET.fromstring(content)
+                    return {
+                        p.get("id", ""): item
+                        for p in root.findall("preset")
+                        if (item := p.find("ContentItem")) is not None
+                    }
+            return {}
+        finally:
+            await ssh.execute(f"rm -rf {_EXTRACT_DIR}")
 
     async def _restore_hosts(self, ssh) -> RestoreStep:
         """Remove OCT block from /etc/hosts."""
@@ -495,11 +564,9 @@ class RestoreService:
 
             new_content = "\n".join(clean_lines) + "\n"
 
-            # Write back via base64 pipe
-            import base64
-
-            b64 = base64.b64encode(new_content.encode()).decode("ascii")
-            await ssh.execute(f"echo '{b64}' | base64 -d > /etc/hosts")
+            # Never a truncating write onto the live file, never without localhost (GAP-04)
+            require_localhost_entry(new_content)
+            await _write_file_atomic(ssh, "/etc/hosts", new_content)
 
             step.status = StepStatus.COMPLETED
             step.set_message("hosts_restored", "OCT block removed from /etc/hosts")
@@ -532,7 +599,7 @@ class RestoreService:
                 return step
 
             result = await ssh.execute(
-                f"cp {backup_path} {SoundTouchNtpService.NTP_PATH}"
+                _atomic_copy_cmd(backup_path, SoundTouchNtpService.NTP_PATH)
             )
             if result.exit_code != 0:
                 step.status = StepStatus.FAILED
@@ -627,17 +694,13 @@ class RestoreService:
             file_info.validation_params = {"expected": expected}
 
     async def _reboot_device(self, ssh) -> RestoreStep:
-        """Reboot the device via SSH."""
+        """Flush to flash, then reboot through the firmware's ``sys reboot`` (GAP-03)."""
         step = RestoreStep(name=RestoreStepName.REBOOT)
         start = time.time()
 
         try:
-            # Send reboot command (may disconnect SSH)
-            try:
-                await ssh.execute("reboot")
-            except Exception:
-                # SSH disconnect on reboot is expected
-                pass
+            await ssh.execute("sync")
+            await sys_reboot(ssh.host)
 
             step.status = StepStatus.COMPLETED
             step.set_message("reboot_sent", "Reboot command sent")

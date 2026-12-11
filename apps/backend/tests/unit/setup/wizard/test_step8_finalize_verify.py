@@ -1,4 +1,5 @@
-"""Tests for setup/wizard/step8_finalize_verify.py's finalize_device() -- Issue #184."""
+"""Tests for setup/wizard/step8_finalize_verify.py: finalize, firmware reboot and
+account pairing (Issue #184, GAP-03)."""
 
 from contextlib import nullcontext
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -6,27 +7,22 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from opencloudtouch.setup.account_pairing_service import AccountPairingResult
-from opencloudtouch.setup.persistence_service import ForceWriteResult
-from opencloudtouch.setup.ssh_client import CommandResult
+from opencloudtouch.setup.persistence_service import SourcesXmlResult
+from opencloudtouch.setup.ssh_client import CommandResult, SSHConnectionResult
 from opencloudtouch.setup.wizard import WizardService
 
+_STEP8 = "opencloudtouch.setup.wizard.step8_finalize_verify"
 
-def _make_device_repo(existing_uuid_owner=None):
-    """Create mock device repo."""
+
+def _make_device_repo(household="1234567"):
     repo = AsyncMock()
-    if existing_uuid_owner:
-        device = MagicMock()
-        device.device_id = existing_uuid_owner
-        repo.get_by_account_uuid = AsyncMock(return_value=device)
-    else:
-        repo.get_by_account_uuid = AsyncMock(return_value=None)
     repo.get_by_device_id = AsyncMock(return_value=MagicMock(device_id="AABBCCDDEEFF"))
+    repo.get_household_account_uuid = AsyncMock(return_value=household)
     repo.update_marge_account_uuid = AsyncMock()
     return repo
 
 
 def _mock_ssh():
-    """Create a mock SSH client."""
     ssh = AsyncMock()
     ssh.write_access = MagicMock(return_value=nullcontext())
     ssh.execute = AsyncMock(
@@ -35,460 +31,256 @@ def _mock_ssh():
     return ssh
 
 
-class TestFinalizeDeviceNoUUID:
-    """Device has no UUID -- should generate and set."""
+async def _finalize(service, reported="5448503", sources=None, ssh=None):
+    """Run finalize_device with the speaker's /info and SSH mocked."""
+    ssh = ssh or _mock_ssh()
+    with (
+        patch(
+            f"{_STEP8}.ensure_sources_xml",
+            new_callable=AsyncMock,
+            return_value=sources or SourcesXmlResult(success=True, had_existing=True),
+        ) as write_sources,
+        patch(
+            f"{_STEP8}.check_marge_account_uuid",
+            new_callable=AsyncMock,
+            return_value=reported,
+        ),
+        patch(
+            f"{_STEP8}.ensure_household_account_uuid", new_callable=AsyncMock
+        ) as pair,
+        patch("opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient") as ssh_cls,
+    ):
+        ssh_cls.return_value.__aenter__ = AsyncMock(return_value=ssh)
+        ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
+    return result, write_sources, pair, ssh
+
+
+class TestFinalizeDevice:
+    """Finalize prepares the speaker; the account is paired only after the reboot."""
 
     @pytest.mark.asyncio
-    async def test_generates_uuid_when_missing(self):
-        uuid_source = "household"
-        repo = _make_device_repo()
-        sources = object()
-        service = WizardService(device_repo=repo, source_repo=sources)
-
-        with (
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-                new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True,
-                    had_uuid=False,
-                    uuid="1234567",
-                    message="UUID set via SSH",
-                    uuid_source=uuid_source,
-                ),
-            ) as pairing,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
-                new_callable=AsyncMock,
-                return_value=ForceWriteResult(
-                    success=True,
-                    written_path="/mnt/nv/BoseApp-Persistence/1/Sources.xml",
-                ),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="1234567",
-            ),
-            patch(
-                "opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient",
-            ) as mock_ssh_cls,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._write_file_atomic",
-                new_callable=AsyncMock,
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._file_exists",
-                new_callable=AsyncMock,
-                return_value=False,
-            ),
-            patch("httpx.AsyncClient") as mock_http,
-        ):
-            mock_ssh = _mock_ssh()
-            mock_ssh_cls.return_value.__aenter__ = AsyncMock(return_value=mock_ssh)
-            mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-
-            mock_client = AsyncMock()
-            mock_resp = MagicMock()
-            mock_resp.text = "<info><name>Kitchen</name><margeAccountUUID>1234567</margeAccountUUID></info>"
-            mock_client.get = AsyncMock(return_value=mock_resp)
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_http.return_value = mock_client
-
-            result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
-
-            assert result["success"] is True
-            assert result["uuid"] == "1234567"
-            assert result["had_uuid"] is False
-            assert result["uuid_source"] == "household"
-            # The pairing writes OCT's DB itself, before the speaker is touched.
-            pairing.assert_awaited_once_with(
-                device_ip="192.168.1.100",
-                device_id="AABBCCDDEEFF",
-                device_repo=repo,
-                source_repo=sources,
-            )
-            repo.update_marge_account_uuid.assert_not_called()
-
-
-class TestFinalizeDeviceExistingUUID:
-    """Device has unique UUID -- should keep it."""
-
-    @pytest.mark.asyncio
-    async def test_keeps_existing_unique_uuid(self):
-        repo = _make_device_repo(existing_uuid_owner="AABBCCDDEEFF")
+    async def test_names_household_account_without_pairing(self):
+        repo = _make_device_repo(household="1234567")
         service = WizardService(device_repo=repo)
 
-        with (
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-                new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True,
-                    had_uuid=True,
-                    uuid="5448503",
-                    message="Device has unique UUID",
-                ),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
-                new_callable=AsyncMock,
-                return_value=ForceWriteResult(
-                    success=True,
-                    written_path="/mnt/nv/BoseApp-Persistence/1/Sources.xml",
-                    had_existing=True,
-                    backup_path="/mnt/nv/BoseApp-Persistence/1/Sources.xml.bak",
-                ),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="5448503",
-            ),
-            patch(
-                "opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient",
-            ) as mock_ssh_cls,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._write_file_atomic",
-                new_callable=AsyncMock,
-                return_value=0,
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._file_exists",
-                new_callable=AsyncMock,
-                return_value=False,
-            ),
-            patch("httpx.AsyncClient") as mock_http,
-        ):
-            mock_ssh = _mock_ssh()
-            mock_ssh_cls.return_value.__aenter__ = AsyncMock(return_value=mock_ssh)
-            mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        result, write_sources, pair, ssh = await _finalize(service, reported="5448503")
 
-            mock_client = AsyncMock()
-            mock_resp = MagicMock()
-            mock_resp.text = "<info><name>Kitchen</name><margeAccountUUID>5448503</margeAccountUUID></info>"
-            mock_client.get = AsyncMock(return_value=mock_resp)
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_http.return_value = mock_client
+        assert result["success"] is True
+        assert result["uuid"] == "1234567"
+        assert result["had_uuid"] is True
+        assert result["uuid_source"] == "household"
+        assert result["system_config_written"] is False
+        write_sources.assert_awaited_once_with(ssh)
+        # GAP-03: no pairing and no DB move before the OCT override is active.
+        pair.assert_not_awaited()
+        repo.update_marge_account_uuid.assert_not_awaited()
 
-            result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
+    @pytest.mark.asyncio
+    async def test_never_writes_system_configuration(self):
+        service = WizardService(device_repo=_make_device_repo())
 
-            assert result["success"] is True
-            assert result["uuid"] == "5448503"
-            assert result["had_uuid"] is True
+        _, _, _, ssh = await _finalize(service)
 
+        commands = " ".join(str(c.args[0]) for c in ssh.execute.call_args_list)
+        assert "SystemConfigurationDB" not in commands
+        assert "base64" not in commands
 
-class TestFinalizeDeviceSSHFails:
-    """SSH connection fails -- should return error, no partial state."""
+    @pytest.mark.asyncio
+    async def test_speaker_without_account_derives_household(self):
+        repo = _make_device_repo(household=None)
+        service = WizardService(device_repo=repo)
+
+        result, _, _, _ = await _finalize(service, reported=None)
+
+        assert result["success"] is True
+        assert result["had_uuid"] is False
+        assert len(result["uuid"]) == 7
+
+    @pytest.mark.asyncio
+    async def test_sources_failure_is_reported(self):
+        service = WizardService(device_repo=_make_device_repo())
+
+        result, _, _, _ = await _finalize(
+            service, sources=SourcesXmlResult(success=False, error="disk")
+        )
+
+        assert result["success"] is True
+        assert result["sources_written"] is False
+        assert "FAILED" in result["message"]
 
     @pytest.mark.asyncio
     async def test_ssh_failure_returns_error(self):
-        repo = _make_device_repo()
-        service = WizardService(device_repo=repo)
-
+        service = WizardService(device_repo=_make_device_repo())
         with (
             patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
+                f"{_STEP8}.check_marge_account_uuid",
                 new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True,
-                    had_uuid=False,
-                    uuid="1234567",
-                ),
+                return_value=None,
             ),
-            patch(
-                "opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient",
-            ) as mock_ssh_cls,
+            patch("opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient") as ssh_cls,
         ):
-            mock_ssh_cls.return_value.__aenter__ = AsyncMock(
+            ssh_cls.return_value.__aenter__ = AsyncMock(
                 side_effect=ConnectionError("SSH down")
             )
-            mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-
+            ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
 
-            assert result["success"] is False
-            assert result["error"] is not None
-
-
-class TestFinalizeDeviceUUIDFails:
-    """UUID setup fails -- should return error."""
+        assert result["success"] is False
+        assert "SSH connection" in result["error"]
 
     @pytest.mark.asyncio
-    async def test_uuid_failure_returns_error(self):
-        repo = _make_device_repo()
-        service = WizardService(device_repo=repo)
-
-        with patch(
-            "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-            new_callable=AsyncMock,
-            return_value=AccountPairingResult(
-                success=False,
-                had_uuid=False,
-                error="SSH failed",
-            ),
-        ):
-            result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
-
-            assert result["success"] is False
-            assert "SSH failed" in result["error"]
-
-
-class TestFinalizeDeviceMissingDatabaseRow:
-    """Step 8 reports a failed UUID persistence instead of claiming success."""
-
-    @pytest.mark.asyncio
-    async def test_missing_row_fails_before_sources_are_written(self):
+    async def test_missing_row_fails_before_anything_is_written(self):
         repo = _make_device_repo()
         repo.get_by_device_id.return_value = None
         service = WizardService(device_repo=repo)
 
-        with (
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-                new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True, had_uuid=False, uuid="1234567"
-                ),
-            ) as uuid_setup,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
-                new_callable=AsyncMock,
-            ) as write_sources,
-        ):
+        with patch(f"{_STEP8}.ensure_sources_xml", new_callable=AsyncMock) as write:
             result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
 
         assert result["success"] is False
         assert "not found" in result["error"].lower()
-        uuid_setup.assert_not_awaited()
-        repo.update_marge_account_uuid.assert_not_awaited()
-        write_sources.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_db_error_in_pairing_aborts_finalize(self):
-        """A DB error while pairing remains an error with no Sources.xml write."""
-        repo = _make_device_repo()
-        service = WizardService(device_repo=repo)
-
-        with (
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-                new_callable=AsyncMock,
-                side_effect=ValueError("Device not found: AABBCCDDEEFF"),
-            ) as uuid_setup,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
-                new_callable=AsyncMock,
-            ) as write_sources,
-        ):
-            result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
-
-        assert result["success"] is False
-        assert "Device not found" in result["error"]
-        uuid_setup.assert_awaited_once()
-        write_sources.assert_not_awaited()
-
-
-class TestFinalizeDeviceNoRepo:
-    """No device repo available -- should return error."""
+        write.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_no_repo_returns_error(self):
-        service = WizardService(device_repo=None)
-
-        result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
-
+        result = await WizardService(device_repo=None).finalize_device(
+            "192.168.1.100", "AABBCCDDEEFF"
+        )
         assert result["success"] is False
         assert "repository" in result["error"].lower()
 
+    @pytest.mark.asyncio
+    async def test_idempotent(self):
+        service = WizardService(device_repo=_make_device_repo())
 
-class TestFinalizeSystemConfig:
-    """SystemConfigurationDB.xml handling."""
+        r1, _, _, _ = await _finalize(service)
+        r2, _, _, _ = await _finalize(service)
+
+        assert r1 == r2
+
+
+class TestPairAccount:
+    """After the reboot the speaker is paired through setMargeAccount (GAP-03)."""
 
     @pytest.mark.asyncio
-    async def test_creates_sysconfig_when_missing(self):
+    async def test_delegates_to_household_pairing(self):
         repo = _make_device_repo()
-        service = WizardService(device_repo=repo)
+        sources = object()
+        service = WizardService(device_repo=repo, source_repo=sources)
 
-        with (
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-                new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True,
-                    had_uuid=False,
-                    uuid="1234567",
-                ),
+        with patch(
+            f"{_STEP8}.ensure_household_account_uuid",
+            new_callable=AsyncMock,
+            return_value=AccountPairingResult(
+                success=True, had_uuid=True, uuid="1234567", message="paired"
             ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
-                new_callable=AsyncMock,
-                return_value=ForceWriteResult(success=True),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="1234567",
-            ),
-            patch(
-                "opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient",
-            ) as mock_ssh_cls,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._write_file_atomic",
-                new_callable=AsyncMock,
-                return_value=0,
-            ) as mock_write,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._file_exists",
-                new_callable=AsyncMock,
-                return_value=False,
-            ),
-            patch("httpx.AsyncClient") as mock_http,
-        ):
-            mock_ssh = _mock_ssh()
-            mock_ssh_cls.return_value.__aenter__ = AsyncMock(return_value=mock_ssh)
-            mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        ) as pairing:
+            result = await service.pair_account("192.168.1.100", "AABBCCDDEEFF")
 
-            mock_client = AsyncMock()
-            mock_resp = MagicMock()
-            mock_resp.text = "<info><name>Test</name><margeAccountUUID>1234567</margeAccountUUID></info>"
-            mock_client.get = AsyncMock(return_value=mock_resp)
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_http.return_value = mock_client
-
-            result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
-
-            assert result["success"] is True
-            assert result["system_config_written"] is True
-            mock_write.assert_called_once()
+        assert result == {
+            "success": True,
+            "uuid": "1234567",
+            "had_uuid": True,
+            "message": "paired",
+            "error": None,
+        }
+        pairing.assert_awaited_once_with(
+            device_ip="192.168.1.100",
+            device_id="AABBCCDDEEFF",
+            device_repo=repo,
+            source_repo=sources,
+        )
 
     @pytest.mark.asyncio
-    async def test_overwrites_sysconfig_when_existing(self):
-        """Existing SystemConfigurationDB.xml with wrong content must be overwritten."""
+    async def test_pairing_error_is_returned(self):
+        service = WizardService(device_repo=_make_device_repo())
+        with patch(
+            f"{_STEP8}.ensure_household_account_uuid",
+            new_callable=AsyncMock,
+            return_value=AccountPairingResult(
+                success=False, had_uuid=False, error="setMargeAccount answered HTTP 500"
+            ),
+        ):
+            result = await service.pair_account("192.168.1.100", "AABBCCDDEEFF")
+
+        assert result["success"] is False
+        assert result["error"] == "setMargeAccount answered HTTP 500"
+
+    @pytest.mark.asyncio
+    async def test_unknown_device_is_not_paired(self):
         repo = _make_device_repo()
+        repo.get_by_device_id.return_value = None
         service = WizardService(device_repo=repo)
+        with patch(
+            f"{_STEP8}.ensure_household_account_uuid", new_callable=AsyncMock
+        ) as pairing:
+            result = await service.pair_account("192.168.1.100", "AABBCCDDEEFF")
 
-        with (
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-                new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True,
-                    had_uuid=False,
-                    uuid="1234567",
-                ),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
-                new_callable=AsyncMock,
-                return_value=ForceWriteResult(success=True),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="1234567",
-            ),
-            patch(
-                "opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient",
-            ) as mock_ssh_cls,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._write_file_atomic",
-                new_callable=AsyncMock,
-                return_value=0,
-            ) as mock_write,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._file_exists",
-                new_callable=AsyncMock,
-                return_value=False,
-            ),
-            patch("httpx.AsyncClient") as mock_http,
-        ):
-            mock_ssh = _mock_ssh()
-            mock_ssh_cls.return_value.__aenter__ = AsyncMock(return_value=mock_ssh)
-            mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-
-            mock_client = AsyncMock()
-            mock_resp = MagicMock()
-            mock_resp.text = "<info><name>Büro</name><margeAccountUUID>1234567</margeAccountUUID></info>"
-            mock_client.get = AsyncMock(return_value=mock_resp)
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_http.return_value = mock_client
-
-            result = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
-
-            assert result["success"] is True
-            assert result["system_config_written"] is True
-            mock_write.assert_called_once()
-            # Verify correct content was written
-            written_content = mock_write.call_args.args[2]
-            assert "<AccountUUID>1234567</AccountUUID>" in written_content
-            assert "<acctMode>local</acctMode>" in written_content
-
-
-class TestFinalizeIdempotent:
-    """Calling twice produces same result."""
+        assert result["success"] is False
+        pairing.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_second_call_is_noop(self):
-        repo = _make_device_repo(existing_uuid_owner="AABBCCDDEEFF")
-        service = WizardService(device_repo=repo)
+    async def test_no_repo_returns_error(self):
+        result = await WizardService(device_repo=None).pair_account(
+            "192.168.1.100", "AABBCCDDEEFF"
+        )
+        assert result["success"] is False
 
+
+class TestRebootDevice:
+    """GAP-03: sync, wait for BoseApp's flush, then the firmware's ``sys reboot``."""
+
+    def _ssh(self, connected=True):
+        ssh = AsyncMock()
+        ssh.connect = AsyncMock(
+            return_value=SSHConnectionResult(
+                success=connected, error=None if connected else "refused"
+            )
+        )
+        ssh.execute = AsyncMock(
+            return_value=CommandResult(success=True, output="", exit_code=0)
+        )
+        return ssh
+
+    @pytest.mark.asyncio
+    async def test_syncs_then_uses_firmware_reboot(self):
+        ssh = self._ssh()
         with (
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.ensure_household_account_uuid",
-                new_callable=AsyncMock,
-                return_value=AccountPairingResult(
-                    success=True,
-                    had_uuid=True,
-                    uuid="5448503",
-                ),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.force_write_sources_xml",
-                new_callable=AsyncMock,
-                return_value=ForceWriteResult(success=True, had_existing=True),
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="5448503",
-            ),
-            patch(
-                "opencloudtouch.setup.wizard_helpers.SoundTouchSSHClient",
-            ) as mock_ssh_cls,
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._write_file_atomic",
-                new_callable=AsyncMock,
-                return_value=0,
-            ),
-            patch(
-                "opencloudtouch.setup.wizard.step8_finalize_verify._file_exists",
-                new_callable=AsyncMock,
-                return_value=False,
-            ),
-            patch("httpx.AsyncClient") as mock_http,
+            patch(f"{_STEP8}.SoundTouchSSHClient", return_value=ssh),
+            patch(f"{_STEP8}._FLUSH_WAIT_SECONDS", 0),
+            patch(f"{_STEP8}.sys_reboot", new_callable=AsyncMock) as reboot,
         ):
-            mock_ssh = _mock_ssh()
-            mock_ssh_cls.return_value.__aenter__ = AsyncMock(return_value=mock_ssh)
-            mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+            result = await WizardService().reboot_device("192.168.1.100")
 
-            mock_client = AsyncMock()
-            mock_resp = MagicMock()
-            mock_resp.text = "<info><name>Test</name><margeAccountUUID>5448503</margeAccountUUID></info>"
-            mock_client.get = AsyncMock(return_value=mock_resp)
-            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_client.__aexit__ = AsyncMock(return_value=False)
-            mock_http.return_value = mock_client
+        assert result == {"success": True}
+        assert [c.args[0] for c in ssh.execute.call_args_list] == ["sync"]
+        reboot.assert_awaited_once_with("192.168.1.100")
 
-            r1 = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
-            r2 = await service.finalize_device("192.168.1.100", "AABBCCDDEEFF")
+    @pytest.mark.asyncio
+    async def test_ssh_failure_does_not_reboot(self):
+        with (
+            patch(f"{_STEP8}.SoundTouchSSHClient", return_value=self._ssh(False)),
+            patch(f"{_STEP8}.sys_reboot", new_callable=AsyncMock) as reboot,
+        ):
+            result = await WizardService().reboot_device("192.168.1.100")
 
-            assert r1["success"] is True
-            assert r2["success"] is True
-            assert r1["uuid"] == r2["uuid"]
-            assert r1["system_config_written"] is True
-            assert r2["system_config_written"] is True
+        assert result["success"] is False
+        assert "SSH connection failed" in result["error"]
+        reboot.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_unreachable_cli_is_an_error(self):
+        with (
+            patch(f"{_STEP8}.SoundTouchSSHClient", return_value=self._ssh()),
+            patch(f"{_STEP8}._FLUSH_WAIT_SECONDS", 0),
+            patch(
+                f"{_STEP8}.sys_reboot",
+                new_callable=AsyncMock,
+                side_effect=ConnectionRefusedError("CLI down"),
+            ),
+        ):
+            result = await WizardService().reboot_device("192.168.1.100")
+
+        assert result["success"] is False
+        assert "Firmware reboot failed" in result["error"]

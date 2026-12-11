@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import SourceSwitch from "../../src/components/SourceSwitch";
+import SourceSwitch, { sourcesFromCapabilities } from "../../src/components/SourceSwitch";
+import type { DeviceCapabilities } from "../../src/api/devices";
+
+/** Only the fields sourcesFromCapabilities reads. */
+const caps = (fields: Partial<DeviceCapabilities>) => fields as DeviceCapabilities;
 
 const setup = (props: Partial<ComponentProps<typeof SourceSwitch>> = {}) => {
   const onSelect = vi.fn();
@@ -93,5 +97,54 @@ describe("SourceSwitch", () => {
   it("points to the explanation why it is disabled", () => {
     setup({ disabled: true, describedBy: "why" });
     expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-describedby", "why");
+  });
+});
+
+// Fleet captures: the ST300 lists no AUX and the Portable no BLUETOOTH in /sources. A key the
+// device cannot play must not look like a working control. Unknown keeps every key.
+describe("SourceSwitch shows only sources the device has", () => {
+  it("hides a source the device does not list", () => {
+    setup({ available: ["presets", "bluetooth"] });
+
+    expect(screen.queryByRole("button", { name: "AUX" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bluetooth" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Presets" })).toBeInTheDocument();
+  });
+
+  it("shows every source while the device's sources are unknown", () => {
+    setup({ available: null });
+
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("keeps the source the device plays now visible", () => {
+    setup({ current: "aux", available: ["presets"] });
+
+    expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("moves the keyboard focus over the visible keys only", () => {
+    setup({ available: ["presets", "bluetooth"] });
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Presets" }), { key: "End" });
+    expect(screen.getByRole("button", { name: "Bluetooth" })).toHaveFocus();
+  });
+});
+
+describe("sourcesFromCapabilities", () => {
+  it("maps the listed sources, whatever their status", () => {
+    expect(
+      sourcesFromCapabilities(caps({ listed_sources: ["AUX", "SPOTIFY", "BLUETOOTH"] }))
+    ).toEqual(["presets", "bluetooth", "aux"]);
+    expect(sourcesFromCapabilities(caps({ listed_sources: ["PRODUCT", "BLUETOOTH"] }))).toEqual([
+      "presets",
+      "bluetooth",
+    ]);
+  });
+
+  it("is unknown when the device's sources were not detected", () => {
+    expect(sourcesFromCapabilities(caps({ listed_sources: null }))).toBeNull();
+    expect(sourcesFromCapabilities(caps({ sources: ["AUX"] }))).toBeNull();
+    expect(sourcesFromCapabilities(undefined)).toBeNull();
   });
 });

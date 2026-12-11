@@ -73,8 +73,8 @@ class TestResolveTuneInStation:
             assert result.streamType == "liveRadio"
 
     @pytest.mark.asyncio
-    async def test_resolve_station_converts_https_to_http(self):
-        """Test that HTTPS stream URLs are converted to HTTP for Bose compatibility."""
+    async def test_resolve_station_keeps_https(self):
+        """HTTPS stream URLs are passed on unchanged (GAP-15)."""
         station_id = "s158432"
         describe_xml = """<?xml version="1.0" encoding="UTF-8"?>
 <opml version="1">
@@ -103,15 +103,12 @@ class TestResolveTuneInStation:
 
             result = await resolve_tunein_station(station_id)
 
-            # HTTPS should be converted to HTTP
-            assert result.audio.streamUrl == "http://secure.stream.example.com/live.mp3"
             assert (
-                result.audio.streams[0].streamUrl
-                == "http://secure.stream.example.com/live.mp3"
+                result.audio.streamUrl == "https://secure.stream.example.com/live.mp3"
             )
             assert (
                 result.audio.streams[1].streamUrl
-                == "http://backup.stream.example.com/live.aac"
+                == "https://backup.stream.example.com/live.aac"
             )
 
     @pytest.mark.asyncio

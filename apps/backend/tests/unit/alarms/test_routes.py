@@ -1,0 +1,76 @@
+"""Alarm API (Milestone 13, task 78)."""
+
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from opencloudtouch.alarms.repository import AlarmRepository
+from opencloudtouch.alarms.service import AlarmService
+from opencloudtouch.core.dependencies import get_alarm_service
+from opencloudtouch.main import app
+
+BODY = {"device_id": "A", "time": "06:45", "days": [0, 1, 2, 3, 4], "preset": 2}
+
+
+@pytest.fixture
+async def client(tmp_path):
+    repo = AlarmRepository(tmp_path / "oct.db")
+    await repo.initialize()
+
+    class Devices:
+        async def get_by_device_id(self, device_id):
+            return (
+                SimpleNamespace(device_id="A", ip="10.0.0.1")
+                if device_id == "A"
+                else None
+            )
+
+    service = AlarmService(repo, Devices())
+    app.dependency_overrides[get_alarm_service] = lambda: service
+    yield TestClient(app)
+    app.dependency_overrides.pop(get_alarm_service, None)
+    await repo.close()
+
+
+async def test_create_list_update_delete(client):
+    created = client.post("/api/alarms", json=BODY)
+    assert created.status_code == 201
+    alarm = created.json()
+    assert alarm["volume"] == 20 and alarm["fade_in"] == 60 and alarm["enabled"] is True
+    assert alarm["last_result"] is None
+
+    listed = client.get("/api/alarms").json()
+    assert [a["id"] for a in listed["alarms"]] == [alarm["id"]]
+    assert listed["server_time"] and listed["time_zone"]
+
+    changed = client.put(f"/api/alarms/{alarm['id']}", json={**BODY, "enabled": False})
+    assert changed.status_code == 200 and changed.json()["enabled"] is False
+
+    assert client.delete(f"/api/alarms/{alarm['id']}").status_code == 204
+    assert client.get("/api/alarms").json()["alarms"] == []
+
+
+async def test_unknown_alarm_and_speaker_give_404(client):
+    assert client.put("/api/alarms/99", json=BODY).status_code == 404
+    assert client.delete("/api/alarms/99").status_code == 404
+    response = client.post("/api/alarms", json={**BODY, "device_id": "nope"})
+    assert response.status_code == 404
+    assert response.json()["code"] == "device_not_found"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"time": "24:00"},
+        {"time": "7:00"},
+        {"days": [7]},
+        {"preset": 0},
+        {"preset": 7},
+        {"volume": 0},
+        {"volume": 101},
+        {"fade_in": 601},
+    ],
+)
+async def test_invalid_alarms_are_refused(client, change):
+    assert client.post("/api/alarms", json={**BODY, **change}).status_code == 422

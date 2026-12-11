@@ -1,22 +1,23 @@
-"""Tests for account_pairing_service — margeAccountUUID check & SSH pairing."""
+"""Tests for account_pairing_service — margeAccountUUID check & setMargeAccount pairing."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+import httpx
+import respx
+
 from opencloudtouch.setup.account_pairing_service import (
-    AccountPairingResult,
     _generate_account_uuid,
-    _update_uuid_in_xml,
     check_marge_account_uuid,
-    ensure_account_uuid,
     ensure_household_account_uuid,
     is_valid_account_uuid,
-    set_account_uuid_via_ssh,
+    pair_with_account,
 )
-from opencloudtouch.setup.ssh_client import CommandResult
 
 # ── Fixtures ──────────────────────────────────────────────────────
+
+_PAIRING = "opencloudtouch.setup.account_pairing_service"
 
 
 _INFO_WITH_UUID = """<?xml version="1.0" encoding="UTF-8" ?>
@@ -51,16 +52,6 @@ _INFO_INVALID_UUID = """<?xml version="1.0" encoding="UTF-8" ?>
   <margeAccountUUID>abc</margeAccountUUID>
   <components/>
 </info>"""
-
-_EXISTING_SYS_CONFIG = """<?xml version="1.0" encoding="UTF-8" ?>
-<SystemConfiguration>
-    <Password />
-    <DeviceName>Kitchen</DeviceName>
-    <AccountUUID>9999999</AccountUUID>
-    <acctMode>local</acctMode>
-    <isMultiDeviceAccount>false</isMultiDeviceAccount>
-</SystemConfiguration>"""
-
 
 # ── check_marge_account_uuid ─────────────────────────────────────
 
@@ -157,283 +148,69 @@ class TestCheckMargeAccountUUID:
             assert result is None
 
 
-# ── _update_uuid_in_xml ──────────────────────────────────────────
+# ── pair_with_account (setMargeAccount, GAP-03) ──────────────────
+
+_SPEAKER = "http://192.168.1.100:8090"
 
 
-class TestUpdateUuidInXml:
-    """Tests for in-place XML update of AccountUUID."""
-
-    def test_updates_existing_uuid(self):
-        result = _update_uuid_in_xml(_EXISTING_SYS_CONFIG, "1234567")
-        assert "1234567" in result
-        assert "9999999" not in result
-        assert "local" in result
-        assert ">true<" in result
-
-    def test_adds_missing_elements(self):
-        xml = "<SystemConfiguration><DeviceName>Test</DeviceName></SystemConfiguration>"
-        result = _update_uuid_in_xml(xml, "7654321")
-        assert "7654321" in result
-        assert "local" in result
-        assert ">true<" in result
+def _info(uuid: str) -> str:
+    return f'<info deviceID="AABBCCDDEEFF"><margeAccountUUID>{uuid}</margeAccountUUID></info>'
 
 
-# ── set_account_uuid_via_ssh ─────────────────────────────────────
-
-
-class TestSetAccountUuidViaSSH:
-    """Tests for setting UUID via SSH file write."""
+class TestPairWithAccount:
+    """The speaker is paired through its own API, never through an SSH file write."""
 
     @pytest.mark.asyncio
-    async def test_success_file_exists(self):
-        ssh = AsyncMock()
-        ssh.execute = AsyncMock(
+    @respx.mock
+    async def test_posts_set_marge_account_and_waits_for_info(self):
+        pair = respx.post(f"{_SPEAKER}/setMargeAccount").mock(
+            return_value=httpx.Response(200, text="<status>/setMargeAccount</status>")
+        )
+        respx.get(f"{_SPEAKER}/info").mock(
             side_effect=[
-                CommandResult(success=True, output="", exit_code=0),  # mkdir
-                CommandResult(
-                    success=True, output=_EXISTING_SYS_CONFIG, exit_code=0
-                ),  # cat (read existing)
-                CommandResult(
-                    success=True,
-                    output="<AccountUUID>1234567</AccountUUID>",
-                    exit_code=0,
-                ),  # verify cat
+                httpx.Response(200, text=_info("9999999")),
+                httpx.Response(200, text=_info("1234567")),
             ]
         )
 
-        with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service._file_exists",
-                new_callable=AsyncMock,
-                return_value=True,
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service._write_file_atomic",
-                new_callable=AsyncMock,
-            ),
-        ):
-            result = await set_account_uuid_via_ssh(ssh, "1234567")
-            assert result.success is True
-            assert result.uuid == "1234567"
+        with patch(f"{_PAIRING}._PAIR_POLL_SECONDS", 0):
+            assert await pair_with_account("192.168.1.100", "1234567") is None
+
+        body = pair.calls.last.request.content.decode()
+        assert "<PairDeviceWithAccount><accountId>1234567</accountId>" in body
+        assert "<userAuthToken>opencloudtouch</userAuthToken>" in body
 
     @pytest.mark.asyncio
-    async def test_success_file_missing_creates_new(self):
-        ssh = AsyncMock()
-        ssh.execute = AsyncMock(
-            side_effect=[
-                CommandResult(success=True, output="", exit_code=0),  # mkdir
-                CommandResult(
-                    success=True,
-                    output="<AccountUUID>1234567</AccountUUID>",
-                    exit_code=0,
-                ),  # verify cat
-            ]
+    @respx.mock
+    async def test_rejected_request_is_an_error(self):
+        respx.post(f"{_SPEAKER}/setMargeAccount").mock(
+            return_value=httpx.Response(500, text="<errors/>")
         )
-
-        with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service._file_exists",
-                new_callable=AsyncMock,
-                return_value=False,
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service._write_file_atomic",
-                new_callable=AsyncMock,
-            ),
-        ):
-            result = await set_account_uuid_via_ssh(ssh, "1234567")
-            assert result.success is True
-            assert result.uuid == "1234567"
-            assert "SSH" in result.message
+        error = await pair_with_account("192.168.1.100", "1234567")
+        assert error == "setMargeAccount answered HTTP 500"
 
     @pytest.mark.asyncio
-    async def test_verification_fails(self):
-        ssh = AsyncMock()
-        ssh.execute = AsyncMock(
-            side_effect=[
-                CommandResult(success=True, output="", exit_code=0),  # mkdir
-                CommandResult(
-                    success=True, output="<AccountUUID>WRONG</AccountUUID>", exit_code=0
-                ),  # verify
-            ]
+    @respx.mock
+    async def test_unreachable_speaker_is_an_error(self):
+        respx.post(f"{_SPEAKER}/setMargeAccount").mock(
+            side_effect=httpx.ConnectError("offline")
         )
-
-        with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service._file_exists",
-                new_callable=AsyncMock,
-                return_value=False,
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service._write_file_atomic",
-                new_callable=AsyncMock,
-            ),
-        ):
-            result = await set_account_uuid_via_ssh(ssh, "1234567")
-            assert result.success is False
-            assert "Verification failed" in result.error
+        error = await pair_with_account("192.168.1.100", "1234567")
+        assert error.startswith("setMargeAccount failed")
 
     @pytest.mark.asyncio
-    async def test_ssh_exception(self):
-        ssh = AsyncMock()
-        ssh.execute = AsyncMock(side_effect=RuntimeError("SSH broken"))
-
-        result = await set_account_uuid_via_ssh(ssh, "1234567")
-        assert result.success is False
-        assert "SSH write failed" in result.error
-
-
-# ── ensure_account_uuid ──────────────────────────────────────────
-
-
-class TestEnsureAccountUuid:
-    """Tests for the orchestration function — only sets UUID when missing."""
-
-    @pytest.mark.asyncio
-    async def test_skips_when_uuid_already_present(self):
+    @respx.mock
+    async def test_account_never_reported_times_out(self):
+        respx.post(f"{_SPEAKER}/setMargeAccount").mock(return_value=httpx.Response(200))
+        respx.get(f"{_SPEAKER}/info").mock(
+            return_value=httpx.Response(200, text=_info("9999999"))
+        )
         with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="5448503",
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service.set_account_uuid_via_ssh",
-                new_callable=AsyncMock,
-            ) as mock_set,
+            patch(f"{_PAIRING}._PAIR_SETTLE_SECONDS", 0),
+            patch(f"{_PAIRING}._PAIR_POLL_SECONDS", 0),
         ):
-            result = await ensure_account_uuid(
-                "192.168.1.100",
-                device_id="AABBCCDDEEFF",
-            )
-
-            assert result.success is True
-            assert result.had_uuid is True
-            assert result.uuid == "5448503"
-            mock_set.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_sets_uuid_when_missing_with_provided_ssh(self):
-        ssh = AsyncMock()
-
-        with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value=None,
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service.set_account_uuid_via_ssh",
-                new_callable=AsyncMock,
-            ) as mock_set,
-        ):
-            from opencloudtouch.setup.account_pairing_service import (
-                AccountPairingResult,
-            )
-
-            mock_set.return_value = AccountPairingResult(
-                success=True, had_uuid=False, uuid="9876543", message="Set via SSH"
-            )
-
-            result = await ensure_account_uuid(
-                "192.168.1.100",
-                ssh=ssh,
-                device_id="AABBCCDDEEFF",
-            )
-
-            assert result.success is True
-            assert result.uuid == "9876543"
-            mock_set.assert_called_once()
-            assert mock_set.call_args[0][0] is ssh
-
-    @pytest.mark.asyncio
-    async def test_sets_uuid_when_missing_creates_ssh(self):
-        with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value=None,
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service.set_account_uuid_via_ssh",
-                new_callable=AsyncMock,
-            ) as mock_set,
-            patch(
-                "opencloudtouch.setup.account_pairing_service.SoundTouchSSHClient",
-            ) as mock_ssh_cls,
-        ):
-            from opencloudtouch.setup.account_pairing_service import (
-                AccountPairingResult,
-            )
-
-            mock_ssh = AsyncMock()
-            mock_ssh_cls.return_value.__aenter__ = AsyncMock(return_value=mock_ssh)
-            mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-
-            mock_set.return_value = AccountPairingResult(
-                success=True, had_uuid=False, uuid="9876543", message="Set via SSH"
-            )
-
-            result = await ensure_account_uuid(
-                "192.168.1.100",
-                device_id="AABBCCDDEEFF",
-            )
-
-            assert result.success is True
-            mock_set.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_returns_error_when_ssh_fails(self):
-        ssh = AsyncMock()
-
-        with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value=None,
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service.set_account_uuid_via_ssh",
-                new_callable=AsyncMock,
-            ) as mock_set,
-        ):
-            from opencloudtouch.setup.account_pairing_service import (
-                AccountPairingResult,
-            )
-
-            mock_set.return_value = AccountPairingResult(
-                success=False, had_uuid=False, error="SSH write failed"
-            )
-
-            result = await ensure_account_uuid(
-                "192.168.1.100",
-                ssh=ssh,
-                device_id="AABBCCDDEEFF",
-            )
-
-            assert result.success is False
-
-    @pytest.mark.asyncio
-    async def test_idempotent_multiple_calls(self):
-        with (
-            patch(
-                "opencloudtouch.setup.account_pairing_service.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="5448503",
-            ),
-            patch(
-                "opencloudtouch.setup.account_pairing_service.set_account_uuid_via_ssh",
-                new_callable=AsyncMock,
-            ) as mock_set,
-        ):
-            r1 = await ensure_account_uuid("192.168.1.100", device_id="AABBCCDDEEFF")
-            r2 = await ensure_account_uuid("192.168.1.100", device_id="AABBCCDDEEFF")
-
-            assert r1.success is True
-            assert r2.success is True
-            assert r1.had_uuid is True
-            assert r2.had_uuid is True
-            mock_set.assert_not_called()
+            error = await pair_with_account("192.168.1.100", "1234567")
+        assert "did not report account 1234567" in error
 
 
 # ── UUID generation ──────────────────────────────────────────────
@@ -454,7 +231,6 @@ class TestGenerateAccountUuid:
 
 _A = "AABBCCDDEEFF"
 _B = "112233445566"
-_PAIRING = "opencloudtouch.setup.account_pairing_service"
 
 
 @pytest.fixture
@@ -485,16 +261,14 @@ async def repos(tmp_path):
 
 
 async def _pair(repos, device_id, reported, writes, write_ok=True):
-    """Run the pairing; record what OCT's DB held at the moment of each speaker write."""
+    """Run the pairing; record what OCT's DB held at the moment the speaker is paired."""
     devices, sources = repos
 
-    async def write(ssh, uuid, device_name):
+    async def write(device_ip, uuid, device_port):
         stored = await devices.get_by_device_id(device_id)
         served = [s.server_id for s in await sources.list_for_account(uuid)]
         writes.append((uuid, stored.marge_account_uuid, stored.uuid_source, served))
-        if not write_ok:
-            return AccountPairingResult(success=False, had_uuid=False, error="boom")
-        return AccountPairingResult(success=True, had_uuid=False, uuid=uuid)
+        return None if write_ok else "boom"
 
     with (
         patch(
@@ -503,13 +277,13 @@ async def _pair(repos, device_id, reported, writes, write_ok=True):
             return_value=reported,
         ),
         patch(
-            f"{_PAIRING}.set_account_uuid_via_ssh",
+            f"{_PAIRING}.pair_with_account",
             new_callable=AsyncMock,
             side_effect=write,
         ),
     ):
         return await ensure_household_account_uuid(
-            "192.168.1.10", device_id, devices, source_repo=sources, ssh=AsyncMock()
+            "192.168.1.10", device_id, devices, source_repo=sources
         )
 
 
@@ -525,7 +299,7 @@ class TestEnsureHouseholdAccountUuid:
         assert result.success is True
         assert result.uuid == household
         assert result.uuid_source == "household"
-        # OCT's DB held device -> account before the speaker was written.
+        # OCT's DB held device -> account before the speaker was paired.
         assert writes == [(household, household, "household", [])]
 
     @pytest.mark.asyncio
@@ -541,13 +315,13 @@ class TestEnsureHouseholdAccountUuid:
         assert result.success is True
         assert result.uuid == household
         assert result.had_uuid is True
-        # Device row and its sources were moved before the speaker write (and reboot).
+        # Device row and its sources were moved before the speaker was paired.
         assert writes == [(household, household, "household", ["server-b"])]
         shared = await devices.get_all_by_account_uuid(household)
         assert {d.device_id for d in shared} == {_A, _B}
 
     @pytest.mark.asyncio
-    async def test_speaker_already_in_household_needs_no_ssh_write(self, repos):
+    async def test_speaker_already_in_household_is_not_paired_again(self, repos):
         await _pair(repos, _A, None, [])
         household = _generate_account_uuid(_A)
 
@@ -571,7 +345,7 @@ class TestEnsureHouseholdAccountUuid:
         assert [w[0] for w in writes] == ["1234567"]
 
     @pytest.mark.asyncio
-    async def test_failed_speaker_write_restores_previous_account(self, repos):
+    async def test_failed_pairing_restores_previous_account(self, repos):
         devices, _ = repos
         await devices.update_marge_account_uuid(_A, "1234567", uuid_source="household")
         await devices.update_marge_account_uuid(_B, "7654321", uuid_source="existing")
@@ -579,73 +353,12 @@ class TestEnsureHouseholdAccountUuid:
         result = await _pair(repos, _B, "7654321", [], write_ok=False)
 
         assert result.success is False
+        assert result.error == "boom"
         stored = await devices.get_by_device_id(_B)
         assert (stored.marge_account_uuid, stored.uuid_source) == (
             "7654321",
             "existing",
         )
-
-    @pytest.mark.asyncio
-    async def test_ssh_write_error_becomes_failed_result_and_restores_account(
-        self, repos
-    ):
-        devices, _ = repos
-        await devices.update_marge_account_uuid(_A, "1234567", uuid_source="household")
-        await devices.update_marge_account_uuid(_B, "7654321", uuid_source="existing")
-
-        with (
-            patch(
-                f"{_PAIRING}.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value="7654321",
-            ),
-            patch(
-                f"{_PAIRING}.set_account_uuid_via_ssh",
-                new_callable=AsyncMock,
-                side_effect=OSError("connection lost"),
-            ),
-        ):
-            result = await ensure_household_account_uuid(
-                "192.168.1.11", _B, devices, ssh=AsyncMock()
-            )
-
-        assert result.success is False
-        assert result.had_uuid is True
-        assert "SSH write failed: connection lost" in result.error
-        stored = await devices.get_by_device_id(_B)
-        assert stored.marge_account_uuid == "7654321"
-
-    @pytest.mark.asyncio
-    async def test_without_ssh_client_opens_a_write_session(self, repos):
-        from contextlib import asynccontextmanager
-
-        devices, _ = repos
-        opened = []
-
-        @asynccontextmanager
-        async def fake_session(ip, purpose, write=False):
-            opened.append((ip, purpose, write))
-            yield "client"
-
-        with (
-            patch(
-                f"{_PAIRING}.check_marge_account_uuid",
-                new_callable=AsyncMock,
-                return_value=None,
-            ),
-            patch(f"{_PAIRING}.ssh_operation", fake_session),
-            patch(
-                f"{_PAIRING}.set_account_uuid_via_ssh",
-                new_callable=AsyncMock,
-                side_effect=lambda client, uuid, name: AccountPairingResult(
-                    success=True, had_uuid=False, uuid=uuid
-                ),
-            ),
-        ):
-            result = await ensure_household_account_uuid("192.168.1.10", _A, devices)
-
-        assert result.success is True
-        assert opened == [("192.168.1.10", "account-uuid", True)]
 
     @pytest.mark.asyncio
     async def test_info_failure_changes_nothing(self, repos):
@@ -658,11 +371,9 @@ class TestEnsureHouseholdAccountUuid:
                 new_callable=AsyncMock,
                 side_effect=httpx.ConnectError("offline"),
             ),
-            patch(f"{_PAIRING}.set_account_uuid_via_ssh", new_callable=AsyncMock) as w,
+            patch(f"{_PAIRING}.pair_with_account", new_callable=AsyncMock) as w,
         ):
-            result = await ensure_household_account_uuid(
-                "192.168.1.10", _A, devices, ssh=AsyncMock()
-            )
+            result = await ensure_household_account_uuid("192.168.1.10", _A, devices)
 
         assert result.success is False
         assert "Cannot verify" in result.error

@@ -24,7 +24,8 @@
     "zones": "Zoner",
     "settings": "Inställningar",
     "about": "Info",
-    "ariaLabel": "Huvudnavigering"
+    "ariaLabel": "Huvudnavigering",
+    "alarms": "Larm"
   },
   "player": {
     "noPlayback": "Ingen uppspelning",
@@ -578,7 +579,7 @@
         "btnRetryFinalize": "Försök igen",
         "finalizeUuid": "Enhets-UUID inställt: {{uuid}}",
         "finalizeHouseholdAccount": "Högtalaren använder det delade OCT-kontot: {{uuid}}",
-        "finalizeSources": "Sources.xml skriven",
+        "finalizeSources": "Sources.xml finns",
         "finalizeSystemConfig": "SystemConfigurationDB.xml finns",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguration",
@@ -631,7 +632,9 @@
         "phaseFinalize": "Konfigurera",
         "phaseReboot": "Omstart",
         "phaseVerify": "Kontrollera",
-        "nextDisabled": "Slutför först alla kontroller."
+        "nextDisabled": "Slutför först alla kontroller.",
+        "finalizeLanguageSet": "Högtalarens språk inställt (den vaknar inte längre i installationsläget)",
+        "finalizeLanguageFailed": "Högtalarens språk kunde inte ställas in; det går att göra senare i enhetsdiagnosen"
       },
       "step9": {
         "title": "Installation klar!",
@@ -713,11 +716,17 @@
     "verification": {
       "title": "Väntar på enhet",
       "description": "Enheten startar om. Väntar på att den ska bli tillgänglig igen...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Enheten upptäcktes inte efter 120s. Den kan ha fått en ny IP-adress via DHCP.",
       "manual_confirm": "Enheten är tillbaka — jag kan se den",
-      "online": "Enheten är online igen!",
-      "continue": "Fortsätt"
+      "continue": "Fortsätt",
+      "waitingReboot": "Väntar på att högtalaren startar om…",
+      "waitingOnline": "Högtalaren startar om. Väntar tills den är ansluten igen…",
+      "verifying": "Kontrollerar högtalaren…",
+      "notYet": "Högtalaren har inte startat om ännu. Vänta en stund och kontrollera igen.",
+      "succeededClean": "Återställningen bekräftad: högtalaren startade om och använder Bose-adresserna igen.",
+      "succeededBackup": "Återställningen bekräftad: högtalaren startade om och svarar.",
+      "failed": "Högtalaren kom inte tillbaka som väntat. Kontrollera ström och nätverk.",
+      "unknown": "Ingen omstart sågs, så resultatet är okänt. Kontrollera högtalaren själv.",
+      "checkNow": "Kontrollera nu"
     },
     "completion": {
       "title": "Återställning klar",
@@ -745,8 +754,7 @@
       "snapshot_failed": "Ögonblicksbilden misslyckades",
       "config_restored": "Konfigurationsfiler återställda",
       "config_restore_failed": "Återställning av konfigurationen misslyckades",
-      "presets_clean": "Ingen Presets.xml hittades på enheten (redan ren)",
-      "presets_restored": "Förval återställda i {{path}}",
+      "presets_restored": "{{restored}} förval återställda, {{removed}} borttagna",
       "presets_restore_failed": "Återställning av förval misslyckades",
       "hosts_read_failed": "Det gick inte att läsa /etc/hosts",
       "hosts_clean": "Inget OCT-block hittades i /etc/hosts (redan rent)",
@@ -773,6 +781,13 @@
       "failed": "Misslyckades",
       "in_progress": "Pågår",
       "pending": "Väntar"
+    },
+    "lastRun": "Senaste återställning: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "bekräftad",
+      "failed": "misslyckad",
+      "outcome_unknown": "okänt resultat",
+      "interrupted": "avbruten"
     }
   },
   "errors": {
@@ -942,7 +957,182 @@
     "statusOnline": "Online",
     "statusStale": "Inte sedd på länge",
     "statusOffline": "Offline",
-    "unknownValue": "okänd"
+    "unknownValue": "okänd",
+    "check": {
+      "run": "Kontrollera enhet",
+      "running": "Kontrollerar…",
+      "failed": "Kontrollen slutfördes inte.",
+      "export": "Exportera rapport",
+      "nextStep": "Nästa steg",
+      "impact": "Påverkan",
+      "collectedAt": "Kontrollerad {{time}}",
+      "listLabel": "Resultat av enhetskontrollen",
+      "unknownImpact": "Okänt.",
+      "unknownNext": "Kontrollera igen när högtalaren går att nå.",
+      "status": {
+        "ok": "OK",
+        "warning": "Varning",
+        "problem": "Problem",
+        "unknown": "Okänt"
+      },
+      "setLanguage": "Ställ in språk",
+      "setLanguageTitle": "Ställa in högtalarens språk?",
+      "setLanguageMessage": "Högtalaren får språket på den här sidan. Sedan vaknar den med sin senaste källa i stället för i installationsläget. Ett språk som redan är inställt ändras inte.",
+      "setLanguageDone": "Språket är inställt. Högtalaren vaknar nu med sin senaste källa.",
+      "setLanguageFailed": "Språket kunde inte ställas in. Kontrollera att högtalaren går att nå och försök igen."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "Högtalaren svarar"
+        },
+        "no_answer": {
+          "title": "Högtalaren svarar inte just nu",
+          "impact": "Styrning och status för den här högtalaren är otillgängliga tills den svarar.",
+          "next": "Kontrollera att högtalaren har ström och är i nätverket; i viloläge svarar den ändå. Om adressen har ändrats, sök efter enheter igen."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "På den här adressen svarar den förväntade högtalaren"
+        },
+        "other_speaker": {
+          "title": "En annan högtalare svarar på den här adressen",
+          "impact": "Kommandon till den här högtalaren skulle nå en annan högtalare.",
+          "next": "Sök efter enheter igen så att OCT känner till de aktuella adresserna."
+        },
+        "unknown": {
+          "title": "Högtalarens identitet har inte kontrollerats"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmwareversion"
+        },
+        "unknown": {
+          "title": "Firmwareversionen kunde inte läsas"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "Högtalaren använder denna OCT"
+        },
+        "bose_cloud": {
+          "title": "Högtalaren använder fortfarande Bose-molnet",
+          "impact": "Förval, senast spelat och kontot hanteras inte av OCT.",
+          "next": "Kör installationsguiden för den här högtalaren."
+        },
+        "other_host": {
+          "title": "Högtalaren använder en annan OCT-adress",
+          "impact": "Om adressen inte är denna OCT hamnar förval och senast spelat någon annanstans.",
+          "next": "Om OCT har flyttats, kör guiden igen; om adressen är ett annat namn för denna OCT behövs inget göras."
+        },
+        "unknown": {
+          "title": "Tjänstemålet kunde inte läsas"
+        },
+        "missing": {
+          "title": "Högtalaren har ingen giltig tjänstadress",
+          "impact": "Efter nästa omstart kan högtalaren starta om gång på gång.",
+          "next": "Starta inte om högtalaren; kör först återställningen eller installationsguiden."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "Högtalaren är parkopplad"
+        },
+        "not_paired": {
+          "title": "Högtalaren är inte parkopplad med något konto",
+          "impact": "OCT sparar inga förval eller senast spelat för den här högtalaren.",
+          "next": "Slutför installationsguiden (steget koppla konto)."
+        },
+        "mismatch": {
+          "title": "Högtalaren rapporterar ett annat konto än det OCT har sparat",
+          "impact": "OCT kan leverera ett annat kontos förval till den här högtalaren.",
+          "next": "Kör guiden igen så att högtalaren och OCT stämmer överens."
+        },
+        "unknown": {
+          "title": "Kontot kunde inte läsas"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT kan inte matcha den här högtalarens kontosynkronisering",
+          "impact": "Högtalaren kan inte läsa in sina förval och senast spelade från OCT och försöker igen varje minut.",
+          "next": "Kör installationsguiden igen för den här högtalaren så att OCT känner till dess konto."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Liveuppdateringar är anslutna"
+        },
+        "interrupted": {
+          "title": "Liveuppdateringar är avbrutna",
+          "impact": "Ändringar som görs på högtalaren syns i OCT först efter återanslutning.",
+          "next": "OCT återansluter själv; kontrollera högtalarens nätverk om det kvarstår."
+        },
+        "none": {
+          "title": "Ingen liveanslutning ännu",
+          "impact": "Okänt.",
+          "next": "OCT ansluter efter nästa sökning eller omstart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Källistan är registrerad"
+        },
+        "unrecorded": {
+          "title": "Källistan är inte registrerad ännu",
+          "impact": "Alla källknappar visas, även sådana som högtalaren kanske saknar.",
+          "next": "Sök efter enheter igen för att registrera högtalarens källor."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "Högtalarens nätverksanslutning är bra"
+        },
+        "weak": {
+          "title": "Högtalarens wifi-signal är svag",
+          "impact": "Uppspelningen kan hacka eller högtalaren kan tappa nätverket.",
+          "next": "Flytta högtalaren och routern närmare varandra eller lägg till en repeater."
+        },
+        "unknown": {
+          "title": "Nätverksanslutningen lästes inte"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internetradio är tillgänglig på högtalaren"
+        },
+        "radio_unavailable": {
+          "title": "Högtalaren rapporterar internetradio som otillgänglig",
+          "impact": "Radioförval från OCT kan inte spelas.",
+          "next": "Kontrollera högtalarens internetanslutning och starta sedan om den."
+        },
+        "unknown": {
+          "title": "Tjänsternas tillgänglighet lästes inte"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "Högtalaren rapporterade ett fel",
+          "impact": "Den senaste uppspelningen eller källvalet kan ha misslyckats.",
+          "next": "Försök igen; om samma fel upprepas, exportera den här rapporten."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "Högtalarens språk är inställt"
+        },
+        "not_set": {
+          "title": "Högtalarens språk är inte inställt",
+          "impact": "Högtalaren räknas som inte konfigurerad: efter viloläge vaknar den i installationsläget i stället för med sin senaste källa.",
+          "next": "Ställ in högtalarens språk här; OCT ändrar aldrig ett språk som redan är inställt."
+        },
+        "unknown": {
+          "title": "Högtalarens språk har inte lästs"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Klicka för att byta namn",
@@ -1281,5 +1471,106 @@
     "slotEmpty": "Tom",
     "slotOverwrite": "Ersätts",
     "streamNameHint": "Behövs bara för att spara. För att spela räcker URL:en."
+  },
+  "emergency": {
+    "title": "Nödåterställning",
+    "intro": "Om en högtalare inte längre startar kan dess firmware skrivas om från ett USB-minne. Den här sidan förklarar hur.",
+    "notOct": "OCT kör inte den här proceduren och levererar ingen firmware. Du gör varje steg själv på högtalaren.",
+    "whenTitle": "När detta gäller",
+    "when1": "Högtalaren startar om ungefär var 40:e sekund eller syns aldrig i nätverket.",
+    "when2": "Att starta om den eller dra ur sladden hjälper inte.",
+    "modelsTitle": "Vilka högtalare",
+    "modelsVerified": "Provat på: SoundTouch 10 (firmware 27.0.6, november 2026).",
+    "modelsOther": "Andra modeller: inte kontrollerade. Knappar och uttag kan skilja sig.",
+    "needTitle": "Det här behöver du",
+    "need1": "Ett USB-minne formaterat med FAT32 som bara innehåller filen Update.stu.",
+    "need2": "Update.stu i exakt högtalarens firmwareversion (visades på sidan Diagnostik när den fungerade).",
+    "need3": "För en SoundTouch 10: en micro-USB OTG-adapter för serviceuttaget.",
+    "variantsTitle": "Två varianter",
+    "keepTitle": "Behåll data: Volym minus + Förval 4",
+    "keepText": "Skriver om firmware och behåller inställningar, förval och wifi. Hjälper inte om en felaktig OCT-konfiguration på högtalaren är orsaken.",
+    "eraseTitle": "Radera allt: Volym minus + Förval 1",
+    "eraseText": "Skriver om firmware och raderar wifi, konto, förval och inställningar. Använd den om det inte hjälpte att behålla data.",
+    "stepsTitle": "Steg",
+    "step1": "Sätt i minnet i högtalarens serviceuttag.",
+    "step2": "Dra ur högtalarens nätadapter.",
+    "step3": "Håll ned knapparna för din variant och sätt i nätadaptern igen.",
+    "step4": "Släpp knapparna när lamporna växlar och vänta några minuter tills bara wifi-lampan lyser.",
+    "step5": "Ta ut minnet. Högtalaren är nu i installationsläge med ett eget wifi-nätverk.",
+    "riskTitle": "Risker",
+    "risk": "Högtalaren kontrollerar bara kontrollsummor, ingen signatur. Använd bara en oförändrad fil från en betrodd källa. Dra inte ur strömmen medan lamporna växlar.",
+    "afterTitle": "Efteråt",
+    "after": "Anslut högtalaren till ditt wifi med Bose-appen, sök efter den i OCT och kör \"Kontrollera enhet\" på sidan Diagnostik.",
+    "diagnosticsLink": "Öppna Diagnostik",
+    "linkHint": "Startar högtalaren inte längre? Nödåterställning"
+  },
+  "sleepTimer": {
+    "label": "Insomningstimer",
+    "placeholder": "Minuter",
+    "start": "Stäng av om",
+    "hint": "Välj 15, 30, 60 eller 90 minuter eller ange 1–240. Sista minuten sänks volymen; en omstart av OCT rensar timern.",
+    "invalid": "Ange ett heltal från 1 till 240.",
+    "zoneMember": "Den här högtalaren följer zonmasterns timer.",
+    "remaining": "Av om {{time}}",
+    "zone": "(zon: {{count}} högtalare)",
+    "fading": "– sänker volymen",
+    "cancel": "Avbryt"
+  },
+  "backups": {
+    "title": "Säkerhetskopior på OCT-servern",
+    "intro": "OCT kan säkerhetskopiera en högtalares inställningar (tjänstadresser, konto, förvalsfiler) på servern. En säkerhetskopia innehåller inloggningar till musiktjänster och stannar därför på servern. Vid återställning skriver OCT tillbaka det som installationsguiden ändrade och startar om högtalaren.",
+    "linkHint": "Säkerhetskopior på OCT-servern",
+    "create": "Säkerhetskopiera nu",
+    "created": "Säkerhetskopia skapad.",
+    "none": "Ingen säkerhetskopia ännu.",
+    "loading": "Laddar …",
+    "noDevices": "Inga kända högtalare ännu.",
+    "restore": "Återställ",
+    "restoreTitle": "Återställa den här säkerhetskopian?",
+    "restoreWarning": "Högtalaren får tillbaka tjänstadresserna och nätverksfilerna från säkerhetskopian och startar om (cirka 2 minuter). Förval och konto på högtalaren förblir som de är.",
+    "restored": "Återställd; högtalaren startar om.",
+    "restoreFailed": "Återställningen misslyckades; högtalaren startades inte om.",
+    "delete": "Ta bort",
+    "deleteTitle": "Ta bort den här säkerhetskopian?",
+    "deleteWarning": "Säkerhetskopian tas bort från servern.",
+    "deleted": "Säkerhetskopian borttagen."
+  },
+  "alarms": {
+    "title": "Larm",
+    "intro": "Ett larm väcker en högtalare med en förinställning: vid larmtiden slår OCT på den, börjar på volym 1 och höjer gradvis till den valda volymen. Högtalarna har inget eget larm; OCT måste vara igång.",
+    "serverTime": "Tiderna gäller OCT-serverns tid: nu {{time}} ({{zone}}).",
+    "loading": "Läser in larm …",
+    "none": "Inga larm ännu.",
+    "add": "Lägg till larm",
+    "speaker": "Högtalare",
+    "time": "Tid",
+    "days": "Veckodagar",
+    "daysHint": "Ingen dag vald: en gång, sedan stänger larmet av sig självt.",
+    "preset": "Förinställning",
+    "presetN": "Förinställning {{n}}",
+    "volume": "Slutvolym",
+    "volumeShort": "Volym {{volume}}",
+    "fadeIn": "Intoning (sekunder)",
+    "fadeInHint": "0 till 600 sekunder från volym 1 till den valda volymen. Att ändra volymen för hand avbryter intoningen.",
+    "save": "Spara",
+    "once": "en gång",
+    "enabled": "På",
+    "edit": "Redigera",
+    "editAria": "Redigera larmet {{time}}",
+    "delete": "Ta bort",
+    "deleteAria": "Ta bort larmet {{time}}",
+    "deleteTitle": "Ta bort larmet?",
+    "deleteWarning": "Larmet kl. {{time}} tas bort.",
+    "saved": "Larmet sparat.",
+    "deleted": "Larmet borttaget.",
+    "switchedOn": "Larmet påslaget.",
+    "switchedOff": "Larmet avstängt.",
+    "result": {
+      "never": "Har inte ringt än",
+      "running": "Ringer nu (sedan {{when}})",
+      "played": "Senast {{when}}: spelade",
+      "no_playback": "Senast {{when}}: inget spelades (tom förinställning?)",
+      "failed": "Senast {{when}}: misslyckades (högtalaren onåbar?)"
+    }
   }
 }

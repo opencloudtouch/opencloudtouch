@@ -504,7 +504,9 @@ export interface paths {
      * Press Key
      * @description Simulate a key press on a device.
      *
-     *     Used for E2E testing to trigger preset playback without physical button press.
+     *     The answer means the speaker accepted the key, not that it acted: transport keys are
+     *     no-ops on AUX, Bluetooth and in standby (GAP-42). The effect shows in the SSE
+     *     ``now_playing`` events; shuffle/repeat keys add the settings read back.
      *
      *     Args:
      *         device_id: Device ID
@@ -707,6 +709,37 @@ export interface paths {
      */
     post: operations["play_recent_api_devices__device_id__play_recent_post"];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/sleep-timer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Sleep Timer
+     * @description The running timer of the speaker, if any.
+     */
+    get: operations["get_sleep_timer_api_devices__device_id__sleep_timer_get"];
+    /**
+     * Set Sleep Timer
+     * @description Put the speaker (a zone master: the whole zone) into standby after *minutes*.
+     *
+     *     The last minute fades the volume down; after standby the volume is set back. A new
+     *     timer replaces a running one. A running timer survives an OCT restart.
+     */
+    put: operations["set_sleep_timer_api_devices__device_id__sleep_timer_put"];
+    post?: never;
+    /**
+     * Cancel Sleep Timer
+     * @description Cancel the speaker's timer; a fade in progress gets its volume back.
+     */
+    delete: operations["cancel_sleep_timer_api_devices__device_id__sleep_timer_delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1430,210 +1463,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/v1/systems/devices/{device_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Full Account
-     * @description Get full account sync for device.
-     *
-     *     This endpoint is called by SoundTouch devices on boot to sync:
-     *     - Presets (6 buttons)
-     *     - Recents (recently played)
-     *     - Sources (available sources)
-     *
-     *     Args:
-     *         device_id: Device MAC address (e.g., "689E194F7D2F")
-     *         marge: Marge service dependency
-     *
-     *     Returns:
-     *         XML Response with <boseAccount> structure
-     */
-    get: operations["get_full_account_v1_systems_devices__device_id__get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/systems/devices/{device_id}/presets": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Presets
-     * @description Get presets for device.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *         marge: Marge service dependency
-     *
-     *     Returns:
-     *         XML Response with <presets> structure
-     */
-    get: operations["get_presets_v1_systems_devices__device_id__presets_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/systems/devices/{device_id}/recents": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Recents
-     * @description Get recently played items for device.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *         marge: Marge service dependency
-     *
-     *     Returns:
-     *         XML Response with <recents> structure
-     */
-    get: operations["get_recents_v1_systems_devices__device_id__recents_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/systems/devices/{device_id}/sources": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Sources
-     * @description Get available sources for device.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         XML Response with <sources> structure
-     */
-    get: operations["get_sources_v1_systems_devices__device_id__sources_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/systems/devices/{device_id}/devices": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Devices
-     * @description Get multiroom devices for device.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         XML Response with <devices> structure
-     */
-    get: operations["get_devices_v1_systems_devices__device_id__devices_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/systems/devices/{device_id}/power_on": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /**
-     * Power On
-     * @description Device boot notification.
-     *
-     *     SoundTouch devices call this on power-on to notify the server.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         204 No Content (acknowledgement)
-     */
-    put: operations["power_on_v1_systems_devices__device_id__power_on_put"];
-    /**
-     * Power On
-     * @description Device boot notification.
-     *
-     *     SoundTouch devices call this on power-on to notify the server.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         204 No Content (acknowledgement)
-     */
-    post: operations["power_on_v1_systems_devices__device_id__power_on_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/systems/devices/{device_id}/sourceproviders": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get Sourceproviders
-     * @description Get available source providers for device.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         XML Response with <sourceproviders> structure
-     */
-    get: operations["get_sourceproviders_v1_systems_devices__device_id__sourceproviders_get"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/streaming/support/power_on": {
     parameters: {
       query?: never;
@@ -1753,32 +1582,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/streaming/stats/usage": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Streaming Stats Usage
-     * @description Accept device usage statistics (stub).
-     *
-     *     Without this endpoint, the device retries repeatedly after
-     *     statsServerUrl is redirected to OCT.
-     *
-     *     Returns:
-     *         200 OK
-     */
-    post: operations["streaming_stats_usage_streaming_stats_usage_post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/streaming/device/{device_id}/streaming_token": {
     parameters: {
       query?: never;
@@ -1788,90 +1591,15 @@ export interface paths {
     };
     /**
      * Streaming Token
-     * @description Return a dummy streaming token for device authentication.
+     * @description Auth-server info (firmware ``MargeClient::AuthServerInfoRequest``, GAP-12).
      *
-     *     SoundTouch firmware 27.x requests this token before playing a preset.
-     *     If the request fails, the device aborts playback with INVALID_SOURCE.
-     *     The token value is not validated — any non-empty response suffices.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         JSON with a dummy access token
+     *     The callback reads only the status and an optional ``Authorization`` header
+     *     (stored as the OAuth server token for music services OCT does not replace); the
+     *     body is never read. A 200 without that header leaves the token empty.
      */
     get: operations["streaming_token_streaming_device__device_id__streaming_token_get"];
     put?: never;
     post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/v1/blacklist/{device_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Blacklist Check
-     * @description Content blacklist check — always returns empty (nothing blacklisted).
-     *
-     *     The device checks this before playing content. If the endpoint is
-     *     unreachable, some firmware versions refuse playback.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         JSON with empty blacklist
-     */
-    get: operations["blacklist_check_v1_blacklist__device_id__get"];
-    put?: never;
-    /**
-     * Blacklist Check
-     * @description Content blacklist check — always returns empty (nothing blacklisted).
-     *
-     *     The device checks this before playing content. If the endpoint is
-     *     unreachable, some firmware versions refuse playback.
-     *
-     *     Args:
-     *         device_id: Device MAC address
-     *
-     *     Returns:
-     *         JSON with empty blacklist
-     */
-    post: operations["blacklist_check_v1_blacklist__device_id__post"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/setMargeAccount": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Set Marge Account
-     * @description Pair device with a Bose Cloud account (stub).
-     *
-     *     The SoundTouch app calls this to associate a device with an account.
-     *     OCT doesn't use real cloud accounts, but the device expects a 200 OK.
-     *     The actual margeAccountUUID is set via Telnet or device-side API.
-     *
-     *     Returns:
-     *         200 OK with status XML
-     */
-    post: operations["set_marge_account_setMargeAccount_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2352,7 +2080,7 @@ export interface paths {
     put?: never;
     /**
      * Wizard Reboot Device
-     * @description Reboot SoundTouch device via SSH (Wizard Step 8).
+     * @description Reboot the speaker with the firmware's ``sys reboot`` after a sync (Wizard Step 8).
      */
     post: operations["wizard_reboot_device_api_setup_wizard_reboot_device_post"];
     delete?: never;
@@ -2392,14 +2120,40 @@ export interface paths {
     put?: never;
     /**
      * Wizard Finalize
-     * @description Finalize device setup: set UUID + write Sources.xml (Issue #184).
+     * @description Prepare the speaker before the setup reboot (Issue #184).
      *
-     *     Atomic operation that puts the device into the shared household Marge
-     *     account and writes a complete Sources.xml. Re-running it moves a speaker
-     *     with an older per-device account into the household account. Safe to call
-     *     multiple times (idempotent).
+     *     Takes the speaker's presets over first: after the reboot it fetches OCT's /full and
+     *     replaces its presets with OCT's list, so a speaker moved from another server would lose
+     *     the ones OCT never imported. Ensures Sources.xml exists (an existing one is never
+     *     replaced) and names the household account; the speaker is paired with it after the
+     *     reboot (POST /wizard/pair-account). A speaker without a language (0, it would wake into
+     *     setup) gets the UI language; a set one is kept. Safe to call multiple times (idempotent).
      */
     post: operations["wizard_finalize_api_setup_wizard_finalize_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/setup/wizard/pair-account": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Wizard Pair Account
+     * @description Pair the speaker with OCT's household account after the setup reboot (GAP-03).
+     *
+     *     Calls the speaker's own setMargeAccount; the speaker then registers at OCT
+     *     and keeps its account state itself. Idempotent: a speaker that already uses
+     *     the household account is left alone.
+     */
+    post: operations["wizard_pair_account_api_setup_wizard_pair_account_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2498,10 +2252,12 @@ export interface paths {
     };
     /**
      * Firmware Index
-     * @description Return firmware INDEX.XML for SoundTouch devices.
+     * @description Return firmware INDEX.XML with every download pointing back at OCT (GAP-07).
      *
-     *     Serves the original Bose worldwide.bose.com index so devices recognise
-     *     their current firmware as up-to-date and don't attempt downloads.
+     *     The update check accepts any image whose CRC32 matches; there is no signature (pkg-10).
+     *     The original index names downloads.bose.com, so a speaker on older firmware could pull
+     *     and flash a real image. Each HTTPHOST is rewritten to the address the speaker used to
+     *     reach OCT, whose download routes refuse every image: no firmware byte reaches it.
      */
     get: operations["firmware_index_updates_soundtouch_get"];
     put?: never;
@@ -2644,6 +2400,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/alarms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Alarms
+     * @description All alarms, with the OCT server's local time and time zone they ring in.
+     */
+    get: operations["list_alarms_api_alarms_get"];
+    put?: never;
+    /**
+     * Create Alarm
+     * @description Add an alarm: at the time the speaker wakes on the preset and fades in to the volume.
+     */
+    post: operations["create_alarm_api_alarms_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/alarms/{alarm_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Update Alarm
+     * @description Change an alarm (also to switch it on or off).
+     */
+    put: operations["update_alarm_api_alarms__alarm_id__put"];
+    post?: never;
+    /**
+     * Delete Alarm
+     * @description Remove an alarm.
+     */
+    delete: operations["delete_alarm_api_alarms__alarm_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/stereo-pairs": {
     parameters: {
       query?: never;
@@ -2714,6 +2518,67 @@ export interface paths {
      * @description Run the removal on both speakers again so the pair ends clean.
      */
     post: operations["repair_stereo_pair_api_stereo_pairs__pair_id__repair_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/backups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Backups
+     * @description The speaker's backups on the server, newest first (at most five are kept).
+     */
+    get: operations["list_backups_api_devices__device_id__backups_get"];
+    put?: never;
+    /**
+     * Create Backup
+     * @description Read the speaker's settings and persistence over SSH and keep them on the server.
+     */
+    post: operations["create_backup_api_devices__device_id__backups_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/backups/{backup_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Backup */
+    delete: operations["delete_backup_api_devices__device_id__backups__backup_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/backups/{backup_id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restore Backup
+     * @description Write OCT's setup files from the backup back to the speaker and reboot it.
+     */
+    post: operations["restore_backup_api_devices__device_id__backups__backup_id__restore_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2870,7 +2735,51 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/wizard/audit-log": {
+  "/api/diagnostics/devices/{device_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Device Diagnosis
+     * @description Diagnose one speaker from reads only (no writes, no automatic repair).
+     *
+     *     A finding's ``status`` is ok, warning, problem or unknown; ``unknown`` means
+     *     OCT could not observe it (for example the speaker did not answer), not a defect.
+     */
+    get: operations["get_device_diagnosis_api_diagnostics_devices__device_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/diagnostics/devices/{device_id}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export Device Diagnosis
+     * @description The same report for sharing: addresses masked, accounts and secrets removed,
+     *     at most 64 KB.
+     */
+    get: operations["export_device_diagnosis_api_diagnostics_devices__device_id__export_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/diagnostics/devices/{device_id}/language": {
     parameters: {
       query?: never;
       header?: never;
@@ -2878,6 +2787,35 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
+    put?: never;
+    /**
+     * Set Device Language
+     * @description Set the language of a speaker that has none (0 makes it wake into setup).
+     *
+     *     A language the speaker already has is never changed. The write goes to the
+     *     speaker's own ``POST /language`` and is read back.
+     */
+    post: operations["set_device_language_api_diagnostics_devices__device_id__language_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/wizard/audit-log": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Audit Log
+     * @description The latest ``limit`` entries of a device (optionally one category), oldest first.
+     *
+     *     Used to show the last restore run (category ``restore_operation``) after a page reload.
+     */
+    get: operations["get_audit_log_api_wizard_audit_log_get"];
     put?: never;
     /**
      * Post Audit Entry
@@ -3004,6 +2942,111 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Alarm */
+    Alarm: {
+      /**
+       * Device Id
+       * @description Speaker (a zone master plays to its zone)
+       */
+      device_id: string;
+      /**
+       * Time
+       * @description HH:MM in the OCT server's local time
+       */
+      time: string;
+      /**
+       * Days
+       * @description Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off
+       */
+      days?: number[];
+      /**
+       * Preset
+       * @description Preset slot the speaker plays
+       */
+      preset: number;
+      /**
+       * Volume
+       * @description Volume at the end of the fade-in
+       * @default 20
+       */
+      volume: number;
+      /**
+       * Fade In
+       * @description Seconds from volume 1 to the target
+       * @default 60
+       */
+      fade_in: number;
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled: boolean;
+      /** Id */
+      id: number;
+      /** Last Run At */
+      last_run_at?: string | null;
+      /**
+       * Last Result
+       * @description played; no_playback: the speaker played nothing (empty slot); failed
+       */
+      last_result?: ("played" | "no_playback" | "failed") | null;
+    };
+    /** AlarmIn */
+    AlarmIn: {
+      /**
+       * Device Id
+       * @description Speaker (a zone master plays to its zone)
+       */
+      device_id: string;
+      /**
+       * Time
+       * @description HH:MM in the OCT server's local time
+       */
+      time: string;
+      /**
+       * Days
+       * @description Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off
+       */
+      days?: number[];
+      /**
+       * Preset
+       * @description Preset slot the speaker plays
+       */
+      preset: number;
+      /**
+       * Volume
+       * @description Volume at the end of the fade-in
+       * @default 20
+       */
+      volume: number;
+      /**
+       * Fade In
+       * @description Seconds from volume 1 to the target
+       * @default 60
+       */
+      fade_in: number;
+      /**
+       * Enabled
+       * @default true
+       */
+      enabled: boolean;
+    };
+    /** AlarmList */
+    AlarmList: {
+      /**
+       * Server Time
+       * Format: date-time
+       * @description The OCT server's local time
+       */
+      server_time: string;
+      /**
+       * Time Zone
+       * @description Name of the OCT server's time zone
+       */
+      time_zone: string;
+      /** Alarms */
+      alarms: components["schemas"]["Alarm"][];
+    };
     /**
      * AuditBatchRequest
      * @description Batch of audit entries (reduces HTTP roundtrips).
@@ -3067,6 +3110,32 @@ export interface components {
       success: boolean;
       /** Id */
       id: number;
+    };
+    /**
+     * AuditLogEntry
+     * @description One stored audit entry.
+     */
+    AuditLogEntry: {
+      /** Device Id */
+      device_id: string;
+      /** Timestamp */
+      timestamp: string;
+      /** Category */
+      category: string;
+      /** Event */
+      event: string;
+      /** Step */
+      step?: number | null;
+      /** Detail */
+      detail?: string | null;
+    };
+    /**
+     * AuditLogResponse
+     * @description Latest entries of one device, oldest first.
+     */
+    AuditLogResponse: {
+      /** Entries */
+      entries: components["schemas"]["AuditLogEntry"][];
     };
     /**
      * BackupFileInfoResponse
@@ -3169,6 +3238,17 @@ export interface components {
        */
       is_match: boolean;
     };
+    /** BassSettings */
+    BassSettings: {
+      /** Available */
+      available: boolean;
+      /** Minimum */
+      minimum: number;
+      /** Maximum */
+      maximum: number;
+      /** Default */
+      default: number;
+    };
     /** Body_select_source_api_devices__device_id__source_put */
     Body_select_source_api_devices__device_id__source_put: {
       /**
@@ -3266,6 +3346,40 @@ export interface components {
     BugReportResponse: {
       /** Issue Url */
       issue_url: string;
+    };
+    /**
+     * CapabilityFeatures
+     * @description UI feature flags; a missing flag means unknown for capabilities stored earlier.
+     */
+    CapabilityFeatures: {
+      /** Hdmi Control */
+      hdmi_control?: boolean | null;
+      /** Bass Control */
+      bass_control?: boolean | null;
+      /** Balance Control */
+      balance_control?: boolean | null;
+      /** Advanced Audio */
+      advanced_audio?: boolean | null;
+      /** Tone Controls */
+      tone_controls?: boolean | null;
+      /** Bluetooth */
+      bluetooth?: boolean | null;
+      /** Aux Input */
+      aux_input?: boolean | null;
+      /** Zone Support */
+      zone_support?: boolean | null;
+      /** Group Support */
+      group_support?: boolean | null;
+      /** Lr Stereo */
+      lr_stereo?: boolean | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /** CapabilitySettings */
+    CapabilitySettings: {
+      bass?: components["schemas"]["BassSettings"] | null;
+    } & {
+      [key: string]: unknown;
     };
     /**
      * ChangeMasterRequest
@@ -3397,6 +3511,55 @@ export interface components {
       strategy: string;
       /** Message */
       message: string;
+    };
+    /**
+     * DeviceCapabilitiesResponse
+     * @description GET /api/devices/{device_id}/capabilities.
+     *
+     *     ``listed_sources`` is the speaker's own source-key list; ``null`` means unknown
+     *     (stored by an older release), not "no sources". Unknown stored keys are kept.
+     */
+    DeviceCapabilitiesResponse: {
+      /** Device Id */
+      device_id: string;
+      /** Device Type */
+      device_type?: string | null;
+      /** Is Soundbar */
+      is_soundbar?: boolean | null;
+      /** @default {} */
+      features: components["schemas"]["CapabilityFeatures"];
+      /**
+       * Sources
+       * @default []
+       */
+      sources: string[];
+      /** Listed Sources */
+      listed_sources?: string[] | null;
+      /**
+       * Advanced
+       * @default {}
+       */
+      advanced: {
+        [key: string]: boolean;
+      };
+      settings?: components["schemas"]["CapabilitySettings"] | null;
+    } & {
+      [key: string]: unknown;
+    };
+    /**
+     * DeviceDiagnosticReport
+     * @description GET /api/diagnostics/devices/{device_id}.
+     */
+    DeviceDiagnosticReport: {
+      /** Device Id */
+      device_id: string;
+      /**
+       * Collected At
+       * Format: date-time
+       */
+      collected_at: string;
+      /** Findings */
+      findings: components["schemas"]["Finding"][];
     };
     /**
      * DeviceListResponse
@@ -3763,6 +3926,11 @@ export interface components {
        * @description Device ID (MAC address)
        */
       device_id: string;
+      /**
+       * Language
+       * @description OCT UI language (de, en, ...): becomes the speaker's language when it has none (0 makes the speaker wake into setup); a set language is kept
+       */
+      language?: string | null;
     };
     /**
      * FinalizeResponse
@@ -3808,6 +3976,48 @@ export interface components {
       message: string;
       /** Error */
       error?: string | null;
+      /**
+       * Language Changed
+       * @default false
+       */
+      language_changed: boolean;
+      /** Language Error */
+      language_error?: string | null;
+    };
+    /**
+     * Finding
+     * @description One observation about a device with its meaning and the safe next step.
+     *
+     *     ``code`` names the exact message (``<area>.<variant>``) so clients can translate
+     *     ``title``, ``impact`` and ``next_step``; the English texts are the fallback.
+     */
+    Finding: {
+      /** Id */
+      id: string;
+      /** Code */
+      code: string;
+      /** Title */
+      title: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "ok" | "warning" | "problem" | "unknown";
+      /**
+       * Confidence
+       * @enum {string}
+       */
+      confidence: "verified" | "inferred" | "unknown";
+      /** Evidence */
+      evidence: {
+        [key: string]: unknown;
+      };
+      /** Scope */
+      scope: string;
+      /** Impact */
+      impact: string;
+      /** Next Step */
+      next_step: string;
     };
     /** FirstChildAudio */
     FirstChildAudio: {
@@ -4119,6 +4329,31 @@ export interface components {
        * @description waiting, running, done or failed
        */
       state: string;
+    };
+    /**
+     * PairAccountResponse
+     * @description Result of pairing the speaker with the household account (setMargeAccount).
+     */
+    PairAccountResponse: {
+      /** Success */
+      success: boolean;
+      /**
+       * Uuid
+       * @default
+       */
+      uuid: string;
+      /**
+       * Had Uuid
+       * @default false
+       */
+      had_uuid: boolean;
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      /** Error */
+      error?: string | null;
     };
     /**
      * PlayResponse
@@ -4532,6 +4767,19 @@ export interface components {
      * @enum {string}
      */
     SearchType: "name" | "country" | "tag";
+    /** ServerBackupResponse */
+    ServerBackupResponse: {
+      /** Id */
+      id: string;
+      /** Created At */
+      created_at: string;
+      /** Size */
+      size: number;
+      /** Sha256 */
+      sha256: string;
+      /** File Count */
+      file_count: number;
+    };
     /**
      * SetBassRequest
      * @description Request body for setting a device's bass level.
@@ -4539,6 +4787,26 @@ export interface components {
     SetBassRequest: {
       /** Level */
       level: number;
+    };
+    /** SetLanguageRequest */
+    SetLanguageRequest: {
+      /**
+       * Ui Language
+       * @description OCT UI language (de, en, ...); English for any other
+       */
+      ui_language?: string | null;
+    };
+    /**
+     * SetLanguageResponse
+     * @description ``language``: the speaker's language afterwards, null when it could not be read.
+     */
+    SetLanguageResponse: {
+      /** Language */
+      language: number | null;
+      /** Changed */
+      changed: boolean;
+      /** Error */
+      error?: string | null;
     };
     /**
      * SetManualIPsRequest
@@ -4550,6 +4818,34 @@ export interface components {
        * @description List of IP addresses to set
        */
       ips: string[];
+    };
+    /** SleepTimerRequest */
+    SleepTimerRequest: {
+      /**
+       * Minutes
+       * @description Minutes until standby
+       */
+      minutes: number;
+    };
+    /**
+     * SleepTimerResponse
+     * @description A running timer, or ``ends_at`` null when there is none.
+     */
+    SleepTimerResponse: {
+      /** Device Id */
+      device_id: string;
+      /** Ends At */
+      ends_at?: string | null;
+      /**
+       * Fading
+       * @default false
+       */
+      fading: boolean;
+      /**
+       * Devices
+       * @description The speaker, then the members of its zone
+       */
+      devices?: string[];
     };
     /** StereoPairMemberOut */
     StereoPairMemberOut: {
@@ -4938,6 +5234,223 @@ export interface components {
       extra: {
         [key: string]: unknown;
       } | null;
+    };
+    /**
+     * SseVolumeEvent
+     * @description ``volume``: the speaker-reported (actual) and requested (target) level.
+     */
+    SseVolumeEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Actual */
+      actual: number;
+      /** Target */
+      target: number;
+      /** Muted */
+      muted: boolean;
+    };
+    /**
+     * SseNowPlayingEvent
+     * @description ``now_playing`` and ``metadata_enriched``: the REST now-playing shape.
+     */
+    SseNowPlayingEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Source */
+      source: string;
+      /** State */
+      state: string;
+      /**
+       * Station Name
+       * @default null
+       */
+      station_name: string | null;
+      /**
+       * Artist
+       * @default null
+       */
+      artist: string | null;
+      /**
+       * Track
+       * @default null
+       */
+      track: string | null;
+      /**
+       * Album
+       * @default null
+       */
+      album: string | null;
+      /**
+       * Artwork Url
+       * @default null
+       */
+      artwork_url: string | null;
+      /**
+       * Shuffle Setting
+       * @default null
+       */
+      shuffle_setting: string | null;
+      /**
+       * Repeat Setting
+       * @default null
+       */
+      repeat_setting: string | null;
+      /**
+       * Skip Enabled
+       * @default false
+       */
+      skip_enabled: boolean;
+      /**
+       * Skip Previous Enabled
+       * @default false
+       */
+      skip_previous_enabled: boolean;
+      /**
+       * Dlna
+       * @default false
+       */
+      dlna: boolean;
+      /**
+       * Preset Number
+       * @default null
+       */
+      preset_number: number | null;
+      /**
+       * Location
+       * @default null
+       */
+      location: string | null;
+    };
+    /**
+     * SseConnectionEvent
+     * @description ``connection``: OCT's WebSocket connection to the speaker.
+     */
+    SseConnectionEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /**
+       * Connection State
+       * @enum {string}
+       */
+      connection_state: "connecting" | "connected" | "reconnecting" | "disconnected" | "failed";
+    };
+    /**
+     * SsePresetsEvent
+     * @description ``presets``: the device's full preset list (GET /api/presets/{device_id}).
+     */
+    SsePresetsEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Presets */
+      presets: components["schemas"]["PresetResponse"][];
+    };
+    /**
+     * SseSourceErrorEvent
+     * @description ``source_error``: the speaker's error code; its free text is not forwarded.
+     */
+    SseSourceErrorEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+      /** Code */
+      code: number | null;
+      /** Name */
+      name: string;
+      /** Severity */
+      severity: string;
+      /**
+       * Not Set Up
+       * @description Sent only as true: the speaker's margeURL is not this OCT, so it must be set up before it can play
+       * @default null
+       */
+      not_set_up: boolean | null;
+    };
+    /**
+     * SseDeviceEvent
+     * @description ``zone`` and ``group``: a change notice; read the resource again.
+     */
+    SseDeviceEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Device Id */
+      device_id: string;
+    };
+    /**
+     * SseSnapshotEvent
+     * @description ``snapshot``: ends the initial replay; later events have ids > last_event_id.
+     */
+    SseSnapshotEvent: {
+      /**
+       * Schema Version
+       * @constant
+       */
+      schema_version: 1;
+      /**
+       * Timestamp
+       * Format: date-time
+       */
+      timestamp: string;
+      /** Last Event Id */
+      last_event_id: number;
+      /** Device Ids */
+      device_ids: string[];
     };
   };
   responses: never;
@@ -5567,7 +6080,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["DeviceCapabilitiesResponse"];
         };
       };
       /** @description Validation Error */
@@ -6061,6 +6574,108 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  get_sleep_timer_api_devices__device_id__sleep_timer_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SleepTimerResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_sleep_timer_api_devices__device_id__sleep_timer_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SleepTimerRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SleepTimerResponse"];
+        };
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_sleep_timer_api_devices__device_id__sleep_timer_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };
@@ -7175,254 +7790,6 @@ export interface operations {
       };
     };
   };
-  get_full_account_v1_systems_devices__device_id__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  get_presets_v1_systems_devices__device_id__presets_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  get_recents_v1_systems_devices__device_id__recents_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  get_sources_v1_systems_devices__device_id__sources_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  get_devices_v1_systems_devices__device_id__devices_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  power_on_v1_systems_devices__device_id__power_on_put: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  power_on_v1_systems_devices__device_id__power_on_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  get_sourceproviders_v1_systems_devices__device_id__sourceproviders_get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
   streaming_power_on_streaming_support_power_on_put: {
     parameters: {
       query?: never;
@@ -7545,26 +7912,6 @@ export interface operations {
       };
     };
   };
-  streaming_stats_usage_streaming_stats_usage_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-    };
-  };
   streaming_token_streaming_device__device_id__streaming_token_get: {
     parameters: {
       query?: never;
@@ -7592,88 +7939,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  blacklist_check_v1_blacklist__device_id__get: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  blacklist_check_v1_blacklist__device_id__post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        device_id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  set_marge_account_setMargeAccount_post: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": unknown;
         };
       };
     };
@@ -8444,6 +8709,39 @@ export interface operations {
       };
     };
   };
+  wizard_pair_account_api_setup_wizard_pair_account_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FinalizeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PairAccountResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   wizard_verify_setup_api_setup_wizard_verify_setup_post: {
     parameters: {
       query?: never;
@@ -8874,6 +9172,144 @@ export interface operations {
       };
     };
   };
+  list_alarms_api_alarms_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AlarmList"];
+        };
+      };
+    };
+  };
+  create_alarm_api_alarms_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlarmIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alarm"];
+        };
+      };
+      /** @description Alarm or speaker not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_alarm_api_alarms__alarm_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alarm_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AlarmIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Alarm"];
+        };
+      };
+      /** @description Alarm or speaker not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_alarm_api_alarms__alarm_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alarm_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Alarm or speaker not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_stereo_pairs_api_stereo_pairs_get: {
     parameters: {
       query?: never;
@@ -9039,6 +9475,130 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_backups_api_devices__device_id__backups_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServerBackupResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_backup_api_devices__device_id__backups_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServerBackupResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_backup_api_devices__device_id__backups__backup_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+        backup_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  restore_backup_api_devices__device_id__backups__backup_id__restore_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+        backup_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RestoreWizardResponse"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -9308,6 +9868,143 @@ export interface operations {
       };
     };
   };
+  get_device_diagnosis_api_diagnostics_devices__device_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeviceDiagnosticReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  export_device_diagnosis_api_diagnostics_devices__device_id__export_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_device_language_api_diagnostics_devices__device_id__language_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetLanguageRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetLanguageResponse"];
+        };
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_audit_log_api_wizard_audit_log_get: {
+    parameters: {
+      query: {
+        device_id: string;
+        category?: string | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditLogResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   post_audit_entry_api_wizard_audit_log_post: {
     parameters: {
       query?: never;
@@ -9416,13 +10113,13 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Successful Response */
+      /** @description Server-Sent Events. The `event:` name selects the JSON schema of `data`: volume -> SseVolumeEvent; now_playing, metadata_enriched -> SseNowPlayingEvent; connection -> SseConnectionEvent; presets -> SsePresetsEvent; source_error -> SseSourceErrorEvent; zone, group -> SseDeviceEvent; snapshot -> SseSnapshotEvent. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": unknown;
+          "text/event-stream": string;
         };
       };
     };

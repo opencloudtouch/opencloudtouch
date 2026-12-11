@@ -12,6 +12,11 @@ from typing import Any, AsyncIterator, Callable, List, Optional
 from opencloudtouch.core.exceptions import DeviceNotFoundError, DomainValidationError
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.db import Device
+from opencloudtouch.devices.services.wake_volume import (
+    WAKE_KEYS,
+    restore_volume,
+    standby_volume,
+)
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.capabilities import (
     get_capabilities_for_ip,
@@ -342,7 +347,11 @@ class DeviceService:
             "Pressing key %s on device %s (state: %s)", key, device_id, state
         )
         async with self._device_client(device_id) as client:
+            # A preset key wakes a speaker in standby at the firmware's turn-on volume
+            level = await standby_volume(client) if key in WAKE_KEYS else None
             await client.press_key(key, state)
+            if level is not None:
+                await restore_volume(client, level)
         logger.info(  # NOSONAR
             "Successfully pressed key %s on device %s", key, device_id
         )

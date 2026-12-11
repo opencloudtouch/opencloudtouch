@@ -16,6 +16,7 @@ from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.client import ContentItem, DeviceClient
 from opencloudtouch.devices.interfaces import IDeviceRepository
 from opencloudtouch.devices.marge_url import speaker_not_set_up
+from opencloudtouch.devices.services.wake_volume import restore_volume, standby_volume
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.marge.xml_builder import build_orion_location
 from opencloudtouch.recents.models import RecentPlay
@@ -84,6 +85,7 @@ class PlayService:
     async def _select(
         self, client: DeviceClient, device_id: str, item: ContentItem
     ) -> None:
+        level = await standby_volume(client)  # GAP-32: a wake forces the turn-on volume
         try:
             await client.select_content_item(item)
         except DeviceCommandRejectedError:
@@ -103,6 +105,8 @@ class PlayService:
             clip_for_log(item.source),
             clip_for_log(device_id),
         )
+        if level is not None:
+            await restore_volume(client, level)
 
     async def play_radio(
         self, device_id: str, name: str, stream_url: str, logo_url: str | None

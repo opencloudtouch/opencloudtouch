@@ -125,6 +125,8 @@ def _build_init_services_repos():
             "marge_source_repo",
             "speaker_migration_repo",
             "dlna_probe_repo",
+            "sleep_timer_repo",
+            "alarm_repo",
         )
     }
 
@@ -163,6 +165,7 @@ async def test_init_services_skips_health_check_when_device_polling_disabled(
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -187,6 +190,7 @@ async def test_init_services_starts_health_check_when_device_polling_enabled(
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -219,6 +223,7 @@ async def test_init_services_skips_health_check_in_mock_mode_regardless_of_polli
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -605,6 +610,7 @@ async def test_init_services_wires_dlna_service_into_preset_service(
     cfg.discovery_timeout = 3
     cfg.manual_device_ips_list = []
     cfg.discovery_enabled = True
+    cfg.discovery_listen = False  # no real UDP 1900 socket in unit tests
 
     await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
 
@@ -639,3 +645,99 @@ async def test_lifespan_runs_shutdown_when_the_app_body_raises():
 
     shutdown.assert_awaited_once()
     executor_shutdown.assert_called_once_with(wait=True)
+
+
+async def test_ws_state_hook_runs_migrations_then_reconciles_presets():
+    """GAP-19: a (re)connected speaker may hold preset changes OCT missed."""
+    from fastapi import FastAPI
+
+    from opencloudtouch.devices.websocket.connection import ConnectionState
+    from opencloudtouch.main import _ws_state_hook
+
+    app = FastAPI()
+    calls = []
+    app.state.device_state_manager = MagicMock(
+        set_connection_state=AsyncMock(side_effect=lambda *a: calls.append("state"))
+    )
+    app.state.speaker_migration_service = MagicMock(
+        on_connection_state=AsyncMock(side_effect=lambda *a: calls.append("migrate"))
+    )
+    app.state.preset_service = MagicMock(
+        on_connection_state=AsyncMock(side_effect=lambda *a: calls.append("presets"))
+    )
+
+    await _ws_state_hook(app)("DEV1", ConnectionState.CONNECTED)
+
+    # The browser learns the live connection state first (Milestone 2, task 9)
+    assert calls == ["state", "migrate", "presets"]
+    app.state.device_state_manager.set_connection_state.assert_awaited_once_with(
+        "DEV1", ConnectionState.CONNECTED
+    )
+
+
+@pytest.mark.asyncio
+async def test_ws_state_hook_reconciles_presets_even_if_a_migration_fails():
+    from fastapi import FastAPI
+
+    from opencloudtouch.devices.websocket.connection import ConnectionState
+    from opencloudtouch.main import _ws_state_hook
+
+    app = FastAPI()
+    app.state.device_state_manager = MagicMock(set_connection_state=AsyncMock())
+    app.state.speaker_migration_service = MagicMock(
+        on_connection_state=AsyncMock(side_effect=RuntimeError("boom"))
+    )
+    app.state.preset_service = MagicMock(on_connection_state=AsyncMock())
+
+    with pytest.raises(RuntimeError):
+        await _ws_state_hook(app)("DEV1", ConnectionState.CONNECTED)
+
+    app.state.preset_service.on_connection_state.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_multiroom_event_reconciles_zones_and_pairs():
+    """GAP-33/34: a zone/group event runs both reconciles, zones first."""
+    from fastapi import FastAPI
+
+    from opencloudtouch.main import _multiroom_reconcile
+
+    app = FastAPI()
+    calls = []
+    app.state.health_check = MagicMock(
+        sync_zones_now=AsyncMock(side_effect=lambda: calls.append("zones"))
+    )
+    app.state.stereo_lifecycle = MagicMock(
+        reconcile=AsyncMock(side_effect=lambda: calls.append("pairs"))
+    )
+
+    await _multiroom_reconcile(app)("DEV1")
+
+    assert calls == ["zones", "pairs"]
+
+
+@pytest.mark.asyncio
+async def test_init_services_starts_the_notify_listener_when_enabled(
+    mock_init_services_deps,
+):
+    """GAP-25: with discovery and listening on, the SSDP NOTIFY listener starts."""
+    from fastapi import FastAPI
+
+    from opencloudtouch.main import _init_services
+
+    app = FastAPI()
+    cfg = MagicMock()
+    cfg.mock_mode = False
+    cfg.device_polling_enabled = True
+    cfg.discovery_timeout = 3
+    cfg.manual_device_ips_list = []
+    cfg.discovery_enabled = True
+    cfg.discovery_listen = True
+    cfg.discovery_interface_ip = "192.168.1.5"
+
+    with patch(
+        "opencloudtouch.devices.discovery.notify_listener.SsdpNotifyListener.start"
+    ) as start:
+        await _init_services(app, cfg, _build_init_services_repos(), MagicMock())
+
+    start.assert_called_once()

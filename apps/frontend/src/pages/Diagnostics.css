@@ -170,3 +170,38 @@
     align-items: stretch;
   }
 }
+
+/* Device check (read-only diagnosis per speaker) */
+.dg-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-color);
+}
+
+.dg-check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.dg-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.dg-finding {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.dg-finding-body p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}

@@ -231,7 +231,11 @@ class TestWizardModifyConfig:
 
     def test_successful_config_modification(self, client):
         mock_result = MagicMock(
-            success=True, error=None, backup_path="/usb/config.bak", diff="..."
+            success=True,
+            error=None,
+            backup_path="/usb/config.bak",
+            diff="...",
+            old_url="http://10.0.0.2:7777",
         )
         mock_config_service = MagicMock()
         mock_config_service.modify_bmx_url = AsyncMock(return_value=mock_result)
@@ -254,13 +258,17 @@ class TestWizardModifyConfig:
         assert response.status_code == 200
         body = response.json()
         assert body["success"] is True
-        assert body["old_url"] == "https://*.bose.com (4 URLs)"
+        assert body["old_url"] == "http://10.0.0.2:7777"
         assert body["new_url"] == "http://192.168.1.50:7777"
 
     def test_target_addr_with_explicit_port_propagates(self, client, monkeypatch):
         """target_addr='http://192.168.1.1:8080' → modify_bmx_url called with port=8080."""
         mock_result = MagicMock(
-            success=True, error=None, backup_path="/usb/config.bak", diff="..."
+            success=True,
+            error=None,
+            backup_path="/usb/config.bak",
+            diff="...",
+            old_url="",
         )
         mock_config_service = MagicMock()
         mock_config_service.modify_bmx_url = AsyncMock(return_value=mock_result)
@@ -594,9 +602,19 @@ class TestWizardRebootDevice:
         mock_ssh.execute = AsyncMock(return_value=mock_exec)
         mock_ssh.close = AsyncMock()
 
-        with patch(
-            "opencloudtouch.setup.wizard.step8_finalize_verify.SoundTouchSSHClient",
-            return_value=mock_ssh,
+        with (
+            patch(
+                "opencloudtouch.setup.wizard.step8_finalize_verify.SoundTouchSSHClient",
+                return_value=mock_ssh,
+            ),
+            patch(
+                "opencloudtouch.setup.wizard.step8_finalize_verify._FLUSH_WAIT_SECONDS",
+                0,
+            ),
+            patch(
+                "opencloudtouch.setup.wizard.step8_finalize_verify.sys_reboot",
+                new_callable=AsyncMock,
+            ) as reboot,
         ):
             response = client.post(
                 "/api/setup/wizard/reboot-device",
@@ -604,7 +622,8 @@ class TestWizardRebootDevice:
             )
         assert response.status_code == 200
         assert response.json()["success"] is True
-        mock_ssh.execute.assert_called_once_with("reboot", timeout=5.0)
+        mock_ssh.execute.assert_called_once_with("sync", timeout=15.0)
+        reboot.assert_awaited_once_with("192.168.1.100")
 
     def test_reboot_fails_when_ssh_unavailable(self, client):
         mock_conn = MagicMock(success=False, error="Connection refused")
@@ -1522,6 +1541,37 @@ class TestWizardServerInfo:
 # ── wizard/finalize ──────────────────────────────────────────────────────────
 
 
+class TestWizardPairAccount:
+    """POST /api/setup/wizard/pair-account (GAP-03)."""
+
+    def test_returns_pairing_result(self, client):
+        with patch(
+            "opencloudtouch.setup.wizard.service.WizardService.pair_account",
+            new_callable=AsyncMock,
+            return_value={
+                "success": False,
+                "uuid": "",
+                "had_uuid": True,
+                "message": "",
+                "error": "setMargeAccount answered HTTP 500",
+            },
+        ) as pair:
+            response = client.post(
+                "/api/setup/wizard/pair-account",
+                json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+            )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "success": False,
+            "uuid": "",
+            "had_uuid": True,
+            "message": "",
+            "error": "setMargeAccount answered HTTP 500",
+        }
+        pair.assert_awaited_once_with("192.168.1.100", "AABBCCDDEEFF")
+
+
 class TestWizardFinalize:
     """POST /api/setup/wizard/finalize"""
 
@@ -1596,6 +1646,74 @@ class TestWizardFinalize:
             body = response.json()
             assert body["success"] is False
             assert "SSH" in body["error"]
+
+    _OK = {"success": True, "uuid": "1234567", "had_uuid": False}
+
+    def _finalize(self, client, **extra):
+        from opencloudtouch.setup.wizard import WizardService
+
+        with patch.object(
+            WizardService,
+            "finalize_device",
+            new_callable=AsyncMock,
+            return_value=self._OK,
+        ):
+            return client.post(
+                "/api/setup/wizard/finalize",
+                json={
+                    "device_ip": "192.168.1.100",
+                    "device_id": "AABBCCDDEEFF",
+                    **extra,
+                },
+            ).json()
+
+    def test_finalize_sets_a_missing_language_to_the_ui_language(
+        self, client, speaker_language
+    ):
+        """Language 0 makes the speaker wake into SETUP (Milestone 14, task 71)."""
+        from opencloudtouch.setup.speaker_language import LanguageResult
+
+        speaker_language.return_value = LanguageResult(2, changed=True)
+
+        body = self._finalize(client, language="de")
+
+        speaker_language.assert_awaited_once_with("192.168.1.100", "de")
+        assert body["success"] is True
+        assert (body["language_changed"], body["language_error"]) == (True, None)
+
+    def test_a_language_failure_is_a_hint_and_finalize_still_succeeds(
+        self, client, speaker_language
+    ):
+        from opencloudtouch.setup.speaker_language import LanguageResult
+
+        speaker_language.return_value = LanguageResult(None, error="unreadable")
+
+        body = self._finalize(client)
+
+        speaker_language.assert_awaited_once_with("192.168.1.100", None)
+        assert body["success"] is True
+        assert (body["language_changed"], body["language_error"]) == (
+            False,
+            "unreadable",
+        )
+
+    def test_a_failed_finalize_leaves_the_language_alone(
+        self, client, speaker_language
+    ):
+        from opencloudtouch.setup.wizard import WizardService
+
+        with patch.object(
+            WizardService,
+            "finalize_device",
+            new_callable=AsyncMock,
+            return_value={"success": False, "error": "SSH connection failed"},
+        ):
+            client.post(
+                "/api/setup/wizard/finalize",
+                json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+            )
+
+        speaker_language.assert_not_awaited()
 
 
 # ── wizard/verify-setup ──────────────────────────────────────────────────────
@@ -1987,3 +2105,132 @@ class TestValidateHostname:
         assert body["resolvable"] is True
         assert body["oct_reachable"] is False
         assert "404" in body["oct_error"]
+
+
+class TestFinalizeAdoptsSpeakerPresets:
+    """Hardware finding 2026-12-09: a speaker moved from another Marge server lost the presets
+    OCT had not imported (main's import gate) once it fetched OCT's /full after the setup
+    reboot. Finalize takes the speaker's presets over before that reboot."""
+
+    _OK = {
+        "success": True,
+        "uuid": "1234567",
+        "had_uuid": True,
+        "uuid_source": "household",
+        "sources_written": True,
+        "sources_backup_path": "",
+        "system_config_written": False,
+        "message": "ok",
+    }
+
+    def _client(self, wizard_app, presets, marge=None, sources=()):
+        from opencloudtouch.devices.client import SpeakerSource
+
+        wizard_app.state.preset_service = presets
+        wizard_app.state.marge_service = marge or MagicMock(
+            adopt_media_servers=AsyncMock()
+        )
+        speaker = MagicMock(
+            get_source_list=AsyncMock(
+                return_value=[SpeakerSource(*s) for s in sources]
+            ),
+            close=AsyncMock(),
+        )
+        self._patch = patch(
+            "opencloudtouch.setup.wizard.step8_finalize_verify.get_device_client",
+            return_value=speaker,
+        )
+        self._patch.start()
+        return TestClient(wizard_app, raise_server_exceptions=False)
+
+    def teardown_method(self):
+        if getattr(self, "_patch", None):
+            self._patch.stop()
+
+    def test_presets_are_adopted_before_finalize(self, wizard_app):
+        from opencloudtouch.setup.wizard import WizardService
+
+        calls = []
+        presets = MagicMock(
+            adopt_speaker_presets=AsyncMock(
+                side_effect=lambda d: calls.append("adopt") or 3
+            )
+        )
+        with patch.object(
+            WizardService,
+            "finalize_device",
+            new_callable=AsyncMock,
+            side_effect=lambda *a: calls.append("finalize") or self._OK,
+        ):
+            body = (
+                self._client(wizard_app, presets)
+                .post(
+                    "/api/setup/wizard/finalize",
+                    json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+                )
+                .json()
+            )
+
+        assert body["success"] is True
+        assert calls == ["adopt", "finalize"]
+        presets.adopt_speaker_presets.assert_awaited_once_with("AABBCCDDEEFF")
+
+    def test_unreadable_presets_stop_finalize(self, wizard_app):
+        from opencloudtouch.setup.wizard import WizardService
+
+        presets = MagicMock(
+            adopt_speaker_presets=AsyncMock(side_effect=httpx.ConnectError("x"))
+        )
+        with patch.object(
+            WizardService, "finalize_device", new_callable=AsyncMock
+        ) as finalize:
+            body = (
+                self._client(wizard_app, presets)
+                .post(
+                    "/api/setup/wizard/finalize",
+                    json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+                )
+                .json()
+            )
+
+        assert body["success"] is False
+        assert "presets" in body["error"].lower()
+        finalize.assert_not_awaited()
+
+    def test_the_speakers_media_servers_go_into_the_household_account(self, wizard_app):
+        """/full of the household account must list the media servers the speaker's
+        STORED_MUSIC presets use, else the firmware drops those presets (finding 2026-12-09).
+        """
+        from opencloudtouch.setup.wizard import WizardService
+
+        presets = MagicMock(adopt_speaker_presets=AsyncMock(return_value=5))
+        marge = MagicMock(adopt_media_servers=AsyncMock())
+        sources = [
+            (
+                "STORED_MUSIC",
+                "8fcff5b3-28a1-4ca0-b94f-a4baa079917b/0",
+                "READY",
+                "Gerbera",
+            ),
+            ("STORED_MUSIC", "", "READY", "STORED_MUSIC"),
+            ("TUNEIN", "", "READY", "TUNEIN"),
+        ]
+        with patch.object(
+            WizardService,
+            "finalize_device",
+            new_callable=AsyncMock,
+            return_value=self._OK,
+        ):
+            body = (
+                self._client(wizard_app, presets, marge, sources)
+                .post(
+                    "/api/setup/wizard/finalize",
+                    json={"device_ip": "192.168.1.100", "device_id": "AABBCCDDEEFF"},
+                )
+                .json()
+            )
+
+        assert body["success"] is True
+        marge.adopt_media_servers.assert_awaited_once_with(
+            "1234567", [("8fcff5b3-28a1-4ca0-b94f-a4baa079917b", "Gerbera")]
+        )

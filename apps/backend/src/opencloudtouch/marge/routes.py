@@ -2,7 +2,7 @@
 
 import logging
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated
 from xml.etree import ElementTree as ET
 
 from defusedxml.ElementTree import ParseError
@@ -34,15 +34,10 @@ from opencloudtouch.stereo_pairs.xml import (
     parse_group_request,
 )
 from opencloudtouch.marge.xml_builder import (
-    build_devices_xml,
-    build_full_account_xml,
     build_streaming_account_xml,
-    build_presets_xml,
     build_preset_response_xml,
     build_recent_response_xml,
     build_recents_response_xml,
-    build_recents_xml,
-    build_sources_xml,
     stored_music_source_element,
 )
 
@@ -68,166 +63,6 @@ def _xml_response(
     """
     content = ET.tostring(element, encoding="utf-8", xml_declaration=True)
     return Response(content=content, media_type=media_type, status_code=status_code)
-
-
-@router.get("/v1/systems/devices/{device_id}")
-async def get_full_account(
-    device_id: str,
-    marge: Annotated[MargeService, Depends(get_marge_service)],
-) -> Response:
-    """Get full account sync for device.
-
-    This endpoint is called by SoundTouch devices on boot to sync:
-    - Presets (6 buttons)
-    - Recents (recently played)
-    - Sources (available sources)
-
-    Args:
-        device_id: Device MAC address (e.g., "689E194F7D2F")
-        marge: Marge service dependency
-
-    Returns:
-        XML Response with <boseAccount> structure
-    """
-    logger.info("[MARGE] Full account sync for device %s", clip_for_log(device_id, 64))
-
-    presets, recents = await marge.get_full_account(device_id)
-
-    logger.info(
-        "[MARGE] Returning %d presets, %d recents for %s",
-        len(presets),
-        len(recents),
-        clip_for_log(device_id, 64),
-    )
-    for p in presets:
-        logger.debug(
-            "[MARGE] Preset %d: name=%s, source=%s, location=%.80s",
-            getattr(p, "preset_id", "?"),
-            getattr(p, "station_name", "?"),
-            getattr(p, "source", "?"),
-            getattr(p, "location", "?"),
-        )
-
-    return _xml_response(build_full_account_xml(presets, recents))
-
-
-@router.get("/v1/systems/devices/{device_id}/presets")
-async def get_presets(
-    device_id: str,
-    marge: Annotated[MargeService, Depends(get_marge_service)],
-) -> Response:
-    """Get presets for device.
-
-    Args:
-        device_id: Device MAC address
-        marge: Marge service dependency
-
-    Returns:
-        XML Response with <presets> structure
-    """
-    logger.info("[MARGE] Get presets for device %s", clip_for_log(device_id, 64))
-
-    presets = await marge.get_presets(device_id)
-
-    return _xml_response(build_presets_xml(presets))
-
-
-@router.get("/v1/systems/devices/{device_id}/recents")
-async def get_recents(
-    device_id: str,
-    marge: Annotated[MargeService, Depends(get_marge_service)],
-) -> Response:
-    """Get recently played items for device.
-
-    Args:
-        device_id: Device MAC address
-        marge: Marge service dependency
-
-    Returns:
-        XML Response with <recents> structure
-    """
-    logger.info("[MARGE] Get recents for device %s", clip_for_log(device_id, 64))
-
-    recents = await marge.get_recents(device_id)
-
-    return _xml_response(build_recents_xml(recents))
-
-
-@router.get("/v1/systems/devices/{device_id}/sources")
-async def get_sources(device_id: str) -> Response:
-    """Get available sources for device.
-
-    Args:
-        device_id: Device MAC address
-
-    Returns:
-        XML Response with <sources> structure
-    """
-    logger.info("[MARGE] Get sources for device %s", clip_for_log(device_id, 64))
-
-    sources_xml = build_sources_xml()
-
-    return _xml_response(sources_xml)
-
-
-@router.get("/v1/systems/devices/{device_id}/devices")
-async def get_devices(device_id: str) -> Response:
-    """Get multiroom devices for device.
-
-    Args:
-        device_id: Device MAC address
-
-    Returns:
-        XML Response with <devices> structure
-    """
-    logger.info("[MARGE] Get devices for device %s", clip_for_log(device_id, 64))
-
-    # TODO: Implement multiroom device discovery
-    devices: list[Any] = []
-
-    return _xml_response(build_devices_xml(devices))
-
-
-@router.post("/v1/systems/devices/{device_id}/power_on")
-@router.put("/v1/systems/devices/{device_id}/power_on")
-async def power_on(device_id: str) -> Response:
-    """Device boot notification.
-
-    SoundTouch devices call this on power-on to notify the server.
-
-    Args:
-        device_id: Device MAC address
-
-    Returns:
-        204 No Content (acknowledgement)
-    """
-    logger.info("[MARGE] Device %s powered on", clip_for_log(device_id, 64))
-
-    return Response(status_code=204)
-
-
-@router.get("/v1/systems/devices/{device_id}/sourceproviders")
-async def get_sourceproviders(device_id: str) -> Response:
-    """Get available source providers for device.
-
-    Args:
-        device_id: Device MAC address
-
-    Returns:
-        XML Response with <sourceproviders> structure
-    """
-    logger.info(
-        "[MARGE] Get sourceproviders for device %s", clip_for_log(device_id, 64)
-    )
-
-    root = ET.Element("sourceproviders")
-
-    for src in BASE_SOURCES:
-        provider_elem = ET.SubElement(root, "sourceProvider")
-        provider_elem.set("source", src.source_type)
-        provider_elem.set("status", "AVAILABLE")
-
-    return _xml_response(root)
 
 
 # =============================================================================
@@ -321,7 +156,11 @@ async def streaming_full_account(
             clip_for_log(account_id, 64),
             client_ip,
         )
+        if client_ip:
+            marge.note_unmatched(client_ip, account_id)
         return Response(status_code=503)
+    if client_ip:
+        marge.clear_unmatched(client_ip)
 
     presets, recents = await marge.get_full_account(device_id)
     stored = await marge.list_sources(account_id)
@@ -366,94 +205,21 @@ async def scmudc_reporting(device_id: str) -> Response:
     return Response(status_code=200)
 
 
-@router.post("/streaming/stats/usage")
-async def streaming_stats_usage() -> Response:
-    """Accept device usage statistics (stub).
-
-    Without this endpoint, the device retries repeatedly after
-    statsServerUrl is redirected to OCT.
-
-    Returns:
-        200 OK
-    """
-    logger.debug("[STATS] Usage stats received (stub)")
-
-    return Response(status_code=200)
-
-
 # =============================================================================
-# Legacy Marge Compatibility Endpoints (firmware 27.x preset playback)
+# Auth-server info (requested at boot and before music-service playback)
 # =============================================================================
-# These endpoints are called by the device during preset playback.
-# Without them, the device fails with CURL ErrorCode 7 → INVALID_SOURCE.
-# See: GitHub Issue #167, Zimbo88's analysis.
 
 
 @router.get("/streaming/device/{device_id}/streaming_token")
 async def streaming_token(device_id: str) -> Response:
-    """Return a dummy streaming token for device authentication.
+    """Auth-server info (firmware ``MargeClient::AuthServerInfoRequest``, GAP-12).
 
-    SoundTouch firmware 27.x requests this token before playing a preset.
-    If the request fails, the device aborts playback with INVALID_SOURCE.
-    The token value is not validated — any non-empty response suffices.
-
-    Args:
-        device_id: Device MAC address
-
-    Returns:
-        JSON with a dummy access token
+    The callback reads only the status and an optional ``Authorization`` header
+    (stored as the OAuth server token for music services OCT does not replace); the
+    body is never read. A 200 without that header leaves the token empty.
     """
-    logger.info(
-        "[MARGE/COMPAT] Streaming token requested for device %s",
-        clip_for_log(device_id, 64),
-    )
-
-    return Response(
-        content='{"access_token":"opencloudtouch","token":"opencloudtouch","expires_in":86400}',
-        media_type="application/json",
-    )
-
-
-@router.get("/v1/blacklist/{device_id}")
-@router.post("/v1/blacklist/{device_id}")
-async def blacklist_check(device_id: str) -> Response:
-    """Content blacklist check — always returns empty (nothing blacklisted).
-
-    The device checks this before playing content. If the endpoint is
-    unreachable, some firmware versions refuse playback.
-
-    Args:
-        device_id: Device MAC address
-
-    Returns:
-        JSON with empty blacklist
-    """
-    logger.debug("[MARGE/COMPAT] Blacklist check for device %s", device_id)
-
-    return Response(
-        content='{"blacklisted":false,"items":[]}',
-        media_type="application/json",
-    )
-
-
-@router.post("/setMargeAccount")
-async def set_marge_account() -> Response:
-    """Pair device with a Bose Cloud account (stub).
-
-    The SoundTouch app calls this to associate a device with an account.
-    OCT doesn't use real cloud accounts, but the device expects a 200 OK.
-    The actual margeAccountUUID is set via Telnet or device-side API.
-
-    Returns:
-        200 OK with status XML
-    """
-    logger.info("[MARGE] setMargeAccount called (stub — accepted)")
-
-    return Response(
-        content="<status>/setMargeAccount</status>",
-        media_type="application/xml",
-        status_code=200,
-    )
+    logger.info("[MARGE] Auth-server info requested by %s", clip_for_log(device_id, 64))
+    return Response(status_code=200)
 
 
 # ---------------------------------------------------------------------------
@@ -608,6 +374,52 @@ async def get_device_recents(
     return _xml_response(
         build_recents_response_xml(recents, stored), _MEDIA_STREAMING_XML
     )
+
+
+@router.delete(
+    "/streaming/account/{account_id}/device/{device_id}/recent/{recent_id}",
+    include_in_schema=False,
+)
+async def delete_device_recent(
+    account_id: str, device_id: str, recent_id: int, marge: MargeServiceDep
+) -> Response:
+    """Speaker deleted a recent (GAP-10); unknown ids still answer 200."""
+    removed = await marge.delete_recent(device_id, recent_id)
+    logger.info(
+        "[MARGE/RECENT] DELETE device %s recent %d (removed=%s)",
+        clip_for_log(device_id, 64),
+        recent_id,
+        removed,
+    )
+    return Response(status_code=200)
+
+
+@router.delete(
+    "/streaming/account/{account_id}/device/{device_id}", include_in_schema=False
+)
+async def remove_device(account_id: str, device_id: str) -> Response:
+    """Speaker left the account (RemoveDevice, path a hypothesis, GAP-10).
+
+    Acknowledged only: OCT keeps the speaker's presets, recents and sources, because
+    removing a speaker from OCT is the owner's decision.
+    """
+    logger.warning(
+        "[MARGE/DEVICE] Speaker %s reports it left account %s; OCT data kept",
+        clip_for_log(device_id, 64),
+        clip_for_log(account_id, 64),
+    )
+    return Response(status_code=200)
+
+
+@router.post("/streaming/support/customersupport", include_in_schema=False)
+async def customer_support_upload(request: Request) -> Response:
+    """Speaker's support upload (pushCustomerSupportInfoToMarge): accepted, discarded.
+
+    The body holds MAC addresses and network details, so only its size is logged.
+    """
+    size = len(await request.body())
+    logger.info("[MARGE/SUPPORT] Customer support upload of %d bytes discarded", size)
+    return Response(status_code=200)
 
 
 @router.post(
@@ -844,3 +656,21 @@ async def list_account_sources(
     for source in await marge.list_sources(account_id):
         stored_music_source_element(root, source, version >= 1)
     return _xml_response(root, _MEDIA_STREAMING_XML)
+
+
+# Registered last: every /streaming call not served above (GAP-10).
+@router.api_route(
+    "/streaming/{path:path}",
+    methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    include_in_schema=False,
+)
+async def unserved_streaming_call(path: str, request: Request) -> Response:
+    """Answer 404 (the firmware treats it as a handled failure) and leave a trace."""
+    size = len(await request.body())
+    logger.warning(
+        "[MARGE] Unserved firmware call %s %s (%d bytes body)",
+        request.method,
+        clip_for_log(request.url.path, 200),
+        size,
+    )
+    return Response(status_code=404)

@@ -59,6 +59,15 @@ class DeviceHealthCheck:
         self._running = False
         self._ssh_fail_count: dict[str, int] = {}
         self._zone_fail_count: dict[int, int] = {}
+        self._zone_sync_lock = asyncio.Lock()
+
+    async def sync_zones_now(self) -> None:
+        """Reconcile zones with the speakers at once (GAP-33: on a zoneUpdated event).
+
+        Serialised: master and members report the same change within seconds.
+        """
+        async with self._zone_sync_lock:
+            await self._zone_sync_all()
 
     def _cleanup_fail_counters(self, valid_device_ids: set[str]) -> None:
         """Remove failure counters for devices no longer in DB.
@@ -119,7 +128,7 @@ class DeviceHealthCheck:
                     self._last_ssh_verify = now
 
                 if self._zone_repo and now - self._last_zone_sync >= ZONE_SYNC_INTERVAL:
-                    await self._zone_sync_all()
+                    await self.sync_zones_now()  # backstop for missed events
                     self._last_zone_sync = now
 
                 # Cleanup fail counters every 60 ping cycles (~60 min with 1 min ping)
@@ -364,6 +373,16 @@ class DeviceHealthCheck:
         finally:
             await client.close()
 
+    @staticmethod
+    async def _answers(client) -> bool:
+        """True if the speaker answers /info: get_zone_status gives None for "no zone" and
+        for "unreachable" alike."""
+        try:
+            await client.get_info()
+            return True
+        except Exception:
+            return False
+
     async def _sync_single_zone(self, zone_db, master) -> None:
         """Sync a single zone between DB and device reality."""
         from opencloudtouch.devices.adapter import get_device_client
@@ -395,6 +414,17 @@ class DeviceHealthCheck:
                 f"http://{master.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
             )
             status = await client.get_zone_status()
+
+            if not status and await self._answers(client):
+                # Empty <zone />: the zone is gone on the speaker (GAP-33)
+                logger.info(
+                    "Zone sync: master %s reports no zone → dissolving zone %d in DB",
+                    master.device_id,
+                    zone_db.id,
+                )
+                await self._zone_repo.dissolve_zone(zone_db.id)
+                self._zone_fail_count.pop(zone_db.id, None)
+                return
 
             if not status:
                 count = self._zone_fail_count.get(zone_db.id, 0) + 1

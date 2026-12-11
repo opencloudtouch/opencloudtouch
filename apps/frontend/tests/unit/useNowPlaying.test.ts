@@ -561,7 +561,7 @@ describe("useNowPlaying – SSE push events", () => {
     expect(result.current.nowPlaying?.artwork_url).toBe("https://cdn.example.com/existing.png");
   });
 
-  it("connection FAILED event marks the device offline", async () => {
+  it("a failed connection event marks the device offline", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ source: "BLUETOOTH", state: "PLAY_STATE" }),
@@ -575,7 +575,8 @@ describe("useNowPlaying – SSE push events", () => {
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
-      connCallback({ connection_state: "FAILED" });
+      // The backend sends the lowercase state value (ConnectionState in the SSE contract)
+      connCallback({ connection_state: "failed" });
     });
 
     expect(result.current.deviceOffline).toBe(true);
@@ -583,7 +584,7 @@ describe("useNowPlaying – SSE push events", () => {
     expect(result.current.nowPlaying).toBeNull();
   });
 
-  it("connection event with a non-FAILED state leaves nowPlaying state untouched", async () => {
+  it("a connected event leaves nowPlaying state untouched", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ source: "BLUETOOTH", state: "PLAY_STATE", track: "Untouched" }),
@@ -597,11 +598,41 @@ describe("useNowPlaying – SSE push events", () => {
     )![2] as (data: Record<string, unknown>) => void;
 
     act(() => {
-      connCallback({ connection_state: "CONNECTED" });
+      connCallback({ connection_state: "connected" });
     });
 
     expect(result.current.deviceOffline).toBe(false);
     expect(result.current.nowPlaying?.track).toBe("Untouched");
+  });
+
+  it("reconnecting marks the device offline and connected brings it back with fresh data", async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ source: "AUX", state: "PLAY_STATE", track: "Before" }),
+    });
+
+    const { result } = renderHook(() => useNowPlaying("device-42"));
+    await waitFor(() => expect(result.current.nowPlaying?.track).toBe("Before"));
+
+    const connCallback = mockSubscribe.mock.calls.find(
+      (c: unknown[]) => c[0] === "connection"
+    )![2] as (data: Record<string, unknown>) => void;
+
+    act(() => {
+      connCallback({ connection_state: "reconnecting" });
+    });
+    expect(result.current.deviceOffline).toBe(true);
+
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ source: "AUX", state: "PLAY_STATE", track: "After" }),
+    });
+    act(() => {
+      connCallback({ connection_state: "connected" });
+    });
+
+    await waitFor(() => expect(result.current.nowPlaying?.track).toBe("After"));
+    expect(result.current.deviceOffline).toBe(false);
   });
 });
 
@@ -636,5 +667,41 @@ describe("useNowPlaying – out-of-order answers", () => {
 
     await act(async () => releaseStale(answer("REPEAT_ALL")));
     expect(result.current.nowPlaying?.repeat_setting).toBe("REPEAT_ONE");
+  });
+
+  it("drops a fetch answer that an SSE event overtook (no stale PLAY after BUFFERING)", async () => {
+    const playing = {
+      ok: true,
+      status: 200,
+      json: async () => ({ source: "TUNEIN", state: "PLAY_STATE", station_name: "SWR3" }),
+    };
+    let releaseStale: (v: unknown) => void = () => {};
+    mockFetch
+      .mockResolvedValueOnce(playing) // initial fetch
+      .mockReturnValueOnce(new Promise((r) => (releaseStale = r))); // refresh after a play start, answers late
+
+    const { result } = renderHook(() => useNowPlaying("device-sse-race"));
+    await waitFor(() => expect(result.current.nowPlaying?.state).toBe("PLAY_STATE"));
+    const refreshing = result.current.refresh(); // started before the event arrives
+
+    const npCallback = [...mockSubscribe.mock.calls]
+      .reverse()
+      .find((c: unknown[]) => c[0] === "now_playing")![2] as (
+      data: Record<string, unknown>
+    ) => void;
+    act(() =>
+      npCallback({
+        device_id: "device-sse-race",
+        source: "TUNEIN",
+        state: "BUFFERING_STATE",
+        station_name: "SWR3",
+      })
+    );
+    await act(async () => {
+      releaseStale(playing);
+      await refreshing;
+    });
+
+    expect(result.current.nowPlaying?.state).toBe("BUFFERING_STATE");
   });
 });

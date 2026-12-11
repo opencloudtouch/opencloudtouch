@@ -6,37 +6,53 @@
  */
 
 import { useEffect, useRef, useCallback, useState } from "react";
+import type { components } from "../api/generated/schema";
 import { octDebug } from "../utils/debug";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const SSE_URL = `${API_BASE_URL}/api/events/device-stream`;
 const RECONNECT_DELAY_MS = 3000;
 
-export type DeviceEventType =
-  | "volume"
-  | "now_playing"
-  | "presets"
-  | "zone"
-  | "group"
-  | "connection"
-  | "metadata_enriched"
-  | "source_error";
+type Schemas = components["schemas"];
 
-export interface DeviceSSEEvent {
-  device_id: string;
-  [key: string]: unknown;
+/** The JSON `data` of each device event, as published in openapi.yaml (schema version 1). */
+export interface DeviceEventPayloads {
+  volume: Schemas["SseVolumeEvent"];
+  now_playing: Schemas["SseNowPlayingEvent"];
+  metadata_enriched: Schemas["SseNowPlayingEvent"];
+  presets: Schemas["SsePresetsEvent"];
+  connection: Schemas["SseConnectionEvent"];
+  source_error: Schemas["SseSourceErrorEvent"];
+  zone: Schemas["SseDeviceEvent"];
+  group: Schemas["SseDeviceEvent"];
 }
 
-export type DeviceEventCallback = (data: DeviceSSEEvent) => void;
+export type DeviceEventType = keyof DeviceEventPayloads;
+
+/** The speaker's WebSocket state as the backend sends it in `connection` events. */
+export type DeviceConnectionState = Schemas["SseConnectionEvent"]["connection_state"];
+
+/** True when OCT cannot currently reach the speaker, so shown values may be stale. */
+export function isOfflineConnection(state: DeviceConnectionState): boolean {
+  return state === "failed" || state === "reconnecting" || state === "disconnected";
+}
+
+/** Any device event before it is routed by its `event:` name. */
+interface DeviceSSEEvent {
+  device_id: string;
+}
+
+export type DeviceEventCallback<K extends DeviceEventType> = (data: DeviceEventPayloads[K]) => void;
 
 interface Subscription {
   eventType: DeviceEventType;
   deviceId: string;
-  callback: DeviceEventCallback;
+  callback: (data: DeviceSSEEvent) => void;
 }
 
 /**
  * Safe JSON.parse: returns parsed value or null on error.
+ * Trust boundary: the backend's contract (test_event_contract) guarantees the shape.
  */
 function safeParse(raw: string): DeviceSSEEvent | null {
   try {
@@ -48,10 +64,10 @@ function safeParse(raw: string): DeviceSSEEvent | null {
 }
 
 export interface UseDeviceEventsReturn {
-  subscribe: (
-    eventType: DeviceEventType,
+  subscribe: <K extends DeviceEventType>(
+    eventType: K,
     deviceId: string,
-    callback: DeviceEventCallback
+    callback: DeviceEventCallback<K>
   ) => () => void;
   connected: boolean;
 }
@@ -152,8 +168,17 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
 
   // Subscribe API: returns an unsubscribe function
   const subscribe = useCallback(
-    (eventType: DeviceEventType, deviceId: string, callback: DeviceEventCallback): (() => void) => {
-      const sub: Subscription = { eventType, deviceId, callback };
+    <K extends DeviceEventType>(
+      eventType: K,
+      deviceId: string,
+      callback: DeviceEventCallback<K>
+    ): (() => void) => {
+      // Routed by eventType in dispatch(), so the data has the payload type of K
+      const sub: Subscription = {
+        eventType,
+        deviceId,
+        callback: (data) => callback(data as DeviceEventPayloads[K]),
+      };
       subscriptionsRef.current = [...subscriptionsRef.current, sub];
 
       return () => {

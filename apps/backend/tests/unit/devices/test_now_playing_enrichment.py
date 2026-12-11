@@ -632,6 +632,7 @@ async def _collect_sse(preset_service) -> list[dict]:
     )
     state_manager = MagicMock()
     state_manager.subscribe.return_value = queue
+    state_manager.last_event_id = 0
     state_manager.get_all_states.return_value = {
         "DEV1": DeviceState(device_id="DEV1", now_playing=info)
     }
@@ -639,7 +640,11 @@ async def _collect_sse(preset_service) -> list[dict]:
     request.is_disconnected = AsyncMock(side_effect=[False, True])
 
     messages = [m async for m in _stream_events(request, state_manager, preset_service)]
-    return [json.loads(m.split("data: ")[1].split("\n")[0]) for m in messages]
+    return [
+        json.loads(m.split("data: ")[1].split("\n")[0])
+        for m in messages
+        if "event: snapshot" not in m  # the end-of-snapshot marker (task 9)
+    ]
 
 
 class TestSSEPresetSlot:

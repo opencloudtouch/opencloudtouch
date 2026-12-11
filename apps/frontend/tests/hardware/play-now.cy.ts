@@ -160,7 +160,9 @@ const when = (ready: unknown, body: () => void) => (ready ? body : undefined);
     // within() can leave Cypress scoped to the closed dialog.
     cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
     cy.get(`${card} .rp-power--on, ${card} .rp-power--off`, { timeout: 20000 }).should("exist");
-    cy.get(`${card} .rp-power--on`).then(($on) => {
+    // cy.get would fail on a card already in standby: look without retrying
+    cy.get(card).then(($card) => {
+      const $on = $card.find(".rp-power--on");
       if ($on.length) cy.wrap($on).click();
     });
     cy.get(`${card} .rp-power--off`, { timeout: 20000 }).should("exist");

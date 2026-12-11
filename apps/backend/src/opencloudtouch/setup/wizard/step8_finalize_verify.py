@@ -1,33 +1,37 @@
-"""Setup Wizard Step 8 (Verification) — reboot, DNS redirect check, UUID/config
-finalization, and the 11-point post-setup verification sweep (Issue #184).
+"""Setup Wizard Step 8 (Verification): finalize, firmware reboot, account pairing,
+DNS redirect check and the post-setup verification sweep (Issue #184).
 
-finalize_device and verify_setup are kept in one file (not split further):
-both read/write the same on-device persistence files and share
-_verify_sys_config, and both fire from the same Step8Verification.tsx
-component alongside reboot_device/verify_redirect.
+Order (GAP-03): finalize (Sources.xml only) -> reboot (``sys reboot``, the OCT
+override becomes active) -> pair_account (setMargeAccount) -> verify_setup.
+All of it fires from Step8Verification.tsx.
 """
 
+import asyncio
 import logging
 import re
 import shlex
 import socket
 from typing import TYPE_CHECKING, Any, Dict
 
-import httpx
 from defusedxml import ElementTree as ET
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi import status as http_status
 
 from opencloudtouch.core.dependencies import WizardServiceDep
 from opencloudtouch.core.logging import clip_for_log
+from opencloudtouch.devices.adapter import get_device_client
+from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
+from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.setup.account_pairing_service import (
     check_marge_account_uuid,
     ensure_household_account_uuid,
+    household_account_uuid,
 )
 from opencloudtouch.setup.api_models import (
     ConnectivityCheckRequest,
     FinalizeRequest,
     FinalizeResponse,
+    PairAccountResponse,
     VerifyRedirectRequest,
     VerifyRedirectResponse,
     VerifySetupRequest,
@@ -43,11 +47,9 @@ from opencloudtouch.setup.ntp_service import SoundTouchNtpService
 from opencloudtouch.setup.persistence_service import (
     _PERSISTENCE_DIR,
     REQUIRED_SOURCE_TYPES,
-    _file_exists,
-    _write_file_atomic,
-    build_system_config_xml,
-    force_write_sources_xml,
+    ensure_sources_xml,
 )
+from opencloudtouch.setup.speaker_language import ensure_sys_language
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 from opencloudtouch.setup.wizard.base import _ERR_DEVICE_REPO_UNAVAILABLE
 from opencloudtouch.setup.wizard_helpers import ssh_operation
@@ -55,6 +57,14 @@ from opencloudtouch.setup.wizard_helpers import ssh_operation
 logger = logging.getLogger(__name__)
 
 step8_router = APIRouter()
+
+# BoseApp flushes its stores about 3 s after a change (pkg-06 F); wait longer before rebooting.
+_FLUSH_WAIT_SECONDS = 10.0
+# BoseApp writes Sources.xml and SystemConfigurationDB.xml a few seconds after the pairing's
+# /full: verify re-reads only these two checks, bounded (hardware run 2026-12-05)
+_FIRMWARE_WRITTEN_CHECKS = frozenset({"sources_complete", "system_config_uuid_match"})
+_FLUSH_ATTEMPTS = 6
+_FLUSH_POLL_SECONDS = 3.0
 
 
 class Step8FinalizeVerifyMixin:
@@ -69,9 +79,9 @@ class Step8FinalizeVerifyMixin:
         _source_repo: Any
 
     async def reboot_device(self, device_ip: str) -> dict:
-        """Reboot device via SSH.
+        """Flush to flash, then reboot through the firmware's ``sys reboot`` (GAP-03).
 
-        The device drops SSH immediately — this is expected.
+        A raw ``reboot`` can lose BoseApp's unflushed state.
         """
         ssh_client = SoundTouchSSHClient(host=device_ip, port=22)
         try:
@@ -81,14 +91,19 @@ class Step8FinalizeVerifyMixin:
                     "success": False,
                     "error": f"SSH connection failed: {conn_result.error}",
                 }
-
-            await ssh_client.execute("reboot", timeout=5.0)
-            return {"success": True}
+            await ssh_client.execute("sync", timeout=15.0)
         except Exception as e:
-            logger.exception("Unexpected error during reboot: %s", e)
+            logger.exception("Unexpected error before reboot: %s", e)
             return {"success": False, "error": f"Unexpected error: {str(e)}"}
         finally:
             await ssh_client.close()
+
+        await asyncio.sleep(_FLUSH_WAIT_SECONDS)
+        try:
+            await sys_reboot(device_ip)
+        except (OSError, asyncio.TimeoutError) as e:
+            return {"success": False, "error": f"Firmware reboot failed: {e}"}
+        return {"success": True}
 
     async def verify_redirect(
         self, device_ip: str, domain: str, expected_ip: str
@@ -140,17 +155,16 @@ class Step8FinalizeVerifyMixin:
     # ========================================================================
 
     async def finalize_device(self, device_ip: str, device_id: str) -> dict:
-        """Finalize device setup: set UUID + force-write Sources.xml.
+        """Prepare the speaker before the setup reboot.
 
-        Atomic operation that ensures the device has:
-        1. The shared household margeAccountUUID (stored in OCT's DB first)
-        2. A complete Sources.xml (force-overwrite, backup existing)
-        3. SystemConfigurationDB.xml (create if missing)
+        Ensures Sources.xml exists (never replaced, GAP-02) and names the household
+        account the speaker is paired with after the reboot (``pair_account``).
+        Nothing account-related is written here: the speaker only reaches OCT's
+        Marge server once the override is active, i.e. after the reboot (GAP-03).
 
         Returns:
-            Dict with success, uuid, had_uuid,
-            sources_written, sources_backup_path, system_config_written,
-            message, error
+            Dict with success, uuid, had_uuid, uuid_source,
+            sources_written, sources_backup_path, system_config_written, message, error
         """
         if not self._device_repo:
             return {"success": False, "error": _ERR_DEVICE_REPO_UNAVAILABLE}
@@ -160,68 +174,27 @@ class Step8FinalizeVerifyMixin:
             if await self._device_repo.get_by_device_id(device_id) is None:
                 raise ValueError(f"Device not found in database: {device_id}")
 
-            # 1. Household account: OCT's DB is written before the speaker (T45/T48/T50)
-            uuid_result = await ensure_household_account_uuid(
-                device_ip=device_ip,
-                device_id=device_id,
-                device_repo=self._device_repo,
-                source_repo=self._source_repo,
-            )
+            existing = await check_marge_account_uuid(device_ip, raise_on_error=True)
+            household = await household_account_uuid(self._device_repo, device_id)
 
-            if not uuid_result.success:
-                return {
-                    "success": False,
-                    "uuid": "",
-                    "had_uuid": uuid_result.had_uuid,
-                    "sources_written": False,
-                    "sources_backup_path": "",
-                    "system_config_written": False,
-                    "message": "",
-                    "error": uuid_result.error or "UUID setup failed",
-                }
-
-            # 2. Fetch /info for device metadata (name, variant, module_type)
-            device_name, _has_bluetooth = await self._fetch_device_info(device_ip)
-
-            # 3. SSH operations: Sources.xml + SystemConfigurationDB.xml
             async with ssh_operation(device_ip, "finalize", write=True) as ssh:
                 try:
-                    # Force-write Sources.xml (backup existing, hardware-tailored)
-                    sources_result = await force_write_sources_xml(
-                        ssh,
-                        backup=True,
-                    )
-
-                    # Create SystemConfigurationDB.xml if missing
-                    sys_config_path = f"{_PERSISTENCE_DIR}/SystemConfigurationDB.xml"
-                    sys_config_written = False
-                    await ssh.execute(f"mkdir -p {_PERSISTENCE_DIR}")
-                    if not await _file_exists(ssh, sys_config_path):
-                        xml_content = build_system_config_xml(
-                            device_name, uuid_result.uuid
-                        )
-                        await _write_file_atomic(ssh, sys_config_path, xml_content)
-                        sys_config_written = True
-                        logger.info("Created SystemConfigurationDB.xml")
-
-                    # Verify SystemConfigurationDB.xml content
-                    verification = await self._verify_sys_config(ssh, uuid_result.uuid)
+                    # Sources.xml: created on a factory-new speaker only, never replaced (GAP-02)
+                    sources_result = await ensure_sources_xml(ssh)
                 finally:
                     await ssh.execute("sync")
 
             return {
                 "success": True,
-                "uuid": uuid_result.uuid,
-                "had_uuid": uuid_result.had_uuid,
-                "uuid_source": uuid_result.uuid_source,
+                "uuid": household,
+                "had_uuid": existing is not None,
+                "uuid_source": "household",
                 "sources_written": sources_result.success,
                 "sources_backup_path": sources_result.backup_path,
-                "system_config_written": sys_config_written,
-                "verification": verification,
+                "system_config_written": False,
                 "message": (
-                    f"Device finalized: UUID={uuid_result.uuid}, "
-                    f"Sources={'written' if sources_result.success else 'FAILED'}, "
-                    f"SystemConfig={'created' if sys_config_written else 'exists'}"
+                    f"Device prepared: household account {household} is paired after "
+                    f"the reboot, Sources={'present' if sources_result.success else 'FAILED'}"
                 ),
                 "error": None,
             }
@@ -239,42 +212,32 @@ class Step8FinalizeVerifyMixin:
                 "error": f"Finalize failed: {e}",
             }
 
-    @staticmethod
-    async def _fetch_device_info(device_ip: str) -> tuple[str, bool]:
-        """Fetch device name and Bluetooth capability from /info endpoint.
+    async def pair_account(self, device_ip: str, device_id: str) -> dict:
+        """After the setup reboot: pair the speaker with the household account (GAP-03).
 
-        Returns:
-            Tuple of (device_name, has_bluetooth) with safe defaults on failure.
+        Uses the firmware's setMargeAccount, so the speaker registers itself at OCT
+        and persists its own account state.
         """
-        device_name = "SoundTouch"
-        has_bluetooth = True  # safe default: include BLUETOOTH source
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.get(f"http://{device_ip}:8090/info")
-                root = ET.fromstring(resp.text)
-                name_elem = root.find("name")
-                if name_elem is not None and name_elem.text:
-                    device_name = name_elem.text.strip()
-                # Determine Bluetooth capability from hardware profile
-                variant = root.findtext("variant", "").strip()
-                module_type = root.findtext("moduleType", "").strip()
-                device_type = root.findtext("type", "").strip()
-                if module_type:
-                    from opencloudtouch.devices.hardware import get_hardware_profile
-
-                    profile = get_hardware_profile(
-                        variant or None, module_type, device_type or None
-                    )
-                    if profile is not None:
-                        has_bluetooth = profile.has_bluetooth
-                        logger.info(
-                            "Hardware profile: %s (bluetooth=%s)",
-                            profile.product_name,
-                            has_bluetooth,
-                        )
-        except Exception:
-            logger.debug("Could not fetch /info for hardware profile, using defaults")
-        return device_name, has_bluetooth
+        if not self._device_repo:
+            return {"success": False, "error": _ERR_DEVICE_REPO_UNAVAILABLE}
+        if await self._device_repo.get_by_device_id(device_id) is None:
+            return {
+                "success": False,
+                "error": f"Device not found in database: {device_id}",
+            }
+        result = await ensure_household_account_uuid(
+            device_ip=device_ip,
+            device_id=device_id,
+            device_repo=self._device_repo,
+            source_repo=self._source_repo,
+        )
+        return {
+            "success": result.success,
+            "uuid": result.uuid,
+            "had_uuid": result.had_uuid,
+            "message": result.message,
+            "error": result.error,
+        }
 
     @staticmethod
     async def _verify_sys_config(ssh: SoundTouchSSHClient, expected_uuid: str) -> dict:
@@ -319,7 +282,8 @@ class Step8FinalizeVerifyMixin:
                 if multi_elem is not None and multi_elem.text
                 else ""
             )
-            checks["multi_device"] = multi_val == "true"
+            # setMargeAccount pairing: the firmware itself writes false (verified, GAP-03)
+            checks["single_device_account"] = multi_val == "false"
 
             checks["passed"] = all(checks.values())
         except Exception as e:
@@ -337,10 +301,51 @@ class Step8FinalizeVerifyMixin:
     ) -> dict:
         """Comprehensive post-setup health check. Read-only, never modifies device.
 
+        While the only failures are files the firmware writes after pairing, the checks run
+        again (bounded); any other failure is reported at once.
+
         Returns:
             Dict with success, checks (list of check results),
             passed_count, failed_count, message
         """
+        for attempt in range(1, _FLUSH_ATTEMPTS + 1):
+            checks = await self._verify_pass(
+                device_ip, device_id, expected_oct_ip, expected_ntp_server
+            )
+            failed_names = {c["name"] for c in checks if not c["passed"]}
+            if (
+                not failed_names
+                or not failed_names <= _FIRMWARE_WRITTEN_CHECKS
+                or attempt == _FLUSH_ATTEMPTS
+            ):
+                break
+            logger.info(
+                "Verify: waiting for the firmware to write %s (attempt %d)",
+                sorted(failed_names),
+                attempt,
+            )
+            await asyncio.sleep(_FLUSH_POLL_SECONDS)
+
+        passed = sum(1 for c in checks if c["passed"])
+        failed = len(checks) - passed
+
+        return {
+            "success": failed == 0,
+            "checks": checks,
+            "passed_count": passed,
+            "failed_count": failed,
+            "message": f"{passed}/{len(checks)} checks passed"
+            + ("" if failed == 0 else f" ({failed} failed)"),
+        }
+
+    async def _verify_pass(
+        self,
+        device_ip: str,
+        device_id: str,
+        expected_oct_ip: str,
+        expected_ntp_server: str | None,
+    ) -> list[dict]:
+        """One read-only pass over all verify checks."""
         checks: list[dict] = []
 
         def _add(name: str, passed: bool, message: str, details: dict | None = None):
@@ -381,17 +386,7 @@ class Step8FinalizeVerifyMixin:
             )
             _add("connection", False, f"Connection failed: {e}", {})
 
-        passed = sum(1 for c in checks if c["passed"])
-        failed = len(checks) - passed
-
-        return {
-            "success": failed == 0,
-            "checks": checks,
-            "passed_count": passed,
-            "failed_count": failed,
-            "message": f"{passed}/{len(checks)} checks passed"
-            + ("" if failed == 0 else f" ({failed} failed)"),
-        }
+        return checks
 
     # ── verify_setup helpers ──────────────────────────────────────────────
 
@@ -488,42 +483,15 @@ class Step8FinalizeVerifyMixin:
         return missing_configs
 
     async def _check_config_files_identical(self, ssh, missing_configs, _add):
-        """Check 5: All /mnt/nv/ config files have identical content (md5sum)."""
-        config_paths = SoundTouchConfigService.CONFIG_CANDIDATES
-        # Only compare files that exist
-        present = [p for p in config_paths if p not in missing_configs]
-        if len(present) < 2:
-            _add(
-                "config_files_identical",
-                True,
-                "Only one config file present, no comparison needed",
-                {},
-            )
-            return
-        r = await ssh.execute(f"md5sum {' '.join(present)} 2>/dev/null")
-        if not (r.success and r.output):
-            _add(
-                "config_files_identical",
-                False,
-                "Could not read config files for comparison",
-                {},
-            )
-            return
-        hashes = []
-        for line in r.output.strip().splitlines():
-            parts = line.split()
-            if parts:
-                hashes.append(parts[0])
-        all_same = len(set(hashes)) <= 1
+        """Check 5: kept for the frontend contract; there is nothing to compare.
+
+        The firmware reads a single override (GAP-01), so OCT writes exactly one config file.
+        """
         _add(
             "config_files_identical",
-            all_same,
-            (
-                "All config files have identical content"
-                if all_same
-                else "Config files differ. Device may use wrong BMX URL after reboot."
-            ),
-            {"hashes": hashes},
+            True,
+            "Only one config file present, no comparison needed",
+            {},
         )
 
     async def _check_bmx_url(self, ssh, _add):
@@ -692,7 +660,7 @@ async def wizard_reboot_device(
     request: ConnectivityCheckRequest,
     wizard: WizardServiceDep,
 ) -> Dict[str, Any]:
-    """Reboot SoundTouch device via SSH (Wizard Step 8)."""
+    """Reboot the speaker with the firmware's ``sys reboot`` after a sync (Wizard Step 8)."""
     logger.info("Sending reboot command to %s", request.ip)
 
     result = await wizard.reboot_device(request.ip)
@@ -740,6 +708,22 @@ async def wizard_verify_redirect(
     )
 
 
+async def _speaker_media_servers(device_ip: str) -> list[tuple[str, str]]:
+    """The media servers ``(udn, name)`` the speaker has registered (STORED_MUSIC ``<udn>/0``)."""
+    client = get_device_client(f"http://{device_ip}:{SOUNDTOUCH_HTTP_PORT}")
+    try:
+        sources = await client.get_source_list()
+    finally:
+        await client.close()
+    return [
+        (s.account[:-2], s.display_name)
+        for s in sources
+        if s.source == "STORED_MUSIC"
+        and s.account.endswith("/0")
+        and len(s.account) > 2
+    ]
+
+
 @step8_router.post(
     "/wizard/finalize",
     response_model=FinalizeResponse,
@@ -748,15 +732,36 @@ async def wizard_verify_redirect(
 async def wizard_finalize(
     request: FinalizeRequest,
     wizard: WizardServiceDep,
+    http_request: Request,
 ):
-    """Finalize device setup: set UUID + write Sources.xml (Issue #184).
+    """Prepare the speaker before the setup reboot (Issue #184).
 
-    Atomic operation that puts the device into the shared household Marge
-    account and writes a complete Sources.xml. Re-running it moves a speaker
-    with an older per-device account into the household account. Safe to call
-    multiple times (idempotent).
+    Takes the speaker's presets over first: after the reboot it fetches OCT's /full and
+    replaces its presets with OCT's list, so a speaker moved from another server would lose
+    the ones OCT never imported. Ensures Sources.xml exists (an existing one is never
+    replaced) and names the household account; the speaker is paired with it after the
+    reboot (POST /wizard/pair-account). A speaker without a language (0, it would wake into
+    setup) gets the UI language; a set one is kept. Safe to call multiple times (idempotent).
     """
     logger.info("Finalizing device %s (%s)", request.device_id, request.device_ip)
+    presets = getattr(http_request.app.state, "preset_service", None)
+    marge = getattr(http_request.app.state, "marge_service", None)
+    servers: list[tuple[str, str]] = []
+    if presets is not None:
+        try:
+            await presets.adopt_speaker_presets(request.device_id)
+            servers = await _speaker_media_servers(request.device_ip)
+        except Exception as exc:  # noqa: BLE001 - any failure must stop the reboot path
+            logger.warning(
+                "Finalize stopped: presets of %s unreadable (%s)",
+                clip_for_log(request.device_id, 64),
+                type(exc).__name__,
+            )
+            return FinalizeResponse(
+                success=False,
+                error="The speaker's presets could not be read; nothing was changed. "
+                "Check that the speaker is reachable and try again.",
+            )
 
     result = await wizard.finalize_device(request.device_ip, request.device_id)
 
@@ -765,6 +770,9 @@ async def wizard_finalize(
             success=False,
             error=result.get("error", "Finalization failed"),
         )
+    if marge is not None and servers and result.get("uuid"):
+        await marge.adopt_media_servers(result["uuid"], servers)
+    language = await ensure_sys_language(request.device_ip, request.language)
 
     return FinalizeResponse(
         success=True,
@@ -775,7 +783,25 @@ async def wizard_finalize(
         sources_backup_path=result.get("sources_backup_path", ""),
         system_config_written=result.get("system_config_written", False),
         message=result.get("message", ""),
+        language_changed=language.changed,
+        language_error=language.error,
     )
+
+
+@step8_router.post("/wizard/pair-account", response_model=PairAccountResponse)
+async def wizard_pair_account(
+    request: FinalizeRequest,
+    wizard: WizardServiceDep,
+):
+    """Pair the speaker with OCT's household account after the setup reboot (GAP-03).
+
+    Calls the speaker's own setMargeAccount; the speaker then registers at OCT
+    and keeps its account state itself. Idempotent: a speaker that already uses
+    the household account is left alone.
+    """
+    logger.info("Pairing account for %s (%s)", request.device_id, request.device_ip)
+    result = await wizard.pair_account(request.device_ip, request.device_id)
+    return PairAccountResponse(**result)
 
 
 @step8_router.post(

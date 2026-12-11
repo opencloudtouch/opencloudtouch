@@ -4,10 +4,14 @@ import { useTranslation } from "react-i18next";
 import DeviceSwiper, { Device } from "../components/DeviceSwiper";
 import NowPlaying from "../components/NowPlaying";
 import { type Preset, type PresetRowState } from "../components/PresetRow";
-import SourceSwitch, { type DeviceSource } from "../components/SourceSwitch";
+import SourceSwitch, {
+  sourcesFromCapabilities,
+  type DeviceSource,
+} from "../components/SourceSwitch";
 import TransportKeys, { type TransportKey } from "../components/TransportKeys";
 import RadioSearch, { RadioStation } from "../components/RadioSearch";
 import VolumeSlider from "../components/VolumeSlider";
+import SleepTimer from "../components/SleepTimer";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { Icon } from "../components/Icon";
 import {
@@ -23,6 +27,7 @@ import {
 } from "../api/devices";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { usePresets } from "../hooks/usePresets";
+import { useDeviceCapabilities } from "../hooks/useDevices";
 import { useVolume } from "../hooks/useVolume";
 import { useNowPlaying } from "../hooks/useNowPlaying";
 import { useSourceError } from "../hooks/useSourceError";
@@ -33,11 +38,12 @@ import { useSettledPresetState } from "../hooks/useSettledPresetState";
 import { usePrefetchDevices } from "../hooks/usePrefetchDevices";
 import {
   CardHead,
-  PRESET_NUMBERS,
+  CardNotices,
   CardRemove,
+  DevicesInfo,
+  PRESET_NUMBERS,
   PresetsSection,
   StandbyCard,
-  CardNotices,
 } from "./DevicesParts";
 import { visibleDevices } from "../utils/visibleDevices";
 import { useToast } from "../contexts/ToastContext";
@@ -49,8 +55,6 @@ import { getDeviceActionError } from "../utils/apiErrors";
 import { isApiErrorInstance } from "../api/types";
 import type { DlnaSaveRequest } from "../api/dlna";
 import type { PresetSourceTab } from "../api/presets";
-
-type ZoneList = ReturnType<typeof useZones>["zones"];
 
 interface DevicesProps {
   devices?: Device[];
@@ -76,6 +80,8 @@ function toDeviceSource(source?: string): DeviceSource | null {
   return null;
 }
 
+type ZoneList = ReturnType<typeof useZones>["zones"];
+
 /** What the reported source means for the card; without a source there is nothing to skip or pause. */
 function describeSource(source?: string) {
   const isStandby = source === "STANDBY";
@@ -100,10 +106,11 @@ function findZoneRole(zones: ZoneList, deviceId?: string) {
 function toNowPlayingData(np: NowPlayingState | null, presets: Record<number, Preset>) {
   if (!np) return null;
   return {
-    art_url: np.artwork_url,
-    station: np.station_name,
-    track: np.track,
-    artist: np.artist,
+    // The API sends null for "no value"; the card treats it like a missing field
+    art_url: np.artwork_url ?? undefined,
+    station: np.station_name ?? undefined,
+    track: np.track ?? undefined,
+    artist: np.artist ?? undefined,
     play_status: np.state,
     source: np.source,
     preset_number: np.preset_number,
@@ -117,7 +124,7 @@ type KeyAnswer = {
   repeat?: string | null;
 };
 
-/** The key answer is the speaker's read-back while it belongs to the current now playing state. */
+/** The key answer is the speaker's read-back; the next now_playing state (new object) replaces it. */
 function readKeyModes(answer: KeyAnswer | null, np: NowPlayingState | null) {
   const own = answer?.np === np ? answer : null;
   return {
@@ -126,7 +133,15 @@ function readKeyModes(answer: KeyAnswer | null, np: NowPlayingState | null) {
   };
 }
 
-/** Stereo pair: the card is the pair (the master speaker stands for it). */
+/** The key value SHUFFLE or REPEAT sends: the next mode after the current one. */
+function nextModeKey(key: "SHUFFLE" | "REPEAT", shuffle: string | null, repeat: string | null) {
+  if (key === "SHUFFLE") return shuffle === "SHUFFLE_ON" ? "SHUFFLE_OFF" : "SHUFFLE_ON";
+  const index = (REPEAT_CYCLE.indexOf(repeat ?? "") + 1) % REPEAT_CYCLE.length;
+  return REPEAT_CYCLE[index] ?? "REPEAT_OFF";
+}
+
+/** Stereo pair: the card is the pair (the master speaker stands for it). The names come with the
+ * device list, so the card is complete when it is first drawn. */
 function readStereo(device?: Device) {
   return {
     stereoPairId: device?.stereo_pair_id ?? null,
@@ -135,28 +150,23 @@ function readStereo(device?: Device) {
   };
 }
 
-/** Which transport keys the current source allows; standby locks all but Play. */
+/** Which transport keys the current source allows; standby locks prev/next/modes, Play stays usable. */
 function transportAvailability(
   np: NowPlayingState | null,
-  f: {
-    hasSource: boolean;
-    isRadio: boolean;
-    isStandby: boolean;
-    hasFallback: boolean;
-    nothingToPlayHere: boolean;
-  }
+  f: { hasSource: boolean; isRadio: boolean; isStandby: boolean; canPlayAnyway: boolean }
 ) {
   const source = np?.source;
   return {
     showModes: !!source && !f.isRadio && !f.isStandby && source !== "AUX",
     canPrev: f.hasSource && !!np?.skip_previous_enabled,
     canNext: f.hasSource && !!np?.skip_enabled,
-    canPlay: f.hasSource || f.hasFallback || !f.nothingToPlayHere,
+    canPlay: f.hasSource || f.canPlayAnyway,
     noControl: source === "AUX",
   };
 }
 
-/** The preset the speaker plays: the backend slot decides, a radio name match only without one. */
+/** The preset the speaker plays: the backend matches the playing ContentItem for every source, so a
+ * renamed station still finds its slot. Only without a backend slot does a radio name match decide. */
 function findMatchedPreset(
   presets: Record<number, Preset>,
   np: NowPlayingState | null,
@@ -199,6 +209,9 @@ export default function Devices({
 
   const currentDevice = devices[currentDeviceIndex];
   const deviceId = currentDevice?.device_id;
+  // Only the sources this device has get a key; unknown until detected (keys all shown)
+  const { data: capabilities } = useDeviceCapabilities(deviceId ?? null);
+  const availableSources = sourcesFromCapabilities(capabilities);
   // Remember the device so that every way back to this page lands on it
   // and put it into the URL when it has none, so links, reloads and the navigation bar all carry the same device
   useEffect(() => {
@@ -252,7 +265,6 @@ export default function Devices({
   // The device whose Play found neither a recent item nor a last preset: Play stays off until a source plays
   const [nothingToPlay, setNothingToPlay] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  // The key answer is the speaker's read-back; the next now_playing state (new object) replaces it.
   const [keyAnswer, setKeyAnswer] = useState<KeyAnswer | null>(null);
   const { shuffle, repeat } = readKeyModes(keyAnswer, npState);
 
@@ -267,9 +279,6 @@ export default function Devices({
     [zones, deviceId]
   );
   const isZoneMember = deviceRole === "slave";
-
-  // Stereo pair: the card is the pair (the master speaker stands for it). The names come with the
-  // device list, so the card is complete when it is first drawn.
   const { stereoPairId, partnerName, pairName } = readStereo(currentDevice);
 
   // The source and the presets cannot be changed in standby, as a zone member, or while a switch runs
@@ -345,8 +354,6 @@ export default function Devices({
     [devices, setSearchParams]
   );
 
-  // The preset the speaker plays: the backend matches the playing ContentItem for every source, so a
-  // renamed station still finds its slot. Only without a backend slot does a radio name match decide.
   const replacedSlot = replaced?.np === npState ? replaced.num : null;
   const matchedPreset = findMatchedPreset(presets, npState, replacedSlot, !isDlna && isRadio);
   const settled = useSettledPresetState(deviceId, matchedPreset, npState?.state, sourceError);
@@ -383,12 +390,6 @@ export default function Devices({
     } catch {
       // Error is already set in usePresets error state
     }
-  };
-
-  const handleBrowse = () => {
-    setAssigningPreset(null);
-    setBrowsing(true);
-    setSearchOpen(true);
   };
 
   const handleAssignClick = (presetNumber: number) => {
@@ -511,8 +512,6 @@ export default function Devices({
     await startPreset(num);
   };
 
-  const existingPreset = assigningPreset === null ? null : presets[assigningPreset];
-
   const switchToPresets = async (id: string) => {
     const num = pickPresetToStart(lastPreset, presets);
     if (!num) {
@@ -534,26 +533,25 @@ export default function Devices({
     );
   };
 
-  const switchToInput = async (id: string, target: "bluetooth" | "aux") => {
+  const handleSelectSource = async (target: DeviceSource) => {
+    if (!deviceId || switching) return;
+    setSwitchFailed(null);
+    if (target === "presets") {
+      await switchToPresets(deviceId);
+      return;
+    }
     setSwitching(target);
     try {
-      await selectSource(id, target === "bluetooth" ? "BLUETOOTH" : "AUX");
-      if (!isCurrent(id)) return;
+      await selectSource(deviceId, target === "bluetooth" ? "BLUETOOTH" : "AUX");
+      if (!isCurrent(deviceId)) return;
       await refreshNowPlaying();
       setAnnouncement(t("device.sourceSwitched", { source: sourceName(target) }));
     } catch (err) {
       console.error("Failed to select source:", err);
-      if (isCurrent(id)) setSwitchFailed(target);
+      if (isCurrent(deviceId)) setSwitchFailed(target);
     } finally {
-      if (isCurrent(id)) setSwitching(null);
+      if (isCurrent(deviceId)) setSwitching(null);
     }
-  };
-
-  const handleSelectSource = async (target: DeviceSource) => {
-    if (!deviceId || switching) return;
-    setSwitchFailed(null);
-    if (target === "presets") await switchToPresets(deviceId);
-    else await switchToInput(deviceId, target);
   };
 
   // Play without a source starts the most recent item; without one, the last preset like a tap on its row
@@ -586,12 +584,7 @@ export default function Devices({
       if (key === "PREV_TRACK") await prevTrack(deviceId);
       else if (key === "NEXT_TRACK") await nextTrack(deviceId);
       else if (key === "SHUFFLE" || key === "REPEAT") {
-        let next = shuffle === "SHUFFLE_ON" ? "SHUFFLE_OFF" : "SHUFFLE_ON";
-        if (key === "REPEAT") {
-          const index = (REPEAT_CYCLE.indexOf(repeat ?? "") + 1) % REPEAT_CYCLE.length;
-          next = REPEAT_CYCLE[index] ?? "REPEAT_OFF";
-        }
-        const answer = await sendKey(deviceId, next);
+        const answer = await sendKey(deviceId, nextModeKey(key, shuffle, repeat));
         setKeyAnswer({
           np: npState,
           shuffle: answer.shuffle_setting,
@@ -664,6 +657,7 @@ export default function Devices({
       failed={switchFailed}
       disabled={switchDisabled}
       describedBy={isZoneMember ? "dv-slave-hint" : undefined}
+      available={availableSources}
       onSelect={handleSelectSource}
     />
   );
@@ -698,6 +692,15 @@ export default function Devices({
               masterName={masterName}
               stereoPairId={stereoPairId}
               partnerName={partnerName}
+              sleepTimer={
+                deviceId && (
+                  <SleepTimer
+                    deviceId={deviceId}
+                    disabled={deviceOffline || isStandby}
+                    zoneMember={isZoneMember}
+                  />
+                )
+              }
             />
 
             {!deviceOffline && (
@@ -730,8 +733,7 @@ export default function Devices({
                       hasSource,
                       isRadio,
                       isStandby,
-                      hasFallback: playFallback !== null,
-                      nothingToPlayHere: nothingToPlay === deviceId,
+                      canPlayAnyway: playFallback !== null || nothingToPlay !== deviceId,
                     })}
                     // Standby locks prev/next/modes through canPrev/canNext/showModes; Play stays usable
                     disabled={isZoneMember || switching !== null}
@@ -764,7 +766,11 @@ export default function Devices({
                     clearError={clearError}
                     zoneLocked={isZoneMember}
                     stateOf={presetState}
-                    onBrowse={handleBrowse}
+                    onBrowse={() => {
+                      setAssigningPreset(null);
+                      setBrowsing(true);
+                      setSearchOpen(true);
+                    }}
                     onSync={handleSyncPresets}
                     onToggle={handlePresetToggle}
                     onChange={handleAssignClick}
@@ -800,25 +806,7 @@ export default function Devices({
         </DeviceSwiper>
       </div>
 
-      {/* Info Box */}
-      <aside className="wz-status rp-info" aria-labelledby="rp-info-title">
-        <span className="wz-icon" aria-hidden="true">
-          {Icon.Info(22)}
-        </span>
-        <div className="wz-status-body">
-          <h2 id="rp-info-title" className="rp-info-title">
-            {t("presets.infoTitle")}
-          </h2>
-          <ul className="rp-info-list">
-            <li>{t("presets.infoItem1")}</li>
-            <li>{t("presets.infoItem2")}</li>
-            <li>{t("presets.infoItem7")}</li>
-            <li>{t("presets.infoItem3")}</li>
-            <li>{t("presets.infoItem5")}</li>
-            <li>{t("presets.infoItem6")}</li>
-          </ul>
-        </div>
-      </aside>
+      <DevicesInfo />
 
       {/* Radio Search Modal */}
       <RadioSearch
@@ -831,8 +819,8 @@ export default function Devices({
         onStationSelect={handleStationSelect}
         onDelete={handleDeletePreset}
         presetNumber={assigningPreset}
-        hasExistingPreset={!!existingPreset}
-        existingPreset={existingPreset}
+        hasExistingPreset={assigningPreset !== null && !!presets[assigningPreset]}
+        existingPreset={assigningPreset !== null ? presets[assigningPreset] : null}
         deviceId={deviceId}
         onDlnaSave={(request) => void handleDlnaSave(request)}
         playOn={browsing ? currentDevice?.name : null}

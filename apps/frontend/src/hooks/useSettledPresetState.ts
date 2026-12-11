@@ -14,6 +14,9 @@ interface Settle {
   blocked: boolean;
   /** The preset the user started; "starting" until the speaker plays it. */
   starting: number | null;
+  /** The speaker reported BUFFERING since the start. Only a PLAY_STATE after it ends "starting": a
+   * DLNA preset sends an early PLAY before its BUFFERING (measured on an ST10, 2026-12-10). */
+  buffered: boolean;
 }
 
 const fresh = (id: string | undefined): Settle => ({
@@ -21,11 +24,12 @@ const fresh = (id: string | undefined): Settle => ({
   held: null,
   blocked: false,
   starting: null,
+  buffered: false,
 });
 
 /**
  * Smooths the row state of the preset the speaker plays (every source): a start shows "starting"
- * until PLAY_STATE, and a STOP/PAUSE after "playing" shows "paused" only once it lasted 3 s.
+ * until a PLAY_STATE after BUFFERING, and a STOP/PAUSE after "playing" shows "paused" only once it lasted 3 s.
  */
 export function useSettledPresetState(
   deviceId: string | undefined,
@@ -43,7 +47,9 @@ export function useSettledPresetState(
   if (next.blocked && playState !== "PLAY_STATE") next = { ...next, blocked: false };
   if (playing && !next.blocked && next.held !== matched) next = { ...next, held: matched };
   else if (next.held !== null && next.held !== matched) next = { ...next, held: null };
-  if (playing && next.starting === matched) next = { ...next, starting: null };
+  if (next.starting !== null && !next.buffered && playState === "BUFFERING_STATE")
+    next = { ...next, buffered: true };
+  if (playing && next.buffered && next.starting === matched) next = { ...next, starting: null };
   if (next !== stored) setStored(next);
 
   const pausing = next.held !== null && (playState === "STOP_STATE" || playState === "PAUSE_STATE");
@@ -67,7 +73,11 @@ export function useSettledPresetState(
 
   const start = useCallback(
     (num: number) =>
-      setStored((s) => ({ ...(s.id === deviceId ? s : fresh(deviceId)), starting: num })),
+      setStored((s) => ({
+        ...(s.id === deviceId ? s : fresh(deviceId)),
+        starting: num,
+        buffered: false,
+      })),
     [deviceId]
   );
   const stop = useCallback(() => setStored((s) => ({ ...s, starting: null })), []);

@@ -34,6 +34,7 @@ Two quality gates apply to every contributor. The full criteria live in [docs/DE
 - Link the spec (`Closes #…` only when the PR completes it, otherwise `Part of #…`) and map every acceptance criterion to its evidence.
 - Reviewers (human or agent) verify each ticked item against the diff and CI; an unchecked applicable item blocks the merge.
 - Hardware-dependent behaviour that was not verified on a real device is listed under "Open verifications and follow-ups" with an owner.
+- Every user-visible or device-visible change adds an entry to the manual re-test guide in `docs/testing/` (old and new behaviour, steps for a non-expert tester, expected result) and a real-hardware spec in `apps/frontend/tests/hardware` or `tests/hardware-pw` that ran green on the test speaker before the change counts as done (see the Definition of Done, section 10).
 - Hotfixes may reduce the DoR and defer tests, but need a post-mortem and a follow-up issue.
 - Commits, PR titles and descriptions follow Conventional Commits, are English, and contain no references to AI tools or assistants.
 

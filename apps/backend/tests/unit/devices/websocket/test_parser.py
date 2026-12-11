@@ -275,12 +275,13 @@ class TestKnownWebSocketEvents:
     """Regression: SoundTouchSdkInfo, userActivityUpdate logged as WARNING;
     nowSelectionUpdated, recentsUpdated logged as 'unknown event tag'."""
 
-    def test_now_selection_updated_is_parsed_without_now_playing(self):
+    def test_now_selection_updated_is_ignored(self):
         """nowSelectionUpdated carries a <preset>, never a <nowPlaying>.
 
-        It must not become NOW_PLAYING (that created fake STOP events,
-        issue 184); it is its own event so the state manager can fetch
-        the real now_playing from the speaker.
+        It must not become NOW_PLAYING (that created fake STOP events).
+        Like the Bose app, OCT ignores it: the speaker sends nowPlayingUpdated
+        within 0.6 s, also on a wake from standby (measured 2026-12-09), while
+        an extra /now_playing read can report a stale PLAY_STATE.
         """
         xml = (
             '<updates deviceID="ST10-A"><nowSelectionUpdated><preset id="6">'
@@ -291,7 +292,7 @@ class TestKnownWebSocketEvents:
         )
         event = parse_event(xml)
         assert event is not None
-        assert event.event_type == EventType.NOW_SELECTION
+        assert event.event_type == EventType.UNKNOWN
         assert event.device_id == "ST10-A"
         assert event.now_playing is None
 
@@ -402,3 +403,39 @@ def test_parser_extracts_skip_markers():
     assert both.now_playing is not None
     assert both.now_playing.skip_enabled is True
     assert both.now_playing.skip_previous_enabled is True
+
+
+class TestFirmwareErrorEvents:
+    """GAP-37: the error events firmware 27.0.6 actually defines (SoundTouchInterface
+    Status/SystemService/Updates schemas); there is no root errorUpdate in the firmware.
+    """
+
+    _ERROR = '<error value="1604" name="STORED_MUSIC_RENDERER_BAD_FORMAT" severity="Unrecoverable">x</error>'
+
+    def test_error_notification_gives_source_error_event(self):
+        event = parse_event(
+            f'<errorNotification deviceID="AABB">{self._ERROR}</errorNotification>'
+        )
+        assert event is not None
+        assert event.event_type == EventType.SOURCE_ERROR
+        assert (event.device_id, event.error_code) == ("AABB", 1604)
+
+    def test_err_inside_updates_gives_source_error_event(self):
+        xml = (
+            '<updates deviceID="AABB"><err value="1604" '
+            'name="STORED_MUSIC_RENDERER_BAD_FORMAT" severity="Unrecoverable"/></updates>'
+        )
+        event = parse_event(xml)
+        assert event is not None
+        assert event.event_type == EventType.SOURCE_ERROR
+        assert event.error_name == "STORED_MUSIC_RENDERER_BAD_FORMAT"
+
+    def test_critical_error_is_logged_not_dropped_as_unexpected(self, caplog):
+        xml = (
+            '<criticalErrorUpdate deviceID="AABB">'
+            '<criticalError type="ERROR_AMP_FAULT" desc="amp"/></criticalErrorUpdate>'
+        )
+        with caplog.at_level("WARNING"):
+            assert parse_event(xml) is None
+        assert "ERROR_AMP_FAULT" in caplog.text
+        assert "Unexpected root element" not in caplog.text

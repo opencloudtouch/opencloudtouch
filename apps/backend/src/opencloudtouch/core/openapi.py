@@ -1,22 +1,25 @@
-"""OpenAPI customisation: publish the standard error models.
+"""OpenAPI customisation: publish models FastAPI cannot see from the routes.
 
-Error responses are produced by exception handlers (``JSONResponse``), so
-FastAPI does not see ``ErrorDetail``/``ErrorItem``. They are injected into
-``components.schemas`` so generated clients get the error contract; success
-schemas stay unchanged.
+Error responses are produced by exception handlers (``JSONResponse``), and SSE
+payloads are streamed text, so FastAPI does not see ``ErrorDetail``/``ErrorItem``
+or the event models. They are injected into ``components.schemas`` so generated
+clients get these contracts; route schemas stay unchanged.
 """
 
 from typing import Any
 
 from fastapi import FastAPI
+from pydantic import BaseModel
 
 from opencloudtouch.core.exceptions import ErrorDetail, ErrorItem
 
 _REF_TEMPLATE = "#/components/schemas/{model}"
 
 
-def install_error_schemas(app: FastAPI) -> None:
-    """Make ``app.openapi()`` include ``ErrorDetail`` and ``ErrorItem``."""
+def install_error_schemas(
+    app: FastAPI, extra_models: tuple[type[BaseModel], ...] = ()
+) -> None:
+    """Make ``app.openapi()`` include ``ErrorDetail``, ``ErrorItem`` and *extra_models*."""
     original = app.openapi
 
     def openapi() -> dict[str, Any]:
@@ -24,7 +27,7 @@ def install_error_schemas(app: FastAPI) -> None:
             return app.openapi_schema
         schema = original()
         schemas = schema.setdefault("components", {}).setdefault("schemas", {})
-        for model in (ErrorDetail, ErrorItem):
+        for model in (ErrorDetail, ErrorItem, *extra_models):
             model_schema = model.model_json_schema(
                 ref_template=_REF_TEMPLATE, mode="serialization"
             )

@@ -323,3 +323,66 @@ class TestRecentsAccountAndType:
         repo = RecentsRepository(db_path)
         await repo.initialize()
         await repo.close()
+
+
+class TestFirmwareRecentsRules:
+    """pkg-06: the firmware keeps up to 50 recents and replaces its list with the Marge
+    list at every /full, so OCT must keep at least as many (GAP-16) and must treat items
+    as equal exactly like the firmware: source + type + location + account (GAP-17)."""
+
+    @pytest.mark.asyncio
+    async def test_keeps_fifty_recents_like_the_firmware(self, recents_repo):
+        assert MAX_RECENTS_PER_DEVICE == 50
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        for i in range(55):
+            await recents_repo.add_recent(
+                RecentPlay(
+                    "DEV1",
+                    "TUNEIN",
+                    f"/s{i}",
+                    f"S{i}",
+                    played_at=start + timedelta(minutes=i),
+                )
+            )
+
+        recents = await recents_repo.get_recents("DEV1")
+
+        assert len(recents) == 50
+        assert recents[0].location == "/s54" and recents[-1].location == "/s5"
+
+    @pytest.mark.asyncio
+    async def test_same_location_through_two_sources_stays_two_recents(
+        self, recents_repo
+    ):
+        for source in ("TUNEIN", "LOCAL_INTERNET_RADIO"):
+            await recents_repo.add_recent(
+                RecentPlay("DEV1", source, "/same", "x", item_type="stationurl")
+            )
+
+        recents = await recents_repo.get_recents("DEV1")
+
+        assert {r.source for r in recents} == {"TUNEIN", "LOCAL_INTERNET_RADIO"}
+
+    @pytest.mark.asyncio
+    async def test_same_location_with_two_types_stays_two_recents(self, recents_repo):
+        for item_type in ("stationurl", "track"):
+            await recents_repo.add_recent(
+                RecentPlay("DEV1", "STORED_MUSIC", "55810", "x", item_type=item_type)
+            )
+
+        recents = await recents_repo.get_recents("DEV1")
+
+        assert {r.item_type for r in recents} == {"stationurl", "track"}
+
+
+@pytest.mark.asyncio
+async def test_delete_recent_removes_only_that_device_entry(
+    recents_repo, sample_recent
+):
+    """GAP-10: a recent the speaker deleted must not come back with the next /full."""
+    stored = await recents_repo.add_recent(sample_recent)
+
+    assert await recents_repo.delete_recent("OTHERDEVICE00", stored.id) is False
+    assert await recents_repo.delete_recent(sample_recent.device_id, stored.id) is True
+    assert await recents_repo.get_recents(sample_recent.device_id) == []
+    assert await recents_repo.delete_recent(sample_recent.device_id, stored.id) is False

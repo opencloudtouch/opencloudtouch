@@ -24,7 +24,8 @@
     "zones": "Zonen",
     "settings": "Einstellungen",
     "about": "Info",
-    "ariaLabel": "Hauptnavigation"
+    "ariaLabel": "Hauptnavigation",
+    "alarms": "Wecker"
   },
   "player": {
     "noPlayback": "Keine Wiedergabe",
@@ -579,7 +580,7 @@
         "btnRetryFinalize": "Erneut versuchen",
         "finalizeUuid": "Geräte-UUID gesetzt: {{uuid}}",
         "finalizeHouseholdAccount": "Lautsprecher nutzt das gemeinsame OCT-Konto: {{uuid}}",
-        "finalizeSources": "Sources.xml geschrieben",
+        "finalizeSources": "Sources.xml vorhanden",
         "finalizeSystemConfig": "SystemConfigurationDB.xml vorhanden",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguration",
@@ -631,7 +632,9 @@
         "phaseFinalize": "Einrichten",
         "phaseReboot": "Neustart",
         "phaseVerify": "Prüfen",
-        "nextDisabled": "Bitte zuerst alle Prüfungen erfolgreich abschließen."
+        "nextDisabled": "Bitte zuerst alle Prüfungen erfolgreich abschließen.",
+        "finalizeLanguageSet": "Sprache des Lautsprechers eingestellt (er wacht nicht mehr im Einrichtungsmodus auf)",
+        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose"
       },
       "step9": {
         "title": "Setup abgeschlossen!",
@@ -713,11 +716,17 @@
     "verification": {
       "title": "Warte auf Gerät",
       "description": "Gerät startet neu. Warte auf Rückmeldung...",
-      "countdown": "Prüfe in {{seconds}}s...",
-      "timeout": "Gerät nach 120s nicht gefunden. Möglicherweise hat es eine neue IP per DHCP erhalten.",
       "manual_confirm": "Gerät ist zurück — ich kann es sehen",
-      "online": "Gerät ist wieder online!",
-      "continue": "Weiter"
+      "continue": "Weiter",
+      "waitingReboot": "Warte auf den Neustart des Lautsprechers…",
+      "waitingOnline": "Der Lautsprecher startet neu. Warte, bis er wieder verbunden ist…",
+      "verifying": "Prüfe den Lautsprecher…",
+      "notYet": "Der Lautsprecher ist noch nicht neu gestartet. Kurz warten und erneut prüfen.",
+      "succeededClean": "Wiederherstellung bestätigt: Der Lautsprecher ist neu gestartet und nutzt wieder die Bose-Adressen.",
+      "succeededBackup": "Wiederherstellung bestätigt: Der Lautsprecher ist neu gestartet und antwortet.",
+      "failed": "Der Lautsprecher ist nicht wie erwartet zurückgekommen. Strom und Netzwerk prüfen.",
+      "unknown": "Es wurde kein Neustart beobachtet, das Ergebnis ist daher unbekannt. Bitte den Lautsprecher selbst prüfen.",
+      "checkNow": "Jetzt prüfen"
     },
     "completion": {
       "title": "Wiederherstellung abgeschlossen",
@@ -745,8 +754,7 @@
       "snapshot_failed": "Snapshot fehlgeschlagen",
       "config_restored": "Konfigurationsdateien wiederhergestellt",
       "config_restore_failed": "Wiederherstellung der Konfiguration fehlgeschlagen",
-      "presets_clean": "Keine Presets.xml auf dem Gerät gefunden (bereits sauber)",
-      "presets_restored": "Presets wiederhergestellt unter {{path}}",
+      "presets_restored": "{{restored}} Presets wiederhergestellt, {{removed}} entfernt",
       "presets_restore_failed": "Wiederherstellung der Presets fehlgeschlagen",
       "hosts_read_failed": "/etc/hosts konnte nicht gelesen werden",
       "hosts_clean": "Kein OCT-Block in /etc/hosts gefunden (bereits sauber)",
@@ -773,6 +781,13 @@
       "failed": "Fehlgeschlagen",
       "in_progress": "Läuft",
       "pending": "Ausstehend"
+    },
+    "lastRun": "Letzte Wiederherstellung: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "bestätigt",
+      "failed": "fehlgeschlagen",
+      "outcome_unknown": "Ergebnis unbekannt",
+      "interrupted": "abgebrochen"
     }
   },
   "errors": {
@@ -942,7 +957,182 @@
     "statusOnline": "Online",
     "statusStale": "Länger nicht gesehen",
     "statusOffline": "Offline",
-    "unknownValue": "unbekannt"
+    "unknownValue": "unbekannt",
+    "check": {
+      "run": "Gerät prüfen",
+      "running": "Prüfe…",
+      "failed": "Die Prüfung wurde nicht abgeschlossen.",
+      "export": "Bericht exportieren",
+      "nextStep": "Nächster Schritt",
+      "impact": "Auswirkung",
+      "collectedAt": "Geprüft {{time}}",
+      "listLabel": "Ergebnisse der Geräteprüfung",
+      "unknownImpact": "Nicht bekannt.",
+      "unknownNext": "Erneut prüfen, sobald der Lautsprecher erreichbar ist.",
+      "status": {
+        "ok": "OK",
+        "warning": "Warnung",
+        "problem": "Problem",
+        "unknown": "Unbekannt"
+      },
+      "setLanguage": "Sprache einstellen",
+      "setLanguageTitle": "Sprache des Lautsprechers einstellen?",
+      "setLanguageMessage": "Der Lautsprecher bekommt die Sprache dieser Seite. Danach wacht er mit seiner letzten Quelle auf statt im Einrichtungsmodus. Eine bereits eingestellte Sprache wird nicht geändert.",
+      "setLanguageDone": "Sprache eingestellt. Der Lautsprecher wacht jetzt mit seiner letzten Quelle auf.",
+      "setLanguageFailed": "Die Sprache konnte nicht eingestellt werden. Prüfe, ob der Lautsprecher erreichbar ist, und versuche es erneut."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "Der Lautsprecher antwortet"
+        },
+        "no_answer": {
+          "title": "Der Lautsprecher antwortet gerade nicht",
+          "impact": "Steuerung und Status dieses Lautsprechers sind nicht verfügbar, bis er antwortet.",
+          "next": "Prüfen, ob der Lautsprecher Strom hat und im Netzwerk ist; auch im Standby antwortet er. Hat sich seine Adresse geändert, die Gerätesuche erneut starten."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Unter dieser Adresse antwortet der erwartete Lautsprecher"
+        },
+        "other_speaker": {
+          "title": "Unter dieser Adresse antwortet ein anderer Lautsprecher",
+          "impact": "Befehle für diesen Lautsprecher würden einen anderen Lautsprecher erreichen.",
+          "next": "Die Gerätesuche erneut starten, damit OCT die aktuellen Adressen kennt."
+        },
+        "unknown": {
+          "title": "Identität des Lautsprechers nicht geprüft"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmware-Version"
+        },
+        "unknown": {
+          "title": "Firmware-Version nicht gelesen"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "Der Lautsprecher nutzt dieses OCT"
+        },
+        "bose_cloud": {
+          "title": "Der Lautsprecher nutzt noch die Bose-Cloud",
+          "impact": "Presets, zuletzt Gespieltes und das Konto werden nicht von OCT bedient.",
+          "next": "Den Setup-Assistenten für diesen Lautsprecher ausführen."
+        },
+        "other_host": {
+          "title": "Der Lautsprecher nutzt eine andere OCT-Adresse",
+          "impact": "Ist diese Adresse nicht dieses OCT, landen Presets und zuletzt Gespieltes woanders.",
+          "next": "Ist OCT umgezogen, den Setup-Assistenten erneut ausführen; ist die Adresse nur ein anderer Name für dieses OCT, ist nichts zu tun."
+        },
+        "unknown": {
+          "title": "Dienstziel nicht gelesen"
+        },
+        "missing": {
+          "title": "Der Lautsprecher hat keine gültige Dienstadresse",
+          "impact": "Nach dem nächsten Neustart kann der Lautsprecher immer wieder neu starten.",
+          "next": "Den Lautsprecher nicht neu starten; zuerst die Wiederherstellung oder den Setup-Assistenten ausführen."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "Der Lautsprecher ist gekoppelt"
+        },
+        "not_paired": {
+          "title": "Der Lautsprecher ist mit keinem Konto gekoppelt",
+          "impact": "OCT speichert für diesen Lautsprecher keine Presets und kein zuletzt Gespieltes.",
+          "next": "Den Setup-Assistenten abschließen (Schritt Konto koppeln)."
+        },
+        "mismatch": {
+          "title": "Der Lautsprecher meldet ein anderes Konto als in OCT gespeichert",
+          "impact": "OCT könnte diesem Lautsprecher die Presets eines anderen Kontos liefern.",
+          "next": "Den Setup-Assistenten erneut ausführen, damit Lautsprecher und OCT übereinstimmen."
+        },
+        "unknown": {
+          "title": "Konto nicht gelesen"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT kann die Kontosynchronisierung dieses Lautsprechers nicht zuordnen",
+          "impact": "Der Lautsprecher kann seine Presets und zuletzt Gespieltes nicht von OCT laden und versucht es jede Minute erneut.",
+          "next": "Den Setup-Assistenten für diesen Lautsprecher erneut ausführen, damit OCT sein Konto kennt."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Live-Updates sind verbunden"
+        },
+        "interrupted": {
+          "title": "Live-Updates sind unterbrochen",
+          "impact": "Änderungen am Lautsprecher erscheinen in OCT erst nach dem erneuten Verbinden.",
+          "next": "OCT verbindet sich selbst neu; hält es an, das Netzwerk des Lautsprechers prüfen."
+        },
+        "none": {
+          "title": "Noch keine Live-Verbindung",
+          "impact": "Nicht bekannt.",
+          "next": "OCT verbindet sich nach der nächsten Gerätesuche oder einem Neustart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Quellenliste erfasst"
+        },
+        "unrecorded": {
+          "title": "Quellenliste noch nicht erfasst",
+          "impact": "Alle Quellentasten werden angezeigt, auch solche, die dieser Lautsprecher vielleicht nicht hat.",
+          "next": "Die Gerätesuche erneut starten, um die Quellen des Lautsprechers zu erfassen."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "Die Netzwerkverbindung des Lautsprechers ist in Ordnung"
+        },
+        "weak": {
+          "title": "Das WLAN-Signal des Lautsprechers ist schwach",
+          "impact": "Die Wiedergabe kann stocken oder der Lautsprecher aus dem Netz fallen.",
+          "next": "Lautsprecher und Router näher zusammenstellen oder einen Repeater ergänzen."
+        },
+        "unknown": {
+          "title": "Netzwerkverbindung nicht gelesen"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internetradio ist auf dem Lautsprecher verfügbar"
+        },
+        "radio_unavailable": {
+          "title": "Der Lautsprecher meldet Internetradio als nicht verfügbar",
+          "impact": "Radio-Presets von OCT können nicht spielen.",
+          "next": "Die Internetverbindung des Lautsprechers prüfen, dann den Lautsprecher neu starten."
+        },
+        "unknown": {
+          "title": "Verfügbarkeit der Dienste nicht gelesen"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "Der Lautsprecher hat einen Fehler gemeldet",
+          "impact": "Die letzte Wiedergabe oder Quellenwahl ist möglicherweise fehlgeschlagen.",
+          "next": "Die Aktion wiederholen; tritt derselbe Fehler erneut auf, diesen Bericht exportieren."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "Die Sprache des Lautsprechers ist eingestellt"
+        },
+        "not_set": {
+          "title": "Die Sprache des Lautsprechers ist nicht eingestellt",
+          "impact": "Der Lautsprecher gilt als nicht eingerichtet: Nach dem Standby wacht er im Einrichtungsmodus auf statt mit seiner letzten Quelle.",
+          "next": "Stelle die Sprache des Lautsprechers hier ein; OCT ändert nie eine bereits eingestellte Sprache."
+        },
+        "unknown": {
+          "title": "Sprache des Lautsprechers nicht gelesen"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Klicken zum Umbenennen",
@@ -1281,5 +1471,106 @@
     "slotEmpty": "Leer",
     "slotOverwrite": "Wird überschrieben",
     "streamNameHint": "Nur zum Speichern nötig. Zum Abspielen reicht die URL."
+  },
+  "emergency": {
+    "title": "Notfall-Wiederherstellung",
+    "intro": "Startet ein Lautsprecher nicht mehr, lässt sich seine Firmware von einem USB-Stick neu aufspielen. Diese Seite erklärt, wie.",
+    "notOct": "OCT führt diesen Vorgang nicht aus und stellt keine Firmware bereit. Alle Schritte machen Sie selbst am Lautsprecher.",
+    "whenTitle": "Wann das passt",
+    "when1": "Der Lautsprecher startet etwa alle 40 Sekunden neu oder taucht nie im Netzwerk auf.",
+    "when2": "Neu starten oder Netzteil ziehen hilft nicht.",
+    "modelsTitle": "Welche Lautsprecher",
+    "modelsVerified": "Erprobt auf: SoundTouch 10 (Firmware 27.0.6, November 2026).",
+    "modelsOther": "Andere Modelle: nicht geprüft. Tasten und Anschlüsse können abweichen.",
+    "needTitle": "Was Sie brauchen",
+    "need1": "Einen USB-Stick mit FAT32, auf dem nur die Datei Update.stu liegt.",
+    "need2": "Update.stu in genau der Firmware-Version des Lautsprechers (stand auf der Diagnose-Seite, als er noch lief).",
+    "need3": "Beim SoundTouch 10: einen Micro-USB-OTG-Adapter für die Service-Buchse.",
+    "variantsTitle": "Zwei Varianten",
+    "keepTitle": "Daten behalten: Lautstärke minus + Preset 4",
+    "keepText": "Spielt die Firmware neu auf und behält Einstellungen, Presets und WLAN. Hilft nicht, wenn eine fehlerhafte OCT-Konfiguration auf dem Lautsprecher die Ursache ist.",
+    "eraseTitle": "Alles löschen: Lautstärke minus + Preset 1",
+    "eraseText": "Spielt die Firmware neu auf und löscht WLAN, Konto, Presets und Einstellungen. Nehmen Sie diese Variante, wenn „Daten behalten“ nicht geholfen hat.",
+    "stepsTitle": "Schritte",
+    "step1": "Den Stick in die Service-Buchse des Lautsprechers stecken.",
+    "step2": "Das Netzteil des Lautsprechers ziehen.",
+    "step3": "Die Tasten Ihrer Variante gedrückt halten und das Netzteil wieder einstecken.",
+    "step4": "Die Tasten loslassen, wenn die Anzeigen wechseln, dann einige Minuten warten, bis nur noch die WLAN-Anzeige leuchtet.",
+    "step5": "Den Stick abziehen. Der Lautsprecher ist jetzt im Einrichtungsmodus mit eigenem WLAN.",
+    "riskTitle": "Risiken",
+    "risk": "Der Lautsprecher prüft nur Prüfsummen, keine Signatur. Verwenden Sie nur eine unveränderte Datei aus vertrauenswürdiger Quelle. Nicht vom Strom trennen, solange die Anzeigen wechseln.",
+    "afterTitle": "Danach",
+    "after": "Den Lautsprecher mit der Bose-App ins WLAN bringen, in OCT suchen und auf der Diagnose-Seite „Gerät prüfen“ ausführen.",
+    "diagnosticsLink": "Diagnose öffnen",
+    "linkHint": "Lautsprecher startet nicht mehr? Notfall-Wiederherstellung"
+  },
+  "sleepTimer": {
+    "label": "Sleep-Timer",
+    "placeholder": "Minuten",
+    "start": "Ausschalten in",
+    "hint": "Wähle 15, 30, 60 oder 90 Minuten oder gib 1–240 ein. Die letzte Minute wird leiser; ein Neustart von OCT löscht den Timer.",
+    "invalid": "Bitte eine ganze Zahl von 1 bis 240 eingeben.",
+    "zoneMember": "Dieser Lautsprecher folgt dem Timer des Zonen-Masters.",
+    "remaining": "Aus in {{time}}",
+    "zone": "(Zone: {{count}} Lautsprecher)",
+    "fading": "– wird leiser",
+    "cancel": "Abbrechen"
+  },
+  "backups": {
+    "title": "Sicherungen auf dem OCT-Server",
+    "intro": "OCT kann die Einstellungen eines Lautsprechers (Dienstadressen, Konto, Presets-Dateien) auf dem Server sichern. Die Sicherung enthält Anmeldedaten von Musikdiensten und bleibt deshalb auf dem Server. Beim Wiederherstellen schreibt OCT zurück, was der Setup-Assistent geändert hat, und startet den Lautsprecher neu.",
+    "linkHint": "Sicherungen auf dem OCT-Server",
+    "create": "Jetzt sichern",
+    "created": "Sicherung erstellt.",
+    "none": "Noch keine Sicherung.",
+    "loading": "Wird geladen …",
+    "noDevices": "Noch keine Lautsprecher bekannt.",
+    "restore": "Wiederherstellen",
+    "restoreTitle": "Sicherung wiederherstellen?",
+    "restoreWarning": "Der Lautsprecher bekommt die Dienstadressen und Netzwerkdateien aus dieser Sicherung zurück und startet neu (etwa 2 Minuten). Presets und Konto auf dem Lautsprecher bleiben, wie sie sind.",
+    "restored": "Wiederhergestellt; der Lautsprecher startet neu.",
+    "restoreFailed": "Wiederherstellung fehlgeschlagen; am Lautsprecher wurde nichts neu gestartet.",
+    "delete": "Löschen",
+    "deleteTitle": "Sicherung löschen?",
+    "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
+    "deleted": "Sicherung gelöscht."
+  },
+  "alarms": {
+    "title": "Wecker",
+    "intro": "Ein Wecker weckt einen Lautsprecher mit einem Preset: OCT schaltet ihn zur Weckzeit ein, beginnt bei Lautstärke 1 und blendet bis zur gewählten Lautstärke ein. Die Lautsprecher haben selbst keinen Wecker; OCT muss dafür laufen.",
+    "serverTime": "Zeiten gelten in der Zeit des OCT-Servers: jetzt {{time}} ({{zone}}).",
+    "loading": "Wecker werden geladen …",
+    "none": "Noch kein Wecker.",
+    "add": "Wecker hinzufügen",
+    "speaker": "Lautsprecher",
+    "time": "Uhrzeit",
+    "days": "Wochentage",
+    "daysHint": "Keinen Tag gewählt: einmalig, danach schaltet sich der Wecker aus.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "volume": "Lautstärke am Ende",
+    "volumeShort": "Lautstärke {{volume}}",
+    "fadeIn": "Einblenden (Sekunden)",
+    "fadeInHint": "0 bis 600 Sekunden von Lautstärke 1 bis zur gewählten Lautstärke. Wer die Lautstärke von Hand ändert, beendet das Einblenden.",
+    "save": "Speichern",
+    "once": "einmalig",
+    "enabled": "Ein",
+    "edit": "Bearbeiten",
+    "editAria": "Wecker {{time}} bearbeiten",
+    "delete": "Löschen",
+    "deleteAria": "Wecker {{time}} löschen",
+    "deleteTitle": "Wecker löschen?",
+    "deleteWarning": "Der Wecker um {{time}} wird gelöscht.",
+    "saved": "Wecker gespeichert.",
+    "deleted": "Wecker gelöscht.",
+    "switchedOn": "Wecker eingeschaltet.",
+    "switchedOff": "Wecker ausgeschaltet.",
+    "result": {
+      "never": "Noch nicht geklingelt",
+      "running": "Klingelt gerade (seit {{when}})",
+      "played": "Zuletzt {{when}}: gespielt",
+      "no_playback": "Zuletzt {{when}}: nichts gespielt (Preset leer?)",
+      "failed": "Zuletzt {{when}}: fehlgeschlagen (Lautsprecher nicht erreichbar?)"
+    }
   }
 }

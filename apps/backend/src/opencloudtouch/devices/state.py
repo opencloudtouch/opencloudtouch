@@ -25,11 +25,7 @@ logger = logging.getLogger(__name__)
 
 _ICY_POLL_INTERVAL = 3.0  # seconds
 _INVALID_SOURCE = "INVALID_SOURCE"
-_NOT_FORWARDED_EVENTS = frozenset(
-    {EventType.PRESETS, EventType.NOW_SELECTION, EventType.UNKNOWN}
-)
-_NOW_SELECTION_TRIES = 3
-_NOW_SELECTION_RETRY_DELAY = 0.3  # seconds
+_NOT_FORWARDED_EVENTS = frozenset({EventType.PRESETS, EventType.UNKNOWN})
 
 
 @dataclass
@@ -62,7 +58,8 @@ class DeviceStateManager:
 
     def __init__(self) -> None:
         self._states: dict[str, DeviceState] = {}
-        self._subscribers: list[asyncio.Queue[DeviceEvent]] = []
+        self._subscribers: list[asyncio.Queue[DeviceEvent | None]] = []
+        self._last_event_id = 0
         self._icy_worker: IcyWorker | None = None
         self._icy_poll_task: asyncio.Task | None = None
         self._background_tasks: set[asyncio.Task[None]] = set()
@@ -71,9 +68,8 @@ class DeviceStateManager:
             None
         )
         self._on_presets: Callable[[str, str], Awaitable[None]] | None = None
-        self._fetch_now_playing: Callable[[str], Awaitable[NowPlayingInfo]] | None = (
-            None
-        )
+        self._last_errors: dict[str, DeviceEvent] = {}  # firmware-reported, per device
+        self._on_multiroom: Callable[[str], Awaitable[None]] | None = None
         self._not_set_up: Callable[[str], Awaitable[bool]] | None = None
 
     def set_icy_worker(self, worker: IcyWorker) -> None:
@@ -105,11 +101,11 @@ class DeviceStateManager:
         except Exception:
             logger.warning("Set-up check for %s failed", event.device_id, exc_info=True)
 
-    def set_now_selection_callback(
-        self, callback: Callable[[str], Awaitable[NowPlayingInfo]]
+    def set_multiroom_callback(
+        self, callback: Callable[[str], Awaitable[None]]
     ) -> None:
-        """Set the fetcher (device_id) -> /now_playing used on nowSelectionUpdated."""
-        self._fetch_now_playing = callback
+        """Set the reconcile (device_id) run on a zoneUpdated/groupUpdated event (GAP-33)."""
+        self._on_multiroom = callback
 
     def start_icy_polling(self) -> None:
         """Start periodic ICY metadata polling for radio-playing devices."""
@@ -159,7 +155,32 @@ class DeviceStateManager:
         state.connection_state = connection_state
         state.last_update = time.time()
 
+    async def set_connection_state(
+        self, device_id: str, connection_state: ConnectionState
+    ) -> None:
+        """Store the speaker's WebSocket state and tell browsers when it changed."""
+        state = self.get_state(device_id)
+        if state is not None and state.connection_state == connection_state:
+            return
+        self.update_connection(device_id, connection_state)
+        await self.publish(
+            DeviceEvent(
+                device_id=device_id,
+                event_type=EventType.CONNECTION,
+                connection_state=connection_state,
+            )
+        )
+
+    @property
+    def last_event_id(self) -> int:
+        """Id of the most recently published event (0 before the first)."""
+        return self._last_event_id
+
     # -- State reads ---------------------------------------------------------
+
+    def last_error(self, device_id: str) -> DeviceEvent | None:
+        """The last error the speaker itself reported over its WebSocket."""
+        return self._last_errors.get(device_id)
 
     def get_state(self, device_id: str) -> DeviceState | None:
         """Return cached state for *device_id*, or ``None``."""
@@ -200,7 +221,7 @@ class DeviceStateManager:
 
     # -- Pub/Sub -------------------------------------------------------------
 
-    def subscribe(self) -> asyncio.Queue[DeviceEvent]:
+    def subscribe(self) -> asyncio.Queue[DeviceEvent | None]:
         """Subscribe to device events.
 
         Returns a queue that will receive ``DeviceEvent`` objects.
@@ -214,7 +235,7 @@ class DeviceStateManager:
             )
             self._subscribers.clear()
 
-        queue: asyncio.Queue[DeviceEvent] = asyncio.Queue(maxsize=200)
+        queue: asyncio.Queue[DeviceEvent | None] = asyncio.Queue(maxsize=200)
         self._subscribers.append(queue)
         logger.debug(
             "Client subscribed to device events (total: %d)",
@@ -222,14 +243,20 @@ class DeviceStateManager:
         )
         return queue
 
-    def unsubscribe(self, queue: asyncio.Queue[DeviceEvent]) -> None:
+    def unsubscribe(self, queue: asyncio.Queue[DeviceEvent | None]) -> None:
         """Remove *queue* from subscribers."""
         if queue in self._subscribers:
             self._subscribers.remove(queue)
             logger.debug("Client unsubscribed (remaining: %d)", len(self._subscribers))
 
     async def publish(self, event: DeviceEvent) -> None:
-        """Broadcast *event* to all subscribers, pruning dead queues."""
+        """Number *event* and broadcast it to all subscribers, pruning dead queues.
+
+        Ids are assigned even without subscribers so they stay increasing for the
+        process lifetime; a snapshot's ``last_event_id`` refers to the same sequence.
+        """
+        self._last_event_id += 1
+        event.event_id = self._last_event_id
         if not self._subscribers:
             logger.debug(
                 "sse.dropped %s %s — no subscribers",
@@ -257,10 +284,16 @@ class DeviceStateManager:
             try:
                 queue.put_nowait(event)
             except asyncio.QueueFull:
+                # A browser that fell behind must not silently keep a stale view: end its
+                # stream (None marker); EventSource reconnects and resyncs from a snapshot.
                 logger.warning(
-                    "SSE subscriber queue full, dropping event for %s",
+                    "SSE subscriber fell behind on %s: ending its stream for a resync",
                     event.device_id,
                 )
+                self._subscribers.remove(queue)
+                while not queue.empty():
+                    queue.get_nowait()
+                queue.put_nowait(None)
             except Exception:
                 logger.exception("Failed to publish event to subscriber")
                 self._subscribers.remove(queue)
@@ -283,6 +316,13 @@ class DeviceStateManager:
         elif event.event_type in _NOT_FORWARDED_EVENTS:
             self._handle_not_forwarded(event)
             return
+        elif event.event_type in (EventType.ZONE, EventType.GROUP):
+            if self._on_multiroom is not None:
+                # Reconcile OCT's zones/pairs first, so a browser's refetch reads fresh state
+                self._spawn(self._handle_multiroom(event))
+                return
+        elif event.event_type == EventType.SOURCE_ERROR:
+            self._last_errors[event.device_id] = event  # for the diagnosis
         else:
             logger.debug(
                 "Device %s unhandled event type: %s",
@@ -302,6 +342,16 @@ class DeviceStateManager:
             state = self.get_state(event.device_id)
             generation = state.playback_generation if state else 0
             self._spawn(self._run_enrichment_pipeline(event, generation))
+
+    async def _handle_multiroom(self, event: DeviceEvent) -> None:
+        try:
+            if self._on_multiroom is not None:
+                await self._on_multiroom(event.device_id)
+        except Exception as exc:
+            logger.warning(
+                "Multiroom reconcile after %s failed: %s", event.event_type.value, exc
+            )
+        await self.publish(event)
 
     def _apply_now_playing(self, event: DeviceEvent, np: NowPlayingInfo) -> bool:
         """Log and store a now_playing event; True when it entered INVALID_SOURCE."""
@@ -373,10 +423,6 @@ class DeviceStateManager:
             # The handler imports the list and publishes it with the payload
             if self._on_presets is not None:
                 self._spawn(self._handle_presets(event))
-        elif event.event_type == EventType.NOW_SELECTION:
-            # A wake from STANDBY may send no nowPlayingUpdated for ~14 s; HTTP is faster.
-            if self._fetch_now_playing is not None:
-                self._spawn(self._handle_now_selection(event.device_id))
         else:
             logger.debug(
                 "Device %s dropping unknown event (not forwarded to SSE)",
@@ -398,22 +444,6 @@ class DeviceStateManager:
         task = asyncio.create_task(coro)
         self._background_tasks.add(task)
         task.add_done_callback(self._background_tasks.discard)
-
-    async def _handle_now_selection(self, device_id: str) -> None:
-        """Fetch /now_playing (retry while STANDBY) and emit a normal event; never raises."""
-        assert self._fetch_now_playing is not None
-        try:
-            for attempt in range(_NOW_SELECTION_TRIES):
-                if attempt:
-                    await asyncio.sleep(_NOW_SELECTION_RETRY_DELAY)
-                info = await self._fetch_now_playing(device_id)
-                if info.source != "STANDBY":
-                    break
-            await self.on_event(
-                DeviceEvent(device_id, EventType.NOW_PLAYING, now_playing=info)
-            )
-        except Exception:
-            logger.debug("now_playing fetch for %s failed", device_id, exc_info=True)
 
     async def _handle_presets(self, event: DeviceEvent) -> None:
         """Hand a presetsUpdated event to the preset handler; never raises."""

@@ -515,7 +515,7 @@ class TestNowSelectionUpdatedIgnored:
 
         event = parse_event(xml)
         assert event is not None
-        assert event.event_type == EventType.NOW_SELECTION
+        assert event.event_type == EventType.UNKNOWN
         assert event.now_playing is None
 
         # Feed to state manager — should not create any state
@@ -550,7 +550,7 @@ class TestNowSelectionUpdatedIgnored:
 
         event = parse_event(xml)
         assert event is not None
-        assert event.event_type == EventType.NOW_SELECTION
+        assert event.event_type == EventType.UNKNOWN
 
         mgr = DeviceStateManager()
         queue = mgr.subscribe()

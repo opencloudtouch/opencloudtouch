@@ -230,7 +230,7 @@ async def test_sync_presets_bmx_url_success(service, real_mode):
             "id": 2,
             "source": "LOCAL_INTERNET_RADIO",
             "location": location,
-            "item_name": "Old Name",
+            "item_name": "Renamed",
         }
     )
     with patch.object(service, "_fetch_device_presets", AsyncMock(return_value=xml)):
@@ -240,7 +240,7 @@ async def test_sync_presets_bmx_url_success(service, real_mode):
     saved: Preset = service.repository.set_preset.call_args[0][0]
     assert saved.source == "INTERNET_RADIO"
     assert saved.station_url == stream_url
-    assert saved.station_name == "Bose Radio"
+    assert saved.station_name == "Renamed"  # the speaker's itemName wins
     assert saved.station_uuid.startswith("bmx_imported_2_")
 
 
@@ -1546,3 +1546,42 @@ class TestImportGate:
             )
 
         instance.get.assert_called_once_with("http://192.0.2.5:8090/info")
+
+
+# ---------------------------------------------------------------------------
+# adopt_speaker_presets — the setup wizard takes a moving speaker's presets over
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_adopt_imports_a_speaker_of_another_marge_server(service, monkeypatch):
+    """The gate keeps a foreign speaker's presets out of OCT, but the wizard is moving this
+    speaker to OCT: its presets must be in OCT before it fetches /full (finding 2026-12-09).
+    """
+    monkeypatch.delenv("OCT_MOCK_MODE", raising=False)
+    monkeypatch.setattr(
+        service, "_fetch_marge_url", AsyncMock(return_value="http://other-oct:7778")
+    )
+    xml = _build_presets_xml(
+        {"id": 1, "source": "STORED_MUSIC", "location": "129901", "item_name": "Album"},
+        {"id": 2, "source": "INTERNET_RADIO", "item_name": "Radio"},
+    )
+    with patch.object(service, "_fetch_device_presets", AsyncMock(return_value=xml)):
+        assert await service.sync_presets_from_device("dev-001") is None  # gate holds
+        service.repository.set_preset.assert_not_called()
+        count = await service.adopt_speaker_presets("dev-001")
+
+    assert count == 2
+    assert {
+        c.args[0].preset_number for c in service.repository.set_preset.await_args_list
+    } == {1, 2}
+
+
+@pytest.mark.asyncio
+async def test_adopt_raises_when_the_speaker_cannot_be_read(service, monkeypatch):
+    monkeypatch.delenv("OCT_MOCK_MODE", raising=False)
+    with patch.object(
+        service, "_fetch_device_presets", AsyncMock(side_effect=httpx.ConnectError("x"))
+    ):
+        with pytest.raises(httpx.HTTPError):
+            await service.adopt_speaker_presets("dev-001")

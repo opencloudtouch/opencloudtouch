@@ -192,7 +192,7 @@ export async function patchNtp(request: PatchNtpRequest): Promise<PatchNtpRespon
 }
 
 /**
- * Send reboot command to device via SSH (Wizard Step 7)
+ * Flush and reboot the speaker via the firmware's `sys reboot` (Wizard Step 7)
  */
 export async function rebootDevice(request: RebootDeviceRequest): Promise<RebootDeviceResponse> {
   const response = await fetch(`${API_BASE}/api/setup/wizard/reboot-device`, {
@@ -264,6 +264,8 @@ export async function verifyRedirect(
 export interface FinalizeRequest {
   device_ip: string;
   device_id: string;
+  /** UI language: becomes the speaker's language when it has none (0 wakes into setup). */
+  language?: string;
 }
 
 export interface FinalizeResponse {
@@ -277,6 +279,9 @@ export interface FinalizeResponse {
   system_config_written: boolean;
   message: string;
   error?: string;
+  /** The speaker had no language and got the UI language; an error is a hint, not a failure. */
+  language_changed?: boolean;
+  language_error?: string | null;
 }
 
 export interface VerifyCheck {
@@ -303,7 +308,7 @@ export interface VerifySetupResponse {
 }
 
 /**
- * Finalize device setup: set UUID + write Sources.xml
+ * Prepare the speaker before the setup reboot (Sources.xml, household account name)
  */
 export async function finalizeDevice(request: FinalizeRequest): Promise<FinalizeResponse> {
   const response = await fetch(`${API_BASE}/api/setup/wizard/finalize`, {
@@ -313,6 +318,24 @@ export async function finalizeDevice(request: FinalizeRequest): Promise<Finalize
   });
 
   await throwIfNotOk(response, "Device finalization failed");
+
+  return response.json();
+}
+
+export type PairAccountResponse = components["schemas"]["PairAccountResponse"];
+
+/**
+ * After the setup reboot: pair the speaker with the household account via its
+ * own setMargeAccount (GAP-03). Idempotent.
+ */
+export async function pairAccount(request: FinalizeRequest): Promise<PairAccountResponse> {
+  const response = await fetch(`${API_BASE}/api/setup/wizard/pair-account`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+
+  await throwIfNotOk(response, "Account pairing failed");
 
   return response.json();
 }

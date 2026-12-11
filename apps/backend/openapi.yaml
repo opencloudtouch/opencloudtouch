@@ -648,7 +648,8 @@ paths:
           description: Successful Response
           content:
             application/json:
-              schema: {}
+              schema:
+                $ref: '#/components/schemas/DeviceCapabilitiesResponse'
         '422':
           description: Validation Error
           content:
@@ -713,8 +714,10 @@ paths:
       tags:
       - Devices
       summary: Press Key
-      description: "Simulate a key press on a device.\n\nUsed for E2E testing to trigger\
-        \ preset playback without physical button press.\n\nArgs:\n    device_id:\
+      description: "Simulate a key press on a device.\n\nThe answer means the speaker\
+        \ accepted the key, not that it acted: transport keys are\nno-ops on AUX,\
+        \ Bluetooth and in standby (GAP-42). The effect shows in the SSE\n``now_playing``\
+        \ events; shuffle/repeat keys add the settings read back.\n\nArgs:\n    device_id:\
         \ Device ID\n    key: Key name (e.g., \"PRESET_1\", \"PRESET_2\", \"PRESET_3\"\
         , ...)\n    state: Key state (\"press\", \"release\", or \"both\"). Default:\
         \ \"both\"\n\nReturns:\n    Success message\n\nRaises:\n    DeviceNotFoundError:\
@@ -1055,6 +1058,97 @@ paths:
             does not point at this OCT (speaker_not_set_up)
         '503':
           description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/sleep-timer:
+    put:
+      tags:
+      - Devices
+      summary: Set Sleep Timer
+      description: 'Put the speaker (a zone master: the whole zone) into standby after
+        *minutes*.
+
+
+        The last minute fades the volume down; after standby the volume is set back.
+        A new
+
+        timer replaces a running one. A running timer survives an OCT restart.'
+      operationId: set_sleep_timer_api_devices__device_id__sleep_timer_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SleepTimerRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SleepTimerResponse'
+        '404':
+          description: Device not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Devices
+      summary: Get Sleep Timer
+      description: The running timer of the speaker, if any.
+      operationId: get_sleep_timer_api_devices__device_id__sleep_timer_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SleepTimerResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Devices
+      summary: Cancel Sleep Timer
+      description: Cancel the speaker's timer; a fade in progress gets its volume
+        back.
+      operationId: cancel_sleep_timer_api_devices__device_id__sleep_timer_delete
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '204':
+          description: Successful Response
         '422':
           description: Validation Error
           content:
@@ -2130,229 +2224,6 @@ paths:
           content:
             application/json:
               schema: {}
-  /v1/systems/devices/{device_id}:
-    get:
-      tags:
-      - marge
-      summary: Get Full Account
-      description: "Get full account sync for device.\n\nThis endpoint is called by\
-        \ SoundTouch devices on boot to sync:\n- Presets (6 buttons)\n- Recents (recently\
-        \ played)\n- Sources (available sources)\n\nArgs:\n    device_id: Device MAC\
-        \ address (e.g., \"689E194F7D2F\")\n    marge: Marge service dependency\n\n\
-        Returns:\n    XML Response with <boseAccount> structure"
-      operationId: get_full_account_v1_systems_devices__device_id__get
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /v1/systems/devices/{device_id}/presets:
-    get:
-      tags:
-      - marge
-      summary: Get Presets
-      description: "Get presets for device.\n\nArgs:\n    device_id: Device MAC address\n\
-        \    marge: Marge service dependency\n\nReturns:\n    XML Response with <presets>\
-        \ structure"
-      operationId: get_presets_v1_systems_devices__device_id__presets_get
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /v1/systems/devices/{device_id}/recents:
-    get:
-      tags:
-      - marge
-      summary: Get Recents
-      description: "Get recently played items for device.\n\nArgs:\n    device_id:\
-        \ Device MAC address\n    marge: Marge service dependency\n\nReturns:\n  \
-        \  XML Response with <recents> structure"
-      operationId: get_recents_v1_systems_devices__device_id__recents_get
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /v1/systems/devices/{device_id}/sources:
-    get:
-      tags:
-      - marge
-      summary: Get Sources
-      description: "Get available sources for device.\n\nArgs:\n    device_id: Device\
-        \ MAC address\n\nReturns:\n    XML Response with <sources> structure"
-      operationId: get_sources_v1_systems_devices__device_id__sources_get
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /v1/systems/devices/{device_id}/devices:
-    get:
-      tags:
-      - marge
-      summary: Get Devices
-      description: "Get multiroom devices for device.\n\nArgs:\n    device_id: Device\
-        \ MAC address\n\nReturns:\n    XML Response with <devices> structure"
-      operationId: get_devices_v1_systems_devices__device_id__devices_get
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /v1/systems/devices/{device_id}/power_on:
-    put:
-      tags:
-      - marge
-      summary: Power On
-      description: "Device boot notification.\n\nSoundTouch devices call this on power-on\
-        \ to notify the server.\n\nArgs:\n    device_id: Device MAC address\n\nReturns:\n\
-        \    204 No Content (acknowledgement)"
-      operationId: power_on_v1_systems_devices__device_id__power_on_put
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    post:
-      tags:
-      - marge
-      summary: Power On
-      description: "Device boot notification.\n\nSoundTouch devices call this on power-on\
-        \ to notify the server.\n\nArgs:\n    device_id: Device MAC address\n\nReturns:\n\
-        \    204 No Content (acknowledgement)"
-      operationId: power_on_v1_systems_devices__device_id__power_on_post
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /v1/systems/devices/{device_id}/sourceproviders:
-    get:
-      tags:
-      - marge
-      summary: Get Sourceproviders
-      description: "Get available source providers for device.\n\nArgs:\n    device_id:\
-        \ Device MAC address\n\nReturns:\n    XML Response with <sourceproviders>\
-        \ structure"
-      operationId: get_sourceproviders_v1_systems_devices__device_id__sourceproviders_get
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /streaming/support/power_on:
     put:
       tags:
@@ -2469,32 +2340,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /streaming/stats/usage:
-    post:
-      tags:
-      - marge
-      summary: Streaming Stats Usage
-      description: "Accept device usage statistics (stub).\n\nWithout this endpoint,\
-        \ the device retries repeatedly after\nstatsServerUrl is redirected to OCT.\n\
-        \nReturns:\n    200 OK"
-      operationId: streaming_stats_usage_streaming_stats_usage_post
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
   /streaming/device/{device_id}/streaming_token:
     get:
       tags:
       - marge
       summary: Streaming Token
-      description: "Return a dummy streaming token for device authentication.\n\n\
-        SoundTouch firmware 27.x requests this token before playing a preset.\nIf\
-        \ the request fails, the device aborts playback with INVALID_SOURCE.\nThe\
-        \ token value is not validated — any non-empty response suffices.\n\nArgs:\n\
-        \    device_id: Device MAC address\n\nReturns:\n    JSON with a dummy access\
-        \ token"
+      description: 'Auth-server info (firmware ``MargeClient::AuthServerInfoRequest``,
+        GAP-12).
+
+
+        The callback reads only the status and an optional ``Authorization`` header
+
+        (stored as the OAuth server token for music services OCT does not replace);
+        the
+
+        body is never read. A 200 without that header leaves the token empty.'
       operationId: streaming_token_streaming_device__device_id__streaming_token_get
       parameters:
       - name: device_id
@@ -2515,80 +2375,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /v1/blacklist/{device_id}:
-    post:
-      tags:
-      - marge
-      summary: Blacklist Check
-      description: "Content blacklist check — always returns empty (nothing blacklisted).\n\
-        \nThe device checks this before playing content. If the endpoint is\nunreachable,\
-        \ some firmware versions refuse playback.\n\nArgs:\n    device_id: Device\
-        \ MAC address\n\nReturns:\n    JSON with empty blacklist"
-      operationId: blacklist_check_v1_blacklist__device_id__post
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-    get:
-      tags:
-      - marge
-      summary: Blacklist Check
-      description: "Content blacklist check — always returns empty (nothing blacklisted).\n\
-        \nThe device checks this before playing content. If the endpoint is\nunreachable,\
-        \ some firmware versions refuse playback.\n\nArgs:\n    device_id: Device\
-        \ MAC address\n\nReturns:\n    JSON with empty blacklist"
-      operationId: blacklist_check_v1_blacklist__device_id__get
-      parameters:
-      - name: device_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Device Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /setMargeAccount:
-    post:
-      tags:
-      - marge
-      summary: Set Marge Account
-      description: "Pair device with a Bose Cloud account (stub).\n\nThe SoundTouch\
-        \ app calls this to associate a device with an account.\nOCT doesn't use real\
-        \ cloud accounts, but the device expects a 200 OK.\nThe actual margeAccountUUID\
-        \ is set via Telnet or device-side API.\n\nReturns:\n    200 OK with status\
-        \ XML"
-      operationId: set_marge_account_setMargeAccount_post
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
   /streaming/account/{account_id}/group/:
     post:
       tags:
@@ -3226,7 +3012,8 @@ paths:
       tags:
       - Setup Wizard
       summary: Wizard Reboot Device
-      description: Reboot SoundTouch device via SSH (Wizard Step 8).
+      description: Reboot the speaker with the firmware's ``sys reboot`` after a sync
+        (Wizard Step 8).
       operationId: wizard_reboot_device_api_setup_wizard_reboot_device_post
       requestBody:
         content:
@@ -3282,16 +3069,26 @@ paths:
       tags:
       - Setup Wizard
       summary: Wizard Finalize
-      description: 'Finalize device setup: set UUID + write Sources.xml (Issue #184).
+      description: 'Prepare the speaker before the setup reboot (Issue #184).
 
 
-        Atomic operation that puts the device into the shared household Marge
+        Takes the speaker''s presets over first: after the reboot it fetches OCT''s
+        /full and
 
-        account and writes a complete Sources.xml. Re-running it moves a speaker
+        replaces its presets with OCT''s list, so a speaker moved from another server
+        would lose
 
-        with an older per-device account into the household account. Safe to call
+        the ones OCT never imported. Ensures Sources.xml exists (an existing one is
+        never
 
-        multiple times (idempotent).'
+        replaced) and names the household account; the speaker is paired with it after
+        the
+
+        reboot (POST /wizard/pair-account). A speaker without a language (0, it would
+        wake into
+
+        setup) gets the UI language; a set one is kept. Safe to call multiple times
+        (idempotent).'
       operationId: wizard_finalize_api_setup_wizard_finalize_post
       requestBody:
         content:
@@ -3308,6 +3105,40 @@ paths:
                 $ref: '#/components/schemas/FinalizeResponse'
         '500':
           description: Finalization failed
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/setup/wizard/pair-account:
+    post:
+      tags:
+      - Setup Wizard
+      summary: Wizard Pair Account
+      description: 'Pair the speaker with OCT''s household account after the setup
+        reboot (GAP-03).
+
+
+        Calls the speaker''s own setMargeAccount; the speaker then registers at OCT
+
+        and keeps its account state itself. Idempotent: a speaker that already uses
+
+        the household account is left alone.'
+      operationId: wizard_pair_account_api_setup_wizard_pair_account_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalizeRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairAccountResponse'
         '422':
           description: Validation Error
           content:
@@ -3434,12 +3265,21 @@ paths:
       tags:
       - swupdate
       summary: Firmware Index
-      description: 'Return firmware INDEX.XML for SoundTouch devices.
+      description: 'Return firmware INDEX.XML with every download pointing back at
+        OCT (GAP-07).
 
 
-        Serves the original Bose worldwide.bose.com index so devices recognise
+        The update check accepts any image whose CRC32 matches; there is no signature
+        (pkg-10).
 
-        their current firmware as up-to-date and don''t attempt downloads.'
+        The original index names downloads.bose.com, so a speaker on older firmware
+        could pull
+
+        and flash a real image. Each HTTPHOST is rewritten to the address the speaker
+        used to
+
+        reach OCT, whose download routes refuse every image: no firmware byte reaches
+        it.'
       operationId: firmware_index_updates_soundtouch_get
       responses:
         '200':
@@ -3660,6 +3500,108 @@ paths:
                 $ref: '#/components/schemas/ZoneStatus'
         '422':
           description: Invalid new master
+  /api/alarms:
+    get:
+      tags:
+      - Alarms
+      summary: List Alarms
+      description: All alarms, with the OCT server's local time and time zone they
+        ring in.
+      operationId: list_alarms_api_alarms_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlarmList'
+    post:
+      tags:
+      - Alarms
+      summary: Create Alarm
+      description: 'Add an alarm: at the time the speaker wakes on the preset and
+        fades in to the volume.'
+      operationId: create_alarm_api_alarms_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlarmIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alarm'
+        '404':
+          description: Alarm or speaker not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/alarms/{alarm_id}:
+    put:
+      tags:
+      - Alarms
+      summary: Update Alarm
+      description: Change an alarm (also to switch it on or off).
+      operationId: update_alarm_api_alarms__alarm_id__put
+      parameters:
+      - name: alarm_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Alarm Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlarmIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alarm'
+        '404':
+          description: Alarm or speaker not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Alarms
+      summary: Delete Alarm
+      description: Remove an alarm.
+      operationId: delete_alarm_api_alarms__alarm_id__delete
+      parameters:
+      - name: alarm_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Alarm Id
+      responses:
+        '204':
+          description: Successful Response
+        '404':
+          description: Alarm or speaker not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/stereo-pairs:
     get:
       tags:
@@ -3798,6 +3740,126 @@ paths:
       responses:
         '204':
           description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/backups:
+    post:
+      tags:
+      - Recovery
+      summary: Create Backup
+      description: Read the speaker's settings and persistence over SSH and keep them
+        on the server.
+      operationId: create_backup_api_devices__device_id__backups_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerBackupResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Recovery
+      summary: List Backups
+      description: The speaker's backups on the server, newest first (at most five
+        are kept).
+      operationId: list_backups_api_devices__device_id__backups_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServerBackupResponse'
+                title: Response List Backups Api Devices  Device Id  Backups Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/backups/{backup_id}:
+    delete:
+      tags:
+      - Recovery
+      summary: Delete Backup
+      operationId: delete_backup_api_devices__device_id__backups__backup_id__delete
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: backup_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Backup Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/backups/{backup_id}/restore:
+    post:
+      tags:
+      - Recovery
+      summary: Restore Backup
+      description: Write OCT's setup files from the backup back to the speaker and
+        reboot it.
+      operationId: restore_backup_api_devices__device_id__backups__backup_id__restore_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: backup_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Backup Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreWizardResponse'
         '422':
           description: Validation Error
           content:
@@ -4004,6 +4066,109 @@ paths:
           content:
             application/json:
               schema: {}
+  /api/diagnostics/devices/{device_id}:
+    get:
+      tags:
+      - diagnostics
+      summary: Get Device Diagnosis
+      description: 'Diagnose one speaker from reads only (no writes, no automatic
+        repair).
+
+
+        A finding''s ``status`` is ok, warning, problem or unknown; ``unknown`` means
+
+        OCT could not observe it (for example the speaker did not answer), not a defect.'
+      operationId: get_device_diagnosis_api_diagnostics_devices__device_id__get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceDiagnosticReport'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/diagnostics/devices/{device_id}/export:
+    get:
+      tags:
+      - diagnostics
+      summary: Export Device Diagnosis
+      description: 'The same report for sharing: addresses masked, accounts and secrets
+        removed,
+
+        at most 64 KB.'
+      operationId: export_device_diagnosis_api_diagnostics_devices__device_id__export_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/diagnostics/devices/{device_id}/language:
+    post:
+      tags:
+      - diagnostics
+      summary: Set Device Language
+      description: 'Set the language of a speaker that has none (0 makes it wake into
+        setup).
+
+
+        A language the speaker already has is never changed. The write goes to the
+
+        speaker''s own ``POST /language`` and is read back.'
+      operationId: set_device_language_api_diagnostics_devices__device_id__language_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetLanguageRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetLanguageResponse'
+        '404':
+          description: Device not found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/wizard/audit-log:
     post:
       tags:
@@ -4012,11 +4177,11 @@ paths:
       description: Record a single wizard audit log entry.
       operationId: post_audit_entry_api_wizard_audit_log_post
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/AuditEntryRequest'
-        required: true
       responses:
         '200':
           description: Successful Response
@@ -4024,6 +4189,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuditEntryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - Wizard Audit
+      summary: Get Audit Log
+      description: 'The latest ``limit`` entries of a device (optionally one category),
+        oldest first.
+
+
+        Used to show the last restore run (category ``restore_operation``) after a
+        page reload.'
+      operationId: get_audit_log_api_wizard_audit_log_get
+      parameters:
+      - name: device_id
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: category
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogResponse'
         '422':
           description: Validation Error
           content:
@@ -4105,10 +4318,15 @@ paths:
       operationId: device_event_stream_api_events_device_stream_get
       responses:
         '200':
-          description: Successful Response
+          description: 'Server-Sent Events. The `event:` name selects the JSON schema
+            of `data`: volume -> SseVolumeEvent; now_playing, metadata_enriched ->
+            SseNowPlayingEvent; connection -> SseConnectionEvent; presets -> SsePresetsEvent;
+            source_error -> SseSourceErrorEvent; zone, group -> SseDeviceEvent; snapshot
+            -> SseSnapshotEvent.'
           content:
-            application/json:
-              schema: {}
+            text/event-stream:
+              schema:
+                type: string
   /health:
     get:
       tags:
@@ -4141,6 +4359,147 @@ paths:
               schema: {}
 components:
   schemas:
+    Alarm:
+      properties:
+        device_id:
+          type: string
+          minLength: 1
+          title: Device Id
+          description: Speaker (a zone master plays to its zone)
+        time:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          title: Time
+          description: HH:MM in the OCT server's local time
+        days:
+          items:
+            type: integer
+          type: array
+          title: Days
+          description: 'Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches
+            itself off'
+        preset:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Preset
+          description: Preset slot the speaker plays
+        volume:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Volume
+          description: Volume at the end of the fade-in
+          default: 20
+        fade_in:
+          type: integer
+          maximum: 600.0
+          minimum: 0.0
+          title: Fade In
+          description: Seconds from volume 1 to the target
+          default: 60
+        enabled:
+          type: boolean
+          title: Enabled
+          default: true
+        id:
+          type: integer
+          title: Id
+        last_run_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Run At
+        last_result:
+          anyOf:
+          - type: string
+            enum:
+            - played
+            - no_playback
+            - failed
+          - type: 'null'
+          title: Last Result
+          description: 'played; no_playback: the speaker played nothing (empty slot);
+            failed'
+      type: object
+      required:
+      - device_id
+      - time
+      - preset
+      - id
+      title: Alarm
+    AlarmIn:
+      properties:
+        device_id:
+          type: string
+          minLength: 1
+          title: Device Id
+          description: Speaker (a zone master plays to its zone)
+        time:
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          title: Time
+          description: HH:MM in the OCT server's local time
+        days:
+          items:
+            type: integer
+          type: array
+          title: Days
+          description: 'Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches
+            itself off'
+        preset:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Preset
+          description: Preset slot the speaker plays
+        volume:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Volume
+          description: Volume at the end of the fade-in
+          default: 20
+        fade_in:
+          type: integer
+          maximum: 600.0
+          minimum: 0.0
+          title: Fade In
+          description: Seconds from volume 1 to the target
+          default: 60
+        enabled:
+          type: boolean
+          title: Enabled
+          default: true
+      type: object
+      required:
+      - device_id
+      - time
+      - preset
+      title: AlarmIn
+    AlarmList:
+      properties:
+        server_time:
+          type: string
+          format: date-time
+          title: Server Time
+          description: The OCT server's local time
+        time_zone:
+          type: string
+          title: Time Zone
+          description: Name of the OCT server's time zone
+        alarms:
+          items:
+            $ref: '#/components/schemas/Alarm'
+          type: array
+          title: Alarms
+      type: object
+      required:
+      - server_time
+      - time_zone
+      - alarms
+      title: AlarmList
     AuditBatchRequest:
       properties:
         entries:
@@ -4226,6 +4585,50 @@ components:
       - id
       title: AuditEntryResponse
       description: Response for single entry creation.
+    AuditLogEntry:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        timestamp:
+          type: string
+          title: Timestamp
+        category:
+          type: string
+          title: Category
+        event:
+          type: string
+          title: Event
+        step:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Step
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail
+      type: object
+      required:
+      - device_id
+      - timestamp
+      - category
+      - event
+      title: AuditLogEntry
+      description: One stored audit entry.
+    AuditLogResponse:
+      properties:
+        entries:
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+          type: array
+          title: Entries
+      type: object
+      required:
+      - entries
+      title: AuditLogResponse
+      description: Latest entries of one device, oldest first.
     BackupFileInfoResponse:
       properties:
         filename:
@@ -4352,6 +4755,27 @@ components:
       type: object
       title: BackupSetResponse
       description: Backup set in scan response.
+    BassSettings:
+      properties:
+        available:
+          type: boolean
+          title: Available
+        minimum:
+          type: integer
+          title: Minimum
+        maximum:
+          type: integer
+          title: Maximum
+        default:
+          type: integer
+          title: Default
+      type: object
+      required:
+      - available
+      - minimum
+      - maximum
+      - default
+      title: BassSettings
     Body_select_source_api_devices__device_id__source_put:
       properties:
         source:
@@ -4483,6 +4907,72 @@ components:
       required:
       - issue_url
       title: BugReportResponse
+    CapabilityFeatures:
+      properties:
+        hdmi_control:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Hdmi Control
+        bass_control:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Bass Control
+        balance_control:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Balance Control
+        advanced_audio:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Advanced Audio
+        tone_controls:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Tone Controls
+        bluetooth:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Bluetooth
+        aux_input:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Aux Input
+        zone_support:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Zone Support
+        group_support:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Group Support
+        lr_stereo:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Lr Stereo
+      additionalProperties: true
+      type: object
+      title: CapabilityFeatures
+      description: UI feature flags; a missing flag means unknown for capabilities
+        stored earlier.
+    CapabilitySettings:
+      properties:
+        bass:
+          anyOf:
+          - $ref: '#/components/schemas/BassSettings'
+          - type: 'null'
+      additionalProperties: true
+      type: object
+      title: CapabilitySettings
     ChangeMasterRequest:
       properties:
         new_master_id:
@@ -4651,6 +5141,79 @@ components:
       - message
       title: DetectStrategyResponse
       description: Response with detected setup strategy.
+    DeviceCapabilitiesResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        device_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device Type
+        is_soundbar:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Soundbar
+        features:
+          $ref: '#/components/schemas/CapabilityFeatures'
+          default: {}
+        sources:
+          items:
+            type: string
+          type: array
+          title: Sources
+          default: []
+        listed_sources:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Listed Sources
+        advanced:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Advanced
+          default: {}
+        settings:
+          anyOf:
+          - $ref: '#/components/schemas/CapabilitySettings'
+          - type: 'null'
+      additionalProperties: true
+      type: object
+      required:
+      - device_id
+      title: DeviceCapabilitiesResponse
+      description: 'GET /api/devices/{device_id}/capabilities.
+
+
+        ``listed_sources`` is the speaker''s own source-key list; ``null`` means unknown
+
+        (stored by an older release), not "no sources". Unknown stored keys are kept.'
+    DeviceDiagnosticReport:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        collected_at:
+          type: string
+          format: date-time
+          title: Collected At
+        findings:
+          items:
+            $ref: '#/components/schemas/Finding'
+          type: array
+          title: Findings
+      type: object
+      required:
+      - device_id
+      - collected_at
+      - findings
+      title: DeviceDiagnosticReport
+      description: GET /api/diagnostics/devices/{device_id}.
     DeviceListResponse:
       properties:
         count:
@@ -5272,6 +5835,14 @@ components:
           type: string
           title: Device Id
           description: Device ID (MAC address)
+        language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+          description: 'OCT UI language (de, en, ...): becomes the speaker''s language
+            when it has none (0 makes the speaker wake into setup); a set language
+            is kept'
       type: object
       required:
       - device_ip
@@ -5316,11 +5887,78 @@ components:
           - type: string
           - type: 'null'
           title: Error
+        language_changed:
+          type: boolean
+          title: Language Changed
+          default: false
+        language_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language Error
       type: object
       required:
       - success
       title: FinalizeResponse
       description: Response from device finalization.
+    Finding:
+      properties:
+        id:
+          type: string
+          title: Id
+        code:
+          type: string
+          title: Code
+        title:
+          type: string
+          title: Title
+        status:
+          type: string
+          enum:
+          - ok
+          - warning
+          - problem
+          - unknown
+          title: Status
+        confidence:
+          type: string
+          enum:
+          - verified
+          - inferred
+          - unknown
+          title: Confidence
+        evidence:
+          additionalProperties: true
+          type: object
+          title: Evidence
+        scope:
+          type: string
+          title: Scope
+        impact:
+          type: string
+          title: Impact
+        next_step:
+          type: string
+          title: Next Step
+      type: object
+      required:
+      - id
+      - code
+      - title
+      - status
+      - confidence
+      - evidence
+      - scope
+      - impact
+      - next_step
+      title: Finding
+      description: 'One observation about a device with its meaning and the safe next
+        step.
+
+
+        ``code`` names the exact message (``<area>.<variant>``) so clients can translate
+
+        ``title``, ``impact`` and ``next_step``; the English texts are the fallback.'
     FirstChildAudio:
       properties:
         first_child_is_audio:
@@ -5793,6 +6431,33 @@ components:
       - key
       - state
       title: OperationStep
+    PairAccountResponse:
+      properties:
+        success:
+          type: boolean
+          title: Success
+        uuid:
+          type: string
+          title: Uuid
+          default: ''
+        had_uuid:
+          type: boolean
+          title: Had Uuid
+          default: false
+        message:
+          type: string
+          title: Message
+          default: ''
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - success
+      title: PairAccountResponse
+      description: Result of pairing the speaker with the household account (setMargeAccount).
     PlayResponse:
       properties:
         device_id:
@@ -6366,6 +7031,31 @@ components:
       - tag
       title: SearchType
       description: Search type enum.
+    ServerBackupResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        created_at:
+          type: string
+          title: Created At
+        size:
+          type: integer
+          title: Size
+        sha256:
+          type: string
+          title: Sha256
+        file_count:
+          type: integer
+          title: File Count
+      type: object
+      required:
+      - id
+      - created_at
+      - size
+      - sha256
+      - file_count
+      title: ServerBackupResponse
     SetBassRequest:
       properties:
         level:
@@ -6376,6 +7066,38 @@ components:
       - level
       title: SetBassRequest
       description: Request body for setting a device's bass level.
+    SetLanguageRequest:
+      properties:
+        ui_language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ui Language
+          description: OCT UI language (de, en, ...); English for any other
+      type: object
+      title: SetLanguageRequest
+    SetLanguageResponse:
+      properties:
+        language:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Language
+        changed:
+          type: boolean
+          title: Changed
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - language
+      - changed
+      title: SetLanguageResponse
+      description: '``language``: the speaker''s language afterwards, null when it
+        could not be read.'
     SetManualIPsRequest:
       properties:
         ips:
@@ -6389,6 +7111,44 @@ components:
       - ips
       title: SetManualIPsRequest
       description: Request model for setting all manual IPs at once.
+    SleepTimerRequest:
+      properties:
+        minutes:
+          type: integer
+          maximum: 240.0
+          minimum: 1.0
+          title: Minutes
+          description: Minutes until standby
+      type: object
+      required:
+      - minutes
+      title: SleepTimerRequest
+    SleepTimerResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+        fading:
+          type: boolean
+          title: Fading
+          default: false
+        devices:
+          items:
+            type: string
+          type: array
+          title: Devices
+          description: The speaker, then the members of its zone
+      type: object
+      required:
+      - device_id
+      title: SleepTimerResponse
+      description: A running timer, or ``ends_at`` null when there is none.
     StereoPairMemberOut:
       properties:
         device_id:
@@ -6888,4 +7648,285 @@ components:
       - status
       - detail
       title: ErrorDetail
+      type: object
+    SseVolumeEvent:
+      additionalProperties: false
+      description: '``volume``: the speaker-reported (actual) and requested (target)
+        level.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        actual:
+          title: Actual
+          type: integer
+        target:
+          title: Target
+          type: integer
+        muted:
+          title: Muted
+          type: boolean
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - actual
+      - target
+      - muted
+      title: SseVolumeEvent
+      type: object
+    SseNowPlayingEvent:
+      additionalProperties: false
+      description: '``now_playing`` and ``metadata_enriched``: the REST now-playing
+        shape.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        source:
+          title: Source
+          type: string
+        state:
+          title: State
+          type: string
+        station_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Station Name
+        artist:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Artist
+        track:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Track
+        album:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Album
+        artwork_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Artwork Url
+        shuffle_setting:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Shuffle Setting
+        repeat_setting:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Repeat Setting
+        skip_enabled:
+          default: false
+          title: Skip Enabled
+          type: boolean
+        skip_previous_enabled:
+          default: false
+          title: Skip Previous Enabled
+          type: boolean
+        dlna:
+          default: false
+          title: Dlna
+          type: boolean
+        preset_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Preset Number
+        location:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Location
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - source
+      - state
+      title: SseNowPlayingEvent
+      type: object
+    SseConnectionEvent:
+      additionalProperties: false
+      description: '``connection``: OCT''s WebSocket connection to the speaker.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        connection_state:
+          enum:
+          - connecting
+          - connected
+          - reconnecting
+          - disconnected
+          - failed
+          title: Connection State
+          type: string
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - connection_state
+      title: SseConnectionEvent
+      type: object
+    SsePresetsEvent:
+      additionalProperties: false
+      description: '``presets``: the device''s full preset list (GET /api/presets/{device_id}).'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        presets:
+          items:
+            $ref: '#/components/schemas/PresetResponse'
+          title: Presets
+          type: array
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - presets
+      title: SsePresetsEvent
+      type: object
+    SseSourceErrorEvent:
+      additionalProperties: false
+      description: '``source_error``: the speaker''s error code; its free text is
+        not forwarded.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+        code:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Code
+        name:
+          title: Name
+          type: string
+        severity:
+          title: Severity
+          type: string
+        not_set_up:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: 'Sent only as true: the speaker''s margeURL is not this OCT,
+            so it must be set up before it can play'
+          title: Not Set Up
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      - code
+      - name
+      - severity
+      title: SseSourceErrorEvent
+      type: object
+    SseDeviceEvent:
+      additionalProperties: false
+      description: '``zone`` and ``group``: a change notice; read the resource again.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        device_id:
+          title: Device Id
+          type: string
+      required:
+      - schema_version
+      - timestamp
+      - device_id
+      title: SseDeviceEvent
+      type: object
+    SseSnapshotEvent:
+      additionalProperties: false
+      description: '``snapshot``: ends the initial replay; later events have ids >
+        last_event_id.'
+      properties:
+        schema_version:
+          const: 1
+          title: Schema Version
+          type: integer
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        last_event_id:
+          title: Last Event Id
+          type: integer
+        device_ids:
+          items:
+            type: string
+          title: Device Ids
+          type: array
+      required:
+      - schema_version
+      - timestamp
+      - last_event_id
+      - device_ids
+      title: SseSnapshotEvent
       type: object

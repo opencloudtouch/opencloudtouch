@@ -16,14 +16,20 @@ hang on a TLS handshake to the OCT IP, delaying boot and potentially
 blocking the BMX registry load. See GitHub Issue #167.
 """
 
-import base64
 import ipaddress
 import logging
 import re
 from dataclasses import dataclass, field
 from typing import Optional
+from urllib.parse import urlsplit
+
+from defusedxml import ElementTree as DefusedET
 
 from opencloudtouch.core.config import DEFAULT_PORT
+from opencloudtouch.setup.persistence_service import (
+    _atomic_copy_cmd,
+    _write_file_atomic,
+)
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 
 logger = logging.getLogger(__name__)
@@ -37,6 +43,36 @@ _STATS_TAG = "statsServerUrl"
 # Canonical config paths on SoundTouch devices
 OVERRIDE_PATH = "/mnt/nv/OverrideSdkPrivateCfg.xml"
 BASE_CONFIG_PATH = "/opt/Bose/etc/SoundTouchSdkPrivateCfg.xml"
+
+_ROOT_TAG = "SoundTouchSdkPrivateCfg"
+_REQUIRED_URL_TAGS = (_MARGE_TAG, _STATS_TAG, _SWUPDATE_TAG, _BMX_TAG)
+_REQUIRED_STOCK_TAGS = (
+    "usePandoraProductionServer",
+    "isZeroconfEnabled",
+    "saveMargeCustomerReport",
+)
+
+
+def validate_override_config(content: str) -> None:
+    """Raise ValueError unless the override config is safe for BoseApp to boot (GAP-01).
+
+    BoseApp exits with code 1 on an empty or unreadable margeServerUrl and shepherd then
+    reboots the speaker in a loop (pkg-12); a read error is treated like an empty value.
+    """
+    try:
+        root = DefusedET.fromstring(content)
+    except DefusedET.ParseError as e:
+        raise ValueError(f"config is not parsable XML: {e}") from e
+    if root.tag != _ROOT_TAG:
+        raise ValueError(f"config root must be <{_ROOT_TAG}>")
+    for tag in _REQUIRED_URL_TAGS:
+        url = urlsplit((root.findtext(tag) or "").strip())
+        if url.scheme not in ("http", "https") or not url.netloc:
+            raise ValueError(f"<{tag}> must be a non-empty http(s) URL")
+    for tag in _REQUIRED_STOCK_TAGS:
+        if root.find(tag) is None:
+            raise ValueError(f"<{tag}> of the stock config is missing")
+
 
 # Hostname validation: alphanumeric, hyphens, dots; must start/end with alnum
 _HOSTNAME_RE = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9\-\.]*[a-zA-Z0-9])?$")
@@ -78,6 +114,7 @@ class ModifyResult:
     success: bool
     backup_path: str = ""
     diff: str = ""
+    old_url: str = ""  # the marge URL that was replaced
     error: str | None = None
 
 
@@ -114,13 +151,10 @@ class SoundTouchConfigService:
     BASE_CONFIG_PATH (/opt/Bose/etc/SoundTouchSdkPrivateCfg.xml).
     """
 
-    # Config files on /mnt/nv/ that are synced after modification.
-    # OVERRIDE_PATH is the primary write target (always).
-    # Other /mnt/nv/ variants are synced if they exist on the device.
-    CONFIG_CANDIDATES = [
-        OVERRIDE_PATH,
-        "/mnt/nv/SoundTouchSdkPrivateCfg.xml",
-    ]
+    # The firmware chain reads <exe dir>, then OVERRIDE_PATH, then the EFE override, then
+    # BASE_CONFIG_PATH (pkg-04 A.2). /mnt/nv/SoundTouchSdkPrivateCfg.xml is not in that
+    # chain and does not exist on the speaker (verified), so it is never written (GAP-01).
+    CONFIG_CANDIDATES = [OVERRIDE_PATH]
     BACKUP_DIR = "/mnt/nv"
 
     def __init__(self, ssh: SoundTouchSSHClient):
@@ -158,7 +192,10 @@ class SoundTouchConfigService:
             f"test -f {BASE_CONFIG_PATH} && echo 'found' || echo 'missing'"
         )
         if "found" in (result.output or ""):
-            cp_result = await self.ssh.execute(f"cp {BASE_CONFIG_PATH} {OVERRIDE_PATH}")
+            # A plain cp onto the override could leave a half file -> boot loop (GAP-01)
+            cp_result = await self.ssh.execute(
+                _atomic_copy_cmd(BASE_CONFIG_PATH, OVERRIDE_PATH)
+            )
             if not cp_result.success:
                 raise RuntimeError(
                     f"Failed to copy base config to override: "
@@ -257,34 +294,23 @@ class SoundTouchConfigService:
         return content
 
     async def _write_config(self, content: str) -> None:
-        """Write config file atomically via base64 piping.
+        """Validate, then replace the override atomically (GAP-01).
 
-        Always writes to OVERRIDE_PATH (/mnt/nv/ is always writable).
+        Content that could boot-loop the speaker is never written; the write itself is the
+        shared same-filesystem rename, so the speaker never sees a truncated file.
         """
+        validate_override_config(content)
         path = await self._ensure_override_config()
-
-        b64 = base64.b64encode(content.encode()).decode()
-        self.logger.debug(
-            "Writing config to %s (%d bytes, base64 %d chars)",
-            path,
-            len(content),
-            len(b64),
-        )
-        write_cmd = (
-            f"echo '{b64}' | base64 -d > /tmp/config.new && mv /tmp/config.new {path}"
-        )
-        result = await self.ssh.execute(write_cmd)
-        if not result.success:
-            raise RuntimeError(
-                f"Failed to write config: {result.error or result.output}"
-            )
-        self.logger.debug("Config written successfully to %s", path)
+        self.logger.debug("Writing config to %s (%d bytes)", path, len(content))
+        await _write_file_atomic(self.ssh, path, content)
 
     async def _verify_config(self) -> str:
-        """Read back config and verify it's valid XML (has closing tag)."""
+        """Read back the override and validate it like a write (GAP-01)."""
         content = await self._read_config()
-        if "</SoundTouchSdkPrivateCfg>" not in content:
-            raise RuntimeError("Config verification failed: missing closing XML tag")
+        try:
+            validate_override_config(content)
+        except ValueError as e:
+            raise RuntimeError(f"Config verification failed: {e}") from e
         return content
 
     async def _ensure_backup(self, backup_path: str) -> None:
@@ -297,58 +323,6 @@ class SoundTouchConfigService:
             result = await self.ssh.execute(f"cp {path} {backup_path}")
             if not result.success:
                 self.logger.warning("Backup may have failed: %s", result.error)
-
-    async def _sync_all_config_files(self, content: str) -> None:
-        """Sync modified content to other /mnt/nv/ config file variants.
-
-        Writes to /mnt/nv/SoundTouchSdkPrivateCfg.xml if it exists.
-        Never writes to /opt/Bose/etc/ — only /mnt/nv/ is used.
-
-        Best-effort: failure here must not abort the main modify flow.
-        """
-        primary = await self._ensure_override_config()
-        non_primary = [c for c in self.CONFIG_CANDIDATES if c != primary]
-        if not non_primary:
-            return
-
-        self.logger.debug(
-            "Syncing config from primary %s to %d candidates",
-            primary,
-            len(non_primary),
-        )
-
-        # Batch existence check: single SSH call for all candidates
-        check_parts = [
-            f'test -f {c} && echo "{c}:found" || echo "{c}:missing"'
-            for c in non_primary
-        ]
-        check_result = await self.ssh.execute("; ".join(check_parts))
-        check_output = check_result.output or ""
-
-        existing = {c for c in non_primary if f"{c}:found" in check_output}
-
-        for candidate in non_primary:
-            if candidate not in existing:
-                self.logger.debug("Skipping %s (does not exist)", candidate)
-                continue
-            try:
-                self.logger.info("Syncing config: %s", candidate)
-                b64 = base64.b64encode(content.encode()).decode()
-                write_cmd = (
-                    f"echo '{b64}' | base64 -d > /tmp/cfg_sync.new && "
-                    f"mv /tmp/cfg_sync.new {candidate}"
-                )
-                result = await self.ssh.execute(write_cmd)
-                if not result.success:
-                    self.logger.warning(
-                        "Sync failed for %s (best-effort): %s",
-                        candidate,
-                        result.error,
-                    )
-                else:
-                    self.logger.debug("Sync OK: %s", candidate)
-            except Exception as e:
-                self.logger.warning("Sync error for %s (best-effort): %s", candidate, e)
 
     async def modify_bmx_url(
         self, oct_ip: str, port: int = DEFAULT_PORT
@@ -387,9 +361,11 @@ class SoundTouchConfigService:
                 diff.add(_BMX_TAG, old, new_bmx)
 
             new_marge = self.build_marge_url(oct_ip, port=port)
-            modified, old = self._replace_tag_value(modified, _MARGE_TAG, new_marge)
-            if old is not None:
-                diff.add(_MARGE_TAG, old, new_marge)
+            modified, old_marge = self._replace_tag_value(
+                modified, _MARGE_TAG, new_marge
+            )
+            if old_marge is not None:
+                diff.add(_MARGE_TAG, old_marge, new_marge)
 
             new_sw = self.build_swupdate_url(oct_ip, port=port)
             modified, old = self._replace_tag_value(modified, _SWUPDATE_TAG, new_sw)
@@ -415,9 +391,6 @@ class SoundTouchConfigService:
             # 5. Verify write
             await self._verify_config()
 
-            # 5b. Sync other /mnt/nv/ config files (best-effort)
-            await self._sync_all_config_files(modified)
-
             self.logger.info(
                 "Config modified successfully (%d tags)", len(diff.changes)
             )
@@ -425,6 +398,7 @@ class SoundTouchConfigService:
                 success=True,
                 backup_path=backup_path,
                 diff=str(diff),
+                old_url=old_marge or "",
             )
 
         except Exception as e:
@@ -434,8 +408,9 @@ class SoundTouchConfigService:
     async def restore_config(self, backup_path: str) -> RestoreResult:
         """Restore config from backup.
 
-        Protocol: verify backup exists → copy to override path → verify.
-        /mnt/nv/ is made writable by ssh_operation(write=True) when needed.
+        Protocol: verify backup exists → read + validate → atomic write → verify.
+        A plain ``cp`` onto the override truncates it first, so an interruption could
+        leave a boot-looping file (GAP-01); the backup goes through the same safe writer.
 
         Args:
             backup_path: Path to backup file on device
@@ -456,15 +431,14 @@ class SoundTouchConfigService:
                     error=f"Backup not found: {backup_path}",
                 )
 
-            config_path = await self._ensure_override_config()
-            result = await self.ssh.execute(f"cp {backup_path} {config_path}")
-            if not result.success:
+            read = await self.ssh.execute(f"cat {backup_path}")
+            if not read.success:
                 return RestoreResult(
                     success=False,
-                    error=f"Copy failed: {result.error or result.output}",
+                    error=f"Cannot read backup: {read.error or read.output}",
                 )
 
-            # Verify restored file is valid
+            await self._write_config(read.output or "")
             await self._verify_config()
 
             self.logger.info("Config restored successfully")

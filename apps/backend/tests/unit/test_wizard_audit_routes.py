@@ -161,3 +161,40 @@ async def test_audit_entry_accepts_final_wizard_step(client: AsyncClient):
         },
     )
     assert response.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_get_audit_log_returns_the_latest_entries_of_a_category(
+    client: AsyncClient,
+):
+    """Milestone 4, task 17: a reloaded page reads the last restore run back."""
+    for i, (category, event) in enumerate(
+        [
+            ("restore_operation", "config:completed"),
+            ("user_action", "button_click:next"),
+            ("restore_operation", "reboot:completed"),
+            ("restore_operation", "succeeded"),
+        ]
+    ):
+        await client.post(
+            "/api/wizard/audit-log",
+            json={
+                "device_id": "dev-1",
+                "category": category,
+                "event": event,
+                "timestamp": f"2026-12-05T10:00:0{i}Z",
+            },
+        )
+    await client.post(
+        "/api/wizard/audit-log",
+        json={"device_id": "dev-2", "category": "restore_operation", "event": "failed"},
+    )
+
+    resp = await client.get(
+        "/api/wizard/audit-log",
+        params={"device_id": "dev-1", "category": "restore_operation", "limit": 2},
+    )
+
+    assert resp.status_code == 200
+    events = [e["event"] for e in resp.json()["entries"]]
+    assert events == ["reboot:completed", "succeeded"]  # oldest first, newest last

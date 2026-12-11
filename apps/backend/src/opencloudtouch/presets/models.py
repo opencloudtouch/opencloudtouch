@@ -47,6 +47,9 @@ class Preset:
     source_account: Optional[str] = None
     station_artist: Optional[str] = None
     source_tab: SourceTab | None = None
+    # The speaker's own ContentItem XML for a source OCT does not model (SPOTIFY, ...);
+    # /full hands it back verbatim (GAP-36)
+    native_item: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     id: Optional[int] = None

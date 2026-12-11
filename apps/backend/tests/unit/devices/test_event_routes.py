@@ -9,12 +9,14 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from opencloudtouch.devices.api.event_routes import (
+    SCHEMA_VERSION,
     _event_to_sse,
     _snapshot_to_sse,
     _stream_events,
 )
 from opencloudtouch.devices.client import NowPlayingInfo, VolumeInfo
 from opencloudtouch.devices.state import DeviceState, DeviceStateManager
+from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.devices.websocket.parser import DeviceEvent, EventType
 
 # ---------------------------------------------------------------------------
@@ -68,7 +70,8 @@ class TestEventToSSE:
         sse = _event_to_sse(event)
         assert sse.startswith("event: presets\n")
         data = json.loads(sse.split("data: ")[1].strip())
-        assert data == {"device_id": "D3", "presets": presets}
+        assert data["device_id"] == "D3" and data["presets"] == presets
+        assert set(data) == {"device_id", "presets", "schema_version", "timestamp"}
 
     def test_metadata_enriched_event(self):
         """metadata_enriched should format like now_playing with enriched type."""
@@ -107,6 +110,7 @@ class TestEventToSSE:
         sse = _event_to_sse(event)
         assert sse.startswith("event: source_error\n")
         data = json.loads(sse.split("data: ")[1].strip())
+        del data["schema_version"], data["timestamp"]  # envelope, task 9
         assert data == {
             "device_id": "D1",
             "code": 1604,
@@ -171,6 +175,23 @@ def mock_request():
 
 
 class TestSSEEndpoint:
+    @pytest.mark.asyncio
+    async def test_a_subscriber_that_fell_behind_has_its_stream_ended(
+        self, state_manager, mock_request
+    ):
+        """The publisher puts a None end-of-stream marker into an overflowed queue; the
+        response then ends, so EventSource reconnects and resyncs from a snapshot."""
+        state_manager.update_volume("D1", VolumeInfo(25, 25, False))
+        ended: asyncio.Queue = asyncio.Queue()
+        ended.put_nowait(None)
+        state_manager.subscribe = lambda: ended  # the queue publish() overflowed
+
+        messages = [msg async for msg in _stream_events(mock_request, state_manager)]
+
+        # snapshot only: the device state, then the snapshot marker
+        assert len(messages) == 2 and "event: volume" in messages[0]
+        assert "event: snapshot" in messages[1]
+
     @pytest.mark.asyncio
     async def test_initial_snapshot_pushed(self, state_manager, mock_request):
         """On connect, existing device states should be pushed as SSE."""
@@ -421,3 +442,66 @@ def test_sse_now_playing_includes_settings():
     assert np_data["repeat_setting"] == "REPEAT_OFF"
     assert np_data["skip_enabled"] is False
     assert np_data["skip_previous_enabled"] is True
+
+
+# ---------------------------------------------------------------------------
+# Versioned envelope (Milestone 2, task 9)
+# ---------------------------------------------------------------------------
+
+
+def _parse(sse: str) -> tuple[dict[str, str], dict]:
+    """Split one SSE message into its fields and its JSON data."""
+    fields = dict(
+        line.split(": ", 1) for line in sse.strip().splitlines() if ": " in line
+    )
+    return fields, json.loads(fields["data"])
+
+
+class TestEventEnvelope:
+    def test_event_carries_id_schema_version_and_timestamp(self):
+        event = DeviceEvent(
+            device_id="D1",
+            event_type=EventType.VOLUME,
+            volume=VolumeInfo(actual=5, target=5, muted=False),
+            event_id=42,
+        )
+        fields, data = _parse(_event_to_sse(event))
+        assert fields["id"] == "42"
+        assert data["schema_version"] == SCHEMA_VERSION == 1
+        assert data["timestamp"] == event.timestamp.isoformat()
+
+    def test_connection_event_uses_the_lowercase_state(self):
+        event = DeviceEvent(
+            device_id="D1",
+            event_type=EventType.CONNECTION,
+            connection_state=ConnectionState.RECONNECTING,
+        )
+        _, data = _parse(_event_to_sse(event))
+        assert data["connection_state"] == "reconnecting"
+
+    @pytest.mark.asyncio
+    async def test_snapshot_has_connection_state_and_ends_with_a_marker(
+        self, state_manager, mock_request
+    ):
+        await state_manager.set_connection_state("D1", ConnectionState.CONNECTED)
+        state_manager.update_volume("D1", VolumeInfo(3, 3, False))
+        mock_request.is_disconnected = AsyncMock(return_value=True)
+
+        messages = [m async for m in _stream_events(mock_request, state_manager)]
+
+        joined = "".join(messages)
+        assert '"connection_state": "connected"' in joined
+        fields, marker = _parse(messages[-1])
+        assert fields["event"] == "snapshot"
+        assert marker["schema_version"] == 1
+        # Events after this id follow the snapshot; the connect above was id 1
+        assert marker["last_event_id"] == state_manager.last_event_id == 1
+        assert marker["device_ids"] == ["D1"]
+
+
+def test_source_error_payload_documents_not_set_up():
+    """The SSE contract names the flag the stream adds for a speaker not set up for OCT."""
+    from opencloudtouch.devices.api.event_models import SseSourceErrorEvent
+
+    field = SseSourceErrorEvent.model_fields["not_set_up"]
+    assert field.default is None and "margeURL" in (field.description or "")

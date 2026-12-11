@@ -62,6 +62,10 @@ vi.mock("../../src/components/NowPlaying", () => ({
 vi.mock("../../src/hooks/useZones", () => ({
   useZones: () => ({ zones: [], isLoading: false, error: null }),
 }));
+vi.mock("../../src/hooks/useDevices", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/hooks/useDevices")>()),
+  useDeviceCapabilities: () => ({ data: undefined }),
+}));
 
 vi.mock("../../src/components/PresetRow", () => ({
   default: () => <div data-testid="preset-button" />,
@@ -89,6 +93,7 @@ vi.mock("../../src/components/LoadingSkeleton", () => ({
 }));
 
 vi.mock("../../src/api/devices", () => ({
+  getSleepTimer: vi.fn().mockResolvedValue({ device_id: "", ends_at: null }),
   playPreset: vi.fn(),
   togglePlayPause: vi.fn(),
   power: vi.fn(),

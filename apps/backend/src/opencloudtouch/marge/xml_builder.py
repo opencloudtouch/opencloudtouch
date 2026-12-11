@@ -7,6 +7,8 @@ from datetime import UTC
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from defusedxml.ElementTree import fromstring as parse_xml_string
+
 from opencloudtouch.core.config import get_config
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.marge.source_repository import MediaServerSource
@@ -103,6 +105,17 @@ def build_preset_xml(preset: Any) -> ET.Element:
     Returns:
         XML Element for <preset>
     """
+    native_item = getattr(preset, "native_item", None)
+    if isinstance(native_item, str) and native_item:
+        # A source OCT does not model (SPOTIFY, ...): the speaker's own ContentItem
+        # verbatim, so /full never replaces its slot with a radio-shaped item (GAP-36).
+        preset_elem = ET.Element("preset")
+        preset_elem.set("id", str(preset.preset_number))
+        preset_elem.set("createdOn", str(int(preset.created_at.timestamp())))
+        preset_elem.set("updatedOn", str(int(preset.updated_at.timestamp())))
+        preset_elem.append(parse_xml_string(native_item))
+        return preset_elem
+
     native = getattr(preset, "is_dlna", False) is True
     if native:
         fields = _native_fields(preset)
@@ -173,9 +186,14 @@ def build_recents_xml(recents: list[Any] | None = None) -> ET.Element:
 
             content_item = ET.SubElement(recent_elem, "ContentItem")
             content_item.set("source", recent.source)
-            # A DLNA item has no type and needs its account (T22 5c), like presets.
+            # A DLNA item has no type and needs its account (T22 5c), like presets; any
+            # other type the speaker reported (e.g. SPOTIFY's DO_NOT_RESUME) is kept (GAP-36).
             account = getattr(recent, "source_account", None) or ""
-            content_item.set("type", "" if account else "stationurl")
+            # (OCT's own track/folder marker of a DLNA item never goes to the speaker)
+            item_type = getattr(recent, "item_type", None)
+            if not isinstance(item_type, str) or recent.source == "STORED_MUSIC":
+                item_type = None
+            content_item.set("type", item_type or ("" if account else "stationurl"))
             content_item.set("location", recent.location)
             if account:
                 content_item.set("sourceAccount", account)
@@ -200,57 +218,6 @@ def build_sources_xml() -> ET.Element:
         source_elem.set("status", "AVAILABLE")
 
     return sources_elem
-
-
-def build_devices_xml(devices: list[Any] | None = None) -> ET.Element:
-    """Build XML element for multiroom devices list.
-
-    Args:
-        devices: List of devices (optional, for multiroom)
-
-    Returns:
-        XML Element for <devices>
-    """
-    devices_elem = ET.Element("devices")
-
-    # For now, return empty list (multiroom not implemented)
-    if devices:
-        for device in devices:
-            device_elem = ET.SubElement(devices_elem, "device")
-            device_elem.set("deviceId", device.device_id)
-            device_elem.set("name", device.name)
-
-    return devices_elem
-
-
-def build_full_account_xml(
-    presets: list[Any], recents: list[Any] | None = None
-) -> ET.Element:
-    """Build XML element for full account sync.
-
-    Args:
-        presets: List of preset models
-        recents: List of recent items (optional)
-
-    Returns:
-        XML Element for <boseAccount>
-    """
-    account_elem = ET.Element("boseAccount")
-    account_elem.set("version", "1.0")
-
-    # Add presets
-    presets_xml = build_presets_xml(presets)
-    account_elem.append(presets_xml)
-
-    # Add recents
-    recents_xml = build_recents_xml(recents)
-    account_elem.append(recents_xml)
-
-    # Add sources
-    sources_xml = build_sources_xml()
-    account_elem.append(sources_xml)
-
-    return account_elem
 
 
 def _source_element(

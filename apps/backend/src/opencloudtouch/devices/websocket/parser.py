@@ -29,7 +29,6 @@ class EventType(str, Enum):
     NOW_PLAYING = "now_playing"
     VOLUME = "volume"
     PRESETS = "presets"
-    NOW_SELECTION = "now_selection"  # trigger only: fetch /now_playing
     ZONE = "zone"
     GROUP = "group"
     CONNECTION = "connection"
@@ -42,14 +41,14 @@ class EventType(str, Enum):
 # Map XML element tag → EventType
 _TAG_MAP: dict[str, EventType] = {
     "nowPlayingUpdated": EventType.NOW_PLAYING,
-    "nowSelectionUpdated": EventType.NOW_SELECTION,
     "volumeUpdated": EventType.VOLUME,
     "presetsUpdated": EventType.PRESETS,
     "zoneUpdated": EventType.ZONE,
     "groupUpdated": EventType.GROUP,
     "connectionStateUpdated": EventType.CONNECTION,
     "bassUpdated": EventType.BASS,
-    # recentsUpdated is not mapped: it arrives as UNKNOWN and is not forwarded
+    # Not mapped, so UNKNOWN and not forwarded: recentsUpdated, and nowSelectionUpdated
+    # (nowPlayingUpdated follows within 0.6 s, also on a wake; the Bose app ignores it too)
 }
 
 # Root elements that are not <updates> but known and harmless
@@ -74,6 +73,7 @@ class DeviceEvent:
     presets: list[dict[str, Any]] | None = None  # PRESETS: full list, REST shape
     raw_xml: str = ""
     timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
+    event_id: int = 0  # assigned by DeviceStateManager.publish, increasing per process
 
 
 def parse_event(xml_string: str) -> DeviceEvent | None:
@@ -95,8 +95,19 @@ def parse_event(xml_string: str) -> DeviceEvent | None:
         logger.warning("Malformed XML received: %.200s", xml_string)
         return None
 
-    if root.tag == "errorUpdate":
+    # errorNotification is what firmware 27.0.6 defines (GAP-37); errorUpdate is kept
+    # for older captures
+    if root.tag in ("errorNotification", "errorUpdate"):
         return _parse_error_update(root, xml_string)
+
+    if root.tag == "criticalErrorUpdate":
+        critical = root.find("criticalError")
+        logger.warning(
+            "Device %s reports a critical error: %s",
+            root.get("deviceID", ""),
+            critical.get("type", "") if critical is not None else "",
+        )
+        return None
 
     if root.tag != "updates":
         if root.tag in _IGNORED_ROOT_ELEMENTS:
@@ -119,6 +130,9 @@ def parse_event(xml_string: str) -> DeviceEvent | None:
             event_type=EventType.UNKNOWN,
             raw_xml=xml_string,
         )
+
+    if child.tag == "err":  # <updates><err .../></updates> (GAP-37)
+        return _parse_error_update(root, xml_string, child)
 
     event_type = _TAG_MAP.get(child.tag, EventType.UNKNOWN)
     if event_type == EventType.UNKNOWN:
@@ -157,10 +171,13 @@ def parse_event(xml_string: str) -> DeviceEvent | None:
     return event
 
 
-def _parse_error_update(root: Element, xml_string: str) -> DeviceEvent | None:
-    """Parse a root <errorUpdate> into a SOURCE_ERROR event (free text dropped)."""
+def _parse_error_update(
+    root: Element, xml_string: str, err: Element | None = None
+) -> DeviceEvent | None:
+    """Parse a device error (``<error>`` or ``<err>``) into a SOURCE_ERROR event."""
     device_id = root.get("deviceID", "")
-    err = root.find("error")
+    if err is None:
+        err = root.find("error")
     try:
         code = int(err.get("value", "")) if err is not None else None
     except ValueError:

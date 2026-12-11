@@ -400,6 +400,10 @@ describe("Responsive layout", { retries: 0 }, () => {
       ] as const) {
         it(`verification step: finalize, reboot countdown, results (${label}) @ ${width}px`, () => {
           mockSetupWizardApi();
+          cy.intercept("POST", "/api/setup/wizard/pair-account", {
+            statusCode: 200,
+            body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null },
+          });
           cy.intercept("POST", "/api/setup/wizard/verify-setup", {
             statusCode: 200,
             body: verifyBody,
