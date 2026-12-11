@@ -5,9 +5,10 @@
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID, CYPRESS_HW_PRESET (a radio slot) and CYPRESS_HW_ALARM=1.
  * The browser and the test OCT run on the same host, so the page's clock is the server's. Sets a
- * one-time alarm two minutes ahead at end volume 1 without fade-in, waits for the speaker to play
+ * one-time alarm two minutes ahead (unlimited duration, no slow volume raise), waits for the speaker to play
  * the preset, checks the page reports "played" and the alarm switched itself off, then deletes it.
- * The speaker ends in standby at volume 1.
+ * The alarm sets no volume of its own: the speaker keeps the volume it had in standby (1). The
+ * speaker ends in standby at volume 1.
  */
 import { expect, test } from "@playwright/test";
 
@@ -46,7 +47,9 @@ test.afterAll(async ({ request }) => {
   }
 });
 
-test("a one-time alarm wakes the speaker on its preset at volume 1", async ({ page }) => {
+test("a one-time alarm wakes the speaker on its preset and keeps its standby volume", async ({
+  page,
+}) => {
   // Two minutes ahead, so the alarm cannot fall into the minute it is saved in
   const at = new Date(Date.now() + 120000);
   const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
@@ -57,8 +60,7 @@ test("a one-time alarm wakes the speaker on its preset at volume 1", async ({ pa
   await form.getByTestId("alarm-device").selectOption(deviceId);
   await form.getByTestId("alarm-time").fill(time);
   await form.getByTestId("alarm-preset").selectOption(String(slot));
-  await form.getByTestId("alarm-volume").fill("1");
-  await form.getByTestId("alarm-fade").fill("0");
+  await form.getByTestId("alarm-duration-none").click();
   await form.getByTestId("alarm-save").click();
   await expect(page.getByTestId("alarm-form")).toHaveCount(0);
   const item = page.getByTestId("alarm-item").filter({ hasText: time });
