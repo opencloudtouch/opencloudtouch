@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import SleepTimer, { parseMinutes } from "./SleepTimer";
 import * as api from "../api/devices";
 
@@ -24,36 +25,37 @@ describe("SleepTimer", () => {
     for (const bad of ["0", "241", "abc", "1.5", "-5", ""]) expect(parseMinutes(bad)).toBeNull();
   });
 
-  it("offers the preset minutes and starts a typed value", async () => {
+  const renderTimer = (zoneMember = false, disabled = false) =>
+    render(
+      <MemoryRouter>
+        <SleepTimer deviceId="A" disabled={disabled} zoneMember={zoneMember} />
+      </MemoryRouter>
+    );
+
+  it("starts a preset with one tap and shows the countdown", async () => {
     const set = vi.spyOn(api, "setSleepTimer").mockResolvedValue({
       device_id: "A",
       ends_at: ENDS,
       fading: false,
       devices: ["A"],
     });
-    const { container } = render(<SleepTimer deviceId="A" disabled={false} zoneMember={false} />);
-    const options = [...container.querySelectorAll("datalist option")].map((o) =>
-      o.getAttribute("value")
-    );
-    expect(options).toEqual(["15", "30", "60", "90"]);
+    renderTimer();
 
-    fireEvent.change(screen.getByTestId("sleep-timer-input"), { target: { value: "45" } });
-    fireEvent.click(screen.getByTestId("sleep-timer-start"));
+    fireEvent.click(screen.getByRole("button", { name: "Sleep timer" }));
+    fireEvent.click(screen.getByRole("button", { name: "30 min" }));
 
-    await waitFor(() => expect(set).toHaveBeenCalledWith("A", 45));
+    await waitFor(() => expect(set).toHaveBeenCalledWith("A", 30));
     expect(await screen.findByTestId("sleep-timer-remaining")).toHaveTextContent(/4[45]:\d\d/);
   });
 
-  it("refuses an invalid value", () => {
-    render(<SleepTimer deviceId="A" disabled={false} zoneMember={false} />);
-    fireEvent.change(screen.getByTestId("sleep-timer-input"), { target: { value: "300" } });
-    expect(screen.getByTestId("sleep-timer-input")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByTestId("sleep-timer-start")).toBeDisabled();
+  it("is locked on a zone member", () => {
+    renderTimer(true);
+    expect(screen.getByRole("button", { name: "Sleep timer" })).toBeDisabled();
   });
 
-  it("is locked on a zone member", () => {
-    render(<SleepTimer deviceId="A" disabled={false} zoneMember />);
-    expect(screen.getByTestId("sleep-timer-input")).toBeDisabled();
+  it("links the wake pill to the alarm page", () => {
+    renderTimer();
+    expect(screen.getByRole("link", { name: "Wake timer" })).toHaveAttribute("href", "/alarms");
   });
 
   it("shows a running timer and cancels it", async () => {
@@ -64,11 +66,13 @@ describe("SleepTimer", () => {
       devices: ["A", "B"],
     });
     const cancel = vi.spyOn(api, "cancelSleepTimer").mockResolvedValue();
-    render(<SleepTimer deviceId="A" disabled={false} zoneMember={false} />);
+    renderTimer();
 
-    fireEvent.click(await screen.findByTestId("sleep-timer-cancel"));
+    expect(await screen.findByTestId("sleep-timer-remaining")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /^\d+:\d\d$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
 
     await waitFor(() => expect(cancel).toHaveBeenCalledWith("A"));
-    expect(await screen.findByTestId("sleep-timer-input")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("sleep-timer-remaining")).toBeNull());
   });
 });

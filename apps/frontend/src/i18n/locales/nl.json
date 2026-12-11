@@ -1505,16 +1505,10 @@
     "linkHint": "Start de speaker niet meer? Noodherstel"
   },
   "sleepTimer": {
-    "label": "Slaaptimer",
-    "placeholder": "Minuten",
-    "start": "Uitschakelen over",
-    "hint": "Kies 15, 30, 60 of 90 minuten of voer 1–240 in. De laatste minuut wordt zachter; een herstart van OCT wist de timer.",
-    "invalid": "Voer een geheel getal van 1 tot 240 in.",
     "zoneMember": "Deze speaker volgt de timer van de zonemaster.",
     "remaining": "Uit over {{time}}",
     "zone": "(zone: {{count}} speakers)",
-    "fading": "– wordt zachter",
-    "cancel": "Annuleren"
+    "fading": "– wordt zachter"
   },
   "backups": {
     "title": "Back-ups op de OCT-server",

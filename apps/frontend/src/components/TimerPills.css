@@ -15,6 +15,7 @@
   min-width: 0;
 }
 .tm-pill {
+  text-decoration: none;
   box-sizing: border-box;
   flex: 1;
   min-width: 0;

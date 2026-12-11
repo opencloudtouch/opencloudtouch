@@ -1505,16 +1505,10 @@
     "linkHint": "L'altoparlante non si avvia più? Ripristino di emergenza"
   },
   "sleepTimer": {
-    "label": "Timer di spegnimento",
-    "placeholder": "Minuti",
-    "start": "Spegni tra",
-    "hint": "Scegli 15, 30, 60 o 90 minuti oppure inserisci 1–240. L'ultimo minuto abbassa il volume; riavviare OCT cancella il timer.",
-    "invalid": "Inserisci un numero intero da 1 a 240.",
     "zoneMember": "Questo altoparlante segue il timer del master della zona.",
     "remaining": "Spento tra {{time}}",
     "zone": "(zona: {{count}} altoparlanti)",
-    "fading": "– volume in calo",
-    "cancel": "Annulla"
+    "fading": "– volume in calo"
   },
   "backups": {
     "title": "Backup sul server OCT",
