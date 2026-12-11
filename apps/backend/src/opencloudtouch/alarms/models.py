@@ -19,11 +19,13 @@ class AlarmIn(BaseModel):
         description="Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off",
     )
     preset: int = Field(ge=1, le=6, description="Preset slot the speaker plays")
-    volume: int = Field(
-        default=20, ge=1, le=100, description="Volume at the end of the fade-in"
+    duration: Literal[15, 30, 60, 90] | None = Field(
+        default=None,
+        description="Minutes the speaker plays before it goes into standby; null: until switched off",
     )
-    fade_in: int = Field(
-        default=60, ge=0, le=600, description="Seconds from volume 1 to the target"
+    raise_volume: bool = Field(
+        default=False,
+        description="Start quietly and raise the volume to the speaker's own volume (the one it keeps in standby)",
     )
     enabled: bool = True
 

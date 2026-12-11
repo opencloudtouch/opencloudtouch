@@ -25,8 +25,6 @@ def _alarm(**kw) -> Alarm:
         "time": "07:00",
         "days": [],
         "preset": 2,
-        "volume": 20,
-        "fade_in": 30,
     }
     return Alarm(**{**data, **kw})
 
@@ -121,7 +119,9 @@ async def test_create_list_update_delete(service):
     alarm = await service.create(
         AlarmIn(device_id="A", time="07:15", days=[0, 1], preset=3)
     )
-    assert alarm.id and alarm.enabled and alarm.volume == 20 and alarm.fade_in == 60
+    assert (
+        alarm.id and alarm.enabled and alarm.duration is None and not alarm.raise_volume
+    )
     assert [a.id for a in await service.list()] == [alarm.id]
     changed = await service.update(
         alarm.id, AlarmIn(device_id="A", time="08:00", preset=1)
@@ -140,39 +140,104 @@ async def test_an_unknown_speaker_is_refused(service):
         await service.create(AlarmIn(device_id="nope", time="07:00", preset=1))
 
 
-async def test_firing_from_standby_starts_at_volume_1_and_fades_in(service):
+async def test_firing_from_standby_keeps_the_standby_volume(service):
+    service.speaker.volume = 18  # set in standby, kept by the speaker
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, volume=13, fade_in=60)
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
     )
     await service.fire(alarm)
 
     speaker = service.speaker
     assert speaker.keys == ["PRESET_2"]
-    assert speaker.volumes[0] == 1  # set before the wake, kept in standby
-    assert 1 in speaker.volumes[1:3]  # and again after the firmware's turn-on volume
-    assert speaker.volumes[-1] == 13
-    assert speaker.volumes == sorted(speaker.volumes)  # only rising
+    assert speaker.volumes == [18]  # set back after the firmware's turn-on volume
     stored = (await service.list())[0]
     assert stored.last_result == "played" and stored.last_run_at is not None
     assert stored.enabled  # a repeating alarm stays on
 
 
-async def test_a_one_time_alarm_switches_itself_off(service):
+async def test_raising_the_volume_slowly_starts_at_1_and_ends_at_the_standby_volume(
+    service,
+):
+    service.speaker.volume = 13
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", preset=2, fade_in=0)
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, raise_volume=True)
     )
     await service.fire(alarm)
+
+    speaker = service.speaker
+    assert speaker.volumes[0] == 1  # set before the wake, kept in standby
+    assert 1 in speaker.volumes[1:3]  # and again after the firmware's turn-on volume
+    assert speaker.volumes[-1] == 13
+    assert speaker.volumes == sorted(speaker.volumes)  # only rising
+
+
+async def test_a_one_time_alarm_switches_itself_off(service):
+    alarm = await service.create(AlarmIn(device_id="A", time="07:00", preset=2))
+    await service.fire(alarm)
     stored = (await service.list())[0]
-    assert stored.enabled is False and service.speaker.volume == 20
+    assert stored.enabled is False and service.speaker.volume == 30
 
 
 async def test_a_volume_changed_by_hand_stops_the_fade(service):
+    service.speaker.volume = 40
     service.speaker.hand = {4: 25}  # during the fade the user turns it up to 25
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, volume=40, fade_in=60)
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, raise_volume=True)
     )
     await service.fire(alarm)
     assert service.speaker.volume == 25
+    assert (await service.list())[0].last_result == "played"
+
+
+class FakeSleepTimers:
+    def __init__(self, fail=False):
+        self.started: list[tuple[str, int]] = []
+        self.fail = fail
+
+    async def start(self, device_id, minutes):
+        if self.fail:
+            raise RuntimeError("zone member")
+        self.started.append((device_id, minutes))
+
+
+@pytest.mark.parametrize("minutes", [15, 90])
+async def test_a_duration_starts_the_persisted_sleep_timer_after_playing(
+    service, minutes
+):
+    service._sleep_timers = FakeSleepTimers()
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, duration=minutes)
+    )
+    await service.fire(alarm)
+    assert service._sleep_timers.started == [("A", minutes)]
+    assert (await service.list())[0].last_result == "played"
+
+
+async def test_without_a_duration_no_sleep_timer_is_started(service):
+    service._sleep_timers = FakeSleepTimers()
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
+    )
+    await service.fire(alarm)
+    assert service._sleep_timers.started == []
+
+
+async def test_an_empty_slot_starts_no_sleep_timer(service):
+    service.speaker.plays = False
+    service._sleep_timers = FakeSleepTimers()
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=5, duration=30)
+    )
+    await service.fire(alarm)
+    assert service._sleep_timers.started == []
+
+
+async def test_a_failing_sleep_timer_does_not_fail_the_alarm(service):
+    service._sleep_timers = FakeSleepTimers(fail=True)
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, duration=30)
+    )
+    await service.fire(alarm)
     assert (await service.list())[0].last_result == "played"
 
 
@@ -183,7 +248,6 @@ async def test_an_empty_slot_is_reported_and_not_faded(service):
     )
     await service.fire(alarm)
     assert (await service.list())[0].last_result == "no_playback"
-    assert service.speaker.volume == 1
 
 
 async def test_a_playing_speaker_keeps_its_volume_as_the_start(service):
@@ -198,7 +262,7 @@ async def test_a_playing_speaker_keeps_its_volume_as_the_start(service):
     )
     await service.fire(alarm)
     assert 1 not in service.speaker.volumes  # never jumps down to 1
-    assert service.speaker.volume == 30  # above the target: left as it is
+    assert service.speaker.volume == 30  # left as it is
 
 
 async def test_a_speaker_that_cannot_be_reached_gives_failed(service):
