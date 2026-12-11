@@ -106,8 +106,8 @@ describe("TimerPills", () => {
     expect(screen.getByRole("button", { name: "Wake timer" })).toBeInTheDocument();
   });
 
-  it("disables both pills when locked", () => {
-    renderPills({ ...base(), disabled: true });
+  it("disables each pill on its own flag", () => {
+    renderPills({ ...base(), sleepDisabled: true, wakeDisabled: true });
     expect(screen.getByRole("button", { name: "Sleep timer" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Wake timer" })).toBeDisabled();
   });

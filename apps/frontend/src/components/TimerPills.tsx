@@ -9,7 +9,9 @@ export interface TimerPillsProps {
   sleepRemaining: number | null;
   /** Epoch ms at which the wake timer switches the speaker on; null = no timer. */
   wakeAt: number | null;
-  disabled?: boolean;
+  /** Zone members follow the master's sleep timer. */
+  sleepDisabled?: boolean;
+  wakeDisabled?: boolean;
   onSleepStart: (minutes: number) => void;
   onSleepExtend: () => void;
   onSleepCancel: () => void;
@@ -65,7 +67,8 @@ function clockLabel(minuteOfDay: number): string {
 export default function TimerPills({
   sleepRemaining,
   wakeAt,
-  disabled = false,
+  sleepDisabled = false,
+  wakeDisabled = false,
   onSleepStart,
   onSleepExtend,
   onSleepCancel,
@@ -112,7 +115,7 @@ export default function TimerPills({
       type="button"
       className={`tm-chip${opts.cls ? ` ${opts.cls}` : ""}`}
       aria-label={opts.aria}
-      data-test={opts.testId}
+      data-testid={opts.testId}
       onClick={onClick}
     >
       {label}
@@ -124,7 +127,7 @@ export default function TimerPills({
       type="button"
       className="tm-chip tm-chip--sq"
       aria-label={t("timer.close")}
-      data-test="tm-close"
+      data-testid="tm-close"
       onClick={close}
     >
       {Icon.X(18)}
@@ -154,7 +157,7 @@ export default function TimerPills({
     if (sleepRemaining !== null) {
       picker = (
         <>
-          <span className="tm-pill tm-pill--on" role="timer" data-test="tm-sleep-running">
+          <span className="tm-pill tm-pill--on" role="timer" data-testid="tm-sleep-running">
             {Icon.Moon(18)}
             {t("timer.offIn", { time: formatCountdown(sleepRemaining) })}
           </span>
@@ -205,7 +208,7 @@ export default function TimerPills({
     if (wakeAt !== null) {
       picker = (
         <>
-          <span className="tm-pill tm-pill--on" role="timer" data-test="tm-wake-set">
+          <span className="tm-pill tm-pill--on" role="timer" data-testid="tm-wake-set">
             {Icon.Sun(18)}
             {t("timer.onAt", { time: formatClock(wakeAt, i18n.language) })}
           </span>
@@ -254,16 +257,16 @@ export default function TimerPills({
   }
 
   return (
-    <div className="tm" role="group" aria-label={t("timer.title")} data-test="timer-pills">
+    <div className="tm" role="group" aria-label={t("timer.title")} data-testid="timer-pills">
       {open === null ? (
         <div className="tm-row">
           <button
             ref={sleepPillRef}
             type="button"
             className={`tm-pill${sleepRemaining === null ? "" : " tm-pill--on"}`}
-            disabled={disabled}
+            disabled={sleepDisabled}
             onClick={() => openPicker("sleep")}
-            data-test="tm-sleep"
+            data-testid="tm-sleep"
           >
             {Icon.Moon(18)}
             {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
@@ -273,15 +276,15 @@ export default function TimerPills({
               ref={wakePillRef}
               type="button"
               className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
-              disabled={disabled}
+              disabled={wakeDisabled}
               onClick={() => openPicker("wake")}
-              data-test="tm-wake"
+              data-testid="tm-wake"
             >
               {Icon.Sun(18)}
               {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
             </button>
           ) : (
-            <Link className="tm-pill" to={alarmsPath} data-test="tm-wake">
+            <Link className="tm-pill" to={alarmsPath} data-testid="tm-wake">
               {Icon.Sun(18)}
               {t("timer.wake")}
             </Link>
@@ -294,7 +297,7 @@ export default function TimerPills({
             {closeButton}
           </div>
           {open === "wake" && wakeAt === null && (
-            <Link className="tm-link" to={alarmsPath} data-test="tm-alarms-link">
+            <Link className="tm-link" to={alarmsPath} data-testid="tm-alarms-link">
               {t("timer.alarmsLink")}
             </Link>
           )}

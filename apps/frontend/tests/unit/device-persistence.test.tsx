@@ -14,7 +14,6 @@ const mockSetSearchParams = vi.fn();
 const mockSearchParams = new URLSearchParams();
 
 // Override the global mock from setup.ts
-vi.mock("../../src/components/SleepTimer", () => ({ default: () => null }));
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {
@@ -95,6 +94,7 @@ vi.mock("../../src/components/LoadingSkeleton", () => ({
 
 vi.mock("../../src/api/devices", () => ({
   getSleepTimer: vi.fn().mockResolvedValue({ device_id: "", ends_at: null }),
+  getWakeTimer: vi.fn().mockResolvedValue({ device_id: "", wakes_at: null }),
   playPreset: vi.fn(),
   togglePlayPause: vi.fn(),
   power: vi.fn(),
@@ -138,6 +138,7 @@ vi.mock("../../src/contexts/ToastContext", () => ({
   useToast: () => ({ show: vi.fn() }),
 }));
 
+import { MemoryRouter } from "react-router";
 import Devices from "../../src/pages/Devices";
 
 const mockDevices = [
@@ -161,7 +162,11 @@ describe("Device persistence via URL parameter", () => {
   });
 
   test("swiping to second device updates URL with ?device= parameter", async () => {
-    render(<Devices devices={mockDevices} />);
+    render(
+      <MemoryRouter>
+        <Devices devices={mockDevices} />
+      </MemoryRouter>
+    );
 
     // Swipe to second device
     await act(async () => {
@@ -172,7 +177,11 @@ describe("Device persistence via URL parameter", () => {
   });
 
   test("swiping back to first device updates URL parameter", async () => {
-    render(<Devices devices={mockDevices} />);
+    render(
+      <MemoryRouter>
+        <Devices devices={mockDevices} />
+      </MemoryRouter>
+    );
 
     // First swipe to device 2
     await act(async () => {

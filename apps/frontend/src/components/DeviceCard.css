@@ -165,15 +165,16 @@
 .lc-transport .lc-key:focus-visible {
   outline-offset: 3px;
 }
-/* five keys in one row: 44 + 56 + 76 + 56 + 44 = 276px plus gaps; shrink in steps so the row never wraps */
+/* five keys in one row. The card is about 85px narrower than the viewport, so the keys shrink in
+   steps (default 44 + 56 + 76 + 56 + 44 = 276px plus gaps) and the row never wraps */
 @media (max-width: 420px) {
   .lc-transport {
-    gap: 8px;
+    gap: 6px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 384px) {
   .lc-transport {
-    gap: 6px;
+    gap: 4px;
   }
   .lc-transport .lc-key {
     width: 52px;
@@ -184,9 +185,9 @@
     height: 68px;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 360px) {
   .lc-transport {
-    gap: 4px;
+    gap: 5px;
   }
   .lc-transport .lc-key {
     width: 48px;
@@ -197,18 +198,35 @@
     height: 64px;
   }
 }
-@media (max-width: 330px) {
-  .lc-transport .tp-key {
-    width: 40px;
-    min-width: 40px; /* the global button rule sets min-width: var(--touch-target-min) */
+@media (max-width: 352px) {
+  .lc-transport {
+    gap: 4px;
   }
   .lc-transport .lc-key {
     width: 46px;
     height: 46px;
   }
   .lc-transport .lc-key--primary {
-    width: 62px;
-    height: 62px;
+    width: 60px;
+    height: 60px;
+  }
+}
+@media (max-width: 340px) {
+  .dv-card {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .lc-transport .tp-key {
+    width: 40px;
+    min-width: 40px; /* the global button rule sets min-width: var(--touch-target-min) */
+  }
+  .lc-transport .lc-key {
+    width: 44px;
+    height: 44px;
+  }
+  .lc-transport .lc-key--primary {
+    width: 56px;
+    height: 56px;
   }
 }
 

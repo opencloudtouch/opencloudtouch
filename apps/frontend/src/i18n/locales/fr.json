@@ -1506,7 +1506,6 @@
   },
   "sleepTimer": {
     "zoneMember": "Cette enceinte suit la minuterie du maître de la zone.",
-    "remaining": "Arrêt dans {{time}}",
     "zone": "(zone : {{count}} enceintes)",
     "fading": "– volume en baisse"
   },
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Réveils",
-    "intro": "Un réveil réveille une enceinte avec un préréglage : à l'heure du réveil, OCT l'allume, commence au volume 1 et monte progressivement jusqu'au volume choisi. Les enceintes n'ont pas de réveil propre ; OCT doit être en marche.",
+    "intro": "Un réveil réveille une enceinte avec un préréglage à l'heure choisie. L'enceinte garde son propre volume. Les enceintes n'ont pas de réveil propre ; OCT doit être en marche.",
     "serverTime": "Les heures sont celles du serveur OCT : il est {{time}} ({{zone}}).",
     "loading": "Chargement des réveils …",
     "none": "Aucun réveil pour l'instant.",
@@ -1542,10 +1541,6 @@
     "daysHint": "Aucun jour choisi : une seule fois, puis le réveil se désactive.",
     "preset": "Préréglage",
     "presetN": "Préréglage {{n}}",
-    "volume": "Volume final",
-    "volumeShort": "Volume {{volume}}",
-    "fadeIn": "Montée progressive (secondes)",
-    "fadeInHint": "De 0 à 600 secondes du volume 1 au volume choisi. Modifier le volume à la main arrête la montée.",
     "save": "Enregistrer",
     "once": "une fois",
     "enabled": "Actif",
@@ -1565,7 +1560,15 @@
       "played": "Dernière fois {{when}} : joué",
       "no_playback": "Dernière fois {{when}} : rien joué (préréglage vide ?)",
       "failed": "Dernière fois {{when}} : échec (enceinte injoignable ?)"
-    }
+    },
+    "duration": "Durée (puis arrêt)",
+    "unlimited": "Illimitée",
+    "durationHint": "Après ce délai, l'enceinte passe en veille.",
+    "durationHintNone": "L'enceinte joue jusqu'à ce qu'on l'éteigne.",
+    "raiseVolume": "Augmenter le volume progressivement",
+    "raiseVolumeHint": "Démarre doucement et monte jusqu'au volume propre de l'enceinte.",
+    "playsFor": "joue {{minutes}} min",
+    "playsUnlimited": "joue jusqu'à l'arrêt"
   },
   "timer": {
     "title": "Minuteries",
@@ -1584,6 +1587,6 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Durée personnalisée",
     "timeOfDay": "Heure",
-    "alarmsLink": "Tous les jours ? Créer une alarme"
+    "alarmsLink": "Tous les jours ? Créer un réveil"
   }
 }

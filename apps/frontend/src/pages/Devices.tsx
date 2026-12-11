@@ -11,7 +11,7 @@ import SourceSwitch, {
 import TransportKeys, { type TransportKey } from "../components/TransportKeys";
 import RadioSearch, { RadioStation } from "../components/RadioSearch";
 import VolumeSlider from "../components/VolumeSlider";
-import SleepTimer from "../components/SleepTimer";
+import DeviceTimers from "../components/DeviceTimers";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { Icon } from "../components/Icon";
 import {
@@ -693,13 +693,7 @@ export default function Devices({
               stereoPairId={stereoPairId}
               partnerName={partnerName}
               sleepTimer={
-                deviceId && (
-                  <SleepTimer
-                    deviceId={deviceId}
-                    disabled={deviceOffline || isStandby}
-                    zoneMember={isZoneMember}
-                  />
-                )
+                deviceId && <DeviceTimers deviceId={deviceId} zoneMember={isZoneMember} />
               }
             />
 

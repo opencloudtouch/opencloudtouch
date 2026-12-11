@@ -1505,9 +1505,8 @@
     "linkHint": "Głośnik się nie uruchamia? Odzyskiwanie awaryjne"
   },
   "sleepTimer": {
-    "zoneMember": "Ten głośnik podąża za wyłącznikiem mastera strefy.",
-    "remaining": "Wyłączenie za {{time}}",
-    "zone": "(strefa: {{count}} głośniki)",
+    "zoneMember": "Ten głośnik podąża za timerem mastera strefy.",
+    "zone": "(strefa, głośników: {{count}})",
     "fading": "– ściszanie"
   },
   "backups": {
@@ -1531,7 +1530,7 @@
   },
   "alarms": {
     "title": "Budziki",
-    "intro": "Budzik budzi głośnik presetem: o ustawionej godzinie OCT włącza go, zaczyna od głośności 1 i stopniowo zwiększa ją do wybranej. Głośniki nie mają własnego budzika; OCT musi działać.",
+    "intro": "Budzik budzi głośnik presetem o wybranej godzinie. Głośnik zachowuje własną głośność. Głośniki nie mają własnego budzika; OCT musi działać.",
     "serverTime": "Godziny według czasu serwera OCT: teraz {{time}} ({{zone}}).",
     "loading": "Wczytywanie budzików …",
     "none": "Brak budzików.",
@@ -1542,10 +1541,6 @@
     "daysHint": "Bez wybranego dnia: jednorazowo, potem budzik sam się wyłącza.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
-    "volume": "Głośność końcowa",
-    "volumeShort": "Głośność {{volume}}",
-    "fadeIn": "Narastanie (sekundy)",
-    "fadeInHint": "Od 0 do 600 sekund od głośności 1 do wybranej. Ręczna zmiana głośności przerywa narastanie.",
     "save": "Zapisz",
     "once": "jednorazowo",
     "enabled": "Wł.",
@@ -1565,7 +1560,15 @@
       "played": "Ostatnio {{when}}: odtworzono",
       "no_playback": "Ostatnio {{when}}: nic nie odtworzono (pusty preset?)",
       "failed": "Ostatnio {{when}}: błąd (głośnik nieosiągalny?)"
-    }
+    },
+    "duration": "Czas (potem wyłączenie)",
+    "unlimited": "Bez limitu",
+    "durationHint": "Po tym czasie głośnik przechodzi w tryb czuwania.",
+    "durationHintNone": "Głośnik gra, dopóki nie zostanie wyłączony.",
+    "raiseVolume": "Zwiększaj głośność stopniowo",
+    "raiseVolumeHint": "Zaczyna cicho i rośnie do własnej głośności głośnika.",
+    "playsFor": "gra {{minutes}} min",
+    "playsUnlimited": "gra do wyłączenia"
   },
   "timer": {
     "title": "Timery",
