@@ -407,20 +407,7 @@
   gap: 8px;
 }
 
-/* Sleep timer (Milestone 11) */
-.sleep-timer .ui-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-.sleep-timer .ui-input {
-  width: 7rem;
-}
-.sleep-timer .ui-field-hint,
-.sleep-timer .ui-field-error {
-  flex-basis: 100%;
-}
-.sleep-timer button {
-  margin-left: 0.5rem;
+/* sleep timer: see TimerPills.css */
+.sleep-timer {
+  padding: 0 var(--space-md);
 }

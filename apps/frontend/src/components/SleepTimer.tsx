@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   cancelSleepTimer,
@@ -7,9 +7,9 @@ import {
   type SleepTimer as Timer,
 } from "../api/devices";
 import { useToast } from "../contexts/ToastContext";
+import TimerPills from "./TimerPills";
 import { getDeviceActionError } from "../utils/apiErrors";
 
-const PRESETS = [15, 30, 60, 90];
 const MAX_MINUTES = 240;
 
 /** Whole minutes 1-240 from the input, else null. */
@@ -40,10 +40,7 @@ interface Props {
 export default function SleepTimer({ deviceId, disabled, zoneMember }: Props) {
   const { t } = useTranslation();
   const { show: showToast } = useToast();
-  const listId = useId();
-  const hintId = useId();
   const [timer, setTimer] = useState<Timer | null>(null);
-  const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
@@ -67,16 +64,12 @@ export default function SleepTimer({ deviceId, disabled, zoneMember }: Props) {
     return () => window.clearInterval(tick);
   }, [timer]);
 
-  const minutes = parseMinutes(value);
-  const invalid = value.trim() !== "" && minutes === null;
   const locked = disabled || zoneMember || busy;
 
-  async function start() {
-    if (minutes === null) return;
+  async function start(minutes: number) {
     setBusy(true);
     try {
       setTimer(await setSleepTimer(deviceId, minutes));
-      setValue("");
     } catch (err) {
       showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
     } finally {
@@ -96,68 +89,34 @@ export default function SleepTimer({ deviceId, disabled, zoneMember }: Props) {
     }
   }
 
+  const remainingSeconds = timer?.ends_at
+    ? Math.max(0, Math.round((Date.parse(timer.ends_at) - now) / 1000))
+    : null;
+
   return (
-    <div className="sleep-timer" data-testid="sleep-timer">
-      {timer?.ends_at ? (
+    <div
+      className="sleep-timer"
+      data-testid="sleep-timer"
+      title={zoneMember ? t("sleepTimer.zoneMember") : undefined}
+    >
+      <TimerPills
+        sleepRemaining={remainingSeconds}
+        wakeAt={null}
+        disabled={locked}
+        onSleepStart={(minutes) => void start(minutes)}
+        onSleepExtend={() =>
+          timer?.ends_at && void start(Math.ceil((remainingSeconds ?? 0) / 60) + 15)
+        }
+        onSleepCancel={() => void cancel()}
+        alarmsPath="/alarms"
+      />
+      {timer?.ends_at && (
         <p className="ui-small" data-testid="sleep-timer-remaining" aria-live="polite">
           {t("sleepTimer.remaining", { time: remaining(timer.ends_at, now) })}
           {(timer.devices?.length ?? 0) > 1 &&
             ` ${t("sleepTimer.zone", { count: timer.devices?.length ?? 0 })}`}
           {timer.fading && ` ${t("sleepTimer.fading")}`}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={cancel}
-            disabled={busy}
-            data-testid="sleep-timer-cancel"
-          >
-            {t("sleepTimer.cancel")}
-          </button>
         </p>
-      ) : (
-        <form
-          className="ui-field"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void start();
-          }}
-        >
-          <label htmlFor={`${listId}-input`}>{t("sleepTimer.label")}</label>
-          <input
-            id={`${listId}-input`}
-            className="ui-input"
-            type="text"
-            inputMode="numeric"
-            list={listId}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder={t("sleepTimer.placeholder")}
-            disabled={locked}
-            aria-invalid={invalid}
-            aria-describedby={hintId}
-            data-testid="sleep-timer-input"
-          />
-          <datalist id={listId}>
-            {PRESETS.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={locked || minutes === null}
-            data-testid="sleep-timer-start"
-          >
-            {t("sleepTimer.start")}
-          </button>
-          <span id={hintId} className={invalid ? "ui-field-error" : "ui-field-hint"}>
-            {zoneMember
-              ? t("sleepTimer.zoneMember")
-              : invalid
-                ? t("sleepTimer.invalid")
-                : t("sleepTimer.hint")}
-          </span>
-        </form>
       )}
     </div>
   );

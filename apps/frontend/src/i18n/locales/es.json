@@ -1505,16 +1505,10 @@
     "linkHint": "¿El altavoz ya no arranca? Recuperación de emergencia"
   },
   "sleepTimer": {
-    "label": "Temporizador de apagado",
-    "placeholder": "Minutos",
-    "start": "Apagar en",
-    "hint": "Elige 15, 30, 60 o 90 minutos o escribe 1–240. El último minuto baja el volumen; reiniciar OCT borra el temporizador.",
-    "invalid": "Escribe un número entero de 1 a 240.",
     "zoneMember": "Este altavoz sigue el temporizador del maestro de la zona.",
     "remaining": "Se apaga en {{time}}",
     "zone": "(zona: {{count}} altavoces)",
-    "fading": "– bajando el volumen",
-    "cancel": "Cancelar"
+    "fading": "– bajando el volumen"
   },
   "backups": {
     "title": "Copias de seguridad en el servidor OCT",

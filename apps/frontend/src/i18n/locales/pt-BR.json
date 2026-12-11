@@ -1505,16 +1505,10 @@
     "linkHint": "A caixa de som não inicia mais? Recuperação de emergência"
   },
   "sleepTimer": {
-    "label": "Timer de desligamento",
-    "placeholder": "Minutos",
-    "start": "Desligar em",
-    "hint": "Escolha 15, 30, 60 ou 90 minutos ou digite 1–240. O último minuto abaixa o volume; reiniciar o OCT apaga o timer.",
-    "invalid": "Digite um número inteiro de 1 a 240.",
     "zoneMember": "Este alto-falante segue o timer do mestre da zona.",
     "remaining": "Desliga em {{time}}",
     "zone": "(zona: {{count}} alto-falantes)",
-    "fading": "– abaixando o volume",
-    "cancel": "Cancelar"
+    "fading": "– abaixando o volume"
   },
   "backups": {
     "title": "Backups no servidor OCT",

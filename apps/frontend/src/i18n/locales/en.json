@@ -1505,16 +1505,10 @@
     "linkHint": "Speaker no longer starts? Emergency recovery"
   },
   "sleepTimer": {
-    "label": "Sleep timer",
-    "placeholder": "Minutes",
-    "start": "Switch off in",
-    "hint": "Pick 15, 30, 60 or 90 minutes or enter 1–240. The last minute fades out; restarting OCT clears the timer.",
-    "invalid": "Enter a whole number from 1 to 240.",
     "zoneMember": "This speaker follows the zone master's timer.",
     "remaining": "Off in {{time}}",
     "zone": "(zone: {{count}} speakers)",
-    "fading": "– fading out",
-    "cancel": "Cancel"
+    "fading": "– fading out"
   },
   "backups": {
     "title": "Backups on the OCT server",

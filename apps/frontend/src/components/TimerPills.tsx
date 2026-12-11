@@ -14,8 +14,9 @@ export interface TimerPillsProps {
   onSleepExtend: () => void;
   onSleepCancel: () => void;
   /** Seconds from now until the speaker switches on. */
-  onWakeStart: (secondsFromNow: number) => void;
-  onWakeCancel: () => void;
+  /** Omit both wake handlers when OCT has no one-off wake timer: the wake pill then links to the alarm page. */
+  onWakeStart?: (secondsFromNow: number) => void;
+  onWakeCancel?: () => void;
   /** Target of the "set up an alarm" link (recurring wake-ups live on the alarm page). */
   alarmsPath: string;
 }
@@ -211,7 +212,7 @@ export default function TimerPills({
           {chip(
             t("timer.remove"),
             () => {
-              onWakeCancel();
+              onWakeCancel?.();
               close();
             },
             { cls: "tm-chip--danger", testId: "tm-wake-cancel" }
@@ -226,7 +227,7 @@ export default function TimerPills({
         t("timer.minusMinutes", { value: WAKE_STEP }),
         t("timer.plusMinutes", { value: WAKE_STEP }),
         () => {
-          onWakeStart(secondsUntil(wakeCustom));
+          onWakeStart?.(secondsUntil(wakeCustom));
           close();
         }
       );
@@ -237,7 +238,7 @@ export default function TimerPills({
             chip(
               `${h}h`,
               () => {
-                onWakeStart(h * 3600);
+                onWakeStart?.(h * 3600);
                 close();
               },
               { aria: t("timer.hours", { value: h }), testId: `tm-wake-${h}` }
@@ -267,17 +268,24 @@ export default function TimerPills({
             {Icon.Moon(18)}
             {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
           </button>
-          <button
-            ref={wakePillRef}
-            type="button"
-            className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
-            disabled={disabled}
-            onClick={() => openPicker("wake")}
-            data-test="tm-wake"
-          >
-            {Icon.Sun(18)}
-            {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
-          </button>
+          {onWakeStart ? (
+            <button
+              ref={wakePillRef}
+              type="button"
+              className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
+              disabled={disabled}
+              onClick={() => openPicker("wake")}
+              data-test="tm-wake"
+            >
+              {Icon.Sun(18)}
+              {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
+            </button>
+          ) : (
+            <Link className="tm-pill" to={alarmsPath} data-test="tm-wake">
+              {Icon.Sun(18)}
+              {t("timer.wake")}
+            </Link>
+          )}
         </div>
       ) : (
         <>

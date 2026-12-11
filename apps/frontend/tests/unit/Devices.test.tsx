@@ -23,6 +23,7 @@ import { markDeviceOffline, _resetOfflineStore } from "../../src/api/offlineDevi
 // Mock toast context so tests don't require ToastProvider wrapper
 const mockShowToast = vi.fn();
 const mockHideToast = vi.fn();
+vi.mock("../../src/components/SleepTimer", () => ({ default: () => null }));
 vi.mock("../../src/contexts/ToastContext", () => ({
   useToast: () => ({ show: mockShowToast, hide: mockHideToast }),
   ToastProvider: ({ children }: { children: ReactNode }) => children,

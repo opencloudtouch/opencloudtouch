@@ -85,7 +85,7 @@ describe("TimerPills", () => {
     expect(screen.getByText("06:45")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     expect(props.onWakeStart).toHaveBeenCalledTimes(1);
-    const seconds = vi.mocked(props.onWakeStart).mock.calls[0]?.[0] ?? 0;
+    const seconds = vi.mocked(props.onWakeStart!).mock.calls[0]?.[0] ?? 0;
     expect(seconds).toBeGreaterThan(0);
     expect(seconds).toBeLessThanOrEqual(24 * 3600);
   });
@@ -125,5 +125,11 @@ describe("timer helpers", () => {
     expect(secondsUntil(7 * 60 + 30, now)).toBe(30 * 60);
     expect(secondsUntil(6 * 60, now)).toBe(23 * 3600);
     expect(secondsUntil(7 * 60, now)).toBe(24 * 3600);
+  });
+
+  it("renders the wake pill as a link to the alarm page when no wake handler is given", () => {
+    const { onWakeStart: _a, onWakeCancel: _b, ...rest } = base();
+    renderPills(rest);
+    expect(screen.getByRole("link", { name: "Wake timer" })).toHaveAttribute("href", "/alarms");
   });
 });
