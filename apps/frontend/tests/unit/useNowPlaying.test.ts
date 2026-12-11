@@ -684,9 +684,11 @@ describe("useNowPlaying – out-of-order answers", () => {
     await waitFor(() => expect(result.current.nowPlaying?.state).toBe("PLAY_STATE"));
     const refreshing = result.current.refresh(); // started before the event arrives
 
-    const npCallback = mockSubscribe.mock.calls.findLast(
-      (c: unknown[]) => c[0] === "now_playing"
-    )![2] as (data: Record<string, unknown>) => void;
+    const npCallback = [...mockSubscribe.mock.calls]
+      .reverse()
+      .find((c: unknown[]) => c[0] === "now_playing")![2] as (
+      data: Record<string, unknown>
+    ) => void;
     act(() =>
       npCallback({
         device_id: "device-sse-race",

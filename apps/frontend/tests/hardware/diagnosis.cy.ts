@@ -46,7 +46,7 @@ const deviceId = String(Cypress.expose("deviceId") ?? "");
         .find("li[data-status]")
         .then(($items) => {
           const order = { problem: 0, warning: 1, unknown: 2, ok: 3 } as Record<string, number>;
-          const ranks = [...$items].map((li) => order[li.dataset.status ?? ""]);
+          const ranks = [...$items].map((li) => order[li.dataset.status ?? ""] ?? -1);
           expect(ranks).to.deep.equal([...ranks].sort((a, b) => a - b));
         });
 

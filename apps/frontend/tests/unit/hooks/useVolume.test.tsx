@@ -10,11 +10,11 @@ import { type ReactNode } from "react";
 import { useVolume } from "../../../src/hooks/useVolume";
 import * as DeviceEventContext from "../../../src/contexts/DeviceEventContext";
 import * as devicesApi from "../../../src/api/devices";
-import type { DeviceEventCallback, DeviceEventType } from "../../../src/hooks/useDeviceEvents";
+import type { DeviceEventType } from "../../../src/hooks/useDeviceEvents";
 import * as offlineStore from "../../../src/api/offlineDeviceStore";
 
 // Track subscribe calls and their callbacks
-type SubscribeCallback = DeviceEventCallback;
+type SubscribeCallback = (data: Record<string, unknown>) => void;
 let subscribeCallbacks: { eventType: string; deviceId: string; callback: SubscribeCallback }[] = [];
 let unsubscribeFns: (() => void)[] = [];
 
@@ -32,7 +32,9 @@ const mockSubscribe = vi.fn(
 
 // Mock DeviceEventContext
 vi.spyOn(DeviceEventContext, "useDeviceEventContext").mockReturnValue({
-  subscribe: mockSubscribe,
+  subscribe: mockSubscribe as unknown as ReturnType<
+    typeof DeviceEventContext.useDeviceEventContext
+  >["subscribe"],
   connected: true,
 });
 

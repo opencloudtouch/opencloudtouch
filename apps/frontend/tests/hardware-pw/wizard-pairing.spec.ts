@@ -85,7 +85,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
   const calls: string[] = [];
   page.on("request", (r) => {
     const m = /\/api\/setup\/wizard\/([a-z-]+)/.exec(r.url());
-    if (m) calls.push(m[1]);
+    if (m?.[1]) calls.push(m[1]);
   });
 
   let paired = false;

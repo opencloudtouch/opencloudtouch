@@ -22,7 +22,7 @@ function finding(
   title = `backend title ${code}`
 ): DeviceDiagnosticReport["findings"][number] {
   return {
-    id: code.split(".")[0],
+    id: code.split(".")[0] ?? code,
     code,
     title,
     status,
@@ -56,13 +56,13 @@ describe("DeviceDiagnosis", () => {
     const items = await screen.findAllByRole("listitem");
     expect(items.map((li) => li.dataset.status)).toEqual(["problem", "warning", "unknown", "ok"]);
     // Translated by code; next step shown for findings that need attention
-    expect(within(items[0]).getByText("The speaker still uses the Bose cloud")).toBeVisible();
-    expect(within(items[0]).getByText(/Run the setup wizard/)).toBeVisible();
+    expect(within(items[0]!).getByText("The speaker still uses the Bose cloud")).toBeVisible();
+    expect(within(items[0]!).getByText(/Run the setup wizard/)).toBeVisible();
     // Unknown code: the backend text is the fallback
-    expect(within(items[2]).getByText("A check this UI does not know yet")).toBeVisible();
-    expect(within(items[3]).queryByText(/Next step/)).toBeNull();
+    expect(within(items[2]!).getByText("A check this UI does not know yet")).toBeVisible();
+    expect(within(items[3]!).queryByText(/Next step/)).toBeNull();
     // Status is not conveyed by colour alone
-    expect(within(items[0]).getByText("Problem")).toBeVisible();
+    expect(within(items[0]!).getByText("Problem")).toBeVisible();
   });
 
   it("offers the redacted export after a check", async () => {

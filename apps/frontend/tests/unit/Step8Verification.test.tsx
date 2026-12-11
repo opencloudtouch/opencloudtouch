@@ -490,7 +490,7 @@ describe("Step8Verification", () => {
       device_id: "AABBCCDDEEFF",
     });
     expect(mockPairAccount.mock.invocationCallOrder[0]).toBeLessThan(
-      mockVerifySetup.mock.invocationCallOrder[0]
+      mockVerifySetup.mock.invocationCallOrder[0]!
     );
   });
 

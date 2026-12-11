@@ -57,14 +57,15 @@ const margeUrl = (info: string) => /<margeURL>([^<]*)/.exec(info)?.[1] ?? "";
 
 test("a stereo pair removed on the speaker leaves OCT within seconds", async ({ request }) => {
   const ips: Record<string, string> = {};
+  const ipOf = (id: string) => ips[id] ?? "";
   for (const id of [leftId, rightId]) {
     ips[id] = (await (await request.get(`${oct}/api/devices/${id}`)).json()).ip ?? "";
-    expect(ips[id], `${id} known to OCT`).not.toBe("");
-    expect(margeUrl(await speaker(ips[id], "/info")), `${id} set up with this OCT`).toContain(
+    expect(ipOf(id), `${id} known to OCT`).not.toBe("");
+    expect(margeUrl(await speaker(ipOf(id), "/info")), `${id} set up with this OCT`).toContain(
       new URL(oct).host
     );
     test.skip(
-      !(await speaker(ips[id], "/now_playing")).includes('source="STANDBY"'),
+      !(await speaker(ipOf(id), "/now_playing")).includes('source="STANDBY"'),
       `${id} plays`
     );
   }
@@ -96,10 +97,10 @@ test("a stereo pair removed on the speaker leaves OCT within seconds", async ({ 
     expect(await pairIds()).toContain(pairId);
 
     // Another controller dissolves the pair on the master's own API
-    const group = await speaker(ips[leftId], "/getGroup");
+    const group = await speaker(ipOf(leftId), "/getGroup");
     const masterId = /<masterDeviceId>([^<]*)/.exec(group)?.[1] ?? leftId;
     const removedAt = Date.now();
-    await speaker(ips[masterId] ?? ips[leftId], "/removeGroup");
+    await speaker(ips[masterId] ?? ipOf(leftId), "/removeGroup");
     await expect.poll(pairIds, { timeout: 30000, intervals: [1000] }).not.toContain(pairId);
     console.log(`OCT dropped the pair ${(Date.now() - removedAt) / 1000}s after the speaker did`);
   } finally {
@@ -107,15 +108,15 @@ test("a stereo pair removed on the speaker leaves OCT within seconds", async ({ 
       await request.delete(`${oct}/api/stereo-pairs/${id}`).catch(() => undefined);
     }
     for (const id of [leftId, rightId]) {
-      hw(ips[id], "restore", backups[id]);
-      hw(ips[id], "restore-reboot");
+      hw(ipOf(id), "restore", backups[id] ?? "");
+      hw(ipOf(id), "restore-reboot");
     }
     for (const id of [leftId, rightId]) {
       // Rebooting answers nothing and the old address lingers briefly: wait for a new, real one
       await expect
         .poll(
           async () => {
-            const url = margeUrl(await speaker(ips[id], "/info"));
+            const url = margeUrl(await speaker(ipOf(id), "/info"));
             return url !== "" && !url.includes(new URL(oct).host);
           },
           { timeout: BOOT_MS, intervals: [10000] }

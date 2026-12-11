@@ -53,7 +53,7 @@ function play(ip: string, slot: number, location: string) {
       });
       cy.request(`http://${ip}:8090/presets`).then(({ body: xml }) => {
         slots = [...String(xml).matchAll(/<preset id="(\d)"[\s\S]*?location="([^"]*)"/g)]
-          .map((m) => ({ slot: Number(m[1]), location: m[2] }))
+          .map((m) => ({ slot: Number(m[1]), location: m[2] ?? "" }))
           .slice(0, 2);
         expect(slots.length, "filled presets on the speaker").to.eq(2);
       });
@@ -77,6 +77,7 @@ function play(ip: string, slot: number, location: string) {
     cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
     cy.get('[data-testid="preset-list"]', { timeout: 20000 }).should("exist");
     const [a, b] = slots;
+    if (!a || !b) throw new Error("needs two radio presets on the speaker");
     play(ip, a.slot, a.location);
     play(ip, b.slot, b.location);
     play(ip, a.slot, a.location);
