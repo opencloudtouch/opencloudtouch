@@ -1281,5 +1281,24 @@
     "slotEmpty": "Vazio",
     "slotOverwrite": "Será substituído",
     "streamNameHint": "Necessário apenas para salvar. Para tocar, basta a URL."
+  },
+  "timer": {
+    "title": "Temporizadores",
+    "sleep": "Temporizador de desligamento",
+    "wake": "Temporizador de ligamento",
+    "offIn": "Desliga em {{time}}",
+    "onAt": "Liga às {{time}}",
+    "stop": "Parar",
+    "remove": "Excluir",
+    "start": "Iniciar",
+    "close": "Fechar",
+    "extend": "+15 minutos",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Duração personalizada",
+    "timeOfDay": "Horário",
+    "alarmsLink": "Todos os dias? Configure um alarme"
   }
 }

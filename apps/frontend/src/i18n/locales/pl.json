@@ -1281,5 +1281,24 @@
     "slotEmpty": "Pusty",
     "slotOverwrite": "Zostanie zastąpiony",
     "streamNameHint": "Potrzebne tylko do zapisania. Do odtwarzania wystarczy URL."
+  },
+  "timer": {
+    "title": "Timery",
+    "sleep": "Timer wyłączenia",
+    "wake": "Timer włączenia",
+    "offIn": "Wyłączenie za {{time}}",
+    "onAt": "Włączenie o {{time}}",
+    "stop": "Zatrzymaj",
+    "remove": "Usuń",
+    "start": "Start",
+    "close": "Zamknij",
+    "extend": "+15 minut",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} godz.",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Własny czas",
+    "timeOfDay": "Godzina",
+    "alarmsLink": "Codziennie? Ustaw budzik"
   }
 }

@@ -1281,5 +1281,24 @@
     "slotEmpty": "Leer",
     "slotOverwrite": "Wird überschrieben",
     "streamNameHint": "Nur zum Speichern nötig. Zum Abspielen reicht die URL."
+  },
+  "timer": {
+    "title": "Timer",
+    "sleep": "Aus-Timer",
+    "wake": "Ein-Timer",
+    "offIn": "Aus in {{time}}",
+    "onAt": "An um {{time}}",
+    "stop": "Beenden",
+    "remove": "Löschen",
+    "start": "Start",
+    "close": "Schließen",
+    "extend": "+15 Minuten",
+    "minutes": "{{value}} Min.",
+    "hours": "{{value}} Std.",
+    "minusMinutes": "−{{value}} Min.",
+    "plusMinutes": "+{{value}} Min.",
+    "customDuration": "Eigene Dauer",
+    "timeOfDay": "Uhrzeit",
+    "alarmsLink": "Täglich? Wecker einrichten"
   }
 }

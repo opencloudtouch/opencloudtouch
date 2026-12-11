@@ -1,0 +1,140 @@
+/* tm-: sleep / wake timer row under the device name. Two pills; a tap turns the row into that timer's picker.
+   Every control is >= 44px; the row is exactly one control high in both states, so the card does not jump. */
+.tm {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.tm-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--touch-target-min);
+  min-width: 0;
+}
+.tm-pill {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: var(--touch-target-min);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  border: 1px solid var(--ui-control-border);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.tm-pill:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+.tm-pill--on {
+  border-color: var(--primary-color);
+  background: rgba(var(--primary-rgb), 0.12);
+  color: var(--color-text-primary);
+}
+.tm-pill--on svg {
+  color: var(--primary-text);
+}
+span.tm-pill--on {
+  cursor: default;
+}
+span.tm-pill--on:hover {
+  background: rgba(var(--primary-rgb), 0.12);
+}
+.tm-pill:disabled {
+  border-color: var(--color-disabled-fg);
+  color: var(--color-disabled-fg);
+  cursor: not-allowed;
+}
+.tm-chip {
+  box-sizing: border-box;
+  flex: none;
+  min-width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.tm-chip:hover {
+  background: var(--bg-tertiary);
+}
+.tm-chip--go {
+  padding: 0 16px;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.tm-chip--go:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+.tm-chip--danger {
+  padding: 0 12px;
+  border-color: var(--color-danger);
+  color: var(--danger-text);
+  font-size: var(--fs-md);
+}
+.tm-value {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+.tm-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  color: var(--primary-text);
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-medium);
+}
+.tm-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-pill,
+  .tm-chip {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .tm-pill,
+  .tm-chip {
+    border: 1px solid ButtonText;
+  }
+  .tm-pill--on,
+  .tm-chip--go {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

@@ -1281,5 +1281,24 @@
     "slotEmpty": "Vacío",
     "slotOverwrite": "Se reemplazará",
     "streamNameHint": "Solo hace falta para guardar. Para reproducir basta con la URL."
+  },
+  "timer": {
+    "title": "Temporizadores",
+    "sleep": "Temporizador de apagado",
+    "wake": "Temporizador de encendido",
+    "offIn": "Apagado en {{time}}",
+    "onAt": "Encendido a las {{time}}",
+    "stop": "Detener",
+    "remove": "Eliminar",
+    "start": "Iniciar",
+    "close": "Cerrar",
+    "extend": "+15 minutos",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Duración personalizada",
+    "timeOfDay": "Hora",
+    "alarmsLink": "¿Todos los días? Configura una alarma"
   }
 }

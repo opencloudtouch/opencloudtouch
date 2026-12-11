@@ -1281,5 +1281,24 @@
     "slotEmpty": "Vuoto",
     "slotOverwrite": "Verrà sostituito",
     "streamNameHint": "Serve solo per salvare. Per riprodurre basta l'URL."
+  },
+  "timer": {
+    "title": "Timer",
+    "sleep": "Timer di spegnimento",
+    "wake": "Timer di accensione",
+    "offIn": "Spegnimento tra {{time}}",
+    "onAt": "Accensione alle {{time}}",
+    "stop": "Interrompi",
+    "remove": "Elimina",
+    "start": "Avvia",
+    "close": "Chiudi",
+    "extend": "+15 minuti",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Durata personalizzata",
+    "timeOfDay": "Orario",
+    "alarmsLink": "Ogni giorno? Imposta una sveglia"
   }
 }

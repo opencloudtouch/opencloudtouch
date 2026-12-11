@@ -1281,5 +1281,24 @@
     "slotEmpty": "空き",
     "slotOverwrite": "上書きされます",
     "streamNameHint": "保存する場合にのみ必要です。再生するだけならURLで十分です。"
+  },
+  "timer": {
+    "title": "タイマー",
+    "sleep": "スリープタイマー",
+    "wake": "オンタイマー",
+    "offIn": "{{time}}後にオフ",
+    "onAt": "{{time}}にオン",
+    "stop": "停止",
+    "remove": "削除",
+    "start": "開始",
+    "close": "閉じる",
+    "extend": "+15分",
+    "minutes": "{{value}}分",
+    "hours": "{{value}}時間",
+    "minusMinutes": "−{{value}}分",
+    "plusMinutes": "+{{value}}分",
+    "customDuration": "時間を指定",
+    "timeOfDay": "時刻",
+    "alarmsLink": "毎日鳴らす？アラームを設定"
   }
 }

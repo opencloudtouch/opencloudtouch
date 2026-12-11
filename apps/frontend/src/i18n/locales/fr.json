@@ -1281,5 +1281,24 @@
     "slotEmpty": "Vide",
     "slotOverwrite": "Sera remplacé",
     "streamNameHint": "Nécessaire uniquement pour enregistrer. L'URL suffit pour la lecture."
+  },
+  "timer": {
+    "title": "Minuteries",
+    "sleep": "Minuterie d’arrêt",
+    "wake": "Minuterie d’allumage",
+    "offIn": "Arrêt dans {{time}}",
+    "onAt": "Allumage à {{time}}",
+    "stop": "Arrêter",
+    "remove": "Supprimer",
+    "start": "Démarrer",
+    "close": "Fermer",
+    "extend": "+15 minutes",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Durée personnalisée",
+    "timeOfDay": "Heure",
+    "alarmsLink": "Tous les jours ? Créer une alarme"
   }
 }
