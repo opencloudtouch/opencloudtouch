@@ -57,7 +57,9 @@ from opencloudtouch.devices.health_check import DeviceHealthCheck
 from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.sleep_timer import SleepTimerService
+from opencloudtouch.devices.services.wake_timer import WakeTimerService
 from opencloudtouch.devices.sleep_timer_repository import SleepTimerRepository
+from opencloudtouch.devices.wake_timer_repository import WakeTimerRepository
 from opencloudtouch.setup.server_backup import ServerBackupService
 from opencloudtouch.setup.server_backup_routes import backup_root
 from opencloudtouch.setup.server_backup_routes import router as server_backup_router
@@ -175,6 +177,7 @@ async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
         ("speaker_migration_repo", SpeakerMigrationRepository, cfg.effective_db_path),
         ("dlna_probe_repo", DlnaSearchProbeRepository, cfg.effective_db_path),
         ("sleep_timer_repo", SleepTimerRepository, cfg.effective_db_path),
+        ("wake_timer_repo", WakeTimerRepository, cfg.effective_db_path),
         ("alarm_repo", AlarmRepository, cfg.effective_db_path),
     ]
 
@@ -238,6 +241,10 @@ async def _init_services(
         device_repo, store=repos["sleep_timer_repo"]
     )
     await app.state.sleep_timer_service.restore()
+    app.state.wake_timer_service = WakeTimerService(
+        device_repo, store=repos["wake_timer_repo"]
+    )
+    await app.state.wake_timer_service.restore()
     app.state.alarm_service = AlarmService(repos["alarm_repo"], device_repo)
     if not cfg.mock_mode:
         app.state.alarm_service.start()
@@ -502,6 +509,8 @@ async def _shutdown(app: FastAPI, repos: dict, logger: logging.Logger) -> None:
         await app.state.notify_listener.stop()
     if getattr(app.state, "sleep_timer_service", None):
         await app.state.sleep_timer_service.stop()
+    if getattr(app.state, "wake_timer_service", None):
+        await app.state.wake_timer_service.stop()
     if getattr(app.state, "alarm_service", None):
         await app.state.alarm_service.stop()
     # Stop WebSocket manager first (stops pushing events)

@@ -22,6 +22,7 @@ from opencloudtouch.core.dependencies import (
     get_device_state_manager,
     get_preset_service,
     get_sleep_timer_service,
+    get_wake_timer_service,
 )
 from opencloudtouch.core.exceptions import (
     DeviceConnectionError,
@@ -37,6 +38,7 @@ from opencloudtouch.devices.client import (
 from opencloudtouch.devices.api.event_models import DeviceCapabilitiesResponse
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.sleep_timer import SleepTimer, SleepTimerService
+from opencloudtouch.devices.services.wake_timer import WakeTimer, WakeTimerService
 from opencloudtouch.devices.state import DeviceState, DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.devices.websocket.icy_worker import RADIO_SOURCES
@@ -968,4 +970,58 @@ async def get_sleep_timer(device_id: str, timers: SleepTimers) -> SleepTimerResp
 @router.delete("/{device_id}/sleep-timer", status_code=204)
 async def cancel_sleep_timer(device_id: str, timers: SleepTimers) -> None:
     """Cancel the speaker's timer; a fade in progress gets its volume back."""
+    await timers.cancel(device_id)
+
+
+class WakeTimerRequest(BaseModel):
+    seconds: StrictInt = Field(
+        ge=60, le=86400, description="Seconds from now until the speaker is switched on"
+    )
+
+
+class WakeTimerResponse(BaseModel):
+    """A running wake timer, or ``wakes_at`` null when there is none."""
+
+    device_id: str
+    wakes_at: datetime | None = None
+
+
+WakeTimers = Annotated[WakeTimerService, Depends(get_wake_timer_service)]
+
+
+def _wake_response(device_id: str, timer: WakeTimer | None) -> WakeTimerResponse:
+    return WakeTimerResponse(
+        device_id=device_id, wakes_at=timer.wakes_at if timer else None
+    )
+
+
+@router.put(
+    "/{device_id}/wake-timer",
+    response_model=WakeTimerResponse,
+    responses={404: {"description": "Device not found"}},
+)
+async def set_wake_timer(
+    device_id: str, body: WakeTimerRequest, timers: WakeTimers
+) -> WakeTimerResponse:
+    """Switch the speaker on once after *seconds* (POWER only if it is in standby).
+
+    The standby volume is kept. A new timer replaces a running one. A running timer survives
+    an OCT restart; a time that passed while OCT was down is dropped.
+    """
+    try:
+        timer = await timers.start(device_id, body.seconds)
+    except LookupError as exc:
+        raise DeviceNotFoundError(device_id) from exc
+    return _wake_response(device_id, timer)
+
+
+@router.get("/{device_id}/wake-timer", response_model=WakeTimerResponse)
+async def get_wake_timer(device_id: str, timers: WakeTimers) -> WakeTimerResponse:
+    """The running wake timer of the speaker, if any."""
+    return _wake_response(device_id, timers.get(device_id))
+
+
+@router.delete("/{device_id}/wake-timer", status_code=204)
+async def cancel_wake_timer(device_id: str, timers: WakeTimers) -> None:
+    """Cancel the speaker's wake timer."""
     await timers.cancel(device_id)
