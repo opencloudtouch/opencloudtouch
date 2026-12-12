@@ -139,7 +139,7 @@ class MdnsDiscovery:
                     socket.IP_MULTICAST_IF,
                     socket.inet_aton(self.interface),
                 )
-            sock.bind(("", 0))  # ephemeral port: answers come back by unicast
+            # No bind: the first sendto picks the ephemeral port the unicast answers come back to
             query, pending, packets = build_query(), list(self.SEND_AT), []
             start = time.monotonic()
             while (left := start + self.timeout - time.monotonic()) > 0:

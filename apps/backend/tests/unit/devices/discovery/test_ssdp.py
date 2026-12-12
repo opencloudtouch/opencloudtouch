@@ -748,7 +748,7 @@ def test_msearch_sends_from_an_ephemeral_port_to_renderers_several_times():
         mock_socket_class.return_value = sock
         SSDPDiscovery(timeout=1)._ssdp_msearch()
 
-    sock.bind.assert_called_once_with(("", 0))
+    sock.bind.assert_not_called()  # sendto picks the port; never UDP 1900
     sent = [c.args[0].decode() for c in sock.sendto.call_args_list]
     assert len(sent) >= 2
     assert all("ST: urn:schemas-upnp-org:device:MediaRenderer:1" in m for m in sent)
