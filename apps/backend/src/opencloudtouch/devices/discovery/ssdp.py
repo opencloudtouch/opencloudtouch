@@ -109,7 +109,7 @@ class SSDPDiscovery:
                 socket.IP_MULTICAST_IF,
                 socket.inet_aton(self.interface),
             )
-        sock.bind(("", 0))
+        # No bind: the first sendto picks the ephemeral port the answers come back to
 
         # Wall-clock deadline: ensures loop exits after exactly self.timeout seconds
         # regardless of continuous data flow from many UPnP devices.
