@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Now-playing shows the preset number of a playing DLNA preset (matched by location and account), and shuffle/repeat are read from the speaker and set with its keys; previous/next follow the speaker's skip markers (`skip_enabled`, `skip_previous_enabled`), the preset row state no longer jumps while the speaker restarts a track, and the preset of any source is matched by its ContentItem
 - Household account: setup wizard step 8 puts every speaker into one shared Marge account (OCT's DB is written before the speaker); `/full` answers only the calling speaker, identified by a per-device Marge token (`Refresh`/`Credentials` headers), else by its IP, else HTTP 503; a speaker identified by its token from a new IP gets its IP updated
 - Household media servers: a server set up on one speaker is stored for the account and pushed to every speaker; a new `pending` state shows a speaker that has not picked it up yet, and removing a ready server removes it on all speakers without touching presets
+- Startup log: one line says whether a household account exists (`present` or `none`); the account id is never logged
 
 ### Changed
 - API documentation: the routes document the HTTP error statuses they raise (`responses` in `openapi.yaml`); `station_homepage`, `station_favicon` and `source` of the preset response are optional (they were nullable before, the response itself is unchanged)
