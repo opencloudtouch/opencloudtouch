@@ -83,9 +83,9 @@ export const RESTORE_RESULT = {
     {
       name: "presets",
       status: "completed",
-      message: "Presets restored at /mnt/nv/BoseApp-Persistence/1/Presets.xml",
+      message: "5 presets restored, 1 removed",
       message_code: "presets_restored",
-      message_params: { path: "/mnt/nv/BoseApp-Persistence/1/Presets.xml" },
+      message_params: { restored: "5", removed: "1" },
       error: null,
       duration_seconds: 0.4,
     },
@@ -114,6 +114,34 @@ export function mockApi() {
     statusCode: 200,
     body: { count: DEVICES.length, devices: DEVICES },
   });
+}
+
+/**
+ * The speaker's reboot after a restore: call before the visit, then call the returned function in the
+ * verification step. Once the step waits for the reboot, the event stream reports offline and connected (one event per
+ * reconnect of the EventSource), and the diagnosis agrees with the restore.
+ */
+export function mockRestoreReboot(): () => void {
+  const queue: string[] = [];
+  cy.intercept("GET", "**/api/events/device-stream*", (req) =>
+    req.reply({
+      headers: { "Content-Type": "text/event-stream" },
+      body: `retry: 500\n\n${queue.shift() ?? ""}`,
+    })
+  );
+  cy.intercept("GET", `/api/diagnostics/devices/${DEVICE.device_id}*`, {
+    statusCode: 200,
+    body: {
+      findings: ["reachable.ok", "identity.ok", "marge.bose_cloud"].map((code) => ({ code })),
+    },
+  });
+  return () =>
+    cy.get('.restore-verification__state[data-phase="waiting_offline"]').then(() => {
+      for (const connection_state of ["reconnecting", "connected"]) {
+        const data = JSON.stringify({ device_id: DEVICE.device_id, connection_state });
+        queue.push(`event: connection\ndata: ${data}\n\n`);
+      }
+    });
 }
 
 export function visitDe(path: string) {
