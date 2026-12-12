@@ -195,6 +195,26 @@ class TestRemoveZone:
         with pytest.raises(DeviceConnectionError):
             await client.remove_zone()
 
+    @pytest.mark.asyncio
+    async def test_zone_already_ended_by_the_speaker_is_no_error(self, caplog):
+        """The speaker ends the zone with its last slave: nothing left to remove."""
+        client = _make_client()
+        client._client.GetZoneStatus.return_value = MagicMock(Members=[])
+
+        await client.remove_zone()
+
+        client._client.RemoveZone.assert_not_called()
+        assert not [r for r in caplog.records if r.levelname == "ERROR"]
+
+    @pytest.mark.asyncio
+    async def test_unreadable_zone_is_still_an_error(self):
+        """A failed zone read must not look like an ended zone."""
+        client = _make_client()
+        client._client.GetZoneStatus.side_effect = Exception("unreachable")
+
+        with pytest.raises(DeviceConnectionError):
+            await client.remove_zone()
+
 
 class TestZoneToStatusMasterInjection:
     """Tests for _zone_to_status master injection with many devices."""
