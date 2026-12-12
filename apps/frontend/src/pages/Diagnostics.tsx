@@ -186,9 +186,8 @@ export default function Diagnostics() {
           </button>
         </div>
       </div>
-      <p className="ui-small">
+      <p className="ui-small dg-links">
         <Link to="/recovery/emergency">{t("emergency.linkHint")}</Link>
-        {" · "}
         <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
       </p>
 
