@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import i18next from "i18next";
 import { getNowPlaying, isDeviceOfflineError, type NowPlayingState } from "../api/devices";
 import { isDeviceOffline, markDeviceOffline, markDeviceOnline } from "../api/offlineDeviceStore";
@@ -132,7 +133,7 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
         track: data.track,
         state: data.state,
       });
-      setNowPlaying((prev) => {
+      const merge = (prev: NowPlayingState | null): NowPlayingState => {
         const incoming: NowPlayingState = data;
         if (!prev) {
           octDebug("NowPlaying", "no prev state → accept incoming");
@@ -182,7 +183,10 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
           album: incoming.album || prev.album,
           artwork_url: incoming.artwork_url || prev.artwork_url,
         };
-      });
+      };
+      // Render each state: batched with the PLAY after it, a BUFFERING would never reach the play dialog
+      // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- a few speaker events per start
+      flushSync(() => setNowPlaying(merge));
       setDeviceOffline(false);
       offlineRef.current = false;
       setError(null);

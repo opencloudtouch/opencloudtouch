@@ -268,6 +268,32 @@ describe("useNowPlaying – SSE push events", () => {
     expect(result.current.nowPlaying?.track).toBe("Track Y");
   });
 
+  it("renders every state when two events arrive back to back", async () => {
+    // The play dialog needs to see BUFFERING before PLAY; React must not batch it away
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ source: "STANDBY", state: "STOP_STATE" }),
+    });
+    const states: (string | undefined)[] = [];
+    const { result } = renderHook(() => {
+      const value = useNowPlaying("device-42");
+      states.push(value.nowPlaying?.state);
+      return value;
+    });
+    await waitFor(() => expect(result.current.nowPlaying).toBeTruthy());
+    const npCall = mockSubscribe.mock.calls.find((c: unknown[]) => c[0] === "now_playing");
+    const onEvent = npCall![2] as (data: Record<string, unknown>) => void;
+
+    act(() => {
+      for (const state of ["BUFFERING_STATE", "PLAY_STATE"]) {
+        onEvent({ device_id: "device-42", source: "LOCAL_INTERNET_RADIO", state });
+      }
+    });
+
+    expect(states).toContain("BUFFERING_STATE");
+    expect(result.current.nowPlaying?.state).toBe("PLAY_STATE");
+  });
+
   it("merges metadata_enriched into existing nowPlaying", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
