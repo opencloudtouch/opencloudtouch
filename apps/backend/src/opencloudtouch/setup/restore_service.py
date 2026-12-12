@@ -70,7 +70,7 @@ def _tar_flags(archive_path: str, operation: str) -> str:
 
 
 # Backup members are extracted here first, then validated and written atomically (GAP-01)
-_EXTRACT_DIR = "/tmp/oct-restore"
+_EXTRACT_DIR = "/tmp/oct-restore"  # nosec B108 - on the speaker, where root is the only user
 _STOCK_CONFIG = (
     "opt/Bose/etc/SoundTouchSdkPrivateCfg.xml"  # written in place by old OCT versions
 )

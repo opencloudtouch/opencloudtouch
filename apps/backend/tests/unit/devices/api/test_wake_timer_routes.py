@@ -7,7 +7,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from opencloudtouch.core.dependencies import get_wake_timer_service
-from opencloudtouch.core.exceptions import DomainValidationError
 from opencloudtouch.devices.services.wake_timer import WakeTimer
 from opencloudtouch.main import app
 

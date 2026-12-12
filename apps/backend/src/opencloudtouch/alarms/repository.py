@@ -71,13 +71,13 @@ class AlarmRepository(BaseRepository):
 
     async def all(self) -> list[Alarm]:
         cursor = await self._conn.execute(
-            f"SELECT {_COLUMNS} FROM alarms ORDER BY time, id"
+            f"SELECT {_COLUMNS} FROM alarms ORDER BY time, id"  # nosec B608 - _COLUMNS is a module constant
         )
         return [_row(r) for r in await cursor.fetchall()]
 
     async def get(self, alarm_id: int) -> Alarm | None:
         cursor = await self._conn.execute(
-            f"SELECT {_COLUMNS} FROM alarms WHERE id = ?",
+            f"SELECT {_COLUMNS} FROM alarms WHERE id = ?",  # nosec B608 - _COLUMNS is a module constant
             (alarm_id,),
         )
         row = await cursor.fetchone()
