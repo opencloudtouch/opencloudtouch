@@ -170,3 +170,60 @@ describe("Stereo pair as one device", () => {
     });
   }
 });
+
+describe("Stereo pair on the multi-room page", () => {
+  const free = (i: number) => ({
+    ...DEVICES[i]!,
+    model: "SoundTouch 10",
+    stereo_capable: true,
+    oct_provisioned: true,
+    stereo_ineligible_reason: null,
+    stereo_pair_id: null,
+    stereo_role: null,
+    stereo_master: false,
+  });
+
+  beforeEach(() => {
+    cy.intercept("GET", "/api/devices", asList([LEFT, RIGHT, free(3), free(4)]));
+    cy.intercept("GET", "/api/zones", { statusCode: 200, body: [] });
+    cy.intercept("GET", "/api/stereo-pairs", {
+      statusCode: 200,
+      body: [
+        {
+          id: PAIR_ID,
+          name: PAIR_NAME,
+          status: "active",
+          source: "oct",
+          members: [
+            { device_id: LEFT.device_id, name: LEFT.name, role: "LEFT", reachable: true },
+            { device_id: RIGHT.device_id, name: RIGHT.name, role: "RIGHT", reachable: true },
+          ],
+          warnings: [],
+        },
+      ],
+    });
+  });
+
+  for (const width of [375, 1280]) {
+    it(`names the sides, but no fixed main speaker, on the card and in the dialog @ ${width}px`, () => {
+      cy.viewport(width, 800);
+      visitDe("/multiroom");
+
+      cy.get('[data-test="stereo-pair"] .sp-member-role').should(($roles) => {
+        expect([...$roles].map((el) => el.textContent)).to.deep.equal(["Links", "Rechts"]);
+      });
+
+      cy.get(".sp-create").click();
+      cy.get("dialog .sp-pick input[type=checkbox]:not(:disabled)").each(($box) => {
+        cy.wrap($box).check();
+      });
+      cy.contains("dialog button", "Weiter").click();
+
+      cy.contains("dialog", "Für das Paar gelten die Presets des linken Lautsprechers.").should(
+        "be.visible"
+      );
+      cy.get("dialog .sp-slot").should("have.length", 2);
+      cy.contains("Hauptlautsprecher").should("not.exist");
+    });
+  }
+});

@@ -26,15 +26,16 @@ const pair = (over: Partial<StereoPair> = {}): StereoPair => ({
 const handlers = () => ({ onRename: vi.fn(), onDissolve: vi.fn(), onRepair: vi.fn() });
 
 describe("StereoPairCard", () => {
-  it("shows both speakers with their side and marks the left one as main speaker", () => {
+  it("shows both speakers with their side and names no main speaker", () => {
     render(<StereoPairCard pair={pair()} busy={false} {...handlers()} />);
 
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("Office left");
-    expect(items[0]).toHaveTextContent("Main speaker");
+    expect(items[0]).toHaveTextContent("Left");
     expect(items[1]).toHaveTextContent("Office right");
-    expect(items[1]).not.toHaveTextContent("Main speaker");
+    expect(items[1]).toHaveTextContent("Right");
+    expect(screen.queryByText(/Main speaker/)).not.toBeInTheDocument();
     expect(byTest("stereo-status")).toHaveTextContent("Active");
   });
 
