@@ -205,9 +205,7 @@ class AlarmService:
             return
         try:
             await self._sleep_timers.start(alarm.device_id, alarm.duration)
-        except (
-            Exception
-        ) as exc:  # noqa: BLE001 - the alarm played; only its end is lost
+        except Exception as exc:  # noqa: BLE001 - only the alarm's end is lost
             logger.warning(
                 "Alarm %d: sleep timer for the duration not started: %s", alarm.id, exc
             )
