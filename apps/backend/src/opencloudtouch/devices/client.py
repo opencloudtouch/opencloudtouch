@@ -66,6 +66,17 @@ SHUFFLE_REPEAT_KEYS = (
     "REPEAT_ONE",
 )
 
+# Keys that only the master of a stereo pair obeys; the other speaker ignores them (HTTP 200)
+TRANSPORT_KEYS = (
+    "PLAY",
+    "PAUSE",
+    "PLAY_PAUSE",
+    "STOP",
+    "NEXT_TRACK",
+    "PREV_TRACK",
+    *SHUFFLE_REPEAT_KEYS,
+)
+
 
 @dataclass
 class VolumeInfo:

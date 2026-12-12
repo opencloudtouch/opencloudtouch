@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An offline speaker is shown as offline again (the frontend compared the connection state in the wrong case)
 - A key sent to a speaker is reported as accepted, not as pressed successfully, since transport keys do nothing on AUX, Bluetooth and in standby (GAP-42)
 - The Marge and BMX answers follow what the firmware reads: routes no firmware calls are removed and the streaming token call gets an empty answer (GAP-11/12/15/37)
+- Stereo pairs: play/pause, stop, next/previous, shuffle and repeat now reach the speaker that is the pair's master at that moment; the speakers move this role by themselves (for example with Bluetooth) and the other speaker ignores these keys. Presets, volume and power still go to the left speaker.
 
 ### Security
 - Development tooling: black 26.10.1 (GHSA-cg8m-r9f2-5wm2) in the dev requirements and the CI formatter job

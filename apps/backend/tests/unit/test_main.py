@@ -151,6 +151,25 @@ async def test_init_services_starts_one_background_dlna_discovery(
 
 
 @pytest.mark.asyncio
+async def test_init_services_gives_the_device_service_the_stereo_pairs(
+    mock_init_services_deps,
+):
+    """Without the repository, transport keys would never follow the pair master."""
+    from fastapi import FastAPI
+
+    from opencloudtouch.main import _init_services
+
+    cfg = MagicMock(mock_mode=True, device_polling_enabled=False)
+    cfg.manual_device_ips_list = []
+    repos = _build_init_services_repos()
+
+    await _init_services(FastAPI(), cfg, repos, MagicMock())
+
+    kwargs = mock_init_services_deps["device"].call_args.kwargs
+    assert kwargs["stereo_pair_repo"] is repos["stereo_pair_repo"]
+
+
+@pytest.mark.asyncio
 async def test_init_services_skips_health_check_when_device_polling_disabled(
     mock_init_services_deps,
 ):
