@@ -139,12 +139,13 @@ async def _move(devices, sources, write_ok=True):
 async def test_household_move_keeps_preset_and_recent_rows(world):
     devices, sources, presets, recents = world
     before = await _snapshot(presets, recents)
-    assert len(before[0]) == 2 and len(before[1]) == 1
+    assert [len(rows) for rows in before] == [2, 1]
 
     result = await _move(devices, sources)
 
     household = _HOUSEHOLD
-    assert result.success is True and result.uuid == household
+    assert result.success is True
+    assert result.uuid == household
     stored = await devices.get_by_device_id(_DEVICE)
     assert (stored.marge_account_uuid, stored.uuid_source) == (household, "household")
     assert await _snapshot(presets, recents) == before
