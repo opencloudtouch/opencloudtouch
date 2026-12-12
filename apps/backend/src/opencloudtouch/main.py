@@ -245,6 +245,7 @@ async def _init_services(
         repository=device_repo,
         sync_service=sync_service,
         discovery_adapter=get_discovery_adapter(),
+        stereo_pair_repo=repos["stereo_pair_repo"],
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")

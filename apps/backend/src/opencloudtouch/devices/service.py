@@ -24,6 +24,7 @@ from opencloudtouch.devices.capabilities import (
     merge_bass_capabilities,
 )
 from opencloudtouch.devices.client import (
+    TRANSPORT_KEYS,
     BassInfo,
     NowPlayingInfo,
     VolumeInfo,
@@ -36,6 +37,8 @@ from opencloudtouch.devices.interfaces import (
 )
 from opencloudtouch.devices.models import KEY_MAPPING, KeyType, SyncResult
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT, DiscoveredDevice
+from opencloudtouch.stereo_pairs.group_client import GroupClientError, get_group_client
+from opencloudtouch.stereo_pairs.repository import StereoPairRepository
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +67,7 @@ class DeviceService:
         repository: IDeviceRepository,
         sync_service: IDeviceSyncService,
         discovery_adapter: IDiscoveryAdapter,
+        stereo_pair_repo: StereoPairRepository | None = None,
     ):
         """Initialize device service.
 
@@ -71,10 +75,12 @@ class DeviceService:
             repository: IDeviceRepository for data persistence
             sync_service: IDeviceSyncService for sync operations
             discovery_adapter: IDiscoveryAdapter for discovery
+            stereo_pair_repo: finds the pair whose master gets the transport keys
         """
         self.repository = repository
         self.sync_service = sync_service
         self.discovery_adapter = discovery_adapter
+        self._stereo_pair_repo = stereo_pair_repo
         self._on_device_synced: OnDeviceSynced = None
 
     def set_on_device_synced(self, callback) -> None:
@@ -328,6 +334,31 @@ class DeviceService:
         async with self._device_client(device_id) as client:
             await client.set_bass(level)
 
+    async def _key_target(self, device_id: str, key: str) -> str:
+        """Device that gets the key: transport keys go to the current pair master.
+
+        The speakers move the master role by themselves, so it is read every time.
+        """
+        if key not in TRANSPORT_KEYS or self._stereo_pair_repo is None:
+            return device_id
+        pair = await self._stereo_pair_repo.get_by_device(device_id)
+        device = await self.repository.get_by_device_id(device_id)
+        if not pair or pair.status != "active" or not device:
+            return device_id
+        try:
+            group = await get_group_client(device.ip).get_group()
+        except GroupClientError as exc:
+            logger.warning("[STEREO] Master unknown, key %s not rerouted: %s", key, exc)
+            return device_id
+        master_id = group.master_id if group else None
+        if master_id not in (pair.left_device_id, pair.right_device_id):
+            return device_id
+        # a master OCT has no device row for cannot be addressed
+        if not await self.repository.get_by_device_id(master_id):
+            return device_id
+        logger.info("[STEREO] Key %s goes to the pair master %s", key, master_id)
+        return master_id
+
     async def press_key(self, device_id: str, key: str, state: str = "both") -> None:
         """
         Simulate a key press on a device.
@@ -344,7 +375,8 @@ class DeviceService:
         logger.info(  # NOSONAR
             "Pressing key %s on device %s (state: %s)", key, device_id, state
         )
-        async with self._device_client(device_id) as client:
+        target_id = await self._key_target(device_id, key)
+        async with self._device_client(target_id) as client:
             # A preset key wakes a speaker in standby at the firmware's turn-on volume
             level = await standby_volume(client) if key in WAKE_KEYS else None
             await client.press_key(key, state)
@@ -430,7 +462,8 @@ class DeviceService:
 
         key_value = mapped.value if hasattr(mapped, "value") else str(mapped)
 
-        async with self._device_client(device_id) as client:
+        target_id = await self._key_target(device_id, key_enum.value)
+        async with self._device_client(target_id) as client:
             await client.press_key(key_value, state)
             now_playing = await client.get_now_playing()
         return now_playing
