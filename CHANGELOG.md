@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Presets: OCT no longer overwrites or clears its stored presets from a speaker whose margeURL points at another Marge server or whose `/info` cannot be read; the import logs one line and keeps the stored presets (GET presets, POST sync and the presetsUpdated event); "Vom Gerät laden" then shows a hint that the stored presets stay unchanged instead of the success message (`kept_stored_presets` in the POST sync response).
 - Play now: when a speaker refuses a station or reports a source error, OCT reads its margeURL once; if it does not point at this OCT, the play dialog adds that the speaker must be set up with the setup wizard first (502 `speaker_not_set_up`, `not_set_up` on the `source_error` event). Normal playback adds no request.
+- Stereo pairs: creating a pair directly through the API now refuses a speaker whose margeURL points at another Marge server (409 `stereo_pair_device_not_provisioned`), not only one without an account; an unreadable `/info` does not refuse.
 
 ### Security
 - Development tooling: black 26.10.1 (GHSA-cg8m-r9f2-5wm2) in the dev requirements and the CI formatter job
