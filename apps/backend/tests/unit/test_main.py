@@ -629,9 +629,10 @@ async def test_lifespan_runs_shutdown_when_the_app_body_raises():
         patch(
             "opencloudtouch.main._init_repositories",
             new_callable=AsyncMock,
-            return_value={},
+            return_value={"device_repo": None},
         ),
         patch("opencloudtouch.main._init_services", new_callable=AsyncMock),
+        patch("opencloudtouch.main._log_household_account", new_callable=AsyncMock),
         patch("opencloudtouch.main._shutdown", new_callable=AsyncMock) as shutdown,
     ):
         with pytest.raises(RuntimeError, match="boom"):
@@ -639,3 +640,44 @@ async def test_lifespan_runs_shutdown_when_the_app_body_raises():
 
     shutdown.assert_awaited_once()
     executor_shutdown.assert_called_once_with(wait=True)
+
+
+class TestLogHouseholdAccount:
+    """Startup logs only whether a household account exists, never its id."""
+
+    @pytest.mark.asyncio
+    async def test_present_logs_present_without_id(self, caplog):
+        import logging
+
+        from opencloudtouch.main import _log_household_account
+
+        repo = MagicMock()
+        repo.get_household_account_uuid = AsyncMock(return_value="secret-acct-id-123")
+        with caplog.at_level(logging.INFO):
+            await _log_household_account(logging.getLogger("t"), repo)
+        assert "Household account: present" in caplog.text
+        assert "secret-acct-id-123" not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_none_logs_none(self, caplog):
+        import logging
+
+        from opencloudtouch.main import _log_household_account
+
+        repo = MagicMock()
+        repo.get_household_account_uuid = AsyncMock(return_value=None)
+        with caplog.at_level(logging.INFO):
+            await _log_household_account(logging.getLogger("t"), repo)
+        assert "Household account: none" in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_db_error_logs_warning_and_continues(self, caplog):
+        import logging
+
+        from opencloudtouch.main import _log_household_account
+
+        repo = MagicMock()
+        repo.get_household_account_uuid = AsyncMock(side_effect=RuntimeError("db"))
+        with caplog.at_level(logging.WARNING):
+            await _log_household_account(logging.getLogger("t"), repo)
+        assert "Household account check failed" in caplog.text
