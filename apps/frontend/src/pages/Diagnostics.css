@@ -36,6 +36,11 @@
     width: 100%;
   }
 }
+.dg-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
 .dg-section {
   display: flex;
   flex-direction: column;
