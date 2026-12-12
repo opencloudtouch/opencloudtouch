@@ -231,13 +231,16 @@ ${queue.splice(0).join("")}`,
       expect(response?.statusCode).to.eq(202);
     });
     cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
-    cy.then(() =>
-      push("now_playing", {
-        source: "LOCAL_INTERNET_RADIO",
-        state: "PLAY_STATE",
-        station_name: "BBC Radio 1",
-      })
-    );
+    // Only a PLAY after the new item's BUFFERING counts
+    cy.then(() => {
+      for (const state of ["BUFFERING_STATE", "PLAY_STATE"]) {
+        push("now_playing", {
+          source: "LOCAL_INTERNET_RADIO",
+          state,
+          station_name: "BBC Radio 1",
+        });
+      }
+    });
     cy.get('dialog.dlg [role="status"]')
       .should("contain.text", "Spielt auf")
       .and("contain.text", "BBC Radio 1");
@@ -328,7 +331,11 @@ ${queue.splice(0).join("")}`,
       push("now_playing", { ...playing, location: "a1-t1 TRACK" });
       cy.wait(["@stream", "@stream"]);
       cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
-      cy.then(() => push("now_playing", { ...playing, location: response?.body.location }));
+      cy.then(() => {
+        for (const state of ["BUFFERING_STATE", "PLAY_STATE"]) {
+          push("now_playing", { ...playing, state, location: response?.body.location });
+        }
+      });
     });
     cy.get('dialog.dlg [role="status"]')
       .should("contain.text", "Spielt auf")
