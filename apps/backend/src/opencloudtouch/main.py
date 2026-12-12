@@ -121,6 +121,7 @@ async def lifespan(app: FastAPI):
     # Startup: repositories → services → background tasks
     repos = await _init_repositories(app, cfg, logger)
     await _init_services(app, cfg, repos, logger)
+    await _log_household_account(logger, repos["device_repo"])
 
     try:
         yield
@@ -139,6 +140,16 @@ def _log_startup_info(logger: logging.Logger, cfg) -> None:
     logger.info("Mock mode: %s", cfg.mock_mode)
     _build_tag = "official" if is_official_build() else "community"
     logger.info("Build: %s [%s]", __version__, _build_tag)
+
+
+async def _log_household_account(logger: logging.Logger, device_repo) -> None:
+    """Log once whether a household account exists (never the id itself)."""
+    try:
+        account = await device_repo.get_household_account_uuid()
+    except Exception as exc:
+        logger.warning("Household account check failed: %s", type(exc).__name__)
+        return
+    logger.info("Household account: %s", "present" if account else "none")
 
 
 async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
