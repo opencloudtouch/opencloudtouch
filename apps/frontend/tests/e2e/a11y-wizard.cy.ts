@@ -14,6 +14,7 @@ import {
   VERIFY_ALL_PASSED,
   VERIFY_SOME_FAILED,
   mockApi,
+  mockRestoreReboot,
   mockSetupWizardApi,
   visitDe,
 } from "./support/wizardMocks";
@@ -96,6 +97,7 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
   for (const width of [375, 1280]) {
     it(`restore flow (backup path: scan, execution, verification, completion) @ ${width}px`, () => {
       mockApi();
+      const reboot = mockRestoreReboot();
       cy.intercept("POST", "/api/setup/wizard/scan-backups", {
         statusCode: 200,
         body: SCAN_RESULT,
@@ -116,7 +118,10 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       assertNoAxeViolations(`restore-execution (with a failed step)@${width}`);
 
       cy.get(".wizard-btn-next:not([disabled])").click();
-      cy.get(".restore-verification__online", { timeout: 15000 }).should("be.visible");
+      reboot();
+      cy.get('.restore-verification__state[data-phase="succeeded"]', { timeout: 15000 }).should(
+        "be.visible"
+      );
       assertNoAxeViolations(`restore-verification-online@${width}`);
 
       cy.get(".wizard-btn-next:not([disabled])").click();
@@ -151,15 +156,11 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
       cy.get(".wizard-choice__card").eq(0).click();
       cy.get(".restore-execution__steps").should("be.visible");
-      cy.intercept("GET", "/api/devices", {
-        statusCode: 200,
-        body: { count: 1, devices: [{ ...DEVICE, ip: "10.9.9.9" }] },
-      });
       cy.get(".wizard-btn-next:not([disabled])").click();
-      cy.get(".restore-verification__countdown").should("be.visible");
+      cy.get('.restore-verification__state[data-phase="waiting_offline"]').should("be.visible");
       assertNoAxeViolations(`restore-countdown@${width}`);
-      cy.tick(5000 * 25);
-      cy.get(".restore-verification__timeout").should("be.visible");
+      cy.tick(240_000);
+      cy.get('.restore-verification__state[data-phase="outcome_unknown"]').should("be.visible");
       assertNoAxeViolations(`restore-timeout@${width}`);
     });
 

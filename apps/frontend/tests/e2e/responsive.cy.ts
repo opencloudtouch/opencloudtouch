@@ -18,6 +18,7 @@ import {
   VERIFY_ALL_PASSED,
   VERIFY_SOME_FAILED,
   mockApi,
+  mockRestoreReboot,
   mockSetupWizardApi,
   visitDe,
 } from "./support/wizardMocks";
@@ -126,6 +127,7 @@ describe("Responsive layout", { retries: 0 }, () => {
 
       it(`restore flow (backup path) @ ${width}px has no layout defects`, () => {
         mockApi();
+        const reboot = mockRestoreReboot();
         cy.intercept("POST", "/api/setup/wizard/scan-backups", {
           statusCode: 200,
           body: SCAN_RESULT,
@@ -161,7 +163,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         ).should("exist");
         cy.contains(
           ".restore-execution__message",
-          "Presets wiederhergestellt unter /mnt/nv/BoseApp-Persistence/1/Presets.xml"
+          "5 Presets wiederhergestellt, 1 entfernt"
         ).should("exist");
         cy.contains(
           ".restore-execution__message",
@@ -171,12 +173,15 @@ describe("Responsive layout", { retries: 0 }, () => {
         settle();
         assertNoLayoutIssues(`restore-execution@${width}`);
 
-        // Step 3 -> verification (device is in the mocked list, so it is detected within ~5 s)
+        // Step 3 -> verification: the speaker goes offline, comes back and the diagnosis agrees
         cy.get(".wizard-btn-next").click();
-        cy.get(".restore-verification__countdown, .restore-verification__online").should("exist");
+        cy.get('.restore-verification__state[data-phase="waiting_offline"]').should("be.visible");
         settle();
         assertNoLayoutIssues(`restore-verification@${width}`);
-        cy.get(".restore-verification__online", { timeout: 15000 }).should("be.visible");
+        reboot();
+        cy.get('.restore-verification__state[data-phase="succeeded"]', { timeout: 15000 }).should(
+          "be.visible"
+        );
         cy.get(".wizard-btn-next:not([disabled])").click();
 
         // Step 4 -> completion
@@ -222,6 +227,7 @@ describe("Responsive layout", { retries: 0 }, () => {
     for (const width of DYNAMIC_WIDTHS) {
       it(`clean path shows the skipped backup step, then completes @ ${width}px`, () => {
         mockApi();
+        const reboot = mockRestoreReboot();
         cy.intercept("POST", "/api/setup/wizard/restore-wizard", {
           statusCode: 200,
           body: RESTORE_CLEAN_OK,
@@ -236,7 +242,10 @@ describe("Responsive layout", { retries: 0 }, () => {
         assertWizardFrame(`restore-clean-execution@${width}`);
 
         cy.get(".wizard-btn-next:not([disabled])").click();
-        cy.get(".restore-verification__online", { timeout: 15000 }).should("be.visible");
+        reboot();
+        cy.get('.restore-verification__state[data-phase="succeeded"]', { timeout: 15000 }).should(
+          "be.visible"
+        );
         cy.get(".wizard-btn-next:not([disabled])").click();
         cy.get(".restore-completion").should("be.visible");
         settle();
@@ -310,25 +319,20 @@ describe("Responsive layout", { retries: 0 }, () => {
           statusCode: 200,
           body: RESTORE_CLEAN_OK,
         });
-        // The 120 s countdown ticks every 5 s: fake only the interval timers and tick instead of waiting.
+        // The wait ends after 240 s: fake only the interval timers and tick instead of waiting.
         cy.clock(Date.now(), ["setInterval", "clearInterval"]);
         cy.viewport(width, 800);
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
         cy.get(".wizard-choice__card").eq(0).click();
         cy.get(".restore-execution__steps").should("be.visible");
-        // From now on the poll no longer finds the device (its IP changed), so the countdown runs out.
-        cy.intercept("GET", "/api/devices", {
-          statusCode: 200,
-          body: { count: 1, devices: [{ ...DEVICE, ip: "10.9.9.9" }] },
-        });
         cy.get(".wizard-btn-next:not([disabled])").click();
-        cy.get(".restore-verification__countdown").should("be.visible");
+        cy.get('.restore-verification__state[data-phase="waiting_offline"]').should("be.visible");
         settle();
         assertNoLayoutIssues(`restore-countdown@${width}`);
 
-        cy.tick(5000 * 25);
-        cy.get(".restore-verification__timeout").should("be.visible");
-        cy.get(".restore-verification__timeout button").should("have.length", 2);
+        cy.tick(240_000);
+        cy.get('.restore-verification__state[data-phase="outcome_unknown"]').should("be.visible");
+        cy.get(".restore-verification__state button").should("have.length", 1);
         settle();
         assertNoLayoutIssues(`restore-timeout@${width}`);
         assertWizardFrame(`restore-timeout@${width}`);
