@@ -190,14 +190,6 @@ function SidesStep({
             </div>
             <span className="sp-slot-name">{dev.name}</span>
             <span className="mr-dev-model">{dev.model}</span>
-            {role === "LEFT" && (
-              <span className="ui-badge ui-badge--info ui-badge--small">
-                <span className="ui-badge-icon mr-fill" aria-hidden="true">
-                  {Icon.Star(14)}
-                </span>
-                {t("stereo.master", "Hauptlautsprecher")}
-              </span>
-            )}
           </div>
         ))}
         <button type="button" className="btn btn-secondary sp-swap" onClick={onSwap}>
@@ -215,7 +207,7 @@ function SidesStep({
           <p>
             {t(
               "stereo.dlg.masterHint",
-              "Der linke Lautsprecher ist immer der Hauptlautsprecher. Wiedergabe, Quelle und Voreinstellungen laufen darüber."
+              "Für das Paar gelten die Presets des linken Lautsprechers."
             )}
           </p>
         </div>

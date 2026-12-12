@@ -87,6 +87,8 @@ describe("StereoPairCreateDialog", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Speaker B" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Which speaker stands where?")).toBeInTheDocument();
+    expect(screen.getByText("The pair uses the presets of the left speaker.")).toBeInTheDocument();
+    expect(screen.queryByText(/main speaker/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Swap sides" }));
     fireEvent.change(screen.getByLabelText("Name (optional)"), { target: { value: " Office " } });
