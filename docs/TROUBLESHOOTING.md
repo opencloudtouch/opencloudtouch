@@ -172,6 +172,116 @@ with error 1602 is usually transient; OCT retries it once.
 server and keeps the presets; pressing them then fails with a speaker error until the server is registered again or the slots are
 overwritten.
 
+## Put a speaker back on its previous account id by hand
+
+Step 8 of the setup wizard moves every speaker into one shared account (the OCT household account, see
+[Architecture](ARCHITECTURE.md)). It does this by writing the id into one file on the speaker:
+`/mnt/nv/BoseApp-Persistence/1/SystemConfigurationDB.xml`. OCT has no undo button for this step, does not store the previous id and does
+not keep a copy of this file next to it. OCT's own "Restore" does not put this file back either.
+
+**Do this only if the speaker leaves OCT,** for example to use it with another server. It does not give you OCT with a separate account:
+
+- OCT keeps the household id for the speaker in its database. A later discovery or sync does not change the speaker and does not take over
+  the old id.
+- OCT no longer recognises the speaker when it asks for its account after a start. It answers HTTP 503: the speaker keeps its id and its
+  presets, but no longer gets presets and media servers from OCT at startup.
+- Running the setup wizard again moves the speaker back into the household account.
+- If you point the speaker at another server, that server must know the old id **and** this speaker. A speaker that is missing from the
+  account it loads leaves the account and deletes its presets. Write your presets down first.
+
+### 1. Open an SSH session
+
+SSH is available if you enabled it permanently in the wizard, or while a USB stick with the file `remote_services` is plugged in and the
+speaker was started with it (see [Device access](soundtouch-device-reference/30-device-access.md#enabling-remote-access)). Leave the stick
+in until you are finished. There is no password; the speaker needs old SSH algorithms:
+
+```bash
+ssh -o HostKeyAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1 -o Ciphers=+aes128-cbc root@<speaker-ip>
+```
+
+Run the commands below in this session, and set this variable first:
+
+```bash
+F=/mnt/nv/BoseApp-Persistence/1/SystemConfigurationDB.xml
+```
+
+### 2. Before you run the wizard: make a copy
+
+Once the wizard has moved the speaker it is too late for this step; continue with step 3.
+
+```bash
+cp $F /mnt/nv/SystemConfigurationDB.before-oct.xml && sync
+md5sum $F /mnt/nv/SystemConfigurationDB.before-oct.xml
+grep AccountUUID $F
+```
+
+Both checksums must be equal. Note the number in `<AccountUUID>`: this is the account id. The file can hold the speaker's encrypted server
+token, so do not post it publicly.
+
+### 3. Find the previous id
+
+Use the first source that you have:
+
+1. Your copy from step 2.
+2. The USB stick from the wizard's backup step, if you made that backup. It holds the whole `/mnt/nv` partition, including this file. Plug
+   the stick into the speaker and list the archives, then print the id from the one that was made **before** the wizard moved the speaker:
+
+   ```bash
+   ls /media/sda1/oct-backup/*-nv.tar
+   tar xOf /media/sda1/oct-backup/soundtouch-<device-id>-<date>-nv.tar mnt/nv/BoseApp-Persistence/1/SystemConfigurationDB.xml | grep AccountUUID
+   ```
+
+   A backup from a later wizard run already holds the household id. Two runs on the same day write the same file name, so only the last
+   one is left. `<AccountUUID />` means that the speaker had no account at that time, so there is no id to go back to.
+3. If the speaker already used OCT before: old lines in the OCT log. Use a line from before the wizard run.
+
+   ```bash
+   docker logs opencloudtouch 2>&1 | grep 'Caller of account' | grep <device-id>
+   ```
+4. Any older output of `http://<speaker-ip>:8090/info` (`margeAccountUUID`), or the account data of the server the speaker used before.
+
+Without one of these the previous id cannot be recovered. Do not guess one.
+
+### 4. Write the previous id
+
+Check that the partition is writable. If the options start with `ro`, run the second line:
+
+```bash
+grep ' /mnt/nv ' /proc/mounts
+mount -o remount,rw /mnt/nv
+```
+
+**With your copy from step 2,** put the whole file back:
+
+```bash
+cp /mnt/nv/SystemConfigurationDB.before-oct.xml $F.new && mv $F.new $F && sync
+```
+
+**With only the id,** change just the number (replace `<previous-id>`, digits only):
+
+```bash
+cp $F /mnt/nv/SystemConfigurationDB.household.xml
+sed -i 's#<AccountUUID>[0-9]*</AccountUUID>#<AccountUUID><previous-id></AccountUUID>#' $F && sync
+```
+
+### 5. Check the file, then restart
+
+```bash
+grep AccountUUID $F
+```
+
+The line must show the previous id. If you put your copy back, `md5sum` of both files must also be equal. Then restart at once, because
+the running speaker software still uses the other id:
+
+```bash
+reboot
+```
+
+### 6. Check the result
+
+After one to two minutes open `http://<speaker-ip>:8090/info`. `<margeAccountUUID>` must show the previous id. The speaker can come back
+with a different volume than before; turn it down before you play something.
+
 ## Still stuck?
 
 Open a [bug report](https://github.com/opencloudtouch/opencloudtouch/issues/new?template=bug_report.yml) or check [GitHub Discussions](https://github.com/opencloudtouch/opencloudtouch/discussions).

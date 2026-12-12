@@ -10,10 +10,11 @@ import asyncio
 import logging
 import uuid
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Awaitable, Callable, Dict, List, Optional, Sequence
 
 from opencloudtouch.core import error_codes as codes
 from opencloudtouch.core.exceptions import CodedApiError
+from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.repository import Device, DeviceRepository
 from opencloudtouch.stereo_pairs.group_client import (
     GROUP_ALREADY_EXISTS,
@@ -67,12 +68,14 @@ class StereoPairLifecycle:
         device_repo: DeviceRepository,
         client_factory: Callable[[str], GroupClient],
         retry_delays: Sequence[float] = UNCERTAIN_RETRY_DELAYS,
+        not_set_up: Callable[[str], Awaitable[bool]] = speaker_not_set_up,
     ):
         self._service = service
         self._repo = repo
         self._device_repo = device_repo
         self._factory = client_factory
         self._retry_delays = retry_delays
+        self._not_set_up = not_set_up
         self._lock = asyncio.Lock()
         self._operations: Dict[str, Operation] = {}
         self._tasks: set[asyncio.Task] = set()
@@ -151,7 +154,8 @@ class StereoPairLifecycle:
                 f"{device.name} cannot form a stereo pair",
                 device_id=device_id,
             )
-        if not info.marge_account_uuid:
+        # An unreadable margeURL does not refuse (as in play); mock mode never refuses.
+        if not info.marge_account_uuid or await self._not_set_up(device.ip):
             raise stereo_error(
                 409,
                 codes.STEREO_PAIR_DEVICE_NOT_PROVISIONED,

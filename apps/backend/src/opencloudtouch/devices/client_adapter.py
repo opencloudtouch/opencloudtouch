@@ -733,6 +733,11 @@ class BoseDeviceClientAdapter(DeviceClient):
     async def remove_zone(self) -> None:
         """Dissolve entire zone."""
         try:
+            # The speaker ends a zone with its last slave; RemoveZone would then fail
+            zone = await asyncio.to_thread(self._client.GetZoneStatus, refresh=True)
+            if zone is not None and not zone.Members:
+                logger.info("Zone already ended on %s", self.base_url)
+                return
             await asyncio.to_thread(self._client.RemoveZone, delay=3)
             logger.info("Zone removed on %s", self.base_url)
         except Exception as e:
