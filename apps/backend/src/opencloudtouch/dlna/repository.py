@@ -53,6 +53,11 @@ class DlnaSearchProbeRepository(BaseRepository):
                 )
             """,
         )
+        await self._apply_migration(
+            version=804,
+            description="Add hidden (media server not offered in the source dialog)",
+            sql="ALTER TABLE dlna_search_settings ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0",
+        )
 
     async def get(self, server_id: str) -> list[str] | None:
         """Fields that passed the probe; None if the server was never probed."""
@@ -118,6 +123,24 @@ class DlnaSearchProbeRepository(BaseRepository):
             choice,
         )
 
+    async def is_hidden(self, server_id: str) -> bool:
+        """True if the user hid this server from the source dialog."""
+        cursor = await self._conn.execute(
+            "SELECT hidden FROM dlna_search_settings WHERE server_id = ?", (server_id,)
+        )
+        row = await cursor.fetchone()
+        return bool(row and row[0])
+
+    async def set_hidden(self, server_id: str, hidden: bool) -> None:
+        await self._upsert_setting(
+            """
+            INSERT INTO dlna_search_settings (server_id, hidden) VALUES (?, ?)
+            ON CONFLICT(server_id) DO UPDATE SET hidden = excluded.hidden
+            """,
+            server_id,
+            int(hidden),
+        )
+
     async def set_runtime_failure(self, server_id: str, at: str | None) -> None:
         """Remember (or forget, with None) that a library search failed while in use."""
         await self._upsert_setting(
@@ -132,7 +155,7 @@ class DlnaSearchProbeRepository(BaseRepository):
         )
 
     async def _upsert_setting(
-        self, sql: str, server_id: str, value: str | None
+        self, sql: str, server_id: str, value: str | int | None
     ) -> None:
         await self._conn.execute(sql, (server_id, value))
         await self._conn.commit()

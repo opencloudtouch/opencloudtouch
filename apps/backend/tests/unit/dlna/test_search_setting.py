@@ -167,3 +167,28 @@ async def test_a_search_failing_on_every_field_stores_the_runtime_reason(repo):
     # a passed re-test clears it and switches the search on again
     service, _ = _service(repo)
     assert (await service.retest_search(SERVER)).outcome == "switched_on"
+
+
+async def test_a_server_is_visible_until_the_user_hides_it(repo):
+    assert await repo.is_hidden("s1") is False
+    await repo.set_hidden("s1", True)
+    assert await repo.is_hidden("s1") is True
+    assert await repo.is_hidden("s2") is False
+    await repo.set_hidden("s1", False)
+    assert await repo.is_hidden("s1") is False
+
+
+async def test_hiding_keeps_the_search_choice_and_the_other_way_round(repo):
+    await repo.set_user_choice("s1", "off")
+    await repo.set_hidden("s1", True)
+    await repo.set_user_choice("s1", "on")
+    assert (await repo.get_setting("s1")).user_choice == "on"
+    assert await repo.is_hidden("s1") is True
+
+
+async def test_the_service_hides_and_shows_a_server(repo):
+    service, _ = _service(repo)
+    await service.set_hidden("s1", hidden=True)
+    assert await service.is_hidden("s1") is True
+    await service.set_hidden("s1", hidden=False)
+    assert await service.is_hidden("s1") is False
