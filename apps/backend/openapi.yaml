@@ -3595,8 +3595,8 @@ paths:
       tags:
       - Alarms
       summary: List Alarms
-      description: All alarms, with the OCT server's local time and time zone they
-        ring in.
+      description: All alarms, with the OCT server's local time for alarms without
+        a time zone.
       operationId: list_alarms_api_alarms_get
       responses:
         '200':
@@ -4460,7 +4460,14 @@ components:
           type: string
           pattern: ^([01]\d|2[0-3]):[0-5]\d$
           title: Time
-          description: HH:MM in the OCT server's local time
+          description: HH:MM in the alarm's time zone
+        time_zone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Time Zone
+          description: 'IANA time zone of time and days, e.g. Europe/Berlin; null:
+            the OCT server''s'
         days:
           items:
             type: integer
@@ -4534,7 +4541,14 @@ components:
           type: string
           pattern: ^([01]\d|2[0-3]):[0-5]\d$
           title: Time
-          description: HH:MM in the OCT server's local time
+          description: HH:MM in the alarm's time zone
+        time_zone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Time Zone
+          description: 'IANA time zone of time and days, e.g. Europe/Berlin; null:
+            the OCT server''s'
         days:
           items:
             type: integer

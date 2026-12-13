@@ -23,7 +23,7 @@ def _alarm_not_found(alarm_id: int):
 
 @router.get("", response_model=AlarmList)
 async def list_alarms(alarms: Alarms) -> AlarmList:
-    """All alarms, with the OCT server's local time and time zone they ring in."""
+    """All alarms, with the OCT server's local time for alarms without a time zone."""
     now = datetime.now().astimezone()
     return AlarmList(
         server_time=now, time_zone=now.tzname() or "", alarms=await alarms.list()

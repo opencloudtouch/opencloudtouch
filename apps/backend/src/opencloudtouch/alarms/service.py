@@ -6,14 +6,16 @@ standby is set again afterwards: an alarm never sets a volume of its own. With "
 slowly" a speaker in standby gets volume 1 before the key and again after the wake, then OCT
 raises it to its own volume. A volume changed by hand stops the raise. With a duration OCT starts
 the sleep timer (``SleepTimerService``) once the alarm plays: it is persisted, fades out and
-survives an OCT restart, and it presses POWER only if the speaker still plays. Times are the OCT server's local time; an alarm that fell due while OCT
-was down is not caught up.
+survives an OCT restart, and it presses POWER only if the speaker still plays. An alarm rings in
+the time zone it was set in (a container usually runs in UTC), one without a zone in the OCT
+server's local time; an alarm that fell due while OCT was down is not caught up.
 """
 
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from opencloudtouch.alarms.models import Alarm, AlarmIn
 from opencloudtouch.alarms.repository import AlarmRepository
@@ -30,14 +32,22 @@ START_POLLS = 30  # the speaker leaves STANDBY within a few seconds of the key
 
 
 def next_run(alarm: Alarm, after: datetime) -> datetime | None:
-    """The first alarm time strictly after *after* (local time), None for no weekday match."""
+    """The first alarm time strictly after *after*, None for no weekday match.
+
+    *after* and the result are the server's local time; time and weekdays are the alarm's zone.
+    """
+    zone = ZoneInfo(alarm.time_zone) if alarm.time_zone else None
+    start = after.astimezone(zone) if zone else after
     hour, minute = (int(p) for p in alarm.time.split(":"))
     for day in range(8):
-        at = (after + timedelta(days=day)).replace(
-            hour=hour, minute=minute, second=0, microsecond=0
+        # fold=0: a time that happens twice when summer time ends rings the first time only
+        at = (start + timedelta(days=day)).replace(
+            hour=hour, minute=minute, second=0, microsecond=0, fold=0
         )
-        if at > after and (not alarm.days or at.weekday() in alarm.days):
-            return at
+        if at.timestamp() > after.timestamp() and (
+            not alarm.days or at.weekday() in alarm.days
+        ):
+            return datetime.fromtimestamp(at.timestamp())
     return None
 
 
@@ -147,7 +157,7 @@ class AlarmService:
     # --- ringing ------------------------------------------------------------------------
 
     async def fire(self, alarm: Alarm) -> None:
-        started = self._now()
+        started = self._now().astimezone()  # with offset: the browser may be elsewhere
         # A one-time alarm switches itself off at once, so a slow run cannot ring it twice
         await self._repo.record_run(alarm.id, started, None, enabled=bool(alarm.days))
         try:

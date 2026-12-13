@@ -25,11 +25,14 @@ const ALARM: api.Alarm = {
   enabled: true,
   last_run_at: "2026-12-10T06:45:00",
   last_result: "played",
+  time_zone: "Europe/Berlin",
 };
+/** Where the browser of the test runs; the server of `list` answers in UTC. */
+const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const list = (alarms: api.Alarm[]): api.AlarmList => ({
-  server_time: "2026-12-10T16:30:00+01:00",
-  time_zone: "CET",
+  server_time: "2026-12-10T15:30:00Z",
+  time_zone: "UTC",
   alarms,
 });
 
@@ -54,7 +57,46 @@ describe("Alarms", () => {
     expect(item).toHaveTextContent("06:45");
     expect(item).toHaveTextContent("Bedroom");
     expect(within(item).getByTestId("alarm-result")).toHaveAttribute("data-result", "played");
-    expect(screen.getByTestId("alarm-server-time")).toHaveTextContent("CET");
+    expect(screen.getByTestId("alarm-time-zone")).toHaveTextContent(BROWSER_ZONE);
+    expect(screen.queryByTestId("alarm-server-time")).toBeNull();
+  });
+
+  it("shows the server's own clock at an alarm without a time zone", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([{ ...ALARM, time_zone: null }]));
+    view();
+    // 15:30 as the server says, never converted to the browser's time
+    expect(await screen.findByTestId("alarm-server-time")).toHaveTextContent(/15:30 \(UTC\)/);
+  });
+
+  it("names the time zone of an alarm set in another one", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(
+      list([
+        { ...ALARM, id: 1, time_zone: "Pacific/Chatham" },
+        { ...ALARM, id: 2, time_zone: BROWSER_ZONE },
+      ])
+    );
+    view();
+    const [other, own] = await screen.findAllByTestId("alarm-item");
+    expect(other).toHaveTextContent("Pacific/Chatham");
+    expect(own).not.toHaveTextContent(BROWSER_ZONE);
+  });
+
+  it("gives an old alarm the browser's time zone when it is saved, not when it is switched", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([{ ...ALARM, time_zone: null }]));
+    const update = vi.spyOn(api, "updateAlarm").mockResolvedValue(ALARM);
+    view();
+    fireEvent.click(await screen.findByTestId("alarm-enabled"));
+    await waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith(7, expect.objectContaining({ time_zone: null }))
+    );
+    fireEvent.click(screen.getByTestId("alarm-edit"));
+    fireEvent.click(screen.getByTestId("alarm-save"));
+    await waitFor(() =>
+      expect(update).toHaveBeenLastCalledWith(
+        7,
+        expect.objectContaining({ time_zone: BROWSER_ZONE })
+      )
+    );
   });
 
   it("shows the duration and the slow volume raise of an alarm", async () => {
@@ -121,6 +163,7 @@ describe("Alarms", () => {
         duration: 60,
         raise_volume: true,
         enabled: true,
+        time_zone: BROWSER_ZONE,
       })
     );
     await waitFor(() => expect(screen.queryByTestId("alarm-form")).not.toBeInTheDocument());

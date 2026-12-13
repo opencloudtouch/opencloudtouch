@@ -6,7 +6,7 @@ reports INVALID_SOURCE (pkg-11, verified 2026-12-01).
 """
 
 import asyncio
-from datetime import datetime
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -56,6 +56,37 @@ def _alarm(**kw) -> Alarm:
 )
 def test_next_run(time, days, after, expected):
     assert next_run(_alarm(time=time, days=days), after) == expected
+
+
+def _server(*utc) -> datetime:
+    """An instant as the server's own naive local time, whatever zone the server runs in."""
+    return datetime.fromtimestamp(datetime(*utc, tzinfo=UTC).timestamp())
+
+
+@pytest.mark.parametrize(
+    ("time", "days", "after", "expected"),
+    [
+        # 20:16 in Berlin is 19:16 UTC in winter (found on a server container in UTC)
+        ("20:16", [], _server(2026, 12, 12, 19, 10), _server(2026, 12, 12, 19, 16)),
+        # and 18:16 UTC in summer
+        ("20:16", [], _server(2026, 7, 1, 18, 10), _server(2026, 7, 1, 18, 16)),
+        # the weekday is the one in Berlin: Monday 00:30 there is still Sunday in UTC
+        ("00:30", [0], _server(2026, 12, 13, 12, 0), _server(2026, 12, 13, 23, 30)),
+        # 02:45 happens twice when summer time ends: it rings the first time only
+        ("02:45", [], _server(2026, 10, 25, 0, 30), _server(2026, 10, 25, 0, 45)),
+        ("02:45", [], _server(2026, 10, 25, 1, 30), _server(2026, 10, 26, 1, 45)),
+    ],
+)
+def test_next_run_in_the_time_zone_of_the_alarm(time, days, after, expected):
+    alarm = _alarm(time=time, days=days, time_zone="Europe/Berlin")
+    assert next_run(alarm, after) == expected
+
+
+def test_next_run_differs_from_the_server_time_on_a_developer_pc_too():
+    # no test host runs in Tokyo, so this one fails anywhere if the zone is ignored
+    alarm = _alarm(time="07:00", time_zone="Asia/Tokyo")
+    after = _server(2026, 12, 12, 21, 0)
+    assert next_run(alarm, after) == _server(2026, 12, 12, 22, 0)
 
 
 class FakeSpeaker:
@@ -152,6 +183,7 @@ async def test_firing_from_standby_keeps_the_standby_volume(service):
     assert speaker.volumes == [18]  # set back after the firmware's turn-on volume
     stored = (await service.list())[0]
     assert stored.last_result == "played" and stored.last_run_at is not None
+    assert stored.last_run_at.tzinfo is not None  # the browser may be in another zone
     assert stored.enabled  # a repeating alarm stays on
 
 

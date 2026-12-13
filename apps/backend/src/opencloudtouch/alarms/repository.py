@@ -6,7 +6,7 @@ from datetime import datetime
 from opencloudtouch.alarms.models import Alarm, AlarmIn
 from opencloudtouch.core.repository import BaseRepository
 
-_COLUMNS = "id, device_id, time, days, preset, duration, raise_volume, enabled, last_run_at, last_result"
+_COLUMNS = "id, device_id, time, days, preset, duration, raise_volume, enabled, last_run_at, last_result, time_zone"
 
 
 def _row(row) -> Alarm:
@@ -21,6 +21,7 @@ def _row(row) -> Alarm:
         enabled=bool(row[7]),
         last_run_at=datetime.fromisoformat(row[8]) if row[8] else None,
         last_result=row[9],
+        time_zone=row[10],
     )
 
 
@@ -68,6 +69,11 @@ class AlarmRepository(BaseRepository):
             description="Drop alarms.fade_in",
             sql="ALTER TABLE alarms DROP COLUMN fade_in",
         )
+        await self._apply_migration(
+            version=905,
+            description="Add time_zone to alarms",
+            sql="ALTER TABLE alarms ADD COLUMN time_zone TEXT",
+        )
 
     async def all(self) -> list[Alarm]:
         cursor = await self._conn.execute(
@@ -85,8 +91,8 @@ class AlarmRepository(BaseRepository):
 
     async def add(self, data: AlarmIn) -> Alarm:
         cursor = await self._conn.execute(
-            "INSERT INTO alarms (device_id, time, days, preset, duration, raise_volume, enabled)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO alarms (device_id, time, days, preset, duration, raise_volume, enabled,"
+            " time_zone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data.device_id,
                 data.time,
@@ -95,6 +101,7 @@ class AlarmRepository(BaseRepository):
                 data.duration,
                 int(data.raise_volume),
                 int(data.enabled),
+                data.time_zone,
             ),
         )
         await self._conn.commit()
@@ -103,7 +110,7 @@ class AlarmRepository(BaseRepository):
     async def update(self, alarm_id: int, data: AlarmIn) -> bool:
         cursor = await self._conn.execute(
             "UPDATE alarms SET device_id = ?, time = ?, days = ?, preset = ?, duration = ?,"
-            " raise_volume = ?, enabled = ? WHERE id = ?",
+            " raise_volume = ?, enabled = ?, time_zone = ? WHERE id = ?",
             (
                 data.device_id,
                 data.time,
@@ -112,6 +119,7 @@ class AlarmRepository(BaseRepository):
                 data.duration,
                 int(data.raise_volume),
                 int(data.enabled),
+                data.time_zone,
                 alarm_id,
             ),
         )
