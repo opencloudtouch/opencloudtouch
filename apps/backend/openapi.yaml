@@ -4506,6 +4506,14 @@ components:
         id:
           type: integer
           title: Id
+        next_run_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Next Run At
+          description: Next ringing with the offset of the alarm's time zone (else
+            the server's); whether the alarm is enabled does not matter
         last_run_at:
           anyOf:
           - type: string

@@ -1532,7 +1532,7 @@
     "title": "Wekkers",
     "intro": "Een wekker wekt een speaker met een preset op de gekozen tijd. De speaker behoudt zijn eigen volume. De speakers hebben zelf geen wekker; OCT moet daarvoor draaien.",
     "timeZone": "Wektijden gelden in jouw tijdzone ({{zone}}).",
-    "serverTime": "Gaat nog af volgens de klok van de OCT-server, waar het nu {{time}} is ({{zone}}). Voor jouw tijdzone: bewerken en opslaan.",
+    "serverTime": "Volgt nog de tijdzone van de OCT-server ({{zone}}). Voor jouw tijdzone: bewerken en opslaan.",
     "loading": "Wekkers laden …",
     "none": "Nog geen wekker.",
     "add": "Wekker toevoegen",

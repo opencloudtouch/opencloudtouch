@@ -1532,7 +1532,7 @@
     "title": "Budziki",
     "intro": "Budzik budzi głośnik presetem o wybranej godzinie. Głośnik zachowuje własną głośność. Głośniki nie mają własnego budzika; OCT musi działać.",
     "timeZone": "Godziny budzenia są w Twojej strefie czasowej ({{zone}}).",
-    "serverTime": "Dzwoni jeszcze według zegara serwera OCT, gdzie jest teraz {{time}} ({{zone}}). Aby użyć swojej strefy czasowej: edytuj i zapisz.",
+    "serverTime": "Działa jeszcze według strefy czasowej serwera OCT ({{zone}}). Aby użyć swojej strefy czasowej: edytuj i zapisz.",
     "loading": "Wczytywanie budzików …",
     "none": "Brak budzików.",
     "add": "Dodaj budzik",
