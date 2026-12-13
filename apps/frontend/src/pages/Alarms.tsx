@@ -21,12 +21,16 @@ import {
   type AlarmIn,
 } from "../api/alarms";
 import { getErrorMessage } from "../api/types";
+import { Icon } from "../components/Icon";
 import "./Diagnostics.css";
 import "./Alarms.css";
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const PRESETS = [1, 2, 3, 4, 5, 6];
 const DURATIONS = [15, 30, 60, 90] as const;
+const pad = (n: number) => String(n).padStart(2, "0");
+const HOURS = Array.from({ length: 24 }, (_, i) => pad(i));
+const MINUTES = Array.from({ length: 60 }, (_, i) => pad(i));
 type Device = { device_id: string; name: string };
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -129,17 +133,38 @@ function AlarmForm({
           ))}
         </select>
       </label>
-      <label className="ui-field">
-        <span className="ui-label">{t("alarms.time")}</span>
-        <input
-          className="ui-input"
-          type="time"
-          required
-          value={alarm.time}
-          onChange={(e) => set({ time: e.target.value })}
-          data-testid="alarm-time"
-        />
-      </label>
+      <fieldset className="ui-field al-timefield">
+        <legend className="ui-label">{t("alarms.time")}</legend>
+        <div className="al-time-in">
+          <select
+            className="ui-select"
+            aria-label={t("alarms.hour")}
+            value={alarm.time.slice(0, 2)}
+            onChange={(e) => set({ time: `${e.target.value}:${alarm.time.slice(3, 5)}` })}
+            data-testid="alarm-time-hour"
+          >
+            {HOURS.map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
+          <span aria-hidden="true">:</span>
+          <select
+            className="ui-select"
+            aria-label={t("alarms.minute")}
+            value={alarm.time.slice(3, 5)}
+            onChange={(e) => set({ time: `${alarm.time.slice(0, 2)}:${e.target.value}` })}
+            data-testid="alarm-time-minute"
+          >
+            {MINUTES.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </div>
+      </fieldset>
       <fieldset className="ui-field al-days">
         <legend className="ui-label">{t("alarms.days")}</legend>
         <div className="al-daybar">
@@ -186,7 +211,7 @@ function AlarmForm({
               onClick={() => set({ duration: minutes })}
               data-testid={`alarm-duration-${minutes}`}
             >
-              {minutes}
+              {t("timer.minutes", { value: minutes })}
             </button>
           ))}
           <button
@@ -205,8 +230,8 @@ function AlarmForm({
         </span>
       </fieldset>
       <label className="al-switch al-switch--row">
-        <span>
-          {t("alarms.raiseVolume")}
+        <span className="al-switch-text al-switch-text--start">
+          <span className="al-switch-label">{t("alarms.raiseVolume")}</span>
           <span className="ui-field-hint">{t("alarms.raiseVolumeHint")}</span>
         </span>
         <input
@@ -270,14 +295,23 @@ function AlarmRow({
           {time}
         </span>
         <label className="al-switch">
+          <span className="al-switch-text">
+            <span className="al-switch-label" id={`al-sw-${alarm.id}`}>
+              {t("alarms.enabled")}
+            </span>
+            <span className="ui-field-hint" id={`al-hint-${alarm.id}`}>
+              {t(alarm.enabled ? "alarms.enabledHint.on" : "alarms.enabledHint.off")}
+            </span>
+          </span>
           <input
             type="checkbox"
             role="switch"
+            aria-labelledby={`al-sw-${alarm.id}`}
+            aria-describedby={`al-hint-${alarm.id}`}
             checked={alarm.enabled ?? true}
             onChange={onToggle}
             data-testid="alarm-enabled"
           />
-          {t("alarms.enabled")}
         </label>
       </div>
       <div className="al-body">
@@ -297,10 +331,12 @@ function AlarmRow({
             ))}
           </ul>
         )}
-        <span className="al-meta">
-          <b>{presetLabel(t, alarm.preset, names)}</b> · {lasts}
-          {alarm.raise_volume && ` · ${t("alarms.raiseVolume")}`} · {deviceName}
-        </span>
+        <ul className="al-facts" data-testid="alarm-facts">
+          <li className="al-fact--main">{presetLabel(t, alarm.preset, names)}</li>
+          <li>{lasts}</li>
+          {alarm.raise_volume && <li>{t("alarms.raiseVolume")}</li>}
+          <li>{deviceName}</li>
+        </ul>
         {!alarm.time_zone && (
           <span className="ui-small" data-testid="alarm-server-time">
             {t("alarms.serverTime", { zone: serverZone })}
@@ -330,7 +366,7 @@ function AlarmRow({
         </button>
         <button
           type="button"
-          className="btn btn-secondary btn-sm"
+          className="btn btn-danger-outline btn-sm"
           onClick={onDelete}
           aria-label={t("alarms.deleteAria", { time })}
           data-testid="alarm-delete"
@@ -346,7 +382,10 @@ export default function Alarms() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: devices = [] } = useDevices();
-  const { data, isLoading, error } = useQuery({ queryKey: ["alarms"], queryFn: listAlarms });
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["alarms"],
+    queryFn: listAlarms,
+  });
   const [editing, setEditing] = useState<{ id: number | null; alarm: AlarmIn } | null>(null);
   const [deleting, setDeleting] = useState<Alarm | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -391,6 +430,9 @@ export default function Alarms() {
       <p className="ui-small" data-testid="alarm-time-zone">
         {t("alarms.timeZone", { zone: browserZone() })}
       </p>
+      <p className="ui-small" data-testid="alarm-needs-oct">
+        {t("alarms.needsOct")}
+      </p>
       {status && (
         <p
           className={status.ok ? "ui-small" : "ui-field-error"}
@@ -407,27 +449,50 @@ export default function Alarms() {
           onCancel={() => setEditing(null)}
         />
       ) : (
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={devices.length === 0}
-          onClick={() => setEditing({ id: null, alarm: newAlarm() })}
-          data-testid="alarm-add"
-        >
-          {t("alarms.add")}
-        </button>
+        !(data && alarms.length === 0) && (
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={devices.length === 0}
+            onClick={() => setEditing({ id: null, alarm: newAlarm() })}
+            data-testid="alarm-add"
+          >
+            {t("alarms.add")}
+          </button>
+        )
       )}
       <section className="dg-section" aria-label={t("alarms.title")}>
         {isLoading && <p className="ui-small">{t("alarms.loading")}</p>}
         {error && (
-          <p className="ui-field-error" role="alert">
-            {getErrorMessage(error)}
-          </p>
+          <div className="al-error">
+            <p className="ui-field-error" role="alert">
+              {getErrorMessage(error)}
+            </p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => void refetch()}
+            >
+              {t("common.retry")}
+            </button>
+          </div>
         )}
-        {data && alarms.length === 0 && (
-          <p className="ui-small" data-testid="alarm-empty">
-            {t("alarms.none")}
-          </p>
+        {data && alarms.length === 0 && !editing && (
+          <div className="ui-state" data-testid="alarm-empty">
+            <div className="ui-state-icon" aria-hidden="true">
+              {Icon.Clock(32)}
+            </div>
+            <h3>{t("alarms.none")}</h3>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={devices.length === 0}
+              onClick={() => setEditing({ id: null, alarm: newAlarm() })}
+              data-testid="alarm-add"
+            >
+              {t("alarms.add")}
+            </button>
+          </div>
         )}
         {alarms.length > 0 && (
           <ul className="al-list">

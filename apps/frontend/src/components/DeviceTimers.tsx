@@ -85,24 +85,19 @@ export default function DeviceTimers({ deviceId, zoneMember }: Props) {
     run(async () => showSleep(await setSleepTimer(deviceId, minutes)));
   const remainingSeconds = sleep ? Math.max(0, Math.round((sleep.endsAt - now) / 1000)) : null;
 
-  // only what the pills do not show: the zone the timer runs for and the final fade
-  const hint = sleep
-    ? [
-        (sleep.devices?.length ?? 0) > 1
-          ? t("sleepTimer.zone", { count: sleep.devices?.length ?? 0 })
-          : null,
-        sleep.fading ? t("sleepTimer.fading") : null,
-      ]
-        .filter(Boolean)
-        .join(" ")
-    : "";
+  // what the pills do not show: why the sleep pill is locked, the zone the timer runs for, the fade
+  const hint = [
+    zoneMember ? t("sleepTimer.zoneMember") : null,
+    sleep?.ends_at && (sleep.devices?.length ?? 0) > 1
+      ? t("sleepTimer.zone", { count: sleep.devices?.length ?? 0 })
+      : null,
+    sleep?.ends_at && sleep.fading ? t("sleepTimer.fading") : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div
-      className="sleep-timer"
-      data-testid="sleep-timer"
-      title={zoneMember ? t("sleepTimer.zoneMember") : undefined}
-    >
+    <div className="sleep-timer" data-testid="sleep-timer">
       <TimerPills
         sleepRemaining={remainingSeconds}
         wakeAt={wakesAt}

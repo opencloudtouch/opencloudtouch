@@ -71,6 +71,10 @@ describe("DeviceTimers", () => {
     renderTimer(true);
     expect(screen.getByRole("button", { name: "Sleep timer" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Wake timer" })).toBeEnabled();
+    // the reason is visible text next to the locked pill, not only a tooltip
+    expect(screen.getByTestId("sleep-timer-hint")).toHaveTextContent(
+      "This speaker follows the zone master's timer."
+    );
   });
 
   it("sets the wake timer in hours and shows the time", async () => {

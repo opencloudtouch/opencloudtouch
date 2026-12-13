@@ -63,7 +63,9 @@ test("a one-time alarm wakes the speaker on its preset and keeps its standby vol
   await page.getByTestId("alarm-add").click();
   const form = page.getByTestId("alarm-form");
   await form.getByTestId("alarm-device").selectOption(deviceId);
-  await form.getByTestId("alarm-time").fill(time);
+  const [hour = "00", minute = "00"] = time.split(":");
+  await form.getByTestId("alarm-time-hour").selectOption(hour);
+  await form.getByTestId("alarm-time-minute").selectOption(minute);
   await form.getByTestId("alarm-preset").selectOption(String(slot));
   await form.getByTestId("alarm-duration-none").click();
   await form.getByTestId("alarm-save").click();

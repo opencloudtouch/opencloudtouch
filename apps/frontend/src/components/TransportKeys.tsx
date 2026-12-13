@@ -24,8 +24,9 @@ interface TransportKeysProps {
 }
 
 /**
- * One row below the now-playing block: shuffle, previous, play/pause, next, repeat.
- * The row is 76px high for every source, so the card never jumps.
+ * Below the now-playing block: previous, play/pause and next, and under them, centred in the gaps,
+ * shuffle and repeat (five round keys that interlock like rings). The block has the same height for
+ * every source, so the card never jumps.
  */
 export default function TransportKeys({
   playing,
@@ -80,22 +81,6 @@ export default function TransportKeys({
       aria-label={t("player.playbackTitle")}
       data-test="dv-keys"
     >
-      <button
-        type="button"
-        className="tp-key"
-        onClick={() => onKey("SHUFFLE")}
-        disabled={!showModes || shuffle === null || disabled || busyKey !== null}
-        aria-busy={busyKey === "SHUFFLE" || undefined}
-        aria-pressed={shuffle === "SHUFFLE_ON"}
-        aria-label={t("player.shuffle.label")}
-        data-test="dv-SHUFFLE"
-      >
-        {busyKey === "SHUFFLE" ? (
-          <span className="ui-spin">{Icon.Loader(22)}</span>
-        ) : (
-          Icon.Shuffle(22)
-        )}
-      </button>
       {key(
         "PREV_TRACK",
         Icon.SkipBack(24),
@@ -121,29 +106,47 @@ export default function TransportKeys({
         false,
         !canNext
       )}
-      <button
-        type="button"
-        // The name carries the mode; the class gives the on-state its ring and dot.
-        className={`tp-key${repeat === null || repeat === "REPEAT_OFF" ? "" : " tp-key--on"}`}
-        onClick={() => onKey("REPEAT")}
-        disabled={!showModes || repeat === null || disabled || busyKey !== null}
-        aria-busy={busyKey === "REPEAT" || undefined}
-        aria-label={t("player.repeat.label", {
-          mode: t(`player.repeat.${repeat ?? "REPEAT_OFF"}`, { defaultValue: repeat }),
-        })}
-        data-test="dv-REPEAT"
-      >
-        {busyKey === "REPEAT" ? (
-          <span className="ui-spin">{Icon.Loader(22)}</span>
-        ) : (
-          Icon.Repeat(22)
-        )}
-        {repeat === "REPEAT_ONE" && (
-          <span className="tp-badge" aria-hidden="true">
-            1
-          </span>
-        )}
-      </button>
+      <div className="tp-row" data-test="dv-modes">
+        <button
+          type="button"
+          className="tp-key"
+          onClick={() => onKey("SHUFFLE")}
+          disabled={!showModes || shuffle === null || disabled || busyKey !== null}
+          aria-busy={busyKey === "SHUFFLE" || undefined}
+          aria-pressed={shuffle === "SHUFFLE_ON"}
+          aria-label={t("player.shuffle.label")}
+          data-test="dv-SHUFFLE"
+        >
+          {busyKey === "SHUFFLE" ? (
+            <span className="ui-spin">{Icon.Loader(22)}</span>
+          ) : (
+            Icon.Shuffle(22)
+          )}
+        </button>
+        <button
+          type="button"
+          // The name carries the mode; the class gives the on-state its ring and dot.
+          className={`tp-key${repeat === null || repeat === "REPEAT_OFF" ? "" : " tp-key--on"}`}
+          onClick={() => onKey("REPEAT")}
+          disabled={!showModes || repeat === null || disabled || busyKey !== null}
+          aria-busy={busyKey === "REPEAT" || undefined}
+          aria-label={t("player.repeat.label", {
+            mode: t(`player.repeat.${repeat ?? "REPEAT_OFF"}`, { defaultValue: repeat }),
+          })}
+          data-test="dv-REPEAT"
+        >
+          {busyKey === "REPEAT" ? (
+            <span className="ui-spin">{Icon.Loader(22)}</span>
+          ) : (
+            Icon.Repeat(22)
+          )}
+          {repeat === "REPEAT_ONE" && (
+            <span className="tp-badge" aria-hidden="true">
+              1
+            </span>
+          )}
+        </button>
+      </div>
       {!canPlay && (
         <p id="dv-play-hint" className="dv-keys-note" data-test="dv-play-hint">
           {t("device.nothingToPlay")}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import TransportKeys from "../../src/components/TransportKeys";
 
 const base = {
@@ -24,19 +24,18 @@ describe("TransportKeys", () => {
     expect(onKey.mock.calls.map((c) => c[0])).toEqual(["PREV_TRACK", "PLAY_PAUSE", "NEXT_TRACK"]);
   });
 
-  it("puts shuffle and repeat in the same row as the transport keys, flanking them", () => {
+  it("puts shuffle and repeat in their own row below previous, play and next", () => {
     render(<TransportKeys {...base} shuffle="SHUFFLE_OFF" repeat="REPEAT_OFF" />);
 
-    const names = within(screen.getByRole("group", { name: "Playback" }))
-      .getAllByRole("button")
-      .map((b) => b.getAttribute("data-test"));
-    expect(names).toEqual([
-      "dv-SHUFFLE",
-      "dv-PREV_TRACK",
-      "dv-PLAY_PAUSE",
-      "dv-NEXT_TRACK",
-      "dv-REPEAT",
-    ]);
+    const group = screen.getByRole("group", { name: "Playback" });
+    const rows = group.querySelectorAll(":scope > button, :scope > .tp-row");
+    expect(
+      [...rows].map((r) =>
+        r.classList.contains("tp-row")
+          ? [...r.querySelectorAll("button")].map((b) => b.getAttribute("data-test"))
+          : r.getAttribute("data-test")
+      )
+    ).toEqual(["dv-PREV_TRACK", "dv-PLAY_PAUSE", "dv-NEXT_TRACK", ["dv-SHUFFLE", "dv-REPEAT"]]);
   });
 
   it("keeps previous/next visible but disabled for radio and offers pause while playing", () => {
