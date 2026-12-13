@@ -1,6 +1,6 @@
 """Wake timer API."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -51,6 +51,8 @@ def test_get_returns_the_timer_or_null(client, timers):
     assert client.get(URL).json()["wakes_at"].startswith("2026-12-08T06:30")
     timers.get.return_value = None
     body = client.get(URL).json()
+    sent = datetime.fromisoformat(body.pop("server_time"))
+    assert abs(sent - datetime.now(UTC)) < timedelta(minutes=1)
     assert body == {"device_id": "AABBCCDDEEFF", "wakes_at": None}
 
 

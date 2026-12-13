@@ -1,6 +1,6 @@
 """Sleep timer API (Milestone 11)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -42,6 +42,9 @@ def test_set_a_timer(client, timers):
     body = response.json()
     assert body["devices"] == ["AABBCCDDEEFF", "112233445566"]
     assert body["ends_at"].startswith("2026-12-07T22:00")
+    # the browser counts down by the server's clock, its own may differ
+    sent = datetime.fromisoformat(body["server_time"])
+    assert abs(sent - datetime.now(UTC)) < timedelta(minutes=1)
     timers.start.assert_awaited_once_with("AABBCCDDEEFF", 45)
 
 

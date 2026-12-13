@@ -19,6 +19,10 @@ interface Props {
   zoneMember: boolean;
 }
 
+/** A server instant on the browser's clock: the two clocks may differ. */
+const onBrowserClock = (instant: string | null | undefined, serverTime: string) =>
+  instant ? Date.now() + Date.parse(instant) - Date.parse(serverTime) : null;
+
 /**
  * Sleep timer and wake timer of one speaker. OCT keeps both (the speaker has none); neither
  * depends on the state of the speaker. Recurring wake-ups live on the alarm page.
@@ -26,10 +30,17 @@ interface Props {
 export default function DeviceTimers({ deviceId, zoneMember }: Props) {
   const { t } = useTranslation();
   const { show: showToast } = useToast();
-  const [sleep, setSleep] = useState<SleepTimer | null>(null);
+  const [sleep, setSleep] = useState<(SleepTimer & { endsAt: number }) | null>(null);
   const [wakesAt, setWakesAt] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+
+  /** The clock below only ticks while a timer runs, so each timer brings the current time. */
+  const showSleep = (timer: SleepTimer) => {
+    const endsAt = onBrowserClock(timer.ends_at, timer.server_time);
+    setNow(Date.now());
+    setSleep(endsAt === null ? null : { ...timer, endsAt });
+  };
 
   useEffect(() => {
     let alive = true;
@@ -37,25 +48,23 @@ export default function DeviceTimers({ deviceId, zoneMember }: Props) {
     setWakesAt(null);
     // the controls stay usable when a read fails; setting reports errors
     getSleepTimer(deviceId)
-      .then((current) => alive && setSleep(current.ends_at ? current : null))
+      .then((current) => alive && showSleep(current))
       .catch(() => undefined);
     getWakeTimer(deviceId)
-      .then(
-        (current) => alive && setWakesAt(current.wakes_at ? Date.parse(current.wakes_at) : null)
-      )
+      .then((current) => alive && setWakesAt(onBrowserClock(current.wakes_at, current.server_time)))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
   }, [deviceId]);
 
-  const running = sleep?.ends_at != null || wakesAt !== null;
+  const running = sleep !== null || wakesAt !== null;
   useEffect(() => {
     if (!running) return;
     const tick = window.setInterval(() => {
       const current = Date.now();
       setNow(current);
-      if (sleep?.ends_at && Date.parse(sleep.ends_at) <= current) setSleep(null);
+      if (sleep && sleep.endsAt <= current) setSleep(null);
       setWakesAt((at) => (at !== null && at <= current ? null : at));
     }, 1000);
     return () => window.clearInterval(tick);
@@ -73,13 +82,11 @@ export default function DeviceTimers({ deviceId, zoneMember }: Props) {
   }
 
   const startSleep = (minutes: number) =>
-    run(async () => setSleep(await setSleepTimer(deviceId, minutes)));
-  const remainingSeconds = sleep?.ends_at
-    ? Math.max(0, Math.round((Date.parse(sleep.ends_at) - now) / 1000))
-    : null;
+    run(async () => showSleep(await setSleepTimer(deviceId, minutes)));
+  const remainingSeconds = sleep ? Math.max(0, Math.round((sleep.endsAt - now) / 1000)) : null;
 
   // only what the pills do not show: the zone the timer runs for and the final fade
-  const hint = sleep?.ends_at
+  const hint = sleep
     ? [
         (sleep.devices?.length ?? 0) > 1
           ? t("sleepTimer.zone", { count: sleep.devices?.length ?? 0 })
@@ -112,7 +119,7 @@ export default function DeviceTimers({ deviceId, zoneMember }: Props) {
         onWakeStart={(seconds) =>
           void run(async () => {
             const timer = await setWakeTimer(deviceId, seconds);
-            setWakesAt(timer.wakes_at ? Date.parse(timer.wakes_at) : null);
+            setWakesAt(onBrowserClock(timer.wakes_at, timer.server_time));
           })
         }
         onWakeCancel={() =>

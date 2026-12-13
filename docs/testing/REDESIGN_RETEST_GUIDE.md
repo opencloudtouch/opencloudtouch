@@ -1221,19 +1221,21 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Unter dem Gerätenamen stehen die zwei Timer-Pillen „Aus-Timer“ und „Ein-Timer“ statt des Eingabefelds. Shuffle, Zurück, Play, Weiter und Wiederholen stehen in einer Reihe, die Lautstärke direkt darunter. Die Timer hängen nicht vom Zustand des Lautsprechers ab; nur ein Zonen-Mitglied folgt dem Aus-Timer des Masters. |
-| **Altes Verhalten** | Das Sleep-Timer-Formular belegte einen eigenen Block; Shuffle und Wiederholen standen in einer zweiten Reihe. |
+| **Was wurde geändert** | Unter dem Gerätenamen stehen die zwei Timer-Pillen „Aus-Timer“ und „Ein-Timer“ statt des Eingabefelds. Shuffle, Zurück, Play, Weiter und Wiederholen stehen in einer Reihe, die Lautstärke direkt darunter. Die Timer hängen nicht vom Zustand des Lautsprechers ab; nur ein Zonen-Mitglied folgt dem Aus-Timer des Masters. Der Countdown beginnt sofort mit der gewählten Zeit, auch wenn die Uhren von Server und Browser verschieden gehen. |
+| **Altes Verhalten** | Das Sleep-Timer-Formular belegte einen eigenen Block; Shuffle und Wiederholen standen in einer zweiten Reihe. Der Countdown zeigte in der ersten Sekunde zu viel an, umso mehr, je länger die Seite schon offen war (zum Beispiel 414:00 statt 1:00). |
 | **Vorher** | Ein Gerät im Standby und eines mit laufender Wiedergabe; ein Handy (Breite 320–390 px) und ein Desktop-Browser. |
 
 **Schritte**
 1. Die Gerätekarte auf dem Handy und am Desktop ansehen; die Seite seitlich nicht scrollen.
 2. Beim Gerät im Standby beide Pillen antippen.
 3. Aus-Timer „30“ wählen; die Pille zeigt den Countdown; antippen → „+15“, dann „Beenden“.
+4. Die Seite mindestens 2 Minuten offen lassen, ohne einen Timer zu stellen. Dann den Aus-Timer auf 1 Minute stellen und sofort auf die Pille schauen.
 
 **Erwartet**
 - Fünf Tasten in einer Reihe, kein seitliches Scrollen, alle gut treffbar.
 - Beide Pillen sind im Standby bedienbar.
 - Der Countdown läuft, „+15“ verlängert, „Beenden“ löscht den Timer.
+- Der Countdown beginnt bei 1:00 und nie mit einer höheren Zeit.
 
 **Automatisch:** keine (Unit-Tests `DeviceTimers`, `TimerPills`, `TransportKeys`, `Devices`).
 

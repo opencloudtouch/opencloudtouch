@@ -4873,6 +4873,12 @@ export interface components {
     SleepTimerResponse: {
       /** Device Id */
       device_id: string;
+      /**
+       * Server Time
+       * Format: date-time
+       * @description OCT's clock at the answer; the browser's clock may differ
+       */
+      server_time: string;
       /** Ends At */
       ends_at?: string | null;
       /**
@@ -5118,6 +5124,12 @@ export interface components {
     WakeTimerResponse: {
       /** Device Id */
       device_id: string;
+      /**
+       * Server Time
+       * Format: date-time
+       * @description OCT's clock at the answer; the browser's clock may differ
+       */
+      server_time: string;
       /** Wakes At */
       wakes_at?: string | null;
     };
