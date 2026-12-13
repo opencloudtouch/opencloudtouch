@@ -5,7 +5,7 @@ CRUD endpoints for device management. Discovery endpoints extracted to discovery
 
 import logging
 from collections.abc import Awaitable
-from datetime import datetime
+from datetime import UTC, datetime
 from dataclasses import replace
 from typing import Annotated, Literal, TypeVar
 
@@ -912,6 +912,9 @@ async def play_recent(device_id: str, play: PlayServiceDep) -> PlayResponse:
 # --- Sleep timer (Milestone 11; the SoundTouch 10 has none, pkg-11 section 9) ------------
 
 
+_SERVER_TIME = "OCT's clock at the answer; the browser's clock may differ"
+
+
 class SleepTimerRequest(BaseModel):
     minutes: StrictInt = Field(ge=1, le=240, description="Minutes until standby")
 
@@ -920,6 +923,7 @@ class SleepTimerResponse(BaseModel):
     """A running timer, or ``ends_at`` null when there is none."""
 
     device_id: str
+    server_time: datetime = Field(description=_SERVER_TIME)
     ends_at: datetime | None = None
     fading: bool = False
     devices: list[str] = Field(
@@ -929,9 +933,10 @@ class SleepTimerResponse(BaseModel):
 
 def _timer_response(device_id: str, timer: SleepTimer | None) -> SleepTimerResponse:
     if timer is None:
-        return SleepTimerResponse(device_id=device_id)
+        return SleepTimerResponse(device_id=device_id, server_time=datetime.now(UTC))
     return SleepTimerResponse(
         device_id=device_id,
+        server_time=datetime.now(UTC),
         ends_at=timer.ends_at,
         fading=timer.fading,
         devices=timer.devices,
@@ -983,6 +988,7 @@ class WakeTimerResponse(BaseModel):
     """A running wake timer, or ``wakes_at`` null when there is none."""
 
     device_id: str
+    server_time: datetime = Field(description=_SERVER_TIME)
     wakes_at: datetime | None = None
 
 
@@ -991,7 +997,9 @@ WakeTimers = Annotated[WakeTimerService, Depends(get_wake_timer_service)]
 
 def _wake_response(device_id: str, timer: WakeTimer | None) -> WakeTimerResponse:
     return WakeTimerResponse(
-        device_id=device_id, wakes_at=timer.wakes_at if timer else None
+        device_id=device_id,
+        server_time=datetime.now(UTC),
+        wakes_at=timer.wakes_at if timer else None,
     )
 
 

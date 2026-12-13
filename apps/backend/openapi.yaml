@@ -7240,6 +7240,11 @@ components:
         device_id:
           type: string
           title: Device Id
+        server_time:
+          type: string
+          format: date-time
+          title: Server Time
+          description: OCT's clock at the answer; the browser's clock may differ
         ends_at:
           anyOf:
           - type: string
@@ -7259,6 +7264,7 @@ components:
       type: object
       required:
       - device_id
+      - server_time
       title: SleepTimerResponse
       description: A running timer, or ``ends_at`` null when there is none.
     StereoPairMemberOut:
@@ -7560,6 +7566,11 @@ components:
         device_id:
           type: string
           title: Device Id
+        server_time:
+          type: string
+          format: date-time
+          title: Server Time
+          description: OCT's clock at the answer; the browser's clock may differ
         wakes_at:
           anyOf:
           - type: string
@@ -7569,6 +7580,7 @@ components:
       type: object
       required:
       - device_id
+      - server_time
       title: WakeTimerResponse
       description: A running wake timer, or ``wakes_at`` null when there is none.
     WizardCompleteRequest:
