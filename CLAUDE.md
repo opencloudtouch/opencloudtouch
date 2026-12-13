@@ -38,6 +38,11 @@ Two quality gates apply to every contributor. The full criteria live in [docs/DE
 - Hotfixes may reduce the DoR and defer tests, but need a post-mortem and a follow-up issue.
 - Commits, PR titles and descriptions follow Conventional Commits, are English, and contain no references to AI tools or assistants.
 
+## Design
+
+- Every UI decision follows [docs/design/DESIGN_RULES.md](docs/design/DESIGN_RULES.md): colours, type, spacing, controls, states, components, pages and wizards. Read it before you design and tick its review checklist in the PR; a deviation needs a written reason.
+- New or changed components are added to the OpenCloudTouch Design System (README and preview) in the same change.
+
 ## Git workflow
 
 - Branches are named `type/description` (`feat/…`, `fix/…`, `docs/…`); check `git status` before switching branches so uncommitted work is not lost.
