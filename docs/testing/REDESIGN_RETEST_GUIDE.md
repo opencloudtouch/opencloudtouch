@@ -1143,7 +1143,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Die Seite „Wecker“ ist neu gestaltet: ein Wecker ist eine Karte mit Uhrzeit, Tagen (Mo–So), Gerät, Sender (Preset), Dauer (15/30/60/90 Minuten oder unbegrenzt) und dem Schalter „Lautstärke langsam erhöhen“. Lautstärke und Einblendsekunden gibt es nicht mehr: der Lautsprecher behält die Lautstärke, die er im Standby hatte. Bestehende Wecker werden beim Update übernommen (mit Einblenden wird daraus „langsam erhöhen“). Ein Wecker klingelt jetzt in der Zeitzone des Browsers, in dem er gespeichert wurde. |
+| **Was wurde geändert** | Die Seite „Wecker“ ist neu gestaltet: ein Wecker ist eine Karte mit Uhrzeit, Tagen (Mo–So), Gerät, Sender (Preset), Dauer (15/30/60/90 Minuten oder unbegrenzt) und dem Schalter „Lautstärke langsam erhöhen“. Lautstärke und Einblendsekunden gibt es nicht mehr: der Lautsprecher behält die Lautstärke, die er im Standby hatte. Bestehende Wecker werden beim Update übernommen (mit Einblenden wird daraus „langsam erhöhen“). Ein Wecker klingelt jetzt in der Zeitzone des Browsers, in dem er gespeichert wurde, und die Seite zeigt jeden Wecker in der Zeit deines Browsers. |
 | **Altes Verhalten** | Ein Wecker hatte eine Ziellautstärke und Einblendsekunden und lief ohne Ende. Er klingelte nach der Uhr des OCT-Servers: Läuft OCT in einem Container mit UTC, kam er in Deutschland ein bis zwei Stunden zu spät. |
 | **Vorher** | Ein Lautsprecher im Standby, Lautstärke 1, mit einem Radio-Preset. |
 
@@ -1157,7 +1157,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Erwartet**
 - Oben steht deine Zeitzone, zum Beispiel „Europe/Berlin“.
-- Ein Wecker von vor dem Update zeigt die Uhrzeit des OCT-Servers und klingelt danach; nach dem Speichern ist der Hinweis weg und der Wecker klingelt nach deiner Uhr.
+- Ein Wecker von vor dem Update erscheint in deiner Zeit (aus 19:16 auf einem Server in UTC wird im Winter 20:16) und klingelt auch dann. Der Hinweis nennt die Zeitzone des Servers; nach dem Speichern ist er weg.
 - Zur eingestellten Zeit geht der Lautsprecher an und spielt das Preset in der Lautstärke, die er im Standby hatte (Durchgang 1: 1).
 - Durchgang 2: Es beginnt leise und wird bis Lautstärke 10 lauter; nach 15 Minuten geht der Lautsprecher in den Standby. Wurde er vorher von Hand ausgeschaltet, passiert nichts.
 - Nach dem Neuladen steht beim Wecker „Zuletzt …: gespielt“; ein einmaliger Wecker steht danach auf aus.

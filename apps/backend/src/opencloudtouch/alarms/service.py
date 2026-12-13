@@ -75,8 +75,16 @@ class AlarmService:
 
     # --- CRUD ---------------------------------------------------------------------------
 
+    def _with_next_run(self, alarm: Alarm) -> Alarm:
+        """For the browser: only OCT knows the server's clock and time zone."""
+        at = next_run(alarm, self._now())
+        zone = ZoneInfo(alarm.time_zone) if alarm.time_zone else None
+        return alarm.model_copy(
+            update={"next_run_at": at.astimezone(zone) if at else None}
+        )
+
     async def list(self) -> list[Alarm]:
-        return await self._repo.all()
+        return [self._with_next_run(a) for a in await self._repo.all()]
 
     async def _check_device(self, device_id: str) -> None:
         if await self._devices.get_by_device_id(device_id) is None:
@@ -97,14 +105,15 @@ class AlarmService:
             alarm.time,
             alarm.days,
         )
-        return alarm
+        return self._with_next_run(alarm)
 
     async def update(self, alarm_id: int, data: AlarmIn) -> Alarm | None:
         await self._check_device(data.device_id)
         if not await self._repo.update(alarm_id, data):
             return None
         self._saved(alarm_id)
-        return await self._repo.get(alarm_id)
+        alarm = await self._repo.get(alarm_id)
+        return self._with_next_run(alarm) if alarm else None
 
     async def delete(self, alarm_id: int) -> bool:
         deleted = await self._repo.delete(alarm_id)

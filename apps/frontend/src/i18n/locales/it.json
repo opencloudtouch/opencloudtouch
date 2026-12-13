@@ -1532,7 +1532,7 @@
     "title": "Sveglie",
     "intro": "Una sveglia sveglia un altoparlante con un preset all'orario scelto. L'altoparlante mantiene il proprio volume. Gli altoparlanti non hanno una sveglia propria; OCT deve essere in esecuzione.",
     "timeZone": "Gli orari sono nel tuo fuso orario ({{zone}}).",
-    "serverTime": "Suona ancora secondo l'orologio del server OCT, dove ora sono le {{time}} ({{zone}}). Per il tuo fuso orario: modifica e salva.",
+    "serverTime": "Segue ancora il fuso orario del server OCT ({{zone}}). Per il tuo fuso orario: modifica e salva.",
     "loading": "Caricamento sveglie …",
     "none": "Ancora nessuna sveglia.",
     "add": "Aggiungi sveglia",

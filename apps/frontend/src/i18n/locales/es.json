@@ -1532,7 +1532,7 @@
     "title": "Alarmas",
     "intro": "Una alarma despierta un altavoz con una presintonía a la hora elegida. El altavoz mantiene su propio volumen. Los altavoces no tienen alarma propia; OCT tiene que estar en marcha.",
     "timeZone": "Las horas son las de tu zona horaria ({{zone}}).",
-    "serverTime": "Todavía suena según el reloj del servidor OCT, donde ahora son las {{time}} ({{zone}}). Para usar tu zona horaria: edita y guarda.",
+    "serverTime": "Todavía sigue la zona horaria del servidor OCT ({{zone}}). Para usar tu zona horaria: edita y guarda.",
     "loading": "Cargando alarmas …",
     "none": "Todavía no hay alarmas.",
     "add": "Añadir alarma",

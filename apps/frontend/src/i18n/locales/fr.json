@@ -1532,7 +1532,7 @@
     "title": "Réveils",
     "intro": "Un réveil réveille une enceinte avec un préréglage à l'heure choisie. L'enceinte garde son propre volume. Les enceintes n'ont pas de réveil propre ; OCT doit être en marche.",
     "timeZone": "Les heures sont celles de ton fuseau horaire ({{zone}}).",
-    "serverTime": "Sonne encore selon l’horloge du serveur OCT, où il est {{time}} ({{zone}}). Pour ton fuseau horaire : modifie et enregistre.",
+    "serverTime": "Suit encore le fuseau horaire du serveur OCT ({{zone}}). Pour ton fuseau horaire : modifie et enregistre.",
     "loading": "Chargement des réveils …",
     "none": "Aucun réveil pour l'instant.",
     "add": "Ajouter un réveil",

@@ -1532,7 +1532,7 @@
     "title": "Alarms",
     "intro": "An alarm wakes a speaker with a preset at the alarm time. The speaker keeps its own volume. The speakers have no alarm of their own; OCT has to be running.",
     "timeZone": "Alarm times are in your time zone ({{zone}}).",
-    "serverTime": "Still rings by the OCT server's clock, where it is now {{time}} ({{zone}}). For your time zone: edit and save.",
+    "serverTime": "Still follows the OCT server's time zone ({{zone}}). For your time zone: edit and save.",
     "loading": "Loading alarms …",
     "none": "No alarm yet.",
     "add": "Add alarm",

@@ -55,6 +55,11 @@ class AlarmIn(BaseModel):
 
 class Alarm(AlarmIn):
     id: int
+    next_run_at: datetime | None = Field(
+        default=None,
+        description="Next ringing with the offset of the alarm's time zone (else the server's);"
+        " whether the alarm is enabled does not matter",
+    )
     last_run_at: datetime | None = None
     last_result: Literal["played", "no_playback", "failed"] | None = Field(
         default=None,

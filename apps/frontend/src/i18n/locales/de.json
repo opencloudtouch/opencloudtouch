@@ -1532,7 +1532,7 @@
     "title": "Wecker",
     "intro": "Ein Wecker weckt einen Lautsprecher zur Weckzeit mit einem Preset. Der Lautsprecher behält seine eigene Lautstärke. Die Lautsprecher haben selbst keinen Wecker; OCT muss dafür laufen.",
     "timeZone": "Weckzeiten gelten in deiner Zeitzone ({{zone}}).",
-    "serverTime": "Klingelt noch nach der Uhr des OCT-Servers, dort ist es jetzt {{time}} ({{zone}}). Für deine Zeitzone: bearbeiten und speichern.",
+    "serverTime": "Richtet sich noch nach der Zeitzone des OCT-Servers ({{zone}}). Für deine Zeitzone: bearbeiten und speichern.",
     "loading": "Wecker werden geladen …",
     "none": "Noch kein Wecker.",
     "add": "Wecker hinzufügen",

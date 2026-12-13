@@ -1,5 +1,6 @@
 """Alarm API (Milestone 13, task 78)."""
 
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -59,6 +60,24 @@ async def test_an_alarm_keeps_the_time_zone_it_was_set_in(client):
     assert client.get("/api/alarms").json()["alarms"][0]["time_zone"] == "Europe/Berlin"
     changed = client.put(path, json={**BODY, "time_zone": "America/New_York"})
     assert changed.json()["time_zone"] == "America/New_York"
+
+
+async def test_the_next_run_tells_the_browser_the_instant_and_the_zone(client):
+    def next_run(zone):
+        body = {**BODY, "days": [], "time_zone": zone}
+        created = client.post("/api/alarms", json=body).json()
+        listed = client.get("/api/alarms").json()["alarms"]
+        alarm = next(a for a in listed if a["id"] == created["id"])
+        assert alarm["next_run_at"] == created["next_run_at"]
+        return datetime.fromisoformat(alarm["next_run_at"])
+
+    tokyo = next_run("Asia/Tokyo")
+    assert (tokyo.hour, tokyo.minute) == (6, 45)  # the wall clock of the alarm's zone
+    assert tokyo.utcoffset() == timedelta(hours=9)
+    # without a zone: the server's own clock with the server's own offset, whatever it is
+    server = next_run(None)
+    assert (server.hour, server.minute) == (6, 45)
+    assert server.utcoffset() == server.replace(tzinfo=None).astimezone().utcoffset()
 
 
 async def test_unknown_alarm_and_speaker_give_404(client):

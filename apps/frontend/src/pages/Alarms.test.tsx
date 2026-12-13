@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Alarms from "./Alarms";
@@ -26,9 +26,10 @@ const ALARM: api.Alarm = {
   last_run_at: "2026-12-10T06:45:00",
   last_result: "played",
   time_zone: "Europe/Berlin",
+  next_run_at: "2026-12-11T06:45:00+01:00",
 };
-/** Where the browser of the test runs; the server of `list` answers in UTC. */
-const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** The server of `list` runs in UTC, the browser somewhere else. */
+const BROWSER_ZONE = "Europe/Berlin";
 
 const list = (alarms: api.Alarm[]): api.AlarmList => ({
   server_time: "2026-12-10T15:30:00Z",
@@ -48,6 +49,10 @@ const view = () =>
 describe("Alarms", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.stubEnv("TZ", BROWSER_ZONE);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("lists the alarms with speaker, time, weekdays and the last result", async () => {
@@ -61,40 +66,66 @@ describe("Alarms", () => {
     expect(screen.queryByTestId("alarm-server-time")).toBeNull();
   });
 
-  it("shows the server's own clock at an alarm without a time zone", async () => {
-    vi.spyOn(api, "listAlarms").mockResolvedValue(list([{ ...ALARM, time_zone: null }]));
+  it.each([
+    // [zone of the alarm, its own time, days and next run] -> [time, days] in Berlin
+    ["server in UTC", null, "19:16", [0], "2026-12-14T19:16:00+00:00", "20:16", [0]],
+    ["server in New York", null, "14:16", [0], "2026-12-14T14:16:00-05:00", "20:16", [0]],
+    ["server in Berlin", null, "20:16", [0], "2026-12-14T20:16:00+01:00", "20:16", [0]],
+    ["summer", null, "18:16", [0], "2026-07-06T18:16:00+00:00", "20:16", [0]],
+    ["next day", null, "23:30", [0, 6], "2026-12-13T23:30:00+00:00", "00:30", [0, 1]],
+    ["day before", "Asia/Tokyo", "07:00", [0, 1], "2026-12-14T07:00:00+09:00", "23:00", [0, 6]],
+    ["half hours", "Asia/Kolkata", "07:00", [2], "2026-12-16T07:00:00+05:30", "02:30", [2]],
+  ])("shows an alarm in the browser's time (%s)", async (_n, zone, time, days, next, at, on) => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(
+      list([{ ...ALARM, time_zone: zone, time, days, next_run_at: next }])
+    );
     view();
-    // 15:30 as the server says, never converted to the browser's time
-    expect(await screen.findByTestId("alarm-server-time")).toHaveTextContent(/15:30 \(UTC\)/);
+    const item = await screen.findByTestId("alarm-item");
+    expect(within(item).getByTestId("alarm-time-of-day")).toHaveTextContent(at);
+    const marked = [...item.querySelectorAll("li")].flatMap((li, day) =>
+      li.dataset.on === "true" ? [day] : []
+    );
+    expect(marked).toEqual(on);
+
+    // the form shows the same time and days
+    fireEvent.click(within(item).getByTestId("alarm-edit"));
+    expect(screen.getByTestId("alarm-form")).toBeInTheDocument();
+    expect(screen.getByTestId("alarm-time")).toHaveValue(at);
+    for (const day of on) expect(screen.getByTestId(`alarm-day-${day}`)).toBeChecked();
   });
 
-  it("names the time zone of an alarm set in another one", async () => {
+  it("says that an old alarm still follows the server's time zone", async () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(
       list([
-        { ...ALARM, id: 1, time_zone: "Pacific/Chatham" },
-        { ...ALARM, id: 2, time_zone: BROWSER_ZONE },
+        { ...ALARM, id: 1, time_zone: null },
+        { ...ALARM, id: 2 },
       ])
     );
     view();
-    const [other, own] = await screen.findAllByTestId("alarm-item");
-    expect(other).toHaveTextContent("Pacific/Chatham");
-    expect(own).not.toHaveTextContent(BROWSER_ZONE);
+    const hints = await screen.findAllByTestId("alarm-server-time");
+    expect(hints).toHaveLength(1);
+    expect(hints[0]).toHaveTextContent(/UTC/);
   });
 
   it("gives an old alarm the browser's time zone when it is saved, not when it is switched", async () => {
-    vi.spyOn(api, "listAlarms").mockResolvedValue(list([{ ...ALARM, time_zone: null }]));
+    vi.spyOn(api, "listAlarms").mockResolvedValue(
+      list([{ ...ALARM, time: "05:45", time_zone: null, next_run_at: "2026-12-11T05:45:00+00:00" }])
+    );
     const update = vi.spyOn(api, "updateAlarm").mockResolvedValue(ALARM);
     view();
     fireEvent.click(await screen.findByTestId("alarm-enabled"));
     await waitFor(() =>
-      expect(update).toHaveBeenLastCalledWith(7, expect.objectContaining({ time_zone: null }))
+      expect(update).toHaveBeenLastCalledWith(
+        7,
+        expect.objectContaining({ time: "05:45", time_zone: null })
+      )
     );
     fireEvent.click(screen.getByTestId("alarm-edit"));
     fireEvent.click(screen.getByTestId("alarm-save"));
     await waitFor(() =>
       expect(update).toHaveBeenLastCalledWith(
         7,
-        expect.objectContaining({ time_zone: BROWSER_ZONE })
+        expect.objectContaining({ time: "06:45", time_zone: BROWSER_ZONE })
       )
     );
   });

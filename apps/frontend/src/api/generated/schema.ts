@@ -3018,6 +3018,11 @@ export interface components {
       enabled: boolean;
       /** Id */
       id: number;
+      /**
+       * Next Run At
+       * @description Next ringing with the offset of the alarm's time zone (else the server's); whether the alarm is enabled does not matter
+       */
+      next_run_at?: string | null;
       /** Last Run At */
       last_run_at?: string | null;
       /**

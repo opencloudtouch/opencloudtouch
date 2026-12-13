@@ -2,7 +2,8 @@
  * Alarms ("Wecker", Milestone 13): kept by OCT, the speakers have none. At the time OCT wakes the
  * speaker on a preset; it keeps its own volume, optionally rising slowly from quiet, and goes
  * back to standby after the chosen duration. An alarm rings in the time zone of the browser it was
- * saved in; one from before that rings by the OCT server's clock until it is saved again.
+ * saved in; one from before that rings in the OCT server's time zone until it is saved again. The
+ * page shows every alarm in the browser's time.
  */
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,6 +37,25 @@ const weekday = (day: number, language: string) =>
 function toInput(alarm: Alarm): AlarmIn {
   const { device_id, time, days, preset, duration, raise_volume, enabled, time_zone } = alarm;
   return { device_id, time, days, preset, duration, raise_volume, enabled, time_zone };
+}
+
+/**
+ * Time and weekdays of an alarm in the browser's time. `next_run_at` comes from the server with
+ * the wall clock and offset of the alarm's zone, so no zone (and no server in UTC) is assumed.
+ */
+function inBrowserTime({ time, days = [], time_zone, next_run_at }: Alarm) {
+  if (!next_run_at || time_zone === browserZone()) return { time, days };
+  const at = new Date(next_run_at);
+  const twoDigits = (n: number) => String(n).padStart(2, "0");
+  // around midnight the weekday differs: the calendar day here minus the one in the alarm's zone
+  const shift =
+    (Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) -
+      Date.parse(next_run_at.slice(0, 10))) /
+    86_400_000;
+  return {
+    time: `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`,
+    days: days.map((day) => (day + shift + 7) % 7).sort(),
+  };
 }
 
 /** Station names of a speaker's presets by slot; empty while unknown (the label is then "Preset n"). */
@@ -223,22 +243,22 @@ function AlarmForm({
 function AlarmRow({
   alarm,
   deviceName,
-  serverClock,
+  serverZone,
   onToggle,
   onEdit,
   onDelete,
 }: Readonly<{
   alarm: Alarm;
   deviceName: string;
-  /** The server's own time and zone, for an alarm without a time zone. */
-  serverClock: { time: string; zone: string };
+  /** For an alarm without a time zone. */
+  serverZone: string;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }>) {
   const { t, i18n } = useTranslation();
   const names = usePresetNames(alarm.device_id);
-  const days = alarm.days ?? [];
+  const { time, days } = inBrowserTime(alarm);
   const lasts =
     alarm.duration == null
       ? t("alarms.playsUnlimited")
@@ -246,7 +266,9 @@ function AlarmRow({
   return (
     <li className={`al-item${alarm.enabled ? "" : " al-item--off"}`} data-testid="alarm-item">
       <div className="al-head">
-        <span className="al-time">{alarm.time}</span>
+        <span className="al-time" data-testid="alarm-time-of-day">
+          {time}
+        </span>
         <label className="al-switch">
           <input
             type="checkbox"
@@ -278,11 +300,10 @@ function AlarmRow({
         <span className="al-meta">
           <b>{presetLabel(t, alarm.preset, names)}</b> · {lasts}
           {alarm.raise_volume && ` · ${t("alarms.raiseVolume")}`} · {deviceName}
-          {alarm.time_zone && alarm.time_zone !== browserZone() && ` · ${alarm.time_zone}`}
         </span>
         {!alarm.time_zone && (
           <span className="ui-small" data-testid="alarm-server-time">
-            {t("alarms.serverTime", serverClock)}
+            {t("alarms.serverTime", { zone: serverZone })}
           </span>
         )}
         <span
@@ -302,7 +323,7 @@ function AlarmRow({
           type="button"
           className="btn btn-secondary btn-sm"
           onClick={onEdit}
-          aria-label={t("alarms.editAria", { time: alarm.time })}
+          aria-label={t("alarms.editAria", { time })}
           data-testid="alarm-edit"
         >
           {t("alarms.edit")}
@@ -311,7 +332,7 @@ function AlarmRow({
           type="button"
           className="btn btn-secondary btn-sm"
           onClick={onDelete}
-          aria-label={t("alarms.deleteAria", { time: alarm.time })}
+          aria-label={t("alarms.deleteAria", { time })}
           data-testid="alarm-delete"
         >
           {t("alarms.delete")}
@@ -415,18 +436,19 @@ export default function Alarms() {
                 key={alarm.id}
                 alarm={alarm}
                 deviceName={nameOf(alarm.device_id)}
-                // HH:MM as the server wrote it: a Date would turn it into the browser's time
-                serverClock={{
-                  time: data?.server_time.slice(11, 16) ?? "",
-                  zone: data?.time_zone ?? "",
-                }}
+                serverZone={data?.time_zone ?? ""}
                 onToggle={() =>
                   void run(
                     () => updateAlarm(alarm.id, { ...toInput(alarm), enabled: !alarm.enabled }),
                     alarm.enabled ? t("alarms.switchedOff") : t("alarms.switchedOn")
                   )
                 }
-                onEdit={() => setEditing({ id: alarm.id, alarm: toInput(alarm) })}
+                onEdit={() =>
+                  setEditing({
+                    id: alarm.id,
+                    alarm: { ...toInput(alarm), ...inBrowserTime(alarm) },
+                  })
+                }
                 onDelete={() => setDeleting(alarm)}
               />
             ))}
@@ -436,7 +458,7 @@ export default function Alarms() {
       <ConfirmDialog
         open={deleting !== null}
         title={t("alarms.deleteTitle")}
-        message={t("alarms.deleteWarning", { time: deleting?.time ?? "" })}
+        message={t("alarms.deleteWarning", { time: deleting ? inBrowserTime(deleting).time : "" })}
         confirmLabel={t("alarms.delete")}
         destructive
         onConfirm={() => {
