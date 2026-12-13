@@ -1243,6 +1243,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T47 — Dropdown-Listen im runden App-Design
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die geöffnete Liste aller Auswahlfelder (Lautsprecher, Preset und Lautstärke-Anhebung im Wecker, Log-Level in den Einstellungen, Betriebssystem im USB-Assistenten) ist jetzt eine runde Karte wie das Sprachmenü: abgerundete Ecken, 44 px hohe Einträge, der gewählte Eintrag mit blauem Hintergrund und Haken. Das Feld selbst ist unverändert. |
+| **Altes Verhalten** | Das Betriebssystem öffnete eine eckige, graue Liste im Stil von Windows. |
+| **Vorher** | Chrome oder Edge ab Version 135 (andere Browser zeigen weiter ihre eigene Liste) und ein Handy. |
+
+**Schritte**
+1. Wecker → neuen Wecker anlegen; „Lautsprecher“ und „Preset“ öffnen.
+2. Einstellungen → „Log-Level“ öffnen und einen anderen Eintrag wählen.
+3. Einrichtung → Schritt „USB-Stick vorbereiten“ → „Betriebssystem“ öffnen.
+4. In jeder Liste mit den Pfeiltasten wählen, mit Enter übernehmen, mit Esc schließen.
+
+**Erwartet**
+- Jede Liste ist eine runde, dunkle Karte; der gewählte Eintrag hat einen Haken und einen blauen Hintergrund.
+- Pfeiltasten, Enter und Esc funktionieren; die Auswahl wird übernommen.
+- Lange Listen (16 Lautsprecher) scrollen innerhalb der Karte und bleiben im Bildschirm.
+- Auf dem Handy bleibt jeder Eintrag gut treffbar.
+
+**Automatisch:** keine (Darstellung der Liste; Unit-Tests der Seiten prüfen die Auswahl weiter).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -228,7 +228,7 @@ export default function Step2USBPreparation({
             </label>
             <select
               id="usb-platform-select"
-              className="usb-platform-select"
+              className="ui-select usb-platform-select"
               value={platform}
               onChange={(e) => setPlatform(e.target.value as Platform)}
               aria-label={t("setup.wizard.step2.platformAriaLabel")}

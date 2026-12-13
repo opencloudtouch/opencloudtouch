@@ -178,26 +178,8 @@
   font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
-.usb-platform-select {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: var(--touch-target-min);
-  padding: 0 12px;
-  background: var(--color-bg-dark);
-  color: var(--text-primary);
-  border: 1px solid var(--color-disabled);
-  border-radius: var(--border-radius-sm);
-  font: 16px inherit;
-  cursor: pointer;
-}
 .usb-platform-select:hover {
   border-color: var(--primary-color);
-}
-.usb-platform-select option {
-  background: var(--color-bg-dark);
-  color: var(--text-primary);
 }
 @media (min-width: 601px) {
   .usb-section-header {
