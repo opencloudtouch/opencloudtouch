@@ -1269,6 +1269,33 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T48 — Medienserver in den Einstellungen: klare Schalter, Test-Ergebnis, Server ausblenden
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jeder Medienserver ist in den Einstellungen eine eigene Karte mit zwei beschrifteten Schaltern: „Bibliothekssuche“ (Zeile darunter: was das Suchfeld im Preset-Dialog jetzt tut) und „Im Quellendialog anzeigen“. Der lange Einleitungstext ist weg. „Erneut prüfen“ zeigt beim Testen nur einen Spinner im Knopf; erst danach erscheinen Titel, Album und Künstler, jeweils mit Haken oder Warnzeichen. Ein ausgeblendeter Server erscheint nicht mehr im Quellendialog; dort steht „Ausgeblendete Medienserver: N“ mit Link zu den Einstellungen. |
+| **Altes Verhalten** | Der Schalter hieß nur „An/Aus“ und wurde durch einen Absatz über der Liste erklärt. Beim Testen zeigten Titel, Album und Künstler graue Punkte, nur „Titel“ hatte einen Spinner, danach sprangen alle auf das Ergebnis. Es gab keine Möglichkeit, einen Server aus dem Quellendialog zu entfernen, ohne ihn zu löschen. |
+| **Vorher** | Mindestens zwei Medienserver im Netz, einer davon eine Fritzbox. |
+
+**Schritte**
+1. Einstellungen → „Medienserver (DLNA)“ ansehen; der Zweck jedes Schalters ist ohne weiteren Text klar.
+2. Bei einem Server „Erneut prüfen“ antippen und die Anzeige beobachten.
+3. Bei der Fritzbox „Im Quellendialog anzeigen“ ausschalten.
+4. Gerätekarte → Preset belegen → Quelle „Medienserver“ öffnen: die Fritzbox fehlt, unten steht „Ausgeblendete Medienserver: 1“.
+5. Den Link „In den Einstellungen anzeigen“ antippen, den Schalter wieder einschalten, den Quellendialog erneut öffnen.
+
+**Erwartet**
+- Jeder Schalter hat einen sichtbaren Namen und eine Zeile, die den aktuellen Zustand erklärt.
+- Beim Testen läuft nur ein Spinner im Knopf („Wird geprüft …“); Titel, Album und Künstler erscheinen erst mit dem Ergebnis, alle mit Symbol, keine Punkte.
+- Die ausgeblendete Fritzbox fehlt im Quellendialog, auch nach einem Neustart von OCT; nach dem Einschalten ist sie wieder da.
+- Die Bibliothekssuche des Servers bleibt davon unberührt.
+
+**Automatisch:** `tests/hardware-pw/dlna-hidden.spec.ts` (Einstellung bleibt nach dem Neuladen erhalten).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1404,6 +1431,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/alarm.spec.ts` (T43) | 2026-12-10 | grün: einmaliger Wecker auf Radio-Preset 2 weckte das Testgerät bei Lautstärke 1; Ergebnis „gespielt“, Wecker danach aus |
 | `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | nicht gelaufen | nach der Umstellung auf Zeitzonen noch nicht ausgeführt |
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | nicht gelaufen | auf dem Testgerät noch nicht ausgeführt |
+| `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | nicht gelaufen | im Netz mit Medienservern noch nicht ausgeführt |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**

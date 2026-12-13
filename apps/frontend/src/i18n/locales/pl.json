@@ -187,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Serwery multimediów (DLNA)",
-      "description": "Wyszukiwanie w bibliotece odpytuje sam serwer multimediów. Jeśli nie odpowie na czas podczas testu, OpenCloudTouch je wyłącza. Filtr folderu działa zawsze.",
       "searchLabel": "Wyszukiwanie w bibliotece",
+      "searchHint": {
+        "on": "Pole wyszukiwania w oknie presetów przeszukuje cały serwer.",
+        "off": "Pole wyszukiwania filtruje tylko otwarty folder.",
+        "unsupported": "Ten serwer nie ma wyszukiwarki. Pole filtruje tylko otwarty folder."
+      },
+      "visibleLabel": "Pokaż w oknie źródeł",
+      "visibleSwitchLabel": "Pokaż {{name}} w oknie źródeł",
+      "visibleHint": {
+        "on": "Widoczny przy wyborze serwera multimediów.",
+        "off": "Ukryty: nie pojawia się już przy wyborze serwera multimediów."
+      },
       "switchLabel": "Wyszukiwanie w bibliotece serwera {{name}}",
       "on": "Wł.",
       "off": "Wył.",
@@ -1377,7 +1387,9 @@
       "removeText": "Serwer multimediów zostanie usunięty ze wszystkich głośników tego gospodarstwa. Presety pozostaną bez zmian.",
       "removeSlots": "Presety na miejscach {{slots}} nadal odtwarzają z tego serwera. Pozostaną zapisane, ale nie zagrają, dopóki serwer nie zostanie ponownie skonfigurowany.",
       "removeAnyway": "Usuń mimo to",
-      "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie."
+      "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie.",
+      "hidden": "Ukryte serwery multimediów: {{count}}",
+      "hiddenManage": "Pokaż w ustawieniach"
     },
     "browser": {
       "unplayable": "Nie do odtworzenia na głośniku",

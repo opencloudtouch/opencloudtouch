@@ -187,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Mediaservers (DLNA)",
-      "description": "Bibliotheek zoeken vraagt de mediaserver zelf. Antwoordt die tijdens de test niet op tijd, dan zet OpenCloudTouch het uit. Het mapfilter werkt altijd.",
       "searchLabel": "Bibliotheek zoeken",
+      "searchHint": {
+        "on": "Het zoekveld in het presetvenster doorzoekt de hele server.",
+        "off": "Het zoekveld filtert alleen de geopende map.",
+        "unsupported": "Deze server heeft geen zoekfunctie. Het veld filtert alleen de geopende map."
+      },
+      "visibleLabel": "Tonen in het bronnenvenster",
+      "visibleSwitchLabel": "{{name}} tonen in het bronnenvenster",
+      "visibleHint": {
+        "on": "Verschijnt wanneer je een mediaserver kiest.",
+        "off": "Verborgen: verschijnt niet meer wanneer je een mediaserver kiest."
+      },
       "switchLabel": "Bibliotheek zoeken voor {{name}}",
       "on": "Aan",
       "off": "Uit",
@@ -1377,7 +1387,9 @@
       "removeText": "De mediaserver wordt van alle speakers van dit huishouden verwijderd. Presets blijven ongewijzigd.",
       "removeSlots": "Presets op plaatsen {{slots}} spelen nog af van deze server. Ze blijven bewaard, maar spelen pas weer als de server opnieuw is ingesteld.",
       "removeAnyway": "Toch verwijderen",
-      "removeFailed": "De server kon niet worden verwijderd. Probeer het opnieuw."
+      "removeFailed": "De server kon niet worden verwijderd. Probeer het opnieuw.",
+      "hidden": "Verborgen mediaservers: {{count}}",
+      "hiddenManage": "Tonen in de instellingen"
     },
     "browser": {
       "unplayable": "Niet af te spelen op de speaker",

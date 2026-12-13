@@ -1,29 +1,20 @@
-/* ===== 3. Settings section "Medienserver (DLNA)" ===== */
-.ms-intro {
-  margin: 0 0 var(--space-xs);
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}
+/* ===== 3. Settings section "Medienserver (DLNA)": one card per server ===== */
 .ms-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .ms-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-sm);
-  padding: var(--space-md) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-.ms-row:first-child {
-  padding-top: 0;
-}
-.ms-row:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-tertiary);
 }
 .ms-id {
   display: flex;
@@ -47,17 +38,45 @@
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
 }
-.ms-ctl {
+
+/* settings: the label says what changes, the hint what it does right now, the switch sits right */
+.ms-settings {
+  display: flex;
+  flex-direction: column;
+}
+.ms-setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
   min-height: var(--touch-target-min);
+  padding: var(--space-sm) 0;
 }
-.ms-ctl-label {
-  font-size: var(--fs-body);
-  color: var(--text-primary);
+.ms-setting + .ms-setting {
+  border-top: 1px solid var(--border-color);
 }
+.ms-setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ms-setting-label {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+.ms-hint {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+.ms-setting .ui-switch {
+  flex: none;
+}
+
+/* state of the search test, with the action next to it */
 .ms-state {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
@@ -86,9 +105,7 @@
 .ms-tone--ok .ms-ico {
   color: var(--color-success);
 }
-.ms-tone--warn .ms-ico {
-  color: var(--warning-color);
-}
+.ms-tone--warn .ms-ico,
 .ms-tone--warn .ms-state-t {
   color: var(--warning-color);
 }
@@ -116,6 +133,7 @@
 .ms-result[data-tone="warn"] {
   color: var(--warning-color);
 }
+/* test result per search field: an icon each, shown only after the test ran */
 .ms-steps {
   display: flex;
   flex-wrap: wrap;
@@ -124,23 +142,13 @@
   padding: 0;
   list-style: none;
   font-size: var(--fs-small);
-  color: var(--color-text-secondary);
+  color: var(--text-primary);
 }
 .ms-steps li {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 24px;
-}
-.ms-steps li[data-s="done"] {
-  color: var(--text-primary);
-}
-.ms-steps li[data-s="done"] .ms-dot {
-  color: var(--color-success);
-}
-.ms-steps li[data-s="run"] {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-medium);
 }
 .ms-dot {
   width: 16px;
@@ -150,37 +158,31 @@
   align-items: center;
   justify-content: center;
 }
-.ms-dot::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ui-control-border);
+.ms-steps li[data-s="done"] .ms-dot {
+  color: var(--color-success);
 }
-li[data-s="run"] .ms-dot::before {
-  display: none;
+.ms-steps li[data-s="fail"] .ms-dot {
+  color: var(--warning-color);
+}
+.ms-row:focus-visible {
+  outline-offset: 4px;
 }
 @media (min-width: 601px) {
   .ms-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "id ctl" "state act";
-    align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "id id" "settings settings" "state act";
     gap: var(--space-sm) var(--space-xl);
+    align-items: start;
   }
   .ms-id {
     grid-area: id;
   }
-  .ms-ctl {
-    grid-area: ctl;
-    justify-content: flex-end;
-  }
-  .ms-ctl-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+  .ms-settings {
+    grid-area: settings;
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-bg-card);
   }
   .ms-state {
     grid-area: state;
@@ -189,13 +191,12 @@ li[data-s="run"] .ms-dot::before {
     grid-area: act;
     align-items: flex-end;
     text-align: right;
-    max-width: 280px;
   }
 }
-
-.ms-steps li[data-s="fail"] .ms-dot {
-  color: var(--warning-color);
-}
-.ms-row:focus-visible {
-  outline-offset: 4px;
+@media (max-width: 600px) {
+  .ms-settings {
+    padding: 0 var(--space-md);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-bg-card);
+  }
 }

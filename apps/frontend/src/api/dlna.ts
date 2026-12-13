@@ -164,6 +164,20 @@ export async function setSearchEnabled(
   return response.json();
 }
 
+/** Hide a media server from the source dialog (or show it again). */
+export async function setServerHidden(
+  serverId: string,
+  hidden: boolean
+): Promise<DlnaSearchSetting> {
+  const response = await fetch(`${serverUrl(serverId)}/hidden`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ hidden }),
+  });
+  await throwIfNotOk(response, "Failed to save media server visibility");
+  return response.json();
+}
+
 /** At most three small searches (title, album, artist); the answer comes at the end. */
 export async function retestSearch(serverId: string): Promise<DlnaRetestResult> {
   const response = await fetch(`${serverUrl(serverId)}/search/retest`, { method: "POST" });

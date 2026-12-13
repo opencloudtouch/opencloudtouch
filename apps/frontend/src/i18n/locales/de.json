@@ -187,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Medienserver (DLNA)",
-      "description": "Die Bibliothekssuche fragt den Medienserver selbst. Antwortet er beim Test nicht rechtzeitig, schaltet OpenCloudTouch sie aus. Der Ordnerfilter funktioniert immer.",
       "searchLabel": "Bibliothekssuche",
+      "searchHint": {
+        "on": "Das Suchfeld im Preset-Dialog durchsucht den ganzen Server.",
+        "off": "Das Suchfeld filtert nur den offenen Ordner.",
+        "unsupported": "Dieser Server hat keine Suche. Das Feld filtert nur den offenen Ordner."
+      },
+      "visibleLabel": "Im Quellendialog anzeigen",
+      "visibleSwitchLabel": "{{name}} im Quellendialog anzeigen",
+      "visibleHint": {
+        "on": "Erscheint, wenn du einen Medienserver wählst.",
+        "off": "Ausgeblendet: erscheint nicht mehr bei der Medienserver-Wahl."
+      },
       "switchLabel": "Bibliothekssuche für {{name}}",
       "on": "An",
       "off": "Aus",
@@ -1377,7 +1387,9 @@
       "removeText": "Der Medienserver wird auf allen Lautsprechern dieses Haushalts entfernt. Die Presets bleiben unverändert.",
       "removeSlots": "Presets auf den Plätzen {{slots}} spielen noch von diesem Server. Sie bleiben gespeichert, spielen aber erst wieder, wenn der Server erneut eingerichtet ist.",
       "removeAnyway": "Trotzdem entfernen",
-      "removeFailed": "Der Server konnte nicht entfernt werden. Versuche es erneut."
+      "removeFailed": "Der Server konnte nicht entfernt werden. Versuche es erneut.",
+      "hidden": "Ausgeblendete Medienserver: {{count}}",
+      "hiddenManage": "In den Einstellungen anzeigen"
     },
     "browser": {
       "unplayable": "Auf dem Lautsprecher nicht abspielbar",

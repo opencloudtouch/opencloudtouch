@@ -187,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Server multimediali (DLNA)",
-      "description": "La ricerca nella libreria interroga il server multimediale stesso. Se durante il test non risponde in tempo, OpenCloudTouch la disattiva. Il filtro cartella funziona sempre.",
       "searchLabel": "Ricerca nella libreria",
+      "searchHint": {
+        "on": "Il campo di ricerca nella finestra dei preset cerca in tutto il server.",
+        "off": "Il campo di ricerca filtra solo la cartella aperta.",
+        "unsupported": "Questo server non ha una ricerca. Il campo filtra solo la cartella aperta."
+      },
+      "visibleLabel": "Mostra nella finestra delle sorgenti",
+      "visibleSwitchLabel": "Mostra {{name}} nella finestra delle sorgenti",
+      "visibleHint": {
+        "on": "Appare quando scegli un media server.",
+        "off": "Nascosto: non appare più quando scegli un media server."
+      },
       "switchLabel": "Ricerca nella libreria di {{name}}",
       "on": "Sì",
       "off": "No",
@@ -1377,7 +1387,9 @@
       "removeText": "Il server multimediale viene rimosso da tutti gli altoparlanti di questa casa. I preset restano invariati.",
       "removeSlots": "I preset nelle posizioni {{slots}} riproducono ancora da questo server. Restano salvati, ma non suoneranno finché il server non verrà configurato di nuovo.",
       "removeAnyway": "Rimuovi comunque",
-      "removeFailed": "Impossibile rimuovere il server. Riprova."
+      "removeFailed": "Impossibile rimuovere il server. Riprova.",
+      "hidden": "Media server nascosti: {{count}}",
+      "hiddenManage": "Mostra nelle impostazioni"
     },
     "browser": {
       "unplayable": "Non riproducibile sul diffusore",

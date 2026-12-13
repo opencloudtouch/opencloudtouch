@@ -187,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Mediaservrar (DLNA)",
-      "description": "Biblioteksökningen frågar själva mediaservern. Svarar den inte i tid vid testet stänger OpenCloudTouch av den. Mappfiltret fungerar alltid.",
       "searchLabel": "Biblioteksökning",
+      "searchHint": {
+        "on": "Sökfältet i presetdialogen söker på hela servern.",
+        "off": "Sökfältet filtrerar bara den öppna mappen.",
+        "unsupported": "Servern har ingen sökning. Fältet filtrerar bara den öppna mappen."
+      },
+      "visibleLabel": "Visa i källdialogen",
+      "visibleSwitchLabel": "Visa {{name}} i källdialogen",
+      "visibleHint": {
+        "on": "Visas när du väljer en mediaserver.",
+        "off": "Dold: visas inte längre när du väljer en mediaserver."
+      },
       "switchLabel": "Biblioteksökning för {{name}}",
       "on": "På",
       "off": "Av",
@@ -1377,7 +1387,9 @@
       "removeText": "Medieservern tas bort från alla högtalare i det här hushållet. Förinställningarna förblir oförändrade.",
       "removeSlots": "Förinställningar på platserna {{slots}} spelar fortfarande från den här servern. De förblir sparade men spelas inte förrän servern har konfigurerats igen.",
       "removeAnyway": "Ta bort ändå",
-      "removeFailed": "Servern kunde inte tas bort. Försök igen."
+      "removeFailed": "Servern kunde inte tas bort. Försök igen.",
+      "hidden": "Dolda mediaservrar: {{count}}",
+      "hiddenManage": "Visa i inställningarna"
     },
     "browser": {
       "unplayable": "Kan inte spelas upp på högtalaren",

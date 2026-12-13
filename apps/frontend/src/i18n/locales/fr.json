@@ -187,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Serveurs multimédias (DLNA)",
-      "description": "La recherche dans la bibliothèque interroge le serveur multimédia lui-même. S'il ne répond pas à temps lors du test, OpenCloudTouch la désactive. Le filtre de dossier fonctionne toujours.",
       "searchLabel": "Recherche dans la bibliothèque",
+      "searchHint": {
+        "on": "Le champ de recherche du dialogue de preset parcourt tout le serveur.",
+        "off": "Le champ de recherche filtre seulement le dossier ouvert.",
+        "unsupported": "Ce serveur n'a pas de recherche. Le champ filtre seulement le dossier ouvert."
+      },
+      "visibleLabel": "Afficher dans le dialogue des sources",
+      "visibleSwitchLabel": "Afficher {{name}} dans le dialogue des sources",
+      "visibleHint": {
+        "on": "Affiché quand tu choisis un serveur multimédia.",
+        "off": "Masqué : n'apparaît plus quand tu choisis un serveur multimédia."
+      },
       "switchLabel": "Recherche dans la bibliothèque de {{name}}",
       "on": "Oui",
       "off": "Non",
@@ -1377,7 +1387,9 @@
       "removeText": "Le serveur multimédia est retiré de toutes les enceintes de ce foyer. Les préréglages restent inchangés.",
       "removeSlots": "Les préréglages des emplacements {{slots}} lisent encore depuis ce serveur. Ils restent enregistrés mais ne fonctionneront plus tant que le serveur n'est pas reconfiguré.",
       "removeAnyway": "Retirer quand même",
-      "removeFailed": "Le serveur n'a pas pu être retiré. Réessaie."
+      "removeFailed": "Le serveur n'a pas pu être retiré. Réessaie.",
+      "hidden": "Serveurs multimédias masqués : {{count}}",
+      "hiddenManage": "Afficher dans les réglages"
     },
     "browser": {
       "unplayable": "Illisible sur l'enceinte",

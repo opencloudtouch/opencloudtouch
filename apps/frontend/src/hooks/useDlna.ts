@@ -26,6 +26,7 @@ import {
   retestSearch,
   searchDlna,
   setSearchEnabled,
+  setServerHidden,
   type DlnaSearchSetting,
   type DlnaSearchStatus,
 } from "../api/dlna";
@@ -208,6 +209,11 @@ function useSettingMutation<V, T extends { setting: DlnaSearchSetting }>(
     },
   });
 }
+
+export const useSetServerHidden = () =>
+  useSettingMutation(async ({ serverId, hidden }: { serverId: string; hidden: boolean }) => ({
+    setting: await setServerHidden(serverId, hidden),
+  }));
 
 export const useSetSearchEnabled = () =>
   useSettingMutation(async ({ serverId, enabled }: { serverId: string; enabled: boolean }) => ({
