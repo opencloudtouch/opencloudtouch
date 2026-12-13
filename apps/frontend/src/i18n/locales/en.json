@@ -187,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Media servers (DLNA)",
-      "description": "Library search asks the media server itself. If the server does not answer in time during the test, OpenCloudTouch switches it off. The folder filter always works.",
       "searchLabel": "Library search",
+      "searchHint": {
+        "on": "The search field in the preset dialog searches the whole server.",
+        "off": "The search field only filters the open folder.",
+        "unsupported": "This server has no search. The field only filters the open folder."
+      },
+      "visibleLabel": "Show in source dialog",
+      "visibleSwitchLabel": "Show {{name}} in the source dialog",
+      "visibleHint": {
+        "on": "Shown when you choose a media server.",
+        "off": "Hidden: no longer appears when you choose a media server."
+      },
       "switchLabel": "Library search for {{name}}",
       "on": "On",
       "off": "Off",
@@ -1377,7 +1387,9 @@
       "removeText": "The media server is removed from all speakers of this household. Presets stay unchanged.",
       "removeSlots": "Presets on slots {{slots}} still play from this server. They stay saved but will not play until the server is set up again.",
       "removeAnyway": "Remove anyway",
-      "removeFailed": "The server could not be removed. Try again."
+      "removeFailed": "The server could not be removed. Try again.",
+      "hidden": "Hidden media servers: {{count}}",
+      "hiddenManage": "Show in settings"
     },
     "browser": {
       "unplayable": "Not playable on the speaker",

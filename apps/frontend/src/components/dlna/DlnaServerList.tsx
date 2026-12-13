@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEnableNativeServer, useNativeServers } from "../../hooks/useDlna";
+import { useEnableNativeServer, useNativeServers, useSearchSettings } from "../../hooks/useDlna";
 import { isApiErrorInstance } from "../../api/types";
 import DeviceOfflineBanner from "../DeviceOfflineBanner";
 import { Icon } from "../Icon";
@@ -26,6 +26,10 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   // Both read the speaker first: in parallel the quick list answers several times slower.
   const native = useNativeServers(deviceId, true, !quick.isFetching);
   const enable = useEnableNativeServer(deviceId);
+  // Servers the user hid in the settings stay out of this list (ids differ in letter case).
+  const hiddenIds = new Set(
+    (useSearchSettings().data ?? []).filter((s) => s.hidden).map((s) => s.server_id.toLowerCase())
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
@@ -73,13 +77,21 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
 
   const { servers: listed = [], migration_failed = false, migration_reason = null } = data ?? {};
   // Set-up servers first, otherwise in the backend's order (sort is stable).
-  const servers = [...listed].sort(
+  const visible = listed.filter((s) => !hiddenIds.has(s.server_id.toLowerCase()));
+  const hiddenCount = listed.length - visible.length;
+  const servers = [...visible].sort(
     (a, b) => Number(b.state === "ready") - Number(a.state === "ready")
   );
   // The search row stays while the full search waits for the quick list and while it runs.
   const searching = native.isPending || native.isFetching || quick.isFetching;
   const searchFailed = !searching && native.isError;
-  if (servers.length === 0) {
+  const hiddenNote = hiddenCount > 0 && (
+    <p className="dsl-hidden ui-small">
+      {t("dlna.servers.hidden", { count: hiddenCount })}{" "}
+      <a href="/settings#st-dlna-title">{t("dlna.servers.hiddenManage")}</a>
+    </p>
+  );
+  if (servers.length === 0 && hiddenCount === 0) {
     return (
       <div className="dsl-empty">
         <p className="wz-status-title">{t("dlna.servers.empty")}</p>
@@ -208,6 +220,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           </div>
         </div>
       )}
+      {hiddenNote}
       {sharedHost && (
         <div className="wz-status wz-status--warning">
           <span className="wz-icon" aria-hidden="true">
