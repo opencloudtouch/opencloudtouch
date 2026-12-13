@@ -1531,7 +1531,8 @@
   "alarms": {
     "title": "Alarmes",
     "intro": "Um alarme desperta uma caixa de som com um preset no horário escolhido. A caixa de som mantém o próprio volume. As caixas de som não têm alarme próprio; o OCT precisa estar em execução.",
-    "serverTime": "Os horários são os do servidor OCT: agora {{time}} ({{zone}}).",
+    "timeZone": "Os horários são do seu fuso horário ({{zone}}).",
+    "serverTime": "Ainda toca pelo relógio do servidor OCT, onde agora são {{time}} ({{zone}}). Para usar o seu fuso horário: edite e salve.",
     "loading": "Carregando alarmes …",
     "none": "Nenhum alarme ainda.",
     "add": "Adicionar alarme",

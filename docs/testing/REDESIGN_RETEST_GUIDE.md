@@ -1143,8 +1143,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Die Seite „Wecker“ ist neu gestaltet: ein Wecker ist eine Karte mit Uhrzeit, Tagen (Mo–So), Gerät, Sender (Preset), Dauer (15/30/60/90 Minuten oder unbegrenzt) und dem Schalter „Lautstärke langsam erhöhen“. Lautstärke und Einblendsekunden gibt es nicht mehr: der Lautsprecher behält die Lautstärke, die er im Standby hatte. Bestehende Wecker werden beim Update übernommen (mit Einblenden wird daraus „langsam erhöhen“). |
-| **Altes Verhalten** | Ein Wecker hatte eine Ziellautstärke und Einblendsekunden und lief ohne Ende. |
+| **Was wurde geändert** | Die Seite „Wecker“ ist neu gestaltet: ein Wecker ist eine Karte mit Uhrzeit, Tagen (Mo–So), Gerät, Sender (Preset), Dauer (15/30/60/90 Minuten oder unbegrenzt) und dem Schalter „Lautstärke langsam erhöhen“. Lautstärke und Einblendsekunden gibt es nicht mehr: der Lautsprecher behält die Lautstärke, die er im Standby hatte. Bestehende Wecker werden beim Update übernommen (mit Einblenden wird daraus „langsam erhöhen“). Ein Wecker klingelt jetzt in der Zeitzone des Browsers, in dem er gespeichert wurde. |
+| **Altes Verhalten** | Ein Wecker hatte eine Ziellautstärke und Einblendsekunden und lief ohne Ende. Er klingelte nach der Uhr des OCT-Servers: Läuft OCT in einem Container mit UTC, kam er in Deutschland ein bis zwei Stunden zu spät. |
 | **Vorher** | Ein Lautsprecher im Standby, Lautstärke 1, mit einem Radio-Preset. |
 
 **Schritte**
@@ -1153,16 +1153,18 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 3. Warten, bis die Zeit erreicht ist.
 4. Die Seite neu laden; danach den Wecker löschen (Bestätigung) und den Lautsprecher in den Standby schalten.
 5. Zweiter Durchgang: Dauer 15 Minuten, „Lautstärke langsam erhöhen“ an, Standby-Lautstärke vorher auf 10 stellen; Tage so wählen, dass der Wecker heute noch klingelt.
+6. Nur wenn es schon vor dem Update Wecker gab: den Hinweis an diesem Wecker lesen, ihn bearbeiten und ohne Änderung speichern.
 
 **Erwartet**
-- Oben steht die Zeit des OCT-Servers mit Zeitzone.
+- Oben steht deine Zeitzone, zum Beispiel „Europe/Berlin“.
+- Ein Wecker von vor dem Update zeigt die Uhrzeit des OCT-Servers und klingelt danach; nach dem Speichern ist der Hinweis weg und der Wecker klingelt nach deiner Uhr.
 - Zur eingestellten Zeit geht der Lautsprecher an und spielt das Preset in der Lautstärke, die er im Standby hatte (Durchgang 1: 1).
 - Durchgang 2: Es beginnt leise und wird bis Lautstärke 10 lauter; nach 15 Minuten geht der Lautsprecher in den Standby. Wurde er vorher von Hand ausgeschaltet, passiert nichts.
 - Nach dem Neuladen steht beim Wecker „Zuletzt …: gespielt“; ein einmaliger Wecker steht danach auf aus.
 - Ein Wecker auf einem leeren Preset zeigt „nichts gespielt (Preset leer?)“.
 - Alle Tasten sind mindestens 44 px hoch; ausgewählte Tage und die gewählte Dauer sind auch ohne Farbe erkennbar (fett, Rahmen).
 
-**Automatisch:** `tests/hardware-pw/alarm.spec.ts`. Die Dauer „danach aus“ und das langsame Erhöhen sind nur durch Unit-Tests abgedeckt und hier von Hand zu prüfen.
+**Automatisch:** `tests/hardware-pw/alarm.spec.ts` (der Browser läuft dabei in der Zeitzone Tokio). Die Dauer „danach aus“ und das langsame Erhöhen sind nur durch Unit-Tests abgedeckt und hier von Hand zu prüfen.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1372,6 +1374,7 @@ dafür bereits bereinigt.
 | `tests/hardware/language-wake.cy.ts` (T40) | 2026-12-10 | grün nach dem Werksreset und dem Assistenten: kein Aufwachen in SETUP |
 | `tests/hardware-pw/sleep-timer-restart.spec.ts` (T42) | 2026-12-10 | grün: nach dem Neustart der Test-OCT lief der Timer mit 114 s Rest weiter; Standby, Lautstärke 1 |
 | `tests/hardware-pw/alarm.spec.ts` (T43) | 2026-12-10 | grün: einmaliger Wecker auf Radio-Preset 2 weckte das Testgerät bei Lautstärke 1; Ergebnis „gespielt“, Wecker danach aus |
+| `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | nicht gelaufen | nach der Umstellung auf Zeitzonen noch nicht ausgeführt |
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | nicht gelaufen | auf dem Testgerät noch nicht ausgeführt |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 

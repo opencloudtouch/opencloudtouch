@@ -1531,7 +1531,8 @@
   "alarms": {
     "title": "Larm",
     "intro": "Ett larm väcker en högtalare med en förinställning vid vald tid. Högtalaren behåller sin egen volym. Högtalarna har inget eget larm; OCT måste vara igång.",
-    "serverTime": "Tiderna gäller OCT-serverns tid: nu {{time}} ({{zone}}).",
+    "timeZone": "Väckningstiderna gäller din tidszon ({{zone}}).",
+    "serverTime": "Ringer fortfarande enligt OCT-serverns klocka, där klockan nu är {{time}} ({{zone}}). För din tidszon: redigera och spara.",
     "loading": "Läser in larm …",
     "none": "Inga larm ännu.",
     "add": "Lägg till larm",

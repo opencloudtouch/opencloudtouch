@@ -4,7 +4,8 @@
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID, CYPRESS_HW_PRESET (a radio slot) and CYPRESS_HW_ALARM=1.
- * The browser and the test OCT run on the same host, so the page's clock is the server's. Sets a
+ * The browser runs in another time zone than the test OCT (a container is usually in UTC): an alarm
+ * that ignored its zone would not ring within the test. Sets a
  * one-time alarm two minutes ahead (unlimited duration, no slow volume raise), waits for the speaker to play
  * the preset, checks the page reports "played" and the alarm switched itself off, then deletes it.
  * The alarm sets no volume of its own: the speaker keeps the volume it had in standby (1). The
@@ -16,7 +17,8 @@ const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 const deviceId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
 const slot = Number(process.env.CYPRESS_HW_PRESET);
 
-test.use({ locale: "de-DE" });
+const timezoneId = "Asia/Tokyo";
+test.use({ locale: "de-DE", timezoneId });
 test.skip(
   !oct || !deviceId || !(slot >= 1 && slot <= 6) || process.env.CYPRESS_HW_ALARM !== "1",
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_PRESET and _HW_ALARM=1"
@@ -51,8 +53,11 @@ test("a one-time alarm wakes the speaker on its preset and keeps its standby vol
   page,
 }) => {
   // Two minutes ahead, so the alarm cannot fall into the minute it is saved in
-  const at = new Date(Date.now() + 120000);
-  const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  const time = new Date(Date.now() + 120000).toLocaleTimeString("de-DE", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: timezoneId,
+  });
 
   await page.goto(`${oct}/alarms?device=${deviceId}`);
   await page.getByTestId("alarm-add").click();

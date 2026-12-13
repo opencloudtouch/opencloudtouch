@@ -52,6 +52,15 @@ async def test_create_list_update_delete(client):
     assert client.get("/api/alarms").json()["alarms"] == []
 
 
+async def test_an_alarm_keeps_the_time_zone_it_was_set_in(client):
+    created = client.post("/api/alarms", json={**BODY, "time_zone": "Europe/Berlin"})
+    assert created.status_code == 201
+    path = f"/api/alarms/{created.json()['id']}"
+    assert client.get("/api/alarms").json()["alarms"][0]["time_zone"] == "Europe/Berlin"
+    changed = client.put(path, json={**BODY, "time_zone": "America/New_York"})
+    assert changed.json()["time_zone"] == "America/New_York"
+
+
 async def test_unknown_alarm_and_speaker_give_404(client):
     assert client.put("/api/alarms/99", json=BODY).status_code == 404
     assert client.delete("/api/alarms/99").status_code == 404
@@ -72,6 +81,9 @@ async def test_unknown_alarm_and_speaker_give_404(client):
         {"duration": 45},
         {"duration": 120},
         {"raise_volume": "slowly"},
+        {"time_zone": "Mars/Olympus"},
+        {"time_zone": "../etc/passwd"},
+        {"time_zone": ""},
     ],
 )
 async def test_invalid_alarms_are_refused(client, change):

@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -12,7 +13,11 @@ class AlarmIn(BaseModel):
     )
     time: str = Field(
         pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
-        description="HH:MM in the OCT server's local time",
+        description="HH:MM in the alarm's time zone",
+    )
+    time_zone: str | None = Field(
+        default=None,
+        description="IANA time zone of time and days, e.g. Europe/Berlin; null: the OCT server's",
     )
     days: list[int] = Field(
         default_factory=list,
@@ -28,6 +33,17 @@ class AlarmIn(BaseModel):
         description="Start quietly and raise the volume to the speaker's own volume (the one it keeps in standby)",
     )
     enabled: bool = True
+
+    @field_validator("time_zone")
+    @classmethod
+    def _known_zone(cls, zone: str | None) -> str | None:
+        if zone is None:
+            return None
+        try:
+            ZoneInfo(zone)
+        except (KeyError, ValueError, OSError) as exc:
+            raise ValueError("unknown time zone") from exc
+        return zone
 
     @field_validator("days")
     @classmethod

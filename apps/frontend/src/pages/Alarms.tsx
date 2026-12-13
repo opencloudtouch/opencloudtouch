@@ -1,8 +1,8 @@
 /**
  * Alarms ("Wecker", Milestone 13): kept by OCT, the speakers have none. At the time OCT wakes the
  * speaker on a preset; it keeps its own volume, optionally rising slowly from quiet, and goes
- * back to standby after the chosen duration. Times are the OCT server's local time, shown at
- * the top.
+ * back to standby after the chosen duration. An alarm rings in the time zone of the browser it was
+ * saved in; one from before that rings by the OCT server's clock until it is saved again.
  */
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,14 +27,15 @@ const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const PRESETS = [1, 2, 3, 4, 5, 6];
 const DURATIONS = [15, 30, 60, 90] as const;
 type Device = { device_id: string; name: string };
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** Short weekday name, 0 = Monday (1 Jan 2024 was a Monday). */
 const weekday = (day: number, language: string) =>
   new Intl.DateTimeFormat(language, { weekday: "short" }).format(new Date(2024, 0, 1 + day));
 
 function toInput(alarm: Alarm): AlarmIn {
-  const { device_id, time, days, preset, duration, raise_volume, enabled } = alarm;
-  return { device_id, time, days, preset, duration, raise_volume, enabled };
+  const { device_id, time, days, preset, duration, raise_volume, enabled, time_zone } = alarm;
+  return { device_id, time, days, preset, duration, raise_volume, enabled, time_zone };
 }
 
 /** Station names of a speaker's presets by slot; empty while unknown (the label is then "Preset n"). */
@@ -83,7 +84,7 @@ function AlarmForm({
     setBusy(true);
     setError(null);
     try {
-      await onSave(alarm);
+      await onSave({ ...alarm, time_zone: browserZone() });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -222,12 +223,15 @@ function AlarmForm({
 function AlarmRow({
   alarm,
   deviceName,
+  serverClock,
   onToggle,
   onEdit,
   onDelete,
 }: Readonly<{
   alarm: Alarm;
   deviceName: string;
+  /** The server's own time and zone, for an alarm without a time zone. */
+  serverClock: { time: string; zone: string };
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -274,7 +278,13 @@ function AlarmRow({
         <span className="al-meta">
           <b>{presetLabel(t, alarm.preset, names)}</b> · {lasts}
           {alarm.raise_volume && ` · ${t("alarms.raiseVolume")}`} · {deviceName}
+          {alarm.time_zone && alarm.time_zone !== browserZone() && ` · ${alarm.time_zone}`}
         </span>
+        {!alarm.time_zone && (
+          <span className="ui-small" data-testid="alarm-server-time">
+            {t("alarms.serverTime", serverClock)}
+          </span>
+        )}
         <span
           className="ui-small al-result"
           data-testid="alarm-result"
@@ -312,7 +322,7 @@ function AlarmRow({
 }
 
 export default function Alarms() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: devices = [] } = useDevices();
   const { data, isLoading, error } = useQuery({ queryKey: ["alarms"], queryFn: listAlarms });
@@ -357,17 +367,9 @@ export default function Alarms() {
     <div className="dg" data-testid="alarms-page">
       <h1 className="ui-h1">{t("alarms.title")}</h1>
       <p>{t("alarms.intro")}</p>
-      {data && (
-        <p className="ui-small" data-testid="alarm-server-time">
-          {t("alarms.serverTime", {
-            time: new Date(data.server_time).toLocaleTimeString(i18n.language, {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            zone: data.time_zone,
-          })}
-        </p>
-      )}
+      <p className="ui-small" data-testid="alarm-time-zone">
+        {t("alarms.timeZone", { zone: browserZone() })}
+      </p>
       {status && (
         <p
           className={status.ok ? "ui-small" : "ui-field-error"}
@@ -413,6 +415,11 @@ export default function Alarms() {
                 key={alarm.id}
                 alarm={alarm}
                 deviceName={nameOf(alarm.device_id)}
+                // HH:MM as the server wrote it: a Date would turn it into the browser's time
+                serverClock={{
+                  time: data?.server_time.slice(11, 16) ?? "",
+                  zone: data?.time_zone ?? "",
+                }}
                 onToggle={() =>
                   void run(
                     () => updateAlarm(alarm.id, { ...toInput(alarm), enabled: !alarm.enabled }),

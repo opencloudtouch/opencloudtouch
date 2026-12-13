@@ -2440,7 +2440,7 @@ export interface paths {
     };
     /**
      * List Alarms
-     * @description All alarms, with the OCT server's local time and time zone they ring in.
+     * @description All alarms, with the OCT server's local time for alarms without a time zone.
      */
     get: operations["list_alarms_api_alarms_get"];
     put?: never;
@@ -2982,9 +2982,14 @@ export interface components {
       device_id: string;
       /**
        * Time
-       * @description HH:MM in the OCT server's local time
+       * @description HH:MM in the alarm's time zone
        */
       time: string;
+      /**
+       * Time Zone
+       * @description IANA time zone of time and days, e.g. Europe/Berlin; null: the OCT server's
+       */
+      time_zone?: string | null;
       /**
        * Days
        * @description Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off
@@ -3030,9 +3035,14 @@ export interface components {
       device_id: string;
       /**
        * Time
-       * @description HH:MM in the OCT server's local time
+       * @description HH:MM in the alarm's time zone
        */
       time: string;
+      /**
+       * Time Zone
+       * @description IANA time zone of time and days, e.g. Europe/Berlin; null: the OCT server's
+       */
+      time_zone?: string | null;
       /**
        * Days
        * @description Weekdays 0 (Monday) to 6 (Sunday); empty: once, then it switches itself off
