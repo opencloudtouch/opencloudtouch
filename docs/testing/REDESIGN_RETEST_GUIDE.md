@@ -1221,18 +1221,18 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Unter dem Gerätenamen stehen die zwei Timer-Pillen „Aus-Timer“ und „Ein-Timer“ statt des Eingabefelds. Shuffle, Zurück, Play, Weiter und Wiederholen stehen in einer Reihe, die Lautstärke direkt darunter. Die Timer hängen nicht vom Zustand des Lautsprechers ab; nur ein Zonen-Mitglied folgt dem Aus-Timer des Masters. Der Countdown beginnt sofort mit der gewählten Zeit, auch wenn die Uhren von Server und Browser verschieden gehen. |
-| **Altes Verhalten** | Das Sleep-Timer-Formular belegte einen eigenen Block; Shuffle und Wiederholen standen in einer zweiten Reihe. Der Countdown zeigte in der ersten Sekunde zu viel an, umso mehr, je länger die Seite schon offen war (zum Beispiel 414:00 statt 1:00). |
+| **Was wurde geändert** | Unter dem Gerätenamen stehen die zwei Timer-Pillen „Aus-Timer“ und „Ein-Timer“ statt des Eingabefelds. Zurück, Play und Weiter stehen in einer Reihe; Shuffle und Wiederholen sitzen mittig darunter, jeweils unter der Lücke zwischen zwei Tasten (wie olympische Ringe), die Lautstärke direkt darunter. Die Timer hängen nicht vom Zustand des Lautsprechers ab; nur ein Zonen-Mitglied folgt dem Aus-Timer des Masters. Der Countdown beginnt sofort mit der gewählten Zeit, auch wenn die Uhren von Server und Browser verschieden gehen. |
+| **Altes Verhalten** | Das Sleep-Timer-Formular belegte einen eigenen Block; Shuffle und Wiederholen standen in einer zweiten Reihe (zwischenzeitlich in einer Reihe mit den anderen drei). Der Countdown zeigte in der ersten Sekunde zu viel an, umso mehr, je länger die Seite schon offen war (zum Beispiel 414:00 statt 1:00). |
 | **Vorher** | Ein Gerät im Standby und eines mit laufender Wiedergabe; ein Handy (Breite 320–390 px) und ein Desktop-Browser. |
 
 **Schritte**
-1. Die Gerätekarte auf dem Handy und am Desktop ansehen; die Seite seitlich nicht scrollen.
+1. Die Gerätekarte auf dem Handy (320, 360 und 390 px Breite) und am Desktop ansehen; die Seite seitlich nicht scrollen.
 2. Beim Gerät im Standby beide Pillen antippen.
 3. Aus-Timer „30“ wählen; die Pille zeigt den Countdown; antippen → „+15“, dann „Beenden“.
 4. Die Seite mindestens 2 Minuten offen lassen, ohne einen Timer zu stellen. Dann den Aus-Timer auf 1 Minute stellen und sofort auf die Pille schauen.
 
 **Erwartet**
-- Fünf Tasten in einer Reihe, kein seitliches Scrollen, alle gut treffbar.
+- Drei Tasten oben, Shuffle und Wiederholen darunter in den Lücken; kein seitliches Scrollen, alle Tasten mindestens 44 px groß mit Abstand zueinander.
 - Beide Pillen sind im Standby bedienbar.
 - Der Countdown läuft, „+15“ verlängert, „Beenden“ löscht den Timer.
 - Der Countdown beginnt bei 1:00 und nie mit einer höheren Zeit.
@@ -1291,6 +1291,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Die Bibliothekssuche des Servers bleibt davon unberührt.
 
 **Automatisch:** `tests/hardware-pw/dlna-hidden.spec.ts` (Einstellung bleibt nach dem Neuladen erhalten).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T49 — Wecker-Seite nach dem Regelwerk
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jeder Wecker hat einen benannten Schalter „Wecker aktiv“ mit einer Zeile, was er gerade bewirkt. „Löschen“ ist rot umrandet. Die Uhrzeit wählst du mit zwei Listen (Stunde, Minute) statt mit der Auswahl des Betriebssystems. Die Dauer-Tasten tragen die Einheit („30 min“). Wochentage und Dauer brechen auf dem Handy sauber um. Ohne Wecker erscheint ein Leerzustand mit „Wecker hinzufügen“. Schlägt das Laden fehl, gibt es „Erneut versuchen“. Der Einleitungstext ist auf eine Zeile gekürzt; die Bedingung „OCT muss laufen“ steht extra. |
+| **Altes Verhalten** | Der Schalter hieß nur „Ein“. „Löschen“ sah aus wie „Bearbeiten“. Die Uhrzeit öffnete die System-Auswahl. Ohne Wecker stand nur ein Satz da. |
+| **Vorher** | Ein Handy (Breite 375 px) und ein Desktop-Browser; ein Lautsprecher mit mindestens einem Preset. |
+
+**Schritte**
+1. Wecker öffnen, ohne Wecker: Leerzustand mit Knopf „Wecker hinzufügen“.
+2. Wecker anlegen: Uhrzeit mit den zwei Listen wählen, Wochentage und Dauer antippen.
+3. In der Liste den Schalter aus- und wieder einschalten; die Zeile unter dem Namen ändert sich.
+4. „Löschen“ antippen: der Dialog fragt nach, der Fokus liegt auf „Abbrechen“.
+
+**Erwartet**
+- Der Schalter und die Zeile darunter erklären sich ohne weiteren Text.
+- Die Uhrzeit lässt sich ohne System-Auswahl einstellen; gespeicherte Zeiten erscheinen unverändert (z. B. 06:45).
+- Alle Wochentage und Dauer-Tasten sind mindestens 44 px groß mit Abstand und laufen nicht über den Rand.
+
+**Automatisch:** `tests/hardware-pw/alarm.spec.ts` (nutzt die neuen Stunden- und Minuten-Listen).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

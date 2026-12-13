@@ -26,7 +26,7 @@
   justify-content: center;
   gap: var(--space-sm);
   border: 1px solid var(--ui-control-border);
-  border-radius: 22px;
+  border-radius: var(--border-radius-pill);
   background: transparent;
   color: var(--text-primary);
   font-size: var(--fs-body);
@@ -70,7 +70,7 @@ span.tm-pill--on:hover {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--ui-control-border);
-  border-radius: 22px;
+  border-radius: var(--border-radius-pill);
   background: transparent;
   color: var(--text-primary);
   font-size: var(--fs-body);
@@ -87,7 +87,7 @@ span.tm-pill--on:hover {
   padding: 0 16px;
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .tm-chip--go:hover {
   background: var(--color-accent-hover);
