@@ -504,6 +504,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/dlna/servers/{server_id}/hidden:
+    put:
+      tags:
+      - dlna
+      summary: Set Hidden
+      description: The user hides the server from the source dialog or shows it again.
+      operationId: set_hidden_api_dlna_servers__server_id__hidden_put
+      parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Server Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Body_set_hidden_api_dlna_servers__server_id__hidden_put'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlnaSearchSetting'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/dlna/servers/{server_id}/search/retest:
     post:
       tags:
@@ -4909,6 +4942,15 @@ components:
       required:
       - source
       title: Body_select_source_api_devices__device_id__source_put
+    Body_set_hidden_api_dlna_servers__server_id__hidden_put:
+      properties:
+        hidden:
+          type: boolean
+          title: Hidden
+      type: object
+      required:
+      - hidden
+      title: Body_set_hidden_api_dlna_servers__server_id__hidden_put
     Body_set_mute_api_devices__device_id__mute_put:
       properties:
         muted:
@@ -5858,6 +5900,10 @@ components:
           - type: string
           - type: 'null'
           title: Host
+        hidden:
+          type: boolean
+          title: Hidden
+          default: false
       type: object
       required:
       - state

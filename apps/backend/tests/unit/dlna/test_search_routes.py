@@ -30,6 +30,7 @@ def deps():
     dlna.get_servers.return_value = [SERVER]
     dlna.resolve.return_value = SERVER
     dlna.search_status.return_value = _status()
+    dlna.is_hidden.return_value = False
     app = FastAPI()
     register_exception_handlers(app)
     app.include_router(router)
@@ -52,6 +53,7 @@ def test_list_uses_known_servers_unless_asked_to_discover(deps):
             "error_code": None,
             "failed_at": None,
             "timeout_seconds": 3.0,
+            "hidden": False,
         }
     ]
     dlna.get_servers.assert_not_awaited()
@@ -85,3 +87,12 @@ def test_retest_returns_steps_outcome_and_setting(deps):
         {"field": "upnp:album", "result": "slow", "seconds": 3.0},
     ]
     assert body["setting"]["state"] == "ok"
+
+
+def test_put_hidden_saves_the_choice_and_returns_the_setting(deps):
+    client, dlna = deps
+    dlna.is_hidden.return_value = True
+    body = client.put("/api/dlna/servers/u1/hidden", json={"hidden": True}).json()
+    dlna.set_hidden.assert_awaited_once_with("u1", hidden=True)
+    assert body["hidden"] is True
+    assert body["server_id"] == "u1"
