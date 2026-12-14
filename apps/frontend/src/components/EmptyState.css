@@ -113,10 +113,10 @@
 .es-cta--primary:hover:not(:disabled) {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .es-cta--primary:hover:not(:disabled) .spinner-small {
-  border-top-color: #fff;
+  border-top-color: var(--color-text-primary);
 }
 .es-cta--secondary:hover:not(:disabled) {
   background: var(--bg-tertiary);

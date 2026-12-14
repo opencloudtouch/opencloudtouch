@@ -1342,6 +1342,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Automatisch:** Unit-Tests mit einem nachgebildeten Lautsprecher, der nicht antwortet (`tests/unit/devices/test_sync_service.py`, `test_client_off_event_loop.py`). Kein Hardware-Test: Dieser Zustand lässt sich am Testgerät nicht gezielt herstellen.
 
+---
+
+### T50 — Restliche Seiten nach dem Regelwerk
+
+| | |
+|---|---|
+| **Was wurde geändert** | Server-Backups: Löschen ist rot umrandet, jeder Eintrag zeigt Datum, Größe und Prüfsumme als kurze Liste, ohne Backups gibt es einen Leerzustand, schlägt das Laden fehl, erscheint „Erneut versuchen“ statt einer leeren Liste. Diagnose und Zonen bieten bei einem Ladefehler ebenfalls „Erneut versuchen“. „Entfernen“ in der Medienserver-Liste ist rot umrandet. Häkchen im Einrichtungsassistenten und in der Zonen-Auswahl sehen überall gleich aus (kein System-Häkchen mehr). Abstände zwischen Tasten sind mindestens 8 px; Farben, Radien und Schriftgrößen kommen aus den Design-Variablen. |
+| **Altes Verhalten** | Löschen und Wiederherstellen sahen gleich aus. Ein Ladefehler zeigte „keine Backups“ bzw. nur eine Fehlermeldung ohne Knopf. Häkchen hatten das Aussehen des Betriebssystems. |
+| **Vorher** | Handy (320–375 px) und Desktop; ein Lautsprecher, am besten mit mindestens einem Backup. |
+
+**Schritte**
+1. Einstellungen → Server-Backups: Liste prüfen; „Löschen“ ist rot umrandet, „Wiederherstellen“ nicht.
+2. Server kurz stoppen und die Seite neu laden: Fehlermeldung mit „Erneut versuchen“; Server starten und antippen: Liste erscheint.
+3. Das Gleiche bei Über → Diagnose und bei Zonen.
+4. Einrichtungsassistent, Schritt „USB vorbereiten“ und „Hosts“: Häkchen antippen.
+5. Navigationsleiste bei 320 px: nichts läuft über, Abstände zwischen den Einträgen sichtbar.
+
+**Erwartet**
+- Bei jedem Ladefehler gibt es einen Knopf „Erneut versuchen“, der die Daten nachlädt.
+- Häkchen haben überall dieselbe Form und einen sichtbaren Fokusrahmen.
+- Die Seiten sehen sonst unverändert aus (keine verschobenen Farben oder Größen).
+
+**Automatisch:** Unit-Tests der Seiten; kein eigener Hardware-Test (keine neue Geräte-Funktion).
+
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---

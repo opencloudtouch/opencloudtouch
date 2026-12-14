@@ -271,15 +271,16 @@ export default function Step2USBPreparation({
           </h3>
           <div className="usb-checklist">
             <label className="usb-checklist-item">
-              <input type="checkbox" />
+              <input type="checkbox" className="ui-check" />
               <span>{t("setup.wizard.step2.checkFat32")}</span>
             </label>
             <label className="usb-checklist-item">
-              <input type="checkbox" />
+              <input type="checkbox" className="ui-check" />
               <span>{t("setup.wizard.step2.checkFileEmpty")}</span>
             </label>
             <label className="usb-checklist-item">
               <input
+                className="ui-check"
                 type="checkbox"
                 checked={usbReady}
                 onChange={(e) => setUsbReady(e.target.checked)}

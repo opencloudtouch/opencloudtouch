@@ -139,7 +139,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   font-size: var(--fs-lg);
   font-weight: var(--font-weight-bold);
 }
@@ -252,17 +252,9 @@
 .usb-checklist-item:hover {
   border-color: var(--primary-color);
 }
-.usb-checklist-item input[type="checkbox"] {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--color-accent);
-  cursor: pointer;
-}
 .usb-checklist-item:has(input:checked) {
   background: rgba(76, 175, 80, 0.1);
-  border-color: #4caf50;
+  border-color: var(--color-success);
 }
 .usb-checklist-item:has(input:focus-visible) {
   outline: 2px solid var(--color-accent);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router";
@@ -87,6 +87,22 @@ describe("Diagnostics Page", () => {
       expectNoRawText(document, "Network failure");
       expect(screen.getByRole("alert")).toBeInTheDocument();
     });
+  });
+
+  it("offers Retry in the error state and reloads the data", async () => {
+    mockedGetDiagnostics.mockRejectedValueOnce(new Error("Network failure"));
+    mockedGetDiagnostics.mockResolvedValueOnce(MOCK_RESPONSE);
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+    expect(mockedGetDiagnostics).toHaveBeenCalledTimes(2);
   });
 
   it("renders server info after loading", async () => {

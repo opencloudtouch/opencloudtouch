@@ -78,7 +78,7 @@
     linear-gradient(rgba(var(--primary-rgb), 0.2), rgba(var(--primary-rgb), 0.2)),
     var(--color-bg-card);
   box-shadow: inset 0 0 0 2px var(--primary-color);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .rs-src button:focus-visible {
   outline-offset: -4px;
@@ -117,7 +117,7 @@
   background: var(--bg-tertiary);
 }
 .rs-sub-seg button[aria-pressed="true"] {
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .rs-sub-seg button[aria-pressed="true"]::after {
   content: "";
@@ -215,7 +215,7 @@
 .rs-scroll::-webkit-scrollbar-thumb {
   min-height: 48px;
   border: 4px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--border-radius-pill);
   background: var(--sb-thumb);
   background-clip: padding-box;
 }
@@ -309,7 +309,7 @@
   height: 100%;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--color-text-primary);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-bold);
 }
@@ -586,7 +586,7 @@
 }
 .ls-clear:hover .ls-clear-dot {
   background: rgba(255, 255, 255, 0.26);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .ls-clear:active .ls-clear-dot {
   background: rgba(255, 255, 255, 0.36);
@@ -613,7 +613,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .dlg-sub {
   margin: 2px 0 0;

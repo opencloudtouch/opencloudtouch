@@ -9,7 +9,7 @@
  */
 
 import { describe, test, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode, HTMLAttributes } from "react";
 import MultiRoom from "../../src/pages/MultiRoom";
@@ -480,6 +480,14 @@ describe("MultiRoom - Loading & Error States", () => {
 
     expect(screen.getByText(/Error loading/i)).toBeInTheDocument();
     expect(screen.getByText("Network Error")).toBeInTheDocument();
+  });
+
+  test("error state offers Retry that refetches the zones", () => {
+    mockZonesState = { zones: [], isLoading: false, error: "Network Error" };
+    render(<MultiRoom devices={mockDevices} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mockRefetch).toHaveBeenCalled();
   });
 
   test("should show empty state when no zones exist", () => {
