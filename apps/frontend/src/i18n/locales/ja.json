@@ -1609,5 +1609,12 @@
     "customDuration": "時間を指定",
     "timeOfDay": "時刻",
     "alarmsLink": "毎日鳴らす？アラームを設定"
+  },
+  "connection": {
+    "reconnectingTitle": "OCT との接続が切れました",
+    "reconnectingHint": "自動的に再接続しています。今行った操作の結果は表示されない場合があります。",
+    "lostTitle": "OCT に接続できません",
+    "lostHint": "ページを再接続できませんでした。表示中の状態は古い可能性があります。",
+    "connectNow": "今すぐ接続"
   }
 }

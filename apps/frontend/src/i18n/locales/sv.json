@@ -1609,5 +1609,12 @@
     "customDuration": "Egen längd",
     "timeOfDay": "Tid på dygnet",
     "alarmsLink": "Varje dag? Lägg till ett larm"
+  },
+  "connection": {
+    "reconnectingTitle": "Anslutningen till OCT bröts",
+    "reconnectingHint": "Återansluter automatiskt. Åtgärder du trycker på nu visar kanske inte sitt resultat.",
+    "lostTitle": "Ingen anslutning till OCT",
+    "lostHint": "Sidan kunde inte återansluta. Visade lägen kan vara föråldrade.",
+    "connectNow": "Anslut nu"
   }
 }

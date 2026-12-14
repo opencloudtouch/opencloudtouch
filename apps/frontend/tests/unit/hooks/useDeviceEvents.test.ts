@@ -373,4 +373,123 @@ describe("useDeviceEvents", () => {
       vi.useRealTimers();
     }
   });
+
+  describe("connection status", () => {
+    const lastSource = () =>
+      ControllableEventSource.instances[ControllableEventSource.instances.length - 1]!;
+
+    it("is connecting until the stream opens, then connected", () => {
+      const { result, unmount } = renderHook(() => useDeviceEvents());
+      expect(result.current.status).toBe("connecting");
+      act(() => lastSource().simulateOpen());
+      expect(result.current.status).toBe("connected");
+      unmount();
+    });
+
+    it("tries three times on its own before it asks the user", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateError()); // the connection is lost
+        expect(result.current.status).toBe("reconnecting");
+
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          act(() => {
+            vi.advanceTimersByTime(6000);
+          });
+          // attempt n has been started and fails
+          expect(ControllableEventSource.instances).toHaveLength(1 + attempt);
+          act(() => lastSource().simulateError());
+          expect(result.current.status).toBe(attempt < 3 ? "reconnecting" : "disconnected");
+        }
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("is connected again, with a fresh attempt count, once a retry opens", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateError());
+        act(() => {
+          vi.advanceTimersByTime(6000);
+        });
+        act(() => lastSource().simulateOpen());
+        expect(result.current.status).toBe("connected");
+        // a later loss starts the three attempts again
+        act(() => lastSource().simulateError());
+        expect(result.current.status).toBe("reconnecting");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("keeps trying slowly after it gave up, and recovers by itself", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        for (let i = 0; i < 4; i++) {
+          act(() => lastSource().simulateError());
+          act(() => {
+            vi.advanceTimersByTime(6000);
+          });
+        }
+        act(() => lastSource().simulateError());
+        expect(result.current.status).toBe("disconnected");
+        const before = ControllableEventSource.instances.length;
+        act(() => {
+          vi.advanceTimersByTime(30_000);
+        });
+        expect(ControllableEventSource.instances.length).toBeGreaterThan(before);
+        act(() => lastSource().simulateOpen());
+        expect(result.current.status).toBe("connected");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("reconnect() at once starts a new connection and a fresh count", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        for (let i = 0; i < 4; i++) {
+          act(() => lastSource().simulateError());
+          act(() => {
+            vi.advanceTimersByTime(6000);
+          });
+        }
+        act(() => lastSource().simulateError());
+        expect(result.current.status).toBe("disconnected");
+        const before = ControllableEventSource.instances.length;
+        act(() => result.current.reconnect());
+        expect(ControllableEventSource.instances).toHaveLength(before + 1);
+        expect(result.current.status).toBe("reconnecting");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("counts a silent stream as a lost connection", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => {
+          vi.advanceTimersByTime(60_000);
+        });
+        expect(["reconnecting", "connecting"]).toContain(result.current.status);
+        expect(result.current.status).not.toBe("connected");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

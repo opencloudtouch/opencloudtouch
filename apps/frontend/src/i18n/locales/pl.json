@@ -1609,5 +1609,12 @@
     "customDuration": "Własny czas",
     "timeOfDay": "Godzina",
     "alarmsLink": "Codziennie? Ustaw budzik"
+  },
+  "connection": {
+    "reconnectingTitle": "Utracono połączenie z OCT",
+    "reconnectingHint": "Trwa automatyczne ponowne łączenie. Akcje wykonane teraz mogą nie pokazać wyniku.",
+    "lostTitle": "Brak połączenia z OCT",
+    "lostHint": "Strona nie mogła połączyć się ponownie. Wyświetlane stany mogą być nieaktualne.",
+    "connectNow": "Połącz teraz"
   }
 }

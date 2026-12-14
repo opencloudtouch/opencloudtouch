@@ -1420,6 +1420,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T54 — Verbindungsabbruch: Hinweis, drei Versuche, „Jetzt verbinden“
+
+| | |
+|---|---|
+| **Was wurde geändert** | Reißt die Live-Verbindung zu OCT ab, erscheint oben ein gelber Hinweis „Verbindung zu OCT unterbrochen“. Die Seite versucht dreimal selbst, sich neu zu verbinden (nach etwa 1, 3 und 5 Sekunden). Erst wenn alle drei scheitern, wechselt der Hinweis zu „Keine Verbindung zu OCT“ und zeigt den Knopf „Jetzt verbinden“; im Hintergrund versucht sie weiter alle 15 Sekunden. Steht die Verbindung wieder, verschwindet der Hinweis. Schlägt ein Befehl fehl (Power, Play/Pause, Tasten), zeigt die Meldung „Erneut versuchen“. Nichts wird heimlich später nachgeholt. |
+| **Altes Verhalten** | Ohne Verbindung zeigte die Seite alte Zustände („Startet…“ blieb stehen, ein Preset zeigte „Läuft“, obwohl der Lautsprecher etwas anderes spielte), ohne dass es jemand erfuhr. |
+| **Vorher** | Ein Rechner mit Browser, auf dem OCT-Server und Lautsprecher laufen. |
+
+**Schritte**
+1. Geräteseite öffnen; es ist kein Hinweis zu sehen.
+2. Den OCT-Server anhalten (oder in den Browser-Entwicklerwerkzeugen unter „Netzwerk“ auf „Offline“ stellen) und die Seite offen lassen.
+3. Etwa 10 Sekunden warten; beobachten, wann der Knopf „Jetzt verbinden“ erscheint.
+4. Den Server wieder starten und „Jetzt verbinden“ antippen.
+5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen; in der Meldung „Erneut versuchen“ antippen, nachdem der Server wieder läuft.
+
+**Erwartet**
+- Der gelbe Hinweis erscheint nach etwa einer Sekunde ohne Knopf; der Knopf kommt erst nach den drei Versuchen (etwa 10 Sekunden).
+- Nach „Jetzt verbinden“ (oder von selbst nach spätestens 15 Sekunden, wenn der Server wieder läuft) ist der Hinweis weg und die Seite zeigt den aktuellen Zustand.
+- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt; erst „Erneut versuchen“ sendet ihn noch einmal.
+
+**Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`); `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1556,6 +1582,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | 2026-12-13 | erst rot (der Test-OCT lieferte noch die alte Wecker-Seite ohne Zeitzone aus, kein Produktfehler), nach dem richtigen Build grün: klingelte auf die Sekunde, Lautstärke 1 |
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | nicht gelaufen | im Netz mit Medienservern noch nicht ausgeführt |
+| `tests/hardware-pw/connection-banner.spec.ts` (T54) | nicht gelaufen | gegen einen echten OCT-Server noch nicht ausgeführt |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**
