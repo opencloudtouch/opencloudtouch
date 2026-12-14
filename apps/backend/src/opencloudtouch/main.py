@@ -482,14 +482,15 @@ async def _init_websocket_pipeline(
     )
     app.state.ws_manager = ws_manager
 
-    # Wire device sync → WS reconnect for IP changes
-    app.state.device_service.set_on_device_synced(ws_manager.ensure_connection)
-
-    # Connect to all known devices
+    # Mock speakers have no WebSocket: a failing connection would show them as offline
     if cfg.mock_mode:
         logger.info("WebSocketManager: skipped (mock mode)")
         return
 
+    # Wire device sync → WS reconnect for IP changes
+    app.state.device_service.set_on_device_synced(ws_manager.ensure_connection)
+
+    # Connect to all known devices
     devices = await device_repo.get_all()
     device_list = [{"device_id": d.device_id, "ip": d.ip} for d in devices]
     if device_list:

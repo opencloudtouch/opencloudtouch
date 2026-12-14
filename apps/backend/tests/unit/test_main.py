@@ -745,6 +745,24 @@ async def test_init_services_starts_the_notify_listener_when_enabled(
     start.assert_called_once()
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mock_mode", [True, False])
+async def test_device_sync_opens_websockets_only_for_real_speakers(mock_mode):
+    """A mock speaker has no WebSocket: its failed connection would show it as offline."""
+    from opencloudtouch.main import _init_websocket_pipeline
+
+    app = MagicMock()
+    device_repo = AsyncMock()
+    device_repo.get_all.return_value = []
+
+    with patch("opencloudtouch.main.DeviceStateManager"):
+        await _init_websocket_pipeline(
+            app, MagicMock(mock_mode=mock_mode), device_repo, MagicMock()
+        )
+
+    assert app.state.device_service.set_on_device_synced.called is not mock_mode
+
+
 class TestLogHouseholdAccount:
     """Startup logs only whether a household account exists, never its id."""
 
