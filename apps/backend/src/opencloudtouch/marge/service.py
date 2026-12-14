@@ -73,6 +73,7 @@ def _import_stored_music(
     account: str,
     name: str,
     existing: Preset | None,
+    artwork: str | None,
 ) -> Preset | None:
     """Import a STORED_MUSIC preset like "Load from device" (decision 28)."""
     same_item = existing is not None and existing.station_url == location
@@ -83,7 +84,7 @@ def _import_stored_music(
         location,
         account,
         name,
-        existing.station_favicon if existing and same_item else None,
+        artwork or (existing.station_favicon if existing and same_item else None),
     )
     if imported and existing and same_item:
         imported.station_artist = existing.station_artist
@@ -290,6 +291,7 @@ class MargeService:
         name: str,
         location: str,
         source_account: str | None = None,
+        artwork: str | None = None,
     ) -> Preset:
         """Store a preset the speaker wrote (upsert; keeps uuid and homepage of the slot)."""
         source = next(
@@ -309,12 +311,13 @@ class MargeService:
             account = _account_of_same_item(existing, location)
         if source == "STORED_MUSIC" and account:
             imported = _import_stored_music(
-                device_id, slot, location, account, name, existing
+                device_id, slot, location, account, name, existing, artwork
             )
             if imported:
                 return await self._preset_repo.set_preset(imported)
         station_url, art = _station_from_location(source, location, name)
         same_station = existing is not None and existing.station_url == station_url
+        kept_art = existing.station_favicon if existing and same_station else None
         return await self._preset_repo.set_preset(
             Preset(
                 device_id=device_id,
@@ -323,7 +326,7 @@ class MargeService:
                 station_name=name,
                 station_url=station_url,
                 station_homepage=existing.station_homepage if existing else None,
-                station_favicon=art or (existing.station_favicon if existing else None),
+                station_favicon=art or artwork or kept_art,
                 source=source,
                 source_tab=existing.source_tab if existing and same_station else None,
             )
