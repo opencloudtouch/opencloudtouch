@@ -7,6 +7,9 @@ import type { Device } from "../../src/api/devices";
 import type { StereoPair } from "../../src/api/stereoPairs";
 import type { StereoPairCreate } from "../../src/hooks/useStereoPairCreate";
 import type { StereoPairs } from "../../src/hooks/useStereoPairs";
+import { registerZonesI18n } from "./helpers/zonesI18n";
+
+registerZonesI18n();
 
 /** The components carry Cypress-style `data-test` attributes (not `data-testid`). */
 const byTest = (name: string): HTMLElement => {
@@ -107,7 +110,10 @@ describe("StereoPairSection", () => {
     ]);
 
     expect(byTest("stereo-empty-setup")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start setup/ })).toHaveAttribute("href", "/setup");
+    expect(screen.getByRole("link", { name: /Start setup/ })).toHaveAttribute(
+      "href",
+      "/setup-wizard"
+    );
   });
 
   it("empty state: ready to create enables the button", () => {
@@ -133,6 +139,48 @@ describe("StereoPairSection", () => {
     fireEvent.click(confirm);
 
     await waitFor(() => expect(pairsState.dissolvePair).toHaveBeenCalledWith(7));
+  });
+
+  it("repairs a degraded pair only after a confirmation that names both speakers", async () => {
+    pairsState.pairs = [{ ...pair, status: "degraded" }];
+    renderSection([st10("A"), st10("B")]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Repair" }));
+    expect(pairsState.repairPair).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Repair stereo pair?");
+    expect(dialog).toHaveTextContent("Speaker A");
+    expect(dialog).toHaveTextContent("Speaker B");
+    expect(dialog).toHaveTextContent("reset to a clean state");
+    const confirm = screen.getByTestId("confirm-dialog-confirm");
+    expect(confirm).toHaveClass("btn-danger");
+    fireEvent.click(confirm);
+
+    await waitFor(() => expect(pairsState.repairPair).toHaveBeenCalledWith(7));
+  });
+
+  it("does not repair when the confirmation is cancelled", async () => {
+    pairsState.pairs = [{ ...pair, status: "degraded" }];
+    renderSection([st10("A"), st10("B")]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Repair" }));
+    fireEvent.click(await screen.findByTestId("confirm-dialog-cancel"));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(pairsState.repairPair).not.toHaveBeenCalled();
+  });
+
+  it("an unknown create outcome is not reported as a plain failure", async () => {
+    createState = {
+      ...idleCreate,
+      phase: "failed",
+      error: { code: "stereo_pair_timeout", message: "raw", outcomeUnknown: true },
+    };
+    renderSection([st10("A"), st10("B")]);
+
+    expect(await screen.findByText(/Unclear whether the stereo pair was created/)).toBeVisible();
+    expect(screen.queryByText("The stereo pair could not be created")).not.toBeInTheDocument();
   });
 
   it("shows a load error with retry", () => {

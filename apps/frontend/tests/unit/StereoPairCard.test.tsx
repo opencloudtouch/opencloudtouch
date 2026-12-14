@@ -81,8 +81,21 @@ describe("StereoPairCard", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Only one speaker is paired");
     expect(screen.queryByRole("button", { name: "Dissolve" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Office/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Repair" }));
+    const repair = screen.getByRole("button", { name: "Repair" });
+    expect(repair).not.toHaveClass("btn-primary");
+    fireEvent.click(repair);
     expect(h.onRepair).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the busy repair button focusable and ignores clicks while it runs", () => {
+    const h = handlers();
+    render(<StereoPairCard pair={pair({ status: "degraded" })} busy {...h} />);
+
+    const repair = screen.getByRole("button", { name: /Repairing/ });
+    expect(repair).not.toBeDisabled();
+    expect(repair).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(repair);
+    expect(h.onRepair).not.toHaveBeenCalled();
   });
 
   it("shows progress and a way back to the dialog while creating", () => {

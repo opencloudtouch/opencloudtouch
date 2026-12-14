@@ -243,11 +243,16 @@ export default function StereoPairCard({
       {!creating && (
         <div className="zn-actions">
           {degraded ? (
+            // Repair resets both speakers (the parent confirms first). While it runs the button keeps its
+            // focus: aria-disabled instead of disabled, and further clicks are ignored.
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={onRepair}
-              disabled={busy}
+              className="btn btn-danger-outline"
+              onClick={() => {
+                if (busy) return;
+                onRepair();
+              }}
+              aria-disabled={busy || undefined}
               aria-busy={busy || undefined}
             >
               {busy ? <span className="ui-spin">{Icon.Loader(18)}</span> : Icon.Wrench(18)}

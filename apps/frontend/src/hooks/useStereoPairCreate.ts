@@ -42,7 +42,11 @@ export interface StereoPairCreate {
   steps: OperationStep[];
   /** set on succeeded; on failed it is set when a member is still paired (status "degraded") */
   pair: StereoPair | null;
-  error: { code: string; message: string } | null;
+  /**
+   * outcomeUnknown: the operation had started on the server, but the client lost track of it (poll timeout or
+   * a failed poll request). The pair may exist anyway, so the UI must not claim that nothing was changed.
+   */
+  error: { code: string; message: string; outcomeUnknown?: boolean } | null;
   request: (StereoCreateRequest & { name?: string }) | null;
   start: (request: StereoCreateRequest) => void;
   /** back to idle (after the result was seen) */
@@ -89,8 +93,15 @@ export function useStereoPairCreate(): StereoPairCreate {
       request,
     });
 
-    const fail = (code: string, message: string, pair: StereoPair | null = null) => {
-      if (alive()) setState((s) => ({ ...s, phase: "failed", pair, error: { code, message } }));
+    const fail = (code: string, message: string, outcomeUnknown = false) => {
+      if (alive()) {
+        setState((s) => ({
+          ...s,
+          phase: "failed",
+          pair: null,
+          error: outcomeUnknown ? { code, message, outcomeUnknown } : { code, message },
+        }));
+      }
     };
 
     // A failed create may have left a degraded pair behind: the repair action needs its id
@@ -127,7 +138,7 @@ export function useStereoPairCreate(): StereoPairCreate {
       }
       setState((s) => ({ ...s, steps: operation.steps }));
       if (Date.now() > deadline) {
-        fail("stereo_pair_timeout", "The server did not finish in time.");
+        fail("stereo_pair_timeout", "The server did not finish in time.", true);
         return;
       }
       await sleep(POLL_INTERVAL_MS);
@@ -135,15 +146,22 @@ export function useStereoPairCreate(): StereoPairCreate {
     };
 
     void (async () => {
+      // Once the server accepted the start, a later error no longer proves that nothing was changed
+      let started = false;
       try {
         const operationId = await startStereoPairCreate({
           left_device_id: request.left_device_id,
           right_device_id: request.right_device_id,
           name: request.name,
         });
+        started = true;
         await poll(operationId, Date.now() + POLL_LIMIT_MS);
       } catch (e) {
-        fail(isApiErrorInstance(e) && e.code ? e.code : "internal_error", userErrorMessage(e));
+        fail(
+          isApiErrorInstance(e) && e.code ? e.code : "internal_error",
+          userErrorMessage(e),
+          started
+        );
       }
     })();
   }, []);

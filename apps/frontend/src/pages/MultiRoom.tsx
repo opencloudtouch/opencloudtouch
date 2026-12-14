@@ -73,6 +73,8 @@ function ZoneNowPlaying({ masterId }: Readonly<{ masterId: string }>) {
 // ---- Selectable device card ----
 // The checkbox is a real <input> whose <label> is only the device name. The label is stretched over the card
 // (::after), so the whole card toggles, while the "make master" button is a sibling outside the label.
+// The button disappears once its card is master: focus then moves to the card's checkbox (named after the
+// device, described by the new "Master" badge) instead of falling back to the page.
 
 interface DeviceCardProps {
   device: Device;
@@ -102,6 +104,7 @@ function DeviceCard({
   const { t } = useTranslation();
   const { nowPlaying, loading } = useNowPlaying(device.device_id);
   const checkId = useId();
+  const checkRef = useRef<HTMLInputElement>(null);
   const badgesId = `${checkId}-badges`;
   const inOtherZone = inZone && !isSelected && !inEditZone;
   const showSlave = isSelected && !isMaster;
@@ -116,6 +119,7 @@ function DeviceCard({
       transition={{ delay: Math.min(index, 6) * 0.05 }}
     >
       <input
+        ref={checkRef}
         id={checkId}
         className="mr-dev-check"
         type="checkbox"
@@ -190,9 +194,15 @@ function DeviceCard({
         <button
           type="button"
           className="btn btn-ghost btn-icon mr-star"
-          onClick={() => onSetMaster(device.device_id)}
+          onClick={() => {
+            onSetMaster(device.device_id);
+            checkRef.current?.focus();
+          }}
           title={t("multiroom.setMaster")}
-          aria-label={t("multiroom.setMaster")}
+          aria-label={t("multiroom.setMasterFor", {
+            name: device.name,
+            defaultValue: "{{name}} als Master setzen",
+          })}
         >
           {Icon.Star(20)}
         </button>
@@ -276,6 +286,9 @@ function EditableZoneName({
 export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<MultiRoomProps>) {
   const { t } = useTranslation();
   const [dissolving, setDissolving] = useState<{ masterId: string; name: string } | null>(null);
+  // Master changes (explicit, or implicit when the master is deselected) are announced in a live region
+  // that is mounted empty with the page.
+  const [masterAnnouncement, setMasterAnnouncement] = useState("");
   const {
     zones,
     isLoading,
@@ -306,6 +319,36 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
 
   const getDeviceById = (deviceId: string): Device | undefined => {
     return devices.find((d) => d.device_id === deviceId);
+  };
+
+  const deviceName = (deviceId: string): string =>
+    getDeviceById(deviceId)?.name || t("multiroom.unknownDevice");
+
+  const toggleDevice = (deviceId: string) => {
+    const [master, nextMaster] = selectedDevices;
+    // Deselecting the master promotes the next selected device: say so instead of changing it silently
+    if (deviceId === master && nextMaster !== undefined) {
+      setMasterAnnouncement(
+        t("multiroom.masterPromoted", {
+          removed: deviceName(deviceId),
+          name: deviceName(nextMaster),
+          defaultValue: "{{removed}} abgewählt. {{name}} ist jetzt Master",
+        })
+      );
+    } else {
+      setMasterAnnouncement("");
+    }
+    handleDeviceToggle(deviceId);
+  };
+
+  const setMaster = (deviceId: string) => {
+    setMasterAnnouncement(
+      t("multiroom.masterNow", {
+        name: deviceName(deviceId),
+        defaultValue: "{{name}} ist jetzt Master",
+      })
+    );
+    handleSetMaster(deviceId);
   };
 
   const isDeviceInZone = (deviceId: string): boolean => {
@@ -518,12 +561,15 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
                 inEditZone={inEditZone}
                 inPair={device.stereo_pair_id != null}
                 stale={stale}
-                onToggle={() => handleDeviceToggle(device.device_id)}
-                onSetMaster={handleSetMaster}
+                onToggle={() => toggleDevice(device.device_id)}
+                onSetMaster={setMaster}
               />
             );
           })}
         </fieldset>
+        <output className="visually-hidden" data-testid="mr-master-status">
+          {masterAnnouncement}
+        </output>
 
         {selectedDevices.length > 0 && (
           <motion.div className="mr-bar" initial={false} animate={{ y: 0 }}>

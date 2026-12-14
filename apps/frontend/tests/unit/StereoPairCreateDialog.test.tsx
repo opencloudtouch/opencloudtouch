@@ -4,6 +4,9 @@ import { MemoryRouter } from "react-router";
 import StereoPairCreateDialog from "../../src/components/StereoPairCreateDialog";
 import type { Device } from "../../src/api/devices";
 import type { StereoPairCreate } from "../../src/hooks/useStereoPairCreate";
+import { registerZonesI18n } from "./helpers/zonesI18n";
+
+registerZonesI18n();
 
 const waiting = [
   { key: "preflight", state: "waiting" },
@@ -46,6 +49,7 @@ const renderDialog = (create: StereoPairCreate, devices: Device[], extra = {}) =
         create={create}
         repairing={false}
         onRepair={vi.fn()}
+        onReloadPairs={vi.fn()}
         {...extra}
       />
     </MemoryRouter>
@@ -165,9 +169,104 @@ describe("StereoPairCreateDialog", () => {
     };
     renderDialog(create, speakers(), { onRepair });
 
-    fireEvent.click(screen.getByRole("button", { name: "Repair" }));
+    const repair = screen.getByRole("button", { name: "Repair" });
+    expect(repair).not.toHaveClass("btn-primary");
+    fireEvent.click(repair);
 
     expect(onRepair).toHaveBeenCalledWith(9);
+  });
+
+  it("keeps focus on the busy repair button and ignores further clicks", () => {
+    const onRepair = vi.fn();
+    const create: StereoPairCreate = {
+      ...idle(),
+      phase: "failed",
+      error: { code: "stereo_pair_degraded", message: "raw" },
+      pair: { id: 9, name: "Office", status: "degraded", source: "oct", members: [], warnings: [] },
+    };
+    renderDialog(create, speakers(), { onRepair, repairing: true });
+
+    const repair = screen.getByRole("button", { name: /Repairing/ });
+    expect(repair).not.toBeDisabled();
+    expect(repair).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(repair);
+    expect(onRepair).not.toHaveBeenCalled();
+  });
+
+  it("a timeout says the outcome is unknown, not that nothing was changed", () => {
+    const onReloadPairs = vi.fn();
+    const onClose = vi.fn();
+    const create: StereoPairCreate = {
+      ...idle(),
+      phase: "failed",
+      error: { code: "stereo_pair_timeout", message: "raw", outcomeUnknown: true },
+    };
+    renderDialog(create, speakers(), { onReloadPairs, onClose });
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Outcome unknown");
+    expect(alert).toHaveTextContent("may have been created anyway");
+    expect(alert).not.toHaveTextContent("Nothing was changed.");
+    // no blind retry that could start a second create
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reload list" }));
+    expect(onReloadPairs).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    expect(create.reset).toHaveBeenCalled();
+  });
+
+  it("a poll error after the start also reports an unknown outcome", () => {
+    const create: StereoPairCreate = {
+      ...idle(),
+      phase: "failed",
+      error: { code: "internal_error", message: "Network error", outcomeUnknown: true },
+    };
+    renderDialog(create, speakers());
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Outcome unknown");
+    expect(alert).not.toHaveTextContent("Nothing was changed.");
+  });
+
+  it("moves focus to the heading of each step, also after Back", () => {
+    renderDialog(idle(), speakers());
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Speaker A" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Speaker B" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(document.activeElement).toHaveTextContent("Which speaker stands where?");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    const legend = document.activeElement as HTMLElement;
+    expect(legend.tagName).toBe("LEGEND");
+    expect(legend.isConnected).toBe(true);
+  });
+
+  it("moves focus to the result heading when the running operation ends", () => {
+    const running: StereoPairCreate = { ...idle(), phase: "running" };
+    const { rerender } = renderDialog(running, speakers());
+    expect(document.activeElement).toHaveTextContent("Creating stereo pair");
+
+    const failed: StereoPairCreate = {
+      ...running,
+      phase: "failed",
+      error: { code: "stereo_pair_marge_failed", message: "raw" },
+    };
+    rerender(
+      <MemoryRouter>
+        <StereoPairCreateDialog
+          open
+          onClose={vi.fn()}
+          devices={speakers()}
+          create={failed}
+          repairing={false}
+          onRepair={vi.fn()}
+          onReloadPairs={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    expect(document.activeElement?.tagName).toBe("H3");
+    expect(document.activeElement).toHaveTextContent("stereo pair was not created");
   });
 
   it("step 3 success confirms and resets when done", () => {

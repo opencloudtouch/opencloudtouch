@@ -15,6 +15,18 @@ import "./StereoPairSection.css";
 
 type EmptyKind = "none" | "one" | "setup" | "ready";
 
+/** Route of the setup wizard (App.tsx) */
+const SETUP_WIZARD_PATH = "/setup-wizard";
+
+/** A repair waiting for confirmation; fromDialog: started in the create dialog, which closes afterwards */
+interface RepairRequest {
+  id: number;
+  name: string;
+  left: string;
+  right: string;
+  fromDialog: boolean;
+}
+
 export default function StereoPairSection({
   devices,
   onPairsChanged,
@@ -27,6 +39,20 @@ export default function StereoPairSection({
   const { show: showToast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dissolving, setDissolving] = useState<StereoPair | null>(null);
+  const [repairing, setRepairing] = useState<RepairRequest | null>(null);
+
+  // Repair resets both speakers and removes the pair: it always asks first, naming both speakers
+  const askRepair = (pair: StereoPair, fromDialog: boolean) => {
+    const memberName = (role: "LEFT" | "RIGHT", fallback?: string) =>
+      pair.members.find((m) => m.role === role)?.name ?? fallback ?? "";
+    setRepairing({
+      id: pair.id,
+      name: pair.name,
+      left: memberName("LEFT", create.request?.leftName),
+      right: memberName("RIGHT", create.request?.rightName),
+      fromDialog,
+    });
+  };
 
   // A failed action rejects in the hook: tell the user instead of leaving it unhandled
   const act = (action: () => Promise<void>) => {
@@ -80,8 +106,14 @@ export default function StereoPairSection({
       create.reset();
     } else if (create.phase === "failed" && !failedToastShownRef.current) {
       failedToastShownRef.current = true;
+      // After a timeout or a lost poll the pair may exist: do not report it as not created
       showToast(
-        t("stereo.toast.createFailed", "Das Stereopaar konnte nicht erstellt werden"),
+        create.error?.outcomeUnknown
+          ? t(
+              "stereo.toast.createUnknown",
+              "Unklar, ob das Stereopaar erstellt wurde. Lade die Liste neu."
+            )
+          : t("stereo.toast.createFailed", "Das Stereopaar konnte nicht erstellt werden"),
         "error",
         {
           persistent: true,
@@ -204,7 +236,7 @@ export default function StereoPairSection({
             <h3 className="mr-info-title">{emptyTitle}</h3>
             <p>{emptyText}</p>
             {(emptyKind === "setup" || (emptyKind === "one" && !capable[0]?.oct_provisioned)) && (
-              <Link className="btn btn-secondary sp-wizard" to="/setup">
+              <Link className="btn btn-secondary sp-wizard" to={SETUP_WIZARD_PATH}>
                 {Icon.Wrench(18)}
                 <span>{t("stereo.openWizard", "Einrichtung starten")}</span>
               </Link>
@@ -233,7 +265,7 @@ export default function StereoPairSection({
               busy={busyId === pair.id}
               onRename={(name) => act(() => renamePair(pair.id, name))}
               onDissolve={() => setDissolving(pair)}
-              onRepair={() => act(() => repairPair(pair.id))}
+              onRepair={() => askRepair(pair, false)}
             />
           ))}
         </div>
@@ -245,13 +277,36 @@ export default function StereoPairSection({
         devices={devices}
         create={create}
         repairing={create.pair ? busyId === create.pair.id : false}
-        onRepair={(id) =>
+        onRepair={(id) => {
+          if (create.pair?.id === id) askRepair(create.pair, true);
+        }}
+        onReloadPairs={reload}
+      />
+
+      <ConfirmDialog
+        open={repairing !== null}
+        title={t("stereo.confirmRepairTitle", "Stereopaar reparieren?")}
+        message={t(
+          "stereo.confirmRepairMessage",
+          "{{left}} und {{right}} werden auf einen sauberen Zustand zurückgesetzt und „{{name}}“ wird aufgelöst. Beide spielen danach wieder einzeln. Das Stereopaar kannst du anschließend neu erstellen.",
+          { name: repairing?.name, left: repairing?.left, right: repairing?.right }
+        )}
+        confirmLabel={t("stereo.repair", "Reparieren")}
+        cancelLabel={t("common.cancel", "Abbrechen")}
+        destructive
+        onConfirm={() => {
+          const confirmed = repairing;
+          setRepairing(null);
+          if (!confirmed) return;
           act(async () => {
-            await repairPair(id);
-            create.reset();
-            setDialogOpen(false);
-          })
-        }
+            await repairPair(confirmed.id);
+            if (confirmed.fromDialog) {
+              create.reset();
+              setDialogOpen(false);
+            }
+          });
+        }}
+        onCancel={() => setRepairing(null)}
       />
 
       <ConfirmDialog

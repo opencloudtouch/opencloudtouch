@@ -242,3 +242,8 @@
     border-color: CanvasText;
   }
 }
+
+/* the heading of the visible step receives focus on step changes; like the page h1, it is no control */
+.sp-body [data-step-heading]:focus {
+  outline: none;
+}

@@ -14,6 +14,9 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode, HTMLAttributes } from "react";
 import MultiRoom from "../../src/pages/MultiRoom";
 import type { ZoneInfo } from "../../src/api/zones";
+import { registerZonesI18n } from "./helpers/zonesI18n";
+
+registerZonesI18n();
 
 // ---- Mock framer-motion ----
 vi.mock("framer-motion", () => ({
@@ -419,6 +422,47 @@ describe("MultiRoom - Master Selection (STORY-1011)", () => {
     await user.click(createButton);
 
     expect(mockCreateZone).toHaveBeenCalledWith("ST30-002", ["ST10-001"]);
+  });
+
+  test("names the set-master button after its device", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+
+    await user.click(screen.getByRole("checkbox", { name: "Living Room" }));
+    await user.click(screen.getByRole("checkbox", { name: "Schlafzimmer" }));
+    await user.click(screen.getByRole("checkbox", { name: "Küche" }));
+
+    expect(screen.getByRole("button", { name: "Set Schlafzimmer as master" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Set Küche as master" })).toBeInTheDocument();
+  });
+
+  test("moves focus to the new master's card and announces the change", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+    const status = screen.getByTestId("mr-master-status");
+    expect(status).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole("checkbox", { name: "Living Room" }));
+    await user.click(screen.getByRole("checkbox", { name: "Schlafzimmer" }));
+    await user.click(screen.getByRole("button", { name: "Set Schlafzimmer as master" }));
+
+    const check = screen.getByRole("checkbox", { name: "Schlafzimmer" });
+    expect(document.activeElement).toBe(check);
+    expect(check).toHaveAccessibleDescription(/Master/);
+    expect(status).toHaveTextContent("Schlafzimmer is now the master");
+  });
+
+  test("announces which device becomes master when the master is deselected", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+
+    await user.click(screen.getByRole("checkbox", { name: "Living Room" }));
+    await user.click(screen.getByRole("checkbox", { name: "Schlafzimmer" }));
+    await user.click(screen.getByRole("checkbox", { name: "Living Room" }));
+
+    expect(screen.getByTestId("mr-master-status")).toHaveTextContent(
+      "Living Room deselected. Schlafzimmer is now the master"
+    );
   });
 });
 

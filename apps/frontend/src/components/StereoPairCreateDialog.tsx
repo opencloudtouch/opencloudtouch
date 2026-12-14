@@ -35,6 +35,7 @@ const ERROR_DEFAULTS: Record<string, string> = {
     "Ein Lautsprecher antwortet nicht. Prüfe Strom und WLAN und versuche es erneut.",
   stereo_pair_marge_failed:
     "Die Lautsprecher haben die Kopplung nicht angenommen. Prüfe, ob beide mit OCT eingerichtet sind.",
+  stereo_pair_timeout: "Der Server hat das Erstellen nicht rechtzeitig abgeschlossen.",
   stereo_pair_verification_failed:
     "Die Kopplung konnte nicht bestätigt werden. Es wurde nichts geändert oder der Vorgang wurde zurückgenommen.",
 };
@@ -68,7 +69,12 @@ interface Props {
   create: StereoPairCreate;
   repairing: boolean;
   onRepair: (pairId: number) => void;
+  /** reloads the pair list: after an unknown outcome this is how the user checks what happened */
+  onReloadPairs: () => void;
 }
+
+/** Marks the heading of the visible step: focus moves there on every step or phase change. */
+const STEP_HEADING = { tabIndex: -1, "data-step-heading": "" } as const;
 
 function PickStep({
   candidates,
@@ -86,7 +92,7 @@ function PickStep({
   const { t } = useTranslation();
   return (
     <fieldset className="sp-pick">
-      <legend className="sp-pick-legend">
+      <legend className="sp-pick-legend" {...STEP_HEADING}>
         {t("stereo.dlg.pickLegend", "Wähle zwei Lautsprecher")}
       </legend>
       <p className="sp-reason">
@@ -134,7 +140,7 @@ function PickStep({
                 </div>
               </div>
               {reason === "not_provisioned" && (
-                <Link className="btn btn-ghost mr-star sp-wizard-link" to="/setup">
+                <Link className="btn btn-ghost mr-star sp-wizard-link" to="/setup-wizard">
                   {t("stereo.openWizard", "Einrichtung starten")}
                 </Link>
               )}
@@ -171,7 +177,9 @@ function SidesStep({
   return (
     <>
       <div className="sp-sides">
-        <h3 className="ui-h3">{t("stereo.dlg.sidesTitle", "Welcher Lautsprecher steht wo?")}</h3>
+        <h3 className="ui-h3" {...STEP_HEADING}>
+          {t("stereo.dlg.sidesTitle", "Welcher Lautsprecher steht wo?")}
+        </h3>
         <p className="sp-reason">
           {t("stereo.dlg.sidesHint", "Links und rechts, wie du vor den Lautsprechern stehst.")}
         </p>
@@ -256,7 +264,9 @@ function RunningPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
   return (
     <>
       <div className="sp-run-head">
-        <h3 className="ui-h3">{t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}</h3>
+        <h3 className="ui-h3" {...STEP_HEADING}>
+          {t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}
+        </h3>
         <p className="sp-reason">
           {t("stereo.dlg.runningHint", "Lass beide Lautsprecher eingeschaltet.")}
         </p>
@@ -287,7 +297,7 @@ function SucceededPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
         {Icon.CircleCheck(24)}
       </span>
       <div className="wz-status-body">
-        <h3 className="wz-status-title">
+        <h3 className="wz-status-title" {...STEP_HEADING}>
           {t("stereo.dlg.successTitle", "Stereopaar „{{name}}“ ist aktiv", {
             name: create.pair?.name ?? create.request?.defaultName,
           })}
@@ -309,35 +319,44 @@ function FailedPanel({
   degraded,
 }: Readonly<{ create: StereoPairCreate; degraded: boolean }>) {
   const { t } = useTranslation();
+  // The server may have finished after the client lost track (timeout, failed poll): never claim "nothing changed"
+  const unknown = !degraded && !!create.error?.outcomeUnknown;
   const errorText = create.error
     ? t(
         `stereo.err.${create.error.code}`,
         ERROR_DEFAULTS[create.error.code] ?? create.error.message
       )
     : "";
+  let title = t("stereo.dlg.failedTitle", "Das Stereopaar wurde nicht erstellt");
+  let outcome = t("stereo.dlg.failedNothing", "Es wurde nichts geändert.");
+  if (degraded) {
+    title = t("stereo.degradedTitle", "Nur ein Lautsprecher ist gekoppelt");
+    outcome = t(
+      "stereo.dlg.degradedText",
+      "Repariere das Paar, damit beide Lautsprecher wieder einzeln nutzbar sind."
+    );
+  } else if (unknown) {
+    title = t("stereo.dlg.unknownTitle", "Ergebnis unbekannt");
+    outcome = t(
+      "stereo.dlg.unknownText",
+      "Das Stereopaar wurde vielleicht trotzdem erstellt. Lade die Liste der Stereopaare neu und prüfe, ob das Paar dort erscheint, bevor du es erneut versuchst."
+    );
+  }
+  const warning = degraded || unknown;
   return (
     <div
-      className={`wz-status ${degraded ? "wz-status--warning" : "wz-status--error"}`}
+      className={`wz-status ${warning ? "wz-status--warning" : "wz-status--error"}`}
       role="alert"
     >
       <span className="wz-icon" aria-hidden="true">
-        {degraded ? Icon.Alert(24) : Icon.CircleX(24)}
+        {warning ? Icon.Alert(24) : Icon.CircleX(24)}
       </span>
       <div className="wz-status-body">
-        <h3 className="wz-status-title">
-          {degraded
-            ? t("stereo.degradedTitle", "Nur ein Lautsprecher ist gekoppelt")
-            : t("stereo.dlg.failedTitle", "Das Stereopaar wurde nicht erstellt")}
+        <h3 className="wz-status-title" {...STEP_HEADING}>
+          {title}
         </h3>
         <p>{errorText}</p>
-        <p>
-          {degraded
-            ? t(
-                "stereo.dlg.degradedText",
-                "Repariere das Paar, damit beide Lautsprecher wieder einzeln nutzbar sind."
-              )
-            : t("stereo.dlg.failedNothing", "Es wurde nichts geändert.")}
-        </p>
+        <p>{outcome}</p>
         {create.error && (
           <p className="sp-code">
             {t("stereo.dlg.failedCode", "Fehlercode: {{code}}", {
@@ -393,6 +412,7 @@ function FailedActions({
   onStart,
   onBackToSides,
   onCloseAndRestart,
+  onReloadAndClose,
 }: Readonly<{
   create: StereoPairCreate;
   degraded: boolean;
@@ -401,39 +421,61 @@ function FailedActions({
   onStart: () => void;
   onBackToSides: () => void;
   onCloseAndRestart: () => void;
+  onReloadAndClose: () => void;
 }>) {
   const { t } = useTranslation();
   const pair = create.pair;
-  return (
-    <>
-      <button type="button" className="btn btn-secondary" onClick={onCloseAndRestart}>
-        {t("common.close", "Schließen")}
-      </button>
-      {degraded && pair ? (
+  const close = (
+    <button type="button" className="btn btn-secondary" onClick={onCloseAndRestart}>
+      {t("common.close", "Schließen")}
+    </button>
+  );
+  if (degraded && pair) {
+    // Repair resets both speakers: the section asks for confirmation first. While it runs the button keeps
+    // its focus (aria-disabled instead of disabled) and ignores further clicks.
+    return (
+      <>
+        {close}
         <button
           type="button"
-          className="btn btn-primary"
-          disabled={repairing}
+          className="btn btn-danger-outline"
+          aria-disabled={repairing || undefined}
           aria-busy={repairing || undefined}
-          onClick={() => onRepair(pair.id)}
-          data-autofocus
+          onClick={() => {
+            if (repairing) return;
+            onRepair(pair.id);
+          }}
         >
           {repairing ? <span className="ui-spin">{Icon.Loader(18)}</span> : Icon.Wrench(18)}
           <span>
             {repairing ? t("stereo.repairing", "Wird repariert") : t("stereo.repair", "Reparieren")}
           </span>
         </button>
-      ) : (
-        <>
-          <button type="button" className="btn btn-secondary" onClick={onBackToSides}>
-            {t("stereo.dlg.back", "Zurück")}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onStart} data-autofocus>
-            {Icon.RefreshCw(18)}
-            <span>{t("stereo.dlg.retry", "Erneut versuchen")}</span>
-          </button>
-        </>
-      )}
+      </>
+    );
+  }
+  if (create.error?.outcomeUnknown) {
+    // No retry here: the first create may have succeeded, a second one would fail or duplicate it
+    return (
+      <>
+        {close}
+        <button type="button" className="btn btn-primary" onClick={onReloadAndClose}>
+          {Icon.RefreshCw(18)}
+          <span>{t("stereo.dlg.reloadList", "Liste neu laden")}</span>
+        </button>
+      </>
+    );
+  }
+  return (
+    <>
+      {close}
+      <button type="button" className="btn btn-secondary" onClick={onBackToSides}>
+        {t("stereo.dlg.back", "Zurück")}
+      </button>
+      <button type="button" className="btn btn-primary" onClick={onStart}>
+        {Icon.RefreshCw(18)}
+        <span>{t("stereo.dlg.retry", "Erneut versuchen")}</span>
+      </button>
     </>
   );
 }
@@ -473,6 +515,7 @@ export default function StereoPairCreateDialog({
   create,
   repairing,
   onRepair,
+  onReloadPairs,
 }: Readonly<Props>) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -493,14 +536,12 @@ export default function StereoPairCreateDialog({
   const running = create.phase !== "idle";
   const step: 1 | 2 | 3 = running ? 3 : localStep;
 
-  // The buttons of the old step are gone after a step change: move focus to the primary action of the new one
-  // (Modal only focuses [data-autofocus] when it opens). Step 1 has none enabled, focus then stays on the close button.
+  // The buttons of the old step are gone after a step or phase change (also after Back): move focus to the
+  // heading of the new view, so the user hears where they are and tabs through it from the top instead of
+  // landing on the final action. Runs on open too (after Modal's own initial focus).
   useEffect(() => {
     if (!open) return;
-    bodyRef.current
-      ?.closest("dialog")
-      ?.querySelector<HTMLElement>("[data-autofocus]:not([disabled])")
-      ?.focus();
+    bodyRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus();
   }, [open, step, create.phase]);
 
   const toggle = (id: string) => setSelected((s) => toggleSelection(s, id));
@@ -524,6 +565,10 @@ export default function StereoPairCreateDialog({
   const closeAndRestart = () => {
     onClose();
     restart();
+  };
+  const reloadAndClose = () => {
+    onReloadPairs();
+    closeAndRestart();
   };
   const backToSides = () => {
     create.reset();
@@ -605,24 +650,19 @@ export default function StereoPairCreateDialog({
             <button type="button" className="btn btn-secondary" onClick={() => setLocalStep(1)}>
               {t("stereo.dlg.back", "Zurück")}
             </button>
-            <button type="button" className="btn btn-primary" onClick={start} data-autofocus>
+            <button type="button" className="btn btn-primary" onClick={start}>
               {Icon.Plus(18)}
               <span>{t("stereo.create", "Stereopaar erstellen")}</span>
             </button>
           </>
         )}
         {step === 3 && create.phase === "running" && (
-          <button type="button" className="btn btn-secondary" onClick={onClose} data-autofocus>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
             {t("stereo.background", "Im Hintergrund fortsetzen")}
           </button>
         )}
         {step === 3 && create.phase === "succeeded" && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={closeAndRestart}
-            data-autofocus
-          >
+          <button type="button" className="btn btn-primary" onClick={closeAndRestart}>
             {t("stereo.dlg.done", "Fertig")}
           </button>
         )}
@@ -635,6 +675,7 @@ export default function StereoPairCreateDialog({
             onStart={start}
             onBackToSides={backToSides}
             onCloseAndRestart={closeAndRestart}
+            onReloadAndClose={reloadAndClose}
           />
         )}
       </div>

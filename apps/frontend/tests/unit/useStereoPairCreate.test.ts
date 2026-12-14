@@ -148,6 +148,37 @@ describe("useStereoPairCreate", () => {
     expect(result.current.error?.code).toBe("stereo_pair_timeout");
   });
 
+  it("marks a timeout as an unknown outcome", async () => {
+    vi.mocked(api.getStereoPairOperation).mockResolvedValue(operation({}));
+    const { result } = renderHook(() => useStereoPairCreate());
+
+    act(() => result.current.start(request));
+    await tick(POLL_LIMIT_MS + 2 * POLL_INTERVAL_MS);
+
+    expect(result.current.error?.outcomeUnknown).toBe(true);
+  });
+
+  it("marks a poll error after the start as an unknown outcome", async () => {
+    vi.mocked(api.getStereoPairOperation).mockRejectedValue(new Error("network down"));
+    const { result } = renderHook(() => useStereoPairCreate());
+
+    act(() => result.current.start(request));
+    await tick();
+
+    expect(result.current.phase).toBe("failed");
+    expect(result.current.error?.outcomeUnknown).toBe(true);
+  });
+
+  it("does not mark a rejected start or a coded server failure as unknown", async () => {
+    vi.mocked(api.startStereoPairCreate).mockRejectedValue(new Error("offline"));
+    const { result } = renderHook(() => useStereoPairCreate());
+
+    act(() => result.current.start(request));
+    await tick();
+
+    expect(result.current.error?.outcomeUnknown).toBeFalsy();
+  });
+
   it("stops polling after reset", async () => {
     vi.mocked(api.getStereoPairOperation).mockResolvedValue(operation({}));
     const { result } = renderHook(() => useStereoPairCreate());
