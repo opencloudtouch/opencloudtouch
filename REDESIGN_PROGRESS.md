@@ -1043,7 +1043,8 @@ Closes the open hardware item of task 71 (wizard path).
   (0x2dd968, 0x3044cc): the name is optional, an empty one is ignored, a different one replaces the
   speaker's own. A connected speaker stores a rename only after OCT answered 200 (0x2bfd7c,
   0x2d3c36), so OCT cannot miss it. Remaining case: a rename while the speaker is not connected to
-  an account. Not yet checked on a speaker.
+  an account. Checked on the Testgeraet (2026-12-14, test OCT, restart): the answer carries the name
+  and the speaker keeps it, umlaut included. That a different name is taken over stays static.
 - **GAP-12, header found and left out by decision:** the speaker reads exactly `Authorization`, copies
   the value unchecked (`STSOAuth2::UseBoseAuthServer`, libSTSClient 0x10effc) into the token refresh of
   Spotify and Amazon and logs it. A made-up value has no use while OCT has no sign-in server, so a first
@@ -1057,3 +1058,19 @@ Closes the open hardware item of task 71 (wizard path).
   included, and recognises them only by two id prefixes (`BO5EBO5E-F00D-F00D-FEED-`,
   `FEEDBO5E-5AFE-F00D-FEED-`). OCT accepts both now and no longer requires port 8091. No speaker
   with the second prefix was available for a test.
+- **GAP-37, checked on the Testgeraet with a small test media server (volume 1):** the speaker does send
+  errors, as root `errorUpdate` (the schemas' `errorNotification` was not seen), and OCT reads them.
+  Correction: the earlier note that no such root element exists is wrong.
+
+  | File on the server | Speaker |
+  |---|---|
+  | missing (404) | 3101 `AUDIO_ERROR_BAD_URL`, 1651 `STORED_MUSIC_AP_BAD_URL`, then `INVALID_SOURCE` |
+  | broken MP3 | 1649 `STORED_MUSIC_RECOVERABLE_PLAYBACK_FAILURE`, 3102 `AUDIO_ERROR_DECODER`, then `INVALID_SOURCE` |
+  | unsupported format | 3102 `AUDIO_ERROR_DECODER`, 1652 `STORED_MUSIC_AP_DECODER`, then `INVALID_SOURCE` |
+  | no data | after 20 s 1654 `STORED_MUSIC_AP_TIMEOUT`, 3103 `AUDIO_ERROR_TIMEOUT`, then `INVALID_SOURCE` |
+  | connection lost while playing | four new tries, 5 s apart, then `STOP_STATE` and `INVALID_SOURCE` without an error |
+
+  The last case looks like the end of a queue, so OCT shows nothing. 3101, 1651, 1654 and 3103 show the
+  general text. The firmware did not load a device description whose address had no port.
+- **Wizard restart time:** SSH, 8090 and 8080 gone for 58 s; `/info` answered 62 s after the outage began
+  (`wizard-pairing.spec.ts`, 2026-12-14). `marge-compat.spec.ts`: 4 of 4 green on the same setup.

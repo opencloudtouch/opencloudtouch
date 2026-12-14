@@ -338,6 +338,17 @@ def _error_update(value: str = "1604", device: str = 'deviceID="AABB"') -> str:
 
 
 class TestErrorUpdate:
+    def test_frames_captured_from_a_speaker(self):
+        """A missing file on a media server (SoundTouch 10, 2026-12-14, GAP-37)."""
+        frames = [
+            '<errorUpdate deviceID="AABB"><error value="3101" name="AUDIO_ERROR_BAD_URL" '
+            'severity="Unknown"></error></errorUpdate>',
+            '<errorUpdate deviceID="AABB"><error value="1651" name="STORED_MUSIC_AP_BAD_URL" '
+            'severity="Unrecoverable">APServer: Bad URL</error></errorUpdate>',
+        ]
+        events = [parse_event(frame) for frame in frames]
+        assert [e.error_code for e in events if e] == [3101, 1651]
+
     def test_error_update_gives_source_error_event(self):
         event = parse_event(_error_update())
         assert event is not None
@@ -406,8 +417,8 @@ def test_parser_extracts_skip_markers():
 
 
 class TestFirmwareErrorEvents:
-    """GAP-37: the error events firmware 27.0.6 actually defines (SoundTouchInterface
-    Status/SystemService/Updates schemas); there is no root errorUpdate in the firmware.
+    """GAP-37: the error events the schemas of firmware 27.0.6 define (SoundTouchInterface
+    Status/SystemService/Updates). On a SoundTouch 10 only errorUpdate was seen.
     """
 
     _ERROR = '<error value="1604" name="STORED_MUSIC_RENDERER_BAD_FORMAT" severity="Unrecoverable">x</error>'

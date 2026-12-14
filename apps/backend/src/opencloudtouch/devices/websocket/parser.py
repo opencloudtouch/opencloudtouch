@@ -95,8 +95,8 @@ def parse_event(xml_string: str) -> DeviceEvent | None:
         logger.warning("Malformed XML received: %.200s", xml_string)
         return None
 
-    # errorNotification is what firmware 27.0.6 defines (GAP-37); errorUpdate is kept
-    # for older captures
+    # errorUpdate is what a SoundTouch 10 sends (firmware 27.0.6, 2026-12-14); the
+    # firmware's schemas name it errorNotification (GAP-37)
     if root.tag in ("errorNotification", "errorUpdate"):
         return _parse_error_update(root, xml_string)
 
