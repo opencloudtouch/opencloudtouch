@@ -1653,9 +1653,10 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/alarm.spec.ts` (T43) | 2026-12-10 | grün: einmaliger Wecker auf Radio-Preset 2 weckte das Testgerät bei Lautstärke 1; Ergebnis „gespielt“, Wecker danach aus |
 | `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | 2026-12-13 | erst rot (der Test-OCT lieferte noch die alte Wecker-Seite ohne Zeitzone aus, kein Produktfehler), nach dem richtigen Build grün: klingelte auf die Sekunde, Lautstärke 1 |
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
-| `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | nicht gelaufen | im Netz mit Medienservern noch nicht ausgeführt |
-| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | nicht gelaufen | gegen einen echten OCT-Server noch nicht ausgeführt |
-| `tests/hardware-pw/preset-art.spec.ts` (T56) | nicht gelaufen | das Testgerät ist seit dem letzten Lauf mit dem produktiven OCT verbunden; der Lauf braucht eine Umkopplung auf den Test-OCT |
+| `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | 2026-12-14 | grün; dazu alle Schritte im Browser mit vier Medienservern: nur ein Spinner beim Prüfen, der ausgeblendete FRITZ!Box-Server fehlt im Quellendialog und kommt über den Link zurück, die Bibliothekssuche bleibt unverändert; das Verhalten nach einem OCT-Neustart wurde nicht geprüft |
+| T49 von Hand im Browser, 375 px und 1280 px | 2026-12-14 | in Ordnung: Leerzustand, 06:45 über die Listen, Schalter mit Zeile, Löschdialog mit Fokus auf „Abbrechen“; alle Tasten mindestens 44 px, nichts läuft über den Rand |
+| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 (fehlgeschlagener Befehl) ist nur durch Unit-Tests belegt |
+| `tests/hardware-pw/preset-art.spec.ts` (T56) | 2026-12-14 | grün nach der Kopplung mit dem Test-OCT: das Bild war nach dem Neustart noch da (Lautsprecher nach 129 s zurück), Platz 5 danach wieder leer, Lautstärke 1 |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**

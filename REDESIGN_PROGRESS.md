@@ -1010,3 +1010,17 @@ Closes the open hardware item of task 71 (wizard path).
 - **Open (task 87):** the Testgerät is set up with the maintainer's live OCT, not with a test OCT.
   `preset-art.spec.ts` needs it paired with the test OCT first, which the approval does not name.
 - Verification: backend 3684 passed, Ruff and Bandit clean; `tsc` and ESLint clean for the new spec.
+
+### Closing the open points (2026-12-14)
+
+- **Task 87:** `wizard-pairing.spec.ts` (stay paired, all presets kept) and `preset-art.spec.ts`
+  green on the Testgerät with a local test OCT; volume 1, slot 5 empty again.
+- **T48, T49, T54, T55:** hardware specs green and the manual steps checked in a browser; the runs
+  are in the table of the re-test guide. Found and fixed: the welcome screen had no connection
+  notice.
+- **GAP-21:** the wizard and `docs/ARCHITECTURE.md` say what OCT does not replace.
+- **GAP-44, part 1:** transport keys of a stereo pair go to its current master.
+- **GAP-44, part 2 (open):** preset start of a pair whose master is the right speaker; it has to be
+  reproduced on a real pair first.
+- **GAP-14 (open):** the registry is reduced to what OCT serves; the Testgerät read it once per
+  boot without an error. Playing a radio and a TuneIn station with it is not checked yet.
