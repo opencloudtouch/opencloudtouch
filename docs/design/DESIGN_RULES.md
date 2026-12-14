@@ -47,6 +47,7 @@ Every data view has five states, designed up front: loading, empty, ready, error
 - **Result:** shown where the action was, replaces the progress (a check or warning icon with the outcome). Sub-results appear only when they exist.
 - **Empty:** icon, one sentence of what is missing, the one action that fixes it.
 - **Error:** says what failed, what stays unchanged, and the next step; offers "Retry". No error codes without a plain sentence.
+- **Lost live connection:** a notice under the header says so at once, without a button while the page retries by itself (three attempts); the button "Connect now" appears only after they failed. Commands are never queued or repeated silently: a failed command offers "Retry" and the user decides.
 - **Success:** quiet (an inline check or a toast), never a modal.
 - Toasts for results of actions the user cannot see; inline text when the result is next to the control.
 - Destructive or irreversible actions: confirmation dialog that names the object and the consequence; default focus on Cancel.
