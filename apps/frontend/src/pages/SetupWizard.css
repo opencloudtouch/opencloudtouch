@@ -16,18 +16,18 @@
   border-radius: var(--border-radius-lg);
   text-align: center;
   font-size: var(--fs-small);
-  color: #92400e; /* WCAG AA: dark amber — higher contrast than #fbbf24 */
+  color: var(--amber-900); /* WCAG AA: dark amber — higher contrast than #fbbf24 */
   font-weight: var(--font-weight-medium);
 }
 
 .global-demo-banner a {
-  color: #fcd34d;
+  color: var(--amber-300);
   text-decoration: underline;
   font-weight: var(--font-weight-bold);
 }
 
 .global-demo-banner a:hover {
-  color: #fde68a;
+  color: var(--amber-200);
 }
 
 /* Empty State */
@@ -46,13 +46,13 @@
 }
 
 .wizard-empty-state .empty-icon {
-  font-size: 80px;
+  font-size: var(--fs-glyphxl);
   margin-bottom: var(--space-lg);
   opacity: 0.5;
 }
 
 .wizard-empty-state h2 {
-  font-size: 28px;
+  font-size: var(--fs-hero);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   margin-bottom: var(--space-md);
@@ -102,11 +102,11 @@
   }
 
   .wizard-empty-state .empty-icon {
-    font-size: 60px;
+    font-size: var(--fs-glyphmd);
   }
 
   .wizard-empty-state h2 {
-    font-size: 22px;
+    font-size: var(--fs-2xl);
   }
 }
 

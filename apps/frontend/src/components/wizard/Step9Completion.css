@@ -127,7 +127,7 @@
   justify-content: center;
 }
 .completion-backup-info--ok .backup-info-icon {
-  color: #64b5f6;
+  color: var(--primary-text);
 }
 .completion-backup-info--missing .backup-info-icon {
   color: var(--warning-color);
@@ -239,7 +239,7 @@
     min-width: 240px;
   }
   .completion-title {
-    font-size: 30px;
+    font-size: var(--fs-hero);
   }
 }
 

@@ -21,6 +21,20 @@
   --fs-md: 14px;
   --fs-small: 13px;
   --fs-xs: 12px;
+  --fs-2xs: 11px;
+  --fs-hero: 28px;
+  --fs-herolg: 34px;
+  --fs-glyphsm: 56px;
+  --fs-glyphmd: 60px;
+  --fs-glyphlg: 72px;
+  --fs-glyphxl: 80px;
+  /* extra palette (solid danger fill, gold, amber) */
+  --color-danger-solid: #c62828;
+  --color-gold: #f5c542;
+  --color-gold-deep: #e8a92b;
+  --amber-900: #92400e;
+  --amber-300: #fcd34d;
+  --amber-200: #fde68a;
   /* elevation */
   --elev-card: none;
   --elev-modal: var(--shadow-lg);

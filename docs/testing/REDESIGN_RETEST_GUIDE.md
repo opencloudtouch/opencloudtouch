@@ -1321,7 +1321,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
-### T49 — Gerätesuche mit einem Lautsprecher, der nicht antwortet
+### T50 — Gerätesuche mit einem Lautsprecher, der nicht antwortet
 
 | | |
 |---|---|
@@ -1344,7 +1344,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
-### T50 — Restliche Seiten nach dem Regelwerk
+### T51 — Restliche Seiten nach dem Regelwerk
 
 | | |
 |---|---|
