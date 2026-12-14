@@ -1,5 +1,6 @@
-/* dne-: device name editor. The name is centred (with the pencil) at a fixed size. A name that does not fit scrolls like the track title in
-   NowPlaying; it never wraps or shrinks. Reduced motion: ellipsis. The full name stays in title and aria-label. */
+/* dne-: device name editor. The name is centred (with the pencil) at a fixed size. A name that does not fit on one line wraps
+   (balanced) to at most two lines and is then cut with an ellipsis; it never moves (WCAG 2.2.2) and never shrinks.
+   The full name stays in title and aria-label, and a tap on the name opens the editor with the full name. */
 .dne {
   --dne-fs: 22px;
   min-width: 0;
@@ -39,32 +40,17 @@
 .dne-btn:hover {
   background: var(--bg-tertiary);
 }
-.dne-text-wrap {
+.dne-text {
   flex: 0 1 auto;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  white-space: nowrap;
-}
-.dne-text {
-  display: inline-block;
-  white-space: nowrap;
-}
-.dne-text--scrolling {
-  animation: dne-marquee 8s linear infinite alternate;
-}
-.dne-btn:hover .dne-text--scrolling,
-.dne-btn:focus-visible .dne-text--scrolling {
-  animation-play-state: paused;
-} /* readable on hover / keyboard focus */
-@keyframes dne-marquee {
-  0%,
-  12% {
-    transform: translateX(0);
-  }
-  88%,
-  100% {
-    transform: translateX(var(--marquee-distance));
-  }
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-align: center;
 }
 .dne-icon {
   flex: none;
@@ -99,12 +85,6 @@
 @media (prefers-reduced-motion: reduce) {
   .dne-btn {
     transition: none;
-  }
-  .dne-text--scrolling {
-    animation: none;
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 @media (forced-colors: active) {

@@ -134,7 +134,7 @@ export default function DeviceSwiper({
   }, []);
 
   const reduce = useReducedMotion();
-  const dsRef = useRef<HTMLDivElement>(null);
+  const dsRef = useRef<HTMLElement>(null);
   const swipeRef = useRef<{
     card: HTMLElement | null;
     ok: boolean;
@@ -143,6 +143,21 @@ export default function DeviceSwiper({
     moved: boolean;
   }>({ card: null, ok: false, lock: "", dx: 0, moved: false });
   const count = devices.length;
+  const current = devices[currentIndex];
+  const currentId = current?.device_id;
+
+  // Persistent live region (outside the keyed card): after every switch it announces "device i of n: name".
+  // It is mounted empty and only filled on a change, never on the first render.
+  const [shownId, setShownId] = useState(currentId);
+  const [shownAnnouncement, setShownAnnouncement] = useState("");
+  if (currentId !== shownId) {
+    setShownId(currentId);
+    setShownAnnouncement(
+      current
+        ? t("a11y.deviceShown", { current: currentIndex + 1, total: count, name: current.name })
+        : ""
+    );
+  }
 
   const cue = (dx: number, armed: boolean) => {
     const el = dsRef.current;
@@ -276,10 +291,15 @@ export default function DeviceSwiper({
       : 0;
   const shown = devices.slice(start, start + visible);
 
+  const atFirst = currentIndex <= 0;
+  const atLast = currentIndex >= count - 1;
+
   return (
-    <div
+    <section
       className="ds"
       ref={dsRef}
+      aria-roledescription={t("a11y.carousel")}
+      aria-label={t("nav.devices")}
       data-test="device-swiper"
       data-prev={currentIndex > 0 || undefined}
       data-next={currentIndex < count - 1 || undefined}
@@ -289,7 +309,8 @@ export default function DeviceSwiper({
         <button
           className="ds-arrow ds-arrow--prev"
           onClick={goToPrevious}
-          disabled={currentIndex === 0}
+          // never native disabled: the focused arrow would drop focus to <body> at the first device
+          aria-disabled={atFirst || undefined}
           aria-label={t("player.prevDevice")}
           data-test="device-prev"
         >
@@ -323,19 +344,14 @@ export default function DeviceSwiper({
               />
             );
           })}
-          {density === "window" && (
-            <output className="visually-hidden">
-              {t("a11y.deviceCounter", { current: currentIndex + 1, total: count })}
-            </output>
-          )}
         </fieldset>
         <span className="ds-bar-name" aria-hidden="true">
-          {devices[currentIndex]?.name} · {currentIndex + 1}/{count}
+          {current?.name} · {currentIndex + 1}/{count}
         </span>
         <button
           className="ds-arrow ds-arrow--next"
           onClick={goToNext}
-          disabled={currentIndex === devices.length - 1}
+          aria-disabled={atLast || undefined}
           aria-label={t("player.nextDevice")}
           data-test="device-next"
         >
@@ -347,7 +363,7 @@ export default function DeviceSwiper({
       <div className="ds-viewport">
         <AnimatePresence initial={false} custom={dragDirection} mode="popLayout">
           <motion.div
-            key={currentIndex}
+            key={currentId ?? currentIndex} // keyed by device: a removal that keeps the index still swaps the card
             custom={dragDirection}
             variants={variants}
             initial="enter"
@@ -364,11 +380,25 @@ export default function DeviceSwiper({
               }
             }}
             className="ds-card"
+            role="group"
+            aria-roledescription={t("a11y.slide")}
+            aria-label={
+              current
+                ? t("a11y.deviceSlide", {
+                    name: current.name,
+                    current: currentIndex + 1,
+                    total: count,
+                  })
+                : undefined
+            }
           >
             <CardShell>{children}</CardShell>
           </motion.div>
         </AnimatePresence>
       </div>
-    </div>
+      <span className="visually-hidden" role="status" data-test="device-swiper-status">
+        {shownAnnouncement}
+      </span>
+    </section>
   );
 }

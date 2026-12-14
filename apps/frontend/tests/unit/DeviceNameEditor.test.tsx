@@ -12,14 +12,17 @@ import DeviceNameEditor from "../../src/components/DeviceNameEditor";
 // Mock i18n
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string) => {
+    t: (key: string, options?: Record<string, unknown>) => {
       const map: Record<string, string> = {
         "deviceRename.clickToEdit": "Click to edit",
         "deviceRename.inputLabel": "Device name",
         "deviceRename.tooLong": "Name too long",
         "deviceRename.failed": "Rename failed",
+        "deviceRename.renamed": "Renamed to {{name}}",
       };
-      return map[key] ?? key;
+      return (map[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_, k: string) =>
+        String(options?.[k] ?? "")
+      );
     },
   }),
 }));
@@ -168,7 +171,7 @@ describe("DeviceNameEditor", () => {
     });
   });
 
-  it("disables input while saving", async () => {
+  it("keeps the focused input enabled (read-only, busy) while saving and sends only one request", async () => {
     // Never-resolving promise to keep saving state
     mockRenameDevice.mockReturnValue(new Promise(() => {}));
 
@@ -181,7 +184,95 @@ describe("DeviceNameEditor", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Device name")).toBeDisabled();
+      expect(input).toHaveAttribute("readonly");
+    });
+    expect(input).not.toBeDisabled();
+    expect(input).toHaveAttribute("aria-busy", "true");
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(mockRenameDevice).toHaveBeenCalledTimes(1);
+  });
+
+  describe("focus and announcement (DEV-03)", () => {
+    it("returns focus to the name button and announces success after saving with Enter", async () => {
+      mockRenameDevice.mockResolvedValue({ name: "Kitchen" });
+      render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
+
+      const status = screen.getByRole("status");
+      expect(status).toBeEmptyDOMElement();
+
+      await userEvent.click(screen.getByText("Living Room"));
+      const input = screen.getByLabelText("Device name");
+      await userEvent.clear(input);
+      await userEvent.type(input, "Kitchen");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      await waitFor(() => {
+        expect(document.activeElement).toHaveAttribute("data-test", "device-name");
+      });
+      // the same live region, mounted empty before, now carries the message
+      expect(screen.getByRole("status")).toBe(status);
+      expect(status).toHaveTextContent("Renamed to Kitchen");
+    });
+
+    it("returns focus to the name button after Escape", async () => {
+      render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
+
+      await userEvent.click(screen.getByText("Living Room"));
+      fireEvent.keyDown(screen.getByLabelText("Device name"), { key: "Escape" });
+
+      expect(document.activeElement).toHaveAttribute("data-test", "device-name");
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
+
+    it("returns focus to the name button when Enter submits the unchanged name", async () => {
+      render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
+
+      await userEvent.click(screen.getByText("Living Room"));
+      fireEvent.keyDown(screen.getByLabelText("Device name"), { key: "Enter" });
+
+      expect(document.activeElement).toHaveAttribute("data-test", "device-name");
+    });
+
+    it("keeps focus in the input when saving fails", async () => {
+      mockRenameDevice.mockRejectedValue(new Error("Network error"));
+      render(<DeviceNameEditor deviceId="ABC123" name="Living Room" />);
+
+      await userEvent.click(screen.getByText("Living Room"));
+      const input = screen.getByLabelText("Device name");
+      await userEvent.clear(input);
+      await userEvent.type(input, "NewName");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Rename failed");
+      });
+      expect(document.activeElement).toBe(input);
+      expect(input).not.toHaveAttribute("readonly");
+    });
+
+    it("does not pull focus back when the user tabbed away (blur save)", async () => {
+      mockRenameDevice.mockResolvedValue({ name: "Kitchen" });
+      render(
+        <>
+          <DeviceNameEditor deviceId="ABC123" name="Living Room" />
+          <button type="button">Elsewhere</button>
+        </>
+      );
+
+      await userEvent.click(screen.getByText("Living Room"));
+      const input = screen.getByLabelText("Device name");
+      await userEvent.clear(input);
+      await userEvent.type(input, "Kitchen");
+      await userEvent.tab();
+
+      const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+      await waitFor(() => {
+        expect(mockRenameDevice).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole("status")).toHaveTextContent("Renamed to Kitchen");
+      });
+      expect(document.activeElement).toBe(elsewhere);
     });
   });
 
@@ -287,27 +378,23 @@ describe("DeviceNameEditor", () => {
     expect(icons[0]).toHaveClass("dne-icon");
   });
 
-  describe("centred name with marquee for overlong names", () => {
-    it("keeps a name that fits static (no marquee)", () => {
-      render(<DeviceNameEditor deviceId="ABC123" name="Wohnzimmer" />);
-      expect(screen.getByText("Wohnzimmer")).not.toHaveClass("dne-text--scrolling");
+  describe("long names never move (DEV-04)", () => {
+    it("renders a long name static, with the full name in the accessible name and title", () => {
+      const long = "A very long device name that does not fit";
+      render(<DeviceNameEditor deviceId="ABC123" name={long} />);
+      const text = screen.getByText(long);
+      expect(text).toHaveClass("dne-text");
+      expect(text.className).not.toMatch(/scrolling/);
+      expect(text.getAttribute("style")).toBeNull();
+      const button = screen.getByRole("button", { name: `${long} — Click to edit` });
+      expect(button).toHaveAttribute("title", `${long} — Click to edit`);
     });
 
-    it("scrolls a name that is wider than the available space", () => {
-      Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
-        configurable: true,
-        value: 320,
-      });
-      try {
-        render(
-          <DeviceNameEditor deviceId="ABC123" name="A very long device name that does not fit" />
-        );
-        const text = screen.getByText("A very long device name that does not fit");
-        expect(text).toHaveClass("dne-text--scrolling");
-        expect(text.style.getPropertyValue("--marquee-distance")).toBe("-120px");
-      } finally {
-        delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
-      }
+    it("shows the full name in the editor after a tap (touch users)", async () => {
+      const long = "A very long device name that does not fit";
+      render(<DeviceNameEditor deviceId="ABC123" name={long} maxLength={100} />);
+      await userEvent.click(screen.getByText(long));
+      expect(screen.getByLabelText("Device name")).toHaveValue(long);
     });
   });
 });

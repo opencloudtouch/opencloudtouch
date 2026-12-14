@@ -29,7 +29,7 @@
 /* the card: follows the finger (--ds-x), vertical scrolling stays with the browser */
 .ds-card {
   min-width: 0;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   translate: var(--ds-x, 0px) 0;
 }
 .ds-card[data-settle] {
@@ -61,8 +61,16 @@
     background var(--motion-base),
     border-color var(--motion-base);
 }
-.ds-arrow:hover:not(:disabled) {
+.ds-arrow:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
+}
+/* first / last device: aria-disabled instead of disabled, so the arrow keeps focus (it stays a tab stop) */
+.ds-arrow[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--color-disabled-fg);
+}
+.ds-arrow[aria-disabled="true"]:active {
+  opacity: 1;
 }
 .ds-arrow--prev {
   grid-area: prev;

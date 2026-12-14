@@ -64,6 +64,8 @@ interface DevicesProps {
   onDevicesChanged?: () => void;
 }
 
+/** Focus target after the last device was removed: the page heading of the empty state. */
+const EMPTY_FOCUS = "\u0000empty";
 const RADIO_SOURCES = new Set(["INTERNET_RADIO", "LOCAL_INTERNET_RADIO", "TUNEIN"]);
 const REPEAT_CYCLE = ["REPEAT_OFF", "REPEAT_ALL", "REPEAT_ONE"];
 const SOURCE_LABEL_KEYS: Record<DeviceSource, string> = {
@@ -181,11 +183,22 @@ export default function Devices({
   // A stereo pair is one device: the speaker that is not the master of its pair is not shown
   const devices = useMemo(() => visibleDevices(allDevices), [allDevices]);
   const [searchParams, setSearchParams] = useSearchParams();
+  // The selection is the device id, not a list position: a removal or a list change never swaps the card silently.
   // Start on the device of the URL: choosing it in an effect would show the first device and then slide to the right one
-  const [currentDeviceIndex, setCurrentDeviceIndex] = useState(() => {
-    const target = pickDevice(devices, searchParams.get("device"));
-    return Math.max(target ? devices.indexOf(target) : 0, 0);
-  });
+  const [selectedId, setSelectedId] = useState<string | undefined>(
+    () => pickDevice(devices, searchParams.get("device"))?.device_id
+  );
+  // Without a known selection (not loaded yet, removed elsewhere) the card stays at the last position
+  const lastIndexRef = useRef(0);
+  const selectedIndex = selectedId ? devices.findIndex((d) => d.device_id === selectedId) : -1;
+  const currentDeviceIndex =
+    selectedIndex >= 0
+      ? selectedIndex
+      : Math.min(lastIndexRef.current, Math.max(devices.length - 1, 0));
+  lastIndexRef.current = currentDeviceIndex;
+  // After a removal: the device whose heading gets the focus once its card is shown (EMPTY_FOCUS: the page heading)
+  const pendingFocusRef = useRef<string | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   // The dialog opened from "Durchsuchen" plays at once instead of filling a slot
   const [browsing, setBrowsing] = useState(false);
@@ -276,12 +289,11 @@ export default function Devices({
   useEffect(() => {
     const deviceParam = searchParams.get("device");
     if (deviceParam && devices.length > 0) {
-      const deviceIndex = devices.findIndex((d) => d.device_id === deviceParam);
-      if (deviceIndex !== -1) {
-        setCurrentDeviceIndex(deviceIndex);
+      if (devices.some((d) => d.device_id === deviceParam)) {
+        setSelectedId(deviceParam);
       }
     }
-    // Intentionally omit currentDeviceIndex: re-running on every arrow-key change
+    // Intentionally omit selectedId: re-running on every arrow-key change
     // would override the user's manual selection back to the URL device.
   }, [searchParams, devices]);
 
@@ -330,7 +342,7 @@ export default function Devices({
 
   const handleDeviceChange = useCallback(
     (index: number) => {
-      setCurrentDeviceIndex(index);
+      setSelectedId(devices[index]?.device_id);
       if (devices[index]) {
         setSearchParams({ device: devices[index].device_id }, { replace: true });
       }
@@ -613,18 +625,44 @@ export default function Devices({
     }
   };
 
-  // After the backend removed the current device: the swiper moves to the previous neighbour if it was the last one
+  // After the backend removed a device: the card moves to the next device (the previous one if it was the last),
+  // chosen by id from the list that still holds the removed device, and the focus goes to that device's heading,
+  // never onto the Remove button of another speaker
   const handleDeviceRemoved = (removedId: string) => {
-    if (currentDeviceIndex >= devices.length - 1 && currentDeviceIndex > 0) {
-      setCurrentDeviceIndex(currentDeviceIndex - 1);
+    const removedIndex = devices.findIndex((d) => d.device_id === removedId);
+    const successor =
+      removedIndex >= 0 ? (devices[removedIndex + 1] ?? devices[removedIndex - 1]) : currentDevice;
+    pendingFocusRef.current = successor?.device_id ?? EMPTY_FOCUS;
+    if (successor) {
+      setSelectedId(successor.device_id);
+      setSearchParams({ device: successor.device_id }, { replace: true });
     }
     onRemoveDevice?.(removedId);
   };
 
+  useEffect(() => {
+    const target = pendingFocusRef.current;
+    const root = pageRef.current;
+    if (!target || !root) return;
+    if (target === EMPTY_FOCUS ? devices.length > 0 : target !== deviceId) return;
+    const card =
+      target === EMPTY_FOCUS
+        ? undefined
+        : Array.from(root.querySelectorAll<HTMLElement>("[data-device-id]")).find(
+            (el) => el.dataset.deviceId === target
+          );
+    const heading =
+      card?.querySelector<HTMLElement>("h2[tabindex]") ?? root.querySelector<HTMLElement>("h1");
+    pendingFocusRef.current = null;
+    heading?.focus();
+  }, [deviceId, devices.length]);
+
   if (devices.length === 0) {
     return (
-      <div className="dv dv--empty">
-        <h1 className="visually-hidden">{t("nav.devices")}</h1>
+      <div className="dv dv--empty" ref={pageRef}>
+        <h1 className="visually-hidden" tabIndex={-1}>
+          {t("nav.devices")}
+        </h1>
         <div className="ui-state">
           <div className="ui-state-icon" aria-hidden="true">
             {Icon.Radio(32)}
@@ -653,8 +691,10 @@ export default function Devices({
   );
 
   return (
-    <div className="dv">
-      <h1 className="ui-h1 dv-title">{t("nav.devices")}</h1>
+    <div className="dv" ref={pageRef}>
+      <h1 className="ui-h1 dv-title" tabIndex={-1}>
+        {t("nav.devices")}
+      </h1>
 
       {/* Swipeable Device Cards */}
       <div className="dv-device">
@@ -663,7 +703,7 @@ export default function Devices({
           currentIndex={currentDeviceIndex}
           onIndexChange={handleDeviceChange}
         >
-          <div className="dv-card" data-test="device-card">
+          <div className="dv-card" data-test="device-card" data-device-id={deviceId}>
             <CardHead
               device={currentDevice}
               stereoPairId={stereoPairId}
@@ -763,9 +803,6 @@ export default function Devices({
               </div>
             )}
 
-            <span className="visually-hidden" role="status" aria-live="polite">
-              {announcement}
-            </span>
             {failedPreset !== null && (
               <span className="visually-hidden" role="alert">
                 {t("device.presetFailedAnn", {
@@ -788,6 +825,10 @@ export default function Devices({
             )}
           </div>
         </DeviceSwiper>
+        {/* Outside the keyed card: the region survives a device switch and is mounted before it is filled */}
+        <span className="visually-hidden" role="status" aria-live="polite">
+          {announcement}
+        </span>
       </div>
 
       <DevicesInfo />

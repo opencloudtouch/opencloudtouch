@@ -118,7 +118,7 @@ import * as devicesApi from "../../src/api/devices";
 import * as dlnaApi from "../../src/api/dlna";
 import { ApiError } from "../../src/api/types";
 import type { PresetResponse } from "../../src/api/presets";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 // Mock child components
 vi.mock("../../src/components/DeviceSwiper", () => ({
@@ -156,8 +156,9 @@ vi.mock("../../src/components/NowPlaying", () => ({
 }));
 
 vi.mock("../../src/components/DeviceNameEditor", () => ({
+  // like the real editor: the heading is a programmatic focus target
   default: ({ name }: { name: string }) => (
-    <h2 className="device-name" data-test="device-name">
+    <h2 className="device-name" data-test="device-name" tabIndex={-1}>
       {name}
     </h2>
   ),
@@ -1327,6 +1328,100 @@ describe("Devices Page", () => {
         expect(deleteDeviceById).toHaveBeenCalledWith(mockDevices[0]!.device_id);
         expect(onRemoveDevice).toHaveBeenCalledWith(mockDevices[0]!.device_id);
       });
+    });
+  });
+
+  describe("Successor after a removal (DEV-07)", () => {
+    const three = [
+      ...mockDevices,
+      { device_id: "GGHHII345678", name: "Bad", model: "SoundTouch 10", ip: "192.168.1.103" },
+    ];
+
+    /** The page with a parent that drops the removed device from its list, like App.tsx does. */
+    function Harness({ initial = three }: Readonly<{ initial?: typeof three }>) {
+      const [list, setList] = useState(initial);
+      return (
+        <MemoryRouter>
+          <Devices
+            devices={list}
+            onRemoveDevice={(id) => setList((l) => l.filter((d) => d.device_id !== id))}
+          />
+          <button type="button" onClick={() => setList((l) => l.slice(1))}>
+            drop first elsewhere
+          </button>
+        </MemoryRouter>
+      );
+    }
+
+    const removeShown = async () => {
+      fireEvent.click(screen.getByRole("button", { name: /remove device/i }));
+      fireEvent.click(await screen.findByTestId("confirm-dialog-confirm"));
+      await waitFor(() => expect(deleteDeviceById).toHaveBeenCalled());
+    };
+    const card = () => document.querySelector<HTMLElement>('[data-test="device-card"]')!;
+    const shownName = () => card().querySelector<HTMLElement>('[data-test="device-name"]')!;
+
+    it("shows the next device by id and focuses its heading, not another Remove button", async () => {
+      await act(async () => {
+        render(<Harness />);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText("Device 2")); // Küche, the middle one
+      });
+      expect(card()).toHaveAttribute("data-device-id", "DDEEFF789012");
+
+      await removeShown();
+
+      await waitFor(() => {
+        expect(card()).toHaveAttribute("data-device-id", "GGHHII345678");
+      });
+      expect(deleteDeviceById).toHaveBeenCalledWith("DDEEFF789012");
+      await waitFor(() => expect(document.activeElement).toHaveTextContent("Bad"));
+      expect(document.activeElement?.tagName).toBe("H2");
+      expect(document.activeElement).not.toHaveAttribute("data-test", "device-remove");
+    });
+
+    it("shows the previous device when the last one was removed", async () => {
+      await act(async () => {
+        render(<Harness initial={mockDevices} />);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText("Device 2"));
+      });
+
+      await removeShown();
+
+      await waitFor(() => {
+        expect(card()).toHaveAttribute("data-device-id", "AABBCC123456");
+      });
+      await waitFor(() => expect(document.activeElement).toBe(shownName()));
+      expect(shownName()).toHaveTextContent("Living Room");
+    });
+
+    it("focuses the page heading when the only device was removed", async () => {
+      await act(async () => {
+        render(<Harness initial={[mockDevices[0]!]} />);
+      });
+
+      await removeShown();
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+      });
+    });
+
+    it("keeps the shown device when another device leaves the list (no stale index)", async () => {
+      await act(async () => {
+        render(<Harness />);
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText("Device 2")); // Küche
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText("drop first elsewhere"));
+      });
+      expect(card()).toHaveAttribute("data-device-id", "DDEEFF789012");
+      expect(shownName()).toHaveTextContent("Küche");
     });
   });
 

@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import DeviceSwiper from "../../src/components/DeviceSwiper";
+import { i18next } from "../../src/i18n";
 import type { ReactNode, HTMLAttributes } from "react";
 
 type PanInfo = {
@@ -52,6 +53,65 @@ function swipeTouch(dx: number, velocityX = 0, target?: Element, dy = 0) {
   handlers.onPan!({} as PointerEvent, info);
   handlers.onPanEnd!({} as PointerEvent, info);
 }
+
+// New keys of this change (the locale files are updated separately)
+beforeAll(() => {
+  i18next.addResources("en", "translation", {
+    "a11y.carousel": "carousel",
+    "a11y.slide": "device",
+    "a11y.deviceSlide": "{{name}}, {{current}} of {{total}}",
+    "a11y.deviceShown": "Device {{current}} of {{total}}: {{name}}",
+  });
+});
+
+describe("DeviceSwiper carousel semantics and announcements (DEV-01)", () => {
+  const devices = [
+    { device_id: "1", name: "Living Room", ip: "192.168.1.10" },
+    { device_id: "2", name: "Küche", ip: "192.168.1.20" },
+    { device_id: "3", name: "Schlafzimmer", ip: "192.168.1.30" },
+  ];
+  const at = (index: number, list = devices) => (
+    <DeviceSwiper devices={list} currentIndex={index} onIndexChange={vi.fn()}>
+      <div>Card {index}</div>
+    </DeviceSwiper>
+  );
+
+  it("exposes a carousel region and a slide group named with the position", () => {
+    render(at(1));
+    const region = screen.getByRole("region", { name: "Devices" });
+    expect(region).toHaveAttribute("aria-roledescription", "carousel");
+    const slide = screen.getByRole("group", { name: "Küche, 2 of 3" });
+    expect(slide).toHaveAttribute("aria-roledescription", "device");
+  });
+
+  it("mounts the live region empty and announces the shown device after a switch", () => {
+    const { rerender } = render(at(0));
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    rerender(at(1));
+    expect(screen.getByRole("status")).toBe(status); // persists across switches (outside the keyed card)
+    expect(status).toHaveTextContent("Device 2 of 3: Küche");
+
+    rerender(at(2));
+    expect(status).toHaveTextContent("Device 3 of 3: Schlafzimmer");
+  });
+
+  it("announces the device that takes the place of a removed one at the same index", () => {
+    const { rerender } = render(at(1));
+    const status = screen.getByRole("status");
+    rerender(at(1, [devices[0]!, devices[2]!]));
+    expect(status).toHaveTextContent("Device 2 of 2: Schlafzimmer");
+    expect(screen.getByText("Card 1")).toBeInTheDocument();
+  });
+
+  it("does not announce when only the list length changes", () => {
+    const { rerender } = render(at(0));
+    const status = screen.getByRole("status");
+    rerender(at(0, devices.slice(0, 2)));
+    expect(status).toBeEmptyDOMElement();
+  });
+});
 
 describe("DeviceSwiper Component", () => {
   const mockDevices = [
@@ -108,7 +168,7 @@ describe("DeviceSwiper Component", () => {
     expect(mockOnIndexChange).toHaveBeenCalledWith(2);
   });
 
-  it("disables previous arrow at first device", () => {
+  it("marks the previous arrow aria-disabled at the first device; a click is a no-op", () => {
     render(
       <DeviceSwiper devices={mockDevices} currentIndex={0} onIndexChange={mockOnIndexChange}>
         <div>Device Content</div>
@@ -116,10 +176,13 @@ describe("DeviceSwiper Component", () => {
     );
 
     const prevButton = screen.getByLabelText("Previous device");
-    expect(prevButton).toBeDisabled();
+    expect(prevButton).toHaveAttribute("aria-disabled", "true");
+    expect(prevButton).not.toBeDisabled();
+    fireEvent.click(prevButton);
+    expect(mockOnIndexChange).not.toHaveBeenCalled();
   });
 
-  it("disables next arrow at last device", () => {
+  it("marks the next arrow aria-disabled at the last device; a click is a no-op", () => {
     render(
       <DeviceSwiper devices={mockDevices} currentIndex={2} onIndexChange={mockOnIndexChange}>
         <div>Device Content</div>
@@ -127,7 +190,31 @@ describe("DeviceSwiper Component", () => {
     );
 
     const nextButton = screen.getByLabelText("Next device");
-    expect(nextButton).toBeDisabled();
+    expect(nextButton).toHaveAttribute("aria-disabled", "true");
+    expect(nextButton).not.toBeDisabled();
+    fireEvent.click(nextButton);
+    expect(mockOnIndexChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps focus on the next arrow when it reaches the last device (DEV-02)", () => {
+    const { rerender } = render(
+      <DeviceSwiper devices={mockDevices} currentIndex={1} onIndexChange={mockOnIndexChange}>
+        <div>Device Content</div>
+      </DeviceSwiper>
+    );
+    const nextButton = screen.getByLabelText("Next device");
+    nextButton.focus();
+    fireEvent.click(nextButton);
+    expect(mockOnIndexChange).toHaveBeenCalledWith(2);
+    rerender(
+      <DeviceSwiper devices={mockDevices} currentIndex={2} onIndexChange={mockOnIndexChange}>
+        <div>Device Content</div>
+      </DeviceSwiper>
+    );
+    expect(screen.getByLabelText("Next device")).toBe(nextButton);
+    expect(nextButton).not.toBeDisabled();
+    expect(nextButton).toHaveAttribute("aria-disabled", "true");
+    expect(document.activeElement).toBe(nextButton);
   });
 
   it("calls onIndexChange with previous index when previous arrow clicked", () => {
@@ -221,8 +308,8 @@ describe("DeviceSwiper Component", () => {
     const prevButton = screen.getByLabelText("Previous device");
     const nextButton = screen.getByLabelText("Next device");
 
-    expect(prevButton).toBeDisabled();
-    expect(nextButton).toBeDisabled();
+    expect(prevButton).toHaveAttribute("aria-disabled", "true");
+    expect(nextButton).toHaveAttribute("aria-disabled", "true");
   });
 
   const renderAt = (index: number) =>
@@ -351,7 +438,8 @@ describe("DeviceSwiper dots and leaving card", () => {
     const dots = within(group).getAllByRole("button");
     expect(dots).toHaveLength(7); // floor(184 / 24)
     expect(dots.filter((d) => d.getAttribute("aria-current") === "true")).toHaveLength(1);
-    expect(within(group).getByRole("status")).toHaveTextContent("Device 7 of 12");
+    // position for screen readers comes from the slide group (any density), not from a counter in the dots
+    expect(screen.getByRole("group", { name: "Device 7, 7 of 12" })).toBeInTheDocument();
   });
 
   it("keeps all dots (dense, no window) when 24px per dot fits", () => {
