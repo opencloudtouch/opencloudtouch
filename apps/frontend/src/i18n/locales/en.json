@@ -1609,5 +1609,12 @@
     "customDuration": "Custom duration",
     "timeOfDay": "Time of day",
     "alarmsLink": "Every day? Set up an alarm"
+  },
+  "connection": {
+    "reconnectingTitle": "Connection to OCT lost",
+    "reconnectingHint": "Reconnecting automatically. Actions you tap now may not show their result.",
+    "lostTitle": "No connection to OCT",
+    "lostHint": "The page could not reconnect. Displayed states may be out of date.",
+    "connectNow": "Connect now"
   }
 }

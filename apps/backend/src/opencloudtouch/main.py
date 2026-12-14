@@ -76,7 +76,7 @@ from opencloudtouch.presets.api.playlist_routes import router as playlist_router
 from opencloudtouch.presets.api.routes import router as presets_router
 from opencloudtouch.presets.api.station_routes import router as stations_router
 from opencloudtouch.presets.repository import PresetRepository
-from opencloudtouch.presets.service import PresetService
+from opencloudtouch.presets.service import PresetService, find_content_item_preset
 from opencloudtouch.radio.api.routes import router as radio_router
 from opencloudtouch.devices.services.play_service import PlayService
 from opencloudtouch.recents.repository import RecentsRepository
@@ -374,23 +374,34 @@ async def _init_services(
     await _init_websocket_pipeline(app, cfg, device_repo, logger)
 
 
-def _find_preset_value(presets, station_name: str, attr: str) -> str | None:
-    """Value of ``attr`` of the first preset with this station name, if it has one."""
+def _find_preset_value(presets, station_name: str, attr: str, info=None) -> str | None:
+    """Value of ``attr`` of the preset that plays, if it has one.
+
+    The playing ContentItem names the slot exactly (two presets may carry the same
+    station name, e.g. one from TuneIn and one from RadioBrowser). Without a match
+    the station name decides, but only when every preset of that name agrees.
+    """
+    if info is not None:
+        match = find_content_item_preset(presets, info)
+        if match is not None:
+            return getattr(match, attr, None) or None
     station_lower = station_name.casefold()
-    for preset in presets:
-        if preset.station_name and preset.station_name.casefold() == station_lower:
-            value = getattr(preset, attr, None)
-            if value:
-                return value  # type: ignore[no-any-return]
-    return None
+    values = {
+        getattr(preset, attr, None)
+        for preset in presets
+        if preset.station_name and preset.station_name.casefold() == station_lower
+    }
+    values.discard(None)
+    values.discard("")
+    return values.pop() if len(values) == 1 else None
 
 
 def _make_preset_lookup(
     app: FastAPI, logger: logging.Logger, attr: str
-) -> Callable[[str, str], Awaitable[str | None]]:
+) -> Callable[..., Awaitable[str | None]]:
     """Create a preset attribute lookup closure (stream URL or favicon)."""
 
-    async def _lookup(device_id: str, station_name: str) -> str | None:
+    async def _lookup(device_id: str, station_name: str, info=None) -> str | None:
         try:
             presets = await app.state.preset_service.get_all_presets(device_id)
         except Exception:
@@ -398,7 +409,7 @@ def _make_preset_lookup(
                 "Preset %s lookup failed for %s", attr, device_id, exc_info=True
             )
             return None
-        value = _find_preset_value(presets, station_name, attr)
+        value = _find_preset_value(presets, station_name, attr, info)
         if value and attr == "stream_location":
             return await resolve_tunein_location(value)
         return value

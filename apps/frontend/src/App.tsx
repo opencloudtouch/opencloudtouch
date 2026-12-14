@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { ToastProvider } from "./contexts/ToastContext";
 import { DeviceEventProvider } from "./contexts/DeviceEventContext";
+import ConnectionBanner from "./components/ConnectionBanner";
 import { MotionConfig } from "framer-motion";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import Navigation from "./components/Navigation";
@@ -145,6 +146,7 @@ function AppRouter({
             <header className="app-header" data-test="app-header">
               <Navigation />
             </header>
+            <ConnectionBanner />
             <main id="main-content" tabIndex={-1} className="app-main">
               <Routes>
                 {/* Setup Wizard — always available, manages its own loading/empty states */}

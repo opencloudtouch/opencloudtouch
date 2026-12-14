@@ -1930,9 +1930,34 @@ describe("Devices Page", () => {
       await act(async () => {
         fireEvent.click(playKey());
       });
-      expect(mockShowToast).toHaveBeenCalledWith(message, "error");
+      expect(mockShowToast).toHaveBeenCalledWith(message, "error", {
+        action: { label: "Retry", onClick: expect.any(Function) },
+      });
       expect(devicesApi.playPreset).not.toHaveBeenCalled();
       expect(playKey()).toBeEnabled();
+    });
+
+    it("the Retry of a failed command sends it again, once, only when the user taps it", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      vi.mocked(devicesApi.playRecent)
+        .mockRejectedValueOnce(new ApiError("failed", { status: 503, code: "device_unreachable" }))
+        .mockResolvedValue({ name: "Recent" } as never);
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledTimes(1); // nothing is repeated by itself
+      const options = mockShowToast.mock.calls.at(-1)?.[2] as {
+        action: { onClick: () => void };
+      };
+      await act(async () => {
+        options.action.onClick();
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledTimes(2);
     });
 
     describe("shuffle and repeat", () => {
@@ -2038,7 +2063,9 @@ describe("Devices Page", () => {
           "aria-pressed",
           "true"
         );
-        expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), "error");
+        expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), "error", {
+          action: { label: "Retry", onClick: expect.any(Function) },
+        });
       });
     });
 

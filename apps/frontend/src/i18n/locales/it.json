@@ -1609,5 +1609,12 @@
     "customDuration": "Durata personalizzata",
     "timeOfDay": "Orario",
     "alarmsLink": "Ogni giorno? Imposta una sveglia"
+  },
+  "connection": {
+    "reconnectingTitle": "Connessione a OCT persa",
+    "reconnectingHint": "Riconnessione automatica. Le azioni toccate ora potrebbero non mostrare il risultato.",
+    "lostTitle": "Nessuna connessione a OCT",
+    "lostHint": "La pagina non è riuscita a riconnettersi. Gli stati mostrati potrebbero non essere aggiornati.",
+    "connectNow": "Connetti ora"
   }
 }
