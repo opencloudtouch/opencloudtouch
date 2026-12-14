@@ -882,7 +882,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Antworten, die keine Firmware je abfragt, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort statt eines erfundenen JSON. Die Liste der Radiodienste nennt nur noch TuneIn und Internetradio mit den Angaben, die der Lautsprecher braucht. |
+| **Was wurde geändert** | Antworten, die der Lautsprecher nicht braucht, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort statt eines erfundenen JSON. Die Liste der Radiodienste nennt nur noch TuneIn und Internetradio mit den Angaben, die der Lautsprecher braucht. |
 | **Altes Verhalten** | Für den Lautsprecher gleich; OCT lieferte erfundene Inhalte, die die Firmware nie liest. |
 | **Vorher** | Lautsprecher mit OCT gekoppelt (T06). |
 

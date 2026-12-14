@@ -584,8 +584,8 @@ Firmware evidence and outcome per gap:
   OCT's invented JSON had no effect. Now: 200 with an empty body; re-check:
   `HandleAuthServerInfoRequestSuccessCB` with token "" as before. This also resolves GAP-10's
   "auth-server info call (path unresolved)".
-- **GAP-11 + GAP-05 (tasks 39, 40):** no rootfs binary contains `v1/systems`,
-  `stats/usage` or a blacklist path; 15 OCT access logs with all reboots of 2026-12-06/07 show
+- **GAP-11 + GAP-05 (tasks 39, 40):** no rootfs binary contains `v1/systems` or
+  `stats/usage` (the blacklist path exists, see the correction of 2026-12-14 below); 15 OCT access logs with all reboots of 2026-12-06/07 show
   no speaker request to `/v1/systems/*`, `/v1/blacklist`, `/streaming/stats/usage` or
   `POST /setMargeAccount` (the only `/v1/systems` hit came from OCT's own recents spec). The
   firmware's blacklist fetch fails before any connection (`GET Blacklist Failed, rsp=0` at every
@@ -595,7 +595,7 @@ Firmware evidence and outcome per gap:
   requests answered 200, no "Unserved firmware call".
 - **GAP-08 (task 41):** `MargeAccount_ApplyFullAccount` takes the speaker **name** from its own
   `/full` entry (p2-05b). Adding OCT's stored name would let a stale OCT name rename the speaker
-  at boot, so the entry stays without `<name>` by decision (speaker authoritative for its name);
+  at boot, so the entry stayed without `<name>` (changed on 2026-12-14, see below);
   `macaddress` is not in the `/full` device schema. A test pins the decision. The extra account
   elements stay (tolerated live; removing them gains nothing).
 - **GAP-15 (task 42):** contradicted on hardware. With the rewrite disabled, HTTPS streams played
@@ -1035,3 +1035,16 @@ Closes the open hardware item of task 71 (wizard path).
   another zone leaves the first one on the speakers and in OCT; `zone-event.spec.ts`, re-test guide
   T26. Found and fixed: forming a zone from standby wakes the speakers with volume 10; OCT now sets
   each speaker's earlier volume back, as it does for a playback start (GAP-32).
+- **GAP-05, correction:** BoseApp does request the statistics blacklist (0x19198c), after a boot and
+  after an account change. At boot the request fails because the network is not up yet, so OCT never
+  saw it. Request, format and status handling are in `docs/MARGE-SPEAKER-CALLS.md`. 404 and 405 run
+  through the same branch and keep the stored filter, so OCT's 404 stays.
+- **GAP-08, decision changed by the maintainer:** `/full` carries the name OCT knows. Static evidence
+  (0x2dd968, 0x3044cc): the name is optional, an empty one is ignored, a different one replaces the
+  speaker's own. A connected speaker stores a rename only after OCT answered 200 (0x2bfd7c,
+  0x2d3c36), so OCT cannot miss it. Remaining case: a rename while the speaker is not connected to
+  an account. Not yet checked on a speaker.
+- **GAP-28:** the Bose app (27.0.2) searches all models the same way, Lifestyle, Cinemate and SA-5
+  included, and recognises them only by two id prefixes (`BO5EBO5E-F00D-F00D-FEED-`,
+  `FEEDBO5E-5AFE-F00D-FEED-`). OCT accepts both now and no longer requires port 8091. No speaker
+  with the second prefix was available for a test.

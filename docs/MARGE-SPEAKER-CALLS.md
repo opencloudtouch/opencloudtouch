@@ -19,6 +19,26 @@ speakers accept. Bodies below are shortened.
 After a successful boot sync the speaker does not poll periodically; it calls OCT again on events (playback, preset store, group change).
 The speaker rejects an `/full` answer whose root element is not `<account>` ("account expected, but XML was ...") and then fails group creation (error 5580).
 
+## Statistics and their blacklist
+
+The speaker sends its usage statistics to `statsServerUrl`. With the redirect that is OCT, which answers 200 and discards them; nothing
+goes to Bose on this way. The blacklist names fields the speaker must leave out of them. It does not block devices.
+
+| | |
+|---|---|
+| Request | `GET /v1/blacklist/{device}` with `Authorization`, `If-None-Match` (`21` if no `ETag` is known) and `Accept: text/xml` |
+| When | once after a boot and again when the account changes; never without an account token |
+| 200 | `<blacklist><items><item>path.to.field</item></items></blacklist>` replaces the stored list. Without `<items>` the answer is rejected |
+| 304 | the list stays |
+| 404 (Not Found), 405 (Method Not Allowed), 5xx, no connection | one common branch: failure logged, the stored list stays; the speaker asks again at the next trigger |
+
+OCT has no such route and answers 404. The only record of the Bose server (another project, 2026-03-28) shows 405, twice; two other
+projects expect 404 without naming a source. The record could not be verified further and the server is gone. For the speaker both codes
+mean the same. An empty list would only delete a list stored earlier, so OCT does not serve one.
+
+Evidence: static analysis of BoseApp 27.0.6 (0x19198c, 0x192520, 0x196078). In two boot logs of a SoundTouch 10 the request failed
+because the network was not up yet. A request that reached OCT has not been seen.
+
 ## Playback
 
 - Orion/local radio: `GET /core02/svc-bmx-adapter-orion/prod/orion/station?data=...`, `GET /bmx/orion/now-playing`, `POST /bmx/orion/reporting`.
@@ -35,7 +55,9 @@ no group is `<group/>` with status 200. The master learns the slave from the `ip
 
 ## Writes the speaker mirrors to Marge
 
-The speaker applies a rename or a preset write only after OCT answered 2xx; on a 404 it keeps the old state, logs the failure and does not retry.
+The speaker applies a rename or a preset write only after OCT answered 2xx (a rename: exactly 200); on a 404 it keeps the old state, logs the failure and does not retry.
+In `/full` OCT sends the name it knows as `<name>` of the device. The speaker ignores a missing or empty name and takes over a different one
+(static analysis). Without an account connection the speaker stores a rename at once and tells nobody; OCT learns it from `/info`.
 
 | Speaker request | OCT |
 |---|---|
