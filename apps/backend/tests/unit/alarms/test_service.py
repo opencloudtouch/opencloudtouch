@@ -259,6 +259,25 @@ async def test_without_a_duration_no_sleep_timer_is_started(service):
     assert service._sleep_timers.started == []
 
 
+async def test_a_moved_pair_starts_its_own_preset_without_the_key(service):
+    """The key would play the other speaker's preset of the slot (GAP-44)."""
+    started = []
+
+    async def start_pair_preset(device_id, key):
+        started.append((device_id, key))
+        service.speaker.source = "LOCAL_INTERNET_RADIO"
+        return True
+
+    service._start_pair_preset = start_pair_preset
+    alarm = await service.create(
+        AlarmIn(device_id="A", time="07:00", days=[2], preset=3)
+    )
+
+    assert await service._ring(alarm) == "played"
+    assert started == [("A", "PRESET_3")]
+    assert service.speaker.keys == []
+
+
 async def test_an_empty_slot_starts_no_sleep_timer(service):
     service.speaker.plays = False
     service._sleep_timers = FakeSleepTimers()

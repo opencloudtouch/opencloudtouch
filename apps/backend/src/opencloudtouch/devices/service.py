@@ -341,7 +341,7 @@ class DeviceService:
         async with self._device_client(device_id) as client:
             await client.set_bass(level)
 
-    async def _pair_master(self, device_id: str) -> str:
+    async def pair_master(self, device_id: str) -> str:
         """Current master of the speaker's stereo pair, else the speaker itself.
 
         The speakers move the master role by themselves, so it is read every time.
@@ -369,15 +369,15 @@ class DeviceService:
         """Device that gets the key: transport keys go to the current pair master."""
         if key not in TRANSPORT_KEYS:
             return device_id
-        return await self._pair_master(device_id)
+        return await self.pair_master(device_id)
 
-    async def _start_pair_preset(self, device_id: str, key: str) -> bool:
+    async def start_pair_preset(self, device_id: str, key: str) -> bool:
         """Start a pair from standby with this speaker's preset; False: press the key.
 
         In standby the speaker passes only the slot number on, so a master that is the
         other speaker would play its own preset of that slot (hardware T61).
         """
-        master_id = await self._pair_master(device_id)
+        master_id = await self.pair_master(device_id)
         if master_id == device_id:
             return False
         async with self._device_client(device_id) as client:
@@ -386,7 +386,10 @@ class DeviceService:
             item = await client.get_preset_item(PRESET_KEYS[key])
         if item is None:
             return False
-        async with self._device_client(master_id) as client:
+        async with (
+            self._device_client(master_id) as client,
+            self._device_client(device_id) as other,
+        ):
             level = await standby_volume(client)
             try:
                 await client.select_content_item(item)
@@ -395,7 +398,10 @@ class DeviceService:
                     502, error_codes.PLAY_FAILED, "The speaker could not play the item"
                 )
             if level is not None:
-                await restore_volume(client, level)
+                # The other speaker may wake later than the master's volume is set
+                await asyncio.gather(
+                    restore_volume(client, level), restore_volume(other, level)
+                )
         logger.info("[STEREO] Preset started on the pair master %s", master_id)
         return True
 
@@ -415,7 +421,7 @@ class DeviceService:
         logger.info(  # NOSONAR
             "Pressing key %s on device %s (state: %s)", key, device_id, state
         )
-        if key in PRESET_KEYS and await self._start_pair_preset(device_id, key):
+        if key in PRESET_KEYS and await self.start_pair_preset(device_id, key):
             return
         target_id = await self._key_target(device_id, key)
         async with self._device_client(target_id) as client:

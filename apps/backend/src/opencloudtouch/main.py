@@ -261,6 +261,7 @@ async def _init_services(
         repos["alarm_repo"],
         device_repo,
         sleep_timers=app.state.sleep_timer_service,
+        start_pair_preset=device_service.start_pair_preset,
     )
     if not cfg.mock_mode:
         app.state.alarm_service.start()
@@ -270,7 +271,9 @@ async def _init_services(
     if cfg.discovery_enabled and cfg.discovery_listen and not cfg.mock_mode:
         app.state.notify_listener = _notify_listener(device_repo, sync_service, cfg)
         app.state.notify_listener.start()
-    app.state.play_service = PlayService(device_repo, recents_repo)
+    app.state.play_service = PlayService(
+        device_repo, recents_repo, pair_master=device_service.pair_master
+    )
 
     # Zone service (with injected client factory to avoid circular deps)
     from opencloudtouch.devices.adapter import get_device_client

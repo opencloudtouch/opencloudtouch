@@ -60,6 +60,7 @@ class AlarmService:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         now: Callable[[], datetime] = datetime.now,
         sleep_timers=None,
+        start_pair_preset: Callable[[str, str], Awaitable[bool]] | None = None,
     ) -> None:
         self._repo = repo
         self._devices = device_repo
@@ -67,6 +68,7 @@ class AlarmService:
         self._sleep = sleep
         self._now = now
         self._sleep_timers = sleep_timers
+        self._start_pair_preset = start_pair_preset
         self._changed = asyncio.Event()
         # An alarm saved at 07:00:30 for 07:00 must not ring at once: it counts from its save
         self._armed_from: dict[int, datetime] = {}
@@ -189,7 +191,13 @@ class AlarmService:
             own = await standby_volume(client)  # None: the speaker is on already
             if own is not None and alarm.raise_volume:
                 await client.set_volume(1)  # kept in standby; the wake forces 10 later
-            await client.press_key(f"PRESET_{alarm.preset}")
+            key = f"PRESET_{alarm.preset}"
+            # A stereo pair whose other speaker is the master would play that one's preset
+            if not (
+                self._start_pair_preset
+                and await self._start_pair_preset(alarm.device_id, key)
+            ):
+                await client.press_key(key)
             if own is not None:
                 await restore_volume(client, 1 if alarm.raise_volume else own)
             source = "STANDBY"

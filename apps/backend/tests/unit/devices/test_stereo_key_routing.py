@@ -61,7 +61,11 @@ def pressed():
 def speaker():
     """What every speaker answers: source, volume, preset 3 and its /select error."""
     return SimpleNamespace(
-        source="STANDBY", volume=7, presets={3: LEFT_PRESET}, rejects=None
+        source="STANDBY",
+        volume=7,  # of the pair
+        volumes={},  # of a speaker that differs from the pair
+        presets={3: LEFT_PRESET},
+        rejects=None,
     )
 
 
@@ -82,8 +86,15 @@ def service(pairs, network, devices, pressed, speaker, selected):
             pressed.append((ip, key))
 
         client.press_key.side_effect = press
-        client.get_volume.side_effect = lambda: SimpleNamespace(actual=speaker.volume)
-        client.set_volume.side_effect = lambda level: setattr(speaker, "volume", level)
+        client.get_volume.side_effect = lambda: SimpleNamespace(
+            actual=speaker.volumes.get(ip, speaker.volume)
+        )
+
+        def set_volume(level):
+            speaker.volume = level
+            speaker.volumes.pop(ip, None)
+
+        client.set_volume.side_effect = set_volume
         client.get_now_playing.side_effect = lambda: SimpleNamespace(
             source=speaker.source
         )
@@ -93,6 +104,8 @@ def service(pairs, network, devices, pressed, speaker, selected):
             if speaker.rejects:
                 raise speaker.rejects
             speaker.volume = 10
+            # the other speaker joins late: the volume set on the master misses it
+            speaker.volumes[IPS[LEFT]] = 10
             selected.append((ip, item))
 
         client.select_content_item.side_effect = select
@@ -231,6 +244,7 @@ class TestStereoPresetStart:
         await service.press_key(LEFT, "PRESET_3")
 
         assert speaker.volume == 7
+        assert speaker.volumes == {}
 
     async def test_running_pair_keeps_the_key(
         self, service, network, speaker, pressed, selected
