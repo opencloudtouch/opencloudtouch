@@ -300,6 +300,85 @@
   color: var(--color-text-primary);
 }
 
+/* Waiting clock up to the timeout (native <progress>, no inline width) */
+.restore-verification__clock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-sm);
+}
+.restore-verification__clock p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+.restore-verification__progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--border-color);
+  color: var(--primary-color);
+  overflow: hidden;
+}
+.restore-verification__progress::-webkit-progress-bar {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+.restore-verification__progress::-webkit-progress-value {
+  background: var(--primary-color);
+  border-radius: 3px;
+}
+.restore-verification__progress::-moz-progress-bar {
+  background: var(--primary-color);
+  border-radius: 3px;
+}
+
+/* Step-wise status: restart -> connected again -> checked */
+.restore-verification__stages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.restore-verification__stage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.restore-verification__stage-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--border-color);
+  box-sizing: border-box;
+}
+.restore-verification__stage[data-state="current"] {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.restore-verification__stage[data-state="current"] .restore-verification__stage-mark {
+  border-color: var(--primary-color);
+}
+.restore-verification__stage[data-state="done"] {
+  color: var(--color-text-primary);
+}
+.restore-verification__stage[data-state="done"] .restore-verification__stage-mark {
+  border-color: var(--color-success);
+  background: var(--color-success);
+}
+.restore-verification__stage[data-state="open"] .restore-verification__stage-mark {
+  border-style: dashed;
+}
+
 /* ── Step 5: completion ──────────────────────────────────────────────── */
 .restore-completion {
   display: flex;
@@ -403,6 +482,8 @@
   .restore-verification__countdown,
   .restore-verification__timeout,
   .restore-verification__online,
+  .restore-verification__clock,
+  .restore-verification__stages,
   .restore-completion__note {
     max-width: 720px;
   }

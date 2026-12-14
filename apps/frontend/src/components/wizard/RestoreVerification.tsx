@@ -5,6 +5,10 @@
  * offline and coming back on the live event stream, then the read-only diagnosis agrees (a
  * clean restore must show the Bose service address again, which a speaker reports only after
  * the reboot). Every state is recorded in the wizard audit log ("restore_operation").
+ *
+ * The waiting time is shown as what it is: a clock up to the timeout (native <progress>), next to a
+ * step-wise status. A manual "device is back" after a failed or unknown outcome is logged as
+ * "manual_override" and reported as unconfirmed, never as a confirmed restore.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +21,16 @@ import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { createWizardAudit } from "../../hooks/useWizardAudit";
 
 const TIMEOUT_SECONDS = 240;
+
+/** Seconds as m:ss, e.g. 83 -> "1:23". */
+function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** How the restore ended for the wizard: confirmed by the checks, or let through by the user. */
+export type RestoreOutcome = "confirmed" | "unconfirmed";
+type StageState = "done" | "current" | "pending" | "open";
 
 type Phase =
   | "waiting_offline"
@@ -31,7 +45,7 @@ interface RestoreVerificationProps {
   readonly stepNumber: number;
   readonly deviceId: string;
   readonly restoreType: "backup" | "clean";
-  readonly onVerified: () => void;
+  readonly onVerified: (outcome: RestoreOutcome) => void;
   readonly onPrevious: () => void;
 }
 
@@ -47,6 +61,7 @@ export default function RestoreVerification({
   const [phase, setPhase] = useState<Phase>("waiting_offline");
   const [elapsed, setElapsed] = useState(0);
   const rebootSeenRef = useRef(false);
+  const [rebootSeen, setRebootSeen] = useState(false);
   const auditRef = useRef(createWizardAudit(deviceId));
 
   const record = useCallback((next: Phase) => {
@@ -83,6 +98,7 @@ export default function RestoreVerification({
         if (isOfflineConnection(data.connection_state)) {
           if (!rebootSeenRef.current) {
             rebootSeenRef.current = true;
+            setRebootSeen(true);
             record("waiting_online");
           }
         } else if (data.connection_state === "connected" && rebootSeenRef.current) {
@@ -117,6 +133,48 @@ export default function RestoreVerification({
     failed: t("restore.verification.failed"),
     outcome_unknown: t("restore.verification.unknown"),
   };
+  const failedOrUnknown = phase === "failed" || phase === "outcome_unknown";
+  const handleManualOverride = () => {
+    auditRef.current.log("restore_operation", "manual_override");
+    onVerified("unconfirmed");
+  };
+
+  // Step-wise status: restart seen -> connected again -> checked
+  const stages: { key: string; label: string; state: StageState }[] = [
+    {
+      key: "reboot",
+      label: t("restore.verification.stage.reboot", "Speaker restarts"),
+      state: (() => {
+        if (rebootSeen || phase === "succeeded") return "done";
+        return waiting || phase === "verifying" ? "current" : "open";
+      })(),
+    },
+    {
+      key: "online",
+      label: t("restore.verification.stage.online", "Speaker is connected again"),
+      state: (() => {
+        if (phase === "succeeded" || (rebootSeen && phase === "verifying")) return "done";
+        if (phase === "waiting_online") return "current";
+        return failedOrUnknown ? "open" : "pending";
+      })(),
+    },
+    {
+      key: "verify",
+      label: t("restore.verification.stage.verify", "Restore is checked"),
+      state: (() => {
+        if (phase === "succeeded") return "done";
+        if (phase === "verifying") return "current";
+        return failedOrUnknown ? "open" : "pending";
+      })(),
+    },
+  ];
+  const stateText: Record<StageState, string> = {
+    done: t("restore.verification.stage_state.done", "done"),
+    current: t("restore.verification.stage_state.current", "in progress"),
+    pending: t("restore.verification.stage_state.pending", "pending"),
+    open: t("restore.verification.stage_state.open", "not confirmed"),
+  };
+
   let toneClass = "";
   if (phase === "succeeded") toneClass = " wz-status--success";
   else if (done) toneClass = " wz-status--warning";
@@ -127,7 +185,7 @@ export default function RestoreVerification({
       title={t("restore.verification.title")}
       description={t("restore.verification.description")}
       onPrevious={onPrevious}
-      onNext={phase === "succeeded" ? onVerified : undefined}
+      onNext={phase === "succeeded" ? () => onVerified("confirmed") : undefined}
       isNextDisabled={phase !== "succeeded"}
       isLoading={phase === "verifying"}
       nextLabel={t("restore.verification.continue")}
@@ -151,28 +209,63 @@ export default function RestoreVerification({
         )}
         <div className="wz-status-body">
           <p>{message[phase]}</p>
-          {waiting && (
-            <span className="wz-progress" aria-hidden="true">
-              <span
-                className="wz-progress-bar"
-                style={{ width: `${Math.min(100, (elapsed / TIMEOUT_SECONDS) * 100)}%` }}
-              />
-            </span>
-          )}
           <div className="wz-status-actions">
-            {waiting && (
-              <button className="btn btn-secondary" onClick={() => void verify()}>
+            {(waiting || failedOrUnknown) && (
+              <button
+                className={`btn ${failedOrUnknown ? "btn-primary" : "btn-secondary"}`}
+                onClick={() => void verify()}
+              >
                 {Icon.Search(16)} {t("restore.verification.checkNow")}
               </button>
             )}
-            {(phase === "failed" || phase === "outcome_unknown") && (
-              <button className="btn btn-primary" onClick={onVerified}>
+            {failedOrUnknown && (
+              <button className="btn btn-secondary" onClick={handleManualOverride}>
                 {t("restore.verification.manual_confirm")}
               </button>
             )}
           </div>
+          {failedOrUnknown && (
+            <p className="ui-small">
+              {t(
+                "restore.verification.manual_hint",
+                "Only if you checked the speaker yourself: the wizard then finishes with the outcome unknown."
+              )}
+            </p>
+          )}
         </div>
       </div>
+      {/* outside the live region: the clock changes every second */}
+      {waiting && (
+        <div className="restore-verification__clock">
+          <p className="ui-small">
+            {t("restore.verification.duration", "This takes up to 4 minutes.")}
+          </p>
+          <progress
+            className="restore-verification__progress"
+            max={TIMEOUT_SECONDS}
+            value={Math.min(elapsed, TIMEOUT_SECONDS)}
+            aria-labelledby="restore-verification-waited"
+          />
+          <p id="restore-verification-waited" className="ui-small">
+            {t("restore.verification.waited", "Waited {{elapsed}} of at most {{max}} minutes", {
+              elapsed: formatClock(elapsed),
+              max: formatClock(TIMEOUT_SECONDS),
+            })}
+          </p>
+        </div>
+      )}
+      <ol
+        className="restore-verification__stages"
+        aria-label={t("restore.verification.stages_label", "Verification stages")}
+      >
+        {stages.map((stage) => (
+          <li key={stage.key} className="restore-verification__stage" data-state={stage.state}>
+            <span className="restore-verification__stage-mark" aria-hidden="true" />
+            <span>{stage.label}</span>
+            <span className="visually-hidden">: {stateText[stage.state]}</span>
+          </li>
+        ))}
+      </ol>
     </WizardStep>
   );
 }

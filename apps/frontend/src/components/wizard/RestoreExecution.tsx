@@ -1,33 +1,44 @@
 /**
- * RestoreExecution - Step-by-step restore progress view
- * Props, hooks, effect, handlers, request mapping and t() keys unchanged. JSX/classes/icons only.
- * New keys (English defaults inline): restore.execution.running_hint, restore.execution.error_hint,
- * restore.execution.failed_title.
+ * RestoreExecution - Step-by-step restore progress view.
+ *
+ * Presentational only: the restore request is started by the wizard after an explicit, confirmed
+ * user action and its state is kept there, so remounting this step (e.g. "Back" from the
+ * verification) never starts a second restore.
  */
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import "./RestoreSteps.css";
 import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
-import { useExecuteRestore } from "../../hooks/useRestore";
-import type {
-  RestoreWizardRequest,
-  RestoreStepResponse,
-  BackupSetResponse,
-} from "../../api/restore";
-import { useEffect, type ReactElement } from "react";
+import type { RestoreStepResponse, RestoreWizardResponse } from "../../api/restore";
+import { isApiErrorInstance } from "../../api/types";
+import { useEffect, useRef, type ReactElement } from "react";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
 
+/** HTTP statuses from a gateway or proxy: the request may still be running on the server. */
+const UNKNOWN_OUTCOME_STATUSES = new Set([408, 502, 503, 504]);
+
+/**
+ * True when the server never answered with a result (network loss, gateway timeout): the restore
+ * may have run fully or in part, so the outcome is unknown instead of failed.
+ */
+export function isUnknownRestoreOutcome(error: unknown): boolean {
+  if (!isApiErrorInstance(error)) return true;
+  return UNKNOWN_OUTCOME_STATUSES.has(error.status);
+}
+
 interface RestoreExecutionProps {
   readonly stepNumber: number;
-  readonly deviceIp: string;
-  readonly deviceId: string;
-  readonly restoreType: "backup" | "clean";
-  readonly backupSet: BackupSetResponse | null;
+  /** Result of the restore request, kept by the wizard. */
+  readonly data: RestoreWizardResponse | undefined;
+  readonly isPending: boolean;
+  readonly error: Error | null;
   readonly onComplete: (steps: RestoreStepResponse[]) => void;
+  /** Go on to the verification although the outcome of the request is unknown. */
+  readonly onCheckDevice: () => void;
+  /** Ask for a new (confirmed) restore run. */
+  readonly onRetry: () => void;
   readonly onPrevious: () => void;
-  /** Reports whether the restore request is running (the wizard locks the device reboot button). */
-  readonly onRunningChange?: (running: boolean) => void;
 }
 
 // English fallback labels; the UI translates them via restore.step_labels.<name>
@@ -51,42 +62,48 @@ const STATUS_ICONS: Record<string, ReactElement> = {
 
 export default function RestoreExecution({
   stepNumber,
-  deviceIp,
-  deviceId,
-  restoreType,
-  backupSet,
+  data,
+  isPending,
+  error,
   onComplete,
+  onCheckDevice,
+  onRetry,
   onPrevious,
-  onRunningChange,
 }: Readonly<RestoreExecutionProps>) {
   const { t } = useTranslation();
-  const { mutate: restore, data, isPending, error } = useExecuteRestore();
+  const progressRef = useRef<HTMLDivElement>(null);
+  const retryRequestedRef = useRef(false);
 
+  // A retry removes the focused Retry button: move focus to the progress that replaces it.
   useEffect(() => {
-    const request: RestoreWizardRequest = {
-      device_ip: deviceIp,
-      device_id: deviceId,
-      restore_type: restoreType,
-      backup_set: backupSet
-        ? {
-            device_id: backupSet.device_id,
-            backup_date: backupSet.backup_date,
-            files: backupSet.files.map((f) => ({
-              file_path: f.file_path,
-              volume_type: f.volume_type,
-            })),
-          }
-        : null,
-      skip_snapshot: false,
-    };
-    restore(request);
-  }, [deviceIp, deviceId, restoreType, backupSet, restore]);
+    if (isPending && retryRequestedRef.current) {
+      retryRequestedRef.current = false;
+      progressRef.current?.focus();
+    }
+  }, [isPending]);
 
-  useEffect(() => {
-    onRunningChange?.(isPending);
-  }, [isPending, onRunningChange]);
+  const handleRetry = () => {
+    retryRequestedRef.current = true;
+    onRetry();
+  };
 
-  useEffect(() => () => onRunningChange?.(false), [onRunningChange]);
+  const unknownOutcome = !!error && isUnknownRestoreOutcome(error);
+  let onNext: (() => void) | undefined;
+  let nextLabel = t("restore.execution.continue", "Continue");
+  if (data?.success) {
+    onNext = () => onComplete(data.steps);
+  } else if (unknownOutcome && !isPending) {
+    onNext = onCheckDevice;
+    nextLabel = t("restore.execution.check_device", "Check the speaker");
+  }
+
+  const retryButton = (
+    <div className="wz-status-actions">
+      <button className="btn btn-secondary" onClick={handleRetry}>
+        {Icon.Rotate(16)} {t("common.retry", "Retry")}
+      </button>
+    </div>
+  );
 
   return (
     <WizardStep
@@ -94,54 +111,91 @@ export default function RestoreExecution({
       title={t("restore.execution.title", "Restoring Device")}
       description={t("restore.execution.description", "Undoing all OCT modifications...")}
       onPrevious={isPending ? undefined : onPrevious}
-      onNext={data?.success ? () => onComplete(data.steps) : undefined}
-      isNextDisabled={!data?.success}
+      onNext={onNext}
+      isNextDisabled={!onNext}
       isLoading={isPending}
-      nextLabel={t("restore.execution.continue", "Continue")}
+      nextLabel={nextLabel}
     >
-      {isPending && (
-        <div className="restore-execution__progress wz-status" role="status" aria-live="polite">
-          <div className="restore-execution__progress-head">
-            <span className="wz-spinner" aria-hidden="true" />
-            <p>{t("restore.execution.running", "Restore in progress...")}</p>
+      <div role="status" aria-live="polite">
+        {isPending && (
+          <div ref={progressRef} tabIndex={-1} className="restore-execution__progress wz-status">
+            <div className="restore-execution__progress-head">
+              <span className="wz-spinner" aria-hidden="true" />
+              <p>{t("restore.execution.running", "Restore in progress...")}</p>
+            </div>
+            <p className="restore-execution__hint">
+              {t(
+                "restore.execution.running_hint",
+                "This can take several minutes (usually 8 to 9). Keep this page open and do not disconnect the device."
+              )}
+            </p>
+            <p className="restore-execution__hint restore-execution__warning">
+              {t(
+                "restore.execution.running_warning",
+                "Do not restart the device and do not remove its power while the restore is running."
+              )}
+            </p>
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
+            </span>
           </div>
-          <p className="restore-execution__hint">
-            {t(
-              "restore.execution.running_hint",
-              "This can take several minutes (usually 8 to 9). Keep this page open and do not disconnect the device."
-            )}
-          </p>
-          <p className="restore-execution__hint restore-execution__warning">
-            {t(
-              "restore.execution.running_warning",
-              "Do not restart the device and do not remove its power while the restore is running."
-            )}
-          </p>
-          <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
-            <span className="wz-progress-bar" />
+        )}
+      </div>
+
+      {error && !isPending && unknownOutcome && (
+        <div className="restore-execution__error wz-status wz-status--warning" role="alert">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert()}
           </span>
+          <div className="wz-status-body">
+            <strong className="wz-status-title">
+              {t("restore.execution.unknown_title", "Outcome unknown")}
+            </strong>
+            <p>
+              {t(
+                "restore.execution.unknown_text",
+                "The connection to the OCT server was lost during the restore. The speaker may have been restored fully or in part and may be restarting now."
+              )}
+            </p>
+            <p className="restore-execution__hint">
+              {t(
+                "restore.execution.unknown_hint",
+                "Check the speaker first. Only start the restore again if the check gives no result."
+              )}
+            </p>
+            {retryButton}
+          </div>
         </div>
       )}
 
-      {error && (
+      {error && !isPending && !unknownOutcome && (
         <div className="restore-execution__error wz-status wz-status--error" role="alert">
           <span className="wz-icon" aria-hidden="true">
             {Icon.CircleX()}
           </span>
           <div className="wz-status-body">
+            <strong className="wz-status-title">
+              {t("restore.execution.failed_heading", "Restore failed")}
+            </strong>
             <p>
-              {t("restore.execution.error", "Restore failed: {{message}}", {
-                message: userErrorMessage(error),
-              })}
+              {t(
+                "restore.execution.failed_text",
+                "The server stopped the restore. Some steps may already have been applied."
+              )}
             </p>
+            <p>{userErrorMessage(error)}</p>
             <p className="restore-execution__hint">
-              {t("restore.execution.error_hint", "Go back and try again.")}
+              {t(
+                "restore.execution.retry_hint",
+                "A new attempt runs all steps once more. The speaker restarts afterwards."
+              )}
             </p>
+            {retryButton}
           </div>
         </div>
       )}
 
-      {data && (
+      {data && !isPending && (
         <div className="restore-execution__steps">
           {data.steps.map((step) => (
             <div
@@ -190,7 +244,19 @@ export default function RestoreExecution({
                 <strong className="wz-status-title">
                   {t("restore.execution.failed_title", "Restore incomplete")}
                 </strong>
-                <p>{t("restore.execution.error_hint", "Go back and try again.")}</p>
+                <p>
+                  {t(
+                    "restore.execution.incomplete_text",
+                    "Not all steps succeeded, see the list. The speaker may be only partly restored."
+                  )}
+                </p>
+                <p className="restore-execution__hint">
+                  {t(
+                    "restore.execution.retry_hint",
+                    "A new attempt runs all steps once more. The speaker restarts afterwards."
+                  )}
+                </p>
+                {retryButton}
               </div>
             </div>
           )}

@@ -58,6 +58,7 @@ function report(...codes: string[]): DeviceDiagnosticReport {
 
 const HEALTHY = ["reachable.ok", "identity.ok"];
 const props = { stepNumber: 4, deviceId: "AABBCC", onVerified: vi.fn(), onPrevious: vi.fn() };
+beforeEach(() => props.onVerified.mockReset());
 
 async function emit(state: string) {
   await act(async () => connectionCallback?.({ connection_state: state }));
@@ -83,7 +84,7 @@ describe("RestoreVerification", () => {
 
     expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(props.onVerified).toHaveBeenCalled();
+    expect(props.onVerified).toHaveBeenCalledWith("confirmed");
     const events = auditLog.mock.calls.map((c) => c[1]);
     expect(events).toEqual(["wait_online", "verify", "succeeded"]);
   });
@@ -134,6 +135,28 @@ describe("RestoreVerification", () => {
     expect(screen.getByText(/outcome is unknown/)).toBeInTheDocument();
     // the user can still go on after checking the speaker themselves
     fireEvent.click(screen.getByRole("button", { name: /I can see it/ }));
-    expect(props.onVerified).toHaveBeenCalled();
+    // REC-03: a manual override is never reported as a confirmed restore, and it is logged
+    expect(props.onVerified).toHaveBeenCalledWith("unconfirmed");
+    expect(auditLog.mock.calls.map((c) => c[1])).toContain("manual_override");
+  });
+
+  it("shows the wait as a labelled clock up to 4 minutes with step-wise status (REC-07)", async () => {
+    render(<RestoreVerification {...props} restoreType="clean" />);
+    expect(screen.getByText("This takes up to 4 minutes.")).toBeInTheDocument();
+    const clock = screen.getByRole("progressbar", { name: /Waited 0:00 of at most 4:00 minutes/ });
+    expect(clock).toHaveAttribute("max", "240");
+
+    await act(async () => {
+      vi.advanceTimersByTime(83_000);
+    });
+    expect(
+      screen.getByRole("progressbar", { name: /Waited 1:23 of at most 4:00 minutes/ })
+    ).toBeInTheDocument();
+
+    const stages = screen.getByRole("list", { name: "Verification stages" });
+    expect(stages).toHaveTextContent(/Speaker restarts: in progress/);
+    await emit("reconnecting");
+    expect(stages).toHaveTextContent(/Speaker restarts: done/);
+    expect(stages).toHaveTextContent(/Speaker is connected again: in progress/);
   });
 });

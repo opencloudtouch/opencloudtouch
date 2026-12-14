@@ -29,7 +29,10 @@ import BackupScan from "../components/wizard/BackupScan";
 import RestoreExecution from "../components/wizard/RestoreExecution";
 import RestoreVerification from "../components/wizard/RestoreVerification";
 import RestoreCompletion from "../components/wizard/RestoreCompletion";
-import type { BackupSetResponse, RestoreStepResponse } from "../api/restore";
+import type { RestoreOutcome } from "../components/wizard/RestoreVerification";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { useExecuteRestore } from "../hooks/useRestore";
+import type { BackupSetResponse, RestoreStepResponse, RestoreWizardRequest } from "../api/restore";
 import "./SetupWizard.css";
 import { octDebug } from "../utils/debug";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
@@ -122,7 +125,11 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const [wizardMode, setWizardMode] = useState<"choice" | "setup" | "restore">(initialMode);
   // Restore flow state
   const [restoreStep, setRestoreStep] = useState(1); // 1=RestoreChoice, 2=BackupScan, 3=Execution, 4=Verification, 5=Completion
-  const [restoreRunning, setRestoreRunning] = useState(false);
+  // The restore request lives in the wizard, not in the execution step: the step can remount ("Back" from the
+  // verification) without starting a second restore, and its result survives the step change.
+  const restoreMutation = useExecuteRestore();
+  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
+  const [restoreOutcome, setRestoreOutcome] = useState<RestoreOutcome>("confirmed");
   const [restoreType, setRestoreType] = useState<"backup" | "clean">("clean");
   const [selectedBackupSet, setSelectedBackupSet] = useState<BackupSetResponse | null>(null);
   const [restoreResults, setRestoreResults] = useState<RestoreStepResponse[]>([]);
@@ -309,12 +316,53 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   };
 
   const handleBackToChoice = () => {
+    restoreMutation.reset();
     setWizardMode("choice");
     setRestoreStep(1);
     setRestoreType("clean");
     setSelectedBackupSet(null);
     setRestoreResults([]);
   };
+
+  /** The only place that sends the restore request: after the user confirmed the dialog. */
+  const startRestore = () => {
+    setRestoreConfirmOpen(false);
+    if (!selectedDevice || restoreMutation.isPending) return;
+    const backupSet = restoreType === "backup" ? selectedBackupSet : null;
+    const request: RestoreWizardRequest = {
+      device_ip: selectedDevice.ip || "",
+      device_id: selectedDevice.device_id,
+      restore_type: restoreType,
+      backup_set: backupSet
+        ? {
+            device_id: backupSet.device_id,
+            backup_date: backupSet.backup_date,
+            files: backupSet.files.map((f) => ({
+              file_path: f.file_path,
+              volume_type: f.volume_type,
+            })),
+          }
+        : null,
+      skip_snapshot: false,
+    };
+    audit?.logDetail("user_action", "restore_confirmed", 3, { restore_type: restoreType });
+    restoreMutation.mutate(request);
+    setRestoreStep(3);
+  };
+
+  const speakerName = selectedDevice?.name || selectedDevice?.device_id || "";
+  const restoreConfirmMessage =
+    restoreType === "backup"
+      ? t(
+          "restore.confirm.backup_message",
+          "The original configuration from the USB backup is written back to “{{name}}” and all OCT changes are removed. The speaker then restarts. This takes about 8 to 9 minutes. Do not unplug it during this time.",
+          { name: speakerName }
+        )
+      : t(
+          "restore.confirm.clean_message",
+          "All OCT changes on “{{name}}” are removed: presets, the hosts entry and the NTP servers are reset to the original state. The speaker then restarts. This takes about 8 to 9 minutes. Do not unplug it during this time.",
+          { name: speakerName }
+        );
 
   const renderRestoreStep = () => {
     const ip = selectedDevice?.ip || "";
@@ -328,7 +376,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceId={id}
             onCleanRestore={() => {
               setRestoreType("clean");
-              setRestoreStep(3); // Skip backup scan
+              setSelectedBackupSet(null);
+              setRestoreConfirmOpen(true); // the backup scan is skipped after confirming
             }}
             onBackupRestore={() => {
               setRestoreType("backup");
@@ -346,7 +395,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceId={id}
             onBackupSelected={(set) => {
               setSelectedBackupSet(set);
-              setRestoreStep(3);
+              setRestoreConfirmOpen(true);
             }}
             onPrevious={() => setRestoreStep(1)}
           />
@@ -356,16 +405,19 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreExecution
             stepNumber={3}
-            deviceIp={ip}
-            deviceId={id}
-            restoreType={restoreType}
-            backupSet={selectedBackupSet}
+            data={restoreMutation.data}
+            isPending={restoreMutation.isPending}
+            error={restoreMutation.error}
             onComplete={(steps) => {
               setRestoreResults(steps);
               setRestoreStep(4);
             }}
+            onCheckDevice={() => {
+              setRestoreResults([]);
+              setRestoreStep(4);
+            }}
+            onRetry={() => setRestoreConfirmOpen(true)}
             onPrevious={() => setRestoreStep(restoreType === "backup" ? 2 : 1)}
-            onRunningChange={setRestoreRunning}
           />
         );
 
@@ -375,7 +427,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             stepNumber={4}
             deviceId={id}
             restoreType={restoreType}
-            onVerified={() => setRestoreStep(5)}
+            onVerified={(outcome) => {
+              setRestoreOutcome(outcome);
+              setRestoreStep(5);
+            }}
             onPrevious={() => setRestoreStep(3)}
           />
         );
@@ -386,6 +441,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             stepNumber={5}
             restoreType={restoreType}
             steps={restoreResults}
+            outcome={restoreOutcome}
             onFinish={() => navigate("/")}
           />
         );
@@ -548,7 +604,9 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         </div>
       )}
 
-      {selectedDevice && <DeviceInfoHeader device={selectedDevice} rebootLocked={restoreRunning} />}
+      {selectedDevice && (
+        <DeviceInfoHeader device={selectedDevice} rebootLocked={restoreMutation.isPending} />
+      )}
 
       <div className="wizard-content-v2">
         {wizardMode === "setup" && <ProgressTracker steps={steps} currentStep={currentStep} />}
@@ -567,6 +625,16 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
           </motion.div>
         </AnimatePresence>
       </div>
+
+      <ConfirmDialog
+        open={restoreConfirmOpen}
+        title={t("restore.confirm.title", "Start the restore?")}
+        message={restoreConfirmMessage}
+        confirmLabel={t("restore.confirm.confirm", "Restore and restart")}
+        destructive
+        onConfirm={startRestore}
+        onCancel={() => setRestoreConfirmOpen(false)}
+      />
     </div>
   );
 }

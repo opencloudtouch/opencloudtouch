@@ -125,4 +125,22 @@ describe("RestoreCompletion", () => {
     fireEvent.click(screen.getByRole("button", { name: /done/i }));
     expect(onFinish).toHaveBeenCalledOnce();
   });
+
+  it("states an unknown outcome after a manual override instead of a success (REC-03)", () => {
+    render(
+      <RestoreCompletion
+        stepNumber={5}
+        restoreType="clean"
+        steps={completedSteps}
+        outcome="unconfirmed"
+        onFinish={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole("heading", { name: "Restore finished, outcome unknown" })
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/restored successfully/);
+    expect(document.body.textContent).not.toMatch(/safely disconnect/);
+    expect(screen.getByRole("link", { name: /Emergency recovery/ })).toBeInTheDocument();
+  });
 });

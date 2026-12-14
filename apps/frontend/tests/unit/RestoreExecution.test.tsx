@@ -2,23 +2,16 @@
  * Tests for RestoreExecution component — step-by-step restore progress
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 
-const mockRestore = vi.fn();
+import { ApiError } from "../../src/api/types";
+import type { RestoreWizardResponse } from "../../src/api/restore";
+
 let mockRestoreData: unknown = null;
 let mockIsPending = false;
 let mockError: Error | null = null;
-
-vi.mock("../../src/hooks/useRestore", () => ({
-  useExecuteRestore: () => ({
-    mutate: mockRestore,
-    data: mockRestoreData,
-    isPending: mockIsPending,
-    error: mockError,
-  }),
-}));
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -30,15 +23,20 @@ vi.mock("framer-motion", () => ({
 }));
 
 describe("RestoreExecution", () => {
-  const defaultProps = {
+  const baseProps = {
     stepNumber: 3,
-    deviceIp: "192.168.1.100",
-    deviceId: "ABC123",
-    restoreType: "clean" as const,
-    backupSet: null,
     onComplete: vi.fn(),
+    onCheckDevice: vi.fn(),
+    onRetry: vi.fn(),
     onPrevious: vi.fn(),
   };
+  // getter: each test sets the mock state before rendering
+  const props = () => ({
+    ...baseProps,
+    data: (mockRestoreData ?? undefined) as RestoreWizardResponse | undefined,
+    isPending: mockIsPending,
+    error: mockError,
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -47,26 +45,20 @@ describe("RestoreExecution", () => {
     mockError = null;
   });
 
-  it("triggers restore on mount", async () => {
+  it("never starts a restore by itself (REC-01): it only shows the wizard's request state", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    render(<RestoreExecution {...defaultProps} />);
-    expect(mockRestore).toHaveBeenCalledWith(
-      expect.objectContaining({
-        device_ip: "192.168.1.100",
-        device_id: "ABC123",
-        restore_type: "clean",
-        backup_set: null,
-        skip_snapshot: false,
-      })
-    );
+    render(<RestoreExecution {...props()} />);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 
   it("shows loading state during restore", async () => {
     mockIsPending = true;
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    render(<RestoreExecution {...defaultProps} />);
+    render(<RestoreExecution {...props()} />);
     expect(screen.getByText("Restore in progress...")).toBeInTheDocument();
   });
 
@@ -74,7 +66,7 @@ describe("RestoreExecution", () => {
     mockError = new Error("SSH timeout");
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    render(<RestoreExecution {...defaultProps} />);
+    render(<RestoreExecution {...props()} />);
     expectNoRawText(document, "SSH timeout");
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
@@ -109,7 +101,7 @@ describe("RestoreExecution", () => {
     };
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    render(<RestoreExecution {...defaultProps} />);
+    render(<RestoreExecution {...props()} />);
     await waitFor(() => {
       expect(screen.getByText("Config restored")).toBeInTheDocument();
       expect(screen.getByText("Presets cleared")).toBeInTheDocument();
@@ -133,7 +125,7 @@ describe("RestoreExecution", () => {
     };
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    render(<RestoreExecution {...defaultProps} />);
+    render(<RestoreExecution {...props()} />);
     await waitFor(() => {
       expect(screen.getByText("/etc/ntpservers.txt")).toBeInTheDocument();
       expect(screen.queryByText("ntp")).not.toBeInTheDocument();
@@ -156,7 +148,7 @@ describe("RestoreExecution", () => {
     };
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    const { container } = render(<RestoreExecution {...defaultProps} />);
+    const { container } = render(<RestoreExecution {...props()} />);
     expect(container.textContent).toContain("8.3s");
   });
 
@@ -176,24 +168,67 @@ describe("RestoreExecution", () => {
     };
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    render(<RestoreExecution {...defaultProps} />);
+    render(<RestoreExecution {...props()} />);
     await waitFor(() => {
       expect(screen.getByText("Failed to clean hosts")).toBeInTheDocument();
       expect(document.body.textContent).not.toContain("Permission denied"); // raw device error is not shown
     });
   });
 
-  it("reports the running state and shows the do-not-restart warning", async () => {
+  it("shows the do-not-restart warning while running", async () => {
     mockIsPending = true;
-    const onRunningChange = vi.fn();
     const { default: RestoreExecution } =
       await import("../../src/components/wizard/RestoreExecution");
-    const { unmount } = render(
-      <RestoreExecution {...defaultProps} onRunningChange={onRunningChange} />
-    );
-    expect(onRunningChange).toHaveBeenLastCalledWith(true);
+    render(<RestoreExecution {...props()} />);
     expect(screen.getByText(/do not restart the device/i)).toBeInTheDocument();
-    unmount();
-    expect(onRunningChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("reports a lost connection as outcome unknown with a speaker check (REC-08)", async () => {
+    mockError = new TypeError("Failed to fetch");
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    render(<RestoreExecution {...props()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Outcome unknown");
+    expect(document.body.textContent).not.toMatch(/Restore failed/);
+    expectNoRawText(document, "Failed to fetch");
+    fireEvent.click(screen.getByRole("button", { name: "Check the speaker" }));
+    expect(baseProps.onCheckDevice).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(baseProps.onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("treats a gateway timeout as outcome unknown", async () => {
+    mockError = new ApiError("Gateway Timeout", { status: 504 });
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    render(<RestoreExecution {...props()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Outcome unknown");
+  });
+
+  it("reports a server error in full sentences with one next step: Retry in place (REC-08)", async () => {
+    mockError = new ApiError("boom", { status: 500 });
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    render(<RestoreExecution {...props()} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Restore failed");
+    expect(alert).toHaveTextContent(/Some steps may already have been applied/);
+    expect(alert).not.toHaveTextContent(/Go back/);
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(baseProps.onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("names the partial state of an incomplete restore and offers Retry", async () => {
+    mockRestoreData = {
+      success: false,
+      total_duration_seconds: 1,
+      steps: [{ name: "hosts", status: "failed", message: "x", error: null, duration_seconds: 1 }],
+    };
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    render(<RestoreExecution {...props()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/may be only partly restored/);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 });
