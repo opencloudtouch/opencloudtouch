@@ -8,6 +8,7 @@ import { MemoryRouter } from "react-router";
 import React from "react";
 import { i18next } from "../../src/i18n";
 import Navigation from "../../src/components/Navigation";
+import type { RestoreWizardResponse } from "../../src/api/restore";
 import ProgressTracker, {
   type WizardStep as TrackerStep,
 } from "../../src/components/wizard/ProgressTracker";
@@ -122,11 +123,12 @@ describe("RestoreExecution status icons", () => {
     const { container } = render(
       <RestoreExecution
         stepNumber={3}
-        deviceIp="1.2.3.4"
-        deviceId="X"
-        restoreType="clean"
-        backupSet={null}
+        data={mockRestoreData as RestoreWizardResponse}
+        isPending={false}
+        error={null}
         onComplete={vi.fn()}
+        onCheckDevice={vi.fn()}
+        onRetry={vi.fn()}
         onPrevious={vi.fn()}
       />
     );

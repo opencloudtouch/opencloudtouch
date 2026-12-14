@@ -90,7 +90,8 @@ describe("Devices page states", () => {
       });
       cy.get(".dne-input").clear().type("Küche{enter}");
       cy.get(".dne-saving").should("be.visible");
-      cy.get(".dne-input").should("be.disabled");
+      cy.get(".dne-input").should("have.attr", "readonly");
+      cy.get(".dne-input").should("have.attr", "aria-busy", "true").and("be.focused");
     });
 
     it("shows the failure under the field and keeps the editor open", () => {
