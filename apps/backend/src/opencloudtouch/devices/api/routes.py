@@ -25,6 +25,7 @@ from opencloudtouch.core.dependencies import (
     get_wake_timer_service,
 )
 from opencloudtouch.core.exceptions import (
+    CodedApiError,
     DeviceConnectionError,
     DeviceNotFoundError,
     DomainValidationError,
@@ -86,7 +87,12 @@ async def _device_op(
         if state_manager:
             await state_manager.mark_device_offline(device_id)
         raise
-    except (DeviceNotFoundError, DomainValidationError, HTTPException):
+    except (
+        CodedApiError,
+        DeviceNotFoundError,
+        DomainValidationError,
+        HTTPException,
+    ):
         raise
     except Exception as e:
         logger.exception("Failed to %s for device %s", action, device_id)

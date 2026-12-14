@@ -76,6 +76,7 @@ TRANSPORT_KEYS = (
     "PREV_TRACK",
     *SHUFFLE_REPEAT_KEYS,
 )
+PRESET_KEYS = {f"PRESET_{slot}": slot for slot in range(1, 7)}
 
 
 @dataclass
@@ -346,6 +347,10 @@ class DeviceClient(ABC):
     @abstractmethod
     async def get_source_list(self) -> list[SpeakerSource]:
         """Read the speaker's current sources via GET /sources."""
+
+    @abstractmethod
+    async def get_preset_item(self, preset_number: int) -> ContentItem | None:
+        """The ContentItem the speaker stores in a preset slot, None for an empty slot."""
 
     @abstractmethod
     async def register_media_server(self, server_udn: str, name: str) -> None:

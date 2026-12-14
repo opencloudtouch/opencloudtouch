@@ -70,7 +70,7 @@ async def test_a_preset_key_from_standby_keeps_the_volume():
     from opencloudtouch.devices.service import DeviceService
 
     client = _client("STANDBY", [2, 10])
-    service = DeviceService.__new__(DeviceService)
+    service = DeviceService(AsyncMock(), AsyncMock(), AsyncMock())
     ctx = AsyncMock()
     ctx.__aenter__.return_value = client
     ctx.__aexit__.return_value = False
@@ -89,7 +89,7 @@ async def test_other_keys_do_not_touch_the_volume():
     from opencloudtouch.devices.service import DeviceService
 
     client = _client("STANDBY", [2, 10])
-    service = DeviceService.__new__(DeviceService)
+    service = DeviceService(AsyncMock(), AsyncMock(), AsyncMock())
     ctx = AsyncMock()
     ctx.__aenter__.return_value = client
     ctx.__aexit__.return_value = False
