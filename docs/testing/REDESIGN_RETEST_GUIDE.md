@@ -753,6 +753,18 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Innerhalb weniger Sekunden ist die Zone in OCT verschwunden (gemessen: 1,2 s).
 - Am Ende: Zone in OCT auflösen, Lautstärke 1, beide Lautsprecher in Standby.
 
+**Wechsel in eine andere Zone (GAP-35), drei Lautsprecher A, B und C im Standby**
+- **Altes Verhalten:** Beim Gruppieren aus dem Standby sprang die Lautstärke aller beteiligten
+  Lautsprecher auf 10 und blieb dort.
+- **Neues Verhalten:** OCT stellt auf jedem Lautsprecher, der im Standby war, seine vorherige
+  Lautstärke wieder ein. Der Hauptlautsprecher startet beim Gruppieren weiterhin seine letzte
+  Quelle; das macht die Firmware.
+1. Auf allen drei Lautsprechern eine leise Lautstärke einstellen und merken, dann Standby.
+2. In OCT eine Zone mit A als Hauptlautsprecher und C anlegen, danach eine mit B und C.
+3. Erwartet: C steht nur noch in der Zone von B, A ist wieder allein, auch nach einer Minute.
+4. Erwartet: Jeder Lautsprecher hat nach höchstens drei Sekunden wieder seine Lautstärke.
+5. Am Ende: Zone auflösen, alle Lautsprecher in Standby.
+
 **Stereopaar (GAP-34), auf echter Hardware grün (2026-12-06):** `tests/hardware-pw/stereo-pair-event.spec.ts`.
 Ein Stereopaar meldet sich beim Server an, darum müssen **beide** Lautsprecher den Test-OCT
 erreichen (Firewall-Regel für beide Adressen). Ablauf:
@@ -1691,6 +1703,7 @@ dafür bereits bereinigt.
 | `tests/hardware/recents.cy.ts` | 2026-12-14 | erst rot durch einen Zählfehler im Test (OCT lieferte die richtige Liste), nach der Korrektur grün |
 | `tests/hardware-pw/stereo-pair-preset.spec.ts` (T58) | 2026-12-14 | grün (Preset, „Jetzt abspielen“, Wecker, Lautstärke 1). Gegenprobe mit dem alten Stand und führendem rechten Lautsprecher: Preset 3 von 3 falsch, „Jetzt abspielen“ 4 von 4 falsch |
 | `tests/hardware-pw/stereo-pair-event.spec.ts` | 2026-12-14 | grün: OCT entfernte das Paar 0,1 s nach den Lautsprechern. Danach beide aus ihren Sicherungen zurückgesetzt, Presets, Lautstärke und Dateien wie vorher |
+| `tests/hardware-pw/zone-event.spec.ts`, Wechsel der Zone (T26), Testgerät, Zweitgerät, Werkstatt | 2026-12-14 | grün: Werkstatt wechselte von der Zone des Testgeräts in die des Zweitgeräts, alle drei Lautsprecher und OCT meldeten dasselbe. Dabei fiel die Lautstärke 10 nach dem Gruppieren auf; nach der Korrektur blieb sie bei 1 |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**

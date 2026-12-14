@@ -12,6 +12,7 @@ from opencloudtouch.core.exceptions import (
 )
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.repository import DeviceRepository
+from opencloudtouch.devices.services.wake_volume import restore_volume, standby_volume
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
 from opencloudtouch.zones.models import ZoneMemberInfo, ZoneStatus
@@ -89,6 +90,12 @@ class ZoneService:
                     clip_for_log(master_id, 64),
                 )
                 await self.zone_repo.remove_member(old.id, slave_id)
+
+    async def _standby_volumes(self, devices: list) -> list[tuple["DeviceClient", int]]:
+        """Client and volume of every speaker in standby: joining a zone wakes it (GAP-32)."""
+        clients = [await self._get_client(device.ip) for device in devices]
+        levels = await asyncio.gather(*(standby_volume(c) for c in clients))
+        return [(c, lv) for c, lv in zip(clients, levels) if lv is not None]
 
     async def _get_device_or_raise(self, device_id: str):
         """Get device from repo or raise DeviceNotFoundError."""
@@ -192,11 +199,13 @@ class ZoneService:
         ]
 
         client = await self._get_client(master.ip)
+        volumes = await self._standby_volumes([master, *slaves])
         try:
             status = await client.create_zone(master.ip, members)
         except Exception as e:
             logger.exception("Failed to create zone master=%s", master_id)
             raise DeviceConnectionError(master.ip, str(e))
+        await asyncio.gather(*(restore_volume(c, level) for c, level in volumes))
 
         await self._release_from_other_zones(master.device_id, slave_ids)
         # Persist to database
@@ -234,10 +243,12 @@ class ZoneService:
         ]
 
         client = await self._get_client(master.ip)
+        volumes = await self._standby_volumes([master, *slaves])
         try:
             await client.add_zone_members(members)
         except Exception as e:
             raise DeviceConnectionError(master.ip, str(e))
+        await asyncio.gather(*(restore_volume(c, level) for c, level in volumes))
 
         await self._release_from_other_zones(master.device_id, slave_ids)
 

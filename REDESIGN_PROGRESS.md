@@ -1031,3 +1031,7 @@ Closes the open hardware item of task 71 (wizard path).
   was then checked alone on the Testgerät. A TuneIn and a radio station play with the result.
 - **Test speakers:** both restored from their backups and compared with the state before (presets,
   volume, language, server address, checksums of the changed files), no pair, standby.
+- **GAP-35:** confirmed with three speakers (Testgerät, Zweitgerät, Werkstatt): a speaker moved to
+  another zone leaves the first one on the speakers and in OCT; `zone-event.spec.ts`, re-test guide
+  T26. Found and fixed: forming a zone from standby wakes the speakers with volume 10; OCT now sets
+  each speaker's earlier volume back, as it does for a playback start (GAP-32).

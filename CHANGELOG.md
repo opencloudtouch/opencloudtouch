@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Play now: when a speaker refuses a station or reports a source error, OCT reads its margeURL once; if it does not point at this OCT, the play dialog adds that the speaker must be set up with the setup wizard first (502 `speaker_not_set_up`, `not_set_up` on the `source_error` event). Normal playback adds no request.
 - A started station or preset shows as playing only once the speaker really plays (after its buffering), not while it still buffers; stale now-playing reads are no longer taken over
 - Starting playback from standby keeps the volume the speaker had instead of the firmware's turn-on volume (GAP-32)
+- Grouping speakers from standby keeps the volume each of them had; the firmware wakes them with volume 10
 - Presets of sources OCT does not model itself (Spotify and others) and TuneIn presets of another OCT are handed back to the speaker unchanged instead of being replaced (GAP-36); a preset renamed on the speaker keeps its new name
 - The setup wizard keeps the presets and media servers of a speaker moved from another OCT, and verify waits for the firmware to write its files after pairing instead of reporting a correct setup as failed
 - A restore validates the files before writing them atomically, restores presets through the speaker and confirms success only after the observed reboot; each step is recorded in the audit log (`GET /api/wizard/audit-log`)
