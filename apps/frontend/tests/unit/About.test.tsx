@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { i18next as i18n } from "../../src/i18n";
 import React from "react";
 import { MemoryRouter } from "react-router";
 import { QueryWrapper } from "../utils/reactQueryTestUtils";
@@ -413,6 +414,101 @@ describe("About page", () => {
       expect(names).toHaveLength(expectedOrder.length);
       const actualOrder = Array.from(names).map((el) => el.firstChild?.textContent); // without the hidden "monthly supporter" text;
       expect(actualOrder).toEqual(expectedOrder);
+    });
+  });
+  describe("update check (SET-17)", () => {
+    type GithubAnswer = (init?: RequestInit) => Promise<Response>;
+    function mockGithub(...answers: GithubAnswer[]) {
+      const queue = [...answers];
+      return vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+          const url = typeof input === "string" ? input : input.toString();
+          if (url.startsWith("/supporters.csv")) return Promise.resolve({ ok: false } as Response);
+          const next = queue.length > 1 ? queue.shift()! : queue[0]!;
+          return next(init);
+        });
+    }
+    const release =
+      (tag: string): GithubAnswer =>
+      () =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ tag_name: `v${tag}`, html_url: "https://example.test/r" }),
+        } as Response);
+    const failed: GithubAnswer = () => Promise.resolve({ ok: false, status: 403 } as Response);
+    const hanging: GithubAnswer = (init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new DOMException("The operation was aborted.", "AbortError"))
+        );
+      });
+
+    const renderAbout = () =>
+      render(
+        <MemoryRouter>
+          <QueryWrapper>
+            <About />
+          </QueryWrapper>
+        </MemoryRouter>
+      );
+    const failText = () => i18n.t("about.updateCheckFailed");
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      setupHealthMock("1.5.0", "official");
+    });
+
+    it("says that it could not check, not that the version is current, when GitHub refuses", async () => {
+      mockGithub(failed);
+      renderAbout();
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(screen.getByText(failText())).toBeInTheDocument();
+      expect(screen.queryByText("You're up to date!")).toBeNull();
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    });
+
+    it("reports a network error the same way", async () => {
+      mockGithub(() => Promise.reject(new TypeError("Failed to fetch")));
+      renderAbout();
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(screen.getByText(failText())).toBeInTheDocument();
+      expect(screen.queryByText("You're up to date!")).toBeNull();
+    });
+
+    it("gives up after 8 seconds instead of checking forever", async () => {
+      const fetchSpy = mockGithub(hanging);
+      renderAbout();
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(screen.getByText("Checking for updates...")).toBeInTheDocument();
+      const githubCall = fetchSpy.mock.calls.find(([u]) => String(u).includes("api.github.com"));
+      expect(githubCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
+      await vi.advanceTimersByTimeAsync(8000);
+      await vi.advanceTimersByTimeAsync(10); // let the aborted request settle
+      expect(screen.getByText(failText())).toBeInTheDocument();
+      expect(screen.queryByText("Checking for updates...")).toBeNull();
+    });
+
+    it("checks again on retry and keeps the focus on the update status", async () => {
+      mockGithub(failed, release("1.6.0"));
+      renderAbout();
+      await vi.advanceTimersByTimeAsync(3100);
+      const retry = screen.getByRole("button", { name: "Retry" });
+      retry.focus();
+      fireEvent.click(retry);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(screen.getByText("Update available: 1.6.0")).toBeInTheDocument();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toContainElement(screen.getByText("Update available: 1.6.0"));
+    });
+
+    it("says up to date only after a successful check", async () => {
+      mockGithub(release("1.5.0"));
+      renderAbout();
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(screen.getByText("You're up to date!")).toBeInTheDocument();
+      expect(screen.queryByText(failText())).toBeNull();
     });
   });
 });

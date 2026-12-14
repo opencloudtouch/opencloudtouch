@@ -41,6 +41,9 @@
 .ab-update {
   min-height: 56px;
 }
+.ab-update:focus {
+  outline: none;
+} /* programmatic focus only (tabIndex -1): keeps the focus after Retry */
 .ab-status {
   align-items: center;
 }

@@ -329,4 +329,108 @@ describe("Alarms", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Device not found");
     expect(screen.getByTestId("alarm-form")).toBeInTheDocument();
   });
+  describe("focus (SET-01, SET-02)", () => {
+    it("moves focus into a named editor and back to the Edit button on cancel", async () => {
+      vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+      view();
+      const edit = await screen.findByRole("button", { name: "Edit alarm 06:45" });
+      edit.focus();
+      fireEvent.click(edit);
+      const form = screen.getByRole("form", { name: "Edit alarm 06:45" });
+      expect(form).toContainElement(document.activeElement as HTMLElement);
+      fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByTestId("alarm-form")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit alarm 06:45" }));
+    });
+
+    it("returns focus to the Edit button after saving", async () => {
+      vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+      vi.spyOn(api, "updateAlarm").mockResolvedValue(ALARM);
+      view();
+      fireEvent.click(await screen.findByRole("button", { name: "Edit alarm 06:45" }));
+      fireEvent.click(screen.getByTestId("alarm-save"));
+      await waitFor(() => expect(screen.queryByTestId("alarm-form")).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "Edit alarm 06:45" })
+        )
+      );
+    });
+
+    it("names the new-alarm editor and returns focus to the add button", async () => {
+      vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+      view();
+      await screen.findByTestId("alarm-item");
+      fireEvent.click(screen.getByTestId("alarm-add"));
+      const form = screen.getByRole("form", { name: "Add alarm" });
+      expect(form).toContainElement(document.activeElement as HTMLElement);
+      fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+      expect(document.activeElement).toBe(screen.getByTestId("alarm-add"));
+    });
+
+    it("keeps the save button focusable while saving and sends one request", async () => {
+      vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+      let finish: (a: api.Alarm) => void = () => {};
+      const create = vi
+        .spyOn(api, "createAlarm")
+        .mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      view();
+      fireEvent.click(await screen.findByTestId("alarm-add"));
+      const save = screen.getByTestId("alarm-save");
+      save.focus();
+      fireEvent.click(save);
+      await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "true"));
+      expect(save).not.toBeDisabled();
+      expect(document.activeElement).toBe(save);
+      fireEvent.click(save);
+      expect(create).toHaveBeenCalledTimes(1);
+      finish(ALARM);
+      await waitFor(() => expect(screen.queryByTestId("alarm-form")).toBeNull());
+    });
+
+    it("moves focus to the next alarm after deleting one", async () => {
+      const second = { ...ALARM, id: 8, time: "07:30", next_run_at: "2026-12-11T07:30:00+01:00" };
+      vi.spyOn(api, "listAlarms")
+        .mockResolvedValueOnce(list([ALARM, second]))
+        .mockResolvedValue(list([second]));
+      vi.spyOn(api, "deleteAlarm").mockResolvedValue();
+      view();
+      const del = await screen.findByRole("button", { name: "Delete alarm 06:45" });
+      del.focus();
+      fireEvent.click(del);
+      fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+      await waitFor(() => expect(screen.getAllByTestId("alarm-item")).toHaveLength(1));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "Edit alarm 07:30" })
+        )
+      );
+    });
+
+    it("moves focus to the add button after deleting the last alarm", async () => {
+      vi.spyOn(api, "listAlarms")
+        .mockResolvedValueOnce(list([ALARM]))
+        .mockResolvedValue(list([]));
+      vi.spyOn(api, "deleteAlarm").mockResolvedValue();
+      view();
+      fireEvent.click(await screen.findByRole("button", { name: "Delete alarm 06:45" }));
+      fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+      await screen.findByTestId("alarm-empty");
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add alarm" }))
+      );
+    });
+
+    it("keeps focus on the delete button when deleting fails", async () => {
+      vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+      vi.spyOn(api, "deleteAlarm").mockRejectedValue(new Error("offline"));
+      view();
+      const del = await screen.findByRole("button", { name: "Delete alarm 06:45" });
+      del.focus();
+      fireEvent.click(del);
+      fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+      expect(await screen.findByRole("alert")).toHaveTextContent("offline");
+      expect(document.activeElement).toBe(del);
+    });
+  });
 });

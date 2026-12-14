@@ -30,6 +30,14 @@ function toDownloadFailure(err: unknown): DownloadFailure {
 
 const MAX_TOAST_DEVICES = 4;
 
+/** Devices of a scan that were not known when it started, each once. */
+function newDevicesOf(found: Device[], known: Set<string>): Device[] {
+  return found.filter(
+    (d, index) =>
+      !known.has(d.device_id) && found.findIndex((o) => o.device_id === d.device_id) === index
+  );
+}
+
 export default function Settings() {
   const { t } = useTranslation();
   const [newIP, setNewIP] = useState("");
@@ -106,12 +114,7 @@ export default function Settings() {
   useEffect(() => {
     if (completed && !completedRef.current) {
       completedRef.current = true;
-      const known = knownDeviceIdsRef.current ?? new Set<string>();
-      const newDevices = devicesFound.filter(
-        (d, index) =>
-          !known.has(d.device_id) &&
-          devicesFound.findIndex((o) => o.device_id === d.device_id) === index
-      );
+      const newDevices = newDevicesOf(devicesFound, knownDeviceIdsRef.current ?? new Set());
       const [single] = newDevices;
       if (newDevices.length === 1 && single) {
         // exactly the toast of the manual search by IP
@@ -142,6 +145,7 @@ export default function Settings() {
   }, [discoveryError, discoveryErrorKind, show, t]);
 
   const handleScan = () => {
+    if (isDiscovering) return; // aria-disabled instead of disabled: the button keeps the focus
     knownDeviceIdsRef.current = new Set(
       (queryClient.getQueryData<Device[]>(["devices"]) ?? []).map((d) => d.device_id)
     );
@@ -160,6 +164,7 @@ export default function Settings() {
 
   const handleAddIP = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (probeDevice.isPending) return; // Enter in the field or a second click while probing
     const trimmedIP = newIP.trim();
 
     if (!trimmedIP) {
@@ -184,6 +189,7 @@ export default function Settings() {
   };
 
   const handleDownloadLogs = async () => {
+    if (downloadState === "busy") return; // aria-disabled instead of disabled: the button keeps the focus
     setDownloadState("busy");
     setDownloadError(null);
     try {
@@ -252,6 +258,32 @@ export default function Settings() {
   }
 
   const downloading = downloadState === "busy";
+
+  // The scan result stays on the page (the toast disappears after a few seconds)
+  let scanResult: { summary: string; devices: string[]; error?: boolean } | null = null;
+  if (!isDiscovering && discoveryError) {
+    scanResult = {
+      summary:
+        discoveryErrorKind === "alreadyRunning"
+          ? t("discovery.alreadyRunning")
+          : t("discovery.failed"),
+      devices: [],
+      error: discoveryErrorKind !== "alreadyRunning",
+    };
+  } else if (!isDiscovering && completed) {
+    const newDevices = newDevicesOf(devicesFound, knownDeviceIdsRef.current ?? new Set());
+    const [single] = newDevices;
+    scanResult =
+      newDevices.length === 1 && single
+        ? {
+            summary: t("settings.manualIps.deviceAdded", { name: single.name, ip: single.ip }),
+            devices: [],
+          }
+        : {
+            summary: t("settings.discovery.devicesFound", { count: newDevices.length }),
+            devices: newDevices.map((d) => `${d.name} (${d.ip})`),
+          };
+  }
   let downloadErrorText = "";
   if (downloadError?.kind === "http") {
     downloadErrorText = t("settings.logging.downloadFailedHttp", { status: downloadError.status });
@@ -284,7 +316,7 @@ export default function Settings() {
                 type="button"
                 className="btn btn-primary st-scan"
                 onClick={handleScan}
-                disabled={isDiscovering}
+                aria-disabled={isDiscovering || undefined}
                 aria-busy={isDiscovering}
               >
                 {isDiscovering ? (
@@ -301,6 +333,24 @@ export default function Settings() {
               </button>
               <output className="visually-hidden">
                 {isDiscovering ? t("settings.deviceDiscovery.scanningStatus") : ""}
+              </output>
+              {/* mounted empty, so the result is announced when it appears */}
+              <output className="st-scan-result" data-testid="scan-result">
+                {scanResult && (
+                  <>
+                    <p className={scanResult.error ? "ui-field-error" : "st-text"}>
+                      {scanResult.error && Icon.CircleX(16)}
+                      <span>{scanResult.summary}</span>
+                    </p>
+                    {scanResult.devices.length > 0 && (
+                      <ul className="st-scan-list">
+                        {scanResult.devices.map((device) => (
+                          <li key={device}>{device}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
               </output>
             </div>
 
@@ -328,12 +378,12 @@ export default function Settings() {
                     spellCheck={false}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? ipErrorId : ipHintId}
-                    disabled={probeDevice.isPending}
+                    readOnly={probeDevice.isPending}
                   />
                   <button
                     type="submit"
                     className="btn btn-primary st-add"
-                    disabled={probeDevice.isPending}
+                    aria-disabled={probeDevice.isPending || undefined}
                     aria-busy={probeDevice.isPending}
                   >
                     {probeDevice.isPending ? (
@@ -390,8 +440,10 @@ export default function Settings() {
                       ? "CRITICAL"
                       : (logLevelData?.level ?? "INFO")
                   }
-                  onChange={(e) => setLogLevel.mutate(e.target.value)}
-                  disabled={setLogLevel.isPending}
+                  onChange={(e) => {
+                    if (!setLogLevel.isPending) setLogLevel.mutate(e.target.value);
+                  }}
+                  aria-disabled={setLogLevel.isPending || undefined}
                   aria-busy={setLogLevel.isPending}
                 >
                   <option value="CRITICAL">{t("settings.logging.levelOff")}</option>
@@ -418,7 +470,7 @@ export default function Settings() {
                 type="button"
                 className="btn btn-secondary st-download-btn"
                 onClick={() => void handleDownloadLogs()}
-                disabled={downloading}
+                aria-disabled={downloading || undefined}
                 aria-busy={downloading}
               >
                 {downloading ? (

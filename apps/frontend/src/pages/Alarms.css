@@ -281,3 +281,15 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
 }
+
+/* editor heading and page heading take programmatic focus only (tabIndex -1) */
+.al-form-title {
+  margin: 0;
+}
+.al-form-title:focus,
+.al-page-title:focus {
+  outline: none;
+}
+.al-form .btn[aria-disabled="true"] {
+  cursor: progress;
+}

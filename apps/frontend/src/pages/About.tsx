@@ -1,5 +1,5 @@
 import { useTranslation, Trans } from "react-i18next";
-import { useState, useEffect, useMemo, type CSSProperties } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useHealth } from "../hooks/useHealth";
 import { Skeleton } from "../components/LoadingSkeleton";
@@ -18,6 +18,8 @@ import "./About.css";
 const GITHUB_REPO = "opencloudtouch/opencloudtouch";
 const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const BMC_URL = "https://buymeacoffee.com/b49rjg5k6vj";
+/** The update check gives up after this time instead of showing "checking" forever. */
+const UPDATE_CHECK_TIMEOUT_MS = 8000;
 
 /** Marks a link that opens a new tab: icon for the eye, text for assistive technology. */
 function NewTabHint() {
@@ -62,6 +64,10 @@ export default function About() {
   const [supportersLoading, setSupportersLoading] = useState(supportersCache === null);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo>({ available: false });
   const [updateLoading, setUpdateLoading] = useState(true);
+  // a failed check must never read as "up to date"
+  const [updateFailed, setUpdateFailed] = useState(false);
+  const updateCheckRef = useRef<AbortController | null>(null);
+  const updateSlotRef = useRef<HTMLDivElement>(null);
   // one thank-you sentence per visit instead of a tooltip on every name
   const thanks = useMemo(() => getRandomThankYou(false, i18n.language), [i18n.language]);
 
@@ -135,50 +141,61 @@ export default function About() {
     void loadSupporters();
   }, []);
 
+  const checkUpdate = useCallback(async (currentVersion: string) => {
+    updateCheckRef.current?.abort();
+    const controller = new AbortController();
+    updateCheckRef.current = controller;
+    const timeout = setTimeout(() => controller.abort(), UPDATE_CHECK_TIMEOUT_MS);
+    setUpdateLoading(true);
+    setUpdateFailed(false);
+    try {
+      const response = await fetch(GITHUB_API, { signal: controller.signal });
+      if (!response.ok) throw new Error(`Update check failed with status ${response.status}`);
+      const release = await response.json();
+      const latestTag: string | undefined = release.tag_name?.replace(/^v/, "");
+      if (!latestTag) throw new Error("Update check: the release has no tag");
+      setUpdateInfo({
+        available: latestTag !== currentVersion,
+        latestVersion: latestTag,
+        releaseUrl: release.html_url,
+      });
+    } catch (error) {
+      if (updateCheckRef.current !== controller) return; // replaced by a newer check or page left
+      console.error("Failed to check for updates:", error);
+      setUpdateFailed(true);
+    } finally {
+      clearTimeout(timeout);
+      if (updateCheckRef.current === controller) setUpdateLoading(false);
+    }
+  }, []);
+
   // Check for updates
   useEffect(() => {
-    const checkUpdate = async () => {
-      if (!health?.version) {
-        setUpdateLoading(false);
-        return;
-      }
-
-      if (health.build !== "official") {
-        setUpdateInfo({ available: false });
-        setUpdateLoading(false);
-        return;
-      }
-
-      try {
-        const response = await fetch(GITHUB_API);
-        if (!response.ok) {
-          setUpdateLoading(false);
-          return;
-        }
-
-        const release = await response.json();
-        const latestTag = release.tag_name?.replace(/^v/, "");
-        const currentVersion = health.version;
-        const isNewer = latestTag && latestTag !== currentVersion;
-
-        setUpdateInfo({
-          available: isNewer,
-          latestVersion: latestTag,
-          releaseUrl: release.html_url,
-        });
-        setUpdateLoading(false);
-      } catch (error) {
-        console.error("Failed to check for updates:", error);
-        setUpdateLoading(false);
-      }
-    };
-
-    if (health?.version) {
-      const timer = setTimeout(checkUpdate, 3000);
-      return () => clearTimeout(timer);
+    const version = health?.version;
+    if (!version) {
+      setUpdateLoading(false);
+      return undefined;
     }
-    return undefined;
-  }, [health?.version, health?.build]);
+    if (health?.build !== "official") {
+      setUpdateInfo({ available: false });
+      setUpdateLoading(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => void checkUpdate(version), 3000);
+    return () => {
+      clearTimeout(timer);
+      const running = updateCheckRef.current;
+      updateCheckRef.current = null;
+      running?.abort();
+    };
+  }, [health?.version, health?.build, checkUpdate]);
+
+  const retryUpdateCheck = () => {
+    if (!health?.version) return;
+    // the Retry button disappears with the check: the focus stays on the update status (named by its text)
+    updateSlotRef.current?.focus();
+    void checkUpdate(health.version);
+  };
 
   const maxAmount = Math.max(...supporters.map((s) => s.amount + s.monthlyAmount), 1);
 
@@ -207,7 +224,7 @@ export default function About() {
       </header>
 
       {/* Update Check: the slot is always there, so the result is announced and the page does not jump */}
-      <div className="ab-update" aria-live="polite">
+      <div className="ab-update" aria-live="polite" ref={updateSlotRef} tabIndex={-1}>
         {updateLoading && (
           <div className="wz-status ab-status">
             <span className="wz-icon">
@@ -218,7 +235,20 @@ export default function About() {
             </div>
           </div>
         )}
-        {!updateLoading && updateInfo.available && (
+        {!updateLoading && updateFailed && health?.build === "official" && (
+          <div className="wz-status wz-status--error ab-status">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleX(22)}
+            </span>
+            <div className="wz-status-body ab-update-body">
+              <p>{t("about.updateCheckFailed")}</p>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={retryUpdateCheck}>
+                {t("common.retry")}
+              </button>
+            </div>
+          </div>
+        )}
+        {!updateLoading && !updateFailed && updateInfo.available && (
           <div className="wz-status ab-status">
             <span className="wz-icon" aria-hidden="true">
               {Icon.Sparkles(22)}
@@ -247,16 +277,19 @@ export default function About() {
             </div>
           </div>
         )}
-        {!updateLoading && !updateInfo.available && health?.build === "official" && (
-          <div className="wz-status wz-status--success ab-status">
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleCheck(22)}
-            </span>
-            <div className="wz-status-body">
-              <p>{t("about.upToDate")}</p>
+        {!updateLoading &&
+          !updateFailed &&
+          !updateInfo.available &&
+          health?.build === "official" && (
+            <div className="wz-status wz-status--success ab-status">
+              <span className="wz-icon" aria-hidden="true">
+                {Icon.CircleCheck(22)}
+              </span>
+              <div className="wz-status-body">
+                <p>{t("about.upToDate")}</p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </div>
 
       {/* Supporters Wimmelbild: the space is reserved while the list loads, the page must not grow afterwards */}

@@ -67,6 +67,9 @@ function renderSettings(
   );
 }
 
+/** The toast, not the persistent result on the page (which repeats the text). */
+const TOAST = { selector: '[data-test="toast-message"]' };
+
 // ---------------------------------------------------------------------------
 // Setup / Teardown
 // ---------------------------------------------------------------------------
@@ -150,7 +153,7 @@ describe("Settings — Scan Button trigger", () => {
     expect(mockStartDiscovery).toHaveBeenCalledTimes(1);
   });
 
-  it("button is disabled while discovery is running", async () => {
+  it("button stays focusable but inactive while discovery is running (SET-15)", async () => {
     const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
     (useDiscoveryStream as Mock).mockReturnValue({
       ...makeDiscoveryState({ isDiscovering: true }),
@@ -161,10 +164,14 @@ describe("Settings — Scan Button trigger", () => {
 
     renderSettings();
 
-    await waitFor(() => {
-      // while scanning the button name is its busy label
-      expect(screen.getByRole("button", { name: /scanning/i })).toBeDisabled();
-    });
+    // while scanning the button name is its busy label
+    const button = await screen.findByRole("button", { name: /scanning/i });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    button.focus();
+    fireEvent.click(button);
+    expect(mockStartDiscovery).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
   });
 });
 
@@ -191,7 +198,10 @@ describe("Settings — Scan Button on page reload", () => {
 
     await waitFor(() => {
       // while scanning the button name is its busy label
-      expect(screen.getByRole("button", { name: /scanning/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /scanning/i })).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
     });
 
     // Discovery finishes — update mock and force re-render with same QueryClient
@@ -206,7 +216,9 @@ describe("Settings — Scan Button on page reload", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /scan now/i })).not.toBeDisabled();
+      expect(screen.getByRole("button", { name: /scan now/i })).not.toHaveAttribute(
+        "aria-disabled"
+      );
     });
   });
 });
@@ -232,7 +244,7 @@ describe("Settings — Discover Button completion toast", () => {
     renderSettings([{ device_id: "AAA", ip: "192.168.1.10" }]);
 
     await waitFor(() => {
-      expect(screen.getByText(/0 new devices found/i)).toBeInTheDocument();
+      expect(screen.getByText(/0 new devices found/i, TOAST)).toBeInTheDocument();
     });
   });
 
@@ -258,7 +270,7 @@ describe("Settings — Discover Button completion toast", () => {
     renderSettings([]);
 
     await waitFor(() => {
-      expect(screen.getByText(/3 new devices found/i)).toBeInTheDocument();
+      expect(screen.getByText(/3 new devices found/i, TOAST)).toBeInTheDocument();
     });
   });
 
@@ -284,10 +296,10 @@ describe("Settings — Discover Button completion toast", () => {
     renderSettings([{ device_id: "KNOWN1", ip: "192.168.1.10" }]);
 
     await waitFor(() => {
-      expect(screen.getByText(/2 new devices found/i)).toBeInTheDocument();
+      expect(screen.getByText(/2 new devices found/i, TOAST)).toBeInTheDocument();
     });
     // one device per line (rendered with white-space: pre-line)
-    expect(screen.getByText(/2 new devices found/i).textContent).toBe(
+    expect(screen.getByText(/2 new devices found/i, TOAST).textContent).toBe(
       "2 new devices found:\nNeu1 (192.168.1.20)\nNeu2 (192.168.1.30)"
     );
   });
@@ -313,7 +325,7 @@ describe("Settings — Discover Button completion toast", () => {
     renderSettings([{ device_id: "KNOWN1", ip: "192.168.1.10" }]);
 
     await waitFor(() => {
-      expect(screen.getByText("Neu (192.168.1.20) added")).toBeInTheDocument();
+      expect(screen.getByText("Neu (192.168.1.20) added", TOAST)).toBeInTheDocument();
     });
   });
 
@@ -334,7 +346,7 @@ describe("Settings — Discover Button completion toast", () => {
     renderSettings([{ device_id: "KNOWN1", ip: "192.168.1.10" }]);
 
     await waitFor(() => {
-      expect(screen.getByText("Küche (192.168.1.20) added")).toBeInTheDocument();
+      expect(screen.getByText("Küche (192.168.1.20) added", TOAST)).toBeInTheDocument();
     });
   });
 
@@ -381,7 +393,7 @@ describe("Settings — Discover Button completion toast", () => {
       </Wrapper>
     );
     await waitFor(() => {
-      expect(screen.getByText("0 new devices found")).toBeInTheDocument();
+      expect(screen.getByText("0 new devices found", TOAST)).toBeInTheDocument();
     });
 
     // second scan: starts (state is reset), runs, completes with one new device
@@ -411,7 +423,7 @@ describe("Settings — Discover Button completion toast", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Bad (192.168.1.20) added")).toBeInTheDocument();
+      expect(screen.getByText("Bad (192.168.1.20) added", TOAST)).toBeInTheDocument();
     });
   });
 
@@ -480,9 +492,80 @@ describe("Settings — failed scan feedback", () => {
       renderSettings();
 
       await waitFor(() => {
-        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(screen.getByText(message, TOAST)).toBeInTheDocument();
       });
       expect(document.body.textContent).not.toContain(error);
     }
   );
+});
+
+// ---------------------------------------------------------------------------
+// SET-16: the scan result stays on the page, not only in a timed toast
+// ---------------------------------------------------------------------------
+describe("Settings — persistent scan result", () => {
+  const scanResult = () => screen.getByTestId("scan-result");
+
+  it("mounts the result status empty before a scan finishes", async () => {
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ ips: [] }) });
+    renderSettings();
+    await screen.findByRole("button", { name: /scan now/i });
+    expect(scanResult().tagName).toBe("OUTPUT");
+    expect(scanResult()).toBeEmptyDOMElement();
+  });
+
+  it("shows the count and every new device in the page after the scan", async () => {
+    const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
+    (useDiscoveryStream as Mock).mockReturnValue({
+      ...makeDiscoveryState({
+        completed: true,
+        devicesFound: [
+          { device_id: "AAA", ip: "192.168.1.10", name: "Alt", model: "ST10", firmware: "1.0" },
+          ...["A", "B", "C", "D", "E"].map((name, i) => ({
+            device_id: `NEW${i}`,
+            ip: `192.168.1.2${i}`,
+            name,
+            model: "ST10",
+            firmware: "1.0",
+          })),
+        ],
+      }),
+      startDiscovery: mockStartDiscovery,
+    });
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ ips: [] }) });
+    renderSettings([{ device_id: "AAA", ip: "192.168.1.10" }]);
+
+    await waitFor(() => expect(scanResult()).toHaveTextContent("5 new devices found"));
+    // all of them, not cut like the toast
+    expect(scanResult()).toHaveTextContent("E (192.168.1.24)");
+    expect(scanResult()).not.toHaveTextContent("Alt");
+  });
+
+  it("names a single new device in the page like the toast", async () => {
+    const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
+    (useDiscoveryStream as Mock).mockReturnValue({
+      ...makeDiscoveryState({
+        completed: true,
+        devicesFound: [
+          { device_id: "N", ip: "192.168.1.20", name: "Bad", model: "ST10", firmware: "1.0" },
+        ],
+      }),
+      startDiscovery: mockStartDiscovery,
+    });
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ ips: [] }) });
+    renderSettings();
+    await waitFor(() => expect(scanResult()).toHaveTextContent("Bad (192.168.1.20) added"));
+  });
+
+  it("shows a failed scan in the page", async () => {
+    const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
+    (useDiscoveryStream as Mock).mockReturnValue({
+      ...makeDiscoveryState({ error: "SSE connection failed", errorKind: "failed" }),
+      startDiscovery: mockStartDiscovery,
+    });
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ ips: [] }) });
+    renderSettings();
+    await waitFor(() =>
+      expect(scanResult()).toHaveTextContent("Error during device search. Please try again.")
+    );
+  });
 });

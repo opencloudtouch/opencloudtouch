@@ -69,10 +69,36 @@
 .st-scan {
   min-width: 200px;
 } /* idle and busy label have the same width: no jump */
-.st-scan[aria-busy="true"]:disabled,
-.st-add[aria-busy="true"]:disabled,
-.st-download-btn[aria-busy="true"]:disabled {
-  opacity: 1;
+/* busy controls stay focusable (aria-disabled, not disabled) and show their spinner */
+.st-scan[aria-disabled="true"],
+.st-add[aria-disabled="true"],
+.st-download-btn[aria-disabled="true"],
+.st-select .ui-select[aria-disabled="true"] {
+  cursor: progress;
+}
+.st-ip .ui-input:read-only {
+  color: var(--color-text-secondary);
+}
+
+/* scan result: stays on the page; the empty live region takes no space (cancels the column gap) */
+.st-scan-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  align-self: stretch;
+}
+.st-scan-result:empty {
+  margin-top: -12px;
+}
+.st-scan-result > p {
+  margin: 0;
+}
+.st-scan-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: var(--fs-body);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 /* manual IP */

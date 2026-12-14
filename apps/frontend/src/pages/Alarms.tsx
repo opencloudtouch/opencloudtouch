@@ -5,7 +5,7 @@
  * saved in; one from before that rings in the OCT server's time zone until it is saved again. The
  * page shows every alarm in the browser's time.
  */
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,11 +83,14 @@ const presetLabel = (t: TFunction, n: number, names: Record<number, string>) =>
   names[n] ? `${t("alarms.presetN", { n })} · ${names[n]}` : t("alarms.presetN", { n });
 
 function AlarmForm({
+  title,
   initial,
   devices,
   onSave,
   onCancel,
 }: Readonly<{
+  /** Visible heading; it also names the form. */
+  title: string;
   initial: AlarmIn;
   devices: Device[];
   onSave: (alarm: AlarmIn) => Promise<void>;
@@ -100,6 +103,10 @@ function AlarmForm({
   const set = (change: Partial<AlarmIn>) => setAlarm((a) => ({ ...a, ...change }));
   const names = usePresetNames(alarm.device_id);
   const raiseId = useId();
+  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // the editor opens away from the row that opened it: take the focus along (WCAG 2.4.3)
+  useEffect(() => titleRef.current?.focus(), []);
   const days = alarm.days ?? [];
   const toggleDay = (day: number) =>
     set({
@@ -110,6 +117,7 @@ function AlarmForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return; // aria-disabled instead of disabled: the save button keeps the focus
     setBusy(true);
     setError(null);
     try {
@@ -122,7 +130,15 @@ function AlarmForm({
   }
 
   return (
-    <form className="ui-card al-form" onSubmit={(e) => void submit(e)} data-testid="alarm-form">
+    <form
+      className="ui-card al-form"
+      aria-labelledby={titleId}
+      onSubmit={(e) => void submit(e)}
+      data-testid="alarm-form"
+    >
+      <h2 id={titleId} ref={titleRef} tabIndex={-1} className="ui-h3 al-form-title">
+        {title}
+      </h2>
       <label className="ui-field">
         <span className="ui-label">{t("alarms.speaker")}</span>
         <select
@@ -262,10 +278,11 @@ function AlarmForm({
         <button
           type="submit"
           className="btn btn-primary btn-sm"
-          disabled={busy}
+          aria-disabled={busy || undefined}
           aria-busy={busy}
           data-testid="alarm-save"
         >
+          {busy && <span className="spinner-small" aria-hidden="true" />}
           {t("alarms.save")}
         </button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>
@@ -371,6 +388,7 @@ function AlarmRow({
           className="btn btn-secondary btn-sm"
           onClick={onEdit}
           aria-label={t("alarms.editAria", { time })}
+          data-focus-key={`edit-${alarm.id}`}
           data-testid="alarm-edit"
         >
           {t("alarms.edit")}
@@ -400,28 +418,67 @@ export default function Alarms() {
   const [editing, setEditing] = useState<{ id: number | null; alarm: AlarmIn } | null>(null);
   const [deleting, setDeleting] = useState<Alarm | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  // Focus after an action that removed the focused control: the first of these keys
+  // (data-focus-key) that names an enabled control, else the page heading.
+  const focusTargetRef = useRef<string[]>([]);
+  const [focusRequest, setFocusRequest] = useState(0);
+  const requestFocus = (...keys: string[]) => {
+    focusTargetRef.current = keys;
+    setFocusRequest((n) => n + 1);
+  };
+  useEffect(() => {
+    const keys = focusTargetRef.current;
+    if (keys.length === 0) return;
+    focusTargetRef.current = [];
+    const page = pageRef.current;
+    const target = [...keys, "heading"]
+      .map((key) => page?.querySelector<HTMLElement>(`[data-focus-key="${key}"]`))
+      .find((el) => el && !(el as HTMLButtonElement).disabled);
+    target?.focus();
+  }, [focusRequest]);
 
   const reload = () => queryClient.invalidateQueries({ queryKey: ["alarms"] });
   const nameOf = (id: string) => devices.find((d) => d.device_id === id)?.name ?? id;
 
   async function save(alarm: AlarmIn) {
-    if (editing?.id == null) await createAlarm(alarm);
-    else await updateAlarm(editing.id, alarm);
+    let id = editing?.id;
+    if (id == null) id = (await createAlarm(alarm)).id;
+    else await updateAlarm(id, alarm);
+    // the form stays (busy) until the list is fresh, so the focus can go to the saved alarm's row
+    await reload();
     setEditing(null);
     setStatus({ ok: true, text: t("alarms.saved") });
-    await reload();
+    requestFocus(`edit-${id}`, "add");
   }
 
-  async function run(action: () => Promise<unknown>, done: string) {
+  function cancelEdit() {
+    const id = editing?.id;
+    setEditing(null);
+    requestFocus(id == null ? "add" : `edit-${id}`, "add");
+  }
+
+  /** `focusAfter`: where the focus goes once the action succeeded and the list is fresh. */
+  async function run(action: () => Promise<unknown>, done: string, focusAfter?: string) {
     setStatus(null);
+    let ok = false;
     try {
       await action();
+      ok = true;
       setStatus({ ok: true, text: done });
     } catch (err) {
       setStatus({ ok: false, text: getErrorMessage(err) });
     }
     await reload();
+    if (ok && focusAfter) requestFocus(focusAfter, "add");
   }
+
+  /** The row that takes the focus when `alarm` is deleted: the next one, else the previous one. */
+  const successorOf = (alarm: Alarm) => {
+    const index = alarms.findIndex((a) => a.id === alarm.id);
+    const next = alarms[index + 1] ?? alarms[index - 1];
+    return next ? `edit-${next.id}` : "add";
+  };
 
   const newAlarm = (): AlarmIn => ({
     device_id: devices[0]?.device_id ?? "",
@@ -435,8 +492,10 @@ export default function Alarms() {
   const alarms = data?.alarms ?? [];
 
   return (
-    <div className="dg" data-testid="alarms-page">
-      <h1 className="ui-h1">{t("alarms.title")}</h1>
+    <div className="dg" data-testid="alarms-page" ref={pageRef}>
+      <h1 className="ui-h1 al-page-title" tabIndex={-1} data-focus-key="heading">
+        {t("alarms.title")}
+      </h1>
       <p>{t("alarms.intro")}</p>
       <p className="ui-small" data-testid="alarm-time-zone">
         {t("alarms.timeZone", { zone: browserZone() })}
@@ -454,10 +513,16 @@ export default function Alarms() {
         ))}
       {editing ? (
         <AlarmForm
+          key={editing.id ?? "new"}
+          title={
+            editing.id == null
+              ? t("alarms.add")
+              : t("alarms.editAria", { time: editing.alarm.time })
+          }
           initial={editing.alarm}
           devices={devices}
           onSave={save}
-          onCancel={() => setEditing(null)}
+          onCancel={cancelEdit}
         />
       ) : (
         !(data && alarms.length === 0) && (
@@ -466,6 +531,7 @@ export default function Alarms() {
             className="btn btn-primary btn-sm"
             disabled={devices.length === 0}
             onClick={() => setEditing({ id: null, alarm: newAlarm() })}
+            data-focus-key="add"
             data-testid="alarm-add"
           >
             {t("alarms.add")}
@@ -499,6 +565,7 @@ export default function Alarms() {
               className="btn btn-primary btn-sm"
               disabled={devices.length === 0}
               onClick={() => setEditing({ id: null, alarm: newAlarm() })}
+              data-focus-key="add"
               data-testid="alarm-add"
             >
               {t("alarms.add")}
@@ -540,7 +607,8 @@ export default function Alarms() {
         onConfirm={() => {
           const target = deleting;
           setDeleting(null);
-          if (target) void run(() => deleteAlarm(target.id), t("alarms.deleted"));
+          if (target)
+            void run(() => deleteAlarm(target.id), t("alarms.deleted"), successorOf(target));
         }}
         onCancel={() => setDeleting(null)}
       />
