@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Discovery also asks mDNS (`_soundtouch._tcp`) and joins the answers with SSDP by deviceID; sync re-probes every known speaker at its stored address, the SSDP search leaves through the LAN interface (`OCT_DISCOVERY_INTERFACE`) and a listener for SSDP announcements picks up new or moved speakers (`OCT_DISCOVERY_LISTEN` switches it off)
 - The browser event stream carries an event id, schema version and timestamp and publishes each speaker's connection state; the event payloads and the device capabilities are published in OpenAPI
 - The Marge emulation answers the firmware's support upload and recent deletion, and logs every other unknown `/streaming` call with a 404; speakers calling `/full` that OCT cannot match are reported
+- Startup log: one line says whether a household account exists (`present` or `none`); the account id is never logged
 
 ### Changed
 - API documentation: the routes document the HTTP error statuses they raise (`responses` in `openapi.yaml`); `station_homepage`, `station_favicon` and `source` of the preset response are optional (they were nullable before, the response itself is unchanged)
