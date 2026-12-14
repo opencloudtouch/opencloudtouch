@@ -348,7 +348,11 @@ class DeviceService:
         try:
             group = await get_group_client(device.ip).get_group()
         except GroupClientError as exc:
-            logger.warning("[STEREO] Master unknown, key %s not rerouted: %s", key, exc)
+            logger.warning(
+                "[STEREO] Master unknown, key %s not rerouted: %s",
+                clip_for_log(key, 64),
+                exc,
+            )
             return device_id
         master_id = group.master_id if group else None
         if master_id not in (pair.left_device_id, pair.right_device_id):
@@ -356,7 +360,11 @@ class DeviceService:
         # a master OCT has no device row for cannot be addressed
         if not await self.repository.get_by_device_id(master_id):
             return device_id
-        logger.info("[STEREO] Key %s goes to the pair master %s", key, master_id)
+        logger.info(
+            "[STEREO] Key %s goes to the pair master %s",
+            clip_for_log(key, 64),
+            master_id,
+        )
         return master_id
 
     async def press_key(self, device_id: str, key: str, state: str = "both") -> None:
