@@ -870,16 +870,18 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Antworten, die keine Firmware je abfragt, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort statt eines erfundenen JSON. |
+| **Was wurde geändert** | Antworten, die keine Firmware je abfragt, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort statt eines erfundenen JSON. Die Liste der Radiodienste nennt nur noch TuneIn und Internetradio mit den Angaben, die der Lautsprecher braucht. |
 | **Altes Verhalten** | Für den Lautsprecher gleich; OCT lieferte erfundene Inhalte, die die Firmware nie liest. |
 | **Vorher** | Lautsprecher mit OCT gekoppelt (T06). |
 
 **Schritte**
 1. Lautsprecher neu starten (Stecker ziehen oder Assistent).
 2. Nach zwei Minuten das OCT-Protokoll ansehen (Einstellungen → Protokoll herunterladen).
+3. Leise einen TuneIn-Sender und einen anderen Internetradio-Sender starten.
 
 **Erwartet**
 - Keine Zeile „Unserved firmware call“, Presets und „Zuletzt gespielt“ unverändert.
+- Beide Sender spielen.
 
 **Automatisch:** `tests/hardware-pw/marge-compat.spec.ts` (Test „auth-server answer“).
 
@@ -1518,6 +1520,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T58 — Stereopaar spielt das Gewählte, auch wenn der rechte Lautsprecher führt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein Stereopaar hat immer einen führenden Lautsprecher, und die beiden tauschen diese Rolle von selbst. Preset, „Jetzt abspielen“, „Zuletzt gespielt“ und Wecker gehen jetzt an den Lautsprecher, der gerade führt. Die Lautstärke bleibt nach dem Start aus dem Standby auf beiden wie vorher. |
+| **Altes Verhalten** | Führte der rechte Lautsprecher, spielte das Paar aus dem Standby das Preset, das der rechte auf demselben Platz hat, oder den zuletzt gespielten Titel. |
+| **Vorher** | Zwei SoundTouch 10, beide mit diesem OCT eingerichtet. Auf Platz 2 liegt links ein anderer Sender als rechts. Lautstärke leise. |
+
+**Schritte**
+1. Unter „Stereopaare“ ein Paar aus den beiden Lautsprechern erstellen.
+2. Am rechten Lautsprecher die AUX-Taste drücken. Damit führt er das Paar.
+3. Das Paar in OCT ausschalten und 15 Sekunden warten.
+4. In OCT Preset 2 des Paares antippen.
+5. Wieder ausschalten, 15 Sekunden warten und über „Durchsuchen“ einen dritten Sender mit „Jetzt abspielen“ starten.
+6. Wieder ausschalten und für das Paar einen Wecker mit Preset 2 stellen, der in zwei Minuten klingelt.
+7. Das Paar wieder trennen.
+
+**Erwartet**
+- Schritt 4 und 6: beide Lautsprecher spielen den Sender, der links auf Platz 2 liegt, nicht den vom rechten.
+- Schritt 5: beide spielen den dritten Sender.
+- Die Lautstärke ist jedes Mal nach wenigen Sekunden wieder wie vor dem Ausschalten (beim Aufwachen kann sie kurz höher sein).
+
+**Automatisch:** `tests/hardware-pw/stereo-pair-preset.spec.ts` (Preset, „Jetzt abspielen“, Wecker und Lautstärke; wählt AUX über die Schnittstelle des Lautsprechers); Unit-Tests für „Zuletzt gespielt“.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1657,6 +1685,12 @@ dafür bereits bereinigt.
 | T49 von Hand im Browser, 375 px und 1280 px | 2026-12-14 | in Ordnung: Leerzustand, 06:45 über die Listen, Schalter mit Zeile, Löschdialog mit Fokus auf „Abbrechen“; alle Tasten mindestens 44 px, nichts läuft über den Rand |
 | `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 nur teilweise: nichts wird von allein nachgeholt, „Erneut versuchen“ sendet genau einmal (geprüft mit gesperrter Verbindung im Browser); die Meldung verschwindet aber nach 5 s, also bevor ein neu gestarteter Server antwortet; das bleibt so, die Schritte sind angepasst |
 | `tests/hardware-pw/preset-art.spec.ts` (T56) | 2026-12-14 | grün nach der Kopplung mit dem Test-OCT: das Bild war nach dem Neustart noch da (Lautsprecher nach 129 s zurück), Platz 5 danach wieder leer, Lautstärke 1 |
+| `tests/hardware-pw/wizard-pairing.spec.ts`, Testgerät und Zweitgerät | 2026-12-14 | grün auf beiden (2,6 und 2,7 min) |
+| `tests/hardware/play-now.cy.ts` (T31, T39) | 2026-12-14 | grün (3 bestanden, 2 übersprungen: DLNA braucht eigene Angaben): TuneIn und Internetradio mit der gekürzten Dienstliste. Eine erste Fassung der Liste ließ eine Angabe weg, die der Lautsprecher braucht; er meldete beide Quellen nicht mehr. Vor diesem Lauf behoben |
+| `tests/hardware/wake-volume.cy.ts`, `preset-start-steady.cy.ts` (Preset 2), `language-wake.cy.ts` | 2026-12-14 | grün (2/2, 1/1, 1/1) |
+| `tests/hardware/recents.cy.ts` | 2026-12-14 | erst rot durch einen Zählfehler im Test (OCT lieferte die richtige Liste), nach der Korrektur grün |
+| `tests/hardware-pw/stereo-pair-preset.spec.ts` (T58) | 2026-12-14 | grün (Preset, „Jetzt abspielen“, Wecker, Lautstärke 1). Gegenprobe mit dem alten Stand und führendem rechten Lautsprecher: Preset 3 von 3 falsch, „Jetzt abspielen“ 4 von 4 falsch |
+| `tests/hardware-pw/stereo-pair-event.spec.ts` | 2026-12-14 | grün: OCT entfernte das Paar 0,1 s nach den Lautsprechern. Danach beide aus ihren Sicherungen zurückgesetzt, Presets, Lautstärke und Dateien wie vorher |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**
