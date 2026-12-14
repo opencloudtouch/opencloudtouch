@@ -545,6 +545,7 @@
         "description": "Omdirigera Bose-domäner till OpenCloudTouch-servern.",
         "warning": "Efter den här ändringen krävs en omstart av enheten för att DNS-ändringarna ska träda i kraft.",
         "nextDisabled": "Tillämpa hosts-filen utan fel först.",
+        "scopeHint": "OCT ersätter inte högtalarens röstassistent (Alexa) eller dess användningsstatistik; högtalaren kontaktar fortfarande de servrarna. Alexa fungerar inte via OCT; blockera anslutningarna i routern om du vill stoppa dem.",
         "ipLabel": "OpenCloudTouch-server IP:",
         "ipHint": "IP-adressen för din OpenCloudTouch-server (IPv4 eller IPv6)",
         "domainsTitle": "Välj domäner",

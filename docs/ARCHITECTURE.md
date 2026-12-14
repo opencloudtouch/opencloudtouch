@@ -107,6 +107,17 @@ Speakers sync their account with OCT's Marge emulation (`marge/`) instead of the
 - **IP update.** When the token identifies a speaker that calls from a different IP, OCT stores the new IP and logs the change.
 - **Household media servers.** Media-server sources are stored per account (`media_server_sources`), so a server set up on one speaker is listed in `/full` for every speaker of the household. Each change pushes `sourcesUpdated` to all speakers of the account, which then re-read `/full`. Per speaker, `/api/dlna/native` reports `ready`, `not_enabled`, `unavailable` (listed but not ready, or speaker unreachable) or `pending` (stored for the account but not yet listed by this speaker; "Set up" registers it there now). Removing a server removes it from the account and pushes to every speaker, so it disappears on all of them; presets are never rewritten.
 
+## What OCT does not replace
+
+OCT replaces the Bose servers for radio, presets, recents, media servers, multiroom and the account (see the Marge section above). The speaker keeps contacting a few outside servers that OCT neither replaces nor redirects:
+
+- **Voice assistant (Alexa).** Host `voice.api.bose.io` and AWS IoT. Alexa on the speaker does not work through OCT.
+- **The firmware's own usage statistics.**
+
+Evidence: a socket to a public host on port 443 was seen live on a speaker; the certificate request was found by static analysis only; the request body was never captured. No effect on radio, presets, media servers, multiroom or the speaker's state was observed.
+
+Whoever wants to stop these contacts blocks them in the router; OCT does not do that on the speaker. The setup wizard says so in the hosts step (`setup.wizard.step6.scopeHint`).
+
 ## Real-Time Architecture
 
 Device discovery uses Server-Sent Events (SSE):

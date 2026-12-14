@@ -545,6 +545,7 @@
         "description": "BoseドメインをOpenCloudTouchサーバーにリダイレクトします。",
         "warning": "この変更後、DNS変更を有効にするためにデバイスの再起動が必要です。",
         "nextDisabled": "まずhostsファイルを正常に適用してください。",
+        "scopeHint": "OCT は、スピーカーの音声アシスタント（Alexa）や利用統計の送信を置き換えません。スピーカーはこれらのサーバーに引き続き接続します。Alexa は OCT 経由では動作しません。この通信を止めるには、ルーターでブロックしてください。",
         "ipLabel": "OpenCloudTouchサーバーIP：",
         "ipHint": "OpenCloudTouchサーバーのIPアドレス（IPv4またはIPv6）",
         "domainsTitle": "ドメインを選択",

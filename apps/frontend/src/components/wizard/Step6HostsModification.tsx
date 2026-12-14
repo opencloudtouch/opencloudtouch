@@ -101,6 +101,7 @@ export default function Step6HostsModification({
       nextDisabledReason={t("setup.wizard.step6.nextDisabled")}
     >
       <div className="hosts-modification">
+        <p className="hosts-hint wz-hint">{t("setup.wizard.step6.scopeHint")}</p>
         {/* Configuration: stays visible until the change succeeded, so a failure can be repeated */}
         {!modifyData?.success && (
           <div className="hosts-config-section">

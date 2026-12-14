@@ -545,6 +545,7 @@
         "description": "Leid Bose-domeinen om naar uw OpenCloudTouch-server.",
         "warning": "Na deze wijziging is een apparaat herstart vereist zodat DNS-wijzigingen van kracht worden.",
         "nextDisabled": "Pas eerst het hosts-bestand succesvol toe.",
+        "scopeHint": "OCT vervangt de spraakassistent (Alexa) van de speaker en de gebruiksstatistieken niet; de speaker blijft die servers benaderen. Alexa werkt niet via OCT; blokkeer deze verbindingen in uw router om ze te stoppen.",
         "ipLabel": "OpenCloudTouch server IP:",
         "ipHint": "IP-adres van uw OpenCloudTouch-server (IPv4 of IPv6)",
         "domainsTitle": "Domeinen selecteren",

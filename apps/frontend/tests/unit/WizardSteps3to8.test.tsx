@@ -344,6 +344,24 @@ describe("Step6HostsModification — render", () => {
     expect(screen.getByRole("button", { name: /Modify hosts file now/i })).toBeInTheDocument();
   });
 
+  it("says which speaker functions OCT does not replace", async () => {
+    const { default: Step6 } = await import("../../src/components/wizard/Step6HostsModification");
+    render(
+      <Step6
+        deviceId="device-1"
+        deviceIp="192.168.1.1"
+        octIp="192.168.1.100"
+        onNext={vi.fn()}
+        onPrevious={vi.fn()}
+        onHostsModified={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/voice assistant \(Alexa\)/i)).toHaveTextContent(
+      "Alexa does not work through OCT"
+    );
+  });
+
   it("calls onHostsModified with result and trimmed custom IP", async () => {
     const mockResult = { success: true, message: "OK" };
     const { modifyHosts } = await import("../../src/api/wizard");
