@@ -34,6 +34,7 @@ class TestBug184HardcodedDeviceIdInStreamingRoute:
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("F4E11EA01FE6", None))
         mock_marge.get_full_account = AsyncMock(return_value=([mock_preset], []))
+        mock_marge.device_name = AsyncMock(return_value=None)
         await streaming_full_account("3784726", _REQ, mock_marge)
         mock_marge.resolve_caller.assert_called_once_with("3784726", "192.0.2.10", None)
         mock_marge.get_full_account.assert_called_once_with("F4E11EA01FE6")

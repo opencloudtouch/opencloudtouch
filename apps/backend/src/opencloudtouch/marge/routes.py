@@ -178,7 +178,13 @@ async def streaming_full_account(
     )
     response = _xml_response(
         build_streaming_account_xml(
-            account_id, device_id, presets, recents, stored, version >= 1
+            account_id,
+            device_id,
+            presets,
+            recents,
+            stored,
+            version >= 1,
+            await marge.device_name(device_id),
         ),
         _MEDIA_STREAMING_XML,
     )
@@ -284,7 +290,7 @@ async def add_device(
 async def rename_device(
     account_id: str, device_id: str, request: Request, marge: MargeServiceDep
 ) -> Response:
-    """Speaker rename: the speaker only applies a new name after this answers 2xx."""
+    """Speaker rename: the speaker stores a new name only after a 200 from here."""
     body = await request.body()
     logger.info(
         "[MARGE/DEVICE] PUT %s request=%s",

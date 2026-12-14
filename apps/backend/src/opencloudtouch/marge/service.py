@@ -277,6 +277,13 @@ class MargeService:
         """Get recently played items for a device."""
         return await self._recents_repo.get_recents(device_id)
 
+    async def device_name(self, device_id: str) -> str | None:
+        """The speaker's name in OCT; None if the device is unknown."""
+        if not self._device_repo:
+            return None
+        device = await self._device_repo.get_by_device_id(device_id)
+        return device.name if device else None
+
     async def rename_device(self, device_id: str, name: str) -> bool:
         """Take over the name a speaker reports; False if the device is unknown."""
         if not self._device_repo:

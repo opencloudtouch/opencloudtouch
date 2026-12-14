@@ -88,6 +88,7 @@ class TestStreamingFullAccount:
     async def test_returns_200_with_empty_presets(self):
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -111,6 +112,7 @@ class TestStreamingFullAccount:
     async def test_matches_device_by_client_ip(self):
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("acc", _request("192.0.2.7"), mock_marge)
@@ -125,6 +127,7 @@ class TestStreamingFullAccount:
     async def test_authorization_is_passed_on_and_refresh_header_sent(self):
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", "new-token"))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account(
@@ -138,6 +141,7 @@ class TestStreamingFullAccount:
     async def test_no_refresh_header_when_speaker_holds_the_token(self):
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("acc", _request(), mock_marge)
@@ -148,6 +152,7 @@ class TestStreamingFullAccount:
     async def test_media_type_is_bose_streaming(self):
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -157,12 +162,14 @@ class TestStreamingFullAccount:
     async def test_returns_bose_account_xml(self):
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
         root = ElementTree.fromstring(result.body.decode())
         assert root.tag == "account"
         assert root.get("id") == "3784726"
+        assert root.findtext("./devices/device/name") == "Kitchen"
 
     @pytest.mark.asyncio
     async def test_includes_presets_in_response(self):
@@ -177,6 +184,7 @@ class TestStreamingFullAccount:
 
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([mock_preset], []))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -196,6 +204,7 @@ class TestStreamingFullAccount:
 
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        mock_marge.device_name = AsyncMock(return_value="Kitchen")
         mock_marge.get_full_account = AsyncMock(return_value=([], [mock_recent]))
 
         result = await streaming_full_account("3784726", _request(), mock_marge)
@@ -385,6 +394,7 @@ class TestStreamingFullAccountSources:
     def _marge(stored):
         marge = AsyncMock(spec=MargeService)
         marge.resolve_caller = AsyncMock(return_value=("AABB", None))
+        marge.device_name = AsyncMock(return_value="Kitchen")
         marge.get_full_account = AsyncMock(return_value=([], []))
         marge.list_sources = AsyncMock(return_value=stored)
         return marge

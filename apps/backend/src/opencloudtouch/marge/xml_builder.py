@@ -369,6 +369,7 @@ def build_streaming_account_xml(
     recents: list[Any] | None = None,
     stored_sources: list[MediaServerSource] | None = None,
     catalogue_ids: bool = False,
+    device_name: str | None = None,
 ) -> ET.Element:
     """Build the ``<account>`` document the speaker's own Marge sync expects.
 
@@ -384,6 +385,8 @@ def build_streaming_account_xml(
     if device_id:
         device = ET.SubElement(devices, "device", {"deviceid": device_id})
         ET.SubElement(device, "createdOn").text = now
+        if device_name:  # the speaker takes over a name that differs from its own
+            ET.SubElement(device, "name").text = device_name
         preset_list = ET.SubElement(device, "presets")
         for preset in presets or []:
             preset_list.append(

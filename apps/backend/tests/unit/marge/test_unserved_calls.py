@@ -98,6 +98,7 @@ def test_unmatched_full_caller_is_recorded_and_cleared_on_match(client, marge):
     marge.resolve_caller.return_value = ("AABBCCDDEEFF", None)
     marge.get_full_account.return_value = ([], [])
     marge.list_sources.return_value = []
+    marge.device_name.return_value = None
     client.get("/streaming/account/123/full")
     marge.clear_unmatched.assert_called_once()
 
