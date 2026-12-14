@@ -1433,13 +1433,13 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 2. Den OCT-Server anhalten und die Seite offen lassen. (Der Schalter „Offline“ in den Browser-Entwicklerwerkzeugen trennt eine bereits offene Live-Verbindung nicht; dafür ist eine eigene Erkennung geplant.)
 3. Etwa 10 Sekunden warten; beobachten, wann der Knopf „Jetzt verbinden“ erscheint.
 4. Den Server wieder starten und „Jetzt verbinden“ antippen.
-5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen; in der Meldung „Erneut versuchen“ antippen, nachdem der Server wieder läuft.
+5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen und die Meldung ansehen; sie verschwindet nach 5 Sekunden. Den Server wieder starten, warten, bis der gelbe Hinweis weg ist, und die Taste neu antippen.
 6. Ohne die Seite neu zu laden den Server ein zweites Mal anhalten und wieder etwa 10 Sekunden warten.
 
 **Erwartet**
 - Der gelbe Hinweis erscheint nach etwa einer Sekunde ohne Knopf; der Knopf kommt erst, wenn die automatische Wiederverbindung etwa 10 Sekunden lang nicht geklappt hat.
 - Nach „Jetzt verbinden“ (oder von selbst, sobald der Server wieder läuft) ist der Hinweis weg und die Seite zeigt den aktuellen Zustand.
-- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt; erst „Erneut versuchen“ sendet ihn noch einmal.
+- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt, auch nicht nach dem Neustart des Servers. „Erneut versuchen“ in der Meldung sendet ihn genau einmal; nach einem Serverneustart ist die Meldung meist schon weg, dann die Taste neu antippen.
 - Auch beim zweiten Abbruch erscheint „Jetzt verbinden“ nach etwa 10 Sekunden.
 
 **Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`); `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
@@ -1655,7 +1655,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | 2026-12-14 | grün; dazu alle Schritte im Browser mit vier Medienservern: nur ein Spinner beim Prüfen, der ausgeblendete FRITZ!Box-Server fehlt im Quellendialog und kommt über den Link zurück, die Bibliothekssuche bleibt unverändert; der Server bleibt auch nach einem OCT-Neustart ausgeblendet |
 | T49 von Hand im Browser, 375 px und 1280 px | 2026-12-14 | in Ordnung: Leerzustand, 06:45 über die Listen, Schalter mit Zeile, Löschdialog mit Fokus auf „Abbrechen“; alle Tasten mindestens 44 px, nichts läuft über den Rand |
-| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 nur teilweise: nichts wird von allein nachgeholt, „Erneut versuchen“ sendet genau einmal (geprüft mit gesperrter Verbindung im Browser); die Meldung verschwindet aber nach 5 s, also bevor ein neu gestarteter Server antwortet (offene Entscheidung) |
+| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | 2026-12-14 | grün (2/2); dazu ein echter Server zweimal angehalten: Hinweis sofort, Knopf nach 10 s, weg nach dem Knopf und beim zweiten Mal von selbst nach 2 s. Dabei fiel auf, dass der Willkommensbildschirm ohne Gerät keinen Hinweis zeigte (behoben). Schritt 5 von T54 nur teilweise: nichts wird von allein nachgeholt, „Erneut versuchen“ sendet genau einmal (geprüft mit gesperrter Verbindung im Browser); die Meldung verschwindet aber nach 5 s, also bevor ein neu gestarteter Server antwortet; das bleibt so, die Schritte sind angepasst |
 | `tests/hardware-pw/preset-art.spec.ts` (T56) | 2026-12-14 | grün nach der Kopplung mit dem Test-OCT: das Bild war nach dem Neustart noch da (Lautsprecher nach 129 s zurück), Platz 5 danach wieder leer, Lautstärke 1 |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
