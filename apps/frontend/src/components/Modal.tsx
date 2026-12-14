@@ -3,7 +3,7 @@ import "./Modal.css";
 
 /**
  * Modal: shared dialog on the native <dialog> element (showModal()).
- * Gives every dialog: focus trap + inert background (native), Esc, backdrop click, focus return to the opener,
+ * Gives every dialog: focus trap + inert background (native), Esc, backdrop click (press and release both on the backdrop), focus return to the opener,
  * body/main scroll lock, aria-labelledby/-describedby, role="alertdialog" variant, sizes sm | md | lg
  * (lg = full-screen sheet on phones <= 600px).
  * Put `data-autofocus` on the element that should get the first focus; otherwise the browser picks the first tabbable one.
@@ -49,6 +49,9 @@ export default function Modal({
   children,
 }: Readonly<ModalProps>) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  // Where the last pointer press went down and came up: a press that starts in the panel (text selection,
+  // slider drag) and ends on the dimmed area, or the other way round, must not close the dialog.
+  const pressRef = useRef<{ down: boolean; up: boolean } | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -91,8 +94,19 @@ export default function Modal({
       <div
         className="dlg-overlay"
         role="presentation" // click-only backdrop: the dialog carries the semantics, keyboard users close with Escape
+        onPointerDown={(e) => {
+          pressRef.current = { down: e.target === e.currentTarget, up: false };
+        }}
+        onPointerUp={(e) => {
+          if (pressRef.current) pressRef.current.up = e.target === e.currentTarget;
+        }}
         onClick={(e) => {
-          if (closeOnBackdrop && e.target === e.currentTarget) onClose();
+          const press = pressRef.current;
+          pressRef.current = null;
+          if (!closeOnBackdrop || e.target !== e.currentTarget) return;
+          // a click without a recorded press (synthetic or assistive-technology click) is taken as is
+          if (press && !(press.down && press.up)) return;
+          onClose();
         }}
         {...overlayData}
       >

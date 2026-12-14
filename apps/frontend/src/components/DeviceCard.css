@@ -169,13 +169,13 @@
   }
 }
 
-.lc-key:hover:not(:disabled) {
+.lc-key:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
 }
 .lc-key svg {
   fill: currentColor;
 }
-.lc-key--primary:hover:not(:disabled) {
+.lc-key--primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
 }
@@ -186,7 +186,7 @@
 .lc-transport .lc-key--primary:disabled:not([aria-busy="true"]) {
   background: var(--surface-color);
 }
-.lc-key[aria-busy="true"]:disabled {
+.lc-key[aria-busy="true"] {
   cursor: progress;
 }
 .lc-transport .lc-key:focus-visible {
@@ -279,7 +279,7 @@
     color var(--motion-base),
     border-color var(--motion-base);
 }
-.tp-key:hover:not(:disabled) {
+.tp-key:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
 }
 .tp-key[aria-pressed="true"],
@@ -314,7 +314,7 @@
   background: var(--surface-color);
   box-shadow: inset 0 0 0 1px var(--color-disabled-fg);
 }
-.tp-key[aria-busy="true"]:disabled {
+.tp-key[aria-busy="true"] {
   cursor: progress;
 }
 /* repeat one: decorative "1" badge */

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import Modal from "../../src/components/Modal";
 
 function renderModal(props: Partial<React.ComponentProps<typeof Modal>> = {}) {
@@ -49,5 +49,63 @@ describe("Modal", () => {
 
     expect(inner).toHaveBeenCalledTimes(1);
     expect(outer).not.toHaveBeenCalled();
+  });
+  describe("backdrop click (FOUND-12)", () => {
+    function setup(props: Partial<React.ComponentProps<typeof Modal>> = {}) {
+      const onClose = vi.fn();
+      render(
+        <Modal open onClose={onClose} labelledBy="m-title" {...props}>
+          <h2 id="m-title">Title</h2>
+          <input aria-label="Name" />
+        </Modal>
+      );
+      const overlay = document.querySelector(".dlg-overlay") as HTMLElement;
+      const field = screen.getByRole("textbox", { name: "Name" });
+      return { onClose, overlay, field };
+    }
+
+    it("closes when the press goes down and up on the backdrop", () => {
+      const { onClose, overlay } = setup();
+      fireEvent.pointerDown(overlay);
+      fireEvent.pointerUp(overlay);
+      fireEvent.click(overlay);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays open when the press starts in the panel and ends on the backdrop", () => {
+      const { onClose, overlay, field } = setup();
+      fireEvent.pointerDown(field);
+      fireEvent.pointerUp(overlay);
+      fireEvent.click(overlay); // the browser fires click on the common ancestor: the overlay
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("stays open when the press starts on the backdrop and ends in the panel", () => {
+      const { onClose, overlay, field } = setup();
+      fireEvent.pointerDown(overlay);
+      fireEvent.pointerUp(field);
+      fireEvent.click(overlay);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("a stray press does not leak into the next backdrop click", () => {
+      const { onClose, overlay, field } = setup();
+      fireEvent.pointerDown(field);
+      fireEvent.pointerUp(overlay);
+      fireEvent.click(overlay);
+      fireEvent.pointerDown(overlay);
+      fireEvent.pointerUp(overlay);
+      fireEvent.click(overlay);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores clicks inside the panel and respects closeOnBackdrop=false", () => {
+      const { onClose, overlay, field } = setup({ closeOnBackdrop: false });
+      fireEvent.click(field);
+      fireEvent.pointerDown(overlay);
+      fireEvent.pointerUp(overlay);
+      fireEvent.click(overlay);
+      expect(onClose).not.toHaveBeenCalled();
+    });
   });
 });

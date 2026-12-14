@@ -76,7 +76,7 @@
 .btn-secondary {
   background: transparent;
   color: var(--text-primary);
-  border-color: var(--color-disabled);
+  border-color: var(--ui-control-border); /* 3.6:1 on the card, 4.05:1 on the page */
 }
 .btn-secondary:hover:not(:disabled) {
   background: var(--bg-tertiary);
@@ -191,7 +191,7 @@
   gap: var(--space-sm);
   padding: 0 var(--space-md);
   border-radius: var(--border-radius-sm);
-  border: 1px solid var(--color-disabled);
+  border: 1px solid var(--ui-control-border);
   background: transparent;
   color: var(--text-primary);
   font-size: var(--fs-body);
@@ -200,6 +200,9 @@
 }
 .device-reboot-btn:hover:not(:disabled) {
   background: var(--bg-tertiary);
+}
+.device-reboot-btn:disabled:not(.device-reboot-btn--sent) {
+  border-color: var(--color-disabled);
 }
 .device-reboot-btn--sent {
   border-color: var(--color-success);
@@ -801,7 +804,7 @@
   padding: 0 12px;
   background: var(--color-bg-dark);
   color: var(--text-primary);
-  border: 1px solid var(--color-disabled);
+  border: 1px solid var(--ui-control-border); /* 4.05:1 on the field, 3.6:1 on the card */
   border-radius: var(--border-radius-sm);
   font:
     16px ui-monospace,
