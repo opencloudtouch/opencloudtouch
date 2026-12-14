@@ -22,7 +22,7 @@
 }
 .nf-code {
   margin: 0;
-  font-size: 72px;
+  font-size: var(--fs-glyphlg);
   line-height: 1;
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.04em;
@@ -51,6 +51,6 @@
     padding-inline: var(--space-md);
   }
   .nf-code {
-    font-size: 56px;
+    font-size: var(--fs-glyphsm);
   }
 }

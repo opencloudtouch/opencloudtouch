@@ -14,7 +14,7 @@
   width: 400px;
   max-width: calc(100vw - 2 * var(--space-md));
   padding: 12px 4px 12px 14px;
-  background: #2f2f2f;
+  background: var(--bg-tertiary);
   border: 1px solid var(--bd);
   border-radius: var(--border-radius-md);
   box-shadow: var(--elev-toast);
