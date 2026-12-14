@@ -49,15 +49,17 @@ class SleepTimerService:
         self._timers: dict[str, SleepTimer] = {}
         self._tasks: dict[str, asyncio.Task] = {}
 
-    def _client(self, ip: str):
-        return self._client_factory(f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}")
+    async def _client(self, ip: str):
+        return await asyncio.to_thread(
+            self._client_factory, f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}"
+        )
 
     async def _targets(self, device_id: str) -> list[tuple[str, str]]:
         """``(device_id, ip)`` of the speaker and, for a zone master, its members."""
         device = await self._device_repo.get_by_device_id(device_id)
         if device is None:
             raise LookupError(device_id)
-        client = self._client(device.ip)
+        client = await self._client(device.ip)
         try:
             zone = await client.get_zone_status()
         finally:
@@ -160,7 +162,7 @@ class SleepTimerService:
                     await self._store.delete(timer.device_id)
 
     async def _fade_and_standby(self, targets: list[tuple[str, str]]) -> None:
-        clients = {device_id: self._client(ip) for device_id, ip in targets}
+        clients = {device_id: await self._client(ip) for device_id, ip in targets}
         start: dict[str, int] = {}
         try:
             for device_id, client in clients.items():

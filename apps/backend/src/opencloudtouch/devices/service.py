@@ -56,8 +56,8 @@ class DeviceService:
     - Handle device capability queries
     """
 
-    # REFACT-014: Named constant replaces inline magic number (5s SSDP + DB sync margin)
-    _SYNC_STREAM_TIMEOUT: int = 15
+    # Backstop only: the search and every single speaker have their own time limit
+    _SYNC_STREAM_TIMEOUT: int = 30
 
     def __init__(
         self,
@@ -180,9 +180,7 @@ class DeviceService:
             return result
 
         except asyncio.TimeoutError:
-            error_msg = (
-                f"Discovery timed out after {self._SYNC_STREAM_TIMEOUT}s (SSDP hanging)"
-            )
+            error_msg = f"Device search took longer than {self._SYNC_STREAM_TIMEOUT}s"
             logger.error(error_msg)
             # Publish timeout error event
             await event_bus.publish(

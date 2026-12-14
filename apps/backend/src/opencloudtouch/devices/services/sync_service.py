@@ -3,10 +3,12 @@
 Orchestrates device discovery and database synchronization.
 """
 
+import asyncio
 import logging
 import os
 from typing import TYPE_CHECKING, List, Optional
 
+from opencloudtouch.core.exceptions import DeviceConnectionError
 from opencloudtouch.db import Device
 from opencloudtouch.devices.adapter import get_device_client, get_discovery_adapter
 from opencloudtouch.devices.capabilities import (
@@ -29,6 +31,9 @@ if TYPE_CHECKING:
     from opencloudtouch.settings.repository import SettingsRepository
 
 logger = logging.getLogger(__name__)
+
+# A speaker that accepts no connection needs 12 s to fail (4 attempts of 3 s)
+SPEAKER_TIMEOUT_SECONDS = 8.0
 
 
 class DeviceSyncService:
@@ -110,9 +115,6 @@ class DeviceSyncService:
             await event_bus.publish(device_found_event(device))
 
         # Sync devices to DB with events
-        synced = 0
-        failed = 0
-
         async def _on_synced(device: Device) -> None:
             await event_bus.publish(device_synced_event(device))
 
@@ -120,11 +122,9 @@ class DeviceSyncService:
             device_ip = getattr(discovered, "ip", str(discovered))
             await event_bus.publish(device_failed_event(device_ip, str(error)))
 
-        for discovered_device in discovered_devices:
-            if await self._sync_one_device(discovered_device, _on_synced, _on_failed):
-                synced += 1
-            else:
-                failed += 1
+        synced, failed = await self._sync_devices_to_db(
+            discovered_devices, _on_synced, _on_failed
+        )
 
         return SyncResult(
             discovered=len(discovered_devices),
@@ -268,26 +268,23 @@ class DeviceSyncService:
             return []
 
     async def _sync_devices_to_db(
-        self, discovered: List[DiscoveredDevice]
+        self, discovered: List[DiscoveredDevice], on_synced=None, on_failed=None
     ) -> tuple[int, int]:
-        """Query each discovered device and sync to database.
+        """Query all discovered devices at once and sync them to the database.
 
         Args:
             discovered: List of discovered devices
+            on_synced: Optional async callback(device) called on success
+            on_failed: Optional async callback(discovered, error) called on failure
 
         Returns:
             Tuple of (synced_count, failed_count)
         """
-        synced = 0
-        failed = 0
-
-        for discovered_device in discovered:
-            if await self._sync_one_device(discovered_device):
-                synced += 1
-            else:
-                failed += 1
-
-        return synced, failed
+        results = await asyncio.gather(
+            *(self._sync_one_device(d, on_synced, on_failed) for d in discovered)
+        )
+        synced = sum(results)
+        return synced, len(results) - synced
 
     async def _sync_one_device(
         self,
@@ -309,7 +306,13 @@ class DeviceSyncService:
             True if sync succeeded, False otherwise
         """
         try:
-            device = await self._fetch_device_info(discovered)
+            try:
+                async with asyncio.timeout(SPEAKER_TIMEOUT_SECONDS):
+                    device = await self._fetch_device_info(discovered)
+            except TimeoutError:
+                raise DeviceConnectionError(
+                    discovered.ip, f"no answer within {SPEAKER_TIMEOUT_SECONDS:g} s"
+                ) from None
             await self.repository.upsert(device)
             logger.info("Synced device: %s (%s)", device.name, device.device_id)
             if on_synced:
@@ -338,7 +341,7 @@ class DeviceSyncService:
         Raises:
             Exception: If device query fails
         """
-        client = get_device_client(discovered.base_url)
+        client = await asyncio.to_thread(get_device_client, discovered.base_url)
         info = await client.get_info()
 
         # Fetch margeAccountUUID separately (parsed from /info XML)

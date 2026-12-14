@@ -1321,6 +1321,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T49 — Gerätesuche mit einem Lautsprecher, der nicht antwortet
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT liest alle gefundenen Lautsprecher gleichzeitig ein und wartet auf jeden höchstens 8 Sekunden. Während OCT auf einen Lautsprecher wartet, läuft alles andere weiter. |
+| **Altes Verhalten** | Ein einziger Lautsprecher, der keine Verbindung annahm, hielt OCT 12 Sekunden lang an (auch Wecker und Timer). Die Suche brach danach mit „Fehler bei der Gerätesuche“ ab, und die übrigen Lautsprecher wurden nicht eingelesen. |
+| **Vorher** | Mindestens zwei Lautsprecher sind in OCT bekannt. |
+
+**Schritte**
+1. Einen Lautsprecher vom Strom trennen.
+2. Einstellungen → „Jetzt suchen“.
+3. Während die Suche läuft, in einem zweiten Browser-Tab die Geräteseite öffnen und bei einem anderen Lautsprecher die Lautstärke ändern.
+4. Den getrennten Lautsprecher wieder anschließen, eine Minute warten und noch einmal suchen.
+
+**Erwartet**
+- Die Suche endet nach höchstens etwa 15 Sekunden ohne „Fehler bei der Gerätesuche“; alle anderen Lautsprecher sind da.
+- Die Geräteseite reagiert während der Suche ohne Wartezeit.
+- Nach Schritt 4 wird auch der wieder angeschlossene Lautsprecher gefunden.
+
+**Automatisch:** Unit-Tests mit einem nachgebildeten Lautsprecher, der nicht antwortet (`tests/unit/devices/test_sync_service.py`, `test_client_off_event_loop.py`). Kein Hardware-Test: Dieser Zustand lässt sich am Testgerät nicht gezielt herstellen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1454,8 +1479,8 @@ dafür bereits bereinigt.
 | `tests/hardware/language-wake.cy.ts` (T40) | 2026-12-10 | grün nach dem Werksreset und dem Assistenten: kein Aufwachen in SETUP |
 | `tests/hardware-pw/sleep-timer-restart.spec.ts` (T42) | 2026-12-10 | grün: nach dem Neustart der Test-OCT lief der Timer mit 114 s Rest weiter; Standby, Lautstärke 1 |
 | `tests/hardware-pw/alarm.spec.ts` (T43) | 2026-12-10 | grün: einmaliger Wecker auf Radio-Preset 2 weckte das Testgerät bei Lautstärke 1; Ergebnis „gespielt“, Wecker danach aus |
-| `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | nicht gelaufen | nach der Umstellung auf Zeitzonen noch nicht ausgeführt |
-| `tests/hardware-pw/wake-timer.spec.ts` (T45) | nicht gelaufen | auf dem Testgerät noch nicht ausgeführt |
+| `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | 2026-12-13 | erst rot (der Test-OCT lieferte noch die alte Wecker-Seite ohne Zeitzone aus, kein Produktfehler), nach dem richtigen Build grün: klingelte auf die Sekunde, Lautstärke 1 |
+| `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | nicht gelaufen | im Netz mit Medienservern noch nicht ausgeführt |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 

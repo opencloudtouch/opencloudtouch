@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The meaningless `uuid_was_collision` field of the setup wizard finalize response (`POST /api/setup/wizard/finalize`); no client reads it
 
 ### Fixed
+- Device search: one speaker that accepts no connection no longer fails the whole search ("Fehler bei der Gerätesuche"). The speakers are read at the same time with a limit of 8 seconds each, and the search reports the unreachable one as failed. Opening a connection to a speaker no longer stops OCT for up to 12 seconds; this also affected alarms, timers, presets, zones, media servers and the setup wizard
 - Presets: OCT no longer overwrites or clears its stored presets from a speaker whose margeURL points at another Marge server or whose `/info` cannot be read; the import logs one line and keeps the stored presets (GET presets, POST sync and the presetsUpdated event); "Vom Gerät laden" then shows a hint that the stored presets stay unchanged instead of the success message (`kept_stored_presets` in the POST sync response).
 - Play now: when a speaker refuses a station or reports a source error, OCT reads its margeURL once; if it does not point at this OCT, the play dialog adds that the speaker must be set up with the setup wizard first (502 `speaker_not_set_up`, `not_set_up` on the `source_error` event). Normal playback adds no request.
 - A started station or preset shows as playing only once the speaker really plays (after its buffering), not while it still buffers; stale now-playing reads are no longer taken over

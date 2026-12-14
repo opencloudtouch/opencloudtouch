@@ -80,7 +80,9 @@ class DlnaNativeService:
 
     async def display_names(self, device_id: str) -> dict[str, str]:
         """The speaker's names of its media servers, keyed by lower-case UDN."""
-        client = self._client_factory(await self._device(device_id))
+        client = await asyncio.to_thread(
+            self._client_factory, await self._device(device_id)
+        )
         try:
             sources = await client.get_source_list()
         except DeviceConnectionError:
@@ -109,7 +111,9 @@ class DlnaNativeService:
                 )
         if await self.read_state(device_id, server_id) is NativeState.READY:
             return NativeState.READY
-        client = self._client_factory(await self._device(device_id))
+        client = await asyncio.to_thread(
+            self._client_factory, await self._device(device_id)
+        )
         try:
             udn = _speaker_spelling(server_id, await client.list_media_servers())
             try:
@@ -148,7 +152,7 @@ class DlnaNativeService:
                     "Presets use this server",
                     extra={"slots": slots},
                 )
-        client = self._client_factory(device)
+        client = await asyncio.to_thread(self._client_factory, device)
         try:
             accounts = [
                 s.account[:-2]
@@ -176,7 +180,7 @@ class DlnaNativeService:
     async def _push_sources_updated(self, account: str | None) -> None:
         """Tell every speaker of the account to re-read its sources; never raises."""
         for device in await self._device_repo.get_all_by_account_uuid(account or ""):
-            client = self._client_factory(device)
+            client = await asyncio.to_thread(self._client_factory, device)
             try:
                 await client.notify_sources_updated(device.device_id)
             except DeviceConnectionError:
@@ -219,7 +223,7 @@ class DlnaNativeService:
         device = await self._device(device_id)
         account = device.marge_account_uuid
         rows = await self._source_repo.list_for_account(account) if account else []
-        client = self._client_factory(device)
+        client = await asyncio.to_thread(self._client_factory, device)
         try:
             return await self._states(client, [r.server_id for r in rows], only)
         finally:

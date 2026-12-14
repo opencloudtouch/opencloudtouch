@@ -269,7 +269,7 @@ class PresetService:
         from opencloudtouch.devices.adapter import get_device_client
 
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
-        client = get_device_client(base_url)
+        client = await asyncio.to_thread(get_device_client, base_url)
         try:
             await client.store_preset(
                 device_id=device_id,
@@ -344,7 +344,7 @@ class PresetService:
             raise DeviceNotFoundError(device_id)
 
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR
-        client = get_device_client(base_url)
+        client = await asyncio.to_thread(get_device_client, base_url)
         try:
             item = await self._find_speaker_item(
                 client, server_id, parent_id, object_id, index
@@ -777,7 +777,7 @@ class PresetService:
             return
         # SoundTouch speakers only speak plain HTTP on the LAN
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR
-        client = get_device_client(base_url)
+        client = await asyncio.to_thread(get_device_client, base_url)
         try:
             await client.remove_preset(preset_number)
         finally:

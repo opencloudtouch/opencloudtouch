@@ -1,10 +1,12 @@
 """Tests for DeviceSyncService."""
 
+import threading
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from opencloudtouch.db import Device
+from opencloudtouch.devices.events import DiscoveryEventType
 from opencloudtouch.devices.mock_client import MockDeviceClient
 from opencloudtouch.devices.models import SyncResult
 from opencloudtouch.devices.services.sync_service import DeviceSyncService
@@ -427,6 +429,47 @@ class TestDeviceSyncService:
         assert result.synced == 0
         # device_found (×2) + device_failed (×2) = 4
         assert mock_bus.publish.call_count == 4
+
+    @pytest.mark.asyncio
+    async def test_a_speaker_that_accepts_no_connection_costs_only_itself(
+        self, mock_repository, mock_device_info, monkeypatch
+    ):
+        """One dead speaker neither stops OCT nor keeps the others from being synced."""
+        devices = [
+            DiscoveredDevice(ip=f"192.168.1.{n}", port=8090) for n in range(1, 17)
+        ]
+        release = threading.Event()
+
+        async def mock_discover_ssdp(self):
+            return devices
+
+        def open_client(url):
+            if url == "http://192.168.1.1:8090":
+                release.wait(5)  # like a connect attempt nobody answers
+                raise ConnectionError("no answer")
+            client = AsyncMock()
+            client.get_info.return_value = mock_device_info
+            return client
+
+        module = "opencloudtouch.devices.services.sync_service"
+        monkeypatch.setattr(DeviceSyncService, "_discover_via_ssdp", mock_discover_ssdp)
+        monkeypatch.setattr(f"{module}.get_device_client", open_client)
+        monkeypatch.setattr(f"{module}.SPEAKER_TIMEOUT_SECONDS", 0.5)
+        bus = AsyncMock()
+
+        try:
+            result = await DeviceSyncService(
+                repository=mock_repository
+            ).sync_with_events(bus)
+            assert not release.is_set()  # it did not wait for the dead speaker
+        finally:
+            release.set()
+
+        assert (result.discovered, result.synced, result.failed) == (16, 15, 1)
+        failed = bus.publish.await_args.args[0]
+        assert failed.type == DiscoveryEventType.DEVICE_FAILED
+        assert failed.data["ip"] == "192.168.1.1"
+        assert failed.data["error"] == "no answer within 0.5 s: 192.168.1.1"
 
     @pytest.mark.asyncio
     async def test_sync_with_events_no_devices(self, mock_repository, monkeypatch):
