@@ -21,6 +21,27 @@
   --fs-md: 14px;
   --fs-small: 13px;
   --fs-xs: 12px;
+  --fs-2xs: 11px;
+  --fs-title: 22px;
+  --fs-hero: 28px;
+  --fs-heromd: 30px;
+  --fs-herolg: 34px;
+  --fs-glyphsm: 56px;
+  --fs-glyphmd: 60px;
+  --fs-glyphlg: 72px;
+  --fs-glyphxl: 80px;
+  /* extra palette (warnings, gold, toast surface) */
+  --color-caution: #ffd54f;
+  --color-caution-strong: #ffb74d;
+  --color-info: #64b5f6;
+  --color-danger-solid: #c62828;
+  --color-gold: #f5c542;
+  --color-gold-deep: #e8a92b;
+  --amber-900: #92400e;
+  --amber-300: #fcd34d;
+  --amber-200: #fde68a;
+  --surface-toast: #2f2f2f;
+  --color-handle: #8c8c8c;
   /* elevation */
   --elev-card: none;
   --elev-modal: var(--shadow-lg);

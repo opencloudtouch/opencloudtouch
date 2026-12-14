@@ -118,7 +118,7 @@
   height: var(--ds-dot, 12px);
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: #8c8c8c;
+  background: var(--color-handle);
   pointer-events: none;
   transition:
     width var(--motion-base),

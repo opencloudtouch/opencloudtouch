@@ -180,13 +180,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffb74d;
+  color: var(--color-caution-strong);
 }
 .reboot-header strong {
   display: block;
   margin-bottom: 2px;
   font-size: var(--fs-lg);
-  color: #ffb74d;
+  color: var(--color-caution-strong);
 }
 .reboot-hint {
   margin: 0;
@@ -224,7 +224,7 @@
   border-top-color: var(--primary-color);
 }
 .reboot-status--waiting {
-  border-color: #ffd54f;
+  border-color: var(--color-caution);
 }
 .reboot-status--done {
   border-color: var(--color-success);
@@ -241,11 +241,11 @@
 .reboot-countdown {
   flex: none;
   min-width: 4ch;
-  font-size: 22px;
+  font-size: var(--fs-title);
   line-height: 1.2;
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
-  color: #ffd54f;
+  color: var(--color-caution);
   text-align: left;
 }
 .reboot-progress {
@@ -258,7 +258,7 @@
 .reboot-progress-bar {
   display: block;
   height: 100%;
-  background: #ffd54f;
+  background: var(--color-caution);
   transition: width 1s linear;
 }
 .reboot-retry {
