@@ -277,3 +277,51 @@ async def test_restore_rearms_a_running_timer_and_drops_an_ended_one(store):
     assert [row[0] for row in await store.all()] == [
         "A"
     ]  # a shutdown keeps it for the restart
+
+
+@pytest.mark.asyncio
+async def test_a_hand_change_on_one_zone_member_keeps_fading_the_other():
+    a, b = FakeSpeaker(volume=20), FakeSpeaker(volume=20)
+    a.zone = ZoneStatus(
+        master_id="A",
+        master_ip="10.0.0.1",
+        is_master=True,
+        members=[
+            ZoneMemberInfo(device_id="A", ip_address="10.0.0.1", role="master"),
+            ZoneMemberInfo(device_id="B", ip_address="10.0.0.2", role="slave"),
+        ],
+    )
+    original = a.set_volume
+
+    async def set_volume(level):
+        await original(level)
+        if len(a.volumes) == 1:
+            a.volume = 50  # someone turns A up after its first fade step
+
+    a.set_volume = set_volume
+    service = _service({"A": a, "B": b})
+
+    await service.start("A", 1)
+    await _finish(service, "A")
+
+    assert len(a.volumes) == 2  # one fade step, then restore: A left the fade
+    assert len(b.volumes) > 3  # B faded on, then was restored
+    assert a.volumes[-1] == b.volumes[-1] == 20
+
+
+@pytest.mark.asyncio
+async def test_stop_ends_every_running_timer_and_keeps_them_stored():
+    service = _service({"A": FakeSpeaker(), "B": FakeSpeaker()})
+
+    async def never(_seconds):
+        await asyncio.Event().wait()
+
+    service._sleep = never
+    await service.start("A", 30)
+    await service.start("B", 30)
+    tasks = list(service._tasks.values())
+
+    await service.stop()
+
+    assert service._tasks == {}
+    assert all(t.done() for t in tasks)

@@ -140,8 +140,8 @@ class SleepTimerService:
 
     async def stop(self) -> None:
         """OCT shuts down: the stored timers stay for ``restore``."""
-        for device_id in list(self._tasks):
-            await self._stop_task(device_id)
+        while self._tasks:  # _stop_task removes the entry, so this ends
+            await self._stop_task(next(iter(self._tasks)))
 
     async def _run(self, timer: SleepTimer, seconds: float) -> None:
         try:
@@ -170,8 +170,9 @@ class SleepTimerService:
             fading = dict(start)  # device -> volume OCT last set
             steps = FADE_SECONDS // STEP_SECONDS
             for step in range(1, steps + 1):
-                for device_id in list(fading):
-                    client = clients[device_id]
+                for device_id, client in clients.items():
+                    if device_id not in fading:  # changed by hand earlier
+                        continue
                     if (await client.get_volume()).actual != fading[device_id]:
                         logger.info(
                             "Sleep timer: volume of %s changed by hand, fade stopped",

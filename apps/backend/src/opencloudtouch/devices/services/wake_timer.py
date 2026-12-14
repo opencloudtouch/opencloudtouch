@@ -99,8 +99,8 @@ class WakeTimerService:
 
     async def stop(self) -> None:
         """OCT shuts down: the stored timers stay for ``restore``."""
-        for device_id in list(self._tasks):
-            await self._stop_task(device_id)
+        while self._tasks:  # _stop_task removes the entry, so this ends
+            await self._stop_task(next(iter(self._tasks)))
 
     async def _run(self, timer: WakeTimer, seconds: float) -> None:
         try:
