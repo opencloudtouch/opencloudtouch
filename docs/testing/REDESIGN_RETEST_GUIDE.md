@@ -1395,6 +1395,57 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T53 — Preset-Anzeige bleibt aktuell, auch bei zwei Sendern mit gleichem Namen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Seite bemerkt jetzt, wenn die Live-Verbindung zu OCT ohne Fehlermeldung abreißt (Standby, WLAN-Wechsel, Proxy), und baut sie nach höchstens etwa einer Minute selbst neu auf; beim Zurückkehren in den Tab oder wenn das Netz wieder da ist, sofort. Welches Preset „Läuft“, richtet sich nach dem tatsächlich gespielten Eintrag und nie nach dem Namen. Zwei Presets mit demselben Namen (TuneIn und RadioBrowser) behalten je ihr eigenes Logo. |
+| **Altes Verhalten** | Nach einem Verbindungsabriss blieb „Startet…“ stehen, obwohl der Lautsprecher schon spielte. Ein zweites Preset wurde nicht als laufend erkannt; bei gleichem Namen leuchtete das erste. Das Logo des ersten gleichnamigen Presets erschien bei beiden. |
+| **Vorher** | Ein Lautsprecher mit zwei Presets „Exclusively ABBA“ (eines TuneIn, eines RadioBrowser) in den Slots 1 und 2. |
+
+**Schritte**
+1. Geräteseite öffnen. Preset 1 antippen: „Startet…“ wechselt innerhalb weniger Sekunden zu „Läuft“.
+2. Preset 2 antippen: Preset 1 verliert „Läuft“, Preset 2 zeigt „Startet…“ und dann „Läuft“, der Lautsprecher spielt den zweiten Sender.
+3. Auf dem Rechner das WLAN für etwa 20 Sekunden ausschalten und wieder einschalten, danach Preset 1 antippen.
+4. Den Tab eine Minute in den Hintergrund legen, zurückwechseln, Preset 2 antippen.
+
+**Erwartet**
+- Bei jedem Antippen folgt der Zustand dem Lautsprecher; „Startet…“ bleibt nicht hängen.
+- Das Cover zeigt bei Preset 2 das Logo von Preset 2, nicht das von Preset 1.
+- Nach Schritt 3 und 4 aktualisiert sich die Anzeige spätestens nach etwa einer Minute von selbst, ohne die Seite neu zu laden.
+
+**Automatisch:** Unit-Tests der Live-Verbindung (`tests/unit/hooks/useDeviceEvents.test.ts`), der Slot-Zuordnung (`tests/unit/matchedPreset.test.ts`) und der Logo-Suche (`tests/unit/test_preset_lookup_same_name.py`); kein Hardware-Test.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T54 — Verbindungsabbruch: Hinweis, drei Versuche, „Jetzt verbinden“
+
+| | |
+|---|---|
+| **Was wurde geändert** | Reißt die Live-Verbindung zu OCT ab, erscheint oben ein gelber Hinweis „Verbindung zu OCT unterbrochen“. Die Seite versucht dreimal selbst, sich neu zu verbinden (nach etwa 1, 3 und 5 Sekunden). Erst wenn alle drei scheitern, wechselt der Hinweis zu „Keine Verbindung zu OCT“ und zeigt den Knopf „Jetzt verbinden“; im Hintergrund versucht sie weiter alle 15 Sekunden. Steht die Verbindung wieder, verschwindet der Hinweis. Schlägt ein Befehl fehl (Power, Play/Pause, Tasten), zeigt die Meldung „Erneut versuchen“. Nichts wird heimlich später nachgeholt. |
+| **Altes Verhalten** | Ohne Verbindung zeigte die Seite alte Zustände („Startet…“ blieb stehen, ein Preset zeigte „Läuft“, obwohl der Lautsprecher etwas anderes spielte), ohne dass es jemand erfuhr. |
+| **Vorher** | Ein Rechner mit Browser, auf dem OCT-Server und Lautsprecher laufen. |
+
+**Schritte**
+1. Geräteseite öffnen; es ist kein Hinweis zu sehen.
+2. Den OCT-Server anhalten (oder in den Browser-Entwicklerwerkzeugen unter „Netzwerk“ auf „Offline“ stellen) und die Seite offen lassen.
+3. Etwa 10 Sekunden warten; beobachten, wann der Knopf „Jetzt verbinden“ erscheint.
+4. Den Server wieder starten und „Jetzt verbinden“ antippen.
+5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen; in der Meldung „Erneut versuchen“ antippen, nachdem der Server wieder läuft.
+
+**Erwartet**
+- Der gelbe Hinweis erscheint nach etwa einer Sekunde ohne Knopf; der Knopf kommt erst nach den drei Versuchen (etwa 10 Sekunden).
+- Nach „Jetzt verbinden“ (oder von selbst nach spätestens 15 Sekunden, wenn der Server wieder läuft) ist der Hinweis weg und die Seite zeigt den aktuellen Zustand.
+- Ein fehlgeschlagener Befehl wird nicht von allein wiederholt; erst „Erneut versuchen“ sendet ihn noch einmal.
+
+**Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`); `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1531,6 +1582,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | 2026-12-13 | erst rot (der Test-OCT lieferte noch die alte Wecker-Seite ohne Zeitzone aus, kein Produktfehler), nach dem richtigen Build grün: klingelte auf die Sekunde, Lautstärke 1 |
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | nicht gelaufen | im Netz mit Medienservern noch nicht ausgeführt |
+| `tests/hardware-pw/connection-banner.spec.ts` (T54) | nicht gelaufen | gegen einen echten OCT-Server noch nicht ausgeführt |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**

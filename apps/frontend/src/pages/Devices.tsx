@@ -46,6 +46,7 @@ import {
   StandbyCard,
 } from "./DevicesParts";
 import { visibleDevices } from "../utils/visibleDevices";
+import { findMatchedPreset } from "../utils/matchedPreset";
 import { useToast } from "../contexts/ToastContext";
 import "../components/DeviceCard.css";
 import "../components/StereoPairCard.css";
@@ -163,23 +164,6 @@ function transportAvailability(
     canPlay: f.hasSource || f.canPlayAnyway,
     noControl: source === "AUX",
   };
-}
-
-/** The preset the speaker plays: the backend matches the playing ContentItem for every source, so a
- * renamed station still finds its slot. Only without a backend slot does a radio name match decide. */
-function findMatchedPreset(
-  presets: Record<number, Preset>,
-  np: NowPlayingState | null,
-  replacedSlot: number | null,
-  byRadioName: boolean
-): number | null {
-  const slot = np?.preset_number ?? null;
-  const matches = (n: number) => {
-    if (!presets[n]) return false;
-    if (slot !== null) return slot === n && n !== replacedSlot;
-    return byRadioName && np?.station_name === presets[n]?.station_name;
-  };
-  return PRESET_NUMBERS.find(matches) ?? null;
 }
 
 /** Back to Presets plays the preset this device played last, else the first saved one. */
@@ -486,6 +470,12 @@ export default function Devices({
     }
   };
 
+  /** A failed command is never retried silently: the toast offers "Retry" and the user decides. */
+  const showCommandError = (err: unknown, retry: () => Promise<void>) =>
+    showToast(getDeviceActionError(t, err, "errors.unknown"), "error", {
+      action: { label: t("common.retry"), onClick: () => void retry() },
+    });
+
   // The row is a toggle: start, pause or resume
   const handlePresetToggle = async (num: number) => {
     if (!deviceId) return;
@@ -505,7 +495,7 @@ export default function Devices({
         await refreshNowPlaying();
       } catch (err) {
         console.error("Failed to toggle playback:", err);
-        showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+        showCommandError(err, () => handlePresetToggle(num));
       }
       return;
     }
@@ -600,7 +590,7 @@ export default function Devices({
       }
     } catch (err) {
       console.error(`[Devices] Key ${key} failed:`, err);
-      showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+      showCommandError(err, () => handleKey(key));
     } finally {
       setKeyBusy(null);
     }
@@ -617,7 +607,7 @@ export default function Devices({
       await refreshNowPlaying();
     } catch (err) {
       console.error("[Devices] Power failed:", err);
-      showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+      showCommandError(err, handlePower);
     } finally {
       setPowerLoading(false);
     }

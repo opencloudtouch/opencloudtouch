@@ -861,6 +861,15 @@ async def match_content_item_preset(
             "[NowPlaying] Preset lookup failed for %s", device_id, exc_info=True
         )
         return None
+    return find_content_item_preset(presets, info)
+
+
+def find_content_item_preset(
+    presets: List[Preset], info: "NowPlayingInfo"
+) -> Preset | None:
+    """The preset among ``presets`` that holds the playing ContentItem, or None."""
+    if not info.location:
+        return None
     uuid = oct_station_uuid(info.location)
     orion = orion_station(info.location)
     stream_url, tunein_id = orion.get("streamUrl"), orion.get("tuneinId")
