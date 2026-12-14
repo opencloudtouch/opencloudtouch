@@ -452,6 +452,29 @@ describe("useDeviceEvents", () => {
       }
     });
 
+    it("offers the button again when the connection is lost a second time", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        act(() => {
+          vi.advanceTimersByTime(9000);
+        });
+        expect(result.current.status).toBe("reconnecting");
+        act(() => {
+          vi.advanceTimersByTime(1500);
+        });
+        expect(result.current.status).toBe("disconnected");
+        expect(ControllableEventSource.instances).toHaveLength(1);
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("opens a new stream itself after the browser gave up, and recovers", () => {
       vi.useFakeTimers();
       try {
