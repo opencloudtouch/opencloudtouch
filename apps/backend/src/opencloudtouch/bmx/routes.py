@@ -123,6 +123,7 @@ async def bmx_services() -> JSONResponse:
     - TUNEIN: Resolved via TuneIn API
     - LOCAL_INTERNET_RADIO: Custom stations via OCT
     """
+    # Only ids the firmware knows (GAP-14); RadioBrowser stations play as LOCAL_INTERNET_RADIO
     base_url = get_oct_base_url()
     logger.debug("[BMX REGISTRY] base_url=%s", base_url)
 
@@ -142,15 +143,6 @@ async def bmx_services() -> JSONResponse:
             assets=BmxServiceAssets(
                 name="Custom Stations",
                 description="Custom radio stations via OCT",
-            ),
-            streamTypes=["liveRadio"],
-        ),
-        BmxService(
-            id=BmxServiceId(name="RADIOBROWSER", value=99),
-            baseUrl=f"{base_url}/bmx/radiobrowser",
-            assets=BmxServiceAssets(
-                name="RadioBrowser",
-                description="Community radio stations via RadioBrowser.info",
             ),
             streamTypes=["liveRadio"],
         ),

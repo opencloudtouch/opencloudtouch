@@ -25,11 +25,10 @@ class BmxServiceAssets(BaseModel):
 
 
 class BmxServiceLinks(BaseModel):
-    """Service navigation links."""
+    """Service links (GAP-14)."""
 
-    bmx_navigate: dict[str, str] = Field(
-        default_factory=lambda: {"href": "/v1/navigate"}
-    )
+    # The firmware never calls it for these services, but drops a service without it
+    # ("Service Info: TUNEIN Incomplete", ST10 27.0.6): no radio then plays
     bmx_token: dict[str, str] = Field(default_factory=lambda: {"href": "/v1/token"})
     self: dict[str, str] = Field(default_factory=lambda: {"href": "/"})
 
@@ -52,21 +51,12 @@ class BmxService(BaseModel):
     )
 
 
-class BmxServicesResponseLinks(BaseModel):
-    """Root-level BMX services links."""
-
-    bmx_services_availability: dict[str, str] = Field(
-        default_factory=lambda: {"href": "../servicesAvailability"}
-    )
-
-
 class BmxServicesResponse(BaseModel):
     """BMX registry response."""
 
-    links: BmxServicesResponseLinks = Field(
-        default_factory=BmxServicesResponseLinks, serialization_alias="_links"
-    )
-    askAgainAfter: int = 60000  # 60 seconds in ms (for debugging)
+    # OCT serves no servicesAvailability document, so there is no link to one
+    links: dict[str, Any] = Field(default_factory=dict, serialization_alias="_links")
+    askAgainAfter: int = 60000  # seconds (firmware log), so about 17 hours
     bmx_services: list[BmxService]
 
 
