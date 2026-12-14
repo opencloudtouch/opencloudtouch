@@ -72,10 +72,13 @@ const rowSelector = `[data-testid="preset-${preset}"]`;
           };
           read();
           const timer = win.setInterval(read, SAMPLE_MS);
-          cy.wait(OBSERVE_MS).then(() => {
-            win.clearInterval(timer);
-            stream.close();
-          });
+          // observed until enough samples are in; the sampler above is the clock
+          cy.wrap(samples, { timeout: OBSERVE_MS + 10000 })
+            .should("have.length.gte", OBSERVE_MS / SAMPLE_MS)
+            .then(() => {
+              win.clearInterval(timer);
+              stream.close();
+            });
         });
     });
 

@@ -116,6 +116,8 @@ const spinners = (page: Page) =>
   page.locator('[aria-busy="true"], .spinner, .spinner-small, .dsl-loading');
 
 async function openHome(page: Page) {
+  // the app's timers (retry, probe, give-up) run on a clock the test advances itself
+  await page.clock.install();
   const state = await mockApi(page);
   await fakeEventStream(page);
   await page.goto(`/?device=${DEVICE_ID}`);
@@ -218,7 +220,10 @@ for (const status of [500, 503]) {
     const api = await openHome(page);
     api.status = status;
     await goTo(page, "/alarms");
-    await page.waitForTimeout(1500);
+    // the failed load is shown: the page has processed the response (after one retry)
+    await expect(page.getByRole("alert").first()).toBeVisible();
+    // past the give-up time and several probe intervals: still no notice
+    await page.clock.runFor(15_000);
     await expect(banner(page)).toHaveCount(0);
   });
 }
@@ -227,17 +232,36 @@ test("a flapping network ends in a consistent state without a probe storm", asyn
   page,
   context,
 }) => {
-  const api = await openHome(page);
+  // Without a network every request fails at once, also one under way; setOffline alone lets the
+  // mock still answer those. Offline probes never reach the mock, so the page counts them.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __probes: number };
+    const original = window.fetch;
+    w.__probes = 0;
+    window.fetch = (input, init) => {
+      if (String(input).endsWith("/health")) w.__probes++;
+      return new Promise((resolve, reject) => {
+        const fail = () => reject(new TypeError("Failed to fetch"));
+        if (!navigator.onLine) return fail();
+        window.addEventListener("offline", fail, { once: true });
+        original(input, init).then(resolve, reject);
+      });
+    };
+  });
+  await openHome(page);
   for (let i = 0; i < 4; i++) {
     await context.setOffline(true);
     await context.setOffline(false);
   }
   await context.setOffline(true);
   await expect(banner(page)).toContainText("offline");
-  const probes = () => api.calls.filter((c) => c === "/health").length;
-  const before = probes();
-  await page.waitForTimeout(2000);
-  expect(probes() - before).toBeLessThanOrEqual(2);
+  const probes = () => page.evaluate(() => (window as unknown as { __probes: number }).__probes);
+  const before = await probes();
+  // 7 s in steps, so that each probe ends before the next timer: one probe every 3 s, no more
+  for (let i = 0; i < 35; i++) await page.clock.runFor(200);
+  const during = (await probes()) - before;
+  expect(during).toBeGreaterThanOrEqual(2);
+  expect(during).toBeLessThanOrEqual(4);
   await context.setOffline(false);
   await expect(banner(page)).toHaveCount(0, { timeout: 4000 });
 });

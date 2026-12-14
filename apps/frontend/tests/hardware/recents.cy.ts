@@ -7,7 +7,7 @@
  * OCT (its margeURL names the test OCT; otherwise its recents go to another server and the
  * spec stops). Changes on the speaker: volume 1, plays two presets, standby at the end.
  */
-export {};
+import { pollUntil } from "./poll";
 
 const octUrl = String(Cypress.expose("octUrl") ?? "").replace(/\/$/, "");
 const deviceId = String(Cypress.expose("deviceId") ?? "");
@@ -18,14 +18,14 @@ const card = '[data-test="device-card"]';
 const locations = (xml: string) => [...xml.matchAll(/location(?:="|>)([^"<]*)/g)].map((m) => m[1]);
 
 /** The speaker's own /now_playing (OCT's now-playing reports a location for DLNA only). */
-function waitForLocation(ip: string, location: string, triesLeft = 30) {
-  cy.request(`http://${ip}:8090/now_playing`).then(({ body }) => {
-    const xml = String(body);
-    if (xml.includes("PLAY_STATE") && locations(xml).includes(location)) return;
-    expect(triesLeft, `waiting for ${location}`).to.be.greaterThan(0);
-    cy.wait(1000);
-    waitForLocation(ip, location, triesLeft - 1);
-  });
+function waitForLocation(ip: string, location: string) {
+  pollUntil(
+    () => cy.request(`http://${ip}:8090/now_playing`).then(({ body }) => String(body)),
+    (xml) => xml.includes("PLAY_STATE") && locations(xml).includes(location),
+    location,
+    30,
+    1000
+  );
 }
 
 /** Volume 1 right after a start: the firmware raises the volume when it wakes. */
@@ -81,10 +81,17 @@ function play(ip: string, slot: number, location: string) {
     play(ip, a.slot, a.location);
     play(ip, b.slot, b.location);
     play(ip, a.slot, a.location);
-    cy.wait(3000); // the speaker posts its recent to OCT a moment after the start
 
     // OCT side: the Marge path the speaker itself reads its recents back from
     const octRecents = `${octUrl}/streaming/account/${account}/device/${deviceId}/recents`;
+    // the speaker posts its recent to OCT a moment after the start
+    pollUntil(
+      () => cy.request(octRecents).then(({ body }) => locations(String(body))),
+      (list) => list[0] === a.location && list[1] === b.location,
+      "the recents at OCT",
+      15,
+      1000
+    );
     for (const url of [`http://${ip}:8090/recents`, octRecents]) {
       cy.request(url).then(({ body }) => {
         const list = locations(String(body));
