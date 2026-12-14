@@ -157,9 +157,7 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
         )}
       </div>
       {languageNote === "done" && (
-        <p className="ui-state" role="status">
-          {t("diagnostics.check.setLanguageDone")}
-        </p>
+        <output className="ui-state">{t("diagnostics.check.setLanguageDone")}</output>
       )}
       {languageNote === "failed" && (
         <p className="ui-state ui-state--error" role="alert">
@@ -173,11 +171,11 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
       )}
       {report && (
         <>
-          <p className="ui-small" role="status">
+          <output className="ui-small">
             {t("diagnostics.check.collectedAt", {
               time: new Date(report.collected_at).toLocaleString(),
             })}
-          </p>
+          </output>
           <ul className="dg-findings" aria-label={t("diagnostics.check.listLabel")}>
             {findings.map((finding) => (
               <FindingItem

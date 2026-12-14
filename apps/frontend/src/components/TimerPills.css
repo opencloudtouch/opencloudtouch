@@ -1,6 +1,8 @@
 /* tm-: sleep / wake timer row under the device name. Two pills; a tap turns the row into that timer's picker.
    Every control is >= 44px; the row is exactly one control high in both states, so the card does not jump. */
 .tm {
+  border: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   width: 100%;

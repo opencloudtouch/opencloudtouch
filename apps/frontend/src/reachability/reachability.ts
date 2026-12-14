@@ -122,7 +122,9 @@ export function isGatewayFailure(res: Response): boolean {
 }
 
 function isApiRequest(input: RequestInfo | URL): boolean {
-  const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  let raw: string;
+  if (typeof input === "string") raw = input;
+  else raw = input instanceof URL ? input.href : input.url;
   try {
     const url = new URL(raw, globalThis.location?.href);
     const here = globalThis.location?.href;

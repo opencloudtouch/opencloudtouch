@@ -18,7 +18,7 @@ function lastRun(entries: RestoreRunEntry[]): LastRun | null {
   const run = start >= 0 ? entries.slice(start) : entries;
   if (run.length === 0) return null;
   const outcome = [...run].reverse().find((e) => (OUTCOMES as readonly string[]).includes(e.event));
-  const last = outcome ?? run[run.length - 1];
+  const last = outcome ?? run.at(-1);
   if (!last) return null;
   return {
     result: outcome ? (outcome.event as LastRun["result"]) : "interrupted",

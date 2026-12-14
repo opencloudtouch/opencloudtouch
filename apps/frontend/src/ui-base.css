@@ -865,3 +865,8 @@ fieldset.ui-chips {
   cursor: not-allowed;
   opacity: 0.6;
 }
+
+/* <output> (implicit role=status) is inline by default; the status lines were blocks */
+output.ui-small {
+  display: block;
+}
