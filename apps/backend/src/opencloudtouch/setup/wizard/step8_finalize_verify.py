@@ -101,7 +101,7 @@ class Step8FinalizeVerifyMixin:
         await asyncio.sleep(_FLUSH_WAIT_SECONDS)
         try:
             await sys_reboot(device_ip)
-        except (OSError, asyncio.TimeoutError) as e:
+        except OSError as e:  # includes TimeoutError
             return {"success": False, "error": f"Firmware reboot failed: {e}"}
         return {"success": True}
 
@@ -364,8 +364,8 @@ class Step8FinalizeVerifyMixin:
 
             async with ssh_operation(device_ip, "verify-setup") as ssh:
                 await self._check_sources_complete(ssh, _add)
-                missing_configs = await self._check_config_files_present(ssh, _add)
-                await self._check_config_files_identical(ssh, missing_configs, _add)
+                await self._check_config_files_present(ssh, _add)
+                self._check_config_files_identical(_add)
                 await self._check_bmx_url(ssh, _add)
                 hosts_content = await self._read_hosts(ssh)
                 has_oct_block = self._check_hosts_oct_block(hosts_content, _add)
@@ -482,7 +482,7 @@ class Step8FinalizeVerifyMixin:
         )
         return missing_configs
 
-    async def _check_config_files_identical(self, ssh, missing_configs, _add):
+    def _check_config_files_identical(self, _add):
         """Check 5: kept for the frontend contract; there is nothing to compare.
 
         The firmware reads a single override (GAP-01), so OCT writes exactly one config file.

@@ -459,7 +459,7 @@ class RestoreService:
         """
         step = RestoreStep(name=RestoreStepName.PRESETS)
         start = time.time()
-        speaker = f"http://{ssh.host}:{_SPEAKER_HTTP_PORT}"  # NOSONAR: speakers serve HTTP only
+        speaker = f"http://{ssh.host}:{_SPEAKER_HTTP_PORT}"  # NOSONAR - speakers serve HTTP only
 
         try:
             wanted: dict[str, StdET.Element] = {}

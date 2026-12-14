@@ -3,23 +3,23 @@
 import asyncio
 
 CLI_PORT = 17000
+_CONNECT_TIMEOUT = 5.0
 
 
-async def sys_reboot(ip: str, port: int = CLI_PORT, timeout: float = 5.0) -> None:
+async def sys_reboot(ip: str, port: int = CLI_PORT) -> None:
     """Reboot through the firmware's own ``sys reboot`` (GAP-03), never a raw ``reboot``.
 
     Raises ``OSError`` or ``asyncio.TimeoutError`` when the CLI cannot be reached.
     """
-    reader, writer = await asyncio.wait_for(
-        asyncio.open_connection(ip, port), timeout=timeout
-    )
+    async with asyncio.timeout(_CONNECT_TIMEOUT):
+        reader, writer = await asyncio.open_connection(ip, port)
     try:
         writer.write(b"sys reboot\r\n")
         await writer.drain()
         # Give the CLI a moment to read the line before the socket closes.
         try:
             await asyncio.wait_for(reader.read(256), timeout=1.0)
-        except (asyncio.TimeoutError, OSError):
+        except OSError:  # includes TimeoutError
             pass
     finally:
         writer.close()

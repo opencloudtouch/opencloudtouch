@@ -49,6 +49,21 @@ _SETUP_FILES = (*_OVERRIDES, "mnt/nv/hosts_backup", "mnt/nv/ntpservers_backup")
 _SYSTEM_FILES = ("etc/hosts", "etc/ntpservers.txt")  # always there, never removed
 
 
+def _read_backup_files(path: Path) -> dict[str, str]:
+    """The setup and system files that the backup archive holds, by name."""
+    files = {}
+    with tarfile.open(path) as tar:
+        for name in (*_SETUP_FILES, *_SYSTEM_FILES):
+            try:
+                member = tar.getmember(name)
+            except KeyError:
+                continue
+            handle = tar.extractfile(member) if member.isfile() else None
+            if handle is not None:
+                files[name] = handle.read().decode("utf-8")
+    return files
+
+
 class BackupTooLargeError(Exception):
     """The speaker's backup exceeds the size limit: nothing is stored."""
 
@@ -182,16 +197,7 @@ class ServerBackupService:
                     )
                 ],
             )
-        with tarfile.open(path) as tar:
-            files = {}
-            for name in (*_SETUP_FILES, *_SYSTEM_FILES):
-                try:
-                    member = tar.getmember(name)
-                except KeyError:
-                    continue
-                handle = tar.extractfile(member) if member.isfile() else None
-                if handle is not None:
-                    files[name] = handle.read().decode("utf-8")
+        files = _read_backup_files(path)
         step = RestoreStep(name=RestoreStepName.CONFIG)
         try:
             for name in _OVERRIDES:

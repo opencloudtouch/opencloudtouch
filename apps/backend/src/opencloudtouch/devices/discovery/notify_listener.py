@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
-SSDP_GROUP = "239.255.255.250"
+SSDP_GROUP = "239.255.255.250"  # NOSONAR - UPnP SSDP multicast group
 SSDP_PORT = 1900
 _USN = re.compile(r"uuid:BO5EBO5E-F00D-F00D-FEED-([0-9A-Fa-f]{12})")
 _MAX_TRACKED = 256  # speakers remembered; far above a household's count

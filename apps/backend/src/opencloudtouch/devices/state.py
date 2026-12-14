@@ -330,6 +330,11 @@ class DeviceStateManager:
                 event.event_type.value,
             )
 
+        await self._publish_handled(event, entered_invalid_source)
+
+    async def _publish_handled(
+        self, event: DeviceEvent, entered_invalid_source: bool
+    ) -> None:
         if event.event_type == EventType.SOURCE_ERROR:
             await self._mark_not_set_up(event)
         await self._throttle.submit(event)

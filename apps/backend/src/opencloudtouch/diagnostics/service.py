@@ -35,6 +35,9 @@ _MAX_EVIDENCE_CHARS = 300
 _INFO_TIMEOUT = 3.0
 _BOSE_CLOUD_HOSTS = ("bose.com", "bose.io", "bosecm.com")
 _UNKNOWN_STEP = "Check again when the speaker is reachable."
+_NO_IMPACT = "None."
+_NOTHING_TO_DO = "Nothing to do."
+_NOT_KNOWN = "Not known."
 
 
 class Finding(BaseModel):
@@ -126,7 +129,7 @@ class DiagnosticsService:
 
     async def _read(self, ip: str, path: str) -> tuple[Any | None, str]:
         """Parsed XML root of a speaker read, or ``(None, reason)``."""
-        url = f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}{path}"  # NOSONAR: speakers serve HTTP only
+        url = f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}{path}"  # NOSONAR - speakers serve HTTP only
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
                 response = await client.get(url)
@@ -150,18 +153,16 @@ class DiagnosticsService:
         findings = [self._reachability(device, info, error)]
         findings += self._from_info(device, info)
         if info is not None:
-            findings.append(
-                self._network((await self._read(device.ip, "/networkInfo"))[0])
-            )
-            findings.append(
-                self._services((await self._read(device.ip, "/serviceAvailability"))[0])
-            )
-            findings.append(
+            findings += [
+                self._network((await self._read(device.ip, "/networkInfo"))[0]),
+                self._services(
+                    (await self._read(device.ip, "/serviceAvailability"))[0]
+                ),
                 self._language(
                     (await self._read(device.ip, "/language"))[0],
                     (await self._read(device.ip, "/setup"))[0],
-                )
-            )
+                ),
+            ]
         findings.append(self._live_connection(device_id))
         findings.append(self._capabilities(device))
         error = self._state_manager.last_error(device_id)
@@ -195,8 +196,8 @@ class DiagnosticsService:
                 "ok",
                 "verified",
                 {"ip": device.ip},
-                "None.",
-                "Nothing to do.",
+                _NO_IMPACT,
+                _NOTHING_TO_DO,
             )
         return _f(
             "speaker_reachable",
@@ -220,7 +221,7 @@ class DiagnosticsService:
                     "unknown",
                     "unknown",
                     {},
-                    "Not known.",
+                    _NOT_KNOWN,
                     _UNKNOWN_STEP,
                 )
                 for fid, title, code in (
@@ -251,8 +252,8 @@ class DiagnosticsService:
                 "ok",
                 "verified",
                 {"observed": observed},
-                "None.",
-                "Nothing to do.",
+                _NO_IMPACT,
+                _NOTHING_TO_DO,
             )
         return _f(
             "device_identity",
@@ -273,7 +274,7 @@ class DiagnosticsService:
             "ok",
             "verified",
             {"version": info["firmware"]},
-            "None.",
+            _NO_IMPACT,
             "Nothing to do; OCT never installs firmware on its own.",
         )
 
@@ -312,8 +313,8 @@ class DiagnosticsService:
                 "ok",
                 "verified",
                 evidence,
-                "None.",
-                "Nothing to do.",
+                _NO_IMPACT,
+                _NOTHING_TO_DO,
             )
         return _f(
             "marge_target",
@@ -359,8 +360,8 @@ class DiagnosticsService:
             "ok",
             "verified",
             evidence,
-            "None.",
-            "Nothing to do.",
+            _NO_IMPACT,
+            _NOTHING_TO_DO,
         )
 
     def _unmatched_sync(self, record: dict[str, Any]) -> Finding:
@@ -396,7 +397,7 @@ class DiagnosticsService:
                 "unknown",
                 "unknown",
                 {},
-                "Not known.",
+                _NOT_KNOWN,
                 _UNKNOWN_STEP,
             )
         evidence = {
@@ -421,8 +422,8 @@ class DiagnosticsService:
             "ok",
             "verified",
             evidence,
-            "None.",
-            "Nothing to do.",
+            _NO_IMPACT,
+            _NOTHING_TO_DO,
         )
 
     def _services(self, root: Any | None) -> Finding:
@@ -435,7 +436,7 @@ class DiagnosticsService:
                 "unknown",
                 "unknown",
                 {},
-                "Not known.",
+                _NOT_KNOWN,
                 _UNKNOWN_STEP,
             )
         unavailable = [
@@ -462,8 +463,8 @@ class DiagnosticsService:
             "ok",
             "verified",
             evidence,
-            "None.",
-            "Nothing to do.",
+            _NO_IMPACT,
+            _NOTHING_TO_DO,
         )
 
     def _language(self, language: Any | None, setup: Any | None) -> Finding:
@@ -479,7 +480,7 @@ class DiagnosticsService:
                 "unknown",
                 "unknown",
                 {},
-                "Not known.",
+                _NOT_KNOWN,
                 _UNKNOWN_STEP,
             )
         evidence = {
@@ -505,8 +506,8 @@ class DiagnosticsService:
             "ok",
             "verified",
             evidence,
-            "None.",
-            "Nothing to do.",
+            _NO_IMPACT,
+            _NOTHING_TO_DO,
         )
 
     def _device_error(self, event: Any) -> Finding:
@@ -538,8 +539,8 @@ class DiagnosticsService:
                 "ok",
                 "verified",
                 evidence,
-                "None.",
-                "Nothing to do.",
+                _NO_IMPACT,
+                _NOTHING_TO_DO,
             )
         if value in (ConnectionState.RECONNECTING, ConnectionState.FAILED):
             return _f(
@@ -559,7 +560,7 @@ class DiagnosticsService:
             "unknown",
             "unknown",
             evidence,
-            "Not known.",
+            _NOT_KNOWN,
             "OCT connects after the next discovery or restart.",
         )
 
@@ -583,8 +584,8 @@ class DiagnosticsService:
             "ok",
             "verified",
             {"listed_sources": list(listed)},
-            "None.",
-            "Nothing to do.",
+            _NO_IMPACT,
+            _NOTHING_TO_DO,
         )
 
 

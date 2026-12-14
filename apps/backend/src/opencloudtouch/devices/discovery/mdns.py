@@ -72,33 +72,51 @@ def _records(data: bytes):
         offset += length
 
 
+def _txt_mac(data: bytes, at: int, length: int) -> str | None:
+    """The ``MAC=`` entry of a TXT record's rdata, if it has one."""
+    pos, end = at, at + length
+    while pos < end:
+        entry = data[pos + 1 : pos + 1 + data[pos]].decode("utf-8", "replace")
+        pos += 1 + data[pos]
+        if entry.upper().startswith("MAC="):
+            return entry[4:]
+    return None
+
+
+def _collect(
+    data: bytes,
+    sender: str,
+    instances: dict[str, tuple[str, str]],
+    macs: dict[str, str],
+    targets: dict[str, str],
+    addresses: dict[str, str],
+) -> None:
+    """Sort the records of one answer into the PTR/TXT/SRV/A tables."""
+    service = SERVICE.lower().split(".")
+    for owner, rtype, at, length in _records(data):
+        key = ".".join(owner).lower()
+        if rtype == PTR and [s.lower() for s in owner] == service:
+            labels = _read_name(data, at)[0]
+            instances[".".join(labels).lower()] = (labels[0], sender)
+        elif rtype == TXT:
+            mac = _txt_mac(data, at, length)
+            if mac is not None:
+                macs[key] = mac
+        elif rtype == SRV:
+            targets[key] = ".".join(_read_name(data, at + 6)[0]).lower()
+        elif rtype == A and length == 4:
+            addresses[key] = socket.inet_ntoa(data[at : at + 4])
+
+
 def speakers_from(packets: list[tuple[bytes, str]]) -> dict[str, dict[str, str]]:
     """deviceID -> {ip, device_id, name} from the answers; SRV/A may sit in any section."""
-    service = SERVICE.lower().split(".")
     instances: dict[str, tuple[str, str]] = {}  # key -> (name, sender)
     macs: dict[str, str] = {}
     targets: dict[str, str] = {}
     addresses: dict[str, str] = {}
     for data, sender in packets:
         try:
-            for owner, rtype, at, length in _records(data):
-                key = ".".join(owner).lower()
-                if rtype == PTR and [s.lower() for s in owner] == service:
-                    labels = _read_name(data, at)[0]
-                    instances[".".join(labels).lower()] = (labels[0], sender)
-                elif rtype == TXT:
-                    end, pos = at + length, at
-                    while pos < end:
-                        entry = data[pos + 1 : pos + 1 + data[pos]].decode(
-                            "utf-8", "replace"
-                        )
-                        pos += 1 + data[pos]
-                        if entry.upper().startswith("MAC="):
-                            macs[key] = entry[4:]
-                elif rtype == SRV:
-                    targets[key] = ".".join(_read_name(data, at + 6)[0]).lower()
-                elif rtype == A and length == 4:
-                    addresses[key] = socket.inet_ntoa(data[at : at + 4])
+            _collect(data, sender, instances, macs, targets, addresses)
         except (ValueError, IndexError, struct.error):
             logger.debug("Ignoring a malformed mDNS answer from %s", sender)
 
