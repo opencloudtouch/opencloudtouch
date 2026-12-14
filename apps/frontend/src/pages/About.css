@@ -21,7 +21,7 @@
 }
 .ab-title {
   margin: 0;
-  font-size: var(--fs-heromd);
+  font-size: var(--fs-hero);
   line-height: 1.15;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);

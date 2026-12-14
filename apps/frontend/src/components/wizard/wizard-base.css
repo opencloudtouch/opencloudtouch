@@ -775,7 +775,7 @@
 }
 @media (min-width: 601px) {
   .wizard-choice__title {
-    font-size: var(--fs-heromd);
+    font-size: var(--fs-hero);
   }
 }
 
@@ -868,7 +868,7 @@
 }
 .wizard-empty-state h2 {
   margin: 0;
-  font-size: var(--fs-title);
+  font-size: var(--fs-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }

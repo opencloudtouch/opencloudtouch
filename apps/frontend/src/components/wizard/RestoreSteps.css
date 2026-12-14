@@ -89,7 +89,7 @@
   max-width: 100%;
   font-size: var(--fs-md);
   line-height: 1.5;
-  color: var(--color-caution);
+  color: var(--warning-color);
   overflow-wrap: anywhere;
 }
 .backup-scan__mismatch--invalid {
