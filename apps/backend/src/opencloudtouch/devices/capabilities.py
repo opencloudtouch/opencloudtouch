@@ -202,7 +202,7 @@ async def get_capabilities_for_ip(ip: str) -> DeviceCapabilities:
     """
     from bosesoundtouchapi import SoundTouchDevice  # noqa: PLC0415
 
-    st_device = SoundTouchDevice(ip)
+    st_device = await asyncio.to_thread(SoundTouchDevice, ip)
     client = SoundTouchClient(st_device)
     return await get_device_capabilities(client)
 

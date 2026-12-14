@@ -4,6 +4,7 @@ Orchestrates preset and recents data for Bose streaming.bose.com
 account sync protocol. Keeps route handlers thin.
 """
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -414,8 +415,9 @@ class MargeService:
                 else []
             )
             for device in devices:
-                client = self._client_factory(
-                    f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR - LAN HTTP only
+                client = await asyncio.to_thread(
+                    self._client_factory,
+                    f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}",  # NOSONAR - LAN HTTP only
                 )
                 try:
                     await client.notify_sources_updated(device.device_id)

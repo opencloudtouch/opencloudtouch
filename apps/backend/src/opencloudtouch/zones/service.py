@@ -41,17 +41,17 @@ class ZoneService:
         self._stereo_pair_repo = stereo_pair_repo
         self._client_factory = client_factory
 
-    def _get_client(self, ip: str) -> "DeviceClient":
+    async def _get_client(self, ip: str) -> "DeviceClient":
         """Get a device client for the given IP via injected factory."""
-        if self._client_factory is None:
+        factory = self._client_factory
+        if factory is None:
             # Fallback: lazy import (backward compat during transition)
             from opencloudtouch.devices.adapter import get_device_client
 
-            return get_device_client(
-                f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
-            )
-        return self._client_factory(
-            f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
+            factory = get_device_client
+        return await asyncio.to_thread(
+            factory,
+            f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}",  # NOSONAR — Bose devices only support HTTP
         )
 
     async def _reject_paired(self, device_ids: list[str]) -> None:
@@ -122,7 +122,7 @@ class ZoneService:
     async def get_zone_status(self, device_id: str) -> ZoneStatus | None:
         """Get zone status for a specific device."""
         device = await self._get_device_or_raise(device_id)
-        client = self._get_client(device.ip)
+        client = await self._get_client(device.ip)
         status = await client.get_zone_status()
         if not status:
             return None
@@ -191,7 +191,7 @@ class ZoneService:
             for s in slaves
         ]
 
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
         try:
             status = await client.create_zone(master.ip, members)
         except Exception as e:
@@ -233,7 +233,7 @@ class ZoneService:
             for s in slaves
         ]
 
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
         try:
             await client.add_zone_members(members)
         except Exception as e:
@@ -267,7 +267,7 @@ class ZoneService:
             for s in slaves
         ]
 
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
         try:
             await client.remove_zone_members(members)
         except Exception as e:
@@ -302,7 +302,7 @@ class ZoneService:
         """Dissolve zone by removing all slaves in parallel, then master."""
         logger.info("Dissolving zone with master_id=%s", clip_for_log(master_id, 64))
         master = await self._get_device_or_raise(master_id)
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
 
         # Get current zone to identify all slaves
         zone_status = await client.get_zone_status()
@@ -350,7 +350,7 @@ class ZoneService:
         await self._get_device_or_raise(new_master_id)  # validate exists
 
         # Get current zone to know members
-        client = self._get_client(old_master.ip)
+        client = await self._get_client(old_master.ip)
         current_zone = await client.get_zone_status()
 
         if not current_zone:

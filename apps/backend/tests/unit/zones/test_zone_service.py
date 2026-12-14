@@ -436,7 +436,8 @@ class TestChangeMaster:
 class TestGetClientFallback:
     """Tests for _get_client fallback branch (no client_factory)."""
 
-    def test_get_client_fallback_when_factory_is_none(self):
+    @pytest.mark.asyncio
+    async def test_get_client_fallback_when_factory_is_none(self):
         """Uses lazy import fallback when client_factory is None."""
         device_repo = AsyncMock()
         zone_repo = AsyncMock()
@@ -448,7 +449,7 @@ class TestGetClientFallback:
             "opencloudtouch.devices.adapter.get_device_client"
         ) as mock_get_client:
             mock_get_client.return_value = AsyncMock()
-            result = service._get_client("192.168.1.100")
+            result = await service._get_client("192.168.1.100")
 
         mock_get_client.assert_called_once_with("http://192.168.1.100:8090")
         assert result is mock_get_client.return_value

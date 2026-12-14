@@ -121,7 +121,9 @@ class WakeTimerService:
         device = await self._device_repo.get_by_device_id(device_id)
         if device is None:
             return
-        client = self._client_factory(f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}")
+        client = await asyncio.to_thread(
+            self._client_factory, f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"
+        )
         try:
             level = await standby_volume(client)
             if level is None:

@@ -710,7 +710,9 @@ async def wizard_verify_redirect(
 
 async def _speaker_media_servers(device_ip: str) -> list[tuple[str, str]]:
     """The media servers ``(udn, name)`` the speaker has registered (STORED_MUSIC ``<udn>/0``)."""
-    client = get_device_client(f"http://{device_ip}:{SOUNDTOUCH_HTTP_PORT}")
+    client = await asyncio.to_thread(
+        get_device_client, f"http://{device_ip}:{SOUNDTOUCH_HTTP_PORT}"
+    )
     try:
         sources = await client.get_source_list()
     finally:

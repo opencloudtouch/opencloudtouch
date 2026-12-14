@@ -181,7 +181,9 @@ class AlarmService:
         device = await self._devices.get_by_device_id(alarm.device_id)
         if device is None:
             return "failed"
-        client = self._client_factory(f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}")
+        client = await asyncio.to_thread(
+            self._client_factory, f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"
+        )
         try:
             own = await standby_volume(client)  # None: the speaker is on already
             if own is not None and alarm.raise_volume:
