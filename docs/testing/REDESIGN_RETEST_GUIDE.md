@@ -1434,11 +1434,13 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 3. Etwa 10 Sekunden warten; beobachten, wann der Knopf „Jetzt verbinden“ erscheint.
 4. Den Server wieder starten und „Jetzt verbinden“ antippen.
 5. Mit gestopptem Server eine Taste (z. B. Play/Pause) antippen; in der Meldung „Erneut versuchen“ antippen, nachdem der Server wieder läuft.
+6. Ohne die Seite neu zu laden den Server ein zweites Mal anhalten und wieder etwa 10 Sekunden warten.
 
 **Erwartet**
 - Der gelbe Hinweis erscheint nach etwa einer Sekunde ohne Knopf; der Knopf kommt erst, wenn die automatische Wiederverbindung etwa 10 Sekunden lang nicht geklappt hat.
 - Nach „Jetzt verbinden“ (oder von selbst, sobald der Server wieder läuft) ist der Hinweis weg und die Seite zeigt den aktuellen Zustand.
 - Ein fehlgeschlagener Befehl wird nicht von allein wiederholt; erst „Erneut versuchen“ sendet ihn noch einmal.
+- Auch beim zweiten Abbruch erscheint „Jetzt verbinden“ nach etwa 10 Sekunden.
 
 **Automatisch:** Unit-Tests (`tests/unit/hooks/useDeviceEvents.test.ts`, `tests/unit/components/ConnectionBanner.test.tsx`, `tests/unit/Devices.test.tsx`); `tests/hardware-pw/connection-banner.spec.ts` sperrt den Event-Stream im Browser und prüft Hinweis, Knopf und Erholung.
 
@@ -1468,6 +1470,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Antwortet OCT mit einem Fehler (zum Beispiel „Lautsprecher nicht erreichbar“), erscheint der Hinweis **nicht**, denn OCT selbst läuft.
 
 **Automatisch:** Unit-Tests (`tests/unit/reachability.test.ts`, `tests/unit/queryClient.test.ts`); `tests/playwright/offline.spec.ts` (alle Seiten offline, toter Server, Erholung, Flattern, Quellendialog); `tests/hardware-pw/connection-banner.spec.ts` (offline gegen einen echten OCT-Server).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
+### T56 — Preset-Bild bleibt, wenn man das Preset am Lautsprecher speichert
+
+| | |
+|---|---|
+| **Was wurde geändert** | Speicherst du ein Preset am Lautsprecher selbst (Preset-Taste lange drücken), übernimmt OCT auch das Senderbild, das der Lautsprecher mitschickt. Liegt auf dem Platz vorher ein anderer Sender, zeigt OCT nicht mehr dessen Bild. |
+| **Altes Verhalten** | OCT verwarf das Bild; nach dem nächsten Neustart fehlte es auch am Lautsprecher. Ein neuer Sender ohne eigenes Bild behielt das Bild des vorigen Senders. |
+| **Vorher** | Ein Lautsprecher, der mit diesem OCT eingerichtet ist, und ein freier Preset-Platz. |
+
+**Schritte**
+1. Einen Sender mit Bild starten (zum Beispiel über „Durchsuchen“), ohne ihn als Preset zu speichern.
+2. Am Lautsprecher die Taste des freien Platzes lange drücken, bis er bestätigt.
+3. Die Geräteseite in OCT neu laden.
+4. Den Lautsprecher vom Strom trennen, wieder anstecken, zwei Minuten warten und die Seite neu laden.
+
+**Erwartet**
+- Nach Schritt 3 zeigt der Platz den Sender mit seinem Bild.
+- Nach Schritt 4 sind Sender und Bild unverändert.
+
+**Automatisch:** Unit-Tests (`tests/unit/marge/test_speaker_write_routes.py`); `tests/hardware-pw/preset-art.spec.ts` (speichert ein Preset über die Schnittstelle des Lautsprechers, startet ihn einmal neu, leert den Platz wieder).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1608,6 +1634,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | nicht gelaufen | im Netz mit Medienservern noch nicht ausgeführt |
 | `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | nicht gelaufen | gegen einen echten OCT-Server noch nicht ausgeführt |
+| `tests/hardware-pw/preset-art.spec.ts` (T56) | nicht gelaufen | das Testgerät ist seit dem letzten Lauf mit dem produktiven OCT verbunden; der Lauf braucht eine Umkopplung auf den Test-OCT |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**

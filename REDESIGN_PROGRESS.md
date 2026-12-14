@@ -993,3 +993,20 @@ Closes the open hardware item of task 71 (wizard path).
 - Verification: backend 3619 passed (unit, integration, contract); frontend 1615 passed; `tsc`,
   ESLint clean; Ruff E/F/W clean on the new code; Bandit clean; cognitive complexity of the new
   page below 15. Testgerät in standby at volume 1; no alarm left.
+
+### Milestone 16 (2026-12-14): preset picture, NTP list
+
+- **Task 83 (GAP-18):** `PUT .../preset/<slot>` now passes `containerArt` to `store_preset`. Order:
+  picture in OCT's own station data, picture the speaker sends, stored picture of the same station.
+  Before, a slot kept the picture of the previous station when the new one had none.
+- **Task 84 (GAP-20), static analysis of `APServer` (27.0.6.46330):** the routine at `0x176e52`
+  opens `./ntpservers.txt` (default list name, static initialiser at `0xa9888`); when that fails it
+  opens `/etc/` + the same name (`0x176e80`..`0x176ea0`, prefix string at `0x26597e`). The
+  `SoundTouch` init script starts the daemons in `/opt/Bose`, where the file does not exist, so
+  `/etc/ntpservers.txt` is read. Each line that is not empty and does not start with `#` becomes
+  `dgram://<line>:123`; only an empty list falls back to `ntp.bose.com`, which no longer resolves.
+  `APServer` is the program that calls `settimeofday`.
+- **Task 85:** no change. The wizard step writes the file the firmware reads, in its format.
+- **Open (task 87):** the Testgerät is set up with the maintainer's live OCT, not with a test OCT.
+  `preset-art.spec.ts` needs it paired with the test OCT first, which the approval does not name.
+- Verification: backend 3684 passed, Ruff and Bandit clean; `tsc` and ESLint clean for the new spec.
