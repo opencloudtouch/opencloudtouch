@@ -83,10 +83,10 @@
   }
   .nav-inner {
     padding-inline: 8px;
-    gap: var(--space-sm);
+    gap: var(--space-xs);
   }
   .nav-container {
-    gap: var(--space-sm);
+    gap: var(--space-xs);
   }
   .nav-link {
     padding-inline: 8px;
