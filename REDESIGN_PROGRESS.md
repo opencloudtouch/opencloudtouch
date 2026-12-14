@@ -1020,7 +1020,14 @@ Closes the open hardware item of task 71 (wizard path).
   notice.
 - **GAP-21:** the wizard and `docs/ARCHITECTURE.md` say what OCT does not replace.
 - **GAP-44, part 1:** transport keys of a stereo pair go to its current master.
-- **GAP-44, part 2 (open):** preset start of a pair whose master is the right speaker; it has to be
-  reproduced on a real pair first.
-- **GAP-14 (open):** the registry is reduced to what OCT serves; the Testgerät read it once per
-  boot without an error. Playing a radio and a TuneIn station with it is not checked yet.
+- **GAP-44, part 2:** with the right speaker as master (AUX selected on it), the old code started
+  the wrong station 3 of 3 times for a preset and 4 of 4 times for "play now". Presets, "play now",
+  "play recent" and alarms now start on the current master, and the volume is restored on both
+  speakers. `stereo-pair-preset.spec.ts` green on Testgerät and Zweitgerät (re-test guide T58);
+  "play recent" is covered by unit tests only.
+- **GAP-14:** the registry lists TUNEIN and LOCAL_INTERNET_RADIO with the links `bmx_token` and
+  `self`. The first version left `bmx_token` out; the speaker then logged "Service Info: TUNEIN
+  Incomplete" and dropped both sources, although it read the registry without an error. Each field
+  was then checked alone on the Testgerät. A TuneIn and a radio station play with the result.
+- **Test speakers:** both restored from their backups and compared with the state before (presets,
+  volume, language, server address, checksums of the changed files), no pair, standby.
