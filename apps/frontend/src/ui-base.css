@@ -806,3 +806,48 @@ fieldset.ui-chips {
     background: HighlightText;
   }
 }
+
+/* Checkbox inside a <label> row (the row is the 44px target): custom box instead of the OS widget */
+.ui-check {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--ui-control-border);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-dark);
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-check::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--color-text-primary);
+  opacity: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.ui-check:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.ui-check:checked::after {
+  opacity: 1;
+}
+.ui-check:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+.ui-check:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

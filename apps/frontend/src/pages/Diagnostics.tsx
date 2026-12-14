@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { getDiagnostics, DiagnosticsResponse } from "../api/diagnostics";
@@ -91,8 +91,10 @@ export default function Diagnostics() {
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
     getDiagnostics()
       .then((result) => {
         if (!cancelled) setData(result);
@@ -107,6 +109,8 @@ export default function Diagnostics() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => load(), [load]);
 
   const handleDownload = async () => {
     if (downloading) return; // aria-disabled instead of disabled, so the button keeps focus and <main> keeps a focusable element
@@ -151,6 +155,9 @@ export default function Diagnostics() {
             {Icon.CircleX(32)}
           </div>
           <p>{error}</p>
+          <button type="button" className="btn btn-outline" onClick={() => void load()}>
+            {t("common.retry")}
+          </button>
         </div>
       </div>
     );

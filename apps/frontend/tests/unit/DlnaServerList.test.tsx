@@ -70,6 +70,7 @@ describe("DlnaServerList", () => {
     expect(screen.getByText("Not available")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Set up Beta" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Remove Gamma" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Gamma" })).toHaveClass("btn-danger-outline");
     await userEvent.click(screen.getByRole("button", { name: "Open Alpha" }));
     expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
   });

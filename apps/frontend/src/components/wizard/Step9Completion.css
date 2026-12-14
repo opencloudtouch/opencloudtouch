@@ -203,7 +203,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
 }
 .completion .next-step-content {

@@ -66,7 +66,7 @@
 }
 .btn-primary {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   border-color: var(--color-accent);
 }
 .btn-primary:hover:not(:disabled) {
@@ -110,7 +110,7 @@
   width: 16px;
   height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border-top-color: var(--color-text-primary);
 }
 .spinner {
   width: 40px;
@@ -202,7 +202,7 @@
   background: var(--bg-tertiary);
 }
 .device-reboot-btn--sent {
-  border-color: #4caf50;
+  border-color: var(--color-success);
   background: rgba(76, 175, 80, 0.12);
   color: var(--color-success);
   cursor: default;
@@ -293,20 +293,20 @@
 }
 .progress-step.active .step-circle {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   border-color: var(--primary-color);
   transform: scale(1.1);
 }
 .progress-step.in-progress .step-circle {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   border-color: var(--primary-color);
   box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.35);
 }
 .progress-step.completed .step-circle {
-  background: #4caf50;
+  background: var(--color-success);
   color: var(--color-bg-darker);
-  border-color: #4caf50;
+  border-color: var(--color-success);
 }
 .progress-step.error .step-circle {
   background: var(--color-danger);
@@ -338,7 +338,7 @@
      so every rendered connector is wanted, including the one before the last step */
   /* a connector is done (green) once the step before it is completed */
   .progress-step.completed + .progress-step .step-connector {
-    background: #4caf50;
+    background: var(--color-success);
   }
 }
 @media (min-width: 601px) {
@@ -399,7 +399,7 @@
   display: inline-block;
   margin: 0;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--border-radius-pill);
   font-size: var(--fs-small);
   font-weight: var(--font-weight-bold);
   color: var(--primary-text);
@@ -1054,11 +1054,11 @@
 .progress-step.skipped .step-circle {
   background: transparent;
   color: var(--color-success);
-  border: 2px dashed #4caf50;
+  border: 2px dashed var(--color-success);
 }
 @media (min-width: 401px) {
   .progress-step.skipped + .progress-step .step-connector {
-    background: #4caf50;
+    background: var(--color-success);
   }
 }
 @media (min-width: 601px) {

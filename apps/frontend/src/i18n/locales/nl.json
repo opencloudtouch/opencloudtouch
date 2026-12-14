@@ -1523,9 +1523,10 @@
   },
   "backups": {
     "title": "Back-ups op de OCT-server",
-    "intro": "OCT kan de instellingen van een speaker (serviceadressen, account, presetbestanden) op de server back-uppen. Een back-up bevat inloggegevens van muziekdiensten en blijft daarom op de server. Bij herstel zet OCT terug wat de installatiewizard heeft gewijzigd en herstart de speaker.",
+    "intro": "OCT kan de instellingen van een luidspreker op de server back-uppen.",
     "linkHint": "Back-ups op de OCT-server",
     "create": "Nu back-uppen",
+    "createHint": "Een back-up bevat inloggegevens van muziekdiensten en blijft op de server.",
     "created": "Back-up gemaakt.",
     "none": "Nog geen back-up.",
     "loading": "Laden …",

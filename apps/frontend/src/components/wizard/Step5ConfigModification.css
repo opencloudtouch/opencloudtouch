@@ -129,11 +129,11 @@
 }
 .config-change-from {
   background: rgba(239, 83, 80, 0.12);
-  border: 1px solid #ef5350;
+  border: 1px solid var(--color-danger);
 }
 .config-change-to {
   background: rgba(76, 175, 80, 0.12);
-  border: 1px solid #4caf50;
+  border: 1px solid var(--color-success);
 }
 .config-change-label {
   display: block;

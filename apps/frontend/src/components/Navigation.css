@@ -16,7 +16,7 @@
 .nav-container {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .nav-link {
@@ -83,10 +83,10 @@
   }
   .nav-inner {
     padding-inline: 8px;
-    gap: 4px;
+    gap: var(--space-sm);
   }
   .nav-container {
-    gap: 2px;
+    gap: var(--space-sm);
   }
   .nav-link {
     padding-inline: 8px;
