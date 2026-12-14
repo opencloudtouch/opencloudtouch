@@ -49,7 +49,8 @@ def test_routes_no_firmware_calls_are_gone(client, path):
 
 def test_stats_usage_set_marge_account_and_power_on_variant_are_not_served(client):
     assert client.post("/streaming/stats/usage").status_code == 404
-    assert b"/setMargeAccount" not in client.post("/setMargeAccount").content
+    # SPA page or JSON 404, depending on a built frontend; the Marge route answered XML
+    assert "xml" not in client.post("/setMargeAccount").headers["content-type"]
     assert client.post("/v1/systems/devices/AABBCCDDEEFF/power_on").status_code == 404
     # the real power-on notice stays
     assert client.post("/streaming/support/power_on").status_code == 200
