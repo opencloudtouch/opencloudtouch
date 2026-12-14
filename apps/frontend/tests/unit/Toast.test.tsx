@@ -59,16 +59,20 @@ describe("Toast Component", () => {
   });
 
   describe("Auto-Hide Behavior", () => {
-    it("should auto-hide after default duration (5 seconds)", async () => {
+    it("should auto-hide after the default duration (at least 6 seconds)", async () => {
       const mockOnClose = vi.fn();
       render(<Toast message="Test message" onClose={mockOnClose} />);
 
       // Initially visible
       expect(screen.getByText("Test message")).toBeInTheDocument();
 
-      // Fast-forward 5 seconds
       await act(async () => {
-        vi.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5999);
+      });
+      expect(mockOnClose).not.toHaveBeenCalled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(1);
       });
 
       // Should be hidden (component sets visibility to false)
@@ -191,6 +195,113 @@ describe("Toast Component", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
       expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("timing is operable (WCAG 2.2.1)", () => {
+    it("scales the default duration with the message length", () => {
+      const onClose = vi.fn();
+      const long = "x".repeat(400);
+      render(<Toast message={long} onClose={onClose} />);
+      act(() => {
+        vi.advanceTimersByTime(6000);
+      });
+      expect(onClose).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(30000);
+      });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not auto-dismiss a toast that carries an action, even when not persistent", () => {
+      const onClose = vi.fn();
+      render(
+        <Toast
+          message="Device offline"
+          type="info"
+          duration={1000}
+          action={{ label: "Try again", onClick: vi.fn() }}
+          onClose={onClose}
+        />
+      );
+      act(() => {
+        vi.advanceTimersByTime(60000);
+      });
+      expect(screen.getByText("Device offline")).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("does not auto-dismiss error toasts", () => {
+      const onClose = vi.fn();
+      render(<Toast message="Save failed" type="error" duration={1000} onClose={onClose} />);
+      act(() => {
+        vi.advanceTimersByTime(60000);
+      });
+      expect(screen.getByText("Save failed")).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("pauses while hovered and resumes with the remaining time", () => {
+      const onClose = vi.fn();
+      render(<Toast message="Saved" type="success" duration={2000} onClose={onClose} />);
+      const toast = screen.getByRole("status");
+      act(() => {
+        vi.advanceTimersByTime(1500);
+      });
+      fireEvent.mouseEnter(toast);
+      act(() => {
+        vi.advanceTimersByTime(10000);
+      });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText("Saved")).toBeInTheDocument();
+      fireEvent.mouseLeave(toast);
+      act(() => {
+        vi.advanceTimersByTime(499);
+      });
+      expect(onClose).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("pauses while focus is inside the toast", () => {
+      const onClose = vi.fn();
+      render(<Toast message="Saved" type="success" duration={2000} onClose={onClose} />);
+      const close = screen.getByRole("button", { name: "Close" });
+      act(() => close.focus());
+      act(() => {
+        vi.advanceTimersByTime(10000);
+      });
+      expect(onClose).not.toHaveBeenCalled();
+      act(() => close.blur());
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("timers never outlive the toast (SHELL-07)", () => {
+    it("closes synchronously on the close button and leaves no pending timer", () => {
+      const onClose = vi.fn();
+      const onDismiss = vi.fn();
+      render(<Toast message="Saved" onClose={onClose} onDismiss={onDismiss} />);
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("clears its auto-hide timer on unmount", () => {
+      const onClose = vi.fn();
+      const { unmount } = render(<Toast message="Saved" duration={1000} onClose={onClose} />);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(onClose).not.toHaveBeenCalled();
     });
   });
 });

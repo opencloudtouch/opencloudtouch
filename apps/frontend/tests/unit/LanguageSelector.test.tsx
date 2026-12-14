@@ -161,12 +161,99 @@ describe("LanguageSelector", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("options are focusable (tabIndex=0)", () => {
+  it("has one tab stop: only the selected option is in the tab order (roving tabindex)", () => {
     render(<LanguageSelector />);
     fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
     const options = screen.getAllByRole("option");
-    for (const option of options) {
-      expect(option).toHaveAttribute("tabindex", "0");
+    const tabbable = options.filter((o) => o.getAttribute("tabindex") === "0");
+    expect(tabbable).toHaveLength(1);
+    expect(tabbable[0]).toHaveAttribute("aria-selected", "true");
+    for (const option of options.filter((o) => o !== tabbable[0])) {
+      expect(option).toHaveAttribute("tabindex", "-1");
     }
+    expect(document.activeElement).toBe(tabbable[0]);
+  });
+
+  it("moves focus and the tab stop with the arrow keys, Home and End", () => {
+    render(<LanguageSelector />);
+    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    const options = screen.getAllByRole("option");
+    // en is first and selected
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(options[1]);
+    expect(options[1]).toHaveAttribute("tabindex", "0");
+    expect(options[0]).toHaveAttribute("tabindex", "-1");
+
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    expect(document.activeElement).toBe(options[options.length - 1]);
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(options[0]);
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(options[options.length - 1]);
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    expect(document.activeElement).toBe(options[0]);
+  });
+
+  it("jumps to an option by typing its first letter", () => {
+    render(<LanguageSelector />);
+    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    fireEvent.keyDown(document.activeElement!, { key: "p" });
+    expect(document.activeElement).toHaveTextContent("Português (BR)");
+    fireEvent.keyDown(document.activeElement!, { key: "p" });
+    expect(document.activeElement).toHaveTextContent("Polski");
+  });
+
+  it("closes when focus leaves the selector", () => {
+    render(
+      <div>
+        <LanguageSelector />
+        <button type="button">after</button>
+      </div>
+    );
+    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    const active = document.activeElement as HTMLElement;
+    const after = screen.getByRole("button", { name: "after" });
+    fireEvent.blur(active, { relatedTarget: after });
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("closes on Shift+Tab and returns focus to the button", () => {
+    render(<LanguageSelector />);
+    const button = screen.getByRole("button", { name: /language|select language/i });
+    fireEvent.click(button);
+    fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: true });
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("opens with ArrowDown on the button and focuses the selected option", () => {
+    render(<LanguageSelector />);
+    const button = screen.getByRole("button", { name: /language|select language/i });
+    fireEvent.keyDown(button, { key: "ArrowDown" });
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(document.activeElement).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("names the button with its visible code first and the current language (WCAG 2.5.3)", () => {
+    render(<LanguageSelector />);
+    const button = screen.getByRole("button", { name: /^EN\b.*English/ });
+    expect(button).not.toHaveAttribute("aria-label");
+    expect(button).toHaveAccessibleName(/a11y\.languageCurrent/);
+  });
+
+  it("marks every native language name with its language", () => {
+    render(<LanguageSelector />);
+    // The current language in the button
+    expect(screen.getByText("English").closest("[lang]")).toHaveAttribute("lang", "en");
+    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    expect(screen.getByText("Français")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("日本語")).toHaveAttribute("lang", "ja");
+    expect(screen.getByText("Português (BR)")).toHaveAttribute("lang", "pt-BR");
+  });
+
+  it("names each option by its native name only (code is decorative)", () => {
+    render(<LanguageSelector />);
+    fireEvent.click(screen.getByRole("button", { name: /language|select language/i }));
+    expect(screen.getByRole("option", { name: "Deutsch" })).toBeInTheDocument();
   });
 });
