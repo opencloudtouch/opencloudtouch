@@ -35,8 +35,10 @@ interface Props {
   /** Play mode's "Save as preset" next to each play button; same arguments as onSelect. */
   onSaveAs?: (item: DlnaItem, parentId: string, index?: number) => void;
   onPathChange?: (objectId: string) => void;
-  /** Disables the select buttons while the parent saves a selection. */
+  /** Locks the select buttons (aria-disabled, they keep focus) while the parent checks a selection. */
   busy?: boolean;
+  /** Row whose selection the parent checks: its pressed button shows the progress. */
+  checking?: Checking;
   /** Shows the server icon as the first crumb; it leads back to all media servers. */
   onAllServers?: () => void;
   /** Head slot of the dialog the navigation renders into; null = slot not mounted yet (render none),
@@ -46,6 +48,12 @@ interface Props {
   playMode?: boolean;
   /** Row of the running play start or of the item the speaker plays. */
   playMark?: PlayMark;
+}
+
+export interface Checking {
+  id: string;
+  /** Play mode: the check started from "Save as preset", not from "Play". */
+  saveAs?: boolean;
 }
 
 export interface PlayMark {
@@ -113,6 +121,7 @@ interface RowCtx {
   playMode: boolean;
   busy: boolean;
   locked: boolean;
+  checking?: Checking;
   rowPlay: (id: string) => PlayMark["state"] | undefined;
   onSelect: Props["onSelect"];
   onSaveAs?: NonNullable<Props["onSaveAs"]>;
@@ -137,21 +146,25 @@ function errorText(t: TFunction, c: string | undefined, fallback: string) {
 }
 
 /** Select button of preset mode. */
-function SelectAction({ ctx, title, args, rowRef, folderEntry }: Readonly<ActionProps>) {
+function SelectAction({ ctx, id, title, args, rowRef, folderEntry }: Readonly<ActionProps>) {
   const { t } = useTranslation();
+  const checking = ctx.checking?.id === id;
+  const label = folderEntry ? "dlna.browser.selectFolderLabel" : "dlna.browser.selectLabel";
   return (
     <button
       type="button"
       className="btn btn-secondary dlb-select"
-      aria-label={t(folderEntry ? "dlna.browser.selectFolderLabel" : "dlna.browser.selectLabel", {
-        title,
-      })}
+      aria-label={t(checking ? "dlna.browser.checkingLabel" : label, { title })}
       ref={rowRef}
-      disabled={ctx.busy}
-      onClick={() => ctx.onSelect(...args)}
+      // Busy keeps the focus where it is: aria-disabled, never disabled; presses do nothing.
+      aria-disabled={ctx.busy || undefined}
+      aria-busy={checking || undefined}
+      onClick={ctx.busy ? undefined : () => ctx.onSelect(...args)}
     >
-      {Icon.Check(18)}
-      <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
+      {checking ? <span className="spinner-small" aria-hidden="true" /> : Icon.Check(18)}
+      <span className="dlb-select-lbl">
+        {t(checking ? "dlna.browser.checking" : "dlna.browser.select")}
+      </span>
     </button>
   );
 }
@@ -161,32 +174,49 @@ function PlayActions({ ctx, id, title, args, rowRef, folderEntry }: Readonly<Act
   const { t } = useTranslation();
   const { locked, onSelect, onSaveAs } = ctx;
   const starting = ctx.rowPlay(id) === "starting";
+  const check = ctx.checking?.id === id ? ctx.checking : undefined;
+  const playBusy = starting || (!!check && !check.saveAs);
+  const saveBusy = !!check?.saveAs;
+  const playLabel = folderEntry ? "browse.playFolderLabel" : "browse.playLabel";
+  // Only a play start disables natively; the parent's check locks with aria-disabled alone.
+  const startLock = locked && !ctx.busy;
   return (
     <span className="dlb-acts">
+      {/* Locked buttons stay focusable (aria-disabled): the focus remains on the pressed one. */}
       <button
         type="button"
         className="btn btn-primary btn-sm"
-        aria-label={t(folderEntry ? "browse.playFolderLabel" : "browse.playLabel", { title })}
-        aria-busy={starting || undefined}
-        // The started button stays focusable (aria-disabled): the focus remains on it.
-        aria-disabled={starting || undefined}
+        aria-label={t(check && !check.saveAs ? "dlna.browser.checkingLabel" : playLabel, {
+          title,
+        })}
+        aria-busy={playBusy || undefined}
+        aria-disabled={locked || undefined}
         ref={rowRef}
-        disabled={locked && !starting}
-        onClick={starting ? undefined : () => onSelect(...args)}
+        // A running play start disables the other rows; the started one and a check keep focus.
+        disabled={startLock && !starting}
+        onClick={locked ? undefined : () => onSelect(...args)}
       >
-        {starting ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
-        <span className="dlb-lbl">{t(folderEntry ? "browse.playFolder" : "browse.play")}</span>
+        {playBusy ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
+        <span className="dlb-lbl">
+          {check && !check.saveAs
+            ? t("dlna.browser.checking")
+            : t(folderEntry ? "browse.playFolder" : "browse.play")}
+        </span>
       </button>
       {onSaveAs && (
         <button
           type="button"
           className="btn btn-secondary btn-sm"
-          aria-label={t("browse.saveLabel", { title })}
-          disabled={locked}
-          onClick={() => onSaveAs(...args)}
+          aria-label={t(saveBusy ? "dlna.browser.checkingLabel" : "browse.saveLabel", { title })}
+          aria-busy={saveBusy || undefined}
+          aria-disabled={locked || undefined}
+          disabled={startLock}
+          onClick={locked ? undefined : () => onSaveAs(...args)}
         >
-          {Icon.Save(18)}
-          <span className="dlb-lbl">{t("browse.saveAsPreset")}</span>
+          {saveBusy ? <span className="spinner-small" aria-hidden="true" /> : Icon.Save(18)}
+          <span className="dlb-lbl">
+            {t(saveBusy ? "dlna.browser.checking" : "browse.saveAsPreset")}
+          </span>
         </button>
       )}
     </span>
@@ -317,6 +347,8 @@ interface NavProps {
   openFolder: (id: string) => void;
   onBusyChange: (busy: boolean) => void;
   onError: (error: unknown) => void;
+  /** The current crumb: the open folder's heading, focused after a step down. */
+  headingRef: RefObject<HTMLSpanElement | null>;
 }
 
 /** One row: up, the path (never wraps), the album view. Narrow screens hide the middle crumbs. */
@@ -331,6 +363,7 @@ function BrowserNav({
   openFolder,
   onBusyChange,
   onError,
+  headingRef,
 }: Readonly<NavProps>) {
   const { t } = useTranslation();
   const crumbs = [{ object_id: "0", title: serverName }, ...path];
@@ -375,9 +408,11 @@ function BrowserNav({
               )}
               {i === crumbs.length - 1 ? (
                 <span
+                  ref={headingRef}
                   className="dlb-crumb dlb-crumb--current"
                   aria-current="location"
                   title={c.title}
+                  tabIndex={-1}
                 >
                   {c.title}
                 </span>
@@ -884,6 +919,8 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
   const [focusId, setFocusId] = useState(focusObjectId);
   // Going down starts the next folder at the top, once its first page replaces the dimmed list.
   const toTopRef = useRef(false);
+  // Going down moves focus to the new folder's heading once its breadcrumb is known.
+  const focusHeadingRef = useRef(false);
   const startPath = useDlnaObjectPath(serverId, stack === null ? start : undefined);
   // The API path lists the ancestors only; the start folder itself is the last crumb.
   const path =
@@ -915,6 +952,7 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
     setAlbumError(null);
     setFocusId(back);
     toTopRef.current = !back;
+    focusHeadingRef.current = !back;
     onPathChange?.(next.at(-1)?.object_id ?? "0");
   };
 
@@ -926,6 +964,7 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
     setAlbumError(null);
     setFocusId(undefined);
     toTopRef.current = true;
+    focusHeadingRef.current = true;
     onPathChange?.(id);
   };
 
@@ -941,9 +980,25 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
     setAlbumError,
     focusId,
     toTopRef,
+    focusHeadingRef,
+    // The album view's breadcrumb is still being resolved: its heading is not final yet.
+    resolving: stack === null && startPath.isLoading,
     go,
     openFolder,
   };
+}
+
+/** After a step down the pressed control is gone or inert: the new folder's heading takes focus. */
+function useFocusHeading(
+  headingRef: RefObject<HTMLSpanElement | null>,
+  focusHeadingRef: RefObject<boolean>,
+  resolving: boolean
+) {
+  useEffect(() => {
+    if (!focusHeadingRef.current || resolving || !headingRef.current) return;
+    focusHeadingRef.current = false;
+    headingRef.current.focus({ preventScroll: true });
+  });
 }
 
 /** Scrolls the dialog back to the top once the next folder's first page has replaced the old one. */
@@ -1021,6 +1076,7 @@ export default function DlnaBrowser({
   onSaveAs,
   onPathChange,
   busy = false,
+  checking,
   onAllServers,
   navTarget,
   playMode = false,
@@ -1029,11 +1085,13 @@ export default function DlnaBrowser({
   // A running play start locks every action; the started row shows its progress.
   const locked = busy || playMark?.state === "starting";
   const rowPlay = (id: string) => (playMark?.id === id ? playMark.state : undefined);
-  const ctx: RowCtx = { playMode, busy, locked, rowPlay, onSelect, onSaveAs };
+  const ctx: RowCtx = { playMode, busy, locked, checking, rowPlay, onSelect, onSaveAs };
   // A pending album lookup is the latest action: the folder's loading state hides meanwhile.
   const [albumBusy, setAlbumBusy] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLSpanElement>(null);
   const nav = useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange });
+  useFocusHeading(headingRef, nav.focusHeadingRef, nav.resolving);
   const { folder, path, objectId } = nav;
   // The previous folder stays visible but inert until the new one answers.
   const stale = folder.isPlaceholderData;
@@ -1069,6 +1127,7 @@ export default function DlnaBrowser({
         openFolder={nav.openFolder}
         onBusyChange={setAlbumBusy}
         onError={nav.setAlbumError}
+        headingRef={headingRef}
       />
       <AlbumError error={nav.albumError} />
       {list.length > 0 && <FilterSection serverId={serverId} field={field} />}

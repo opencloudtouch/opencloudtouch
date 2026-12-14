@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEnableNativeServer, useNativeServers, useSearchSettings } from "../../hooks/useDlna";
 import { isApiErrorInstance } from "../../api/types";
@@ -33,6 +33,22 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  // Row whose set-up button had focus: once a refresh removes that button, its row's next action
+  // takes the focus instead of the page body.
+  const focusRowRef = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focusRowRef.current;
+    if (id === null) return;
+    const row = [...(listRef.current?.children ?? [])].find(
+      (li) => li instanceof HTMLElement && li.dataset.serverId === id
+    );
+    if (row?.querySelector("[data-enable]")) return;
+    focusRowRef.current = null;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    row?.querySelector<HTMLButtonElement>("button")?.focus();
+  });
 
   // The last full list shows at once; a newer quick list refreshes its known servers. Without a
   // full list the quick list shows until the search answers; an empty one waits.
@@ -107,16 +123,20 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   const sharedHost = new Set(hosts).size < hosts.length;
 
   const doEnable = async (id: string, name: string) => {
+    if (busyId !== null) return;
+    focusRowRef.current = id;
     setBusyId(id);
     setMessage(null);
     try {
       const result = await enable.mutateAsync(id);
       const ok = result.state !== "unavailable";
+      if (!ok) focusRowRef.current = null;
       setMessage({
         text: t(ok ? "dlna.servers.enabled" : "dlna.servers.enableUnavailable", { name }),
         error: !ok,
       });
     } catch (err) {
+      focusRowRef.current = null;
       const noAccount = isApiErrorInstance(err) && err.code === "dlna_speaker_no_account";
       setMessage({
         text: t(noAccount ? "dlna.servers.enableNoAccount" : "dlna.servers.enableFailed", { name }),
@@ -142,7 +162,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           </div>
         </div>
       )}
-      <ul className="dsl-list">
+      <ul className="dsl-list" ref={listRef}>
         {servers.map((s) => {
           // Registered but not discovered: the speaker's state counts (decision 6), but OCT
           // cannot browse it, so it is not openable and stays removable (decision 32).
@@ -150,8 +170,14 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           const openable = state === "ready" && s.discovered;
           // The search may still find it: removable only once the search ended without it.
           const pending = searching && !s.discovered;
+          const enabling = busyId === s.server_id;
           return (
-            <li key={s.server_id} className="dsl-row" data-state={pending ? "searching" : state}>
+            <li
+              key={s.server_id}
+              className="dsl-row"
+              data-state={pending ? "searching" : state}
+              data-server-id={s.server_id}
+            >
               <span className="dsl-name">{s.name}</span>
               <span className="dsl-state ui-small">
                 {pending ? t("dlna.servers.stillSearching") : t(`dlna.servers.${STATE_KEY[state]}`)}
@@ -161,12 +187,19 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
-                  disabled={migration_failed || busyId === s.server_id}
-                  aria-busy={busyId === s.server_id}
-                  aria-label={t("dlna.servers.enableLabel", { name: s.name })}
-                  onClick={() => void doEnable(s.server_id, s.name)}
+                  data-enable=""
+                  disabled={migration_failed}
+                  // The running set-up keeps its focus: aria-disabled, never disabled.
+                  aria-disabled={busyId !== null || undefined}
+                  aria-busy={enabling || undefined}
+                  aria-label={t(
+                    enabling ? "dlna.servers.enablingLabel" : "dlna.servers.enableLabel",
+                    { name: s.name }
+                  )}
+                  onClick={busyId === null ? () => void doEnable(s.server_id, s.name) : undefined}
                 >
-                  {t("dlna.servers.enable")}
+                  {enabling && <span className="spinner-small" aria-hidden="true" />}
+                  {t(enabling ? "dlna.servers.enabling" : "dlna.servers.enable")}
                 </button>
               )}
               {openable && (

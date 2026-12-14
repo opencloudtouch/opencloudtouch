@@ -40,6 +40,15 @@ interface ConfirmDialogProps {
   onCancel: () => void;
   /** Optional content above the message (e.g. who is affected) */
   children?: ReactNode;
+  /**
+   * Optional: the confirmed action is running. The confirm button stays focusable
+   * (aria-disabled, not disabled), shows a spinner and ignores further clicks.
+   */
+  pending?: boolean;
+  /** Optional label of the confirm button while pending (default: confirmLabel). */
+  pendingLabel?: string;
+  /** Optional: a change of this value while open moves focus back to the safe default button. */
+  refocusKey?: string | number;
 }
 
 export default function ConfirmDialog({
@@ -53,6 +62,9 @@ export default function ConfirmDialog({
   showCancelButton = true,
   destructive = false,
   children,
+  pending = false,
+  pendingLabel,
+  refocusKey,
 }: Readonly<ConfirmDialogProps>) {
   const { t } = useTranslation();
   const resolvedTitle = title ?? t("common.confirm");
@@ -61,12 +73,12 @@ export default function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
 
-  // Focus the cancel button when dialog opens (safe default)
+  // Focus the cancel button when dialog opens (safe default), and again when refocusKey changes
   useEffect(() => {
     if (open) {
       (showCancelButton ? cancelRef : confirmRef).current?.focus();
     }
-  }, [open, showCancelButton]);
+  }, [open, showCancelButton, refocusKey]);
 
   // Close on Escape key
   useEffect(() => {
@@ -118,10 +130,14 @@ export default function ConfirmDialog({
         <button
           ref={confirmRef}
           className={`btn ${destructive ? "btn-danger" : "btn-primary"}`}
-          onClick={onConfirm}
+          // A pending confirm keeps its focus: aria-disabled, never disabled; clicks do nothing.
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
+          onClick={pending ? undefined : onConfirm}
           data-testid="confirm-dialog-confirm"
         >
-          {resolvedConfirmLabel}
+          {pending && <span className="spinner-small" aria-hidden="true" />}
+          {pending ? (pendingLabel ?? resolvedConfirmLabel) : resolvedConfirmLabel}
         </button>
       </div>
     </Modal>

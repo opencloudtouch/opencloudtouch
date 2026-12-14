@@ -212,3 +212,24 @@ button.dlb-crumb:hover {
 .dlb-filter .rs-sub {
   margin-top: var(--space-xs);
 }
+/* A running check locks the row actions with aria-disabled (they keep focus): they look disabled,
+ * except the pressed one, which shows its progress (aria-busy). */
+.dlb-row .btn[aria-disabled="true"]:not([aria-busy="true"]) {
+  background: transparent;
+  color: var(--color-disabled-fg);
+  border-color: var(--color-disabled-fg);
+  cursor: default;
+}
+.dlb-row .btn-secondary[aria-disabled="true"]:not([aria-busy="true"]) {
+  border-color: var(--color-disabled);
+}
+.dlb-row .btn[aria-busy="true"],
+.rs-album[aria-busy="true"] {
+  cursor: progress;
+}
+/* The default spinner is white: on transparent buttons it takes the accent colour. */
+.dlb-row .btn-secondary .spinner-small,
+.rs-album .spinner-small {
+  border-color: rgba(var(--primary-rgb), 0.35);
+  border-top-color: var(--primary-text);
+}

@@ -31,6 +31,7 @@ export default function AlbumViewButton({
   if (none) return null;
 
   const press = async () => {
+    if (busy) return;
     const lookup = new AbortController();
     const done = () => setPending((p) => (p === lookup ? null : p));
     lookup.signal.addEventListener("abort", done);
@@ -53,7 +54,8 @@ export default function AlbumViewButton({
     <button
       type="button"
       className="btn btn-ghost rs-album"
-      disabled={busy}
+      // The pending lookup keeps its focus: aria-disabled, never disabled; presses do nothing.
+      aria-disabled={busy || undefined}
       aria-busy={busy}
       onClick={() => void press()}
     >

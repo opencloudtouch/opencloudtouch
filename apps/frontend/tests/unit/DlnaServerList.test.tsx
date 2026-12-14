@@ -478,4 +478,37 @@ describe("DlnaServerList", () => {
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     expect(screen.queryByText("Media servers could not be loaded")).not.toBeInTheDocument();
   });
+  it("set up shows its progress in the focused button and ignores a second press", async () => {
+    let finish: (v: api.NativeServer) => void = () => {};
+    vi.mocked(api.getNativeServers).mockResolvedValue(list([native("b", "Beta", "not_enabled")]));
+    vi.mocked(api.enableNativeServer).mockReturnValue(new Promise((r) => (finish = r)));
+    setup();
+    const button = await screen.findByRole("button", { name: "Set up Beta" });
+    await userEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.querySelector(".spinner-small")).not.toBeNull();
+    await userEvent.click(button);
+    expect(api.enableNativeServer).toHaveBeenCalledTimes(1);
+    finish(native("b", "Beta", "unavailable"));
+    await waitFor(() => expect(button).not.toHaveAttribute("aria-busy"));
+    expect(button).toHaveFocus();
+  });
+
+  it("a set-up server moves focus from the removed button to its row's next action", async () => {
+    let enabled = false;
+    vi.mocked(api.getNativeServers).mockImplementation(async () =>
+      list([native("b", "Beta", enabled ? "ready" : "not_enabled")])
+    );
+    vi.mocked(api.enableNativeServer).mockImplementation(async () => {
+      enabled = true;
+      return native("b", "Beta", "ready");
+    });
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Set up Beta" }));
+    const open = await screen.findByRole("button", { name: "Open Beta" });
+    await waitFor(() => expect(open).toHaveFocus());
+  });
 });

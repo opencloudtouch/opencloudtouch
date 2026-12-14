@@ -599,7 +599,7 @@ describe("DlnaBrowser", () => {
       );
     });
 
-    it("hides while a filter text is entered and is disabled while busy", async () => {
+    it("hides while a filter text is entered and is locked while busy", async () => {
       nested();
       vi.mocked(api.getDlnaObjectPath).mockResolvedValue({
         server_id: "s1",
@@ -611,7 +611,7 @@ describe("DlnaBrowser", () => {
       });
       setup({ startObjectId: "f2", busy: true });
       await screen.findByText("Song");
-      await waitFor(() => expect(entry("Album")).toBeDisabled());
+      await waitFor(() => expect(entry("Album")).toHaveAttribute("aria-disabled", "true"));
       await userEvent.type(screen.getByRole("searchbox"), "so");
       expect(entry("Album")).not.toBeInTheDocument();
     });

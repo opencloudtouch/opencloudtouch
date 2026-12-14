@@ -43,12 +43,15 @@ describe("AlbumViewButton", () => {
     const { container } = render(<AlbumViewButton serverId="s1" folderId="0" onOpen={onOpen} />);
     const button = screen.getByRole("button", { name: "Open album view" });
     await userEvent.click(button);
-    expect(button).toBeDisabled();
+    // Stays focusable while busy (aria-disabled, not disabled): the focus remains on it.
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveFocus();
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(container.querySelector(".spinner-small")).not.toBeNull();
     resolve("albums");
     await vi.waitFor(() => expect(onOpen).toHaveBeenCalledWith("albums"));
-    expect(button).not.toBeDisabled();
+    expect(button).not.toHaveAttribute("aria-disabled");
   });
 
   it("album button hidden when no album root", async () => {

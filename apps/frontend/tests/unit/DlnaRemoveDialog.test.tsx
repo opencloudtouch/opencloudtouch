@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import DlnaRemoveDialog from "../../src/components/dlna/DlnaRemoveDialog";
@@ -59,5 +59,50 @@ describe("DlnaRemoveDialog", () => {
     await userEvent.click(screen.getByTestId("confirm-dialog-confirm"));
     expect(await screen.findByText(/could not be removed/i)).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+  });
+  it("announces the slot warning in a status region and moves focus to cancel", async () => {
+    vi.mocked(api.disableNativeServer).mockRejectedValue(slotsError());
+    setup();
+    // The live region is there, empty, before its text arrives.
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    await userEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+    await vi.waitFor(() => expect(status).toHaveTextContent(/slots 2, 5/i));
+    expect(screen.getByTestId("confirm-dialog-cancel")).toHaveFocus();
+    // A second Enter does not force-remove: it lands on cancel.
+    expect(screen.getByRole("button", { name: "Remove anyway" })).not.toHaveFocus();
+  });
+
+  it("other failures are alerts", async () => {
+    vi.mocked(api.disableNativeServer).mockRejectedValue(new Error("boom"));
+    setup();
+    await userEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not be removed/i);
+  });
+
+  it("shows the running removal in the confirm button and sends it only once", async () => {
+    let finish: () => void = () => {};
+    vi.mocked(api.disableNativeServer).mockReturnValue(new Promise<void>((r) => (finish = r)));
+    const onClose = setup();
+    const confirm = screen.getByTestId("confirm-dialog-confirm");
+    await userEvent.click(confirm);
+    await vi.waitFor(() => expect(confirm).toHaveAttribute("aria-busy", "true"));
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).not.toBeDisabled();
+    await userEvent.click(confirm);
+    expect(api.disableNativeServer).toHaveBeenCalledTimes(1);
+    finish();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it("ignores a second click in the same tick", async () => {
+    vi.mocked(api.disableNativeServer).mockReturnValue(new Promise<void>(() => {}));
+    setup();
+    const confirm = screen.getByTestId("confirm-dialog-confirm");
+    await act(async () => {
+      confirm.click();
+      confirm.click();
+    });
+    expect(api.disableNativeServer).toHaveBeenCalledTimes(1);
   });
 });

@@ -358,17 +358,57 @@ describe("DlnaPane", () => {
     expect(api.browseDlna).not.toHaveBeenCalled();
   });
 
-  it("shows a busy status and disables select buttons while the folder is checked", async () => {
+  it("shows the check in the pressed button, which keeps focus, and locks the others", async () => {
     let resolve!: (v: typeof AUDIO_FIRST) => void;
     vi.mocked(api.getFirstChildAudio).mockReturnValue(new Promise((r) => (resolve = r)));
     const onSave = setup();
-    await openAndSelect("Album");
-    expect(await screen.findByText("Saving to preset 2 …")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Select Song" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Select Album" })).toBeDisabled();
-    resolve(AUDIO_FIRST);
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    const album = await screen.findByRole("button", { name: "Select Album" });
+    const song = screen.getByRole("button", { name: "Select Song" });
+    await userEvent.click(album);
+    await waitFor(() => expect(album).toHaveAttribute("aria-busy", "true"));
+    expect(album).toHaveFocus();
+    expect(album).not.toBeDisabled();
+    expect(album).toHaveAttribute("aria-disabled", "true");
+    expect(album.querySelector(".spinner-small")).not.toBeNull();
+    expect(song).not.toBeDisabled();
+    expect(song).toHaveAttribute("aria-disabled", "true");
+    // No second indicator far below the list.
     expect(screen.queryByText("Saving to preset 2 …")).not.toBeInTheDocument();
+    await userEvent.click(song);
+    await userEvent.click(album);
+    expect(api.getFirstChildAudio).toHaveBeenCalledTimes(1);
+    resolve(AUDIO_FIRST);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ object_id: "f1" }));
+  });
+
+  it("choose another returns focus to the button that raised the warning", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    const album = await screen.findByRole("button", { name: "Select Album" });
+    await userEvent.click(album);
+    await userEvent.click(await screen.findByRole("button", { name: "Choose something else" }));
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    expect(album).toHaveFocus();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("choose another after a refused FLAC returns focus to its select button", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(
+      page([
+        {
+          ...item("t1", "Song", false),
+          protocol_info: "http-get:*:audio/flac:DLNA.ORG_PN=FLAC",
+          bits_per_sample: 24,
+        },
+      ])
+    );
+    setup();
+    await openAndSelect("Song");
+    await userEvent.click(await screen.findByRole("button", { name: "Choose something else" }));
+    expect(screen.getByRole("button", { name: "Select Song" })).toHaveFocus();
   });
 
   it("saves the open folder from its whole-folder entry without an index", async () => {
@@ -451,6 +491,36 @@ describe("DlnaPane in the play mode", () => {
     expect(onPlay).toHaveBeenCalledWith(
       expect.objectContaining({ object_id: "f1", is_container: true, name: "Album" })
     );
+  });
+
+  it("shows the folder check in the pressed play button", async () => {
+    let resolve!: (v: typeof AUDIO_FIRST) => void;
+    vi.mocked(api.getFirstChildAudio).mockReturnValue(new Promise((r) => (resolve = r)));
+    const { onPlay } = setupPlay();
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    const album = await screen.findByRole("button", { name: "Play Album" });
+    await userEvent.click(album);
+    await waitFor(() => expect(album).toHaveAttribute("aria-busy", "true"));
+    expect(album).toHaveFocus();
+    expect(album.querySelector(".spinner-small")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Play Song" })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+    resolve(AUDIO_FIRST);
+    await waitFor(() => expect(onPlay).toHaveBeenCalled());
+    expect(album).not.toHaveAttribute("aria-busy");
+  });
+
+  it("play anyway returns focus to the play button that raised the warning", async () => {
+    vi.mocked(api.getFirstChildAudio).mockResolvedValue(FILE_FIRST);
+    const { onPlay } = setupPlay();
+    await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+    const album = await screen.findByRole("button", { name: "Play Album" });
+    await userEvent.click(album);
+    await userEvent.click(await screen.findByRole("button", { name: "Play anyway" }));
+    expect(onPlay).toHaveBeenCalled();
+    expect(album).toHaveFocus();
   });
 
   it("locks the play buttons while a start runs and marks the playing row", async () => {

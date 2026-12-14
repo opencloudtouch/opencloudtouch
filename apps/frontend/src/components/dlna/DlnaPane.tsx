@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { getFirstChildAudio, type DlnaItem, type DlnaSaveRequest } from "../../api/dlna";
 import { dlnaPrefillKey } from "../../hooks/useDlna";
 import { Icon } from "../Icon";
 import type { Preset } from "../PresetRow";
-import DlnaBrowser, { type PlayMark } from "./DlnaBrowser";
+import DlnaBrowser, { type Checking, type PlayMark } from "./DlnaBrowser";
 import type { components } from "../../api/generated/schema";
 import DlnaServerList from "./DlnaServerList";
 import { resolveDlnaPrefill, type DlnaPrefill } from "./resolveDlnaPrefill";
@@ -83,7 +83,10 @@ export default function DlnaPane({
   );
   const [server, setServer] = useState(cached?.server ?? null);
   const [warn, setWarn] = useState<Warning | null>(null);
-  const [busy, setBusy] = useState(false);
+  // The row whose audio-first check runs; its pressed button shows the progress.
+  const [checking, setChecking] = useState<Checking | null>(null);
+  // The control that raised a warning: closing the warning returns focus to it.
+  const openerRef = useRef<HTMLElement | null>(null);
   // A long list scrolled down hides the warning above it; scrolling down would load more pages.
   const revealWarning = useCallback((el: HTMLButtonElement | null) => {
     el?.focus({ preventScroll: true });
@@ -150,13 +153,16 @@ export default function DlnaPane({
   };
 
   const select = async (item: DlnaItem, parentId: string, index?: number, asPreset?: boolean) => {
+    if (checking) return;
     const sel = { item, parentId, index, save: asPreset };
+    const active = document.activeElement;
+    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
     if (item.is_container && server) {
-      setBusy(true);
+      setChecking({ id: item.id, saveAs: asPreset });
       // A failed check (null) saves without confirm: the backend then checks the folder itself.
       const first = await getFirstChildAudio(server.id, item.id)
         .catch(() => null)
-        .finally(() => setBusy(false));
+        .finally(() => setChecking(null));
       if (first && !first.first_child_is_audio) {
         const reason = first.first_child_is_container ? "subfolderFirst" : "noAudioFirst";
         setWarn({ ...sel, reason });
@@ -166,6 +172,13 @@ export default function DlnaPane({
     } else if (isUnsupportedFlac(item)) {
       setWarn({ ...sel, reason: "unsupportedFlac" });
     } else save(sel);
+  };
+
+  // The warning's buttons unmount with it: focus goes back to the row action that raised it.
+  const closeWarning = () => {
+    setWarn(null);
+    const opener = openerRef.current;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
   };
 
   // A warning in play mode is worded for the action that raised it.
@@ -200,7 +213,10 @@ export default function DlnaPane({
               type="button"
               className="btn btn-primary"
               ref={revealWarning}
-              onClick={() => save(warn, true)}
+              onClick={() => {
+                save(warn, true);
+                closeWarning();
+              }}
             >
               {t(playing ? "browse.playAnyway" : "dlna.save.saveAnyway")}
             </button>
@@ -209,7 +225,7 @@ export default function DlnaPane({
             type="button"
             className="btn btn-secondary"
             ref={warn.reason === "unsupportedFlac" ? revealWarning : undefined}
-            onClick={() => setWarn(null)}
+            onClick={closeWarning}
           >
             {t("dlna.save.chooseAnother")}
           </button>
@@ -224,7 +240,8 @@ export default function DlnaPane({
           focusObjectId={resumeHere ? prefill.focusId : undefined}
           onSelect={(item, parentId, index) => void select(item, parentId, index)}
           onSaveAs={onPlay && ((item, parentId, index) => void select(item, parentId, index, true))}
-          busy={busy}
+          busy={checking !== null}
+          checking={checking ?? undefined}
           playMode={!!onPlay}
           playMark={playMark}
           onAllServers={() => {
@@ -235,12 +252,6 @@ export default function DlnaPane({
         />
       ) : (
         <DlnaServerList deviceId={deviceId} onOpenServer={(id, name) => setServer({ id, name })} />
-      )}
-      {busy && presetNumber !== undefined && (
-        <output className="dlp-loading" aria-live="polite">
-          <span className="spinner-small" aria-hidden="true" />{" "}
-          {t("dlna.save.saving", { number: presetNumber })}
-        </output>
       )}
     </div>
   );

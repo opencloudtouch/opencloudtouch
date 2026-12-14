@@ -125,4 +125,40 @@ describe("ConfirmDialog", () => {
       expect(screen.getByTestId("confirm-dialog-cancel")).toHaveFocus();
     });
   });
+
+  describe("Pending (optional)", () => {
+    it("renders no busy attributes when pending is not passed", () => {
+      render(<ConfirmDialog {...defaultProps} />);
+      const confirm = screen.getByTestId("confirm-dialog-confirm");
+      expect(confirm).not.toHaveAttribute("aria-disabled");
+      expect(confirm).not.toHaveAttribute("aria-busy");
+      expect(confirm.querySelector(".spinner-small")).toBeNull();
+    });
+
+    it("keeps the pending confirm focusable, shows progress and ignores further clicks", () => {
+      const { rerender } = render(<ConfirmDialog {...defaultProps} confirmLabel="Remove" />);
+      const confirm = screen.getByTestId("confirm-dialog-confirm");
+      confirm.focus();
+      rerender(
+        <ConfirmDialog {...defaultProps} confirmLabel="Remove" pending pendingLabel="Removing …" />
+      );
+      expect(confirm).toHaveFocus();
+      expect(confirm).not.toBeDisabled();
+      expect(confirm).toHaveAttribute("aria-disabled", "true");
+      expect(confirm).toHaveAttribute("aria-busy", "true");
+      expect(confirm).toHaveTextContent("Removing …");
+      expect(confirm.querySelector(".spinner-small")).not.toBeNull();
+      fireEvent.click(confirm);
+      expect(defaultProps.onConfirm).not.toHaveBeenCalled();
+    });
+
+    it("moves focus back to cancel when the refocus key changes", () => {
+      const { rerender } = render(<ConfirmDialog {...defaultProps} refocusKey={0} />);
+      screen.getByTestId("confirm-dialog-confirm").focus();
+      rerender(<ConfirmDialog {...defaultProps} refocusKey={0} message="Same key" />);
+      expect(screen.getByTestId("confirm-dialog-confirm")).toHaveFocus();
+      rerender(<ConfirmDialog {...defaultProps} refocusKey={1} message="Escalated" />);
+      expect(screen.getByTestId("confirm-dialog-cancel")).toHaveFocus();
+    });
+  });
 });
