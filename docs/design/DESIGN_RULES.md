@@ -8,13 +8,13 @@ Binding for every UI change, by people and by agents. A change that breaks a rul
 
 ### Colour
 - Only tokens, never a hex value in a component. New colour = new token, with its use written down.
-- Roles: `bg-base` page, `bg-card` surfaces, `bg-tertiary` hover, `accent` fill of the one primary action, `primary` outlines and progress, `primary-text` blue text and icons, success/warning/danger for state.
+- Roles: `bg-base` page, `bg-card` surfaces, `bg-tertiary` hover, `accent` fill of the one primary action, `primary` outlines and progress, `primary-text` blue text and icons, success/warning/danger for state. One warning colour (`--warning-color`) and one light blue (`--primary-text`): no extra caution or info shades. Extra palette only for `danger-solid`, gold and amber, and only where listed in the tokens.
 - Contrast: text 4.5:1, large text and control outlines 3:1 (`--ui-control-border` is the minimum for an outline). `accent` and the grey `disabled` tones are never text colours.
 - State is never colour alone: every state has an icon or a word as well.
 - Dark theme only. Do not add colours "for variety".
 
 ### Type
-- One family; sizes from the type tokens only (`--fs-xs … --fs-h1`). Body text 16 px minimum on inputs (no iOS zoom).
+- One family; sizes from the type tokens only (`--fs-2xs … --fs-h1`, plus `--fs-hero*` and `--fs-glyph*` for titles and big icons). Body text 16 px minimum on inputs (no iOS zoom).
 - Max. three levels per view: page title, section title, body. Bold marks a label or a name, never a whole sentence.
 - Mono only for technical values (IP, id, code).
 - Line length 45-75 characters; `text-wrap: pretty` on running text. Sentence case, no full stops on labels and buttons.
