@@ -8,7 +8,7 @@
  * CYPRESS_HW_DEVICE_ID. Writes the speaker's language only while it is 0, never back to 0.
  * Every wake is followed by volume 1; the speaker ends in standby.
  */
-export {};
+import { pollUntil } from "./poll";
 
 const octUrl = String(Cypress.expose("octUrl") ?? "").replace(/\/$/, "");
 const deviceId = String(Cypress.expose("deviceId") ?? "");
@@ -27,11 +27,9 @@ const source = () =>
     .request(`${speaker}/now_playing`)
     .then(({ body }) => /<nowPlaying[^>]*source="([^"]*)"/.exec(String(body))?.[1] ?? "");
 
-/** Polls the speaker's source until `done` holds, at most `tries` x 500 ms. */
-const sourceUntil = (done: (s: string) => boolean, tries = 40): Cypress.Chainable<string> =>
-  source().then((s) =>
-    done(s) || tries <= 0 ? cy.wrap(s) : cy.wait(500).then(() => sourceUntil(done, tries - 1))
-  );
+/** Polls the speaker's source until `done` holds, at most 40 x 500 ms. */
+const sourceUntil = (done: (s: string) => boolean) =>
+  pollUntil(source, done, "the speaker's source", 40, 500);
 
 const power = () => cy.request("POST", api("/key?key=POWER&state=both"));
 
@@ -45,14 +43,21 @@ const toStandby = () =>
 /** Wakes the speaker with its power key and returns the source it settles on. */
 const wake = () => {
   power();
-  // The firmware restores its power-on volume on a wake: hold it at 1.
-  for (let i = 0; i < 4; i++) {
-    cy.wait(500);
-    cy.request("PUT", api("/volume"), { level: 1 });
-  }
-  // A SETUP wake shows within about 2 s; give the speaker 5 s to settle on its source.
-  cy.wait(5000);
-  return sourceUntil((s) => s !== "STANDBY" && s !== "");
+  // The firmware restores its power-on volume on a wake: every poll holds it at 1. A SETUP wake
+  // shows within about 2 s; the source counts as settled when it stayed the same for 5 s.
+  let last = "";
+  let steady = 0;
+  return pollUntil(
+    () => cy.request("PUT", api("/volume"), { level: 1 }).then(source),
+    (s) => {
+      steady = s !== "STANDBY" && s !== "" && s === last ? steady + 1 : 0;
+      last = s;
+      return steady >= 10;
+    },
+    "the speaker to settle on its source",
+    60,
+    500
+  );
 };
 
 (octUrl && deviceId ? describe : describe.skip)("Speaker language on real hardware", () => {
@@ -88,7 +93,7 @@ const wake = () => {
           .find('[data-test="device-diagnosis-set-language"]')
           .click();
         cy.get('[role="alertdialog"]').contains("button", "Sprache einstellen").click();
-        cy.get(check).contains('[role="status"]', "Sprache eingestellt", { timeout: 20000 });
+        cy.get(check).contains("output", "Sprache eingestellt", { timeout: 20000 });
         language().should("equal", 2);
       }
       // After the action (or with a language already set) the check reports it as set

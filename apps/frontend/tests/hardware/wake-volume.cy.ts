@@ -8,7 +8,7 @@
  * plays the preset briefly (the firmware raises the volume to its turn-on value for about a
  * second), standby at the end.
  */
-export {};
+import { pollUntil } from "./poll";
 
 const octUrl = String(Cypress.expose("octUrl") ?? "").replace(/\/$/, "");
 const deviceId = String(Cypress.expose("deviceId") ?? "");
@@ -17,13 +17,14 @@ const device = `${octUrl}/api/devices/${encodeURIComponent(deviceId)}`;
 const card = '[data-test="device-card"]';
 
 function waitFor(path: string, ok: (body: string) => boolean, what: string, tries = 20) {
-  cy.request(path).then(({ body }) => {
-    const text = typeof body === "string" ? body : JSON.stringify(body);
-    if (ok(text)) return;
-    expect(tries, `waiting for ${what}`).to.be.greaterThan(0);
-    cy.wait(500);
-    waitFor(path, ok, what, tries - 1);
-  });
+  pollUntil(
+    () =>
+      cy.request(path).then(({ body }) => (typeof body === "string" ? body : JSON.stringify(body))),
+    ok,
+    what,
+    tries,
+    500
+  );
 }
 
 (octUrl && deviceId && slot >= 1 && slot <= 6 ? describe : describe.skip)(
@@ -51,8 +52,17 @@ function waitFor(path: string, ok: (body: string) => boolean, what: string, trie
       cy.request("POST", `${device}/key?key=PLAY_PAUSE&state=both`).then(({ body }) => {
         expect(body.message).to.contain("accepted by the speaker");
       });
-      cy.wait(2000);
-      cy.request(`${device}/now-playing`).its("body.source").should("eq", "STANDBY");
+      // nothing happens: the speaker stays in standby over 2 s, checked on every sample
+      pollUntil(
+        () => cy.request(`${device}/now-playing`).its("body.source"),
+        (source, attempt) => {
+          expect(source, "source in standby").to.equal("STANDBY");
+          return attempt >= 4;
+        },
+        "the standby window",
+        4,
+        500
+      );
     });
 
     it("sets the volume back after the firmware raised it on the start", () => {
