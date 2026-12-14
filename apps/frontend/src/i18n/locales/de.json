@@ -1609,5 +1609,12 @@
     "customDuration": "Eigene Dauer",
     "timeOfDay": "Uhrzeit",
     "alarmsLink": "Täglich? Wecker einrichten"
+  },
+  "connection": {
+    "reconnectingTitle": "Verbindung zu OCT unterbrochen",
+    "reconnectingHint": "Verbinde automatisch neu. Angetippte Aktionen zeigen ihr Ergebnis eventuell nicht an.",
+    "lostTitle": "Keine Verbindung zu OCT",
+    "lostHint": "Die Seite konnte sich nicht neu verbinden. Angezeigte Zustände können veraltet sein.",
+    "connectNow": "Jetzt verbinden"
   }
 }

@@ -1609,5 +1609,12 @@
     "customDuration": "Eigen duur",
     "timeOfDay": "Tijdstip",
     "alarmsLink": "Elke dag? Stel een wekker in"
+  },
+  "connection": {
+    "reconnectingTitle": "Verbinding met OCT verbroken",
+    "reconnectingHint": "Er wordt automatisch opnieuw verbonden. Acties die je nu aanraakt tonen mogelijk geen resultaat.",
+    "lostTitle": "Geen verbinding met OCT",
+    "lostHint": "De pagina kon niet opnieuw verbinden. Getoonde statussen kunnen verouderd zijn.",
+    "connectNow": "Nu verbinden"
   }
 }

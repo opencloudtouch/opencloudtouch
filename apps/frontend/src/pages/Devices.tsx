@@ -470,6 +470,12 @@ export default function Devices({
     }
   };
 
+  /** A failed command is never retried silently: the toast offers "Retry" and the user decides. */
+  const showCommandError = (err: unknown, retry: () => Promise<void>) =>
+    showToast(getDeviceActionError(t, err, "errors.unknown"), "error", {
+      action: { label: t("common.retry"), onClick: () => void retry() },
+    });
+
   // The row is a toggle: start, pause or resume
   const handlePresetToggle = async (num: number) => {
     if (!deviceId) return;
@@ -489,7 +495,7 @@ export default function Devices({
         await refreshNowPlaying();
       } catch (err) {
         console.error("Failed to toggle playback:", err);
-        showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+        showCommandError(err, () => handlePresetToggle(num));
       }
       return;
     }
@@ -584,7 +590,7 @@ export default function Devices({
       }
     } catch (err) {
       console.error(`[Devices] Key ${key} failed:`, err);
-      showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+      showCommandError(err, () => handleKey(key));
     } finally {
       setKeyBusy(null);
     }
@@ -601,7 +607,7 @@ export default function Devices({
       await refreshNowPlaying();
     } catch (err) {
       console.error("[Devices] Power failed:", err);
-      showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
+      showCommandError(err, handlePower);
     } finally {
       setPowerLoading(false);
     }

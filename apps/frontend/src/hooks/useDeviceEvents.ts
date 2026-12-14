@@ -11,7 +11,10 @@ import { octDebug } from "../utils/debug";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const SSE_URL = `${API_BASE_URL}/api/events/device-stream`;
-const RECONNECT_DELAY_MS = 3000;
+/** Delays before the automatic reconnect attempts 1, 2 and 3 after a lost connection. */
+const RECONNECT_DELAYS_MS = [1000, 3000, 5000] as const;
+/** After the attempts failed the page asks the user, and keeps trying slowly in the background. */
+const SLOW_RETRY_MS = 15_000;
 /** The server sends a heartbeat event every 15 s; a stream silent for longer is dead. */
 const STALE_AFTER_MS = 40_000;
 const WATCHDOG_INTERVAL_MS = 10_000;
@@ -73,7 +76,16 @@ export interface UseDeviceEventsReturn {
     callback: DeviceEventCallback<K>
   ) => () => void;
   connected: boolean;
+  /**
+   * "connecting": the first connection. "reconnecting": lost, the page tries again by itself.
+   * "disconnected": three attempts failed, the user may retry at once with `reconnect`.
+   */
+  status: ConnectionStatus;
+  /** Opens a new connection at once and starts the count of attempts again. */
+  reconnect: () => void;
 }
+
+export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "disconnected";
 
 /**
  * Hook that manages a single SSE connection and distributes events
@@ -85,6 +97,9 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
   const connectedRef = useRef(false);
   // Bumping this re-runs the connection effect, which opens a fresh EventSource.
   const [reconnects, setReconnects] = useState(0);
+  const [status, setStatus] = useState<ConnectionStatus>("connecting");
+  // Reconnect attempts started since the connection last opened.
+  const attemptsRef = useRef(0);
 
   // Dispatch incoming event to matching subscribers
   const dispatch = useCallback((eventType: DeviceEventType, data: DeviceSSEEvent) => {
@@ -143,6 +158,8 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
 
     eventSource.onopen = () => {
       lastActivity = Date.now();
+      attemptsRef.current = 0;
+      setStatus("connected");
       connectedRef.current = true;
       octDebug("SSE", "EventSource connected to " + SSE_URL);
     };
@@ -150,14 +167,29 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
     const reconnect = () => setReconnects((n) => n + 1);
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
-    eventSource.onerror = () => {
+    // The connection is lost (error or silence): the page makes up to three attempts by itself
+    // before it tells the user, then keeps trying slowly. The browser's own retry is not used,
+    // so that every attempt is counted.
+    let lost = false;
+    const lose = () => {
+      if (lost) return;
+      lost = true;
       connectedRef.current = false;
-      // The browser retries by itself unless it gave up (CLOSED), e.g. after a server restart.
-      if (eventSource.readyState === EventSource.CLOSED && reconnectTimer === undefined) {
-        octDebug("SSE", "EventSource closed — reconnecting");
-        reconnectTimer = setTimeout(reconnect, RECONNECT_DELAY_MS);
-      }
+      eventSource.close();
+      const made = attemptsRef.current;
+      const gaveUp = made >= RECONNECT_DELAYS_MS.length;
+      setStatus(gaveUp ? "disconnected" : "reconnecting");
+      octDebug("SSE", `connection lost — attempt ${made + 1}`);
+      reconnectTimer = setTimeout(
+        () => {
+          attemptsRef.current = gaveUp ? attemptsRef.current : made + 1;
+          reconnect();
+        },
+        gaveUp ? SLOW_RETRY_MS : RECONNECT_DELAYS_MS[made]
+      );
     };
+
+    eventSource.onerror = lose;
 
     const isStale = () => Date.now() - lastActivity > STALE_AFTER_MS;
 
@@ -167,19 +199,25 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
         document.visibilityState === "visible" &&
         (eventSource.readyState === EventSource.CLOSED || isStale())
       ) {
+        attemptsRef.current = 0;
+        setStatus("reconnecting");
         reconnect();
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     // The network came back: the old connection is gone even if the browser has not noticed
-    const onOnline = () => reconnect();
+    const onOnline = () => {
+      attemptsRef.current = 0;
+      setStatus("reconnecting");
+      reconnect();
+    };
     window.addEventListener("online", onOnline);
 
     const watchdog = setInterval(() => {
       if (isStale()) {
-        octDebug("SSE", "stream silent — reconnecting");
-        reconnect();
+        octDebug("SSE", "stream silent");
+        lose();
       }
     }, WATCHDOG_INTERVAL_MS);
 
@@ -220,8 +258,16 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
     []
   );
 
+  const reconnectNow = useCallback(() => {
+    attemptsRef.current = 0;
+    setStatus("reconnecting");
+    setReconnects((n) => n + 1);
+  }, []);
+
   return {
     subscribe,
+    status,
+    reconnect: reconnectNow,
     get connected() {
       return connectedRef.current;
     },

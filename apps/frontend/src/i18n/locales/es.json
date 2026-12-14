@@ -1609,5 +1609,12 @@
     "customDuration": "Duración personalizada",
     "timeOfDay": "Hora",
     "alarmsLink": "¿Todos los días? Configura una alarma"
+  },
+  "connection": {
+    "reconnectingTitle": "Conexión con OCT perdida",
+    "reconnectingHint": "Reconectando automáticamente. Es posible que las acciones que toques ahora no muestren su resultado.",
+    "lostTitle": "Sin conexión con OCT",
+    "lostHint": "La página no pudo reconectarse. Los estados mostrados pueden estar desactualizados.",
+    "connectNow": "Conectar ahora"
   }
 }

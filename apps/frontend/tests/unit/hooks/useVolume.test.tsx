@@ -36,6 +36,8 @@ vi.spyOn(DeviceEventContext, "useDeviceEventContext").mockReturnValue({
     typeof DeviceEventContext.useDeviceEventContext
   >["subscribe"],
   connected: true,
+  status: "connected",
+  reconnect: vi.fn(),
 });
 
 // Mock API calls
