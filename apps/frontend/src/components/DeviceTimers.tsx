@@ -32,7 +32,8 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
   const { show: showToast } = useToast();
   const [sleep, setSleep] = useState<(SleepTimer & { endsAt: number }) | null>(null);
   const [wakesAt, setWakesAt] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** The timer being saved. The pills stay focusable meanwhile (no native disabled). */
+  const [busy, setBusy] = useState<"sleep" | "wake" | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   /** The clock below only ticks while a timer runs, so each timer brings the current time. */
@@ -70,19 +71,20 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
     return () => window.clearInterval(tick);
   }, [running, sleep]);
 
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
+  async function run(which: "sleep" | "wake", action: () => Promise<void>) {
+    if (busy !== null) return;
+    setBusy(which);
     try {
       await action();
     } catch (err) {
       showToast(getDeviceActionError(t, err, "errors.unknown"), "error");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   const startSleep = (minutes: number) =>
-    run(async () => showSleep(await setSleepTimer(deviceId, minutes)));
+    run("sleep", async () => showSleep(await setSleepTimer(deviceId, minutes)));
   const remainingSeconds = sleep ? Math.max(0, Math.round((sleep.endsAt - now) / 1000)) : null;
 
   // what the pills do not show: why the sleep pill is locked, the zone the timer runs for, the fade
@@ -101,24 +103,24 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
       <TimerPills
         sleepRemaining={remainingSeconds}
         wakeAt={wakesAt}
-        sleepDisabled={zoneMember || busy}
-        wakeDisabled={busy}
+        sleepDisabled={zoneMember}
+        busy={busy}
         onSleepStart={(minutes) => void startSleep(minutes)}
         onSleepExtend={() => void startSleep(Math.ceil((remainingSeconds ?? 0) / 60) + 15)}
         onSleepCancel={() =>
-          void run(async () => {
+          void run("sleep", async () => {
             await cancelSleepTimer(deviceId);
             setSleep(null);
           })
         }
         onWakeStart={(seconds) =>
-          void run(async () => {
+          void run("wake", async () => {
             const timer = await setWakeTimer(deviceId, seconds);
             setWakesAt(onBrowserClock(timer.wakes_at, timer.server_time));
           })
         }
         onWakeCancel={() =>
-          void run(async () => {
+          void run("wake", async () => {
             await cancelWakeTimer(deviceId);
             setWakesAt(null);
           })

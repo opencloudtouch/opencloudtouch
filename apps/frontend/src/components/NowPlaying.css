@@ -1,4 +1,5 @@
-/* np-: now playing. Replaces NowPlaying.css. Marquee only when the text overflows; otherwise (or with reduced motion) it ellipsizes. */
+/* np-: now playing. Replaces NowPlaying.css. An overflowing title scrolls once (there and back) and then ellipsizes;
+   with reduced motion it only ellipsizes. The full text is in the title attribute and the DOM. */
 .np {
   --np-head-h: 32px;
   --np-track-h: 24px;
@@ -102,7 +103,10 @@
   display: inline-block;
   overflow: visible;
   text-overflow: clip;
-  animation: np-marquee 8s linear infinite alternate;
+  animation: np-marquee 8s linear 2 alternate;
+}
+.np-marquee:hover .np-marquee-inner--scrolling {
+  animation-play-state: paused;
 }
 @keyframes np-marquee {
   0%,

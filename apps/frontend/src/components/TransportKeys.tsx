@@ -51,6 +51,13 @@ export default function TransportKeys({
     );
   }
 
+  // While a key runs, every key ignores taps, but none is natively disabled: the pressed key keeps
+  // its focus (a disabled button would drop it to the page) and shows a spinner instead.
+  const busy = busyKey !== null;
+  const press = (id: TransportKey) => {
+    if (!busy) onKey(id);
+  };
+
   const key = (
     id: TransportKey,
     icon: ReactElement,
@@ -63,8 +70,9 @@ export default function TransportKeys({
     <button
       type="button"
       className={`lc-key${primary ? " lc-key--primary" : ""}`}
-      onClick={() => onKey(id)}
-      disabled={unsupported || disabled || busyKey !== null}
+      onClick={() => press(id)}
+      disabled={unsupported || disabled}
+      aria-disabled={busy || undefined}
       aria-busy={busyKey === id || undefined}
       aria-label={label}
       aria-describedby={describedBy}
@@ -110,8 +118,9 @@ export default function TransportKeys({
         <button
           type="button"
           className="tp-key"
-          onClick={() => onKey("SHUFFLE")}
-          disabled={!showModes || shuffle === null || disabled || busyKey !== null}
+          onClick={() => press("SHUFFLE")}
+          disabled={!showModes || shuffle === null || disabled}
+          aria-disabled={busy || undefined}
           aria-busy={busyKey === "SHUFFLE" || undefined}
           aria-pressed={shuffle === "SHUFFLE_ON"}
           aria-label={t("player.shuffle.label")}
@@ -127,8 +136,9 @@ export default function TransportKeys({
           type="button"
           // The name carries the mode; the class gives the on-state its ring and dot.
           className={`tp-key${repeat === null || repeat === "REPEAT_OFF" ? "" : " tp-key--on"}`}
-          onClick={() => onKey("REPEAT")}
-          disabled={!showModes || repeat === null || disabled || busyKey !== null}
+          onClick={() => press("REPEAT")}
+          disabled={!showModes || repeat === null || disabled}
+          aria-disabled={busy || undefined}
           aria-busy={busyKey === "REPEAT" || undefined}
           aria-label={t("player.repeat.label", {
             mode: t(`player.repeat.${repeat ?? "REPEAT_OFF"}`, { defaultValue: repeat }),

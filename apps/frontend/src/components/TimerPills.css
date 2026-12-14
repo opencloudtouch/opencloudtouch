@@ -40,7 +40,7 @@
     background var(--motion-base),
     border-color var(--motion-base);
 }
-.tm-pill:hover:not(:disabled) {
+.tm-pill:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
 }
 .tm-pill--on {
@@ -56,6 +56,12 @@ span.tm-pill--on {
 }
 span.tm-pill--on:hover {
   background: rgba(var(--primary-rgb), 0.12);
+}
+.tm-pill[aria-busy="true"] {
+  cursor: progress;
+}
+.tm-pill[aria-disabled="true"]:not([aria-busy="true"]) {
+  cursor: default;
 }
 .tm-pill:disabled {
   border-color: var(--color-disabled-fg);

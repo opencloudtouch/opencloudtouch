@@ -59,7 +59,43 @@ describe("TransportKeys", () => {
 
     rerender(<TransportKeys {...base} busyKey="NEXT_TRACK" />);
     expect(screen.getByRole("button", { name: "Next track" })).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Play" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("keeps focus on the pressed key while it runs and ignores further taps", () => {
+    const onKey = vi.fn();
+    const { rerender } = render(
+      <TransportKeys {...base} onKey={onKey} shuffle="SHUFFLE_OFF" repeat="REPEAT_OFF" />
+    );
+    const play = screen.getByRole("button", { name: "Play" });
+    play.focus();
+    fireEvent.click(play);
+    expect(onKey).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <TransportKeys
+        {...base}
+        onKey={onKey}
+        shuffle="SHUFFLE_OFF"
+        repeat="REPEAT_OFF"
+        busyKey="PLAY_PAUSE"
+      />
+    );
+    expect(play).not.toBeDisabled();
+    expect(play).toHaveAttribute("aria-disabled", "true");
+    expect(play).toHaveAttribute("aria-busy", "true");
+    expect(document.activeElement).toBe(play);
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).not.toBeDisabled();
+      fireEvent.click(button);
+    }
+    expect(onKey).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <TransportKeys {...base} onKey={onKey} shuffle="SHUFFLE_OFF" repeat="REPEAT_OFF" playing />
+    );
+    expect(document.activeElement).toHaveAccessibleName("Pause");
+    expect(document.activeElement).not.toHaveAttribute("aria-disabled");
   });
 
   it("enables previous and next each only when the speaker allows it", () => {
@@ -134,10 +170,13 @@ describe("TransportKeys", () => {
   });
 
   it("enables only the setting the speaker reports and locks it while a key runs", () => {
-    render(<TransportKeys {...base} repeat="REPEAT_ALL" busyKey="REPEAT" />);
+    const onKey = vi.fn();
+    render(<TransportKeys {...base} onKey={onKey} repeat="REPEAT_ALL" busyKey="REPEAT" />);
     expect(screen.getByRole("button", { name: "Shuffle" })).toBeDisabled();
     const repeat = screen.getByRole("button", { name: "Repeat: all" });
-    expect(repeat).toBeDisabled();
+    expect(repeat).toHaveAttribute("aria-disabled", "true");
     expect(repeat).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(repeat);
+    expect(onKey).not.toHaveBeenCalled();
   });
 });

@@ -88,10 +88,23 @@ export default function PresetRow({
   const logo = preset.station_favicon;
   const showLogo = !!logo && logo !== failedLogo;
   const busy = state === "starting" || saving;
-  const label =
-    state === "playing"
-      ? t("device.presetPause", { n: number, name })
-      : t("device.presetPlay", { n: number, name });
+  const stateWords: Partial<Record<PresetRowState, string>> = {
+    playing: t("device.prRunning"),
+    paused: t("device.prPaused"),
+    starting: t("device.prStarting"),
+    saving: t("dlna.save.saving", { number }),
+    failed: t("device.prFailed"),
+  };
+  // The name starts with the visible text (number, name, line 2) and ends with the action,
+  // so paused and idle rows sound different and speech input can use the visible words.
+  const label = [
+    `${number} ${name}`,
+    preset.station_artist,
+    stateWords[state],
+    state === "playing" ? t("player.pause") : t("player.play"),
+  ]
+    .filter(Boolean)
+    .join(", ");
   const changeLabel = t("device.presetChange", { n: number });
   let logoContent: ReactNode;
   if (showLogo) {

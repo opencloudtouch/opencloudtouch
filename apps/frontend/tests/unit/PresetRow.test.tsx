@@ -12,7 +12,7 @@ describe("PresetRow", () => {
       <PresetRow number={2} preset={preset} state="idle" onToggle={onToggle} onChange={onChange} />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Play preset 2: SWR3" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 SWR3, Play" }));
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(onChange).not.toHaveBeenCalled();
 
@@ -25,13 +25,13 @@ describe("PresetRow", () => {
     const { rerender } = render(
       <PresetRow number={1} preset={preset} state="playing" onToggle={vi.fn()} onChange={vi.fn()} />
     );
-    expect(screen.getByRole("button", { name: "Pause preset 1: SWR3" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 SWR3, Playing, Pause" })).toBeInTheDocument();
     expect(screen.getByText("Playing")).toBeInTheDocument();
 
     rerender(
       <PresetRow number={1} preset={preset} state="paused" onToggle={vi.fn()} onChange={vi.fn()} />
     );
-    expect(screen.getByRole("button", { name: "Play preset 1: SWR3" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 SWR3, Paused, Play" })).toBeInTheDocument();
     expect(screen.getByText("Paused")).toBeInTheDocument();
   });
 
@@ -43,6 +43,40 @@ describe("PresetRow", () => {
       <PresetRow number={3} preset={preset} state={state} onToggle={vi.fn()} onChange={vi.fn()} />
     );
     expect(screen.getByText(word)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["idle", "3 SWR3, Play"],
+    ["playing", "3 SWR3, Playing, Pause"],
+    ["paused", "3 SWR3, Paused, Play"],
+    ["starting", "3 SWR3, Starting…, Play"],
+    ["failed", "3 SWR3, Could not start, Play"],
+    ["saving", "3 SWR3, Saving to preset 3 …, Play"],
+  ] as const)(
+    "names the %s row with its visible text first, then the state and the action",
+    (state, name) => {
+      render(
+        <PresetRow number={3} preset={preset} state={state} onToggle={vi.fn()} onChange={vi.fn()} />
+      );
+      const main = screen.getByTestId("preset-play-3");
+      expect(main).toHaveAccessibleName(name);
+      expect(main.getAttribute("aria-label")?.startsWith("3 SWR3")).toBe(true);
+    }
+  );
+
+  it("includes a DLNA artist shown on line 2 in the name", () => {
+    render(
+      <PresetRow
+        number={2}
+        preset={{ station_name: "Track", dlna: true, station_artist: "Artist" }}
+        state="paused"
+        onToggle={vi.fn()}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByTestId("preset-play-2")).toHaveAccessibleName(
+      "2 Track, Artist, Paused, Play"
+    );
   });
 
   it("ignores taps while the preset is starting (busy)", () => {
@@ -57,7 +91,7 @@ describe("PresetRow", () => {
       />
     );
 
-    const main = screen.getByRole("button", { name: "Play preset 1: SWR3" });
+    const main = screen.getByRole("button", { name: "1 SWR3, Starting…, Play" });
     expect(main).toHaveAttribute("aria-busy", "true");
     fireEvent.click(main);
     expect(onToggle).not.toHaveBeenCalled();
@@ -77,7 +111,7 @@ describe("PresetRow", () => {
       />
     );
 
-    const main = screen.getByRole("button", { name: "Play preset 1: SWR3" });
+    const main = screen.getByRole("button", { name: "1 SWR3, Play" });
     const edit = screen.getByRole("button", { name: "Change station for preset 1" });
     expect(main).toHaveAttribute("aria-disabled", "true");
     expect(edit).not.toHaveAttribute("aria-disabled");

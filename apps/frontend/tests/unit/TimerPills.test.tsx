@@ -26,6 +26,22 @@ const renderPills = (props: TimerPillsProps) =>
   );
 
 describe("TimerPills", () => {
+  it("keeps both pills focusable but inert while a timer is saved", () => {
+    renderPills({ ...base(), busy: "wake" });
+    const sleep = screen.getByRole("button", { name: "Sleep timer" });
+    const wake = screen.getByRole("button", { name: "Wake timer" });
+    for (const pill of [sleep, wake]) {
+      expect(pill).not.toBeDisabled();
+      expect(pill).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(pill);
+    }
+    expect(wake).toHaveAttribute("aria-busy", "true");
+    expect(wake.querySelector(".ui-spin")).not.toBeNull();
+    expect(sleep).not.toHaveAttribute("aria-busy");
+    // the picker did not open
+    expect(screen.queryByTestId("tm-close")).toBeNull();
+  });
+
   it("shows two idle pills", () => {
     renderPills(base());
     expect(screen.getByRole("button", { name: "Sleep timer" })).toBeInTheDocument();

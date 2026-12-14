@@ -203,6 +203,9 @@ function MarqueeText({
   const spanRef = useRef<HTMLSpanElement>(null);
   const [overflows, setOverflows] = useState(false);
   const [distance, setDistance] = useState(0);
+  // The text scrolls once (there and back) per title, then rests ellipsized: no endless motion (WCAG 2.2.2).
+  const [played, setPlayed] = useState(false);
+  useEffect(() => setPlayed(false), [text]);
   const onOverflowRef = useRef(onOverflow);
   onOverflowRef.current = onOverflow;
 
@@ -223,7 +226,7 @@ function MarqueeText({
     return () => ro.disconnect();
   }, [text]);
 
-  const animate = overflows && active;
+  const animate = overflows && active && !played;
   const duration = Math.max(6, distance / 10);
 
   return (
@@ -239,7 +242,10 @@ function MarqueeText({
               } as React.CSSProperties)
             : undefined
         }
-        onAnimationIteration={onCycleEnd}
+        onAnimationEnd={() => {
+          setPlayed(true);
+          onCycleEnd?.();
+        }}
       >
         {text}
       </span>
@@ -347,6 +353,8 @@ export default function NowPlaying({
   const artist = nowPlaying?.artist;
   useEffect(() => setTrackOverflows(false), [track]);
   useEffect(() => setArtistOverflows(false), [artist]);
+  // a new title scrolls the track line first again
+  useEffect(() => setActiveMarquee("track"), [track, artist]);
 
   const bothOverflow = trackOverflows && artistOverflows;
 
@@ -376,7 +384,6 @@ export default function NowPlaying({
             className="np-artist"
             active={artistOverflows && (!bothOverflow || activeMarquee === "artist")}
             onOverflow={setArtistOverflows}
-            onCycleEnd={bothOverflow ? () => setActiveMarquee("track") : undefined}
           />
         )}
       </div>

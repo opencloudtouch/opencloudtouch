@@ -52,6 +52,48 @@ describe("DeviceTimers", () => {
     expect(screen.queryByTestId("sleep-timer-hint")).toBeNull();
   });
 
+  it.each([
+    ["sets the sleep timer", "Sleep timer", "30 min", "tm-sleep"],
+    ["sets the wake timer", "Wake timer", "2 h", "tm-wake"],
+  ])("keeps focus on the pill while it %s", async (_case, pillName, choice, testId) => {
+    let finish: () => void = () => undefined;
+    const sleepAnswer = {
+      device_id: "A",
+      server_time,
+      ends_at: ENDS,
+      fading: false,
+      devices: ["A"],
+    };
+    const wakeAnswer = {
+      device_id: "A",
+      server_time,
+      wakes_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
+    };
+    const setSleep = vi
+      .spyOn(api, "setSleepTimer")
+      .mockImplementation(() => new Promise((resolve) => (finish = () => resolve(sleepAnswer))));
+    const setWake = vi
+      .spyOn(api, "setWakeTimer")
+      .mockImplementation(() => new Promise((resolve) => (finish = () => resolve(wakeAnswer))));
+    renderTimer();
+
+    fireEvent.click(screen.getByRole("button", { name: pillName }));
+    fireEvent.click(screen.getByRole("button", { name: choice }));
+
+    const pill = screen.getByTestId(testId);
+    await waitFor(() => expect(pill).toHaveAttribute("aria-busy", "true"));
+    expect(pill).not.toBeDisabled();
+    expect(document.activeElement).toBe(pill);
+    // a second tap while saving neither opens the picker nor sends again
+    fireEvent.click(pill);
+    expect(screen.queryByTestId("tm-close")).toBeNull();
+
+    await act(async () => finish());
+    await waitFor(() => expect(pill).not.toHaveAttribute("aria-busy"));
+    expect(document.activeElement).toBe(screen.getByTestId(testId));
+    expect(setSleep.mock.calls.length + setWake.mock.calls.length).toBe(1);
+  });
+
   it("names the zone size and the fade below the pills, never the remaining time", async () => {
     vi.spyOn(api, "getSleepTimer").mockResolvedValue({
       device_id: "A",

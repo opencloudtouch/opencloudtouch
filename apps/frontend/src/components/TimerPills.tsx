@@ -12,6 +12,8 @@ export interface TimerPillsProps {
   /** Zone members follow the master's sleep timer. */
   sleepDisabled?: boolean;
   wakeDisabled?: boolean;
+  /** The timer whose change is being saved: both pills ignore taps but keep focus, that pill shows a spinner. */
+  busy?: Exclude<Open, null> | null;
   onSleepStart: (minutes: number) => void;
   onSleepExtend: () => void;
   onSleepCancel: () => void;
@@ -104,6 +106,7 @@ function PillRow({
   wakeAt,
   sleepDisabled,
   wakeDisabled,
+  busy,
   canWake,
   alarmsPath,
   sleepPillRef,
@@ -114,6 +117,7 @@ function PillRow({
   wakeAt: number | null;
   sleepDisabled: boolean;
   wakeDisabled: boolean;
+  busy: Exclude<Open, null> | null;
   canWake: boolean;
   alarmsPath: string;
   sleepPillRef: RefObject<HTMLButtonElement | null>;
@@ -121,6 +125,12 @@ function PillRow({
   onOpen: (which: Exclude<Open, null>) => void;
 }>) {
   const { t, i18n } = useTranslation();
+  // Busy is not native disabled: the pill that just got focus back must keep it.
+  const open = (which: Exclude<Open, null>) => {
+    if (busy === null) onOpen(which);
+  };
+  const icon = (which: Exclude<Open, null>, idle: ReactNode) =>
+    busy === which ? <span className="ui-spin">{Icon.Loader(18)}</span> : idle;
   return (
     <div className="tm-row">
       <button
@@ -128,10 +138,12 @@ function PillRow({
         type="button"
         className={`tm-pill${sleepRemaining === null ? "" : " tm-pill--on"}`}
         disabled={sleepDisabled}
-        onClick={() => onOpen("sleep")}
+        aria-disabled={busy !== null || undefined}
+        aria-busy={busy === "sleep" || undefined}
+        onClick={() => open("sleep")}
         data-testid="tm-sleep"
       >
-        {Icon.Moon(18)}
+        {icon("sleep", Icon.Moon(18))}
         {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
       </button>
       {canWake ? (
@@ -140,10 +152,12 @@ function PillRow({
           type="button"
           className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
           disabled={wakeDisabled}
-          onClick={() => onOpen("wake")}
+          aria-disabled={busy !== null || undefined}
+          aria-busy={busy === "wake" || undefined}
+          onClick={() => open("wake")}
           data-testid="tm-wake"
         >
-          {Icon.Sun(18)}
+          {icon("wake", Icon.Sun(18))}
           {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
         </button>
       ) : (
@@ -166,6 +180,7 @@ export default function TimerPills({
   wakeAt,
   sleepDisabled = false,
   wakeDisabled = false,
+  busy = null,
   onSleepStart,
   onSleepExtend,
   onSleepCancel,
@@ -329,6 +344,7 @@ export default function TimerPills({
           wakeAt={wakeAt}
           sleepDisabled={sleepDisabled}
           wakeDisabled={wakeDisabled}
+          busy={busy}
           canWake={onWakeStart !== undefined}
           alarmsPath={alarmsPath}
           sleepPillRef={sleepPillRef}
