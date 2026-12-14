@@ -38,6 +38,13 @@ Two quality gates apply to every contributor. The full criteria live in [docs/DE
 - Hotfixes may reduce the DoR and defer tests, but need a post-mortem and a follow-up issue.
 - Commits, PR titles and descriptions follow Conventional Commits, are English, and contain no references to AI tools or assistants.
 
+## Architecture changes are never silent
+
+- Never change, replace or switch off an architectural mechanism on the side of another task: for example browser or platform behaviour (such as the `EventSource` auto-reconnect), the event system, the error and retry strategy, caching, the data flow between layers, a library's default behaviour, or a contract between components.
+- Before such a change, tell the user in the chat (German) with **context** (what exists today and why it was built that way), **the change** (what exactly is replaced or removed, and what it was needed for), **consequences** (behaviour, tests, other components, migration, risks) and **alternatives**, and wait for the decision. If the change turns out to be necessary only while implementing, stop and ask then.
+- A change found later that was made silently must be reported to the user at once, with the same facts, and reverted if the user wants that.
+- Record the decision in the commit body or in `docs/adr/` when it is lasting.
+
 ## Design
 
 - Every UI decision follows [docs/design/DESIGN_RULES.md](docs/design/DESIGN_RULES.md): colours, type, spacing, controls, states, components, pages and wizards. Read it before you design and tick its review checklist in the PR; a deviation needs a written reason.

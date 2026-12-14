@@ -11,10 +11,13 @@ import { octDebug } from "../utils/debug";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const SSE_URL = `${API_BASE_URL}/api/events/device-stream`;
-/** Delays before the automatic reconnect attempts 1, 2 and 3 after a lost connection. */
-const RECONNECT_DELAYS_MS = [1000, 3000, 5000] as const;
-/** After the attempts failed the page asks the user, and keeps trying slowly in the background. */
-const SLOW_RETRY_MS = 15_000;
+/** Wait before the page opens a new stream itself, after the browser gave up (CLOSED). */
+const RECONNECT_DELAY_MS = 3000;
+/**
+ * The browser retries a broken stream by itself. When that has not worked after this long, the
+ * page offers "Connect now"; the browser keeps retrying meanwhile.
+ */
+const GIVE_UP_AFTER_MS = 10_000;
 /** The server sends a heartbeat event every 15 s; a stream silent for longer is dead. */
 const STALE_AFTER_MS = 40_000;
 const WATCHDOG_INTERVAL_MS = 10_000;
@@ -78,7 +81,8 @@ export interface UseDeviceEventsReturn {
   connected: boolean;
   /**
    * "connecting": the first connection. "reconnecting": lost, the page tries again by itself.
-   * "disconnected": three attempts failed, the user may retry at once with `reconnect`.
+   * "disconnected": the connection did not come back for a while; the user may retry at once
+   * with `reconnect` (the browser keeps trying meanwhile).
    */
   status: ConnectionStatus;
   /** Opens a new connection at once and starts the count of attempts again. */
@@ -98,8 +102,6 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
   // Bumping this re-runs the connection effect, which opens a fresh EventSource.
   const [reconnects, setReconnects] = useState(0);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
-  // Reconnect attempts started since the connection last opened.
-  const attemptsRef = useRef(0);
 
   // Dispatch incoming event to matching subscribers
   const dispatch = useCallback((eventType: DeviceEventType, data: DeviceSSEEvent) => {
@@ -137,6 +139,10 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
     // stream): the browser then waits forever and the page shows stale data. Any message,
     // including the server's heartbeat, proves the stream lives.
     let lastActivity = Date.now();
+    // Started by the first error of a lost connection, cleared when the stream opens.
+    let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
+    // A stream the page opened because the old one was lost may hang without any error event.
+    if (reconnects > 0) giveUpTimer = setTimeout(() => setStatus("disconnected"), GIVE_UP_AFTER_MS);
     const handlers: Record<string, (e: MessageEvent) => void> = {};
     const heartbeat = () => {
       lastActivity = Date.now();
@@ -158,7 +164,7 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
 
     eventSource.onopen = () => {
       lastActivity = Date.now();
-      attemptsRef.current = 0;
+      clearTimeout(giveUpTimer);
       setStatus("connected");
       connectedRef.current = true;
       octDebug("SSE", "EventSource connected to " + SSE_URL);
@@ -167,29 +173,18 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
     const reconnect = () => setReconnects((n) => n + 1);
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
-    // The connection is lost (error or silence): the page makes up to three attempts by itself
-    // before it tells the user, then keeps trying slowly. The browser's own retry is not used,
-    // so that every attempt is counted.
-    let lost = false;
-    const lose = () => {
-      if (lost) return;
-      lost = true;
+    // The browser reconnects a broken stream by itself (readyState CONNECTING, delay from the
+    // server's `retry:` field) and sends Last-Event-ID; the page only reports it. Where the
+    // browser gives up (CLOSED, e.g. an HTTP error) the page opens a new stream.
+    eventSource.onerror = () => {
       connectedRef.current = false;
-      eventSource.close();
-      const made = attemptsRef.current;
-      const gaveUp = made >= RECONNECT_DELAYS_MS.length;
-      setStatus(gaveUp ? "disconnected" : "reconnecting");
-      octDebug("SSE", `connection lost — attempt ${made + 1}`);
-      reconnectTimer = setTimeout(
-        () => {
-          attemptsRef.current = gaveUp ? attemptsRef.current : made + 1;
-          reconnect();
-        },
-        gaveUp ? SLOW_RETRY_MS : RECONNECT_DELAYS_MS[made]
-      );
+      setStatus((s) => (s === "disconnected" ? s : "reconnecting"));
+      giveUpTimer ??= setTimeout(() => setStatus("disconnected"), GIVE_UP_AFTER_MS);
+      if (eventSource.readyState === EventSource.CLOSED && reconnectTimer === undefined) {
+        octDebug("SSE", "EventSource closed — reconnecting");
+        reconnectTimer = setTimeout(reconnect, RECONNECT_DELAY_MS);
+      }
     };
-
-    eventSource.onerror = lose;
 
     const isStale = () => Date.now() - lastActivity > STALE_AFTER_MS;
 
@@ -199,7 +194,6 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
         document.visibilityState === "visible" &&
         (eventSource.readyState === EventSource.CLOSED || isStale())
       ) {
-        attemptsRef.current = 0;
         setStatus("reconnecting");
         reconnect();
       }
@@ -208,7 +202,6 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
 
     // The network came back: the old connection is gone even if the browser has not noticed
     const onOnline = () => {
-      attemptsRef.current = 0;
       setStatus("reconnecting");
       reconnect();
     };
@@ -216,13 +209,17 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
 
     const watchdog = setInterval(() => {
       if (isStale()) {
-        octDebug("SSE", "stream silent");
-        lose();
+        // No error event comes from a dead connection: only the page can notice and replace it
+        octDebug("SSE", "stream silent — reconnecting");
+        connectedRef.current = false;
+        setStatus("reconnecting");
+        reconnect();
       }
     }, WATCHDOG_INTERVAL_MS);
 
     return () => {
       clearTimeout(reconnectTimer);
+      clearTimeout(giveUpTimer);
       clearInterval(watchdog);
       window.removeEventListener("online", onOnline);
       eventSource.removeEventListener("heartbeat", heartbeat);
@@ -259,7 +256,6 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
   );
 
   const reconnectNow = useCallback(() => {
-    attemptsRef.current = 0;
     setStatus("reconnecting");
     setReconnects((n) => n + 1);
   }, []);

@@ -55,7 +55,13 @@ class ControllableEventSource {
     if (this.onopen) this.onopen(new Event("open"));
   }
 
-  /** Simulate connection error */
+  /** Simulate a broken stream the browser retries by itself (readyState CONNECTING) */
+  simulateRetry() {
+    this.readyState = ControllableEventSource.CONNECTING;
+    if (this.onerror) this.onerror(new Event("error"));
+  }
+
+  /** Simulate a fatal error: the browser gave up (readyState CLOSED) */
   simulateError() {
     this.readyState = ControllableEventSource.CLOSED;
     if (this.onerror) this.onerror(new Event("error"));
@@ -386,66 +392,75 @@ describe("useDeviceEvents", () => {
       unmount();
     });
 
-    it("tries three times on its own before it asks the user", () => {
+    it("leaves the reconnect to the browser and reports it, without opening a stream itself", () => {
       vi.useFakeTimers();
       try {
         const { result, unmount } = renderHook(() => useDeviceEvents());
         act(() => lastSource().simulateOpen());
-        act(() => lastSource().simulateError()); // the connection is lost
+        act(() => lastSource().simulateRetry());
         expect(result.current.status).toBe("reconnecting");
-
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          act(() => {
-            vi.advanceTimersByTime(6000);
-          });
-          // attempt n has been started and fails
-          expect(ControllableEventSource.instances).toHaveLength(1 + attempt);
-          act(() => lastSource().simulateError());
-          expect(result.current.status).toBe(attempt < 3 ? "reconnecting" : "disconnected");
-        }
-        unmount();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it("is connected again, with a fresh attempt count, once a retry opens", () => {
-      vi.useFakeTimers();
-      try {
-        const { result, unmount } = renderHook(() => useDeviceEvents());
-        act(() => lastSource().simulateOpen());
-        act(() => lastSource().simulateError());
         act(() => {
-          vi.advanceTimersByTime(6000);
+          vi.advanceTimersByTime(5000);
         });
-        act(() => lastSource().simulateOpen());
-        expect(result.current.status).toBe("connected");
-        // a later loss starts the three attempts again
-        act(() => lastSource().simulateError());
-        expect(result.current.status).toBe("reconnecting");
+        expect(ControllableEventSource.instances).toHaveLength(1);
+        expect(ControllableEventSource.instances[0]!.close).not.toHaveBeenCalled();
         unmount();
       } finally {
         vi.useRealTimers();
       }
     });
 
-    it("keeps trying slowly after it gave up, and recovers by itself", () => {
+    it("offers the button when the browser's retries have not worked for 10 s", () => {
       vi.useFakeTimers();
       try {
         const { result, unmount } = renderHook(() => useDeviceEvents());
-        for (let i = 0; i < 4; i++) {
-          act(() => lastSource().simulateError());
-          act(() => {
-            vi.advanceTimersByTime(6000);
-          });
-        }
-        act(() => lastSource().simulateError());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        act(() => {
+          vi.advanceTimersByTime(9000);
+        });
+        act(() => lastSource().simulateRetry());
+        expect(result.current.status).toBe("reconnecting");
+        act(() => {
+          vi.advanceTimersByTime(1500);
+        });
         expect(result.current.status).toBe("disconnected");
-        const before = ControllableEventSource.instances.length;
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("is connected again when the browser's retry opens the stream", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
         act(() => {
-          vi.advanceTimersByTime(30_000);
+          vi.advanceTimersByTime(12_000);
         });
-        expect(ControllableEventSource.instances.length).toBeGreaterThan(before);
+        expect(result.current.status).toBe("disconnected");
+        act(() => lastSource().simulateOpen());
+        expect(result.current.status).toBe("connected");
+        // the give-up timer of the earlier loss is gone: a later loss starts a new one
+        act(() => lastSource().simulateRetry());
+        expect(result.current.status).toBe("reconnecting");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("opens a new stream itself after the browser gave up, and recovers", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateError());
+        act(() => {
+          vi.advanceTimersByTime(3000);
+        });
+        expect(ControllableEventSource.instances).toHaveLength(2);
         act(() => lastSource().simulateOpen());
         expect(result.current.status).toBe("connected");
         unmount();
@@ -454,17 +469,14 @@ describe("useDeviceEvents", () => {
       }
     });
 
-    it("reconnect() at once starts a new connection and a fresh count", () => {
+    it("reconnect() at once starts a new connection", () => {
       vi.useFakeTimers();
       try {
         const { result, unmount } = renderHook(() => useDeviceEvents());
-        for (let i = 0; i < 4; i++) {
-          act(() => lastSource().simulateError());
-          act(() => {
-            vi.advanceTimersByTime(6000);
-          });
-        }
-        act(() => lastSource().simulateError());
+        act(() => lastSource().simulateRetry());
+        act(() => {
+          vi.advanceTimersByTime(12_000);
+        });
         expect(result.current.status).toBe("disconnected");
         const before = ControllableEventSource.instances.length;
         act(() => result.current.reconnect());
