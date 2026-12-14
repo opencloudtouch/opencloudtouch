@@ -1,7 +1,7 @@
 """Marge answers checked against the shipped firmware (Milestone 8).
 
 - streaming_token is MargeClient::AuthServerInfoRequest: its callback reads only the
-  status and an optional Authorization header, never the body (GAP-12).
+  status and the Authorization header, never the body (GAP-12).
 - No firmware binary contains /v1/systems or /streaming/stats/usage; no speaker ever
   called them or POST /setMargeAccount on OCT (GAP-11). /v1/blacklist exists in the
   firmware; a 404 makes the speaker keep its stored list (GAP-05).
@@ -21,12 +21,12 @@ def client():
     return TestClient(app)
 
 
-def test_streaming_token_is_an_empty_200_without_authorization(client):
+def test_streaming_token_is_an_empty_200_with_a_fixed_authorization(client):
     response = client.get("/streaming/device/AABBCCDDEEFF/streaming_token")
 
     assert response.status_code == 200
     assert response.content == b""
-    assert "authorization" not in {k.lower() for k in response.headers}
+    assert response.headers["Authorization"] == "opencloudtouch"
 
 
 @pytest.mark.parametrize(

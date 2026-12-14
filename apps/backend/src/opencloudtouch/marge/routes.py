@@ -220,12 +220,14 @@ async def scmudc_reporting(device_id: str) -> Response:
 async def streaming_token(device_id: str) -> Response:
     """Auth-server info (firmware ``MargeClient::AuthServerInfoRequest``, GAP-12).
 
-    The callback reads only the status and an optional ``Authorization`` header
-    (stored as the OAuth server token for music services OCT does not replace); the
-    body is never read. A 200 without that header leaves the token empty.
+    The callback reads only the status and the ``Authorization`` header, never the body.
+    The speaker stores the value unchecked and sends it back as ``Authorization`` when it
+    refreshes a Spotify or Amazon login. It also logs the value: never put a secret here.
     """
     logger.info("[MARGE] Auth-server info requested by %s", clip_for_log(device_id, 64))
-    return Response(status_code=200)
+    response = Response(status_code=200)
+    _set_token_header(response, "Authorization", "opencloudtouch")
+    return response
 
 
 # ---------------------------------------------------------------------------

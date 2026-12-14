@@ -55,10 +55,12 @@ test("the speaker's support upload succeeds against OCT", async ({ request }) =>
 });
 
 test("the speaker accepted OCT's auth-server answer at its last boot", () => {
-  // GAP-12: the callback reads the status only; "Failed with status" would mean a rejection
+  // GAP-12: "Failed with status" would mean a rejection
   const line = logread("AuthServerInfoRequestCB");
   expect(line, "speaker booted against this OCT since its log rotated").not.toBe("");
   expect(line).not.toContain("Failed");
+  // The Authorization header arrived: the speaker logs the token it stores (OCT's is no secret)
+  expect(logread("HandleAuthServerInfoRequestSuccessCB")).toContain("opencloudtouch");
 });
 
 test("an HTTPS stream plays without a rewrite to HTTP", async () => {

@@ -39,6 +39,20 @@ mean the same. An empty list would only delete a list stored earlier, so OCT doe
 Evidence: static analysis of BoseApp 27.0.6 (0x19198c, 0x192520, 0x196078). In two boot logs of a SoundTouch 10 the request failed
 because the network was not up yet. A request that reached OCT has not been seen.
 
+## Token for the music service sign-in
+
+`GET /streaming/device/{device}/streaming_token` asks for the token of the sign-in server for music services. OCT answers 200 with an
+empty body and `Authorization: opencloudtouch`.
+
+- Header name: exactly `Authorization` (compared case-sensitively). The body is ignored.
+- Value: any printable text. The speaker neither checks its form nor adds `Bearer`; it stores the value and sends it back as
+  `Authorization` when it refreshes a Spotify or Amazon login at `/oauth/device/...`. Radio and media servers do not use it.
+- The speaker writes the value to its log, so it must not be a secret.
+- The form Bose used is unknown. One project describes letters, digits, `+` and `/`, others send made-up values.
+- OCT does not serve `/oauth/...`, so a linked Spotify or Amazon account still cannot refresh its login.
+
+Evidence: static analysis of BoseApp, STSCertified and libSTSClient 27.0.6. The fixed value has not been checked on a speaker yet.
+
 ## Playback
 
 - Orion/local radio: `GET /core02/svc-bmx-adapter-orion/prod/orion/station?data=...`, `GET /bmx/orion/now-playing`, `POST /bmx/orion/reporting`.

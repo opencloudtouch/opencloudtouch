@@ -1,9 +1,10 @@
-"""The speaker finds ``Refresh``/``Credentials`` case-sensitively: check the wire bytes."""
+"""The speaker finds its token headers case-sensitively: check the wire bytes."""
 
 import asyncio
 import socket
 from unittest.mock import AsyncMock
 
+import pytest
 import uvicorn
 
 from opencloudtouch.core.dependencies import get_marge_service
@@ -11,11 +12,11 @@ from opencloudtouch.main import app
 from opencloudtouch.marge.service import MargeService
 
 
-def _raw_get(port: int) -> bytes:
+def _raw_get(port: int, path: str) -> bytes:
     with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
         sock.sendall(
-            b"GET /streaming/account/acc/full HTTP/1.1\r\n"
-            b"Host: x\r\nConnection: close\r\n\r\n"
+            f"GET {path} HTTP/1.1\r\n".encode()
+            + b"Host: x\r\nConnection: close\r\n\r\n"
         )
         data = b""
         while chunk := sock.recv(4096):
@@ -23,7 +24,14 @@ def _raw_get(port: int) -> bytes:
     return data
 
 
-async def test_refresh_header_keeps_its_casing_on_the_wire():
+@pytest.mark.parametrize(
+    ("path", "header"),
+    [
+        ("/streaming/account/acc/full", b"Refresh: tok-1"),
+        ("/streaming/device/AABB/streaming_token", b"Authorization: opencloudtouch"),
+    ],
+)
+async def test_token_header_keeps_its_casing_on_the_wire(path, header):
     marge = AsyncMock(spec=MargeService)
     marge.resolve_caller = AsyncMock(return_value=("AABB", "tok-1"))
     marge.device_name = AsyncMock(return_value=None)
@@ -38,10 +46,10 @@ async def test_refresh_header_keeps_its_casing_on_the_wire():
         while not server.started:
             await asyncio.sleep(0.01)
         port = server.servers[0].sockets[0].getsockname()[1]
-        raw = await asyncio.to_thread(_raw_get, port)
+        raw = await asyncio.to_thread(_raw_get, port, path)
     finally:
         server.should_exit = True
         await task
         app.dependency_overrides.pop(get_marge_service, None)
 
-    assert b"\r\nRefresh: tok-1\r\n" in raw
+    assert b"\r\n" + header + b"\r\n" in raw

@@ -2472,12 +2472,14 @@ paths:
         GAP-12).
 
 
-        The callback reads only the status and an optional ``Authorization`` header
+        The callback reads only the status and the ``Authorization`` header, never
+        the body.
 
-        (stored as the OAuth server token for music services OCT does not replace);
-        the
+        The speaker stores the value unchecked and sends it back as ``Authorization``
+        when it
 
-        body is never read. A 200 without that header leaves the token empty.'
+        refreshes a Spotify or Amazon login. It also logs the value: never put a secret
+        here.'
       operationId: streaming_token_streaming_device__device_id__streaming_token_get
       parameters:
       - name: device_id
