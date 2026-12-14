@@ -30,7 +30,7 @@ _DEBOUNCE_SECONDS = 15.0
 _MAX_PROBE_HISTORY = 100  # Max entries for _last_probe and _last_metadata
 
 # Callback type: (device_id, station_name) -> stream_url | None
-GetStreamUrl = Callable[[str, str], Awaitable[str | None]]
+GetStreamUrl = Callable[..., Awaitable[str | None]]
 
 
 class IcyWorker:
@@ -122,7 +122,9 @@ class IcyWorker:
             return None
 
         # Resolve stream URL from preset DB
-        stream_url = await self._get_stream_url(event.device_id, info.station_name)
+        stream_url = await self._get_stream_url(
+            event.device_id, info.station_name, info
+        )
         if not stream_url:
             logger.debug(
                 "No stream URL found for station %r on device %s",
@@ -194,7 +196,9 @@ class IcyWorker:
         if not self._should_probe(event.device_id, info.station_name):
             return None
 
-        stream_url = await self._get_stream_url(event.device_id, info.station_name)
+        stream_url = await self._get_stream_url(
+            event.device_id, info.station_name, info
+        )
         if not stream_url:
             return None
 

@@ -308,4 +308,69 @@ describe("useDeviceEvents", () => {
     expect(ControllableEventSource.instances).toHaveLength(2);
     unmount();
   });
+
+  it("reconnects when the stream goes silent: a dead connection raises no error event", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderHook(() => useDeviceEvents());
+      act(() => ControllableEventSource.instances[0]!.simulateOpen());
+      // the server sends a heartbeat every 15 s: silence for a minute means the stream is dead
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(ControllableEventSource.instances.length).toBeGreaterThan(1);
+      expect(ControllableEventSource.instances[0]!.close).toHaveBeenCalled();
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the connection while heartbeats arrive", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderHook(() => useDeviceEvents());
+      const source = ControllableEventSource.instances[0]!;
+      act(() => source.simulateOpen());
+      for (let i = 0; i < 8; i++) {
+        act(() => {
+          vi.advanceTimersByTime(15_000);
+          source.emit("heartbeat", "{}");
+        });
+      }
+      expect(ControllableEventSource.instances).toHaveLength(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reconnects when the browser reports the network is back", () => {
+    const { unmount } = renderHook(() => useDeviceEvents());
+    act(() => ControllableEventSource.instances[0]!.simulateOpen());
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(ControllableEventSource.instances).toHaveLength(2);
+    unmount();
+  });
+
+  it("reconnects when the tab becomes visible and the stream has been silent", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderHook(() => useDeviceEvents());
+      const source = ControllableEventSource.instances[0]!;
+      act(() => source.simulateOpen());
+      act(() => {
+        vi.advanceTimersByTime(41_000);
+      });
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(ControllableEventSource.instances.length).toBeGreaterThan(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
