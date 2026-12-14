@@ -38,11 +38,15 @@ def _np_event(
     )
 
 
-async def _stream_url_found(_device_id: str, _station: str, _info: object = None) -> str | None:
+async def _stream_url_found(
+    _device_id: str, _station: str, _info: object = None
+) -> str | None:
     return "http://wdr-wdr2.icecast.wdr.de/wdr/wdr2/live/mp3/128"
 
 
-async def _stream_url_not_found(_device_id: str, _station: str, _info: object = None) -> str | None:
+async def _stream_url_not_found(
+    _device_id: str, _station: str, _info: object = None
+) -> str | None:
     return None
 
 
@@ -70,7 +74,9 @@ class TestIcyWorkerSkipsNonRadio:
     async def test_skips_stopped_radio(self) -> None:
         """Stopped radio playback must not trigger stream URL resolution."""
 
-        async def should_not_resolve(_device_id: str, _station: str, _info: object = None) -> str | None:
+        async def should_not_resolve(
+            _device_id: str, _station: str, _info: object = None
+        ) -> str | None:
             pytest.fail("stream URL must not be resolved for stopped playback")
 
         worker = IcyWorker(get_stream_url=should_not_resolve)
