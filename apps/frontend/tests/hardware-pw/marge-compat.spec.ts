@@ -63,6 +63,15 @@ test("the speaker accepted OCT's auth-server answer at its last boot", () => {
   expect(logread("HandleAuthServerInfoRequestSuccessCB")).toContain("opencloudtouch");
 });
 
+test("the speaker and OCT agree on its name after a boot", async ({ request }) => {
+  // GAP-08: /full carries the name OCT knows and the speaker takes over a different one
+  const info = await (await fetch(`http://${ip}:8090/info`)).text();
+  const { devices } = await (await request.get(`${oct}/api/devices`)).json();
+  const known = devices.find((d: { device_id: string }) => d.device_id === deviceId);
+  expect(known.name).not.toBe("");
+  expect(info).toContain(`<name>${known.name}</name>`);
+});
+
 test("an HTTPS stream plays without a rewrite to HTTP", async () => {
   // An Orion custom station; OCT decodes padded url-safe base64
   const orion = (streamUrl: string) => {

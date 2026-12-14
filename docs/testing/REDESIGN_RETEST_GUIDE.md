@@ -882,7 +882,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Antworten, die der Lautsprecher nicht braucht, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort statt eines erfundenen JSON. Die Liste der Radiodienste nennt nur noch TuneIn und Internetradio mit den Angaben, die der Lautsprecher braucht. |
+| **Was wurde geändert** | Antworten, die der Lautsprecher nicht braucht, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort mit der Kopfzeile `Authorization: opencloudtouch` statt eines erfundenen JSON. Die Liste der Radiodienste nennt nur noch TuneIn und Internetradio mit den Angaben, die der Lautsprecher braucht. OCT schickt dem Lautsprecher beim Start auch den Namen, den es für ihn kennt. Die Suche erkennt zusätzlich Bose-Modelle mit der zweiten Kennung der Bose-App (nur mit einem solchen Modell prüfbar). |
 | **Altes Verhalten** | Für den Lautsprecher gleich; OCT lieferte erfundene Inhalte, die die Firmware nie liest. |
 | **Vorher** | Lautsprecher mit OCT gekoppelt (T06). |
 
@@ -893,9 +893,10 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Erwartet**
 - Keine Zeile „Unserved firmware call“, Presets und „Zuletzt gespielt“ unverändert.
+- Der Lautsprecher heißt in OCT und in der Bose-App wie vor dem Neustart.
 - Beide Sender spielen.
 
-**Automatisch:** `tests/hardware-pw/marge-compat.spec.ts` (Test „auth-server answer“).
+**Automatisch:** `tests/hardware-pw/marge-compat.spec.ts` (Tests „auth-server answer“ und „agree on its name“).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

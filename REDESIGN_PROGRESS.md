@@ -1044,6 +1044,15 @@ Closes the open hardware item of task 71 (wizard path).
   speaker's own. A connected speaker stores a rename only after OCT answered 200 (0x2bfd7c,
   0x2d3c36), so OCT cannot miss it. Remaining case: a rename while the speaker is not connected to
   an account. Not yet checked on a speaker.
+- **GAP-12, header added:** `streaming_token` answers with `Authorization: opencloudtouch`. The
+  speaker copies the value unchecked (`STSOAuth2::UseBoseAuthServer`, libSTSClient 0x10effc) into the
+  token refresh of Spotify and Amazon and logs it, hence a fixed value without a secret. Not yet
+  checked on a speaker; `marge-compat.spec.ts` expects the value in the speaker log.
+- **GAP-06, checked on the Testgeraet (SoundTouch 10):** all redirected Bose names pointed at a PC
+  that recorded ports 80 and 443 for 12 minutes after a reboot (and in standby, without playback): no
+  connection. The speaker could reach both ports (self-test before). So OCT needs no listener on 80/443
+  for a boot of this model; the host entries stay, they do no harm. Not covered: playback, updates and
+  other models. The hosts file was restored byte-exact afterwards.
 - **GAP-28:** the Bose app (27.0.2) searches all models the same way, Lifestyle, Cinemate and SA-5
   included, and recognises them only by two id prefixes (`BO5EBO5E-F00D-F00D-FEED-`,
   `FEEDBO5E-5AFE-F00D-FEED-`). OCT accepts both now and no longer requires port 8091. No speaker
