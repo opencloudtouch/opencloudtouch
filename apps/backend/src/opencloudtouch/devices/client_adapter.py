@@ -795,6 +795,21 @@ class BoseDeviceClientAdapter(DeviceClient):
             for entry in root.iter("sourceItem")
         ]
 
+    async def get_preset_item(self, preset_number: int) -> ContentItem | None:
+        """The ContentItem the speaker stores in a preset slot, None for an empty slot."""
+        root = self._parse(await self._send("/presets"), "/presets")
+        for preset in root.iter("preset"):
+            item = preset.find("ContentItem")
+            if preset.get("id") == str(preset_number) and item is not None:
+                return ContentItem(
+                    source=item.get("source", ""),
+                    location=item.get("location", ""),
+                    source_account=item.get("sourceAccount", ""),
+                    name=item.findtext("itemName", ""),
+                    item_type=item.get("type", ""),
+                )
+        return None
+
     async def browse_stored_music(
         self,
         source_account: str,

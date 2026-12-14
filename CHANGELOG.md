@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Marge and BMX answers follow what the firmware reads: routes no firmware calls are removed and the streaming token call gets an empty answer (GAP-11/12/15/37)
 - Stereo pairs: play/pause, stop, next/previous, shuffle and repeat now reach the speaker that is the pair's master at that moment; the speakers move this role by themselves (for example with Bluetooth) and the other speaker ignores these keys. Presets, volume and power still go to the left speaker.
 - Setup wizard and docs: say which speaker functions OCT does not replace (the voice assistant Alexa and the firmware's usage statistics still contact outside servers; block them in the router) (GAP-21)
+- Stereo pairs: a preset started from standby now plays the station stored on the left speaker, also when the right speaker is the master; before, the speakers played the preset the right speaker has in the same slot.
 - Stereo pairs: the pair card and the create dialog no longer call the left speaker the main speaker, because the speakers change that role by themselves; the dialog now only says that the pair uses the presets of the left speaker.
 
 ### Security

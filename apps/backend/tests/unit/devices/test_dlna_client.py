@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from opencloudtouch.core.exceptions import DeviceConnectionError
-from opencloudtouch.devices.client import SpeakerSource, StoredMusicItem
+from opencloudtouch.devices.client import ContentItem, SpeakerSource, StoredMusicItem
 from opencloudtouch.devices.client_adapter import BoseDeviceClientAdapter
 from opencloudtouch.devices.mock_client import MockDeviceClient
 
@@ -218,6 +218,26 @@ async def test_read_calls_raise_on_failure(adapter, http, response):
         await adapter.get_source_list()
     with pytest.raises(DeviceConnectionError):
         await adapter.list_media_servers()
+
+
+async def test_preset_item_is_read_as_the_speaker_stores_it(adapter, http):
+    http.get.return_value = _response(
+        '<presets><preset id="2"><ContentItem source="TUNEIN" location="/s2" />'
+        '</preset><preset id="3"><ContentItem source="LOCAL_INTERNET_RADIO" '
+        'type="stationurl" location="http://192.0.2.9/o?data=a&amp;b" '
+        'sourceAccount="acc" isPresetable="true"><itemName>News &amp; Talk</itemName>'
+        "</ContentItem></preset></presets>"
+    )
+
+    assert await adapter.get_preset_item(3) == ContentItem(
+        "LOCAL_INTERNET_RADIO",
+        "http://192.0.2.9/o?data=a&b",
+        "acc",
+        "News & Talk",
+        "stationurl",
+    )
+    assert await adapter.get_preset_item(4) is None
+    assert http.get.call_args.args[0] == "http://192.0.2.50:8090/presets"
 
 
 async def test_mock_lists_registered_servers():

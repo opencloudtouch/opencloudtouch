@@ -1,11 +1,15 @@
-"""Transport keys of a stereo pair go to the master the speaker reports (GAP-44)."""
+"""Keys of a stereo pair follow the master the speaker reports (GAP-44)."""
 
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from opencloudtouch.devices.client import SHUFFLE_REPEAT_KEYS
+from opencloudtouch.core.exceptions import (
+    CodedApiError,
+    DeviceCommandRejectedError,
+)
+from opencloudtouch.devices.client import SHUFFLE_REPEAT_KEYS, ContentItem
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.stereo_pairs.group_client import GroupState
 from opencloudtouch.stereo_pairs.mock_group_client import InMemorySpeakerNetwork
@@ -22,6 +26,7 @@ TRANSPORT = (
     "PREV_TRACK",
     *SHUFFLE_REPEAT_KEYS,
 )
+LEFT_PRESET = ContentItem("LOCAL_INTERNET_RADIO", "/left3", "", "Left 3", "stationurl")
 
 
 @pytest.fixture
@@ -53,11 +58,44 @@ def pressed():
 
 
 @pytest.fixture
-def service(pairs, network, devices, pressed):
+def speaker():
+    """What every speaker answers: source, volume, preset 3 and its /select error."""
+    return SimpleNamespace(
+        source="STANDBY", volume=7, presets={3: LEFT_PRESET}, rejects=None
+    )
+
+
+@pytest.fixture
+def selected():
+    """(ip, item) of every /select that reached a speaker."""
+    return []
+
+
+@pytest.fixture
+def service(pairs, network, devices, pressed, speaker, selected):
     def device_client(base_url):
         ip = base_url.removeprefix("http://").split(":")[0]
         client = AsyncMock()
-        client.press_key.side_effect = lambda key, _state: pressed.append((ip, key))
+
+        def press(key, _state):
+            speaker.volume = 10  # the firmware's turn-on volume
+            pressed.append((ip, key))
+
+        client.press_key.side_effect = press
+        client.get_volume.side_effect = lambda: SimpleNamespace(actual=speaker.volume)
+        client.set_volume.side_effect = lambda level: setattr(speaker, "volume", level)
+        client.get_now_playing.side_effect = lambda: SimpleNamespace(
+            source=speaker.source
+        )
+        client.get_preset_item.side_effect = speaker.presets.get
+
+        def select(item):
+            if speaker.rejects:
+                raise speaker.rejects
+            speaker.volume = 10
+            selected.append((ip, item))
+
+        client.select_content_item.side_effect = select
         return client
 
     device_repo = AsyncMock()
@@ -158,7 +196,7 @@ class TestStereoKeyRouting:
         assert pressed == [(IPS[LEFT], "PLAY_PAUSE")]
         assert network.speakers[IPS[LEFT]].calls == []
 
-    @pytest.mark.parametrize("key", ["PRESET_1", "POWER", "MUTE", "VOLUME_UP"])
+    @pytest.mark.parametrize("key", ["POWER", "MUTE", "VOLUME_UP"])
     async def test_other_keys_stay_on_the_requested_speaker(
         self, service, network, pressed, key
     ):
@@ -168,3 +206,77 @@ class TestStereoKeyRouting:
 
         assert pressed == [(IPS[LEFT], key)]
         assert network.speakers[IPS[LEFT]].calls == []
+
+
+@pytest.mark.asyncio
+class TestStereoPresetStart:
+    """In standby the speaker passes only the slot number on, and its master plays its
+    own preset of that slot (hardware T61)."""
+
+    async def test_standby_pair_plays_the_requested_speakers_preset_on_the_master(
+        self, service, network, pressed, selected
+    ):
+        report_master(network, RIGHT)
+
+        await service.press_key(LEFT, "PRESET_3")
+
+        assert selected == [(IPS[RIGHT], LEFT_PRESET)]
+        assert pressed == []
+
+    async def test_start_keeps_the_volume_the_pair_had_in_standby(
+        self, service, network, speaker
+    ):
+        report_master(network, RIGHT)
+
+        await service.press_key(LEFT, "PRESET_3")
+
+        assert speaker.volume == 7
+
+    async def test_running_pair_keeps_the_key(
+        self, service, network, speaker, pressed, selected
+    ):
+        report_master(network, RIGHT)
+        speaker.source = "TUNEIN"
+
+        await service.press_key(LEFT, "PRESET_3")
+
+        assert pressed == [(IPS[LEFT], "PRESET_3")]
+        assert selected == []
+
+    async def test_unmoved_master_keeps_the_key(
+        self, service, network, pressed, selected
+    ):
+        report_master(network, LEFT)
+
+        await service.press_key(LEFT, "PRESET_3")
+
+        assert pressed == [(IPS[LEFT], "PRESET_3")]
+        assert selected == []
+
+    async def test_empty_slot_keeps_the_key(self, service, network, pressed, selected):
+        report_master(network, RIGHT)
+
+        await service.press_key(LEFT, "PRESET_4")
+
+        assert pressed == [(IPS[LEFT], "PRESET_4")]
+        assert selected == []
+
+    async def test_unpaired_speaker_keeps_the_key(
+        self, service, network, pressed, selected
+    ):
+        await service.press_key(SINGLE, "PRESET_3")
+
+        assert pressed == [(IPS[SINGLE], "PRESET_3")]
+        assert selected == []
+
+    async def test_refused_preset_is_reported_and_no_other_station_starts(
+        self, service, network, speaker, pressed
+    ):
+        report_master(network, RIGHT)
+        speaker.rejects = DeviceCommandRejectedError(IPS[RIGHT], "1005")
+
+        with pytest.raises(CodedApiError) as error:
+            await service.press_key(LEFT, "PRESET_3")
+
+        assert error.value.status_code == 502
+        assert pressed == []

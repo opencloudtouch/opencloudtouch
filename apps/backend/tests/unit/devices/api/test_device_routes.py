@@ -21,6 +21,7 @@ from opencloudtouch.core.dependencies import (
     get_settings_service,
 )
 from opencloudtouch.core.exceptions import (
+    CodedApiError,
     DeviceConnectionError,
     DeviceNotFoundError,
     DomainValidationError,
@@ -809,6 +810,18 @@ class TestKeyPressEndpoint:
         response = client.post("/api/devices/AABBCC112233/key?key=BOGUS_KEY")
 
         assert response.status_code == 400
+
+    def test_press_key_coded_error_keeps_its_status_and_code(
+        self, client, mock_device_service
+    ):
+        mock_device_service.press_key = AsyncMock(
+            side_effect=CodedApiError(502, "play_failed", "The speaker could not play")
+        )
+
+        response = client.post("/api/devices/AABBCC112233/key?key=PRESET_1")
+
+        assert response.status_code == 502
+        assert response.json()["code"] == "play_failed"
 
     def test_press_key_generic_exception_returns_500(self, client, mock_device_service):
         """Test key press returns 500 on generic exception."""
