@@ -1615,6 +1615,8 @@
     "reconnectingHint": "Reconnexion automatique. Les actions lancées maintenant peuvent ne pas afficher leur résultat.",
     "lostTitle": "Pas de connexion à OCT",
     "lostHint": "La page n'a pas pu se reconnecter. Les états affichés peuvent être périmés.",
-    "connectNow": "Se connecter maintenant"
+    "connectNow": "Se connecter maintenant",
+    "offlineTitle": "Cet appareil est hors ligne",
+    "offlineHint": "Pas de réseau. La page se reconnecte d'elle-même dès son retour. Les états affichés peuvent être périmés."
   }
 }

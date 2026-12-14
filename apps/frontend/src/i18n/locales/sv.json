@@ -1615,6 +1615,8 @@
     "reconnectingHint": "Återansluter automatiskt. Åtgärder du trycker på nu visar kanske inte sitt resultat.",
     "lostTitle": "Ingen anslutning till OCT",
     "lostHint": "Sidan kunde inte återansluta. Visade lägen kan vara föråldrade.",
-    "connectNow": "Anslut nu"
+    "connectNow": "Anslut nu",
+    "offlineTitle": "Den här enheten är offline",
+    "offlineHint": "Inget nätverk. Sidan ansluter igen av sig själv när det är tillbaka. Visade lägen kan vara föråldrade."
   }
 }

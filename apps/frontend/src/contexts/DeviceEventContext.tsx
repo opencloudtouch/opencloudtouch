@@ -5,13 +5,24 @@
  * Components subscribe to specific (eventType, deviceId) pairs.
  */
 
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, useEffect, type ReactNode } from "react";
+import { onRecovered } from "../reachability/reachability";
 import { useDeviceEvents, type UseDeviceEventsReturn } from "../hooks/useDeviceEvents";
 
 const DeviceEventContext = createContext<UseDeviceEventsReturn | null>(null);
 
 export function DeviceEventProvider({ children }: Readonly<{ children: ReactNode }>) {
   const deviceEvents = useDeviceEvents();
+  const { status, reconnect } = deviceEvents;
+
+  // OCT answers again: a stream that is not open is rebuilt now instead of at its next retry.
+  useEffect(
+    () =>
+      onRecovered(() => {
+        if (status !== "connected") reconnect();
+      }),
+    [status, reconnect]
+  );
 
   return <DeviceEventContext value={deviceEvents}>{children}</DeviceEventContext>;
 }

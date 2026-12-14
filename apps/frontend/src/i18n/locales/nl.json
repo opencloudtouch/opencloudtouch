@@ -1615,6 +1615,8 @@
     "reconnectingHint": "Er wordt automatisch opnieuw verbonden. Acties die je nu aanraakt tonen mogelijk geen resultaat.",
     "lostTitle": "Geen verbinding met OCT",
     "lostHint": "De pagina kon niet opnieuw verbinden. Getoonde statussen kunnen verouderd zijn.",
-    "connectNow": "Nu verbinden"
+    "connectNow": "Nu verbinden",
+    "offlineTitle": "Dit apparaat is offline",
+    "offlineHint": "Geen netwerk. De pagina verbindt vanzelf opnieuw zodra het terug is. Getoonde statussen kunnen verouderd zijn."
   }
 }

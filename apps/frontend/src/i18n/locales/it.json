@@ -1615,6 +1615,8 @@
     "reconnectingHint": "Riconnessione automatica. Le azioni toccate ora potrebbero non mostrare il risultato.",
     "lostTitle": "Nessuna connessione a OCT",
     "lostHint": "La pagina non è riuscita a riconnettersi. Gli stati mostrati potrebbero non essere aggiornati.",
-    "connectNow": "Connetti ora"
+    "connectNow": "Connetti ora",
+    "offlineTitle": "Questo dispositivo è offline",
+    "offlineHint": "Nessuna rete. La pagina si ricollega da sola appena torna. Gli stati mostrati potrebbero essere obsoleti."
   }
 }
