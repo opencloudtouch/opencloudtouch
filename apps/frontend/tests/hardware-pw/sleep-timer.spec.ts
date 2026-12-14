@@ -14,6 +14,7 @@ const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 const testId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
 const otherId = process.env.CYPRESS_HW_OTHER_DEVICE_ID ?? "";
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !testId || !otherId || process.env.CYPRESS_HW_SLEEP !== "1",
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_OTHER_DEVICE_ID and _HW_SLEEP=1"
@@ -68,6 +69,7 @@ async function toStandby(id: string) {
 test.beforeAll(async ({ request }) => {
   for (const id of [testId, otherId]) {
     ips[id] = (await (await request.get(`${oct}/api/devices/${id}`)).json()).ip;
+    // Never starts over someone's playback: skipped unless the speaker is in standby.
     test.skip(!(await speaker(id, "/now_playing")).includes('source="STANDBY"'), `${id} in use`);
   }
 });

@@ -83,7 +83,8 @@ async def test_healthy_speaker_reports_ok_everywhere():
     assert _by_id(report)["firmware"].evidence["version"].startswith("27.0.6")
     assert all(f.next_step for f in report.findings)
     codes = [f.code for f in report.findings]
-    assert len(set(codes)) == len(codes) and all("." in c for c in codes)
+    assert len(set(codes)) == len(codes)
+    assert all("." in c for c in codes)
 
 
 @pytest.mark.asyncio
@@ -190,7 +191,8 @@ async def test_export_is_redacted_and_bounded():
     exported = redact_report(report)
     text = json.dumps(exported)
 
-    assert _IP not in text and "192.168.1.11" not in text
+    assert _IP not in text
+    assert "192.168.1.11" not in text
     assert "7345043" not in text
     assert "SECRET" not in text
     # The deviceID is the speaker's MAC address: only its last four characters remain
@@ -339,7 +341,8 @@ class TestMilestone10Findings:
         assert finding.status == status
         assert finding.evidence["signal"] == signal
         dumped = json.dumps(finding.evidence)
-        assert "HomeNet" not in dumped and "AABBCCDDEEFF" not in dumped
+        assert "HomeNet" not in dumped
+        assert "AABBCCDDEEFF" not in dumped
 
     @respx.mock
     async def test_unreadable_network_info_is_unknown(self):

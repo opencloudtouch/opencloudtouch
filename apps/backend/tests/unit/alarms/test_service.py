@@ -150,14 +150,17 @@ async def test_create_list_update_delete(service):
     alarm = await service.create(
         AlarmIn(device_id="A", time="07:15", days=[0, 1], preset=3)
     )
-    assert (
-        alarm.id and alarm.enabled and alarm.duration is None and not alarm.raise_volume
-    )
+    assert alarm.id
+    assert alarm.enabled
+    assert alarm.duration is None
+    assert not alarm.raise_volume
     assert [a.id for a in await service.list()] == [alarm.id]
     changed = await service.update(
         alarm.id, AlarmIn(device_id="A", time="08:00", preset=1)
     )
-    assert changed is not None and changed.time == "08:00" and changed.days == []
+    assert changed is not None
+    assert changed.time == "08:00"
+    assert changed.days == []
     assert await service.delete(alarm.id) is True
     assert await service.list() == []
     assert (
@@ -182,7 +185,8 @@ async def test_firing_from_standby_keeps_the_standby_volume(service):
     assert speaker.keys == ["PRESET_2"]
     assert speaker.volumes == [18]  # set back after the firmware's turn-on volume
     stored = (await service.list())[0]
-    assert stored.last_result == "played" and stored.last_run_at is not None
+    assert stored.last_result == "played"
+    assert stored.last_run_at is not None
     assert stored.last_run_at.tzinfo is not None  # the browser may be in another zone
     assert stored.enabled  # a repeating alarm stays on
 
@@ -207,7 +211,8 @@ async def test_a_one_time_alarm_switches_itself_off(service):
     alarm = await service.create(AlarmIn(device_id="A", time="07:00", preset=2))
     await service.fire(alarm)
     stored = (await service.list())[0]
-    assert stored.enabled is False and service.speaker.volume == 30
+    assert stored.enabled is False
+    assert service.speaker.volume == 30
 
 
 async def test_a_volume_changed_by_hand_stops_the_fade(service):
@@ -325,7 +330,8 @@ async def test_tick_fires_the_alarms_due_since_the_last_check(service):
 
     service.fire = record
     await service.tick(WED, datetime(2026, 12, 9, 6, 50))
-    assert fired == [due.id] and off.id not in fired
+    assert fired == [due.id]
+    assert off.id not in fired
 
 
 async def test_an_alarm_saved_after_its_time_does_not_ring_at_once(service):

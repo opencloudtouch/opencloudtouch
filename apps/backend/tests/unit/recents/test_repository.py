@@ -348,7 +348,8 @@ class TestFirmwareRecentsRules:
         recents = await recents_repo.get_recents("DEV1")
 
         assert len(recents) == 50
-        assert recents[0].location == "/s54" and recents[-1].location == "/s5"
+        assert recents[0].location == "/s54"
+        assert recents[-1].location == "/s5"
 
     @pytest.mark.asyncio
     async def test_same_location_through_two_sources_stays_two_recents(

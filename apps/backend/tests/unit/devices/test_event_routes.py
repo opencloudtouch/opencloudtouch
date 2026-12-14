@@ -70,7 +70,8 @@ class TestEventToSSE:
         sse = _event_to_sse(event)
         assert sse.startswith("event: presets\n")
         data = json.loads(sse.split("data: ")[1].strip())
-        assert data["device_id"] == "D3" and data["presets"] == presets
+        assert data["device_id"] == "D3"
+        assert data["presets"] == presets
         assert set(data) == {"device_id", "presets", "schema_version", "timestamp"}
 
     def test_metadata_enriched_event(self):
@@ -189,7 +190,8 @@ class TestSSEEndpoint:
         messages = [msg async for msg in _stream_events(mock_request, state_manager)]
 
         # snapshot only: the device state, then the snapshot marker
-        assert len(messages) == 2 and "event: volume" in messages[0]
+        assert len(messages) == 2
+        assert "event: volume" in messages[0]
         assert "event: snapshot" in messages[1]
 
     @pytest.mark.asyncio
@@ -506,4 +508,5 @@ def test_source_error_payload_documents_not_set_up():
     from opencloudtouch.devices.api.event_models import SseSourceErrorEvent
 
     field = SseSourceErrorEvent.model_fields["not_set_up"]
-    assert field.default is None and "margeURL" in (field.description or "")
+    assert field.default is None
+    assert "margeURL" in (field.description or "")

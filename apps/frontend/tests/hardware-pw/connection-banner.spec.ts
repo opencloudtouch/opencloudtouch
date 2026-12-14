@@ -11,6 +11,7 @@ import { expect, test } from "@playwright/test";
 const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(!oct, "needs CYPRESS_OCT_URL");
 
 test("a blocked event stream shows the notice, then the button, and recovers", async ({ page }) => {

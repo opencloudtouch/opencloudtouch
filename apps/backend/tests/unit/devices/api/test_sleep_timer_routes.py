@@ -68,7 +68,8 @@ def test_zone_member_is_refused(client, timers):
 def test_read_without_a_timer(client, timers):
     timers.get.return_value = None
     body = client.get(URL).json()
-    assert body["ends_at"] is None and body["devices"] == []
+    assert body["ends_at"] is None
+    assert body["devices"] == []
 
 
 def test_cancel(client, timers):

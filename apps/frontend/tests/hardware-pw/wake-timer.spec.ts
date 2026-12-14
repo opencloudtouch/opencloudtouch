@@ -14,6 +14,7 @@ const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 const deviceId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || process.env.CYPRESS_HW_WAKE !== "1",
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID and _HW_WAKE=1"
@@ -33,6 +34,7 @@ const key = async (name: string) => {
 
 test.beforeAll(async ({ request }) => {
   ip = (await (await request.get(`${oct}/api/devices/${deviceId}`)).json()).ip;
+  // Never starts over someone's playback: skipped unless the speaker is in standby.
   test.skip((await source()) !== "STANDBY", "speaker in use");
   await speaker("/volume", "<volume>7</volume>");
 });

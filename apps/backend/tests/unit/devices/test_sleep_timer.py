@@ -76,11 +76,14 @@ async def test_timer_fades_puts_into_standby_and_restores_the_volume():
     service = _service({"A": a})
 
     timer = await service.start("A", 2)
-    assert timer.devices == ["A"] and timer.ends_at is not None
+    assert timer.devices == ["A"]
+    assert timer.ends_at is not None
     await _finish(service, "A")
 
-    assert a.source == "STANDBY" and a.keys == ["POWER"]
-    assert a.volumes[0] < 24 and min(a.volumes) <= 2  # faded down step by step
+    assert a.source == "STANDBY"
+    assert a.keys == ["POWER"]
+    assert a.volumes[0] < 24
+    assert min(a.volumes) <= 2  # faded down step by step
     assert a.volumes == sorted(a.volumes[:-1], reverse=True) + [24]  # then set back
     assert service.get("A") is None
 
@@ -93,7 +96,8 @@ async def test_a_speaker_already_in_standby_is_not_woken():
     await service.start("A", 1)
     await _finish(service, "A")
 
-    assert a.keys == [] and a.source == "STANDBY"
+    assert a.keys == []
+    assert a.source == "STANDBY"
 
 
 @pytest.mark.asyncio
@@ -116,7 +120,8 @@ async def test_a_user_volume_change_stops_the_fade_but_not_the_standby():
     await _finish(service, "A")
 
     assert a.keys == ["POWER"]
-    assert a.volumes[-1] == 30 and len(a.volumes) == 3  # two fade steps, then restore
+    assert a.volumes[-1] == 30
+    assert len(a.volumes) == 3  # two fade steps, then restore
 
 
 @pytest.mark.asyncio
@@ -191,7 +196,8 @@ async def test_cancel_during_the_fade_restores_the_volume():
         await asyncio.sleep(0)
     assert await service.cancel("A") is True
 
-    assert a.volume == 40 and a.keys == []
+    assert a.volume == 40
+    assert a.keys == []
     assert service.get("A") is None
 
 
@@ -201,7 +207,8 @@ async def test_a_new_timer_replaces_the_old_one():
     service = _service({"A": a})
     first = await service.start("A", 30)
     second = await service.start("A", 5)
-    assert service.get("A") is second and first is not second
+    assert service.get("A") is second
+    assert first is not second
 
 
 # Milestone 13, task 80: a timer survives an OCT restart.
@@ -259,10 +266,12 @@ async def test_restore_rearms_a_running_timer_and_drops_an_ended_one(store):
     await asyncio.sleep(0)
 
     restored = service.get("A")
-    assert restored is not None and restored.ends_at == now + timedelta(minutes=10)
+    assert restored is not None
+    assert restored.ends_at == now + timedelta(minutes=10)
     assert 530 < sleeps[0] <= 540  # 10 min left minus the 60 s fade
     # Ended while OCT was down: no late standby, gone from the store
-    assert service.get("B") is None and b.keys == []
+    assert service.get("B") is None
+    assert b.keys == []
     assert [row[0] for row in await store.all()] == ["A"]
     await service.stop()
     assert [row[0] for row in await store.all()] == [

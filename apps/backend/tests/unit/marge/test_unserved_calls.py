@@ -84,7 +84,8 @@ def test_unserved_streaming_call_is_logged_and_answered_404(
 
     assert response.status_code == 404
     assert "text/html" not in response.headers.get("content-type", "")
-    assert method in caplog.text and path in caplog.text
+    assert method in caplog.text
+    assert path in caplog.text
 
 
 def test_unmatched_full_caller_is_recorded_and_cleared_on_match(client, marge):
@@ -111,7 +112,8 @@ class TestUnmatchedRecord:
         service.note_unmatched("10.0.0.5", "123")
 
         record = service.unmatched_caller("10.0.0.5")
-        assert record["account"] == "123" and record["requests"] == 2
+        assert record["account"] == "123"
+        assert record["requests"] == 2
         assert service.unmatched_caller("10.0.0.6") is None
 
     def test_clear_forgets_the_address(self):

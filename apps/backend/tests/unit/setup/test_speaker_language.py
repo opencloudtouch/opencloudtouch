@@ -80,7 +80,8 @@ async def test_a_write_the_speaker_did_not_keep_is_an_error():
 
     assert result.changed is False
     assert result.value == 0
-    assert "0" in result.error and "3" in result.error
+    assert "0" in result.error
+    assert "3" in result.error
 
 
 @pytest.mark.asyncio

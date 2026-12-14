@@ -17,6 +17,7 @@ const testId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
 const otherId = process.env.CYPRESS_HW_OTHER_DEVICE_ID ?? "";
 const multicast = process.env.CYPRESS_HW_MULTICAST === "1";
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !testId || !otherId || process.env.CYPRESS_HW_DISCOVERY !== "1",
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_OTHER_DEVICE_ID and _HW_DISCOVERY=1"
@@ -47,6 +48,7 @@ test("a known speaker outside the manual list is re-probed at its address", asyn
 });
 
 test("the search finds both speakers", async ({ request }) => {
+  // Reads every speaker on the LAN: skipped unless opted in.
   test.skip(!multicast, "reads every speaker on the LAN: opt-in");
   const body = await (await request.get(`${oct}/api/devices/discover`)).json();
   const ips: string[] = (body.devices ?? []).map((d: { ip: string }) => d.ip);
@@ -60,6 +62,7 @@ test("the search finds both speakers", async ({ request }) => {
 });
 
 test("an announcement brings a removed speaker back without a search", async ({ request }) => {
+  // Reads every speaker on the LAN: skipped unless opted in.
   test.skip(!multicast, "reads every speaker on the LAN: opt-in");
   const ids = async () =>
     ((await (await request.get(`${oct}/api/devices`)).json()).devices ?? []).map(

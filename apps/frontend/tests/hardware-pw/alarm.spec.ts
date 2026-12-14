@@ -19,6 +19,7 @@ const slot = Number(process.env.CYPRESS_HW_PRESET);
 
 const timezoneId = "Asia/Tokyo";
 test.use({ locale: "de-DE", timezoneId });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !(slot >= 1 && slot <= 6) || process.env.CYPRESS_HW_ALARM !== "1",
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_PRESET and _HW_ALARM=1"
@@ -33,6 +34,7 @@ const volume = async () => Number(/<actualvolume>(\d+)/.exec(await speaker("/vol
 
 test.beforeAll(async ({ request }) => {
   ip = (await (await request.get(`${oct}/api/devices/${deviceId}`)).json()).ip;
+  // Never starts over someone's playback: skipped unless the speaker is in standby.
   test.skip((await source()) !== "STANDBY", "speaker in use");
   await speaker("/volume", "<volume>1</volume>");
 });

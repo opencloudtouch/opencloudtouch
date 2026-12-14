@@ -16,6 +16,7 @@ const deviceId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
 const slot = Number(process.env.CYPRESS_HW_PRESET);
 const restartCmd = process.env.CYPRESS_HW_RESTART_CMD ?? "";
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct ||
     !deviceId ||
@@ -47,6 +48,7 @@ const timer = async () => {
 
 test.beforeAll(async ({ request }) => {
   ip = (await (await request.get(`${oct}/api/devices/${deviceId}`)).json()).ip;
+  // Never starts over someone's playback: skipped unless the speaker is in standby.
   test.skip((await source()) !== "STANDBY", "speaker in use");
 });
 

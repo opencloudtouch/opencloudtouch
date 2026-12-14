@@ -34,16 +34,21 @@ async def test_old_alarms_keep_their_settings_and_lose_volume_and_fade(tmp_path)
     await repo.initialize()
     try:
         fade, no_fade = await repo.all()
-        assert fade.raise_volume is True and no_fade.raise_volume is False
+        assert fade.raise_volume is True
+        assert no_fade.raise_volume is False
         assert (
             fade.time_zone is None
         )  # rings in the server's time until it is saved again
-        assert fade.duration is None and fade.days == [0, 1] and fade.enabled
-        assert not no_fade.enabled and no_fade.preset == 3
+        assert fade.duration is None
+        assert fade.days == [0, 1]
+        assert fade.enabled
+        assert not no_fade.enabled
+        assert no_fade.preset == 3
         columns = {
             row[1] for row in sqlite3.connect(db).execute("PRAGMA table_info(alarms)")
         }
-        assert "volume" not in columns and "fade_in" not in columns
+        assert "volume" not in columns
+        assert "fade_in" not in columns
     finally:
         await repo.close()
 
