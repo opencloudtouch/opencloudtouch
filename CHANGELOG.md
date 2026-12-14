@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Diagnostics: Retry button on the loading-error screen to reload diagnostics without refreshing the page (#531).
 - DLNA media servers can be browsed page by page from OCT, with a folder filter, an album view, a "whole folder" entry and automatic loading while scrolling; folder lists are read live, discovered servers are cached and rediscovered in the background (see [ADR 009](docs/adr/009-dlna-native-presets-speaker-as-truth.md))
 - Native DLNA presets: a folder or track is stored on the speaker exactly as the speaker's `/navigate` returns it (`POST /api/presets/dlna`); a folder whose first entry is not audio needs a confirmation (409 `dlna_folder_no_audio_first`). The preset list is answered from OCT's rows at once and synced from the speaker in the background; every preset change (from OCT, another app or the speaker) is pushed to all open pages as a `presets` event. A hi-res FLAC track (above 48 kHz) shows a warning before saving, and DLNA preset rows show title and artist
 - Media server setup per speaker (`/api/dlna/native`): list the servers with their live state (`ready`, `not_enabled`, `unavailable`), enable one through the speaker's own registration, remove one; if presets use it, OCT lists the affected slots and "remove anyway" keeps them
