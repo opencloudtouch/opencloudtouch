@@ -718,6 +718,19 @@ LOCATION = "http://192.0.2.78:8091/XD/BO5EBO5E-F00D-F00D-FEED-B92C7D383488.xml"
 
 
 @pytest.mark.asyncio
+async def test_speakers_are_recognised_by_both_ids_on_any_port():
+    """The Bose app checks only these two prefixes, not the port (GAP-28)."""
+    other = "http://192.0.2.79:8200/XD/FEEDBO5E-5AFE-F00D-FEED-B92C7D383489.xml"
+    discovery = SSDPDiscovery()
+    with patch.object(discovery, "_fetch_and_parse_device", AsyncMock()) as fetch:
+        await discovery._fetch_device_descriptions(
+            [LOCATION, other, "http://192.0.2.1:8091/tv.xml"]
+        )
+
+    assert [c.args[1] for c in fetch.await_args_list] == [LOCATION, other]
+
+
+@pytest.mark.asyncio
 async def test_description_yields_the_device_id_not_a_mac():
     client = AsyncMock()
     client.get.return_value = _description("b92c7d383488")

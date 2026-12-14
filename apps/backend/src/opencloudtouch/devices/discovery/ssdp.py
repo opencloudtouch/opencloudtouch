@@ -17,8 +17,7 @@ from xml.etree.ElementTree import Element
 import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
-from opencloudtouch.discovery import SOUNDTOUCH_WEBSERVER_PORT
-from opencloudtouch.oct_core.identity import DeviceIdentity
+from opencloudtouch.oct_core.identity import SPEAKER_UUID, DeviceIdentity
 
 logger = logging.getLogger(__name__)
 
@@ -198,12 +197,8 @@ class SSDPDiscovery:
         devices = {}
 
         # Pre-filter: Only fetch Bose SoundTouch device URLs
-        # Bose devices use the WebServer port and have characteristic BO5EBO5E UUID pattern
         # This avoids fetching XMLs from non-Bose devices (routers, printers, etc.)
-        bose_port = f":{SOUNDTOUCH_WEBSERVER_PORT}/"
-        bose_locations = [
-            loc for loc in locations if bose_port in loc and "BO5EBO5E" in loc
-        ]
+        bose_locations = [loc for loc in locations if SPEAKER_UUID.search(loc)]
 
         if not bose_locations:
             logger.info(

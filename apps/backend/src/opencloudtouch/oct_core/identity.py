@@ -12,8 +12,11 @@ from dataclasses import dataclass
 _DEVICE_ID = re.compile(r"[0-9A-F]{12}")
 # Raw form as the speaker sends it, or the canonical MAC notation in pairs (user input).
 _ACCEPTED = re.compile(r"[0-9A-Fa-f]{12}|(?:[0-9A-Fa-f]{2}[:\-]){5}[0-9A-Fa-f]{2}")
-# Firmware constant prefix of the UPnP UDN; not a valid hex UUID (contains the letter O).
-_UDN_PREFIX = "uuid:BO5EBO5E-F00D-F00D-FEED-"
+# The two prefixes by which the Bose app recognises a speaker, of any model (GAP-28).
+# Firmware constants, not valid hex UUIDs (they contain the letter O).
+SPEAKER_UUID = re.compile(
+    r"(?:BO5EBO5E-F00D|FEEDBO5E-5AFE)-F00D-FEED-([0-9A-Fa-f]{12})(?![0-9A-Fa-f])"
+)
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,7 @@ class DeviceIdentity:
 
     @classmethod
     def from_udn(cls, udn: str) -> "DeviceIdentity":
-        if not udn.startswith(_UDN_PREFIX):
+        match = SPEAKER_UUID.fullmatch(udn.removeprefix("uuid:"))
+        if not match:
             raise ValueError("UDN does not carry the SoundTouch device prefix")
-        return cls.parse(udn[len(_UDN_PREFIX) :])
+        return cls.parse(match.group(1))

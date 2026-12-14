@@ -36,8 +36,9 @@ def test_parse_rejects_values_that_are_not_twelve_hex_digits(raw: str) -> None:
         DeviceIdentity.parse(raw)
 
 
-def test_from_udn_takes_the_firmware_suffix() -> None:
-    udn = f"uuid:BO5EBO5E-F00D-F00D-FEED-{DEVICE_ID}"
+@pytest.mark.parametrize("prefix", ["BO5EBO5E-F00D", "FEEDBO5E-5AFE"])
+def test_from_udn_takes_the_firmware_suffix(prefix: str) -> None:
+    udn = f"uuid:{prefix}-F00D-FEED-{DEVICE_ID}"
     assert DeviceIdentity.from_udn(udn).device_id == DEVICE_ID
 
 
