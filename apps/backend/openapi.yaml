@@ -3891,6 +3891,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServerBackupResponse'
+        '413':
+          description: Backup too large
         '422':
           description: Validation Error
           content:
@@ -4216,6 +4218,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeviceDiagnosticReport'
+        '404':
+          description: Device not found
         '422':
           description: Validation Error
           content:
@@ -4245,6 +4249,8 @@ paths:
           content:
             application/json:
               schema: {}
+        '404':
+          description: Device not found
         '422':
           description: Validation Error
           content:

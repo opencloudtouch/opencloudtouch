@@ -21,7 +21,7 @@ def _alarm_not_found(alarm_id: int):
     raise_coded(404, error_codes.NOT_FOUND, f"Alarm not found: {alarm_id}")
 
 
-@router.get("", response_model=AlarmList)
+@router.get("")
 async def list_alarms(alarms: Alarms) -> AlarmList:
     """All alarms, with the OCT server's local time for alarms without a time zone."""
     now = datetime.now().astimezone()
@@ -30,7 +30,7 @@ async def list_alarms(alarms: Alarms) -> AlarmList:
     )
 
 
-@router.post("", response_model=Alarm, status_code=201, responses=_NOT_FOUND)
+@router.post("", status_code=201, responses=_NOT_FOUND)
 async def create_alarm(body: AlarmIn, alarms: Alarms) -> Alarm:
     """Add an alarm: at the time the speaker wakes on the preset and fades in to the volume."""
     try:
@@ -39,7 +39,7 @@ async def create_alarm(body: AlarmIn, alarms: Alarms) -> Alarm:
         raise DeviceNotFoundError(body.device_id) from exc
 
 
-@router.put("/{alarm_id}", response_model=Alarm, responses=_NOT_FOUND)
+@router.put("/{alarm_id}", responses=_NOT_FOUND)
 async def update_alarm(alarm_id: int, body: AlarmIn, alarms: Alarms) -> Alarm:
     """Change an alarm (also to switch it on or off)."""
     try:

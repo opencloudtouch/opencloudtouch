@@ -154,7 +154,7 @@ async def get_audit_log(
     repo: AuditRepo,
     device_id: str,
     category: Optional[str] = None,
-    limit: int = Query(50, ge=1, le=500),
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
 ):
     """The latest ``limit`` entries of a device (optionally one category), oldest first.
 

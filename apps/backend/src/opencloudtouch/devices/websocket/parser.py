@@ -116,6 +116,11 @@ def parse_event(xml_string: str) -> DeviceEvent | None:
             logger.warning("Unexpected root element: %s", root.tag)
         return None
 
+    return _parse_updates(root, xml_string)
+
+
+def _parse_updates(root: Element, xml_string: str) -> DeviceEvent | None:
+    """Parse an ``<updates>`` message: the first child decides the event type."""
     device_id = root.get("deviceID", "")
     if not device_id:
         logger.warning("Missing deviceID in updates element")

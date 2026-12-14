@@ -33,4 +33,4 @@ async def test_sys_reboot_raises_when_cli_unreachable():
     await server.wait_closed()
 
     with pytest.raises(OSError):
-        await sys_reboot("127.0.0.1", port=port, timeout=2.0)
+        await sys_reboot("127.0.0.1", port=port)

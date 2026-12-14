@@ -7,11 +7,8 @@ removed legacy list_backups/ensure_account_pairing methods, and an edge case
 of _check_config_files_identical.
 """
 
-from unittest.mock import AsyncMock
 
-import pytest
 
-from opencloudtouch.setup.ssh_client import CommandResult
 from opencloudtouch.setup.wizard import WizardService
 
 
@@ -82,14 +79,8 @@ class TestWizardServiceExistingMethods:
 class TestCheckConfigFilesIdenticalMissing:
     """Regression: _check_config_files_identical returns False when configs missing."""
 
-    @pytest.mark.asyncio
-    async def test_missing_configs_returns_false(self):
+    def test_missing_configs_returns_false(self):
         service = WizardService()
-        ssh = AsyncMock()
-        ssh.execute = AsyncMock(
-            return_value=CommandResult(success=True, output="", exit_code=0)
-        )
-
         checks: list[dict] = []
 
         def _add(name, passed, message, data):
@@ -97,10 +88,7 @@ class TestCheckConfigFilesIdenticalMissing:
                 {"name": name, "passed": passed, "message": message, "data": data}
             )
 
-        from opencloudtouch.setup.config_service import SoundTouchConfigService
-
-        all_missing = list(SoundTouchConfigService.CONFIG_CANDIDATES)
-        await service._check_config_files_identical(ssh, all_missing, _add)
+        service._check_config_files_identical(_add)
 
         assert len(checks) == 1
         assert checks[0]["passed"] is True

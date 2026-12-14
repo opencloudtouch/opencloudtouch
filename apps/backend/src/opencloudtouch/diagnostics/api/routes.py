@@ -17,6 +17,7 @@ from opencloudtouch.diagnostics.service import (
 )
 
 router = APIRouter(prefix="/api/diagnostics", tags=["diagnostics"])
+_NOT_FOUND = {404: {"description": "Device not found"}}
 
 
 def get_diagnostics_service(request: Request) -> DiagnosticsService:
@@ -40,7 +41,11 @@ async def _report(
         raise HTTPException(status_code=404, detail=f"Device {device_id} not found")
 
 
-@router.get("/devices/{device_id}", response_model=DeviceDiagnosticReport)
+@router.get(
+    "/devices/{device_id}",
+    response_model=DeviceDiagnosticReport,
+    responses=_NOT_FOUND,
+)
 async def get_device_diagnosis(device_id: str, service: Service):
     """Diagnose one speaker from reads only (no writes, no automatic repair).
 
@@ -50,7 +55,7 @@ async def get_device_diagnosis(device_id: str, service: Service):
     return await _report(service, device_id)
 
 
-@router.get("/devices/{device_id}/export")
+@router.get("/devices/{device_id}/export", responses=_NOT_FOUND)
 async def export_device_diagnosis(device_id: str, service: Service) -> JSONResponse:
     """The same report for sharing: addresses masked, accounts and secrets removed,
     at most 64 KB."""
@@ -79,8 +84,7 @@ class SetLanguageResponse(BaseModel):
 
 @router.post(
     "/devices/{device_id}/language",
-    response_model=SetLanguageResponse,
-    responses={404: {"description": "Device not found"}},
+    responses=_NOT_FOUND,
 )
 async def set_device_language(
     device_id: str, body: SetLanguageRequest, service: Service

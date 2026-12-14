@@ -50,7 +50,7 @@ class LanguageResult:
 
 
 def _url(ip: str) -> str:
-    return f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}/language"  # NOSONAR: speakers serve HTTP only
+    return f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}/language"  # NOSONAR - speakers serve HTTP only
 
 
 async def _read(client: httpx.AsyncClient, ip: str) -> int:

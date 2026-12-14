@@ -46,7 +46,11 @@ def _not_found(exc: LookupError) -> HTTPException:
     return HTTPException(status_code=404, detail=f"Not found: {exc}")
 
 
-@router.post("", status_code=201, response_model=ServerBackupResponse)
+@router.post(
+    "",
+    status_code=201,
+    responses={413: {"description": "Backup too large"}},
+)
 async def create_backup(device_id: str, backups: Backups) -> ServerBackupResponse:
     """Read the speaker's settings and persistence over SSH and keep them on the server."""
     try:
@@ -57,7 +61,7 @@ async def create_backup(device_id: str, backups: Backups) -> ServerBackupRespons
         raise HTTPException(status_code=413, detail=f"Backup too large: {exc}") from exc
 
 
-@router.get("", response_model=list[ServerBackupResponse])
+@router.get("")
 async def list_backups(device_id: str, backups: Backups) -> list[ServerBackupResponse]:
     """The speaker's backups on the server, newest first (at most five are kept)."""
     try:
@@ -74,7 +78,7 @@ async def delete_backup(device_id: str, backup_id: str, backups: Backups) -> Non
         raise _not_found(exc) from exc
 
 
-@router.post("/{backup_id}/restore", response_model=RestoreWizardResponse)
+@router.post("/{backup_id}/restore")
 async def restore_backup(
     device_id: str, backup_id: str, backups: Backups
 ) -> RestoreWizardResponse:

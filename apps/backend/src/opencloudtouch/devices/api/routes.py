@@ -948,7 +948,6 @@ SleepTimers = Annotated[SleepTimerService, Depends(get_sleep_timer_service)]
 
 @router.put(
     "/{device_id}/sleep-timer",
-    response_model=SleepTimerResponse,
     responses={404: {"description": "Device not found"}},
 )
 async def set_sleep_timer(
@@ -966,7 +965,7 @@ async def set_sleep_timer(
     return _timer_response(device_id, timer)
 
 
-@router.get("/{device_id}/sleep-timer", response_model=SleepTimerResponse)
+@router.get("/{device_id}/sleep-timer")
 async def get_sleep_timer(device_id: str, timers: SleepTimers) -> SleepTimerResponse:
     """The running timer of the speaker, if any."""
     return _timer_response(device_id, timers.get(device_id))
@@ -1005,7 +1004,6 @@ def _wake_response(device_id: str, timer: WakeTimer | None) -> WakeTimerResponse
 
 @router.put(
     "/{device_id}/wake-timer",
-    response_model=WakeTimerResponse,
     responses={404: {"description": "Device not found"}},
 )
 async def set_wake_timer(
@@ -1023,7 +1021,7 @@ async def set_wake_timer(
     return _wake_response(device_id, timer)
 
 
-@router.get("/{device_id}/wake-timer", response_model=WakeTimerResponse)
+@router.get("/{device_id}/wake-timer")
 async def get_wake_timer(device_id: str, timers: WakeTimers) -> WakeTimerResponse:
     """The running wake timer of the speaker, if any."""
     return _wake_response(device_id, timers.get(device_id))
