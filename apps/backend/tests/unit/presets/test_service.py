@@ -1132,6 +1132,81 @@ class TestSyncKeepsMetadata:
         )
 
     @pytest.mark.asyncio
+    async def test_sync_keeps_a_tunein_preset_saved_by_oct(
+        self, service, real_mode, mock_repo
+    ):
+        """OCT stores TuneIn stations without a stream URL; the speaker reports its Orion
+        location. That is the same item: logo, source tab and empty URL stay."""
+        existing = _oct_radio_row(
+            station_uuid="s12345",
+            station_name="Exclusively ABBA",
+            station_url="",
+            station_favicon="https://cdn.example.org/abba.png",
+            source_tab="tunein",
+        )
+        mock_repo.get_preset = AsyncMock(return_value=existing)
+        payload = {"streamUrl": "", "name": "Exclusively ABBA", "tuneinId": "s12345"}
+        data = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode()
+        location = (
+            "http://192.168.1.2:7778/core02/svc-bmx-adapter-orion/prod/orion/station"
+            f"?data={data}"
+        )
+        xml = _build_presets_xml(
+            {
+                "id": 1,
+                "source": "LOCAL_INTERNET_RADIO",
+                "location": location,
+                "item_name": "Exclusively ABBA",
+            }
+        )
+        with patch.object(
+            service, "_fetch_device_presets", AsyncMock(return_value=xml)
+        ):
+            await service.sync_presets_from_device("dev-001")
+
+        stored = mock_repo.set_preset.await_args.args[0]
+        assert stored.station_uuid == "s12345"
+        assert stored.station_url == ""
+        assert stored.station_favicon == "https://cdn.example.org/abba.png"
+        assert stored.source_tab == "tunein"
+
+    @pytest.mark.asyncio
+    async def test_sync_tells_same_named_radiobrowser_and_tunein_presets_apart(
+        self, service, real_mode, mock_repo
+    ):
+        """A RadioBrowser preset with the same name as the TuneIn item reported for its
+        slot is a different item: it is not merged and keeps nothing of the old row."""
+        existing = _oct_radio_row(
+            station_uuid="rb-uuid-1",
+            station_name="Exclusively ABBA",
+            station_url="https://stream.example.org/abba.mp3",
+            source_tab="radiobrowser",
+        )
+        mock_repo.get_preset = AsyncMock(return_value=existing)
+        payload = {"streamUrl": "", "name": "Exclusively ABBA", "tuneinId": "s12345"}
+        data = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode()
+        location = (
+            "http://192.168.1.2:7778/core02/svc-bmx-adapter-orion/prod/orion/station"
+            f"?data={data}"
+        )
+        xml = _build_presets_xml(
+            {
+                "id": 1,
+                "source": "LOCAL_INTERNET_RADIO",
+                "location": location,
+                "item_name": "Exclusively ABBA",
+            }
+        )
+        with patch.object(
+            service, "_fetch_device_presets", AsyncMock(return_value=xml)
+        ):
+            await service.sync_presets_from_device("dev-001")
+
+        stored = mock_repo.set_preset.await_args.args[0]
+        assert stored.station_uuid == "tunein_s12345"
+        assert stored.source_tab is None
+
+    @pytest.mark.asyncio
     async def test_sync_keeps_unreadable_slot(self, service, real_mode, mock_repo):
         """L3: a slot the speaker has but OCT cannot read keeps its OCT row."""
         bmx_without_data = "http://content.api.bose.io/bmx-adapter/orion/station"

@@ -723,9 +723,10 @@ class PresetService:
 
         for preset in parsed_presets:
             existing = await self.repository.get_preset(device_id, preset.preset_number)
-            if existing and existing.station_url == preset.station_url:
+            if existing and _is_same_item(existing, preset):
                 # Same item: OCT keeps its metadata and identity (decision 9, L5, N2).
                 preset.station_uuid = existing.station_uuid
+                preset.station_url = existing.station_url
                 preset.source = existing.source
                 preset.station_homepage = existing.station_homepage
                 preset.station_artist = existing.station_artist
@@ -785,6 +786,23 @@ class PresetService:
 
     _fetch_device_presets = staticmethod(fetch_device_presets)
     _fetch_marge_url = staticmethod(fetch_device_marge_url)
+
+
+def _is_same_item(existing: Preset, imported: Preset) -> bool:
+    """True when the speaker's item is the one OCT stored in the slot.
+
+    OCT stores a TuneIn station without a stream URL (it is resolved at play time),
+    while the speaker reports OCT's Orion location for it. That location carries the
+    station's TuneIn id, so it names the same item.
+    """
+    if existing.station_url == imported.station_url:
+        return True
+    tunein_id = orion_station(imported.station_url or "").get("tuneinId")
+    return (
+        bool(tunein_id)
+        and not existing.station_url
+        and existing.station_uuid == tunein_id
+    )
 
 
 async def match_stored_music_preset(
