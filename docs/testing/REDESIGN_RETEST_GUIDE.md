@@ -882,7 +882,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Antworten, die der Lautsprecher nicht braucht, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort mit der Kopfzeile `Authorization: opencloudtouch` statt eines erfundenen JSON. Die Liste der Radiodienste nennt nur noch TuneIn und Internetradio mit den Angaben, die der Lautsprecher braucht. OCT schickt dem Lautsprecher beim Start auch den Namen, den es für ihn kennt. Die Suche erkennt zusätzlich Bose-Modelle mit der zweiten Kennung der Bose-App (nur mit einem solchen Modell prüfbar). |
+| **Was wurde geändert** | Antworten, die der Lautsprecher nicht braucht, sind entfernt (`/v1/systems/…`, `/v1/blacklist`, `/streaming/stats/usage`, `/setMargeAccount`). Die Anfrage `streaming_token` bekommt eine leere Erfolgsantwort statt eines erfundenen JSON. Die Liste der Radiodienste nennt nur noch TuneIn und Internetradio mit den Angaben, die der Lautsprecher braucht. OCT schickt dem Lautsprecher beim Start auch den Namen, den es für ihn kennt. Die Suche erkennt zusätzlich Bose-Modelle mit der zweiten Kennung der Bose-App (nur mit einem solchen Modell prüfbar). |
 | **Altes Verhalten** | Für den Lautsprecher gleich; OCT lieferte erfundene Inhalte, die die Firmware nie liest. |
 | **Vorher** | Lautsprecher mit OCT gekoppelt (T06). |
 

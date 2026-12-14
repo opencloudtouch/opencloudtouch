@@ -44,7 +44,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A started station or preset shows as playing only once the speaker really plays (after its buffering), not while it still buffers; stale now-playing reads are no longer taken over
 - Starting playback from standby keeps the volume the speaker had instead of the firmware's turn-on volume (GAP-32)
 - The account answer for a speaker carries the name OCT knows, as the firmware expects (GAP-08)
-- The answer to the speaker's `streaming_token` call carries the `Authorization` header the firmware reads (GAP-12)
 - Discovery recognises speakers by both ids the Bose app knows and on any port (GAP-28)
 - Grouping speakers from standby keeps the volume each of them had; the firmware wakes them with volume 10
 - Presets of sources OCT does not model itself (Spotify and others) and TuneIn presets of another OCT are handed back to the speaker unchanged instead of being replaced (GAP-36); a preset renamed on the speaker keeps its new name
