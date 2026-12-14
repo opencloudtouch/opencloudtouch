@@ -235,7 +235,7 @@ fieldset.mr-grid {
   box-sizing: border-box;
   display: grid;
   grid-template-columns: var(--touch-target-min) minmax(0, 1fr) auto;
-  column-gap: 4px;
+  column-gap: var(--space-sm);
   align-items: start;
   min-width: 0;
   padding: 4px 4px 12px;
@@ -340,7 +340,7 @@ fieldset.mr-grid {
   content: "";
   position: absolute;
   inset: 14px;
-  background: #fff;
+  background: var(--color-text-primary);
   opacity: 0;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
     center / contain no-repeat;

@@ -94,4 +94,42 @@ describe("ServerBackups", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("unusable");
   });
+
+  it("shows a failed load as an error with a retry, not as an empty list", async () => {
+    const load = vi
+      .spyOn(api, "listBackups")
+      .mockRejectedValueOnce(new Error("Server unreachable"))
+      .mockResolvedValue([BACKUP]);
+    view();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Server unreachable");
+    expect(screen.queryByTestId("backup-empty")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findAllByTestId("backup-item")).toHaveLength(1);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("marks deleting as destructive and keeps the consequence next to the buttons", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    view();
+    expect(await screen.findByTestId("backup-delete")).toHaveClass("btn-danger-outline");
+    expect(screen.getByTestId("backup-restore")).not.toHaveClass("btn-danger-outline");
+    expect(screen.getByTestId("backup-create-hint")).toHaveTextContent("music-service logins");
+  });
+
+  it("lists date, size and checksum as separate facts", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    view();
+    const facts = within(await screen.findByTestId("backup-item")).getAllByRole("listitem");
+    expect(facts).toHaveLength(3);
+    expect(facts[1]).toHaveTextContent("46 KB");
+    expect(facts[2]).toHaveTextContent("aaaaaaaaaaaa");
+  });
+
+  it("gives the empty list an icon and a sentence", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([]);
+    view();
+    expect(await screen.findByTestId("backup-empty")).toHaveTextContent("No backup yet.");
+  });
 });

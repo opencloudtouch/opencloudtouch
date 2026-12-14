@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { Icon } from "../components/Icon";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useDevices } from "../hooks/useDevices";
 import {
@@ -17,12 +18,14 @@ import {
 } from "../api/backups";
 import { getErrorMessage } from "../api/types";
 import "./Diagnostics.css";
+import "./ServerBackups.css";
 
 type Pending = { kind: "restore" | "delete"; backup: ServerBackup } | null;
 
 function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: string }>) {
   const { t } = useTranslation();
   const [backups, setBackups] = useState<ServerBackup[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Pending>(null);
@@ -30,9 +33,9 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
   const load = useCallback(async () => {
     try {
       setBackups(await listBackups(deviceId));
+      setLoadError(null);
     } catch (err) {
-      setBackups([]);
-      setStatus({ ok: false, text: getErrorMessage(err) });
+      setLoadError(getErrorMessage(err));
     }
   }, [deviceId]);
 
@@ -104,38 +107,58 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
             {status.text}
           </p>
         )}
-        {backups === null ? (
+        <p className="ui-field-hint" data-testid="backup-create-hint">
+          {t("backups.createHint")}
+        </p>
+        {loadError ? (
+          <div className="bk-error">
+            <p className="ui-field-error" role="alert">
+              {loadError}
+            </p>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : backups === null ? (
           <p className="ui-small">{t("backups.loading")}</p>
         ) : backups.length === 0 ? (
-          <p className="ui-small" data-testid="backup-empty">
-            {t("backups.none")}
-          </p>
+          <div className="ui-state" data-testid="backup-empty">
+            <div className="ui-state-icon" aria-hidden="true">
+              {Icon.Server(32)}
+            </div>
+            <h3>{t("backups.none")}</h3>
+          </div>
         ) : (
-          <ul data-testid="backup-list">
+          <ul className="bk-list" data-testid="backup-list">
             {backups.map((b) => (
-              <li key={b.id} data-testid="backup-item">
-                <span>
-                  {new Date(b.created_at).toLocaleString()} · {(b.size / 1024).toFixed(0)} KB ·{" "}
-                  <code title={b.sha256}>{b.sha256.slice(0, 12)}</code>
-                </span>{" "}
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={busy}
-                  onClick={() => setPending({ kind: "restore", backup: b })}
-                  data-testid="backup-restore"
-                >
-                  {t("backups.restore")}
-                </button>{" "}
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={busy}
-                  onClick={() => setPending({ kind: "delete", backup: b })}
-                  data-testid="backup-delete"
-                >
-                  {t("backups.delete")}
-                </button>
+              <li key={b.id} className="bk-item">
+                <ul className="bk-facts" data-testid="backup-item">
+                  <li className="bk-fact--main">{new Date(b.created_at).toLocaleString()}</li>
+                  <li>{(b.size / 1024).toFixed(0)} KB</li>
+                  <li>
+                    <code title={b.sha256}>{b.sha256.slice(0, 12)}</code>
+                  </li>
+                </ul>
+                <div className="bk-actions">
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={busy}
+                    onClick={() => setPending({ kind: "restore", backup: b })}
+                    data-testid="backup-restore"
+                  >
+                    {t("backups.restore")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger-outline btn-sm"
+                    disabled={busy}
+                    onClick={() => setPending({ kind: "delete", backup: b })}
+                    data-testid="backup-delete"
+                  >
+                    {t("backups.delete")}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

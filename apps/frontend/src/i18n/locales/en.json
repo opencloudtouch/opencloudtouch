@@ -1523,9 +1523,10 @@
   },
   "backups": {
     "title": "Backups on the OCT server",
-    "intro": "OCT can back up a speaker's settings (service addresses, account, preset files) on the server. A backup holds music-service logins, so it stays on the server. A restore writes back what the setup wizard changed and restarts the speaker.",
+    "intro": "OCT can back up a speaker's settings on the server.",
     "linkHint": "Backups on the OCT server",
     "create": "Back up now",
+    "createHint": "A backup holds music-service logins; it stays on the server.",
     "created": "Backup created.",
     "none": "No backup yet.",
     "loading": "Loading …",

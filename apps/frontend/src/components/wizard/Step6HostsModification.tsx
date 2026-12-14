@@ -134,6 +134,7 @@ export default function Step6HostsModification({
                 {REQUIRED_DOMAINS.map((domain) => (
                   <label key={domain} className="hosts-domain-item required">
                     <input
+                      className="ui-check"
                       type="checkbox"
                       checked={selectedDomains.includes(domain)}
                       onChange={() => handleDomainToggle(domain)}
@@ -158,6 +159,7 @@ export default function Step6HostsModification({
                 {OPTIONAL_DOMAINS.map((domain) => (
                   <label key={domain} className="hosts-domain-item">
                     <input
+                      className="ui-check"
                       type="checkbox"
                       checked={selectedDomains.includes(domain)}
                       onChange={() => handleDomainToggle(domain)}

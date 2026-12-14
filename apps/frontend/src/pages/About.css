@@ -127,7 +127,14 @@
 .ab-name--monthly {
   font-weight: var(--font-weight-bold);
   color: #f5c542;
-  background: linear-gradient(105deg, #e8a92b 0%, #f5c542 35%, #fff 50%, #f5c542 65%, #e8a92b 100%)
+  background: linear-gradient(
+      105deg,
+      #e8a92b 0%,
+      #f5c542 35%,
+      var(--color-text-primary) 50%,
+      #f5c542 65%,
+      #e8a92b 100%
+    )
     100% 0 / 250% 100% no-repeat;
   -webkit-background-clip: text;
   background-clip: text;

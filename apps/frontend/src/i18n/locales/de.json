@@ -1523,9 +1523,10 @@
   },
   "backups": {
     "title": "Sicherungen auf dem OCT-Server",
-    "intro": "OCT kann die Einstellungen eines Lautsprechers (Dienstadressen, Konto, Presets-Dateien) auf dem Server sichern. Die Sicherung enthält Anmeldedaten von Musikdiensten und bleibt deshalb auf dem Server. Beim Wiederherstellen schreibt OCT zurück, was der Setup-Assistent geändert hat, und startet den Lautsprecher neu.",
+    "intro": "OCT kann die Einstellungen eines Lautsprechers auf dem Server sichern.",
     "linkHint": "Sicherungen auf dem OCT-Server",
     "create": "Jetzt sichern",
+    "createHint": "Ein Backup enthält Musikdienst-Logins und bleibt auf dem Server.",
     "created": "Sicherung erstellt.",
     "none": "Noch keine Sicherung.",
     "loading": "Wird geladen …",
