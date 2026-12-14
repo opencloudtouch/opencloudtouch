@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 
 from opencloudtouch.core.exceptions import DomainValidationError
 from opencloudtouch.devices.adapter import get_device_client
+from opencloudtouch.devices.client import DeviceClient
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 
 logger = logging.getLogger(__name__)
@@ -161,6 +162,29 @@ class SleepTimerService:
                 if self._store is not None:
                     await self._store.delete(timer.device_id)
 
+    @staticmethod
+    async def _fade_step(
+        clients: dict[str, DeviceClient],
+        start: dict[str, int],
+        fading: dict[str, int],
+        steps_left: int,
+        steps: int,
+    ) -> None:
+        """Set each fading speaker to the share of its start volume that is left."""
+        for device_id, client in clients.items():
+            if device_id not in fading:  # changed by hand earlier
+                continue
+            if (await client.get_volume()).actual != fading[device_id]:
+                logger.info(
+                    "Sleep timer: volume of %s changed by hand, fade stopped",
+                    device_id,
+                )
+                del fading[device_id]
+                continue
+            level = round(start[device_id] * steps_left / steps)
+            await client.set_volume(level)
+            fading[device_id] = level
+
     async def _fade_and_standby(self, targets: list[tuple[str, str]]) -> None:
         clients = {device_id: await self._client(ip) for device_id, ip in targets}
         start: dict[str, int] = {}
@@ -170,19 +194,7 @@ class SleepTimerService:
             fading = dict(start)  # device -> volume OCT last set
             steps = FADE_SECONDS // STEP_SECONDS
             for step in range(1, steps + 1):
-                for device_id, client in clients.items():
-                    if device_id not in fading:  # changed by hand earlier
-                        continue
-                    if (await client.get_volume()).actual != fading[device_id]:
-                        logger.info(
-                            "Sleep timer: volume of %s changed by hand, fade stopped",
-                            device_id,
-                        )
-                        del fading[device_id]
-                        continue
-                    level = round(start[device_id] * (steps - step) / steps)
-                    await client.set_volume(level)
-                    fading[device_id] = level
+                await self._fade_step(clients, start, fading, steps - step, steps)
                 await self._sleep(STEP_SECONDS)
             for device_id, client in clients.items():  # zone master first
                 if (await client.get_now_playing()).source != "STANDBY":
