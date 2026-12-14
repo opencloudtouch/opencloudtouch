@@ -58,3 +58,16 @@ async def test_a_slave_of_the_same_zone_stays():
     await service.add_members("M1", ["S1"])
 
     zone_repo.remove_member.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_release_log_line_is_one_clipped_line(caplog):
+    service, _ = _service(SimpleNamespace(id=3, master_device_id="M2"))
+    hostile = "S1\nforged entry " + "x" * 100
+
+    with caplog.at_level("INFO"):
+        await service._release_from_other_zones("M1", [hostile])
+
+    line = next(r.getMessage() for r in caplog.records if "loses" in r.getMessage())
+    assert "\n" not in line
+    assert "more)" in line

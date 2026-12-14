@@ -85,8 +85,8 @@ class ZoneService:
                 logger.info(
                     "Zone %d loses %s: it moved to the zone of %s",
                     old.id,
-                    slave_id,
-                    master_id,
+                    clip_for_log(slave_id, 64),
+                    clip_for_log(master_id, 64),
                 )
                 await self.zone_repo.remove_member(old.id, slave_id)
 
