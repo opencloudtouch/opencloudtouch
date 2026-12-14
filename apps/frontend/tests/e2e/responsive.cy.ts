@@ -196,7 +196,7 @@ describe("Responsive layout", { retries: 0 }, () => {
           cy.get(".progress-step .step-connector").should("have.length", 4);
           cy.get(".progress-step .step-connector").each(($c) => {
             expect(getComputedStyle($c[0]!).backgroundColor, "connector colour").to.equal(
-              "rgb(76, 175, 80)"
+              "rgb(129, 199, 132)" // --color-success
             );
           });
         }
@@ -255,7 +255,7 @@ describe("Responsive layout", { retries: 0 }, () => {
           cy.get(".progress-step .step-connector").should("have.length", 4);
           cy.get(".progress-step .step-connector").each(($c) => {
             expect(getComputedStyle($c[0]!).backgroundColor, "connector colour").to.equal(
-              "rgb(76, 175, 80)"
+              "rgb(129, 199, 132)" // --color-success
             );
           });
         }
