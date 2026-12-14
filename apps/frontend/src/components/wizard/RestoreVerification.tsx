@@ -117,12 +117,9 @@ export default function RestoreVerification({
     failed: t("restore.verification.failed"),
     outcome_unknown: t("restore.verification.unknown"),
   };
-  const tone =
-    phase === "succeeded"
-      ? "success"
-      : phase === "failed" || phase === "outcome_unknown"
-        ? "warning"
-        : "";
+  let toneClass = "";
+  if (phase === "succeeded") toneClass = " wz-status--success";
+  else if (done) toneClass = " wz-status--warning";
 
   return (
     <WizardStep
@@ -136,7 +133,7 @@ export default function RestoreVerification({
       nextLabel={t("restore.verification.continue")}
     >
       <div
-        className={`restore-verification__state wz-status ${tone ? `wz-status--${tone}` : ""}`}
+        className={`restore-verification__state wz-status${toneClass}`}
         role={done ? "alert" : "status"}
         aria-live="polite"
         data-phase={phase}

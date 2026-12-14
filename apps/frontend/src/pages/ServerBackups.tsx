@@ -3,7 +3,7 @@
  * holds the speaker's settings and service logins, so it is only listed here, never offered
  * for download. A restore writes back what OCT's setup changed and restarts the speaker.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
@@ -77,6 +77,67 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     });
   }
 
+  let list: ReactNode;
+  if (loadError) {
+    list = (
+      <div className="bk-error">
+        <p className="ui-field-error" role="alert">
+          {loadError}
+        </p>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  } else if (backups === null) {
+    list = <p className="ui-small">{t("backups.loading")}</p>;
+  } else if (backups.length === 0) {
+    list = (
+      <div className="ui-state" data-testid="backup-empty">
+        <div className="ui-state-icon" aria-hidden="true">
+          {Icon.Server(32)}
+        </div>
+        <h3>{t("backups.none")}</h3>
+      </div>
+    );
+  } else {
+    list = (
+      <ul className="bk-list" data-testid="backup-list">
+        {backups.map((b) => (
+          <li key={b.id} className="bk-item">
+            <ul className="bk-facts" data-testid="backup-item">
+              <li className="bk-fact--main">{new Date(b.created_at).toLocaleString()}</li>
+              <li>{(b.size / 1024).toFixed(0)} KB</li>
+              <li>
+                <code title={b.sha256}>{b.sha256.slice(0, 12)}</code>
+              </li>
+            </ul>
+            <div className="bk-actions">
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={busy}
+                onClick={() => setPending({ kind: "restore", backup: b })}
+                data-testid="backup-restore"
+              >
+                {t("backups.restore")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger-outline btn-sm"
+                disabled={busy}
+                onClick={() => setPending({ kind: "delete", backup: b })}
+                data-testid="backup-delete"
+              >
+                {t("backups.delete")}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <section className="dg-section" aria-labelledby={`bk-${deviceId}`} data-testid="device-backups">
       <h2 id={`bk-${deviceId}`} className="ui-h2">
@@ -98,71 +159,20 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
         >
           {t("backups.create")}
         </button>
-        {status && (
-          <p
-            className={status.ok ? "ui-small" : "ui-field-error"}
-            role={status.ok ? "status" : "alert"}
-            data-testid="backup-status"
-          >
-            {status.text}
-          </p>
-        )}
+        {status &&
+          (status.ok ? (
+            <output className="ui-small" data-testid="backup-status">
+              {status.text}
+            </output>
+          ) : (
+            <p className="ui-field-error" role="alert" data-testid="backup-status">
+              {status.text}
+            </p>
+          ))}
         <p className="ui-field-hint" data-testid="backup-create-hint">
           {t("backups.createHint")}
         </p>
-        {loadError ? (
-          <div className="bk-error">
-            <p className="ui-field-error" role="alert">
-              {loadError}
-            </p>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>
-              {t("common.retry")}
-            </button>
-          </div>
-        ) : backups === null ? (
-          <p className="ui-small">{t("backups.loading")}</p>
-        ) : backups.length === 0 ? (
-          <div className="ui-state" data-testid="backup-empty">
-            <div className="ui-state-icon" aria-hidden="true">
-              {Icon.Server(32)}
-            </div>
-            <h3>{t("backups.none")}</h3>
-          </div>
-        ) : (
-          <ul className="bk-list" data-testid="backup-list">
-            {backups.map((b) => (
-              <li key={b.id} className="bk-item">
-                <ul className="bk-facts" data-testid="backup-item">
-                  <li className="bk-fact--main">{new Date(b.created_at).toLocaleString()}</li>
-                  <li>{(b.size / 1024).toFixed(0)} KB</li>
-                  <li>
-                    <code title={b.sha256}>{b.sha256.slice(0, 12)}</code>
-                  </li>
-                </ul>
-                <div className="bk-actions">
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    disabled={busy}
-                    onClick={() => setPending({ kind: "restore", backup: b })}
-                    data-testid="backup-restore"
-                  >
-                    {t("backups.restore")}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger-outline btn-sm"
-                    disabled={busy}
-                    onClick={() => setPending({ kind: "delete", backup: b })}
-                    data-testid="backup-delete"
-                  >
-                    {t("backups.delete")}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+        {list}
       </div>
       <ConfirmDialog
         open={pending !== null}
@@ -187,10 +197,8 @@ export default function ServerBackups() {
     <div className="dg" data-testid="server-backups-page">
       <h1 className="ui-h1">{t("backups.title")}</h1>
       <p>{t("backups.intro")}</p>
-      {isLoading ? (
-        <p className="ui-small">{t("backups.loading")}</p>
-      ) : devices.length === 0 ? (
-        <p className="ui-small">{t("backups.noDevices")}</p>
+      {isLoading || devices.length === 0 ? (
+        <p className="ui-small">{t(isLoading ? "backups.loading" : "backups.noDevices")}</p>
       ) : (
         devices.map((d) => <DeviceBackups key={d.device_id} deviceId={d.device_id} name={d.name} />)
       )}

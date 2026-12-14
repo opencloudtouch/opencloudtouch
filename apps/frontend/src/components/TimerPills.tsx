@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
@@ -59,6 +59,103 @@ function clockLabel(minuteOfDay: number): string {
   return `${h}:${m}`;
 }
 
+function chip(
+  label: ReactNode,
+  onClick: () => void,
+  opts: { cls?: string; aria?: string; testId?: string } = {}
+) {
+  return (
+    <button
+      type="button"
+      className={opts.cls ? `tm-chip ${opts.cls}` : "tm-chip"}
+      aria-label={opts.aria}
+      data-testid={opts.testId}
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  );
+}
+
+function stepper(
+  value: string,
+  onMinus: () => void,
+  onPlus: () => void,
+  minusLabel: string,
+  plusLabel: string,
+  startLabel: string,
+  onStart: () => void
+) {
+  return (
+    <>
+      {chip("−", onMinus, { aria: minusLabel })}
+      <span className="tm-value" aria-live="polite">
+        {value}
+      </span>
+      {chip("+", onPlus, { aria: plusLabel })}
+      {chip(startLabel, onStart, { cls: "tm-chip--go", testId: "tm-start" })}
+    </>
+  );
+}
+
+/** The two pills in rest: each shows its timer, a tap opens the picker (the wake pill may link away). */
+function PillRow({
+  sleepRemaining,
+  wakeAt,
+  sleepDisabled,
+  wakeDisabled,
+  canWake,
+  alarmsPath,
+  sleepPillRef,
+  wakePillRef,
+  onOpen,
+}: Readonly<{
+  sleepRemaining: number | null;
+  wakeAt: number | null;
+  sleepDisabled: boolean;
+  wakeDisabled: boolean;
+  canWake: boolean;
+  alarmsPath: string;
+  sleepPillRef: RefObject<HTMLButtonElement | null>;
+  wakePillRef: RefObject<HTMLButtonElement | null>;
+  onOpen: (which: Exclude<Open, null>) => void;
+}>) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div className="tm-row">
+      <button
+        ref={sleepPillRef}
+        type="button"
+        className={`tm-pill${sleepRemaining === null ? "" : " tm-pill--on"}`}
+        disabled={sleepDisabled}
+        onClick={() => onOpen("sleep")}
+        data-testid="tm-sleep"
+      >
+        {Icon.Moon(18)}
+        {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
+      </button>
+      {canWake ? (
+        <button
+          ref={wakePillRef}
+          type="button"
+          className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
+          disabled={wakeDisabled}
+          onClick={() => onOpen("wake")}
+          data-testid="tm-wake"
+        >
+          {Icon.Sun(18)}
+          {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
+        </button>
+      ) : (
+        <Link className="tm-pill" to={alarmsPath} data-testid="tm-wake">
+          {Icon.Sun(18)}
+          {t("timer.wake")}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 /**
  * Sleep timer (switch off in X minutes) and wake timer (switch on in X hours or at a time) as one
  * row under the device name. Two pills; a tap turns the row into the picker for that timer, a
@@ -106,22 +203,6 @@ export default function TimerPills({
     setOpen(which);
   };
 
-  const chip = (
-    label: ReactNode,
-    onClick: () => void,
-    opts: { cls?: string; aria?: string; testId?: string } = {}
-  ) => (
-    <button
-      type="button"
-      className={`tm-chip${opts.cls ? ` ${opts.cls}` : ""}`}
-      aria-label={opts.aria}
-      data-testid={opts.testId}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-
   const closeButton = (
     <button
       type="button"
@@ -132,24 +213,6 @@ export default function TimerPills({
     >
       {Icon.X(18)}
     </button>
-  );
-
-  const stepper = (
-    value: string,
-    onMinus: () => void,
-    onPlus: () => void,
-    minusLabel: string,
-    plusLabel: string,
-    onStart: () => void
-  ) => (
-    <>
-      {chip("−", onMinus, { aria: minusLabel })}
-      <span className="tm-value" aria-live="polite">
-        {value}
-      </span>
-      {chip("+", onPlus, { aria: plusLabel })}
-      {chip(t("timer.start"), onStart, { cls: "tm-chip--go", testId: "tm-start" })}
-    </>
   );
 
   let picker: ReactNode = null;
@@ -179,6 +242,7 @@ export default function TimerPills({
         () => setSleepCustom((v) => Math.min(SLEEP_MAX, v + SLEEP_STEP)),
         t("timer.minusMinutes", { value: SLEEP_STEP }),
         t("timer.plusMinutes", { value: SLEEP_STEP }),
+        t("timer.start"),
         () => {
           onSleepStart(sleepCustom);
           close();
@@ -229,6 +293,7 @@ export default function TimerPills({
         () => setWakeCustom((v) => (v + WAKE_STEP) % DAY),
         t("timer.minusMinutes", { value: WAKE_STEP }),
         t("timer.plusMinutes", { value: WAKE_STEP }),
+        t("timer.start"),
         () => {
           onWakeStart?.(secondsUntil(wakeCustom));
           close();
@@ -257,39 +322,19 @@ export default function TimerPills({
   }
 
   return (
-    <div className="tm" role="group" aria-label={t("timer.title")} data-testid="timer-pills">
+    <fieldset className="tm" aria-label={t("timer.title")} data-testid="timer-pills">
       {open === null ? (
-        <div className="tm-row">
-          <button
-            ref={sleepPillRef}
-            type="button"
-            className={`tm-pill${sleepRemaining === null ? "" : " tm-pill--on"}`}
-            disabled={sleepDisabled}
-            onClick={() => openPicker("sleep")}
-            data-testid="tm-sleep"
-          >
-            {Icon.Moon(18)}
-            {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
-          </button>
-          {onWakeStart ? (
-            <button
-              ref={wakePillRef}
-              type="button"
-              className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
-              disabled={wakeDisabled}
-              onClick={() => openPicker("wake")}
-              data-testid="tm-wake"
-            >
-              {Icon.Sun(18)}
-              {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
-            </button>
-          ) : (
-            <Link className="tm-pill" to={alarmsPath} data-testid="tm-wake">
-              {Icon.Sun(18)}
-              {t("timer.wake")}
-            </Link>
-          )}
-        </div>
+        <PillRow
+          sleepRemaining={sleepRemaining}
+          wakeAt={wakeAt}
+          sleepDisabled={sleepDisabled}
+          wakeDisabled={wakeDisabled}
+          canWake={onWakeStart !== undefined}
+          alarmsPath={alarmsPath}
+          sleepPillRef={sleepPillRef}
+          wakePillRef={wakePillRef}
+          onOpen={openPicker}
+        />
       ) : (
         <>
           <div className="tm-row" ref={rowRef}>
@@ -303,6 +348,6 @@ export default function TimerPills({
           )}
         </>
       )}
-    </div>
+    </fieldset>
   );
 }

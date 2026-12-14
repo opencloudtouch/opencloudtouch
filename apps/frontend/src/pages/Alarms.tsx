@@ -58,7 +58,7 @@ function inBrowserTime({ time, days = [], time_zone, next_run_at }: Alarm) {
     86_400_000;
   return {
     time: `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`,
-    days: days.map((day) => (day + shift + 7) % 7).sort(),
+    days: days.map((day) => (day + shift + 7) % 7).sort((a, b) => a - b),
   };
 }
 
@@ -101,7 +101,11 @@ function AlarmForm({
   const names = usePresetNames(alarm.device_id);
   const days = alarm.days ?? [];
   const toggleDay = (day: number) =>
-    set({ days: days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort() });
+    set({
+      days: days.includes(day)
+        ? days.filter((d) => d !== day)
+        : [...days, day].sort((a, b) => a - b),
+    });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -200,7 +204,7 @@ function AlarmForm({
       </label>
       <fieldset className="ui-field al-durations">
         <legend className="ui-label">{t("alarms.duration")}</legend>
-        <div className="al-daybar" role="group">
+        <div className="al-daybar">
           {DURATIONS.map((minutes) => (
             <button
               key={minutes}
@@ -433,14 +437,14 @@ export default function Alarms() {
       <p className="ui-small" data-testid="alarm-needs-oct">
         {t("alarms.needsOct")}
       </p>
-      {status && (
-        <p
-          className={status.ok ? "ui-small" : "ui-field-error"}
-          role={status.ok ? "status" : "alert"}
-        >
-          {status.text}
-        </p>
-      )}
+      {status &&
+        (status.ok ? (
+          <output className="ui-small">{status.text}</output>
+        ) : (
+          <p className="ui-field-error" role="alert">
+            {status.text}
+          </p>
+        ))}
       {editing ? (
         <AlarmForm
           initial={editing.alarm}

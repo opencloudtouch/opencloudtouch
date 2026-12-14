@@ -27,7 +27,7 @@ const onBrowserClock = (instant: string | null | undefined, serverTime: string) 
  * Sleep timer and wake timer of one speaker. OCT keeps both (the speaker has none); neither
  * depends on the state of the speaker. Recurring wake-ups live on the alarm page.
  */
-export default function DeviceTimers({ deviceId, zoneMember }: Props) {
+export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) {
   const { t } = useTranslation();
   const { show: showToast } = useToast();
   const [sleep, setSleep] = useState<(SleepTimer & { endsAt: number }) | null>(null);
