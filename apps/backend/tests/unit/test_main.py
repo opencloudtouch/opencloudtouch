@@ -691,8 +691,9 @@ async def test_ws_state_hook_reconciles_presets_even_if_a_migration_fails():
     )
     app.state.preset_service = MagicMock(on_connection_state=AsyncMock())
 
+    hook = _ws_state_hook(app)
     with pytest.raises(RuntimeError):
-        await _ws_state_hook(app)("DEV1", ConnectionState.CONNECTED)
+        await hook("DEV1", ConnectionState.CONNECTED)
 
     app.state.preset_service.on_connection_state.assert_awaited_once()
 

@@ -17,11 +17,13 @@ const BOOT_MS = 240000;
 const device = `${oct}/api/devices/${encodeURIComponent(deviceId)}`;
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(!oct || !deviceId || !reboot, "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_REBOOT=1");
 test.setTimeout(BOOT_MS + 120000);
 
 test("offline and back online without a reload", async ({ page, request }) => {
   const playing = await (await request.get(`${device}/now-playing`)).json();
+  // Never starts over someone's playback: skipped while the speaker plays.
   test.skip(playing?.state === "PLAY_STATE", "speaker plays: not rebooting it");
 
   await page.goto(`/?device=${encodeURIComponent(deviceId)}`);

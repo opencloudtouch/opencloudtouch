@@ -97,7 +97,8 @@ async def test_backup_is_stored_with_checksums(tmp_path):
 
     info = await service.create("689E194F7D2F")
 
-    assert info.size == len(archive) and len(info.sha256) == 64
+    assert info.size == len(archive)
+    assert len(info.sha256) == 64
     assert set(info.files) == {"mnt/nv/OverrideSdkPrivateCfg.xml", "etc/hosts"}
     assert [b.id for b in service.list("689E194F7D2F")] == [info.id]
     stored = tmp_path / "backups" / "689E194F7D2F" / f"{info.id}.tar"
@@ -147,7 +148,8 @@ async def test_restore_writes_oct_setup_files_and_reboots(tmp_path):
 
     result = await service.restore("689E194F7D2F", info.id)
 
-    assert result.success and result.device_rebooted
+    assert result.success
+    assert result.device_rebooted
     assert written == {
         "/mnt/nv/OverrideSdkPrivateCfg.xml": _OVERRIDE,
         "/etc/hosts": "127.0.0.1 localhost\n",
@@ -181,5 +183,6 @@ async def test_an_invalid_override_is_never_written(tmp_path):
 
     result = await service.restore("689E194F7D2F", info.id)
 
-    assert not result.success and not result.device_rebooted
+    assert not result.success
+    assert not result.device_rebooted
     assert written == {}

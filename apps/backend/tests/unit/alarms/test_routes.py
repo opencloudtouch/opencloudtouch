@@ -38,16 +38,21 @@ async def test_create_list_update_delete(client):
     created = client.post("/api/alarms", json=BODY)
     assert created.status_code == 201
     alarm = created.json()
-    assert alarm["duration"] is None and alarm["raise_volume"] is False
-    assert alarm["enabled"] is True and "volume" not in alarm and "fade_in" not in alarm
+    assert alarm["duration"] is None
+    assert alarm["raise_volume"] is False
+    assert alarm["enabled"] is True
+    assert "volume" not in alarm
+    assert "fade_in" not in alarm
     assert alarm["last_result"] is None
 
     listed = client.get("/api/alarms").json()
     assert [a["id"] for a in listed["alarms"]] == [alarm["id"]]
-    assert listed["server_time"] and listed["time_zone"]
+    assert listed["server_time"]
+    assert listed["time_zone"]
 
     changed = client.put(f"/api/alarms/{alarm['id']}", json={**BODY, "enabled": False})
-    assert changed.status_code == 200 and changed.json()["enabled"] is False
+    assert changed.status_code == 200
+    assert changed.json()["enabled"] is False
 
     assert client.delete(f"/api/alarms/{alarm['id']}").status_code == 204
     assert client.get("/api/alarms").json()["alarms"] == []
@@ -112,4 +117,5 @@ async def test_invalid_alarms_are_refused(client, change):
 @pytest.mark.parametrize("duration", [15, 30, 60, 90, None])
 async def test_the_allowed_durations(client, duration):
     response = client.post("/api/alarms", json={**BODY, "duration": duration})
-    assert response.status_code == 201 and response.json()["duration"] == duration
+    assert response.status_code == 201
+    assert response.json()["duration"] == duration

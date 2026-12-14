@@ -22,6 +22,7 @@ const BOOT_MS = 240000;
 const ART = "http://img.example.org/oct-preset-art.png";
 const device = `${oct}/api/devices/${encodeURIComponent(deviceId)}`;
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !ip || !(slot >= 1 && slot <= 6) || !reboot,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_PRESET, _HW_REBOOT=1, OCT_HW_SPEAKER_IP"
@@ -38,6 +39,7 @@ const speakerSlot = async () =>
 
 test("the picture of a preset stored on the speaker survives a reboot", async ({ request }) => {
   expect(await get("/info"), "speaker set up with this OCT").toContain(new URL(oct).host);
+  // Never starts over someone's playback: skipped unless the speaker is in standby.
   test.skip(!(await get("/now_playing")).includes('source="STANDBY"'), "speaker in use");
   expect(await speakerSlot(), "the slot must be empty").toBe("");
 

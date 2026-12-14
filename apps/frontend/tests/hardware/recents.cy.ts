@@ -55,7 +55,7 @@ function play(ip: string, slot: number, location: string) {
         slots = [...String(xml).matchAll(/<preset id="(\d)"[\s\S]*?location="([^"]*)"/g)]
           .map((m) => ({ slot: Number(m[1]), location: m[2] ?? "" }))
           .slice(0, 2);
-        expect(slots.length, "filled presets on the speaker").to.eq(2);
+        expect(slots, "filled presets on the speaker").to.have.lengthOf(2);
       });
     });
     cy.request(`${device}/now-playing`).then(({ body }) => {

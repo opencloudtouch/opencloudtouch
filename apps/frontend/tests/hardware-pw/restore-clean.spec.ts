@@ -33,6 +33,7 @@ const python = process.env.CYPRESS_HW_PYTHON ?? "python";
 const BOOT_MS = 300000;
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !enabled,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_RESTORE=1, _HW_REBOOT=1, OCT_HW_SPEAKER_IP"
@@ -70,6 +71,7 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
   const ip: string = row.ip;
   expect(ip, "speaker address").toBe(process.env.OCT_HW_SPEAKER_IP);
   const now = await (await request.get(`${oct}/api/devices/${deviceId}/now-playing`)).json();
+  // Never starts over someone's playback: skipped while the speaker plays.
   test.skip(now?.state === "PLAY_STATE", "speaker plays: not restoring it now");
   const margeBefore = margeUrl(await speaker(ip, "/info"));
   const presetsBefore = presets(await speaker(ip, "/presets"));

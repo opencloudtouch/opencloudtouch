@@ -30,6 +30,7 @@ const backendDir = path.resolve(import.meta.dirname, "../../../backend");
 const python = process.env.CYPRESS_HW_PYTHON ?? "python";
 const BOOT_MS = 240000;
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !leftId || !rightId || !enabled,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_OTHER_DEVICE_ID, _HW_STEREO=1 and both backup dirs"
@@ -64,6 +65,7 @@ test("a stereo pair removed on the speaker leaves OCT within seconds", async ({ 
     expect(margeUrl(await speaker(ipOf(id), "/info")), `${id} set up with this OCT`).toContain(
       new URL(oct).host
     );
+    // Never starts over someone's playback: skipped unless the speaker is in standby.
     test.skip(
       !(await speaker(ipOf(id), "/now_playing")).includes('source="STANDBY"'),
       `${id} plays`

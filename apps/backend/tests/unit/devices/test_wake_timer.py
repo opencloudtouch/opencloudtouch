@@ -90,7 +90,8 @@ async def test_a_speaker_in_standby_is_switched_on_and_keeps_its_volume(make):
     assert timer.wakes_at > datetime.now(UTC) + timedelta(minutes=59)
     await _finish(service)
     assert speaker.keys == ["POWER"]
-    assert speaker.volume == 17 and speaker.volumes == [17]
+    assert speaker.volume == 17
+    assert speaker.volumes == [17]
     assert service.get("A") is None
 
 
@@ -136,7 +137,8 @@ async def test_cancel_removes_the_timer_and_it_never_fires(make):
     service, speaker, repo = await make(sleep=forever)
     await service.start("A", 60)
     assert await service.cancel("A") is True
-    assert service.get("A") is None and await repo.all() == []
+    assert service.get("A") is None
+    assert await repo.all() == []
     assert await service.cancel("A") is False
     assert speaker.keys == []
 
@@ -167,7 +169,8 @@ async def test_a_time_missed_while_oct_was_down_is_dropped_without_a_late_wake(m
     service, speaker, repo = await make()
     await repo.save("A", datetime.now(UTC) - timedelta(minutes=5))
     await service.restore()
-    assert service.get("A") is None and await repo.all() == []
+    assert service.get("A") is None
+    assert await repo.all() == []
     assert speaker.keys == []
 
 
@@ -181,4 +184,5 @@ async def test_a_failing_speaker_does_not_crash_the_timer(make):
     service, _, repo = await make(speaker)
     await service.start("A", 60)
     await _finish(service)
-    assert service.get("A") is None and await repo.all() == []
+    assert service.get("A") is None
+    assert await repo.all() == []

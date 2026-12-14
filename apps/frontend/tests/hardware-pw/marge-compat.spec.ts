@@ -23,6 +23,7 @@ const enabled = process.env.CYPRESS_HW_MARGE === "1";
 const backendDir = path.resolve(import.meta.dirname, "../../../backend");
 const python = process.env.CYPRESS_HW_PYTHON ?? "python";
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !ip || !enabled,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_MARGE=1, OCT_HW_SPEAKER_IP"
@@ -77,6 +78,7 @@ test("an HTTPS stream plays without a rewrite to HTTP", async () => {
   const volume1 = () =>
     fetch(`http://${ip}:8090/volume`, { method: "POST", body: "<volume>1</volume>" });
   const nowPlaying = async () => (await fetch(`http://${ip}:8090/now_playing`)).text();
+  // Never starts over someone's playback: skipped unless the speaker is in standby.
   test.skip(!(await nowPlaying()).includes('source="STANDBY"'), "speaker in use");
   try {
     // Wake on an unreachable stream first: the firmware raises the volume when it wakes

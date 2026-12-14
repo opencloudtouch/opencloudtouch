@@ -16,6 +16,7 @@ const masterId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
 const memberId = process.env.CYPRESS_HW_OTHER_DEVICE_ID ?? "";
 const enabled = process.env.CYPRESS_HW_ZONE === "1";
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !masterId || !memberId || !enabled,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_OTHER_DEVICE_ID, _HW_ZONE=1"
@@ -42,6 +43,7 @@ test("a zone removed on the speaker leaves OCT within seconds", async ({ request
     [memberId, memberIp],
   ] as const) {
     expect(addr, `${id} known to OCT`).not.toBe("");
+    // Never starts over someone's playback: skipped unless the speaker is in standby.
     test.skip(!(await speaker(addr, "/now_playing")).includes('source="STANDBY"'), `${id} plays`);
     await speaker(addr, "/volume", "<volume>1</volume>");
   }

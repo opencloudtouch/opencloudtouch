@@ -21,6 +21,7 @@ const startCmd = process.env.CYPRESS_HW_START_CMD ?? "";
 const NAME = `OCT Reconcile ${new Date().toISOString().slice(11, 19)}`;
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !(slot >= 1 && slot <= 6) || !stopCmd || !startCmd,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_PRESET, _HW_STOP_CMD, _HW_START_CMD"
@@ -57,6 +58,7 @@ test("a preset renamed while OCT was down shows after OCT is back", async ({ pag
   const ip: string = row.ip;
   const xml = await (await fetch(`http://${ip}:8090/presets`)).text();
   const preset = new RegExp(`<preset id="${slot}"[\\s\\S]*?</preset>`).exec(xml)?.[0];
+  // Needs a preset in the slot: skipped when it is empty.
   test.skip(!preset, `slot ${slot} is empty`);
   const item = /<ContentItem[\s\S]*<\/ContentItem>/.exec(preset ?? "")?.[0] ?? "";
   const original = /<itemName>([^<]*)/.exec(preset ?? "")?.[1] ?? "";

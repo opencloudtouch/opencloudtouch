@@ -12,12 +12,14 @@ import { expect, test } from "@playwright/test";
 const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(!oct, "needs CYPRESS_OCT_URL");
 
 let serverId = "";
 
 test.beforeAll(async ({ request }) => {
   const list = await (await request.get(`${oct}/api/dlna/search-settings?discover=true`)).json();
+  // Needs a media server in the network: skipped otherwise.
   test.skip(list.length === 0, "no media server in the network");
   serverId = list[0].server_id;
 });

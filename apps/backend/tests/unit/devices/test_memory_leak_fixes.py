@@ -161,7 +161,8 @@ class TestSSEQueueBackpressure:
         await manager.publish(event)  # must not block
 
         assert queue not in manager._subscribers
-        assert queue.qsize() == 1 and queue.get_nowait() is None
+        assert queue.qsize() == 1
+        assert queue.get_nowait() is None
 
 
 class TestMetadataCacheExpiredEviction:
@@ -539,7 +540,8 @@ class TestStateManagerQueueFull:
 
         # Empty queue got the event; the full one only holds the end-of-stream marker
         assert empty_queue.qsize() == 1
-        assert full_queue.qsize() == 1 and full_queue.get_nowait() is None
+        assert full_queue.qsize() == 1
+        assert full_queue.get_nowait() is None
 
 
 class TestIcyPollLoopCleanup:

@@ -107,7 +107,8 @@ class TestPresetsThroughTheSpeakerApi:
 
         assert step.status == StepStatus.COMPLETED
         stored = store.calls.last.request.content.decode()
-        assert stored.startswith('<preset id="2">') and "http://radio/2" in stored
+        assert stored.startswith('<preset id="2">')
+        assert "http://radio/2" in stored
         assert [c.request.content.decode() for c in remove.calls] == [
             '<preset id="5"/>'
         ]

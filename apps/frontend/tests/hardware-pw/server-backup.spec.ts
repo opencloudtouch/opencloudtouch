@@ -27,6 +27,7 @@ const SETUP_FILES =
   "/mnt/nv/OverrideSdkPrivateCfg.xml /mnt/nv/OverrideSdkPrivateCfg.xml.oct-backup " +
   "/mnt/nv/hosts_backup /mnt/nv/ntpservers_backup /etc/hosts /etc/ntpservers.txt";
 
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !ip || !dir || !["before", "after"].includes(phase),
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, OCT_HW_SPEAKER_IP, _HW_BACKUP_DIR, _HW_SERVER_BACKUP"
@@ -50,6 +51,7 @@ const margeUrl = async () => {
 const noted = path.join(dir, "server-backup-before.json");
 
 test("phase 1: OCT backs the speaker up", async ({ request }) => {
+  // The phases run as separate invocations: skipped unless this phase is selected.
   test.skip(phase !== "before");
   const created = await request.post(`${oct}/api/devices/${deviceId}/backups`);
   expect(created.status(), await created.text()).toBe(201);
@@ -67,6 +69,7 @@ test("phase 1: OCT backs the speaker up", async ({ request }) => {
 });
 
 test("phase 3: the server backup brings the speaker back", async ({ request }) => {
+  // The phases run as separate invocations: skipped unless this phase is selected.
   test.skip(phase !== "after");
   const before = JSON.parse(fs.readFileSync(noted, "utf8"));
   expect(await margeUrl(), "speaker is set up with this OCT now").toContain(new URL(oct).host);

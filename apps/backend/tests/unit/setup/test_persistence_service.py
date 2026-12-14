@@ -105,7 +105,9 @@ class TestEnsureSourcesXml:
         assert result.written_path == ""
         assert result.backup_path == ""
         for cmd in (c.args[0] for c in ssh.execute.call_args_list):
-            assert "base64" not in cmd and "cp " not in cmd and "mv " not in cmd, cmd
+            assert "base64" not in cmd, cmd
+            assert "cp " not in cmd, cmd
+            assert "mv " not in cmd, cmd
 
     @pytest.mark.asyncio
     async def test_write_stays_on_the_persistence_filesystem(self):

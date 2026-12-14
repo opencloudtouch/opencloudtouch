@@ -56,7 +56,8 @@ def test_create_lists_files_by_name_only(client, backups):
     response = client.post(BASE)
     assert response.status_code == 201
     body = response.json()
-    assert body["id"] == INFO.id and body["file_count"] == 1
+    assert body["id"] == INFO.id
+    assert body["file_count"] == 1
     assert "files" not in body  # names and checksums stay on the server
 
 
@@ -78,7 +79,8 @@ def test_too_large_is_413(client, backups):
 
 def test_restore_answers_the_restore_result(client, backups):
     body = client.post(f"{BASE}/20261207T120000Z/restore").json()
-    assert body["success"] and body["device_rebooted"]
+    assert body["success"]
+    assert body["device_rebooted"]
     assert body["steps"][0] == {
         "name": "reboot",
         "status": "completed",

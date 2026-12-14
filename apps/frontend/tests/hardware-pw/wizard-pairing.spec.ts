@@ -41,6 +41,7 @@ const BOOT_MS = 240000;
 const PLACEHOLDER = "https://*.bose.com (4 URLs)"; // what the config step used to answer
 
 test.use({ locale: "de-DE" });
+// Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !enabled,
   "needs CYPRESS_OCT_URL, _HW_DEVICE_ID, _HW_WIZARD=1, _HW_REBOOT=1, OCT_HW_SPEAKER_IP"
@@ -75,6 +76,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
   const ip: string = row.ip;
   expect(ip, "speaker address").toBe(process.env.OCT_HW_SPEAKER_IP);
   const now = await (await request.get(`${oct}/api/devices/${deviceId}/now-playing`)).json();
+  // Never starts over someone's playback: skipped while the speaker plays.
   test.skip(now?.state === "PLAY_STATE", "speaker plays: not setting it up now");
   const margeBefore = margeUrl(await speaker(ip, "/info"));
   const nativeBefore = nativeSlot ? slotItem(await speaker(ip, "/presets")) : "";
