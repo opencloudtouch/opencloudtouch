@@ -102,3 +102,16 @@
   box-sizing: border-box;
   padding-right: var(--scrollbar-w, 0px);
 }
+
+/* device-list loading / error shown in place of a device-bound page, inside the shell */
+.app-route-state {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  padding: var(--space-md);
+}
+
+/* the page h1 receives focus on route changes (route announcer); like <main>, it is no control */
+.app-main h1[tabindex="-1"]:focus {
+  outline: none;
+}

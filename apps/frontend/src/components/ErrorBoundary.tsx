@@ -1,6 +1,7 @@
 import { Component, ReactNode } from "react";
 import { i18next } from "../i18n";
 import { Icon } from "./Icon";
+import { formatDocumentTitle } from "../hooks/useRouteAnnouncer";
 import "./ErrorBoundary.css";
 
 interface ErrorBoundaryProps {
@@ -32,6 +33,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     // Log error to console in development
     console.error("ErrorBoundary caught an error:", error, errorInfo);
+
+    // The default fallback replaces the whole app: give the tab a title that says so
+    if (!this.props.fallback) {
+      document.title = formatDocumentTitle(i18next.t("errors.errorBoundaryTitle"));
+    }
 
     // No remote error reporting by design: trusted-LAN app, console only.
     // logErrorToService(error, errorInfo);

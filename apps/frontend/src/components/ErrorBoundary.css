@@ -7,6 +7,13 @@
   padding: var(--space-md);
   background: var(--color-bg-dark);
 }
+/* route-level variant: renders inside .app-main, below header and navigation */
+.eb-route {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  padding: var(--space-md);
+}
 .eb-card {
   box-sizing: border-box;
   width: 100%;

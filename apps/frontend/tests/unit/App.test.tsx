@@ -4,11 +4,24 @@
  * Combines: Basic functionality + Error handling
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import App from "../../src/App";
 import { QueryWrapper } from "../utils/reactQueryTestUtils";
+
+// tests/setup.ts stubs useLocation/useNavigate; routing, the route announcer and the route boundary
+// need the real router
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+// About is replaced by a page that can be told to crash (route-level error boundary tests)
+const aboutControl = { crash: false };
+vi.mock("../../src/pages/About", () => ({
+  default: function AboutStub() {
+    if (aboutControl.crash) throw new Error("About crashed");
+    return <h1>About stub</h1>;
+  },
+}));
 
 // Mock DeviceEventContext — hooks depend on it
 vi.mock("../../src/contexts/DeviceEventContext", () => ({
@@ -72,6 +85,8 @@ const createFetchMock = (overrides: FetchMockOverrides = {}) => {
 
 describe("App Component", () => {
   beforeEach(() => {
+    window.history.pushState({}, "", "/");
+    aboutControl.crash = false;
     // Default mock that returns empty devices
     mockFetch = vi.fn().mockImplementation(createFetchMock());
     vi.stubGlobal("fetch", mockFetch);
@@ -249,6 +264,96 @@ describe("App Component", () => {
 
       // Clean up URL
       window.history.pushState({}, "", "/");
+    });
+  });
+  describe("Device-independent routes (SHELL-01)", () => {
+    const oneDevice = [{ device_id: "1", name: "Test Device", ip: "192.168.1.10" }];
+
+    it.each(["/settings", "/about", "/recovery/emergency"])(
+      "renders %s with header and navigation when there are zero devices",
+      async (path) => {
+        window.history.pushState({}, "", path);
+        renderWithProviders(<App />);
+
+        await waitFor(() => expect(screen.getByRole("navigation")).toBeInTheDocument());
+        expect(window.location.pathname).toBe(path);
+        expect(screen.queryByText(/Welcome to OpenCloudTouch/i)).not.toBeInTheDocument();
+      }
+    );
+
+    it("renders device-independent routes when the device load failed", async () => {
+      window.history.pushState({}, "", "/about");
+      mockFetch = vi
+        .fn()
+        .mockImplementation(createFetchMock({ devicesError: new Error("Network error") }));
+      vi.stubGlobal("fetch", mockFetch);
+      renderWithProviders(<App />);
+
+      await waitFor(() =>
+        expect(screen.getByRole("heading", { name: "About stub" })).toBeVisible()
+      );
+      expect(screen.getByRole("navigation")).toBeInTheDocument();
+      expect(screen.queryByText(/Error loading devices/i)).not.toBeInTheDocument();
+    });
+
+    it("shows the device-load error inside the shell on device-bound routes", async () => {
+      window.history.pushState({}, "", "/multiroom");
+      mockFetch = vi
+        .fn()
+        .mockImplementation(createFetchMock({ devicesError: new Error("Network error") }));
+      vi.stubGlobal("fetch", mockFetch);
+      renderWithProviders(<App />);
+
+      await waitFor(() => expect(screen.getByText(/Error loading devices/i)).toBeInTheDocument());
+      expect(screen.getByRole("navigation")).toBeInTheDocument();
+      expect(screen.getByRole("main")).toHaveTextContent(/Error loading devices/i);
+    });
+
+    it("redirects device-bound routes to the welcome screen when there are zero devices", async () => {
+      window.history.pushState({}, "", "/alarms");
+      renderWithProviders(<App />);
+
+      expect(await screen.findByText(/Welcome to OpenCloudTouch/i)).toBeInTheDocument();
+      expect(window.location.pathname).toBe("/welcome");
+    });
+
+    it("moves focus to the page heading and sets the title after a nav click", async () => {
+      const user = userEvent.setup();
+      window.history.pushState({}, "", "/recovery/emergency");
+      mockFetch = vi.fn().mockImplementation(createFetchMock({ devices: oneDevice }));
+      vi.stubGlobal("fetch", mockFetch);
+      renderWithProviders(<App />);
+
+      await waitFor(() => expect(screen.getByRole("navigation")).toBeInTheDocument());
+      expect(document.title).toBe("Emergency recovery – OpenCloudTouch");
+      expect(document.activeElement).toBe(document.body);
+
+      await user.click(screen.getByRole("link", { name: /Info/i }));
+      const heading = await screen.findByRole("heading", { level: 1, name: "About stub" });
+      expect(document.title).toBe("About – OpenCloudTouch");
+      expect(document.activeElement).toBe(heading);
+    });
+  });
+
+  describe("Route-level error boundary (SHELL-05)", () => {
+    it("keeps header and navigation when a page crashes, Retry remounts the page", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const user = userEvent.setup();
+      aboutControl.crash = true;
+      window.history.pushState({}, "", "/about");
+      renderWithProviders(<App />);
+
+      await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+      expect(screen.getByRole("navigation")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /skip to content/i })).toBeInTheDocument();
+      expect(screen.getByRole("main")).toContainElement(screen.getByRole("alert"));
+
+      aboutControl.crash = false;
+      await act(async () => {
+        await user.click(screen.getByRole("button", { name: "Retry" }));
+      });
+      expect(screen.getByRole("heading", { name: "About stub" })).toBeVisible();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
   });
 });

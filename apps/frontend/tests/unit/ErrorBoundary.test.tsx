@@ -145,4 +145,24 @@ describe("ErrorBoundary", () => {
       expect.any(Object)
     );
   });
+
+  it("sets an error document title when the app-wide fallback replaces the app", () => {
+    document.title = "Settings – OpenCloudTouch";
+    render(
+      <ErrorBoundary>
+        <ThrowError shouldThrow={true} />
+      </ErrorBoundary>
+    );
+    expect(document.title).toBe("Something went wrong – OpenCloudTouch");
+  });
+
+  it("leaves the document title to a custom fallback", () => {
+    document.title = "Settings – OpenCloudTouch";
+    render(
+      <ErrorBoundary fallback={() => <p>custom</p>}>
+        <ThrowError shouldThrow={true} />
+      </ErrorBoundary>
+    );
+    expect(document.title).toBe("Settings – OpenCloudTouch");
+  });
 });
