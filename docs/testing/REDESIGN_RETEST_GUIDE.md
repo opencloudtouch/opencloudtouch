@@ -1370,6 +1370,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T52 — TuneIn-Sender behält Logo und Reiter
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein TuneIn-Sender, den du in einem Preset speicherst, behält sein Logo und die Herkunft „TuneIn“, auch nachdem OCT die Presets vom Lautsprecher neu eingelesen hat (Seite öffnen, „Vom Gerät laden“). Zum Bearbeiten öffnet sich der TuneIn-Reiter mit dem Suchbegriff. Ein gleichnamiger Sender aus RadioBrowser in einem anderen Preset bleibt davon getrennt. |
+| **Altes Verhalten** | Nach dem Neueinlesen zeigte das Preset nur das Initialenkürzel, und beim Bearbeiten öffnete sich „Stream-URL“ mit einer langen Adresse. |
+| **Vorher** | Ein Lautsprecher; ein Preset mit einem TuneIn-Sender (z. B. „Exclusively ABBA“) und ein zweites mit demselben Namen aus RadioBrowser. |
+
+**Schritte**
+1. Preset 1 belegen: Reiter TuneIn, „Exclusively ABBA“ suchen, wählen, „Als Preset speichern“.
+2. Preset 2 mit „Exclusively ABBA“ aus RadioBrowser belegen.
+3. Seite neu laden und „Vom Gerät laden“ antippen.
+4. Preset 1 bearbeiten (Stift).
+
+**Erwartet**
+- Preset 1 zeigt das Logo des Senders, nicht „EA“; Preset 2 behält sein eigenes Logo.
+- Beim Bearbeiten von Preset 1 ist „TuneIn“ vorgewählt, die Suche ist vorbelegt; bei Preset 2 ist „RadioBrowser“ vorgewählt.
+- Vorhandene, schon beschädigte Presets (Initialen, Stream-URL) werden dadurch nicht repariert: einmal neu speichern.
+
+**Automatisch:** Unit-Tests des Preset-Imports (`tests/unit/presets/test_service.py`); kein neuer Hardware-Test.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
