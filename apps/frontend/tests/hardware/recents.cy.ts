@@ -15,7 +15,8 @@ const device = `${octUrl}/api/devices/${encodeURIComponent(deviceId)}`;
 const card = '[data-test="device-card"]';
 
 // attribute on the speaker (location="..."), element in OCT's Marge answer (<location>...)
-const locations = (xml: string) => [...xml.matchAll(/location(?:="|>)([^"<]*)/g)].map((m) => m[1]);
+const locations = (xml: string) =>
+  [...xml.matchAll(/(?:\blocation="|<location>)([^"<]*)/g)].map((m) => m[1]);
 
 /** The speaker's own /now_playing (OCT's now-playing reports a location for DLNA only). */
 function waitForLocation(ip: string, location: string) {
