@@ -68,16 +68,6 @@
   cursor: default;
   background: var(--bg-tertiary);
 }
-.hosts-domain-item input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--color-accent);
-  cursor: pointer;
-}
-.hosts-domain-item.required input[type="checkbox"] {
-  cursor: default;
-}
 .hosts-domain-name {
   min-width: 0;
   font:
@@ -94,7 +84,7 @@
   padding: 3px 8px;
   border-radius: 4px;
   background: var(--warning-color);
-  color: #1a1a1a;
+  color: var(--color-bg-dark);
   font-size: var(--fs-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.03em;

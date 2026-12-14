@@ -1523,9 +1523,10 @@
   },
   "backups": {
     "title": "Kopie zapasowe na serwerze OCT",
-    "intro": "OCT może zapisać na serwerze ustawienia głośnika (adresy usług, konto, pliki presetów). Kopia zawiera dane logowania do serwisów muzycznych, dlatego pozostaje na serwerze. Przywracanie zapisuje z powrotem to, co zmienił kreator konfiguracji, i uruchamia głośnik ponownie.",
+    "intro": "OCT może zapisać ustawienia głośnika na serwerze.",
     "linkHint": "Kopie zapasowe na serwerze OCT",
     "create": "Utwórz kopię teraz",
+    "createHint": "Kopia zawiera dane logowania do usług muzycznych i zostaje na serwerze.",
     "created": "Kopia utworzona.",
     "none": "Brak kopii.",
     "loading": "Wczytywanie …",

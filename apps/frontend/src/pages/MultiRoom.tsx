@@ -280,6 +280,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
     zones,
     isLoading,
     error,
+    refetch,
     selectedDevices,
     editingZone,
     operationLoading,
@@ -358,6 +359,9 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
           <div className="wz-status-body">
             <h2 className="wz-status-title">{t("multiroom.errorLoading")}</h2>
             <p>{error}</p>
+            <button type="button" className="btn btn-outline" onClick={() => void refetch()}>
+              {t("common.retry")}
+            </button>
           </div>
         </div>
       </div>

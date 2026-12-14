@@ -1523,9 +1523,10 @@
   },
   "backups": {
     "title": "Backup sul server OCT",
-    "intro": "OCT può salvare sul server le impostazioni di un altoparlante (indirizzi dei servizi, account, file dei preset). Un backup contiene gli accessi ai servizi musicali e quindi resta sul server. Il ripristino riporta ciò che la procedura guidata ha modificato e riavvia l'altoparlante.",
+    "intro": "OCT può salvare sul server le impostazioni di un altoparlante.",
     "linkHint": "Backup sul server OCT",
     "create": "Esegui backup ora",
+    "createHint": "Un backup contiene gli accessi ai servizi musicali e resta sul server.",
     "created": "Backup creato.",
     "none": "Ancora nessun backup.",
     "loading": "Caricamento …",

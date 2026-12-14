@@ -173,7 +173,7 @@
   color: var(--primary-text);
 }
 .risk-card--temporary.selected {
-  border-color: #4caf50;
+  border-color: var(--color-success);
   background: rgba(76, 175, 80, 0.1);
 }
 .risk-card--temporary.selected .risk-card-icon,

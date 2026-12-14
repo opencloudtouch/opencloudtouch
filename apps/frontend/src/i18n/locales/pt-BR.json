@@ -1523,9 +1523,10 @@
   },
   "backups": {
     "title": "Backups no servidor OCT",
-    "intro": "O OCT pode fazer backup no servidor das configurações de um alto-falante (endereços de serviço, conta, arquivos de predefinições). O backup contém logins de serviços de música e por isso fica no servidor. A restauração devolve o que o assistente de configuração alterou e reinicia o alto-falante.",
+    "intro": "O OCT pode fazer backup das configurações de um alto-falante no servidor.",
     "linkHint": "Backups no servidor OCT",
     "create": "Fazer backup agora",
+    "createHint": "Um backup contém logins de serviços de música e fica no servidor.",
     "created": "Backup criado.",
     "none": "Ainda não há backup.",
     "loading": "Carregando …",

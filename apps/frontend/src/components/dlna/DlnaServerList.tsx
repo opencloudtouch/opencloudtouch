@@ -183,7 +183,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
               {!pending && (state === "unavailable" || state === "ready" || !s.discovered) && (
                 <button
                   type="button"
-                  className="btn btn-outline btn-sm"
+                  className="btn btn-danger-outline btn-sm"
                   aria-label={t("dlna.servers.removeLabel", { name: s.name })}
                   onClick={() => setRemoving({ id: s.server_id, name: s.name })}
                 >

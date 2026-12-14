@@ -1523,9 +1523,10 @@
   },
   "backups": {
     "title": "Sauvegardes sur le serveur OCT",
-    "intro": "OCT peut sauvegarder sur le serveur les réglages d'une enceinte (adresses de service, compte, fichiers de présélections). Une sauvegarde contient des identifiants de services musicaux et reste donc sur le serveur. Une restauration remet ce que l'assistant de configuration a modifié et redémarre l'enceinte.",
+    "intro": "OCT peut sauvegarder les réglages d'une enceinte sur le serveur.",
     "linkHint": "Sauvegardes sur le serveur OCT",
     "create": "Sauvegarder maintenant",
+    "createHint": "Une sauvegarde contient des identifiants de services musicaux ; elle reste sur le serveur.",
     "created": "Sauvegarde créée.",
     "none": "Aucune sauvegarde.",
     "loading": "Chargement …",
