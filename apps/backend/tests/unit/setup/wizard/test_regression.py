@@ -7,8 +7,6 @@ removed legacy list_backups/ensure_account_pairing methods, and an edge case
 of _check_config_files_identical.
 """
 
-
-
 from opencloudtouch.setup.wizard import WizardService
 
 
