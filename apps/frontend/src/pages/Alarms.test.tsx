@@ -231,6 +231,15 @@ describe("Alarms", () => {
     expect(screen.getByTestId("alarm-duration-30")).toHaveTextContent("30 min");
   });
 
+  it("names the raise-volume switch and describes it with its hint", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    view();
+    fireEvent.click(await screen.findByTestId("alarm-add"));
+    expect(screen.getByRole("switch", { name: "Raise volume slowly" })).toHaveAccessibleDescription(
+      "Starts quietly and rises to the speaker's own volume."
+    );
+  });
+
   it("lists the facts of an alarm one by one without separators", async () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
     view();

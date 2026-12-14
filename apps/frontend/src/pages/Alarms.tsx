@@ -5,7 +5,7 @@
  * saved in; one from before that rings in the OCT server's time zone until it is saved again. The
  * page shows every alarm in the browser's time.
  */
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -99,6 +99,7 @@ function AlarmForm({
   const [busy, setBusy] = useState(false);
   const set = (change: Partial<AlarmIn>) => setAlarm((a) => ({ ...a, ...change }));
   const names = usePresetNames(alarm.device_id);
+  const raiseId = useId();
   const days = alarm.days ?? [];
   const toggleDay = (day: number) =>
     set({
@@ -235,12 +236,18 @@ function AlarmForm({
       </fieldset>
       <label className="al-switch al-switch--row">
         <span className="al-switch-text al-switch-text--start">
-          <span className="al-switch-label">{t("alarms.raiseVolume")}</span>
-          <span className="ui-field-hint">{t("alarms.raiseVolumeHint")}</span>
+          <span className="al-switch-label" id={`${raiseId}-label`}>
+            {t("alarms.raiseVolume")}
+          </span>
+          <span className="ui-field-hint" id={`${raiseId}-hint`}>
+            {t("alarms.raiseVolumeHint")}
+          </span>
         </span>
         <input
           type="checkbox"
           role="switch"
+          aria-labelledby={`${raiseId}-label`}
+          aria-describedby={`${raiseId}-hint`}
           checked={alarm.raise_volume ?? false}
           onChange={(e) => set({ raise_volume: e.target.checked })}
           data-testid="alarm-raise"
