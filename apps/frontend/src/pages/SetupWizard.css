@@ -106,7 +106,7 @@
   }
 
   .wizard-empty-state h2 {
-    font-size: var(--fs-title);
+    font-size: var(--fs-2xl);
   }
 }
 
