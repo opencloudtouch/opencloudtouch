@@ -545,6 +545,7 @@
         "description": "Redirigez les domaines Bose vers votre serveur OpenCloudTouch.",
         "warning": "Après cette modification, un redémarrage de l'appareil est nécessaire pour que les changements DNS prennent effet.",
         "nextDisabled": "Veuillez d'abord appliquer le fichier hosts avec succès.",
+        "scopeHint": "OCT ne remplace ni l'assistant vocal (Alexa) de l'enceinte ni ses statistiques d'utilisation ; l'enceinte contacte toujours ces serveurs. Alexa ne fonctionne pas via OCT ; pour arrêter ces connexions, bloquez-les dans votre routeur.",
         "ipLabel": "IP du serveur OpenCloudTouch :",
         "ipHint": "Adresse IP de votre serveur OpenCloudTouch (IPv4 ou IPv6)",
         "domainsTitle": "Sélectionner les domaines",

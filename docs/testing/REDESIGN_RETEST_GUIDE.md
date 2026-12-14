@@ -1497,6 +1497,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T57 — Einrichtungsassistent nennt, was OCT am Lautsprecher nicht ersetzt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Im Schritt „Hosts-Datei ändern“ des Einrichtungsassistenten steht ein kurzer Hinweis: OCT ersetzt weder den Sprachassistenten (Alexa) noch die Nutzungsstatistik des Lautsprechers, Alexa funktioniert nicht über OCT, und wer diese Verbindungen stoppen will, sperrt sie im Router. |
+| **Altes Verhalten** | Der Assistent sagte nichts dazu; man konnte annehmen, dass nach der Einrichtung keine Verbindung zu Bose-Servern mehr besteht. |
+| **Vorher** | OCT läuft, der Einrichtungsassistent ist erreichbar (kein Lautsprecher nötig, um den Text zu sehen). |
+
+**Schritte**
+1. Den Einrichtungsassistenten öffnen und bis zum Schritt „Hosts-Datei ändern“ gehen.
+2. Den Hinweis unter dem Titel lesen.
+3. Die Sprache auf Englisch umstellen und den Schritt noch einmal öffnen.
+
+**Erwartet**
+- Der Hinweis nennt Alexa und die Nutzungsstatistik, sagt, dass Alexa nicht über OCT funktioniert, und nennt den Router als Weg, die Verbindungen zu stoppen. Es kommen keine Servernamen vor.
+- Er ist in jeder Sprache übersetzt zu sehen, nicht als Textschlüssel.
+
+**Automatisch:** Unit-Test (`tests/unit/WizardSteps3to8.test.tsx`, „says which speaker functions OCT does not replace“); die Übersetzungen prüft `tests/unit/i18n.test.ts` auf Vollständigkeit.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
