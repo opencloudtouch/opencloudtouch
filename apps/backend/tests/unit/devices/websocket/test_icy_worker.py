@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from unittest.mock import AsyncMock, patch
+from unittest.mock import ANY, AsyncMock, patch
 
 import pytest
 
@@ -269,7 +269,7 @@ class TestIcyWorkerPollStream:
             result = await worker.poll_stream(_event(device_id="D2", np=_np()))
 
         assert result is not None
-        get_url.assert_awaited_once_with("D2", "WDR 2")
+        get_url.assert_awaited_once_with("D2", "WDR 2", ANY)
         probe.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -289,7 +289,7 @@ class TestIcyWorkerPollStream:
             )
 
         assert result is not None
-        get_url.assert_awaited_once_with("D1", "SWR3")
+        get_url.assert_awaited_once_with("D1", "SWR3", ANY)
         probe.assert_awaited_once()
 
     @pytest.mark.asyncio

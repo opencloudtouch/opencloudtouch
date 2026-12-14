@@ -12,6 +12,9 @@ import { octDebug } from "../utils/debug";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 const SSE_URL = `${API_BASE_URL}/api/events/device-stream`;
 const RECONNECT_DELAY_MS = 3000;
+/** The server sends a heartbeat event every 15 s; a stream silent for longer is dead. */
+const STALE_AFTER_MS = 40_000;
+const WATCHDOG_INTERVAL_MS = 10_000;
 
 type Schemas = components["schemas"];
 
@@ -115,9 +118,18 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
       "source_error",
     ];
 
+    // A connection can die without any error event (sleep, Wi-Fi change, a proxy dropping the
+    // stream): the browser then waits forever and the page shows stale data. Any message,
+    // including the server's heartbeat, proves the stream lives.
+    let lastActivity = Date.now();
     const handlers: Record<string, (e: MessageEvent) => void> = {};
+    const heartbeat = () => {
+      lastActivity = Date.now();
+    };
+    eventSource.addEventListener("heartbeat", heartbeat);
     for (const type of eventTypes) {
       const handler = (e: MessageEvent) => {
+        lastActivity = Date.now();
         const data = safeParse(e.data);
         if (data) {
           dispatch(type, data);
@@ -130,6 +142,7 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
     }
 
     eventSource.onopen = () => {
+      lastActivity = Date.now();
       connectedRef.current = true;
       octDebug("SSE", "EventSource connected to " + SSE_URL);
     };
@@ -146,16 +159,35 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
       }
     };
 
-    // Reconnect at once when the tab becomes visible again
+    const isStale = () => Date.now() - lastActivity > STALE_AFTER_MS;
+
+    // Reconnect at once when the tab becomes visible again on a closed or silent stream
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible" && eventSource.readyState === EventSource.CLOSED) {
+      if (
+        document.visibilityState === "visible" &&
+        (eventSource.readyState === EventSource.CLOSED || isStale())
+      ) {
         reconnect();
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
+    // The network came back: the old connection is gone even if the browser has not noticed
+    const onOnline = () => reconnect();
+    window.addEventListener("online", onOnline);
+
+    const watchdog = setInterval(() => {
+      if (isStale()) {
+        octDebug("SSE", "stream silent — reconnecting");
+        reconnect();
+      }
+    }, WATCHDOG_INTERVAL_MS);
+
     return () => {
       clearTimeout(reconnectTimer);
+      clearInterval(watchdog);
+      window.removeEventListener("online", onOnline);
+      eventSource.removeEventListener("heartbeat", heartbeat);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       for (const [type, handler] of Object.entries(handlers)) {
         eventSource.removeEventListener(type, handler);

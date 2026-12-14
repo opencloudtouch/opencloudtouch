@@ -234,6 +234,9 @@ async def _stream_events(
             except asyncio.TimeoutError:
                 # 2.3.3: Keepalive comment
                 yield ": keepalive\n\n"
+                # Browsers hide comments from scripts: the named event lets the page
+                # notice a connection that died without any error.
+                yield _message("heartbeat", {}, datetime.now(UTC))
     except asyncio.CancelledError:
         logger.debug("SSE client disconnected (cancelled)")
         raise

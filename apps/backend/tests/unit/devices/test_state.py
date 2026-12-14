@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from unittest.mock import AsyncMock, patch
+from unittest.mock import ANY, AsyncMock, patch
 
 import pytest
 
@@ -944,7 +944,7 @@ class TestPresetFaviconEnrichment:
         enriched = [e for e in events if e.event_type == EventType.METADATA_ENRICHED]
         assert enriched[0].now_playing.artwork_url == "https://cdn.example.com/logo.png"
 
-        favicon_cb.assert_called_once_with("D1", "WDR 2")
+        favicon_cb.assert_called_once_with("D1", "WDR 2", ANY)
 
     @pytest.mark.asyncio
     async def test_favicon_skipped_when_artwork_already_present(self):
@@ -1101,7 +1101,7 @@ class TestPresetFaviconEnrichment:
         assert EventType.METADATA_ENRICHED in types
 
         # Both callbacks were invoked
-        favicon_cb.assert_called_once_with("D1", "WDR 2")
+        favicon_cb.assert_called_once_with("D1", "WDR 2", ANY)
         worker.on_event.assert_called_once()
 
     @pytest.mark.asyncio

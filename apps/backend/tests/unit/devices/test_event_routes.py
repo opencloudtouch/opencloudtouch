@@ -271,6 +271,8 @@ class TestSSEEndpoint:
                 messages.append(msg)
 
         assert any(": keepalive" in m for m in messages)
+        # the comment is invisible to EventSource: a named event lets the browser see a dead stream
+        assert any(m.startswith("event: heartbeat\n") for m in messages)
 
     @pytest.mark.asyncio
     async def test_disconnect_cleanup(self, state_manager, mock_request):

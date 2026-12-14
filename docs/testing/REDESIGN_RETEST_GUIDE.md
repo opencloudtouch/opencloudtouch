@@ -1395,6 +1395,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T53 — Preset-Anzeige bleibt aktuell, auch bei zwei Sendern mit gleichem Namen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Seite bemerkt jetzt, wenn die Live-Verbindung zu OCT ohne Fehlermeldung abreißt (Standby, WLAN-Wechsel, Proxy), und baut sie nach höchstens etwa einer Minute selbst neu auf; beim Zurückkehren in den Tab oder wenn das Netz wieder da ist, sofort. Welches Preset „Läuft“, richtet sich nach dem tatsächlich gespielten Eintrag und nie nach dem Namen. Zwei Presets mit demselben Namen (TuneIn und RadioBrowser) behalten je ihr eigenes Logo. |
+| **Altes Verhalten** | Nach einem Verbindungsabriss blieb „Startet…“ stehen, obwohl der Lautsprecher schon spielte. Ein zweites Preset wurde nicht als laufend erkannt; bei gleichem Namen leuchtete das erste. Das Logo des ersten gleichnamigen Presets erschien bei beiden. |
+| **Vorher** | Ein Lautsprecher mit zwei Presets „Exclusively ABBA“ (eines TuneIn, eines RadioBrowser) in den Slots 1 und 2. |
+
+**Schritte**
+1. Geräteseite öffnen. Preset 1 antippen: „Startet…“ wechselt innerhalb weniger Sekunden zu „Läuft“.
+2. Preset 2 antippen: Preset 1 verliert „Läuft“, Preset 2 zeigt „Startet…“ und dann „Läuft“, der Lautsprecher spielt den zweiten Sender.
+3. Auf dem Rechner das WLAN für etwa 20 Sekunden ausschalten und wieder einschalten, danach Preset 1 antippen.
+4. Den Tab eine Minute in den Hintergrund legen, zurückwechseln, Preset 2 antippen.
+
+**Erwartet**
+- Bei jedem Antippen folgt der Zustand dem Lautsprecher; „Startet…“ bleibt nicht hängen.
+- Das Cover zeigt bei Preset 2 das Logo von Preset 2, nicht das von Preset 1.
+- Nach Schritt 3 und 4 aktualisiert sich die Anzeige spätestens nach etwa einer Minute von selbst, ohne die Seite neu zu laden.
+
+**Automatisch:** Unit-Tests der Live-Verbindung (`tests/unit/hooks/useDeviceEvents.test.ts`), der Slot-Zuordnung (`tests/unit/matchedPreset.test.ts`) und der Logo-Suche (`tests/unit/test_preset_lookup_same_name.py`); kein Hardware-Test.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+---
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

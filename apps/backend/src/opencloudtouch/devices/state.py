@@ -54,7 +54,7 @@ class DeviceStateManager:
     MAX_SUBSCRIBERS = 20
 
     # Callback type: (device_id, station_name) -> favicon_url | None
-    get_preset_favicon_type: TypeAlias = Callable[[str, str], Awaitable[str | None]]
+    get_preset_favicon_type: TypeAlias = Callable[..., Awaitable[str | None]]
 
     def __init__(self) -> None:
         self._states: dict[str, DeviceState] = {}
@@ -485,7 +485,7 @@ class DeviceStateManager:
 
         try:
             favicon_url = await self._get_preset_favicon(
-                event.device_id, info.station_name
+                event.device_id, info.station_name, info
             )
         except Exception:
             logger.debug(
