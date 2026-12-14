@@ -317,7 +317,10 @@
     "defaultZoneName": "{{name}} zone",
     "staleBadge": "Not seen for a while",
     "confirmDissolveTitle": "Dissolve zone?",
-    "confirmDissolveMessage": "“{{name}}” will be dissolved. The devices will play individually again."
+    "confirmDissolveMessage": "“{{name}}” will be dissolved. The devices will play individually again.",
+    "setMasterFor": "Set {{name}} as master",
+    "masterNow": "{{name}} is now the master",
+    "masterPromoted": "{{removed}} deselected. {{name}} is now the master"
   },
   "setup": {
     "next": "Next",
@@ -423,7 +426,8 @@
         "checkFat32": "USB drive is formatted with FAT32",
         "checkFileEmpty": "File 'remote_services' is in the root directory and empty",
         "checkReady": "USB drive is ready to insert into the device",
-        "dualUsbHint": "Your device has either Micro-USB or USB-A depending on the production year. Check the back of the device to see which port is available."
+        "dualUsbHint": "Your device has either Micro-USB or USB-A depending on the production year. Check the back of the device to see which port is available.",
+        "checklistLegend": "Confirm all three items to continue."
       },
       "step3": {
         "title": "Restart device",
@@ -645,7 +649,9 @@
         "phaseVerify": "Verify",
         "nextDisabled": "Please complete all checks successfully first.",
         "finalizeLanguageSet": "Speaker language set (it no longer wakes into setup mode)",
-        "finalizeLanguageFailed": "Speaker language could not be set; you can set it later in the device diagnostics"
+        "finalizeLanguageFailed": "Speaker language could not be set; you can set it later in the device diagnostics",
+        "checkStatePassed": "Passed:",
+        "checkStateFailed": "Failed:"
       },
       "step9": {
         "title": "Setup complete!",
@@ -674,6 +680,10 @@
         "supportText": "Problems or questions?",
         "supportLink": "Contact support →",
         "summaryItem7": "NTP server patched ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Command copied",
+        "failed": "Copying is not possible. Select the command and copy it manually."
       }
     },
     "trackerCompact": "Step {{current}} of {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Restoring Device",
       "description": "Undoing all OCT modifications...",
       "running": "Restore in progress...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continue",
       "running_hint": "This can take several minutes (usually 8 to 9). Keep this page open and do not disconnect the device.",
       "running_warning": "Do not restart the device and do not remove its power while the restore is running.",
-      "error_hint": "Go back and try again.",
-      "failed_title": "Restore incomplete"
+      "failed_title": "Restore incomplete",
+      "check_device": "Check the speaker",
+      "unknown_title": "Outcome unknown",
+      "unknown_text": "The connection to the OCT server was lost during the restore. The speaker may have been restored fully or in part and may be restarting now.",
+      "unknown_hint": "Check the speaker first. Only start the restore again if the check gives no result.",
+      "failed_heading": "Restore failed",
+      "failed_text": "The server stopped the restore. Some steps may already have been applied.",
+      "retry_hint": "A new attempt runs all steps once more. The speaker restarts afterwards.",
+      "incomplete_text": "Not all steps succeeded, see the list. The speaker may be only partly restored."
     },
     "verification": {
       "title": "Waiting for Device",
@@ -737,7 +753,22 @@
       "succeededBackup": "Restore confirmed: the speaker restarted and answers.",
       "failed": "The speaker did not come back as expected. Check its power and network.",
       "unknown": "No restart was seen, so the outcome is unknown. Check the speaker yourself.",
-      "checkNow": "Check now"
+      "checkNow": "Check now",
+      "duration": "This takes up to 4 minutes.",
+      "waited": "Waited {{elapsed}} of at most {{max}} minutes",
+      "stages_label": "Verification stages",
+      "stage": {
+        "reboot": "Speaker restarts",
+        "online": "Speaker is connected again",
+        "verify": "Restore is checked"
+      },
+      "stage_state": {
+        "done": "done",
+        "current": "in progress",
+        "pending": "pending",
+        "open": "not confirmed"
+      },
+      "manual_hint": "Only if you checked the speaker yourself: the wizard then finishes with the outcome unknown."
     },
     "completion": {
       "title": "Restore Complete",
@@ -748,7 +779,10 @@
       "skipped": "Skipped",
       "failed": "Failed",
       "note": "The device is now in its original state. You can safely disconnect it.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Restore finished, outcome unknown",
+      "unconfirmed_description": "The restore was not confirmed.",
+      "unconfirmed_note": "Check that the speaker works normally again. If it does not, start the restore again or use the emergency recovery."
     },
     "step_labels": {
       "pre_snapshot": "Pre-restore snapshot",
@@ -799,6 +833,12 @@
       "failed": "failed",
       "outcome_unknown": "outcome unknown",
       "interrupted": "interrupted"
+    },
+    "confirm": {
+      "title": "Start the restore?",
+      "clean_message": "All OCT changes on “{{name}}” are removed: presets, the hosts entry and the NTP servers are reset to the original state. The speaker then restarts. This takes about 8 to 9 minutes. Do not unplug it during this time.",
+      "backup_message": "The original configuration from the USB backup is written back to “{{name}}” and all OCT changes are removed. The speaker then restarts. This takes about 8 to 9 minutes. Do not unplug it during this time.",
+      "confirm": "Restore and restart"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Trademark notice",
     "trademarkText1": "OpenCloudTouch is <0>not affiliated with Bose Corporation</0>. Bose® and SoundTouch® are registered trademarks of Bose Corporation.",
     "trademarkText2": "This software interfaces with Bose SoundTouch® devices using their publicly documented local APIs. See <0>TRADEMARK.md</0> for details.",
-    "runningSince": "Running since {{time}}"
+    "runningSince": "Running since {{time}}",
+    "updateCheckFailed": "Could not check for updates."
   },
   "discovery": {
     "alreadyRunning": "Device search already running. Please wait...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Click to rename",
     "inputLabel": "Device name",
     "tooLong": "Name must be 30 characters or fewer",
-    "failed": "Failed to rename device"
+    "failed": "Failed to rename device",
+    "renamed": "Renamed to \"{{name}}\""
   },
   "deviceHeader": {
     "reboot": "Reboot device",
@@ -1166,7 +1208,11 @@
     "volume": "Volume",
     "copyCommand": "Copy command",
     "copyToClipboard": "Copy to clipboard",
-    "deviceCounter": "Device {{current}} of {{total}}"
+    "languageCurrent": "Select language, current:",
+    "carousel": "carousel",
+    "slide": "device",
+    "deviceSlide": "{{name}}, {{current}} of {{total}}",
+    "deviceShown": "Device {{current}} of {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Codec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Standby",
     "standbyHint": "Device on standby. Switch it on to listen.",
     "noControl": "Playback is controlled on the connected device.",
-    "presetPlay": "Play preset {{n}}: {{name}}",
-    "presetPause": "Pause preset {{n}}: {{name}}",
     "presetChange": "Change station for preset {{n}}",
     "prRunning": "Playing",
     "prPaused": "Paused",
@@ -1318,7 +1362,10 @@
       "failedCode": "Error code: {{code}}",
       "degradedText": "Repair the pair so that both speakers can be used individually again.",
       "retry": "Try again",
-      "done": "Done"
+      "done": "Done",
+      "unknownTitle": "Outcome unknown",
+      "unknownText": "The stereo pair may have been created anyway. Reload the list of stereo pairs and check whether the pair appears there before you try again.",
+      "reloadList": "Reload list"
     },
     "step": {
       "preflight": "Checking speakers",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "The speakers did not accept the pairing. Check that both are set up with OCT.",
       "stereo_pair_verification_failed": "The pairing could not be confirmed. Nothing was changed, or the operation was rolled back.",
       "stereo_pair_degraded": "The pairing failed and could not be fully undone. Repair the pair.",
-      "stereo_pair_timeout": "The server did not finish in time. Check the stereo pair list and try again."
+      "stereo_pair_timeout": "The server did not finish creating the pair in time."
     },
     "toast": {
       "created": "Stereo pair created",
       "createFailed": "The stereo pair could not be created",
-      "details": "Details"
+      "details": "Details",
+      "createUnknown": "Unclear whether the stereo pair was created. Reload the list."
     },
     "pairBadge": "L/R Stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Left: {{left}} · Right: {{right}}",
     "dissolved": "Stereo pair “{{name}}” dissolved",
-    "dissolveFailed": "The stereo pair could not be dissolved"
+    "dissolveFailed": "The stereo pair could not be dissolved",
+    "confirmRepairTitle": "Repair stereo pair?",
+    "confirmRepairMessage": "{{left}} and {{right}} are reset to a clean state and “{{name}}” is dissolved. Both then play on their own again. You can create the stereo pair again afterwards."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Remove anyway",
       "removeFailed": "The server could not be removed. Try again.",
       "hidden": "Hidden media servers: {{count}}",
-      "hiddenManage": "Show in settings"
+      "hiddenManage": "Show in settings",
+      "enabling": "Setting up …",
+      "enablingLabel": "Setting up {{name}} …",
+      "removing": "Removing …"
     },
     "browser": {
       "unplayable": "Not playable on the speaker",
@@ -1411,7 +1464,9 @@
       "error": "The folder could not be loaded.",
       "serverNotFound": "Server not found. Check that it is switched on.",
       "serverTimeout": "The server did not answer. Try again.",
-      "objectGone": "That folder no longer exists. Showing the top level."
+      "objectGone": "That folder no longer exists. Showing the top level.",
+      "checking": "Checking …",
+      "checkingLabel": "Checking {{title}} …"
     },
     "search": {
       "clear": "Clear search field",
@@ -1618,5 +1673,13 @@
     "connectNow": "Connect now",
     "offlineTitle": "This device is offline",
     "offlineHint": "No network. The page reconnects by itself once it is back. Shown states may be out of date."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Welcome"
+    },
+    "routeError": {
+      "message": "This page could not be displayed. Try again or use the navigation to go to another page."
+    }
   }
 }

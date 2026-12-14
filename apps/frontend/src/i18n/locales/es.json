@@ -317,7 +317,10 @@
     "defaultZoneName": "Zona {{name}}",
     "staleBadge": "No visto desde hace tiempo",
     "confirmDissolveTitle": "¿Disolver la zona?",
-    "confirmDissolveMessage": "«{{name}}» se disolverá. Los dispositivos volverán a reproducir por separado."
+    "confirmDissolveMessage": "«{{name}}» se disolverá. Los dispositivos volverán a reproducir por separado.",
+    "setMasterFor": "Establecer {{name}} como maestro",
+    "masterNow": "{{name}} es ahora el maestro",
+    "masterPromoted": "{{removed}} deseleccionado. {{name}} es ahora el maestro"
   },
   "setup": {
     "next": "Siguiente",
@@ -423,7 +426,8 @@
         "checkFat32": "La unidad USB está formateada con FAT32",
         "checkFileEmpty": "El archivo 'remote_services' está en el directorio raíz y vacío",
         "checkReady": "La unidad USB está lista para insertar en el dispositivo",
-        "dualUsbHint": "Tu dispositivo tiene Micro-USB o USB-A según el año de fabricación. Comprueba la parte trasera del dispositivo para ver qué puerto está disponible."
+        "dualUsbHint": "Tu dispositivo tiene Micro-USB o USB-A según el año de fabricación. Comprueba la parte trasera del dispositivo para ver qué puerto está disponible.",
+        "checklistLegend": "Confirme los tres puntos para continuar."
       },
       "step3": {
         "title": "Reiniciar el dispositivo",
@@ -645,7 +649,9 @@
         "phaseVerify": "Verificar",
         "nextDisabled": "Completa primero todas las comprobaciones con éxito.",
         "finalizeLanguageSet": "Idioma del altavoz configurado (ya no se activa en modo de configuración)",
-        "finalizeLanguageFailed": "No se pudo configurar el idioma del altavoz; puedes hacerlo más tarde en el diagnóstico del dispositivo"
+        "finalizeLanguageFailed": "No se pudo configurar el idioma del altavoz; puedes hacerlo más tarde en el diagnóstico del dispositivo",
+        "checkStatePassed": "Superada:",
+        "checkStateFailed": "Fallida:"
       },
       "step9": {
         "title": "¡Configuración completada!",
@@ -674,6 +680,10 @@
         "supportText": "¿Problemas o preguntas?",
         "supportLink": "Contactar soporte →",
         "summaryItem7": "Servidor NTP parcheado ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Comando copiado",
+        "failed": "No se puede copiar. Seleccione el comando y cópielo manualmente."
       }
     },
     "trackerCompact": "Paso {{current}} de {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Restaurando dispositivo",
       "description": "Deshaciendo todas las modificaciones de OCT...",
       "running": "Restauración en progreso...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continuar",
       "running_hint": "Esto puede tardar varios minutos (normalmente de 8 a 9). Mantén esta página abierta y no desconectes el dispositivo.",
       "running_warning": "No reinicies el dispositivo ni lo desconectes de la corriente mientras se realiza la restauración.",
-      "error_hint": "Vuelve atrás e inténtalo de nuevo.",
-      "failed_title": "Restauración incompleta"
+      "failed_title": "Restauración incompleta",
+      "check_device": "Comprobar el altavoz",
+      "unknown_title": "Resultado desconocido",
+      "unknown_text": "Se perdió la conexión con el servidor OCT durante la restauración. Es posible que el altavoz se haya restaurado total o parcialmente y que se esté reiniciando ahora.",
+      "unknown_hint": "Compruebe primero el altavoz. Vuelva a iniciar la restauración solo si la comprobación no da ningún resultado.",
+      "failed_heading": "Restauración fallida",
+      "failed_text": "El servidor detuvo la restauración. Es posible que algunos pasos ya se hayan aplicado.",
+      "retry_hint": "Un nuevo intento vuelve a ejecutar todos los pasos. Después, el altavoz se reinicia.",
+      "incomplete_text": "No todos los pasos se completaron correctamente; consulte la lista. Es posible que el altavoz solo se haya restaurado en parte."
     },
     "verification": {
       "title": "Esperando al dispositivo",
@@ -737,7 +753,22 @@
       "succeededBackup": "Restauración confirmada: el altavoz se reinició y responde.",
       "failed": "El altavoz no volvió como se esperaba. Compruebe la alimentación y la red.",
       "unknown": "No se observó ningún reinicio, por lo que el resultado es desconocido. Compruebe el altavoz usted mismo.",
-      "checkNow": "Comprobar ahora"
+      "checkNow": "Comprobar ahora",
+      "duration": "Esto tarda hasta 4 minutos.",
+      "waited": "Tiempo de espera: {{elapsed}} de un máximo de {{max}} minutos",
+      "stages_label": "Fases de la comprobación",
+      "stage": {
+        "reboot": "El altavoz se reinicia",
+        "online": "El altavoz vuelve a estar conectado",
+        "verify": "Se comprueba la restauración"
+      },
+      "stage_state": {
+        "done": "completada",
+        "current": "en curso",
+        "pending": "pendiente",
+        "open": "sin confirmar"
+      },
+      "manual_hint": "Solo si ha comprobado el altavoz usted mismo: el asistente finalizará entonces con un resultado desconocido."
     },
     "completion": {
       "title": "Restauración completada",
@@ -748,7 +779,10 @@
       "skipped": "Omitido",
       "failed": "Fallido",
       "note": "El dispositivo está ahora en su estado original. Puedes desconectarlo de forma segura.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Restauración finalizada, resultado desconocido",
+      "unconfirmed_description": "La restauración no se confirmó.",
+      "unconfirmed_note": "Compruebe si el altavoz vuelve a funcionar con normalidad. Si no es así, inicie de nuevo la restauración o use la recuperación de emergencia."
     },
     "step_labels": {
       "pre_snapshot": "Instantánea previa a la restauración",
@@ -799,6 +833,12 @@
       "failed": "fallida",
       "outcome_unknown": "resultado desconocido",
       "interrupted": "interrumpida"
+    },
+    "confirm": {
+      "title": "¿Iniciar la restauración?",
+      "clean_message": "Se eliminarán todos los cambios de OCT en «{{name}}»: los presets, la entrada de hosts y los servidores NTP vuelven a su estado original. Después, el altavoz se reinicia. Esto tarda unos 8 a 9 minutos. No lo desconecte de la corriente durante ese tiempo.",
+      "backup_message": "La configuración original de la copia de seguridad USB se vuelve a escribir en «{{name}}» y se eliminan todos los cambios de OCT. Después, el altavoz se reinicia. Esto tarda unos 8 a 9 minutos. No lo desconecte de la corriente durante ese tiempo.",
+      "confirm": "Restaurar y reiniciar"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Aviso de marca",
     "trademarkText1": "OpenCloudTouch <0>no está afiliado a Bose Corporation</0>. Bose® y SoundTouch® son marcas registradas de Bose Corporation.",
     "trademarkText2": "Este software utiliza las API locales documentadas públicamente de los dispositivos Bose SoundTouch®. Detalles en <0>TRADEMARK.md</0>.",
-    "runningSince": "En ejecución desde {{time}}"
+    "runningSince": "En ejecución desde {{time}}",
+    "updateCheckFailed": "No se pudo comprobar si hay actualizaciones."
   },
   "discovery": {
     "alreadyRunning": "La búsqueda de dispositivos ya está en curso. Espere...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Haz clic para renombrar",
     "inputLabel": "Nombre del dispositivo",
     "tooLong": "El nombre debe tener 30 caracteres o menos",
-    "failed": "Error al renombrar el dispositivo"
+    "failed": "Error al renombrar el dispositivo",
+    "renamed": "Renombrado como «{{name}}»"
   },
   "deviceHeader": {
     "reboot": "Reiniciar dispositivo",
@@ -1166,7 +1208,11 @@
     "volume": "Volumen",
     "copyCommand": "Copiar comando",
     "copyToClipboard": "Copiar al portapapeles",
-    "deviceCounter": "Dispositivo {{current}} de {{total}}"
+    "languageCurrent": "Seleccionar idioma, actual:",
+    "carousel": "carrusel",
+    "slide": "dispositivo",
+    "deviceSlide": "{{name}}, {{current}} de {{total}}",
+    "deviceShown": "Dispositivo {{current}} de {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Códec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "En espera",
     "standbyHint": "Dispositivo en espera. Enciéndelo para escuchar.",
     "noControl": "La reproducción se controla en el dispositivo conectado.",
-    "presetPlay": "Reproducir el preset {{n}}: {{name}}",
-    "presetPause": "Pausar el preset {{n}}: {{name}}",
     "presetChange": "Cambiar la emisora del preset {{n}}",
     "prRunning": "Reproduciendo",
     "prPaused": "En pausa",
@@ -1318,7 +1362,10 @@
       "failedCode": "Código de error: {{code}}",
       "degradedText": "Repara el par para que ambos altavoces se puedan usar por separado de nuevo.",
       "retry": "Intentar de nuevo",
-      "done": "Hecho"
+      "done": "Hecho",
+      "unknownTitle": "Resultado desconocido",
+      "unknownText": "Es posible que el par estéreo se haya creado de todos modos. Vuelve a cargar la lista de pares estéreo y comprueba si el par aparece en ella antes de volver a intentarlo.",
+      "reloadList": "Volver a cargar la lista"
     },
     "step": {
       "preflight": "Comprobando los altavoces",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "Los altavoces no aceptaron el emparejamiento. Comprueba que ambos estén configurados con OCT.",
       "stereo_pair_verification_failed": "No se pudo confirmar el emparejamiento. No se cambió nada o la operación se revirtió.",
       "stereo_pair_degraded": "El emparejamiento falló y no se pudo deshacer por completo. Repara el par.",
-      "stereo_pair_timeout": "El servidor no terminó a tiempo. Revisa la lista de pares estéreo e inténtalo de nuevo."
+      "stereo_pair_timeout": "El servidor no terminó de crear el par a tiempo."
     },
     "toast": {
       "created": "Par estéreo creado",
       "createFailed": "No se pudo crear el par estéreo",
-      "details": "Detalles"
+      "details": "Detalles",
+      "createUnknown": "No está claro si se creó el par estéreo. Vuelve a cargar la lista."
     },
     "pairBadge": "L/R Estéreo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Izquierda: {{left}} · Derecha: {{right}}",
     "dissolved": "Par estéreo «{{name}}» disuelto",
-    "dissolveFailed": "No se pudo disolver el par estéreo"
+    "dissolveFailed": "No se pudo disolver el par estéreo",
+    "confirmRepairTitle": "¿Reparar el par estéreo?",
+    "confirmRepairMessage": "{{left}} y {{right}} vuelven a un estado limpio y «{{name}}» se disuelve. Después, ambos vuelven a sonar por separado. Puedes volver a crear el par estéreo más tarde."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Quitar de todos modos",
       "removeFailed": "No se pudo quitar el servidor. Inténtalo de nuevo.",
       "hidden": "Servidores multimedia ocultos: {{count}}",
-      "hiddenManage": "Mostrar en los ajustes"
+      "hiddenManage": "Mostrar en los ajustes",
+      "enabling": "Configurando…",
+      "enablingLabel": "Configurando {{name}}…",
+      "removing": "Quitando…"
     },
     "browser": {
       "unplayable": "No se puede reproducir en el altavoz",
@@ -1411,7 +1464,9 @@
       "error": "No se pudo cargar la carpeta.",
       "serverNotFound": "Servidor no encontrado. Comprueba que esté encendido.",
       "serverTimeout": "El servidor no respondió. Inténtalo de nuevo.",
-      "objectGone": "Esa carpeta ya no existe. Se muestra el nivel superior."
+      "objectGone": "Esa carpeta ya no existe. Se muestra el nivel superior.",
+      "checking": "Comprobando…",
+      "checkingLabel": "Comprobando {{title}}…"
     },
     "search": {
       "clear": "Borrar campo de búsqueda",
@@ -1618,5 +1673,13 @@
     "connectNow": "Conectar ahora",
     "offlineTitle": "Este dispositivo está sin conexión",
     "offlineHint": "Sin red. La página se reconecta sola en cuanto vuelva. Los estados mostrados pueden estar desactualizados."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Bienvenida"
+    },
+    "routeError": {
+      "message": "No se pudo mostrar esta página. Inténtelo de nuevo o use la navegación para ir a otra página."
+    }
   }
 }

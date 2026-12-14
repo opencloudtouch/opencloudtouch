@@ -317,7 +317,10 @@
     "defaultZoneName": "{{name}} ゾーン",
     "staleBadge": "しばらく確認されていません",
     "confirmDissolveTitle": "ゾーンを解除しますか?",
-    "confirmDissolveMessage": "「{{name}}」を解除します。デバイスは再び個別に再生されます。"
+    "confirmDissolveMessage": "「{{name}}」を解除します。デバイスは再び個別に再生されます。",
+    "setMasterFor": "{{name}} をマスターに設定",
+    "masterNow": "{{name}} がマスターになりました",
+    "masterPromoted": "{{removed}} の選択を解除しました。{{name}} がマスターになりました"
   },
   "setup": {
     "next": "次へ",
@@ -423,7 +426,8 @@
         "checkFat32": "USBドライブはFAT32でフォーマットされています",
         "checkFileEmpty": "「remote_services」ファイルがルートディレクトリにあり空です",
         "checkReady": "USBドライブはデバイスに挿入する準備ができています",
-        "dualUsbHint": "お使いのデバイスは製造年によりMicro-USBまたはUSB-Aポートを搭載しています。デバイスの背面を確認して、どのポートが利用可能か確認してください。"
+        "dualUsbHint": "お使いのデバイスは製造年によりMicro-USBまたはUSB-Aポートを搭載しています。デバイスの背面を確認して、どのポートが利用可能か確認してください。",
+        "checklistLegend": "続行するには3つの項目をすべて確認してください。"
       },
       "step3": {
         "title": "デバイスを再起動",
@@ -645,7 +649,9 @@
         "phaseVerify": "確認",
         "nextDisabled": "まずすべての確認を正常に完了してください。",
         "finalizeLanguageSet": "スピーカーの言語を設定しました（セットアップモードで起動しなくなります）",
-        "finalizeLanguageFailed": "スピーカーの言語を設定できませんでした。後でデバイス診断から設定できます"
+        "finalizeLanguageFailed": "スピーカーの言語を設定できませんでした。後でデバイス診断から設定できます",
+        "checkStatePassed": "合格:",
+        "checkStateFailed": "不合格:"
       },
       "step9": {
         "title": "セットアップ完了！",
@@ -674,6 +680,10 @@
         "supportText": "問題や質問がありますか？",
         "supportLink": "サポートに連絡 →",
         "summaryItem7": "NTPサーバーにパッチを適用 ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "コマンドをコピーしました",
+        "failed": "コピーできません。コマンドを選択して手動でコピーしてください。"
       }
     },
     "trackerCompact": "ステップ {{current}}/{{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "デバイスを復元中",
       "description": "すべてのOCT変更を元に戻しています...",
       "running": "復元中...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "続行",
       "running_hint": "この処理には数分かかる場合があります(通常8〜9分)。このページを開いたままにし、デバイスを取り外さないでください。",
       "running_warning": "復元中はデバイスを再起動したり、電源を切ったりしないでください。",
-      "error_hint": "前の画面に戻って、もう一度お試しください。",
-      "failed_title": "復元が完了していません"
+      "failed_title": "復元が完了していません",
+      "check_device": "スピーカーを確認",
+      "unknown_title": "結果不明",
+      "unknown_text": "復元中にOCTサーバーとの接続が切れました。スピーカーは全体または一部が復元され、現在再起動中の可能性があります。",
+      "unknown_hint": "まずスピーカーを確認してください。確認で結果が得られない場合にのみ、復元をもう一度開始してください。",
+      "failed_heading": "復元に失敗しました",
+      "failed_text": "サーバーが復元を中止しました。一部の手順はすでに適用されている可能性があります。",
+      "retry_hint": "再試行すると、すべての手順がもう一度実行されます。その後、スピーカーが再起動します。",
+      "incomplete_text": "一部の手順が成功しませんでした。一覧を確認してください。スピーカーは一部しか復元されていない可能性があります。"
     },
     "verification": {
       "title": "デバイスを待機中",
@@ -737,7 +753,22 @@
       "succeededBackup": "復元を確認しました：スピーカーは再起動し、応答しています。",
       "failed": "スピーカーが想定どおりに戻りませんでした。電源とネットワークを確認してください。",
       "unknown": "再起動が確認できなかったため、結果は不明です。スピーカーをご自身で確認してください。",
-      "checkNow": "今すぐ確認"
+      "checkNow": "今すぐ確認",
+      "duration": "最大4分かかります。",
+      "waited": "待機時間: {{elapsed}} / 最大 {{max}} 分",
+      "stages_label": "確認の段階",
+      "stage": {
+        "reboot": "スピーカーが再起動",
+        "online": "スピーカーが再接続",
+        "verify": "復元を確認"
+      },
+      "stage_state": {
+        "done": "完了",
+        "current": "実行中",
+        "pending": "待機中",
+        "open": "未確認"
+      },
+      "manual_hint": "スピーカーをご自身で確認した場合のみ: ウィザードは結果不明のまま終了します。"
     },
     "completion": {
       "title": "復元完了",
@@ -748,7 +779,10 @@
       "skipped": "スキップ",
       "failed": "失敗",
       "note": "デバイスは元の状態に戻りました。安全に切断できます。",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "復元は終了しました（結果不明）",
+      "unconfirmed_description": "復元は確認されませんでした。",
+      "unconfirmed_note": "スピーカーが再び正常に動作するか確認してください。動作しない場合は、復元をもう一度開始するか、緊急リカバリーを使用してください。"
     },
     "step_labels": {
       "pre_snapshot": "復元前のスナップショット",
@@ -799,6 +833,12 @@
       "failed": "失敗",
       "outcome_unknown": "結果不明",
       "interrupted": "中断"
+    },
+    "confirm": {
+      "title": "復元を開始しますか？",
+      "clean_message": "「{{name}}」のOCTによる変更をすべて削除します。プリセット、hostsエントリ、NTPサーバーは元の状態に戻ります。その後、スピーカーが再起動します。所要時間は約8〜9分です。この間は電源を抜かないでください。",
+      "backup_message": "USBバックアップの元の設定を「{{name}}」に書き戻し、OCTによる変更をすべて削除します。その後、スピーカーが再起動します。所要時間は約8〜9分です。この間は電源を抜かないでください。",
+      "confirm": "復元して再起動"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "商標に関する注意",
     "trademarkText1": "OpenCloudTouch は <0>Bose Corporation とは無関係</0>です。Bose® および SoundTouch® は Bose Corporation の登録商標です。",
     "trademarkText2": "このソフトウェアは、Bose SoundTouch® デバイスの公開されているローカルAPIを利用しています。詳細は <0>TRADEMARK.md</0> をご覧ください。",
-    "runningSince": "{{time}} から稼働中"
+    "runningSince": "{{time}} から稼働中",
+    "updateCheckFailed": "アップデートを確認できませんでした。"
   },
   "discovery": {
     "alreadyRunning": "デバイス検索はすでに実行中です。お待ちください...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "クリックして名前を変更",
     "inputLabel": "デバイス名",
     "tooLong": "名前は30文字以内にする必要があります",
-    "failed": "名前の変更に失敗しました"
+    "failed": "名前の変更に失敗しました",
+    "renamed": "「{{name}}」に名前を変更しました"
   },
   "deviceHeader": {
     "reboot": "デバイスを再起動",
@@ -1166,7 +1208,11 @@
     "volume": "音量",
     "copyCommand": "コマンドをコピー",
     "copyToClipboard": "クリップボードにコピー",
-    "deviceCounter": "デバイス {{current}} / {{total}}"
+    "languageCurrent": "言語を選択、現在:",
+    "carousel": "カルーセル",
+    "slide": "デバイス",
+    "deviceSlide": "{{name}}、{{current}} / {{total}}",
+    "deviceShown": "デバイス {{current}} / {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "コーデック",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "スタンバイ",
     "standbyHint": "デバイスはスタンバイ中です。電源を入れて聴きましょう。",
     "noControl": "再生は接続したデバイスで操作します。",
-    "presetPlay": "プリセット {{n}} を再生: {{name}}",
-    "presetPause": "プリセット {{n}} を一時停止: {{name}}",
     "presetChange": "プリセット {{n}} のステーションを変更",
     "prRunning": "再生中",
     "prPaused": "一時停止中",
@@ -1318,7 +1362,10 @@
       "failedCode": "エラーコード: {{code}}",
       "degradedText": "ペアを修復すると、両方のスピーカーを再び個別に使えるようになります。",
       "retry": "もう一度試す",
-      "done": "完了"
+      "done": "完了",
+      "unknownTitle": "結果不明",
+      "unknownText": "ステレオペアは作成されている可能性があります。もう一度試す前に、ステレオペアの一覧を再読み込みして、ペアが表示されるか確認してください。",
+      "reloadList": "一覧を再読み込み"
     },
     "step": {
       "preflight": "スピーカーを確認",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "スピーカーがペアリングを受け付けませんでした。両方がOCTで設定されているか確認してください。",
       "stereo_pair_verification_failed": "ペアリングを確認できませんでした。何も変更されていないか、処理が取り消されました。",
       "stereo_pair_degraded": "ペアリングに失敗し、完全には元に戻せませんでした。ペアを修復してください。",
-      "stereo_pair_timeout": "サーバーが時間内に完了しませんでした。ステレオペアの一覧を確認して、もう一度試してください。"
+      "stereo_pair_timeout": "サーバーが時間内にペアの作成を完了しませんでした。"
     },
     "toast": {
       "created": "ステレオペアを作成しました",
       "createFailed": "ステレオペアを作成できませんでした",
-      "details": "詳細"
+      "details": "詳細",
+      "createUnknown": "ステレオペアが作成されたかどうか不明です。一覧を再読み込みしてください。"
     },
     "pairBadge": "L/R ステレオ",
     "pairModel": "2× {{model}}",
     "pairMembers": "左: {{left}} · 右: {{right}}",
     "dissolved": "ステレオペア「{{name}}」を解除しました",
-    "dissolveFailed": "ステレオペアを解除できませんでした"
+    "dissolveFailed": "ステレオペアを解除できませんでした",
+    "confirmRepairTitle": "ステレオペアを修復しますか？",
+    "confirmRepairMessage": "{{left}} と {{right}} をクリーンな状態に戻し、「{{name}}」を解除します。その後、両方とも再び個別に再生します。ステレオペアは後から作成し直せます。"
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "それでも削除",
       "removeFailed": "サーバーを削除できませんでした。もう一度お試しください。",
       "hidden": "非表示のメディアサーバー: {{count}}",
-      "hiddenManage": "設定で表示する"
+      "hiddenManage": "設定で表示する",
+      "enabling": "設定中…",
+      "enablingLabel": "{{name}}を設定中…",
+      "removing": "削除中…"
     },
     "browser": {
       "unplayable": "スピーカーで再生できません",
@@ -1411,7 +1464,9 @@
       "error": "フォルダーを読み込めませんでした。",
       "serverNotFound": "サーバーが見つかりません。電源が入っているか確認してください。",
       "serverTimeout": "サーバーが応答しませんでした。もう一度お試しください。",
-      "objectGone": "そのフォルダーはもう存在しません。最上位を表示しています。"
+      "objectGone": "そのフォルダーはもう存在しません。最上位を表示しています。",
+      "checking": "確認中…",
+      "checkingLabel": "{{title}}を確認中…"
     },
     "search": {
       "clear": "検索欄をクリア",
@@ -1618,5 +1673,13 @@
     "connectNow": "今すぐ接続",
     "offlineTitle": "この端末はオフラインです",
     "offlineHint": "ネットワークに接続されていません。復旧すると自動的に再接続します。表示中の状態は古い可能性があります。"
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "ようこそ"
+    },
+    "routeError": {
+      "message": "このページを表示できませんでした。もう一度試すか、ナビゲーションから別のページに移動してください。"
+    }
   }
 }

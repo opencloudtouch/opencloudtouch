@@ -317,7 +317,10 @@
     "defaultZoneName": "{{name}}-zon",
     "staleBadge": "Inte sedd på länge",
     "confirmDissolveTitle": "Lösa upp zonen?",
-    "confirmDissolveMessage": "”{{name}}” löses upp. Enheterna spelar sedan separat igen."
+    "confirmDissolveMessage": "”{{name}}” löses upp. Enheterna spelar sedan separat igen.",
+    "setMasterFor": "Sätt {{name}} som master",
+    "masterNow": "{{name}} är nu master",
+    "masterPromoted": "{{removed}} avmarkerad. {{name}} är nu master"
   },
   "setup": {
     "next": "Nästa",
@@ -423,7 +426,8 @@
         "checkFat32": "USB-enheten är formaterad med FAT32",
         "checkFileEmpty": "Filen 'remote_services' finns i rotkatalogen och är tom",
         "checkReady": "USB-enheten är redo att sättas in i enheten",
-        "dualUsbHint": "Din enhet har antingen Micro-USB eller USB-A beroende på tillverkningsår. Kontrollera baksidan av enheten för att se vilken port som finns tillgänglig."
+        "dualUsbHint": "Din enhet har antingen Micro-USB eller USB-A beroende på tillverkningsår. Kontrollera baksidan av enheten för att se vilken port som finns tillgänglig.",
+        "checklistLegend": "Bekräfta alla tre punkter för att fortsätta."
       },
       "step3": {
         "title": "Starta om enheten",
@@ -645,7 +649,9 @@
         "phaseVerify": "Kontrollera",
         "nextDisabled": "Slutför först alla kontroller.",
         "finalizeLanguageSet": "Högtalarens språk inställt (den vaknar inte längre i installationsläget)",
-        "finalizeLanguageFailed": "Högtalarens språk kunde inte ställas in; det går att göra senare i enhetsdiagnosen"
+        "finalizeLanguageFailed": "Högtalarens språk kunde inte ställas in; det går att göra senare i enhetsdiagnosen",
+        "checkStatePassed": "Godkänt:",
+        "checkStateFailed": "Misslyckades:"
       },
       "step9": {
         "title": "Installation klar!",
@@ -674,6 +680,10 @@
         "supportText": "Problem eller frågor?",
         "supportLink": "Kontakta support →",
         "summaryItem7": "NTP-server patchad ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Kommandot kopierat",
+        "failed": "Det går inte att kopiera. Markera kommandot och kopiera det manuellt."
       }
     },
     "trackerCompact": "Steg {{current}} av {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Återställer enhet",
       "description": "Ångrar alla OCT-ändringar...",
       "running": "Återställning pågår...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Fortsätt",
       "running_hint": "Det kan ta flera minuter (oftast 8 till 9). Lämna den här sidan öppen och koppla inte bort enheten.",
       "running_warning": "Starta inte om enheten och koppla inte bort strömmen medan återställningen pågår.",
-      "error_hint": "Gå tillbaka och försök igen.",
-      "failed_title": "Återställningen är ofullständig"
+      "failed_title": "Återställningen är ofullständig",
+      "check_device": "Kontrollera högtalaren",
+      "unknown_title": "Okänt resultat",
+      "unknown_text": "Anslutningen till OCT-servern bröts under återställningen. Högtalaren kan ha återställts helt eller delvis och kan hålla på att starta om just nu.",
+      "unknown_hint": "Kontrollera högtalaren först. Starta återställningen igen bara om kontrollen inte ger något resultat.",
+      "failed_heading": "Återställningen misslyckades",
+      "failed_text": "Servern avbröt återställningen. Vissa steg kan redan ha utförts.",
+      "retry_hint": "Ett nytt försök kör alla steg en gång till. Sedan startar högtalaren om.",
+      "incomplete_text": "Alla steg lyckades inte, se listan. Högtalaren kan vara bara delvis återställd."
     },
     "verification": {
       "title": "Väntar på enhet",
@@ -737,7 +753,22 @@
       "succeededBackup": "Återställningen bekräftad: högtalaren startade om och svarar.",
       "failed": "Högtalaren kom inte tillbaka som väntat. Kontrollera ström och nätverk.",
       "unknown": "Ingen omstart sågs, så resultatet är okänt. Kontrollera högtalaren själv.",
-      "checkNow": "Kontrollera nu"
+      "checkNow": "Kontrollera nu",
+      "duration": "Det tar upp till 4 minuter.",
+      "waited": "Väntat: {{elapsed}} av högst {{max}} minuter",
+      "stages_label": "Kontrollens steg",
+      "stage": {
+        "reboot": "Högtalaren startar om",
+        "online": "Högtalaren är ansluten igen",
+        "verify": "Återställningen kontrolleras"
+      },
+      "stage_state": {
+        "done": "klart",
+        "current": "pågår",
+        "pending": "väntar",
+        "open": "inte bekräftat"
+      },
+      "manual_hint": "Bara om du har kontrollerat högtalaren själv: guiden avslutas då med okänt resultat."
     },
     "completion": {
       "title": "Återställning klar",
@@ -748,7 +779,10 @@
       "skipped": "Överhoppad",
       "failed": "Misslyckades",
       "note": "Enheten är nu i sitt ursprungliga tillstånd. Du kan säkert koppla bort den.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Återställningen avslutad, okänt resultat",
+      "unconfirmed_description": "Återställningen bekräftades inte.",
+      "unconfirmed_note": "Kontrollera att högtalaren fungerar normalt igen. Om inte, starta återställningen igen eller använd nödåterställningen."
     },
     "step_labels": {
       "pre_snapshot": "Ögonblicksbild före återställning",
@@ -799,6 +833,12 @@
       "failed": "misslyckad",
       "outcome_unknown": "okänt resultat",
       "interrupted": "avbruten"
+    },
+    "confirm": {
+      "title": "Starta återställningen?",
+      "clean_message": "Alla OCT-ändringar på ”{{name}}” tas bort: förval, hosts-posten och NTP-servrarna återställs till ursprungligt skick. Sedan startar högtalaren om. Det tar ungefär 8 till 9 minuter. Koppla inte bort strömmen under tiden.",
+      "backup_message": "Den ursprungliga konfigurationen från USB-säkerhetskopian skrivs tillbaka till ”{{name}}” och alla OCT-ändringar tas bort. Sedan startar högtalaren om. Det tar ungefär 8 till 9 minuter. Koppla inte bort strömmen under tiden.",
+      "confirm": "Återställ och starta om"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Varumärkesmeddelande",
     "trademarkText1": "OpenCloudTouch är <0>inte knutet till Bose Corporation</0>. Bose® och SoundTouch® är registrerade varumärken som tillhör Bose Corporation.",
     "trademarkText2": "Den här programvaran använder de offentligt dokumenterade lokala gränssnitten hos Bose SoundTouch®-enheter. Se <0>TRADEMARK.md</0> för detaljer.",
-    "runningSince": "Igång sedan {{time}}"
+    "runningSince": "Igång sedan {{time}}",
+    "updateCheckFailed": "Det gick inte att söka efter uppdateringar."
   },
   "discovery": {
     "alreadyRunning": "Enhetssökning pågår redan. Vänta...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Klicka för att byta namn",
     "inputLabel": "Enhetsnamn",
     "tooLong": "Namnet får ha max 30 tecken",
-    "failed": "Det gick inte att byta namn"
+    "failed": "Det gick inte att byta namn",
+    "renamed": "Namnet ändrat till ”{{name}}”"
   },
   "deviceHeader": {
     "reboot": "Starta om enheten",
@@ -1166,7 +1208,11 @@
     "volume": "Volym",
     "copyCommand": "Kopiera kommando",
     "copyToClipboard": "Kopiera till urklipp",
-    "deviceCounter": "Enhet {{current}} av {{total}}"
+    "languageCurrent": "Välj språk, nuvarande:",
+    "carousel": "karusell",
+    "slide": "enhet",
+    "deviceSlide": "{{name}}, {{current}} av {{total}}",
+    "deviceShown": "Enhet {{current}} av {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Codec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Standby",
     "standbyHint": "Enheten är i standby. Slå på den för att lyssna.",
     "noControl": "Uppspelningen styrs på den anslutna enheten.",
-    "presetPlay": "Spela förval {{n}}: {{name}}",
-    "presetPause": "Pausa förval {{n}}: {{name}}",
     "presetChange": "Byt station för förval {{n}}",
     "prRunning": "Spelar",
     "prPaused": "Pausad",
@@ -1318,7 +1362,10 @@
       "failedCode": "Felkod: {{code}}",
       "degradedText": "Reparera paret så att båda högtalarna kan användas var för sig igen.",
       "retry": "Försök igen",
-      "done": "Klart"
+      "done": "Klart",
+      "unknownTitle": "Okänt resultat",
+      "unknownText": "Stereoparet kan ha skapats ändå. Ladda om listan över stereopar och kontrollera om paret visas där innan du försöker igen.",
+      "reloadList": "Ladda om listan"
     },
     "step": {
       "preflight": "Kontrollerar högtalarna",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "Högtalarna godtog inte ihopkopplingen. Kontrollera att båda är konfigurerade med OCT.",
       "stereo_pair_verification_failed": "Ihopkopplingen kunde inte bekräftas. Inget har ändrats, eller så har åtgärden rullats tillbaka.",
       "stereo_pair_degraded": "Ihopkopplingen misslyckades och kunde inte ångras helt. Reparera paret.",
-      "stereo_pair_timeout": "Servern blev inte klar i tid. Kontrollera listan över stereopar och försök igen."
+      "stereo_pair_timeout": "Servern blev inte klar med att skapa paret i tid."
     },
     "toast": {
       "created": "Stereopar skapat",
       "createFailed": "Stereoparet kunde inte skapas",
-      "details": "Detaljer"
+      "details": "Detaljer",
+      "createUnknown": "Oklart om stereoparet skapades. Ladda om listan."
     },
     "pairBadge": "L/R-stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Vänster: {{left}} · Höger: {{right}}",
     "dissolved": "Stereopar ”{{name}}” upplöst",
-    "dissolveFailed": "Stereoparet kunde inte upplösas"
+    "dissolveFailed": "Stereoparet kunde inte upplösas",
+    "confirmRepairTitle": "Reparera stereoparet?",
+    "confirmRepairMessage": "{{left}} och {{right}} återställs till ett rent tillstånd och ”{{name}}” löses upp. Sedan spelar båda var för sig igen. Du kan skapa stereoparet igen efteråt."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Ta bort ändå",
       "removeFailed": "Servern kunde inte tas bort. Försök igen.",
       "hidden": "Dolda mediaservrar: {{count}}",
-      "hiddenManage": "Visa i inställningarna"
+      "hiddenManage": "Visa i inställningarna",
+      "enabling": "Konfigurerar…",
+      "enablingLabel": "Konfigurerar {{name}}…",
+      "removing": "Tar bort…"
     },
     "browser": {
       "unplayable": "Kan inte spelas upp på högtalaren",
@@ -1411,7 +1464,9 @@
       "error": "Mappen kunde inte läsas in.",
       "serverNotFound": "Servern hittades inte. Kontrollera att den är påslagen.",
       "serverTimeout": "Servern svarade inte. Försök igen.",
-      "objectGone": "Den mappen finns inte längre. Den översta nivån visas."
+      "objectGone": "Den mappen finns inte längre. Den översta nivån visas.",
+      "checking": "Kontrollerar…",
+      "checkingLabel": "Kontrollerar {{title}}…"
     },
     "search": {
       "clear": "Rensa sökfältet",
@@ -1618,5 +1673,13 @@
     "connectNow": "Anslut nu",
     "offlineTitle": "Den här enheten är offline",
     "offlineHint": "Inget nätverk. Sidan ansluter igen av sig själv när det är tillbaka. Visade lägen kan vara föråldrade."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Välkommen"
+    },
+    "routeError": {
+      "message": "Den här sidan kunde inte visas. Försök igen eller använd navigeringen för att gå till en annan sida."
+    }
   }
 }

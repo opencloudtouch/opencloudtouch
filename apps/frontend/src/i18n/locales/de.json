@@ -317,7 +317,10 @@
     "defaultZoneName": "{{name}} Zone",
     "staleBadge": "Lange nicht gesehen",
     "confirmDissolveTitle": "Zone auflösen?",
-    "confirmDissolveMessage": "„{{name}}“ wird aufgelöst. Die Geräte spielen danach wieder einzeln."
+    "confirmDissolveMessage": "„{{name}}“ wird aufgelöst. Die Geräte spielen danach wieder einzeln.",
+    "setMasterFor": "{{name}} als Master setzen",
+    "masterNow": "{{name}} ist jetzt Master",
+    "masterPromoted": "{{removed}} abgewählt. {{name}} ist jetzt Master"
   },
   "setup": {
     "next": "Weiter",
@@ -423,7 +426,8 @@
         "checkFat32": "USB-Stick ist mit FAT32 formatiert",
         "checkFileEmpty": "Datei 'remote_services' ist im Root-Verzeichnis und leer",
         "checkReady": "USB-Stick ist bereit zum Einstecken in das Gerät",
-        "dualUsbHint": "Dein Gerät hat je nach Baujahr Micro-USB oder USB-A. Schau auf die Rückseite welcher Port vorhanden ist."
+        "dualUsbHint": "Dein Gerät hat je nach Baujahr Micro-USB oder USB-A. Schau auf die Rückseite welcher Port vorhanden ist.",
+        "checklistLegend": "Bestätigen Sie alle drei Punkte, um fortzufahren."
       },
       "step3": {
         "title": "Gerät neu starten",
@@ -645,7 +649,9 @@
         "phaseVerify": "Prüfen",
         "nextDisabled": "Bitte zuerst alle Prüfungen erfolgreich abschließen.",
         "finalizeLanguageSet": "Sprache des Lautsprechers eingestellt (er wacht nicht mehr im Einrichtungsmodus auf)",
-        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose"
+        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose",
+        "checkStatePassed": "Bestanden:",
+        "checkStateFailed": "Fehlgeschlagen:"
       },
       "step9": {
         "title": "Setup abgeschlossen!",
@@ -674,6 +680,10 @@
         "supportText": "Probleme oder Fragen?",
         "supportLink": "Support kontaktieren →",
         "summaryItem7": "NTP-Server gepatcht ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Befehl kopiert",
+        "failed": "Kopieren nicht möglich. Befehl bitte markieren und manuell kopieren."
       }
     },
     "trackerCompact": "Schritt {{current}} von {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Gerät wird wiederhergestellt",
       "description": "Alle OCT-Änderungen werden rückgängig gemacht...",
       "running": "Wiederherstellung läuft...",
-      "error": "Wiederherstellung fehlgeschlagen: {{message}}",
       "success": "Alle Schritte erfolgreich abgeschlossen! Gesamt: {{time}}s",
       "continue": "Weiter",
       "running_hint": "Dieser Vorgang kann mehrere Minuten dauern (meist 8 bis 9). Lassen Sie diese Seite geöffnet und trennen Sie das Gerät nicht.",
       "running_warning": "Starten Sie das Gerät während der Wiederherstellung nicht neu und trennen Sie es nicht vom Strom.",
-      "error_hint": "Gehen Sie zurück und versuchen Sie es erneut.",
-      "failed_title": "Wiederherstellung unvollständig"
+      "failed_title": "Wiederherstellung unvollständig",
+      "check_device": "Lautsprecher prüfen",
+      "unknown_title": "Ergebnis unbekannt",
+      "unknown_text": "Die Verbindung zum OCT-Server ist während der Wiederherstellung abgebrochen. Der Lautsprecher wurde möglicherweise ganz oder teilweise wiederhergestellt und startet gerade neu.",
+      "unknown_hint": "Prüfen Sie zuerst den Lautsprecher. Starten Sie die Wiederherstellung nur erneut, wenn die Prüfung kein Ergebnis bringt.",
+      "failed_heading": "Wiederherstellung fehlgeschlagen",
+      "failed_text": "Der Server hat die Wiederherstellung abgebrochen. Einzelne Schritte wurden möglicherweise schon ausgeführt.",
+      "retry_hint": "Ein neuer Versuch führt alle Schritte noch einmal aus. Danach startet der Lautsprecher neu.",
+      "incomplete_text": "Nicht alle Schritte waren erfolgreich, siehe Liste. Der Lautsprecher ist möglicherweise nur teilweise wiederhergestellt."
     },
     "verification": {
       "title": "Warte auf Gerät",
@@ -737,7 +753,22 @@
       "succeededBackup": "Wiederherstellung bestätigt: Der Lautsprecher ist neu gestartet und antwortet.",
       "failed": "Der Lautsprecher ist nicht wie erwartet zurückgekommen. Strom und Netzwerk prüfen.",
       "unknown": "Es wurde kein Neustart beobachtet, das Ergebnis ist daher unbekannt. Bitte den Lautsprecher selbst prüfen.",
-      "checkNow": "Jetzt prüfen"
+      "checkNow": "Jetzt prüfen",
+      "duration": "Das dauert bis zu 4 Minuten.",
+      "waited": "Gewartet: {{elapsed}} von höchstens {{max}} Minuten",
+      "stages_label": "Ablauf der Prüfung",
+      "stage": {
+        "reboot": "Lautsprecher startet neu",
+        "online": "Lautsprecher ist wieder verbunden",
+        "verify": "Wiederherstellung wird geprüft"
+      },
+      "stage_state": {
+        "done": "erledigt",
+        "current": "läuft",
+        "pending": "ausstehend",
+        "open": "nicht bestätigt"
+      },
+      "manual_hint": "Nur wenn Sie den Lautsprecher selbst geprüft haben: Der Assistent schließt dann mit unbekanntem Ergebnis ab."
     },
     "completion": {
       "title": "Wiederherstellung abgeschlossen",
@@ -748,7 +779,10 @@
       "skipped": "Übersprungen",
       "failed": "Fehlgeschlagen",
       "note": "Das Gerät ist jetzt im Originalzustand. Sie können es sicher trennen.",
-      "done": "Fertig"
+      "done": "Fertig",
+      "unconfirmed_title": "Wiederherstellung beendet, Ergebnis unbekannt",
+      "unconfirmed_description": "Die Wiederherstellung wurde nicht bestätigt.",
+      "unconfirmed_note": "Prüfen Sie, ob der Lautsprecher wieder normal funktioniert. Wenn nicht, starten Sie die Wiederherstellung erneut oder nutzen Sie die Notfall-Wiederherstellung."
     },
     "step_labels": {
       "pre_snapshot": "Snapshot vor der Wiederherstellung",
@@ -799,6 +833,12 @@
       "failed": "fehlgeschlagen",
       "outcome_unknown": "Ergebnis unbekannt",
       "interrupted": "abgebrochen"
+    },
+    "confirm": {
+      "title": "Wiederherstellung starten?",
+      "clean_message": "Alle OCT-Änderungen auf „{{name}}“ werden entfernt: Presets, Hosts-Eintrag und NTP-Server werden auf den Originalzustand zurückgesetzt. Danach startet der Lautsprecher neu. Das dauert etwa 8 bis 9 Minuten. Trennen Sie ihn in dieser Zeit nicht vom Strom.",
+      "backup_message": "Die Original-Konfiguration aus dem USB-Backup wird auf „{{name}}“ zurückgeschrieben, alle OCT-Änderungen werden entfernt. Danach startet der Lautsprecher neu. Das dauert etwa 8 bis 9 Minuten. Trennen Sie ihn in dieser Zeit nicht vom Strom.",
+      "confirm": "Wiederherstellen und neu starten"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Markenhinweis",
     "trademarkText1": "OpenCloudTouch steht in <0>keiner Verbindung zur Bose Corporation</0>. Bose® und SoundTouch® sind eingetragene Marken der Bose Corporation.",
     "trademarkText2": "Diese Software nutzt die öffentlich dokumentierten lokalen Schnittstellen von Bose-SoundTouch®-Geräten. Details stehen in der <0>TRADEMARK.md</0>.",
-    "runningSince": "Läuft seit {{time}}"
+    "runningSince": "Läuft seit {{time}}",
+    "updateCheckFailed": "Konnte nicht nach Updates suchen."
   },
   "discovery": {
     "alreadyRunning": "Gerätesuche läuft bereits. Bitte warten...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Klicken zum Umbenennen",
     "inputLabel": "Gerätename",
     "tooLong": "Name darf maximal 30 Zeichen lang sein",
-    "failed": "Umbenennung fehlgeschlagen"
+    "failed": "Umbenennung fehlgeschlagen",
+    "renamed": "Umbenannt in „{{name}}“"
   },
   "deviceHeader": {
     "reboot": "Gerät neu starten",
@@ -1166,7 +1208,11 @@
     "volume": "Lautstärke",
     "copyCommand": "Befehl kopieren",
     "copyToClipboard": "In Zwischenablage kopieren",
-    "deviceCounter": "Gerät {{current}} von {{total}}"
+    "languageCurrent": "Sprache auswählen, aktuell",
+    "carousel": "Karussell",
+    "slide": "Gerät",
+    "deviceSlide": "{{name}}, {{current}} von {{total}}",
+    "deviceShown": "Gerät {{current}} von {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Codec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Standby",
     "standbyHint": "Gerät im Standby. Einschalten, um Musik zu hören.",
     "noControl": "Die Wiedergabe wird am angeschlossenen Gerät gesteuert.",
-    "presetPlay": "Preset {{n}} abspielen: {{name}}",
-    "presetPause": "Preset {{n}} pausieren: {{name}}",
     "presetChange": "Sender für Preset {{n}} ändern",
     "prRunning": "Läuft",
     "prPaused": "Pausiert",
@@ -1318,7 +1362,10 @@
       "failedCode": "Fehlercode: {{code}}",
       "degradedText": "Repariere das Paar, damit beide Lautsprecher wieder einzeln nutzbar sind.",
       "retry": "Erneut versuchen",
-      "done": "Fertig"
+      "done": "Fertig",
+      "unknownTitle": "Ergebnis unbekannt",
+      "unknownText": "Das Stereopaar wurde vielleicht trotzdem erstellt. Lade die Liste der Stereopaare neu und prüfe, ob das Paar dort erscheint, bevor du es erneut versuchst.",
+      "reloadList": "Liste neu laden"
     },
     "step": {
       "preflight": "Lautsprecher prüfen",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "Die Lautsprecher haben die Kopplung nicht angenommen. Prüfe, ob beide mit OCT eingerichtet sind.",
       "stereo_pair_verification_failed": "Die Kopplung konnte nicht bestätigt werden. Es wurde nichts geändert oder der Vorgang wurde zurückgenommen.",
       "stereo_pair_degraded": "Die Kopplung ist fehlgeschlagen und konnte nicht vollständig zurückgenommen werden. Repariere das Paar.",
-      "stereo_pair_timeout": "Der Server wurde nicht rechtzeitig fertig. Prüfe die Liste der Stereopaare und versuche es erneut."
+      "stereo_pair_timeout": "Der Server hat das Erstellen nicht rechtzeitig abgeschlossen."
     },
     "toast": {
       "created": "Stereopaar erstellt",
       "createFailed": "Das Stereopaar konnte nicht erstellt werden",
-      "details": "Details"
+      "details": "Details",
+      "createUnknown": "Unklar, ob das Stereopaar erstellt wurde. Lade die Liste neu."
     },
     "pairBadge": "L/R Stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Links: {{left}} · Rechts: {{right}}",
     "dissolved": "Stereopaar „{{name}}“ aufgelöst",
-    "dissolveFailed": "Das Stereopaar konnte nicht aufgelöst werden"
+    "dissolveFailed": "Das Stereopaar konnte nicht aufgelöst werden",
+    "confirmRepairTitle": "Stereopaar reparieren?",
+    "confirmRepairMessage": "{{left}} und {{right}} werden auf einen sauberen Zustand zurückgesetzt und „{{name}}“ wird aufgelöst. Beide spielen danach wieder einzeln. Das Stereopaar kannst du anschließend neu erstellen."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Trotzdem entfernen",
       "removeFailed": "Der Server konnte nicht entfernt werden. Versuche es erneut.",
       "hidden": "Ausgeblendete Medienserver: {{count}}",
-      "hiddenManage": "In den Einstellungen anzeigen"
+      "hiddenManage": "In den Einstellungen anzeigen",
+      "enabling": "Wird eingerichtet …",
+      "enablingLabel": "{{name}} wird eingerichtet …",
+      "removing": "Wird entfernt …"
     },
     "browser": {
       "unplayable": "Auf dem Lautsprecher nicht abspielbar",
@@ -1411,7 +1464,9 @@
       "error": "Der Ordner konnte nicht geladen werden.",
       "serverNotFound": "Server nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
-      "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt."
+      "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt.",
+      "checking": "Wird geprüft …",
+      "checkingLabel": "{{title}} wird geprüft …"
     },
     "search": {
       "clear": "Suchfeld leeren",
@@ -1618,5 +1673,13 @@
     "connectNow": "Jetzt verbinden",
     "offlineTitle": "Dieses Gerät ist offline",
     "offlineHint": "Kein Netzwerk. Die Seite verbindet sich von selbst, sobald es wieder da ist. Angezeigte Zustände können veraltet sein."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Willkommen"
+    },
+    "routeError": {
+      "message": "Diese Seite konnte nicht angezeigt werden. Versuchen Sie es erneut oder wechseln Sie über die Navigation zu einer anderen Seite."
+    }
   }
 }

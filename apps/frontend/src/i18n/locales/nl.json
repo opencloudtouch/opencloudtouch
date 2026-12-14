@@ -317,7 +317,10 @@
     "defaultZoneName": "Zone {{name}}",
     "staleBadge": "Al lang niet gezien",
     "confirmDissolveTitle": "Zone opheffen?",
-    "confirmDissolveMessage": "“{{name}}” wordt opgeheven. De apparaten spelen daarna weer afzonderlijk."
+    "confirmDissolveMessage": "“{{name}}” wordt opgeheven. De apparaten spelen daarna weer afzonderlijk.",
+    "setMasterFor": "{{name}} als master instellen",
+    "masterNow": "{{name}} is nu de master",
+    "masterPromoted": "{{removed}} gedeselecteerd. {{name}} is nu de master"
   },
   "setup": {
     "next": "Volgende",
@@ -423,7 +426,8 @@
         "checkFat32": "USB-stick is geformatteerd met FAT32",
         "checkFileEmpty": "Bestand 'remote_services' staat in de hoofdmap en is leeg",
         "checkReady": "USB-stick is klaar om in het apparaat te steken",
-        "dualUsbHint": "Je apparaat heeft afhankelijk van het bouwjaar Micro-USB of USB-A. Controleer de achterkant van het apparaat om te zien welke poort beschikbaar is."
+        "dualUsbHint": "Je apparaat heeft afhankelijk van het bouwjaar Micro-USB of USB-A. Controleer de achterkant van het apparaat om te zien welke poort beschikbaar is.",
+        "checklistLegend": "Bevestig alle drie de punten om door te gaan."
       },
       "step3": {
         "title": "Apparaat herstarten",
@@ -645,7 +649,9 @@
         "phaseVerify": "Controleren",
         "nextDisabled": "Voltooi eerst alle controles met succes.",
         "finalizeLanguageSet": "Taal van de speaker ingesteld (hij wordt niet meer wakker in de installatiemodus)",
-        "finalizeLanguageFailed": "De taal van de speaker kon niet worden ingesteld; dit kan later in de apparaatdiagnose"
+        "finalizeLanguageFailed": "De taal van de speaker kon niet worden ingesteld; dit kan later in de apparaatdiagnose",
+        "checkStatePassed": "Geslaagd:",
+        "checkStateFailed": "Mislukt:"
       },
       "step9": {
         "title": "Installatie voltooid!",
@@ -674,6 +680,10 @@
         "supportText": "Problemen of vragen?",
         "supportLink": "Contact opnemen met ondersteuning →",
         "summaryItem7": "NTP-server gepatcht ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Opdracht gekopieerd",
+        "failed": "Kopiëren is niet mogelijk. Selecteer de opdracht en kopieer deze handmatig."
       }
     },
     "trackerCompact": "Stap {{current}} van {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Apparaat herstellen",
       "description": "Alle OCT-aanpassingen ongedaan maken...",
       "running": "Herstel bezig...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Doorgaan",
       "running_hint": "Dit kan enkele minuten duren (meestal 8 tot 9). Laat deze pagina open en koppel het apparaat niet los.",
       "running_warning": "Herstart het apparaat niet en haal de stroom er niet af tijdens het herstel.",
-      "error_hint": "Ga terug en probeer het opnieuw.",
-      "failed_title": "Herstel onvolledig"
+      "failed_title": "Herstel onvolledig",
+      "check_device": "Speaker controleren",
+      "unknown_title": "Resultaat onbekend",
+      "unknown_text": "De verbinding met de OCT-server is tijdens het herstel verbroken. De speaker is mogelijk geheel of gedeeltelijk hersteld en start nu misschien opnieuw op.",
+      "unknown_hint": "Controleer eerst de speaker. Start het herstel alleen opnieuw als de controle geen resultaat oplevert.",
+      "failed_heading": "Herstel mislukt",
+      "failed_text": "De server heeft het herstel afgebroken. Sommige stappen zijn mogelijk al uitgevoerd.",
+      "retry_hint": "Bij een nieuwe poging worden alle stappen nog een keer uitgevoerd. Daarna start de speaker opnieuw op.",
+      "incomplete_text": "Niet alle stappen zijn gelukt, zie de lijst. De speaker is mogelijk maar gedeeltelijk hersteld."
     },
     "verification": {
       "title": "Wachten op apparaat",
@@ -737,7 +753,22 @@
       "succeededBackup": "Herstel bevestigd: de speaker is opnieuw opgestart en antwoordt.",
       "failed": "De speaker kwam niet terug zoals verwacht. Controleer stroom en netwerk.",
       "unknown": "Er is geen herstart gezien, dus het resultaat is onbekend. Controleer de speaker zelf.",
-      "checkNow": "Nu controleren"
+      "checkNow": "Nu controleren",
+      "duration": "Dit duurt maximaal 4 minuten.",
+      "waited": "Gewacht: {{elapsed}} van maximaal {{max}} minuten",
+      "stages_label": "Fasen van de controle",
+      "stage": {
+        "reboot": "Speaker start opnieuw op",
+        "online": "Speaker is weer verbonden",
+        "verify": "Herstel wordt gecontroleerd"
+      },
+      "stage_state": {
+        "done": "klaar",
+        "current": "bezig",
+        "pending": "in afwachting",
+        "open": "niet bevestigd"
+      },
+      "manual_hint": "Alleen als je de speaker zelf hebt gecontroleerd: de wizard wordt dan afgesloten met een onbekend resultaat."
     },
     "completion": {
       "title": "Herstel voltooid",
@@ -748,7 +779,10 @@
       "skipped": "Overgeslagen",
       "failed": "Mislukt",
       "note": "Het apparaat is nu in de oorspronkelijke staat. Je kunt het veilig loskoppelen.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Herstel beëindigd, resultaat onbekend",
+      "unconfirmed_description": "Het herstel is niet bevestigd.",
+      "unconfirmed_note": "Controleer of de speaker weer normaal werkt. Zo niet, start het herstel opnieuw of gebruik het noodherstel."
     },
     "step_labels": {
       "pre_snapshot": "Snapshot vóór het herstel",
@@ -799,6 +833,12 @@
       "failed": "mislukt",
       "outcome_unknown": "resultaat onbekend",
       "interrupted": "onderbroken"
+    },
+    "confirm": {
+      "title": "Herstel starten?",
+      "clean_message": "Alle OCT-wijzigingen op ‘{{name}}’ worden verwijderd: presets, de hosts-vermelding en de NTP-servers worden teruggezet naar de oorspronkelijke staat. Daarna start de speaker opnieuw op. Dit duurt ongeveer 8 tot 9 minuten. Haal in die tijd de stroom er niet af.",
+      "backup_message": "De oorspronkelijke configuratie uit de USB-back-up wordt teruggezet op ‘{{name}}’ en alle OCT-wijzigingen worden verwijderd. Daarna start de speaker opnieuw op. Dit duurt ongeveer 8 tot 9 minuten. Haal in die tijd de stroom er niet af.",
+      "confirm": "Herstellen en opnieuw opstarten"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Merkvermelding",
     "trademarkText1": "OpenCloudTouch is <0>niet verbonden met Bose Corporation</0>. Bose® en SoundTouch® zijn geregistreerde handelsmerken van Bose Corporation.",
     "trademarkText2": "Deze software gebruikt de openbaar gedocumenteerde lokale API's van Bose SoundTouch®-apparaten. Zie <0>TRADEMARK.md</0> voor details.",
-    "runningSince": "Actief sinds {{time}}"
+    "runningSince": "Actief sinds {{time}}",
+    "updateCheckFailed": "Kan niet op updates controleren."
   },
   "discovery": {
     "alreadyRunning": "Apparaatzoektocht loopt al. Wacht even...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Klik om te hernoemen",
     "inputLabel": "Apparaatnaam",
     "tooLong": "Naam mag maximaal 30 tekens bevatten",
-    "failed": "Hernoemen mislukt"
+    "failed": "Hernoemen mislukt",
+    "renamed": "Hernoemd naar ‘{{name}}’"
   },
   "deviceHeader": {
     "reboot": "Apparaat herstarten",
@@ -1166,7 +1208,11 @@
     "volume": "Volume",
     "copyCommand": "Opdracht kopiëren",
     "copyToClipboard": "Naar klembord kopiëren",
-    "deviceCounter": "Apparaat {{current}} van {{total}}"
+    "languageCurrent": "Taal kiezen, huidige:",
+    "carousel": "carrousel",
+    "slide": "apparaat",
+    "deviceSlide": "{{name}}, {{current}} van {{total}}",
+    "deviceShown": "Apparaat {{current}} van {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Codec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Stand-by",
     "standbyHint": "Apparaat in stand-by. Zet het aan om te luisteren.",
     "noControl": "Afspelen wordt bediend op het aangesloten apparaat.",
-    "presetPlay": "Preset {{n}} afspelen: {{name}}",
-    "presetPause": "Preset {{n}} pauzeren: {{name}}",
     "presetChange": "Zender voor preset {{n}} wijzigen",
     "prRunning": "Speelt",
     "prPaused": "Gepauzeerd",
@@ -1318,7 +1362,10 @@
       "failedCode": "Foutcode: {{code}}",
       "degradedText": "Herstel het paar zodat beide speakers weer los kunnen worden gebruikt.",
       "retry": "Opnieuw proberen",
-      "done": "Klaar"
+      "done": "Klaar",
+      "unknownTitle": "Resultaat onbekend",
+      "unknownText": "Het stereopaar is misschien toch gemaakt. Laad de lijst met stereoparen opnieuw en controleer of het paar daarin staat voordat je het opnieuw probeert.",
+      "reloadList": "Lijst opnieuw laden"
     },
     "step": {
       "preflight": "Speakers controleren",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "De speakers hebben de koppeling niet geaccepteerd. Controleer of beide met OCT zijn ingesteld.",
       "stereo_pair_verification_failed": "De koppeling kon niet worden bevestigd. Er is niets gewijzigd, of de bewerking is teruggedraaid.",
       "stereo_pair_degraded": "De koppeling is mislukt en kon niet volledig worden teruggedraaid. Herstel het paar.",
-      "stereo_pair_timeout": "De server was niet op tijd klaar. Controleer de lijst met stereoparen en probeer het opnieuw."
+      "stereo_pair_timeout": "De server heeft het maken van het paar niet op tijd afgerond."
     },
     "toast": {
       "created": "Stereopaar gemaakt",
       "createFailed": "Het stereopaar kon niet worden gemaakt",
-      "details": "Details"
+      "details": "Details",
+      "createUnknown": "Het is onduidelijk of het stereopaar is gemaakt. Laad de lijst opnieuw."
     },
     "pairBadge": "L/R stereo",
     "pairModel": "2× {{model}}",
     "pairMembers": "Links: {{left}} · Rechts: {{right}}",
     "dissolved": "Stereopaar “{{name}}” ontkoppeld",
-    "dissolveFailed": "Het stereopaar kon niet worden ontkoppeld"
+    "dissolveFailed": "Het stereopaar kon niet worden ontkoppeld",
+    "confirmRepairTitle": "Stereopaar herstellen?",
+    "confirmRepairMessage": "{{left}} en {{right}} worden teruggezet naar een schone staat en ‘{{name}}’ wordt ontkoppeld. Daarna spelen ze weer los van elkaar. Je kunt het stereopaar daarna opnieuw maken."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Toch verwijderen",
       "removeFailed": "De server kon niet worden verwijderd. Probeer het opnieuw.",
       "hidden": "Verborgen mediaservers: {{count}}",
-      "hiddenManage": "Tonen in de instellingen"
+      "hiddenManage": "Tonen in de instellingen",
+      "enabling": "Wordt ingesteld…",
+      "enablingLabel": "{{name}} wordt ingesteld…",
+      "removing": "Wordt verwijderd…"
     },
     "browser": {
       "unplayable": "Niet af te spelen op de speaker",
@@ -1411,7 +1464,9 @@
       "error": "De map kon niet worden geladen.",
       "serverNotFound": "Server niet gevonden. Controleer of hij aan staat.",
       "serverTimeout": "De server antwoordde niet. Probeer het opnieuw.",
-      "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond."
+      "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond.",
+      "checking": "Wordt gecontroleerd…",
+      "checkingLabel": "{{title}} wordt gecontroleerd…"
     },
     "search": {
       "clear": "Zoekveld wissen",
@@ -1618,5 +1673,13 @@
     "connectNow": "Nu verbinden",
     "offlineTitle": "Dit apparaat is offline",
     "offlineHint": "Geen netwerk. De pagina verbindt vanzelf opnieuw zodra het terug is. Getoonde statussen kunnen verouderd zijn."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Welkom"
+    },
+    "routeError": {
+      "message": "Deze pagina kan niet worden weergegeven. Probeer het opnieuw of ga via de navigatie naar een andere pagina."
+    }
   }
 }

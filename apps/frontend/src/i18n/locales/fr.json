@@ -317,7 +317,10 @@
     "defaultZoneName": "Zone {{name}}",
     "staleBadge": "Pas vu depuis longtemps",
     "confirmDissolveTitle": "Dissoudre la zone ?",
-    "confirmDissolveMessage": "« {{name}} » sera dissoute. Les appareils joueront de nouveau séparément."
+    "confirmDissolveMessage": "« {{name}} » sera dissoute. Les appareils joueront de nouveau séparément.",
+    "setMasterFor": "Définir {{name}} comme maître",
+    "masterNow": "{{name}} est maintenant le maître",
+    "masterPromoted": "{{removed}} désélectionné. {{name}} est maintenant le maître"
   },
   "setup": {
     "next": "Suivant",
@@ -423,7 +426,8 @@
         "checkFat32": "La clé USB est formatée en FAT32",
         "checkFileEmpty": "Le fichier 'remote_services' est dans le répertoire racine et vide",
         "checkReady": "La clé USB est prête à être insérée dans l'appareil",
-        "dualUsbHint": "Votre appareil dispose soit d'un Micro-USB soit d'un USB-A selon l'année de fabrication. Vérifiez l'arrière de l'appareil pour voir quel port est disponible."
+        "dualUsbHint": "Votre appareil dispose soit d'un Micro-USB soit d'un USB-A selon l'année de fabrication. Vérifiez l'arrière de l'appareil pour voir quel port est disponible.",
+        "checklistLegend": "Confirmez les trois points pour continuer."
       },
       "step3": {
         "title": "Redémarrer l'appareil",
@@ -645,7 +649,9 @@
         "phaseVerify": "Vérifier",
         "nextDisabled": "Veuillez d'abord réussir toutes les vérifications.",
         "finalizeLanguageSet": "Langue de l'enceinte définie (elle ne se réveille plus en mode configuration)",
-        "finalizeLanguageFailed": "La langue de l'enceinte n'a pas pu être définie ; vous pourrez la définir plus tard dans le diagnostic de l'appareil"
+        "finalizeLanguageFailed": "La langue de l'enceinte n'a pas pu être définie ; vous pourrez la définir plus tard dans le diagnostic de l'appareil",
+        "checkStatePassed": "Réussi :",
+        "checkStateFailed": "Échoué :"
       },
       "step9": {
         "title": "Configuration terminée !",
@@ -674,6 +680,10 @@
         "supportText": "Problèmes ou questions ?",
         "supportLink": "Contacter le support →",
         "summaryItem7": "Serveur NTP patché ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Commande copiée",
+        "failed": "La copie est impossible. Sélectionnez la commande et copiez-la manuellement."
       }
     },
     "trackerCompact": "Étape {{current}} sur {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Restauration de l'appareil",
       "description": "Annulation de toutes les modifications OCT...",
       "running": "Restauration en cours...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continuer",
       "running_hint": "Cela peut prendre plusieurs minutes (en général 8 à 9). Gardez cette page ouverte et ne débranchez pas l'appareil.",
       "running_warning": "Ne redémarrez pas l'appareil et ne le débranchez pas pendant la restauration.",
-      "error_hint": "Revenez en arrière et réessayez.",
-      "failed_title": "Restauration incomplète"
+      "failed_title": "Restauration incomplète",
+      "check_device": "Vérifier l'enceinte",
+      "unknown_title": "Résultat inconnu",
+      "unknown_text": "La connexion au serveur OCT a été perdue pendant la restauration. L'enceinte a peut-être été restaurée entièrement ou en partie et est peut-être en train de redémarrer.",
+      "unknown_hint": "Vérifiez d'abord l'enceinte. Ne relancez la restauration que si la vérification ne donne aucun résultat.",
+      "failed_heading": "Échec de la restauration",
+      "failed_text": "Le serveur a interrompu la restauration. Certaines étapes ont peut-être déjà été appliquées.",
+      "retry_hint": "Une nouvelle tentative exécute à nouveau toutes les étapes. L'enceinte redémarre ensuite.",
+      "incomplete_text": "Toutes les étapes n'ont pas réussi, voir la liste. L'enceinte n'est peut-être que partiellement restaurée."
     },
     "verification": {
       "title": "En attente de l'appareil",
@@ -737,7 +753,22 @@
       "succeededBackup": "Restauration confirmée : l'enceinte a redémarré et répond.",
       "failed": "L'enceinte n'est pas revenue comme prévu. Vérifiez l'alimentation et le réseau.",
       "unknown": "Aucun redémarrage n'a été observé, le résultat est donc inconnu. Vérifiez l'enceinte vous-même.",
-      "checkNow": "Vérifier maintenant"
+      "checkNow": "Vérifier maintenant",
+      "duration": "Cela prend jusqu'à 4 minutes.",
+      "waited": "Attente : {{elapsed}} sur {{max}} minutes maximum",
+      "stages_label": "Étapes de la vérification",
+      "stage": {
+        "reboot": "L'enceinte redémarre",
+        "online": "L'enceinte est de nouveau connectée",
+        "verify": "La restauration est vérifiée"
+      },
+      "stage_state": {
+        "done": "terminée",
+        "current": "en cours",
+        "pending": "en attente",
+        "open": "non confirmée"
+      },
+      "manual_hint": "Uniquement si vous avez vérifié l'enceinte vous-même : l'assistant se termine alors avec un résultat inconnu."
     },
     "completion": {
       "title": "Restauration terminée",
@@ -748,7 +779,10 @@
       "skipped": "Ignoré",
       "failed": "Échoué",
       "note": "L'appareil est maintenant dans son état d'origine. Vous pouvez le déconnecter en toute sécurité.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Restauration terminée, résultat inconnu",
+      "unconfirmed_description": "La restauration n'a pas été confirmée.",
+      "unconfirmed_note": "Vérifiez que l'enceinte fonctionne de nouveau normalement. Si ce n'est pas le cas, relancez la restauration ou utilisez la récupération d'urgence."
     },
     "step_labels": {
       "pre_snapshot": "Instantané avant restauration",
@@ -799,6 +833,12 @@
       "failed": "échouée",
       "outcome_unknown": "résultat inconnu",
       "interrupted": "interrompue"
+    },
+    "confirm": {
+      "title": "Lancer la restauration ?",
+      "clean_message": "Toutes les modifications OCT sur « {{name}} » sont supprimées : les présélections, l'entrée hosts et les serveurs NTP sont remis dans leur état d'origine. L'enceinte redémarre ensuite. Cela prend environ 8 à 9 minutes. Ne la débranchez pas pendant ce temps.",
+      "backup_message": "La configuration d'origine de la sauvegarde USB est réécrite sur « {{name}} » et toutes les modifications OCT sont supprimées. L'enceinte redémarre ensuite. Cela prend environ 8 à 9 minutes. Ne la débranchez pas pendant ce temps.",
+      "confirm": "Restaurer et redémarrer"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Mention de marque",
     "trademarkText1": "OpenCloudTouch n'est <0>pas affilié à Bose Corporation</0>. Bose® et SoundTouch® sont des marques déposées de Bose Corporation.",
     "trademarkText2": "Ce logiciel utilise les interfaces locales publiquement documentées des appareils Bose SoundTouch®. Voir <0>TRADEMARK.md</0> pour les détails.",
-    "runningSince": "En marche depuis le {{time}}"
+    "runningSince": "En marche depuis le {{time}}",
+    "updateCheckFailed": "Impossible de vérifier les mises à jour."
   },
   "discovery": {
     "alreadyRunning": "Recherche d'appareils déjà en cours. Veuillez patienter...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Cliquer pour renommer",
     "inputLabel": "Nom de l'appareil",
     "tooLong": "Le nom doit comporter 30 caractères maximum",
-    "failed": "Échec du renommage"
+    "failed": "Échec du renommage",
+    "renamed": "Renommé en « {{name}} »"
   },
   "deviceHeader": {
     "reboot": "Redémarrer l'appareil",
@@ -1166,7 +1208,11 @@
     "volume": "Volume",
     "copyCommand": "Copier la commande",
     "copyToClipboard": "Copier dans le presse-papiers",
-    "deviceCounter": "Appareil {{current}} sur {{total}}"
+    "languageCurrent": "Choisir la langue, actuelle :",
+    "carousel": "carrousel",
+    "slide": "appareil",
+    "deviceSlide": "{{name}}, {{current}} sur {{total}}",
+    "deviceShown": "Appareil {{current}} sur {{total}} : {{name}}"
   },
   "stationDetail": {
     "codec": "Codec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Veille",
     "standbyHint": "Appareil en veille. Allumez-le pour écouter.",
     "noControl": "La lecture se commande sur l'appareil connecté.",
-    "presetPlay": "Lire le préréglage {{n}} : {{name}}",
-    "presetPause": "Mettre en pause le préréglage {{n}} : {{name}}",
     "presetChange": "Changer la station du préréglage {{n}}",
     "prRunning": "En lecture",
     "prPaused": "En pause",
@@ -1318,7 +1362,10 @@
       "failedCode": "Code d'erreur : {{code}}",
       "degradedText": "Répare la paire pour que les deux enceintes puissent de nouveau être utilisées séparément.",
       "retry": "Réessayer",
-      "done": "Terminé"
+      "done": "Terminé",
+      "unknownTitle": "Résultat inconnu",
+      "unknownText": "La paire stéréo a peut-être été créée malgré tout. Recharge la liste des paires stéréo et vérifie si la paire y apparaît avant de réessayer.",
+      "reloadList": "Recharger la liste"
     },
     "step": {
       "preflight": "Vérification des enceintes",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "Les enceintes n'ont pas accepté le couplage. Vérifie que les deux sont configurées avec OCT.",
       "stereo_pair_verification_failed": "Le couplage n'a pas pu être confirmé. Rien n'a été modifié, ou l'opération a été annulée.",
       "stereo_pair_degraded": "Le couplage a échoué et n'a pas pu être entièrement annulé. Répare la paire.",
-      "stereo_pair_timeout": "Le serveur n'a pas terminé à temps. Vérifie la liste des paires stéréo et réessaie."
+      "stereo_pair_timeout": "Le serveur n'a pas terminé la création de la paire à temps."
     },
     "toast": {
       "created": "Paire stéréo créée",
       "createFailed": "Impossible de créer la paire stéréo",
-      "details": "Détails"
+      "details": "Détails",
+      "createUnknown": "On ne sait pas si la paire stéréo a été créée. Recharge la liste."
     },
     "pairBadge": "Stéréo G/D",
     "pairModel": "2× {{model}}",
     "pairMembers": "Gauche : {{left}} · Droite : {{right}}",
     "dissolved": "Paire stéréo « {{name}} » dissoute",
-    "dissolveFailed": "La paire stéréo n’a pas pu être dissoute"
+    "dissolveFailed": "La paire stéréo n’a pas pu être dissoute",
+    "confirmRepairTitle": "Réparer la paire stéréo ?",
+    "confirmRepairMessage": "{{left}} et {{right}} sont remises dans un état propre et « {{name}} » est dissociée. Les deux jouent ensuite de nouveau chacune de leur côté. Tu pourras recréer la paire stéréo ensuite."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Retirer quand même",
       "removeFailed": "Le serveur n'a pas pu être retiré. Réessaie.",
       "hidden": "Serveurs multimédias masqués : {{count}}",
-      "hiddenManage": "Afficher dans les réglages"
+      "hiddenManage": "Afficher dans les réglages",
+      "enabling": "Configuration…",
+      "enablingLabel": "Configuration de {{name}}…",
+      "removing": "Retrait…"
     },
     "browser": {
       "unplayable": "Illisible sur l'enceinte",
@@ -1411,7 +1464,9 @@
       "error": "Le dossier n'a pas pu être chargé.",
       "serverNotFound": "Serveur introuvable. Vérifie qu'il est allumé.",
       "serverTimeout": "Le serveur n'a pas répondu. Réessaie.",
-      "objectGone": "Ce dossier n'existe plus. Affichage du niveau supérieur."
+      "objectGone": "Ce dossier n'existe plus. Affichage du niveau supérieur.",
+      "checking": "Vérification…",
+      "checkingLabel": "Vérification de {{title}}…"
     },
     "search": {
       "clear": "Effacer le champ de recherche",
@@ -1618,5 +1673,13 @@
     "connectNow": "Se connecter maintenant",
     "offlineTitle": "Cet appareil est hors ligne",
     "offlineHint": "Pas de réseau. La page se reconnecte d'elle-même dès son retour. Les états affichés peuvent être périmés."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Bienvenue"
+    },
+    "routeError": {
+      "message": "Cette page n'a pas pu être affichée. Réessayez ou utilisez la navigation pour accéder à une autre page."
+    }
   }
 }

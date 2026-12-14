@@ -317,7 +317,10 @@
     "defaultZoneName": "Zona {{name}}",
     "staleBadge": "Non visto da tempo",
     "confirmDissolveTitle": "Sciogliere la zona?",
-    "confirmDissolveMessage": "«{{name}}» verrà sciolta. I dispositivi riprodurranno di nuovo separatamente."
+    "confirmDissolveMessage": "«{{name}}» verrà sciolta. I dispositivi riprodurranno di nuovo separatamente.",
+    "setMasterFor": "Imposta {{name}} come master",
+    "masterNow": "{{name}} è ora il master",
+    "masterPromoted": "{{removed}} deselezionato. {{name}} è ora il master"
   },
   "setup": {
     "next": "Avanti",
@@ -423,7 +426,8 @@
         "checkFat32": "La chiavetta USB è formattata con FAT32",
         "checkFileEmpty": "Il file 'remote_services' è nella directory radice ed è vuoto",
         "checkReady": "La chiavetta USB è pronta per essere inserita nel dispositivo",
-        "dualUsbHint": "Il tuo dispositivo ha Micro-USB o USB-A a seconda dell'anno di produzione. Controlla il retro del dispositivo per vedere quale porta è disponibile."
+        "dualUsbHint": "Il tuo dispositivo ha Micro-USB o USB-A a seconda dell'anno di produzione. Controlla il retro del dispositivo per vedere quale porta è disponibile.",
+        "checklistLegend": "Confermare tutti e tre i punti per continuare."
       },
       "step3": {
         "title": "Riavviare il dispositivo",
@@ -645,7 +649,9 @@
         "phaseVerify": "Verifica",
         "nextDisabled": "Completa prima con successo tutti i controlli.",
         "finalizeLanguageSet": "Lingua dell'altoparlante impostata (non si riattiva più in modalità di configurazione)",
-        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo"
+        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo",
+        "checkStatePassed": "Superato:",
+        "checkStateFailed": "Non riuscito:"
       },
       "step9": {
         "title": "Configurazione completata!",
@@ -674,6 +680,10 @@
         "supportText": "Problemi o domande?",
         "supportLink": "Contatta il supporto →",
         "summaryItem7": "Server NTP patchato ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Comando copiato",
+        "failed": "Impossibile copiare. Selezionare il comando e copiarlo manualmente."
       }
     },
     "trackerCompact": "Passo {{current}} di {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Ripristino del dispositivo",
       "description": "Annullamento di tutte le modifiche OCT...",
       "running": "Ripristino in corso...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continua",
       "running_hint": "Può richiedere diversi minuti (di solito 8-9). Tieni aperta questa pagina e non scollegare il dispositivo.",
       "running_warning": "Non riavviare il dispositivo e non scollegarlo dall'alimentazione durante il ripristino.",
-      "error_hint": "Torna indietro e riprova.",
-      "failed_title": "Ripristino incompleto"
+      "failed_title": "Ripristino incompleto",
+      "check_device": "Controlla l'altoparlante",
+      "unknown_title": "Risultato sconosciuto",
+      "unknown_text": "La connessione al server OCT si è interrotta durante il ripristino. L'altoparlante potrebbe essere stato ripristinato del tutto o in parte e potrebbe essere in fase di riavvio.",
+      "unknown_hint": "Controllare prima l'altoparlante. Avviare di nuovo il ripristino solo se il controllo non dà alcun risultato.",
+      "failed_heading": "Ripristino non riuscito",
+      "failed_text": "Il server ha interrotto il ripristino. Alcuni passaggi potrebbero essere già stati applicati.",
+      "retry_hint": "Un nuovo tentativo esegue di nuovo tutti i passaggi. Poi l'altoparlante si riavvia.",
+      "incomplete_text": "Non tutti i passaggi sono riusciti, vedere l'elenco. L'altoparlante potrebbe essere ripristinato solo in parte."
     },
     "verification": {
       "title": "In attesa del dispositivo",
@@ -737,7 +753,22 @@
       "succeededBackup": "Ripristino confermato: l'altoparlante si è riavviato e risponde.",
       "failed": "L'altoparlante non è tornato come previsto. Controllare alimentazione e rete.",
       "unknown": "Non è stato osservato alcun riavvio, quindi il risultato è sconosciuto. Controllare l'altoparlante.",
-      "checkNow": "Verifica ora"
+      "checkNow": "Verifica ora",
+      "duration": "L'operazione dura fino a 4 minuti.",
+      "waited": "Attesa: {{elapsed}} di massimo {{max}} minuti",
+      "stages_label": "Fasi della verifica",
+      "stage": {
+        "reboot": "L'altoparlante si riavvia",
+        "online": "L'altoparlante è di nuovo connesso",
+        "verify": "Il ripristino viene verificato"
+      },
+      "stage_state": {
+        "done": "completata",
+        "current": "in corso",
+        "pending": "in attesa",
+        "open": "non confermata"
+      },
+      "manual_hint": "Solo se l'altoparlante è stato controllato di persona: la procedura guidata si conclude allora con risultato sconosciuto."
     },
     "completion": {
       "title": "Ripristino completato",
@@ -748,7 +779,10 @@
       "skipped": "Saltato",
       "failed": "Fallito",
       "note": "Il dispositivo è ora nel suo stato originale. Puoi scollegarlo in sicurezza.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Ripristino terminato, risultato sconosciuto",
+      "unconfirmed_description": "Il ripristino non è stato confermato.",
+      "unconfirmed_note": "Verificare che l'altoparlante funzioni di nuovo normalmente. In caso contrario, avviare di nuovo il ripristino o usare il ripristino di emergenza."
     },
     "step_labels": {
       "pre_snapshot": "Snapshot prima del ripristino",
@@ -799,6 +833,12 @@
       "failed": "non riuscito",
       "outcome_unknown": "risultato sconosciuto",
       "interrupted": "interrotto"
+    },
+    "confirm": {
+      "title": "Avviare il ripristino?",
+      "clean_message": "Tutte le modifiche OCT su «{{name}}» vengono rimosse: i preset, la voce hosts e i server NTP vengono riportati allo stato originale. Poi l'altoparlante si riavvia. L'operazione dura circa 8-9 minuti. Non scollegarlo dall'alimentazione in questo periodo.",
+      "backup_message": "La configurazione originale del backup USB viene riscritta su «{{name}}» e tutte le modifiche OCT vengono rimosse. Poi l'altoparlante si riavvia. L'operazione dura circa 8-9 minuti. Non scollegarlo dall'alimentazione in questo periodo.",
+      "confirm": "Ripristina e riavvia"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Nota sul marchio",
     "trademarkText1": "OpenCloudTouch <0>non è affiliato a Bose Corporation</0>. Bose® e SoundTouch® sono marchi registrati di Bose Corporation.",
     "trademarkText2": "Questo software utilizza le API locali pubblicamente documentate dei dispositivi Bose SoundTouch®. Dettagli in <0>TRADEMARK.md</0>.",
-    "runningSince": "In esecuzione dal {{time}}"
+    "runningSince": "In esecuzione dal {{time}}",
+    "updateCheckFailed": "Impossibile verificare la presenza di aggiornamenti."
   },
   "discovery": {
     "alreadyRunning": "Ricerca dispositivi già in corso. Attendere...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Clicca per rinominare",
     "inputLabel": "Nome dispositivo",
     "tooLong": "Il nome deve avere al massimo 30 caratteri",
-    "failed": "Rinominazione non riuscita"
+    "failed": "Rinominazione non riuscita",
+    "renamed": "Rinominato in «{{name}}»"
   },
   "deviceHeader": {
     "reboot": "Riavvia il dispositivo",
@@ -1166,7 +1208,11 @@
     "volume": "Volume",
     "copyCommand": "Copia comando",
     "copyToClipboard": "Copia negli appunti",
-    "deviceCounter": "Dispositivo {{current}} di {{total}}"
+    "languageCurrent": "Seleziona lingua, attuale:",
+    "carousel": "carosello",
+    "slide": "dispositivo",
+    "deviceSlide": "{{name}}, {{current}} di {{total}}",
+    "deviceShown": "Dispositivo {{current}} di {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Codec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Standby",
     "standbyHint": "Dispositivo in standby. Accendilo per ascoltare.",
     "noControl": "La riproduzione si controlla sul dispositivo collegato.",
-    "presetPlay": "Riproduci il preset {{n}}: {{name}}",
-    "presetPause": "Metti in pausa il preset {{n}}: {{name}}",
     "presetChange": "Cambia la stazione del preset {{n}}",
     "prRunning": "In riproduzione",
     "prPaused": "In pausa",
@@ -1318,7 +1362,10 @@
       "failedCode": "Codice errore: {{code}}",
       "degradedText": "Ripara la coppia in modo che entrambi gli altoparlanti possano essere usati di nuovo singolarmente.",
       "retry": "Riprova",
-      "done": "Fatto"
+      "done": "Fatto",
+      "unknownTitle": "Risultato sconosciuto",
+      "unknownText": "La coppia stereo potrebbe essere stata creata comunque. Ricarica l'elenco delle coppie stereo e controlla se la coppia compare prima di riprovare.",
+      "reloadList": "Ricarica elenco"
     },
     "step": {
       "preflight": "Controllo degli altoparlanti",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "Gli altoparlanti non hanno accettato l'accoppiamento. Verifica che entrambi siano configurati con OCT.",
       "stereo_pair_verification_failed": "Non è stato possibile confermare l'accoppiamento. Non è stato modificato nulla, oppure l'operazione è stata annullata.",
       "stereo_pair_degraded": "L'accoppiamento non è riuscito e non è stato possibile annullarlo del tutto. Ripara la coppia.",
-      "stereo_pair_timeout": "Il server non ha terminato in tempo. Controlla l'elenco delle coppie stereo e riprova."
+      "stereo_pair_timeout": "Il server non ha completato in tempo la creazione della coppia."
     },
     "toast": {
       "created": "Coppia stereo creata",
       "createFailed": "Impossibile creare la coppia stereo",
-      "details": "Dettagli"
+      "details": "Dettagli",
+      "createUnknown": "Non è chiaro se la coppia stereo sia stata creata. Ricarica l'elenco."
     },
     "pairBadge": "Stereo L/R",
     "pairModel": "2× {{model}}",
     "pairMembers": "Sinistra: {{left}} · Destra: {{right}}",
     "dissolved": "Coppia stereo «{{name}}» sciolta",
-    "dissolveFailed": "Impossibile sciogliere la coppia stereo"
+    "dissolveFailed": "Impossibile sciogliere la coppia stereo",
+    "confirmRepairTitle": "Riparare la coppia stereo?",
+    "confirmRepairMessage": "{{left}} e {{right}} vengono riportati a uno stato pulito e «{{name}}» viene sciolta. Poi entrambi suonano di nuovo singolarmente. In seguito puoi ricreare la coppia stereo."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Rimuovi comunque",
       "removeFailed": "Impossibile rimuovere il server. Riprova.",
       "hidden": "Media server nascosti: {{count}}",
-      "hiddenManage": "Mostra nelle impostazioni"
+      "hiddenManage": "Mostra nelle impostazioni",
+      "enabling": "Configurazione in corso…",
+      "enablingLabel": "Configurazione di {{name}} in corso…",
+      "removing": "Rimozione in corso…"
     },
     "browser": {
       "unplayable": "Non riproducibile sul diffusore",
@@ -1411,7 +1464,9 @@
       "error": "Impossibile caricare la cartella.",
       "serverNotFound": "Server non trovato. Verifica che sia acceso.",
       "serverTimeout": "Il server non ha risposto. Riprova.",
-      "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore."
+      "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore.",
+      "checking": "Verifica in corso…",
+      "checkingLabel": "Verifica di {{title}} in corso…"
     },
     "search": {
       "clear": "Svuota il campo di ricerca",
@@ -1618,5 +1673,13 @@
     "connectNow": "Connetti ora",
     "offlineTitle": "Questo dispositivo è offline",
     "offlineHint": "Nessuna rete. La pagina si ricollega da sola appena torna. Gli stati mostrati potrebbero essere obsoleti."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Benvenuto"
+    },
+    "routeError": {
+      "message": "Impossibile visualizzare questa pagina. Riprovare o usare la navigazione per passare a un'altra pagina."
+    }
   }
 }

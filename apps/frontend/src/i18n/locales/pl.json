@@ -317,7 +317,10 @@
     "defaultZoneName": "Strefa {{name}}",
     "staleBadge": "Dawno niewidziane",
     "confirmDissolveTitle": "Rozwiązać strefę?",
-    "confirmDissolveMessage": "Strefa „{{name}}” zostanie rozwiązana. Urządzenia będą znów odtwarzać osobno."
+    "confirmDissolveMessage": "Strefa „{{name}}” zostanie rozwiązana. Urządzenia będą znów odtwarzać osobno.",
+    "setMasterFor": "Ustaw {{name}} jako master",
+    "masterNow": "{{name}} jest teraz masterem",
+    "masterPromoted": "Odznaczono {{removed}}. {{name}} jest teraz masterem"
   },
   "setup": {
     "next": "Dalej",
@@ -423,7 +426,8 @@
         "checkFat32": "Dysk USB jest sformatowany z FAT32",
         "checkFileEmpty": "Plik 'remote_services' jest w katalogu głównym i pusty",
         "checkReady": "Dysk USB jest gotowy do włożenia do urządzenia",
-        "dualUsbHint": "Twoje urządzenie ma port Micro-USB lub USB-A w zależności od roku produkcji. Sprawdź tył urządzenia, aby zobaczyć, który port jest dostępny."
+        "dualUsbHint": "Twoje urządzenie ma port Micro-USB lub USB-A w zależności od roku produkcji. Sprawdź tył urządzenia, aby zobaczyć, który port jest dostępny.",
+        "checklistLegend": "Potwierdź wszystkie trzy punkty, aby kontynuować."
       },
       "step3": {
         "title": "Restartuj urządzenie",
@@ -645,7 +649,9 @@
         "phaseVerify": "Weryfikacja",
         "nextDisabled": "Najpierw pomyślnie ukończ wszystkie testy.",
         "finalizeLanguageSet": "Język głośnika ustawiony (nie budzi się już w trybie konfiguracji)",
-        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia"
+        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia",
+        "checkStatePassed": "Zaliczono:",
+        "checkStateFailed": "Niepowodzenie:"
       },
       "step9": {
         "title": "Konfiguracja zakończona!",
@@ -674,6 +680,10 @@
         "supportText": "Problemy lub pytania?",
         "supportLink": "Skontaktuj się z pomocą techniczną →",
         "summaryItem7": "Serwer NTP zaktualizowany ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Skopiowano polecenie",
+        "failed": "Kopiowanie nie jest możliwe. Zaznacz polecenie i skopiuj je ręcznie."
       }
     },
     "trackerCompact": "Krok {{current}} z {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Przywracanie urządzenia",
       "description": "Cofanie wszystkich modyfikacji OCT...",
       "running": "Przywracanie w toku...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Kontynuuj",
       "running_hint": "Może to potrwać kilka minut (zwykle 8–9). Pozostaw tę stronę otwartą i nie odłączaj urządzenia.",
       "running_warning": "Nie uruchamiaj ponownie urządzenia i nie odłączaj zasilania podczas przywracania.",
-      "error_hint": "Wróć i spróbuj ponownie.",
-      "failed_title": "Przywracanie niekompletne"
+      "failed_title": "Przywracanie niekompletne",
+      "check_device": "Sprawdź głośnik",
+      "unknown_title": "Wynik nieznany",
+      "unknown_text": "Podczas przywracania zostało przerwane połączenie z serwerem OCT. Głośnik mógł zostać przywrócony całkowicie lub częściowo i może się teraz uruchamiać ponownie.",
+      "unknown_hint": "Najpierw sprawdź głośnik. Uruchom przywracanie ponownie tylko wtedy, gdy sprawdzenie nie da wyniku.",
+      "failed_heading": "Przywracanie nie powiodło się",
+      "failed_text": "Serwer przerwał przywracanie. Niektóre kroki mogły już zostać wykonane.",
+      "retry_hint": "Nowa próba wykona wszystkie kroki jeszcze raz. Następnie głośnik uruchomi się ponownie.",
+      "incomplete_text": "Nie wszystkie kroki się powiodły, zobacz listę. Głośnik może być przywrócony tylko częściowo."
     },
     "verification": {
       "title": "Oczekiwanie na urządzenie",
@@ -737,7 +753,22 @@
       "succeededBackup": "Przywracanie potwierdzone: głośnik uruchomił się ponownie i odpowiada.",
       "failed": "Głośnik nie wrócił zgodnie z oczekiwaniami. Sprawdź zasilanie i sieć.",
       "unknown": "Nie zaobserwowano ponownego uruchomienia, więc wynik jest nieznany. Sprawdź głośnik samodzielnie.",
-      "checkNow": "Sprawdź teraz"
+      "checkNow": "Sprawdź teraz",
+      "duration": "Trwa to do 4 minut.",
+      "waited": "Czas oczekiwania: {{elapsed}} z maksymalnie {{max}} minut",
+      "stages_label": "Etapy sprawdzania",
+      "stage": {
+        "reboot": "Głośnik uruchamia się ponownie",
+        "online": "Głośnik jest znów połączony",
+        "verify": "Przywracanie jest sprawdzane"
+      },
+      "stage_state": {
+        "done": "ukończono",
+        "current": "w toku",
+        "pending": "oczekuje",
+        "open": "niepotwierdzone"
+      },
+      "manual_hint": "Tylko jeśli głośnik został sprawdzony przez Ciebie: kreator zakończy się wtedy z nieznanym wynikiem."
     },
     "completion": {
       "title": "Przywracanie zakończone",
@@ -748,7 +779,10 @@
       "skipped": "Pominięte",
       "failed": "Niepowodzenie",
       "note": "Urządzenie jest teraz w stanie fabrycznym. Możesz je bezpiecznie odłączyć.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Przywracanie zakończone, wynik nieznany",
+      "unconfirmed_description": "Przywracanie nie zostało potwierdzone.",
+      "unconfirmed_note": "Sprawdź, czy głośnik znów działa normalnie. Jeśli nie, uruchom przywracanie ponownie lub użyj odzyskiwania awaryjnego."
     },
     "step_labels": {
       "pre_snapshot": "Migawka przed przywróceniem",
@@ -799,6 +833,12 @@
       "failed": "nieudane",
       "outcome_unknown": "wynik nieznany",
       "interrupted": "przerwane"
+    },
+    "confirm": {
+      "title": "Rozpocząć przywracanie?",
+      "clean_message": "Wszystkie zmiany OCT na urządzeniu „{{name}}” zostaną usunięte: ustawienia wstępne, wpis hosts i serwery NTP zostaną przywrócone do stanu pierwotnego. Następnie głośnik uruchomi się ponownie. Trwa to około 8–9 minut. W tym czasie nie odłączaj go od zasilania.",
+      "backup_message": "Oryginalna konfiguracja z kopii zapasowej USB zostanie ponownie zapisana na urządzeniu „{{name}}”, a wszystkie zmiany OCT zostaną usunięte. Następnie głośnik uruchomi się ponownie. Trwa to około 8–9 minut. W tym czasie nie odłączaj go od zasilania.",
+      "confirm": "Przywróć i uruchom ponownie"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Informacja o znaku towarowym",
     "trademarkText1": "OpenCloudTouch <0>nie jest powiązany z Bose Corporation</0>. Bose® i SoundTouch® są zastrzeżonymi znakami towarowymi Bose Corporation.",
     "trademarkText2": "To oprogramowanie korzysta z publicznie udokumentowanych lokalnych interfejsów urządzeń Bose SoundTouch®. Szczegóły w <0>TRADEMARK.md</0>.",
-    "runningSince": "Działa od {{time}}"
+    "runningSince": "Działa od {{time}}",
+    "updateCheckFailed": "Nie udało się sprawdzić dostępności aktualizacji."
   },
   "discovery": {
     "alreadyRunning": "Wyszukiwanie urządzeń już trwa. Poczekaj...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Kliknij, aby zmienić nazwę",
     "inputLabel": "Nazwa urządzenia",
     "tooLong": "Nazwa musi mieć maksymalnie 30 znaków",
-    "failed": "Nie udało się zmienić nazwy"
+    "failed": "Nie udało się zmienić nazwy",
+    "renamed": "Zmieniono nazwę na „{{name}}”"
   },
   "deviceHeader": {
     "reboot": "Uruchom ponownie urządzenie",
@@ -1166,7 +1208,11 @@
     "volume": "Głośność",
     "copyCommand": "Kopiuj polecenie",
     "copyToClipboard": "Kopiuj do schowka",
-    "deviceCounter": "Urządzenie {{current}} z {{total}}"
+    "languageCurrent": "Wybierz język, bieżący:",
+    "carousel": "karuzela",
+    "slide": "urządzenie",
+    "deviceSlide": "{{name}}, {{current}} z {{total}}",
+    "deviceShown": "Urządzenie {{current}} z {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Kodek",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Tryb gotowości",
     "standbyHint": "Urządzenie w trybie gotowości. Włącz je, aby słuchać.",
     "noControl": "Odtwarzaniem steruje się na podłączonym urządzeniu.",
-    "presetPlay": "Odtwórz preset {{n}}: {{name}}",
-    "presetPause": "Wstrzymaj preset {{n}}: {{name}}",
     "presetChange": "Zmień stację dla presetu {{n}}",
     "prRunning": "Odtwarzanie",
     "prPaused": "Wstrzymano",
@@ -1318,7 +1362,10 @@
       "failedCode": "Kod błędu: {{code}}",
       "degradedText": "Napraw parę, aby oba głośniki znów mogły działać osobno.",
       "retry": "Spróbuj ponownie",
-      "done": "Gotowe"
+      "done": "Gotowe",
+      "unknownTitle": "Wynik nieznany",
+      "unknownText": "Para stereo mogła mimo to zostać utworzona. Wczytaj ponownie listę par stereo i sprawdź, czy para się na niej pojawia, zanim spróbujesz ponownie.",
+      "reloadList": "Wczytaj listę ponownie"
     },
     "step": {
       "preflight": "Sprawdzanie głośników",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "Głośniki nie zaakceptowały parowania. Sprawdź, czy oba są skonfigurowane w OCT.",
       "stereo_pair_verification_failed": "Nie udało się potwierdzić parowania. Nic nie zostało zmienione albo operację wycofano.",
       "stereo_pair_degraded": "Parowanie się nie powiodło i nie udało się go w pełni cofnąć. Napraw parę.",
-      "stereo_pair_timeout": "Serwer nie zakończył na czas. Sprawdź listę par stereo i spróbuj ponownie."
+      "stereo_pair_timeout": "Serwer nie zakończył tworzenia pary na czas."
     },
     "toast": {
       "created": "Utworzono parę stereo",
       "createFailed": "Nie udało się utworzyć pary stereo",
-      "details": "Szczegóły"
+      "details": "Szczegóły",
+      "createUnknown": "Nie wiadomo, czy para stereo została utworzona. Wczytaj listę ponownie."
     },
     "pairBadge": "Stereo L/P",
     "pairModel": "2× {{model}}",
     "pairMembers": "Lewy: {{left}} · Prawy: {{right}}",
     "dissolved": "Para stereo „{{name}}” rozwiązana",
-    "dissolveFailed": "Nie udało się rozwiązać pary stereo"
+    "dissolveFailed": "Nie udało się rozwiązać pary stereo",
+    "confirmRepairTitle": "Naprawić parę stereo?",
+    "confirmRepairMessage": "{{left}} i {{right}} zostaną przywrócone do czystego stanu, a para „{{name}}” zostanie rozłączona. Potem oba głośniki będą znowu grać osobno. Parę stereo możesz potem utworzyć od nowa."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Usuń mimo to",
       "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie.",
       "hidden": "Ukryte serwery multimediów: {{count}}",
-      "hiddenManage": "Pokaż w ustawieniach"
+      "hiddenManage": "Pokaż w ustawieniach",
+      "enabling": "Konfigurowanie…",
+      "enablingLabel": "Konfigurowanie {{name}}…",
+      "removing": "Usuwanie…"
     },
     "browser": {
       "unplayable": "Nie do odtworzenia na głośniku",
@@ -1411,7 +1464,9 @@
       "error": "Nie udało się wczytać folderu.",
       "serverNotFound": "Nie znaleziono serwera. Sprawdź, czy jest włączony.",
       "serverTimeout": "Serwer nie odpowiedział. Spróbuj ponownie.",
-      "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom."
+      "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom.",
+      "checking": "Sprawdzanie…",
+      "checkingLabel": "Sprawdzanie {{title}}…"
     },
     "search": {
       "clear": "Wyczyść pole wyszukiwania",
@@ -1618,5 +1673,13 @@
     "connectNow": "Połącz teraz",
     "offlineTitle": "To urządzenie jest offline",
     "offlineHint": "Brak sieci. Strona połączy się sama, gdy sieć wróci. Wyświetlane stany mogą być nieaktualne."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Witamy"
+    },
+    "routeError": {
+      "message": "Nie udało się wyświetlić tej strony. Spróbuj ponownie lub przejdź do innej strony za pomocą nawigacji."
+    }
   }
 }

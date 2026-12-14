@@ -317,7 +317,10 @@
     "defaultZoneName": "Zona {{name}}",
     "staleBadge": "Não visto há muito tempo",
     "confirmDissolveTitle": "Desfazer a zona?",
-    "confirmDissolveMessage": "“{{name}}” será desfeita. Os dispositivos voltarão a tocar individualmente."
+    "confirmDissolveMessage": "“{{name}}” será desfeita. Os dispositivos voltarão a tocar individualmente.",
+    "setMasterFor": "Definir {{name}} como mestre",
+    "masterNow": "{{name}} agora é o mestre",
+    "masterPromoted": "{{removed}} desmarcado. {{name}} agora é o mestre"
   },
   "setup": {
     "next": "Próximo",
@@ -423,7 +426,8 @@
         "checkFat32": "Pendrive está formatado com FAT32",
         "checkFileEmpty": "Arquivo 'remote_services' está no diretório raiz e vazio",
         "checkReady": "Pendrive está pronto para inserir no dispositivo",
-        "dualUsbHint": "Seu dispositivo possui Micro-USB ou USB-A dependendo do ano de fabricação. Verifique a parte traseira do dispositivo para ver qual porta está disponível."
+        "dualUsbHint": "Seu dispositivo possui Micro-USB ou USB-A dependendo do ano de fabricação. Verifique a parte traseira do dispositivo para ver qual porta está disponível.",
+        "checklistLegend": "Confirme os três itens para continuar."
       },
       "step3": {
         "title": "Reiniciar o dispositivo",
@@ -645,7 +649,9 @@
         "phaseVerify": "Verificar",
         "nextDisabled": "Conclua primeiro todas as verificações com sucesso.",
         "finalizeLanguageSet": "Idioma da caixa de som definido (ela não acorda mais no modo de configuração)",
-        "finalizeLanguageFailed": "Não foi possível definir o idioma da caixa de som; você pode defini-lo depois no diagnóstico do dispositivo"
+        "finalizeLanguageFailed": "Não foi possível definir o idioma da caixa de som; você pode defini-lo depois no diagnóstico do dispositivo",
+        "checkStatePassed": "Aprovado:",
+        "checkStateFailed": "Reprovado:"
       },
       "step9": {
         "title": "Configuração concluída!",
@@ -674,6 +680,10 @@
         "supportText": "Problemas ou dúvidas?",
         "supportLink": "Contatar suporte →",
         "summaryItem7": "Servidor NTP com patch aplicado ({{server}})"
+      },
+      "copyCommand": {
+        "copied": "Comando copiado",
+        "failed": "Não é possível copiar. Selecione o comando e copie-o manualmente."
       }
     },
     "trackerCompact": "Etapa {{current}} de {{total}} – {{label}}",
@@ -716,13 +726,19 @@
       "title": "Restaurando dispositivo",
       "description": "Desfazendo todas as modificações do OCT...",
       "running": "Restauração em andamento...",
-      "error": "Restore failed: {{message}}",
       "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continuar",
       "running_hint": "Isso pode levar vários minutos (geralmente 8 a 9). Mantenha esta página aberta e não desconecte o dispositivo.",
       "running_warning": "Não reinicie o dispositivo nem desligue a energia enquanto a restauração está em andamento.",
-      "error_hint": "Volte e tente novamente.",
-      "failed_title": "Restauração incompleta"
+      "failed_title": "Restauração incompleta",
+      "check_device": "Verificar a caixa de som",
+      "unknown_title": "Resultado desconhecido",
+      "unknown_text": "A conexão com o servidor OCT foi perdida durante a restauração. A caixa de som pode ter sido restaurada total ou parcialmente e pode estar reiniciando agora.",
+      "unknown_hint": "Verifique primeiro a caixa de som. Só inicie a restauração novamente se a verificação não trouxer resultado.",
+      "failed_heading": "Falha na restauração",
+      "failed_text": "O servidor interrompeu a restauração. Algumas etapas podem já ter sido aplicadas.",
+      "retry_hint": "Uma nova tentativa executa todas as etapas mais uma vez. Depois, a caixa de som reinicia.",
+      "incomplete_text": "Nem todas as etapas foram bem-sucedidas, veja a lista. A caixa de som pode ter sido restaurada apenas em parte."
     },
     "verification": {
       "title": "Aguardando dispositivo",
@@ -737,7 +753,22 @@
       "succeededBackup": "Restauração confirmada: a caixa de som reiniciou e responde.",
       "failed": "A caixa de som não voltou como esperado. Verifique a energia e a rede.",
       "unknown": "Nenhuma reinicialização foi observada, então o resultado é desconhecido. Verifique a caixa de som.",
-      "checkNow": "Verificar agora"
+      "checkNow": "Verificar agora",
+      "duration": "Isso leva até 4 minutos.",
+      "waited": "Tempo de espera: {{elapsed}} de no máximo {{max}} minutos",
+      "stages_label": "Etapas da verificação",
+      "stage": {
+        "reboot": "A caixa de som reinicia",
+        "online": "A caixa de som está conectada novamente",
+        "verify": "A restauração é verificada"
+      },
+      "stage_state": {
+        "done": "concluída",
+        "current": "em andamento",
+        "pending": "pendente",
+        "open": "não confirmada"
+      },
+      "manual_hint": "Somente se você mesmo verificou a caixa de som: o assistente será concluído com resultado desconhecido."
     },
     "completion": {
       "title": "Restauração concluída",
@@ -748,7 +779,10 @@
       "skipped": "Ignorado",
       "failed": "Falhou",
       "note": "O dispositivo está agora em seu estado original. Você pode desconectá-lo com segurança.",
-      "done": "Done"
+      "done": "Done",
+      "unconfirmed_title": "Restauração encerrada, resultado desconhecido",
+      "unconfirmed_description": "A restauração não foi confirmada.",
+      "unconfirmed_note": "Verifique se a caixa de som voltou a funcionar normalmente. Caso contrário, inicie a restauração novamente ou use a recuperação de emergência."
     },
     "step_labels": {
       "pre_snapshot": "Snapshot pré-restauração",
@@ -799,6 +833,12 @@
       "failed": "falhou",
       "outcome_unknown": "resultado desconhecido",
       "interrupted": "interrompida"
+    },
+    "confirm": {
+      "title": "Iniciar a restauração?",
+      "clean_message": "Todas as alterações do OCT em “{{name}}” serão removidas: as predefinições, a entrada de hosts e os servidores NTP voltam ao estado original. Em seguida, a caixa de som reinicia. Isso leva cerca de 8 a 9 minutos. Não a desconecte da energia durante esse tempo.",
+      "backup_message": "A configuração original do backup USB é gravada de volta em “{{name}}” e todas as alterações do OCT são removidas. Em seguida, a caixa de som reinicia. Isso leva cerca de 8 a 9 minutos. Não a desconecte da energia durante esse tempo.",
+      "confirm": "Restaurar e reiniciar"
     }
   },
   "errors": {
@@ -892,7 +932,8 @@
     "trademarkTitle": "Aviso de marca",
     "trademarkText1": "O OpenCloudTouch <0>não é afiliado à Bose Corporation</0>. Bose® e SoundTouch® são marcas registradas da Bose Corporation.",
     "trademarkText2": "Este software usa as APIs locais publicamente documentadas dos dispositivos Bose SoundTouch®. Veja detalhes em <0>TRADEMARK.md</0>.",
-    "runningSince": "Em execução desde {{time}}"
+    "runningSince": "Em execução desde {{time}}",
+    "updateCheckFailed": "Não foi possível verificar se há atualizações."
   },
   "discovery": {
     "alreadyRunning": "Busca de dispositivos já está em andamento. Aguarde...",
@@ -1149,7 +1190,8 @@
     "clickToEdit": "Clique para renomear",
     "inputLabel": "Nome do dispositivo",
     "tooLong": "O nome deve ter no máximo 30 caracteres",
-    "failed": "Falha ao renomear o dispositivo"
+    "failed": "Falha ao renomear o dispositivo",
+    "renamed": "Renomeado para “{{name}}”"
   },
   "deviceHeader": {
     "reboot": "Reiniciar dispositivo",
@@ -1166,7 +1208,11 @@
     "volume": "Volume",
     "copyCommand": "Copiar comando",
     "copyToClipboard": "Copiar para a área de transferência",
-    "deviceCounter": "Dispositivo {{current}} de {{total}}"
+    "languageCurrent": "Selecionar idioma, atual:",
+    "carousel": "carrossel",
+    "slide": "dispositivo",
+    "deviceSlide": "{{name}}, {{current}} de {{total}}",
+    "deviceShown": "Dispositivo {{current}} de {{total}}: {{name}}"
   },
   "stationDetail": {
     "codec": "Codec",
@@ -1210,8 +1256,6 @@
     "standbyTitle": "Em espera",
     "standbyHint": "Dispositivo em espera. Ligue-o para ouvir.",
     "noControl": "A reprodução é controlada no dispositivo conectado.",
-    "presetPlay": "Reproduzir o preset {{n}}: {{name}}",
-    "presetPause": "Pausar o preset {{n}}: {{name}}",
     "presetChange": "Alterar a estação do preset {{n}}",
     "prRunning": "Reproduzindo",
     "prPaused": "Pausado",
@@ -1318,7 +1362,10 @@
       "failedCode": "Código de erro: {{code}}",
       "degradedText": "Repare o par para que os dois alto-falantes possam voltar a ser usados separadamente.",
       "retry": "Tentar novamente",
-      "done": "Concluído"
+      "done": "Concluído",
+      "unknownTitle": "Resultado desconhecido",
+      "unknownText": "O par estéreo pode ter sido criado mesmo assim. Recarregue a lista de pares estéreo e verifique se o par aparece nela antes de tentar novamente.",
+      "reloadList": "Recarregar lista"
     },
     "step": {
       "preflight": "Verificando alto-falantes",
@@ -1341,18 +1388,21 @@
       "stereo_pair_marge_failed": "Os alto-falantes não aceitaram o pareamento. Verifique se ambos estão configurados com o OCT.",
       "stereo_pair_verification_failed": "Não foi possível confirmar o pareamento. Nada foi alterado ou a operação foi revertida.",
       "stereo_pair_degraded": "O pareamento falhou e não pôde ser totalmente desfeito. Repare o par.",
-      "stereo_pair_timeout": "O servidor não terminou a tempo. Verifique a lista de pares estéreo e tente novamente."
+      "stereo_pair_timeout": "O servidor não concluiu a criação do par a tempo."
     },
     "toast": {
       "created": "Par estéreo criado",
       "createFailed": "Não foi possível criar o par estéreo",
-      "details": "Detalhes"
+      "details": "Detalhes",
+      "createUnknown": "Não está claro se o par estéreo foi criado. Recarregue a lista."
     },
     "pairBadge": "Estéreo L/R",
     "pairModel": "2× {{model}}",
     "pairMembers": "Esquerdo: {{left}} · Direito: {{right}}",
     "dissolved": "Par estéreo “{{name}}” desfeito",
-    "dissolveFailed": "Não foi possível desfazer o par estéreo"
+    "dissolveFailed": "Não foi possível desfazer o par estéreo",
+    "confirmRepairTitle": "Reparar o par estéreo?",
+    "confirmRepairMessage": "{{left}} e {{right}} voltam a um estado limpo e “{{name}}” é desfeito. Depois, os dois voltam a tocar separadamente. Você pode criar o par estéreo novamente em seguida."
   },
   "dlna": {
     "servers": {
@@ -1389,7 +1439,10 @@
       "removeAnyway": "Remover mesmo assim",
       "removeFailed": "Não foi possível remover o servidor. Tente novamente.",
       "hidden": "Servidores de mídia ocultos: {{count}}",
-      "hiddenManage": "Mostrar nas configurações"
+      "hiddenManage": "Mostrar nas configurações",
+      "enabling": "Configurando…",
+      "enablingLabel": "Configurando {{name}}…",
+      "removing": "Removendo…"
     },
     "browser": {
       "unplayable": "Não pode ser reproduzido no alto-falante",
@@ -1411,7 +1464,9 @@
       "error": "Não foi possível carregar a pasta.",
       "serverNotFound": "Servidor não encontrado. Verifique se está ligado.",
       "serverTimeout": "O servidor não respondeu. Tente novamente.",
-      "objectGone": "Essa pasta não existe mais. Mostrando o nível superior."
+      "objectGone": "Essa pasta não existe mais. Mostrando o nível superior.",
+      "checking": "Verificando…",
+      "checkingLabel": "Verificando {{title}}…"
     },
     "search": {
       "clear": "Limpar campo de busca",
@@ -1618,5 +1673,13 @@
     "connectNow": "Conectar agora",
     "offlineTitle": "Este dispositivo está offline",
     "offlineHint": "Sem rede. A página se reconecta sozinha assim que ela voltar. Os estados exibidos podem estar desatualizados."
+  },
+  "shell": {
+    "pageTitle": {
+      "welcome": "Boas-vindas"
+    },
+    "routeError": {
+      "message": "Não foi possível exibir esta página. Tente novamente ou use a navegação para ir a outra página."
+    }
   }
 }
