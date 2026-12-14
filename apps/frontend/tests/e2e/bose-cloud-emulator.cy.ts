@@ -66,12 +66,12 @@ describe("Bose Cloud Emulator", () => {
       });
     });
 
-    it("should return RADIOBROWSER service", () => {
+    it("should list only services the firmware knows (GAP-14)", () => {
       cy.request(`${BACKEND}/bmx/registry/v1/services`).then((resp) => {
         const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
         const services = body.bmx_services || [];
-        const rb = services.find((s: { id: { name: string } }) => s.id.name === "RADIOBROWSER");
-        expect(rb, "RADIOBROWSER service").to.be.an("object");
+        const names = services.map((s: { id: { name: string } }) => s.id.name);
+        expect(names).to.deep.equal(["TUNEIN", "LOCAL_INTERNET_RADIO"]);
       });
     });
 

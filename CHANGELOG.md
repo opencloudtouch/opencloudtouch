@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Startup log: one line says whether a household account exists (`present` or `none`); the account id is never logged
 
 ### Changed
+- The service list for the speakers (`/bmx/registry/v1/services`) names only the services the firmware knows (TuneIn and internet radio) and no longer links to documents OCT does not serve; RadioBrowser stations play as internet radio as before
 - API documentation: the routes document the HTTP error statuses they raise (`responses` in `openapi.yaml`); `station_homepage`, `station_favicon` and `source` of the preset response are optional (they were nullable before, the response itself is unchanged)
 
 ### Removed
