@@ -87,6 +87,10 @@ the first speaker (OCT API) and expects both speakers to drop it with unchanged 
 sets the server up on the first speaker through the UI if it is not READY there, clicks
 "<server> entfernen" in that speaker's list and confirms, then expects both speakers to drop it from
 their own `/sources`, both lists to show "Nicht eingerichtet" and both preset lists to be unchanged.
+`preset-art.spec.ts` (needs `CYPRESS_HW_REBOOT=1`, `OCT_HW_SPEAKER_IP`, an empty slot in
+`CYPRESS_HW_PRESET` and the speaker set up with the test OCT) stores a preset with a picture through
+the speaker's own API, expects the picture in OCT and, after one reboot, on the speaker; plays
+nothing and empties the slot again.
 `connection-state.spec.ts` (needs `CYPRESS_HW_REBOOT=1`) keeps a device page open, reboots the
 speaker through OCT's device reboot route and expects the offline banner, then the banner gone
 again without a reload; ends with volume 1.

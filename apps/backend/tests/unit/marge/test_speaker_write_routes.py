@@ -47,7 +47,9 @@ def _preset_body(slot: int = 3) -> str:
     )
 
 
-def _stored_preset(device_id, slot, source_id, name, location, source_account=None):
+def _stored_preset(
+    device_id, slot, source_id, name, location, source_account=None, artwork=None
+):
     return Preset(
         device_id=device_id,
         preset_number=slot,
@@ -113,6 +115,33 @@ class TestPresetWrite:
         assert root.tag == "preset"
         assert root.get("buttonNumber") == "3"
         assert root.find("source").get("id") == "11"
+
+    @pytest.mark.parametrize(
+        ("source_id", "location"),
+        [("25", "/v1/playback/station/s1"), ("50", "1$4")],
+        ids=["tunein", "dlna"],
+    )
+    def test_preset_put_keeps_the_art_the_speaker_sends(self, source_id, location):
+        """GAP-18: the art was dropped, so it vanished at the speaker's next sync."""
+        art = "http://img.example.org/a.png?x=1&y=2"
+        preset_repo = MagicMock()
+        preset_repo.get_preset = AsyncMock(return_value=None)
+        preset_repo.set_preset = AsyncMock(side_effect=lambda preset: preset)
+        service = MargeService(preset_repo, MagicMock(), MagicMock())
+        app.dependency_overrides[get_marge_service] = lambda: service
+        body = (
+            f'<preset buttonNumber="1"><sourceid>{source_id}</sourceid><name>S</name>'
+            f"<location>{location}</location><sourceaccount>srv/0</sourceaccount>"
+            f"<containerArt>{art.replace('&', '&amp;')}</containerArt></preset>"
+        )
+        try:
+            response = TestClient(app).put(f"{BASE}/preset/1", content=body)
+        finally:
+            app.dependency_overrides.pop(get_marge_service, None)
+
+        assert response.status_code == 200
+        assert preset_repo.set_preset.await_args.args[0].station_favicon == art
+        assert ElementTree.fromstring(response.text).findtext("containerArt") == art
 
     @pytest.mark.parametrize("slot", [0, 7])
     def test_slot_out_of_range_is_400(self, client, marge, slot):
@@ -227,6 +256,29 @@ class TestMargeServiceWrites:
             "TUNEIN",
             "/v1/playback/station/s1",
         )
+
+    @pytest.mark.asyncio
+    async def test_art_of_another_station_is_not_kept(self, parts):
+        service, preset_repo, _ = parts
+        preset_repo.get_preset.return_value = Preset(
+            device_id="AABBCCDDEEFF",
+            preset_number=1,
+            station_uuid="u",
+            station_name="Old",
+            station_url="/v1/playback/station/s1",
+            station_favicon="http://img.example.org/old.png",
+            source="TUNEIN",
+        )
+
+        same = await service.store_preset(
+            "AABBCCDDEEFF", 1, "25", "Old", "/v1/playback/station/s1"
+        )
+        other = await service.store_preset(
+            "AABBCCDDEEFF", 1, "25", "New", "/v1/playback/station/s2"
+        )
+
+        assert same.station_favicon == "http://img.example.org/old.png"
+        assert other.station_favicon is None
 
     @pytest.mark.asyncio
     async def test_existing_slot_keeps_its_uuid(self, parts):

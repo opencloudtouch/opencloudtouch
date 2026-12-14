@@ -340,6 +340,7 @@ async def put_device_preset(
         name,
         location,
         account or None,
+        (root.findtext("containerArt") or "").strip() or None,
     )
     return _xml_response(build_preset_response_xml(stored), _MEDIA_STREAMING_XML)
 
