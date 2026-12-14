@@ -53,11 +53,18 @@ class PlayService:
         recents_repository: RecentsRepository,
         client_factory: Callable[[str], DeviceClient] = get_device_client,
         not_set_up: Callable[[str], Awaitable[bool]] = speaker_not_set_up,
+        pair_master: Callable[[str], Awaitable[str]] | None = None,
     ) -> None:
         self._devices = device_repository
         self._recents = recents_repository
         self._client_factory = client_factory
         self._not_set_up = not_set_up
+        self._pair_master = pair_master
+
+    async def _target(self, device_id: str) -> str:
+        """The speaker that plays: in standby the other speaker of a stereo pair wakes the
+        pair but plays its last item instead of the requested one (GAP-44, hardware)."""
+        return await self._pair_master(device_id) if self._pair_master else device_id
 
     async def _base_url(self, device_id: str) -> str:
         device = await self._devices.get_by_device_id(device_id)
@@ -113,8 +120,9 @@ class PlayService:
     ) -> ContentItem:
         """Play a radio station or stream URL."""
         item = radio_item(name, stream_url, logo_url)
-        async with self._client(await self._base_url(device_id)) as client:
-            await self._select(client, device_id, item)
+        target = await self._target(device_id)
+        async with self._client(await self._base_url(target)) as client:
+            await self._select(client, target, item)
         return item
 
     async def play_dlna(
@@ -126,7 +134,8 @@ class PlayService:
         name: str,
     ) -> ContentItem:
         """Play a DLNA folder or track of a server registered on the speaker."""
-        async with self._client(await self._base_url(device_id)) as client:
+        target = await self._target(device_id)
+        async with self._client(await self._base_url(target)) as client:
             account = (await self._ready_accounts(client)).get(f"{server_id}/0".lower())
             if account is None:
                 raise_coded(
@@ -135,18 +144,19 @@ class PlayService:
                     "Media server is not registered on the speaker",
                 )
             item = dlna_item(account, object_id, is_container, name)
-            await self._select(client, device_id, item)
+            await self._select(client, target, item)
         return item
 
     async def play_recent(self, device_id: str) -> ContentItem:
         """Play the newest playable recent; unplayable rows are skipped."""
-        base_url = await self._base_url(device_id)
+        target = await self._target(device_id)
+        base_url = await self._base_url(target)
         candidates = [
             r for r in await self._recents.get_recents(device_id) if _replayable(r)
         ]
         if candidates:
             async with self._client(base_url) as client:
-                item = await self._select_first_playable(client, device_id, candidates)
+                item = await self._select_first_playable(client, target, candidates)
             if item is not None:
                 return item
         raise_coded(404, error_codes.NO_RECENT_ITEM, "No playable recent item")
