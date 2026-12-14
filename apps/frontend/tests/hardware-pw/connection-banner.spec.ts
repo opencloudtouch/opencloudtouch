@@ -3,7 +3,7 @@
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL. The browser blocks the event stream (the page cannot reach it), expects the
- * notice, then after the three automatic attempts the "Jetzt verbinden" button; the stream is
+ * notice, then after about 10 s without a connection the "Jetzt verbinden" button; the stream is
  * released and the button brings the page back.
  */
 import { expect, test } from "@playwright/test";
