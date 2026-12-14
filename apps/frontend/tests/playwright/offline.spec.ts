@@ -278,3 +278,14 @@ test("the source dialog does not wait forever for the media servers while offlin
   await expect(page.locator(".dsl-loading")).toHaveCount(0, { timeout: 4000 });
   await expect(page.getByRole("alert").first()).toBeVisible();
 });
+
+test("the welcome screen without any device shows the notice too", async ({ page, context }) => {
+  await mockApi(page);
+  await page.route("**/api/devices", (route) => route.fulfill({ json: { count: 0, devices: [] } }));
+  await fakeEventStream(page);
+  await page.goto("/welcome");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(banner(page)).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(banner(page)).toContainText("offline", { timeout: 2500 });
+});

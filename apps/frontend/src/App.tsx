@@ -125,6 +125,7 @@ function AppRouter({
         element={
           devices.length === 0 ? (
             <div className="app">
+              <ConnectionBanner />
               <main id="main-content" className="app-main" tabIndex={-1}>
                 <EmptyState />
               </main>
