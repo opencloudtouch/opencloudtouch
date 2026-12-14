@@ -648,7 +648,7 @@ jobs:
         if: failure() && steps.cypress.outcome == 'failure'
         with:
           name: cypress-screenshots-shard-${{ matrix.shard }}
-          path: apps/frontend/tests/e2e/screenshots
+          path: .out/reports/screenshots
           retention-days: 7
 
   # ============================================================================
