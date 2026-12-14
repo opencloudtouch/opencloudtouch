@@ -1615,6 +1615,8 @@
     "reconnectingHint": "Verbinde automatisch neu. Angetippte Aktionen zeigen ihr Ergebnis eventuell nicht an.",
     "lostTitle": "Keine Verbindung zu OCT",
     "lostHint": "Die Seite konnte sich nicht neu verbinden. Angezeigte Zustände können veraltet sein.",
-    "connectNow": "Jetzt verbinden"
+    "connectNow": "Jetzt verbinden",
+    "offlineTitle": "Dieses Gerät ist offline",
+    "offlineHint": "Kein Netzwerk. Die Seite verbindet sich von selbst, sobald es wieder da ist. Angezeigte Zustände können veraltet sein."
   }
 }

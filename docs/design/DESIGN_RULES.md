@@ -47,6 +47,7 @@ Every data view has five states, designed up front: loading, empty, ready, error
 - **Result:** shown where the action was, replaces the progress (a check or warning icon with the outcome). Sub-results appear only when they exist.
 - **Empty:** icon, one sentence of what is missing, the one action that fixes it.
 - **Error:** says what failed, what stays unchanged, and the next step; offers "Retry". No error codes without a plain sentence.
+- **OCT unreachable:** the same notice appears when the browser has no network ("This device is offline") or the first API request finds no server; it needs no live connection to show. Nothing waits forever: requests fail at once, each view shows its error with "Retry", and the page reloads its data by itself when OCT answers again. An error answer from OCT (for example "speaker unreachable") is not a lost connection and shows no notice.
 - **Lost live connection:** a notice under the header says so at once, without a button while the browser reconnects by itself; the button "Connect now" appears when that has not worked for about 10 seconds. Commands are never queued or repeated silently: a failed command offers "Retry" and the user decides.
 - **Success:** quiet (an inline check or a toast), never a modal.
 - Toasts for results of actions the user cannot see; inline text when the result is next to the control.

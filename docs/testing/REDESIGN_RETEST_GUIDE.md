@@ -1446,6 +1446,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ---
 
+### T55 — OCT nicht erreichbar oder Gerät offline: Hinweis auf jeder Seite, nichts lädt ewig
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Seite merkt jetzt selbst, wenn OCT nicht antwortet: schon die erste fehlgeschlagene Anfrage (zum Beispiel beim Wechsel des Geräts) oder das Netz-Aus des Browsers lässt den gelben Hinweis erscheinen, auch wenn die Live-Verbindung noch offen wirkt. Ohne Netz heißt er „Dieses Gerät ist offline“, sonst „Verbindung zu OCT unterbrochen“. Die Seite prüft alle 3 Sekunden, ob OCT wieder antwortet; kommt es zurück, verschwindet der Hinweis und die Seite lädt ihre Daten von selbst neu. Nach etwa 10 Sekunden erscheint „Jetzt verbinden“. Dialoge und Seiten zeigen bei fehlender Verbindung sofort einen Fehler mit „Erneut versuchen“, statt endlos zu laden. |
+| **Altes Verhalten** | Der Hinweis kam nur, wenn die Live-Verbindung abriss; war nur das Netz weg, zeigte zum Beispiel der DLNA-Reiter im Quellendialog ewig „Medienserver werden geladen“, während TuneIn und RadioBrowser sofort einen Fehler zeigten. |
+| **Vorher** | Ein Rechner mit Browser, auf dem OCT-Server und Lautsprecher laufen. |
+
+**Schritte**
+1. Geräteseite öffnen, ein Preset-Feld antippen (Quellendialog), die Seite „Zonen“ und „Wecker“ einmal besuchen.
+2. In den Browser-Entwicklerwerkzeugen unter „Netzwerk“ auf „Offline“ stellen.
+3. Im Quellendialog den Reiter „DLNA“ antippen, danach die Seiten „Einstellungen“, „Diagnose“ und „Info“ öffnen.
+4. „Offline“ wieder abschalten.
+5. Alternativ den OCT-Server anhalten (Netz bleibt) und zwischen zwei Geräten wechseln; danach den Server wieder starten.
+
+**Erwartet**
+- Der gelbe Hinweis erscheint innerhalb von etwa zwei Sekunden („Dieses Gerät ist offline“ bei Schritt 2, „Verbindung zu OCT unterbrochen“ bei Schritt 5), auf jeder Seite.
+- Der DLNA-Reiter und alle anderen Seiten zeigen innerhalb weniger Sekunden einen Fehler mit „Erneut versuchen“; nirgends dreht sich ein Ladekreis endlos.
+- Nach Schritt 4 oder dem Neustart des Servers verschwindet der Hinweis von selbst (nach höchstens etwa drei Sekunden) und die Seite zeigt wieder aktuelle Daten.
+- Antwortet OCT mit einem Fehler (zum Beispiel „Lautsprecher nicht erreichbar“), erscheint der Hinweis **nicht**, denn OCT selbst läuft.
+
+**Automatisch:** Unit-Tests (`tests/unit/reachability.test.ts`, `tests/unit/queryClient.test.ts`); `tests/playwright/offline.spec.ts` (alle Seiten offline, toter Server, Erholung, Flattern, Quellendialog); `tests/hardware-pw/connection-banner.spec.ts` (offline gegen einen echten OCT-Server).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
@@ -1582,7 +1607,7 @@ dafür bereits bereinigt.
 | `tests/hardware-pw/alarm.spec.ts` (T43), mit Zeitzone Tokio im Browser | 2026-12-13 | erst rot (der Test-OCT lieferte noch die alte Wecker-Seite ohne Zeitzone aus, kein Produktfehler), nach dem richtigen Build grün: klingelte auf die Sekunde, Lautstärke 1 |
 | `tests/hardware-pw/wake-timer.spec.ts` (T45) | 2026-12-13 | grün: Testgerät ging nach 60 s an, Lautstärke 7 blieb erhalten |
 | `tests/hardware-pw/dlna-hidden.spec.ts` (T48) | nicht gelaufen | im Netz mit Medienservern noch nicht ausgeführt |
-| `tests/hardware-pw/connection-banner.spec.ts` (T54) | nicht gelaufen | gegen einen echten OCT-Server noch nicht ausgeführt |
+| `tests/hardware-pw/connection-banner.spec.ts` (T54, T55) | nicht gelaufen | gegen einen echten OCT-Server noch nicht ausgeführt |
 | `apps/backend/scripts/hw_mdns.py` (T44) | 2026-12-10 | grün: 16 Lautsprecher antworteten, das Testgerät mit seiner Geräte-ID und Adresse |
 
 **Bekannte Fehler aus diesen Läufen**

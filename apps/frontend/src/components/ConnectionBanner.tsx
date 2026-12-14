@@ -1,35 +1,51 @@
 import { useTranslation } from "react-i18next";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
+import { probeNow, useReachability } from "../reachability/reachability";
 import { Icon } from "./Icon";
 import "./ConnectionBanner.css";
 
 /**
- * Tells the user when the live connection to OCT is gone. While the page retries by itself it
- * only informs; the button appears when the automatic attempts have failed.
+ * Tells the user when OCT cannot be reached: the browser has no network, an API request found no
+ * server, or the live event stream is gone. While the page recovers by itself it only informs; the
+ * button appears when that has not worked for a while.
  */
 export default function ConnectionBanner() {
   const { t } = useTranslation();
   const { status, reconnect } = useDeviceEventContext();
-  if (status === "connecting" || status === "connected") return null;
+  const reach = useReachability();
 
-  const disconnected = status === "disconnected";
+  const streamLost = status === "reconnecting" || status === "disconnected";
+  const apiLost = reach.phase !== "ok" || reach.offline;
+  if (!streamLost && !apiLost) return null;
+
+  const gaveUp = status === "disconnected" || reach.phase === "gaveup";
+  let title = t("connection.reconnectingTitle");
+  let hint = t("connection.reconnectingHint");
+  if (reach.offline) {
+    title = t("connection.offlineTitle");
+    hint = t("connection.offlineHint");
+  } else if (gaveUp) {
+    title = t("connection.lostTitle");
+    hint = t("connection.lostHint");
+  }
   return (
-    <div
-      className="conn-banner"
-      role={disconnected ? "alert" : "status"}
-      data-testid="connection-banner"
-    >
+    <div className="conn-banner" role={gaveUp ? "alert" : "status"} data-testid="connection-banner">
       <span className="conn-banner-icon" aria-hidden="true">
         {Icon.WifiOff(20)}
       </span>
       <div className="conn-banner-text">
-        <strong>
-          {disconnected ? t("connection.lostTitle") : t("connection.reconnectingTitle")}
-        </strong>
-        <span>{disconnected ? t("connection.lostHint") : t("connection.reconnectingHint")}</span>
+        <strong>{title}</strong>
+        <span>{hint}</span>
       </div>
-      {disconnected && (
-        <button type="button" className="btn btn-outline" onClick={reconnect}>
+      {gaveUp && (
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={() => {
+            reconnect();
+            probeNow();
+          }}
+        >
           {t("connection.connectNow")}
         </button>
       )}

@@ -35,3 +35,18 @@ test("a blocked event stream shows the notice, then the button, and recovers", a
   await page.getByRole("button", { name: "Jetzt verbinden" }).click();
   await expect(banner).toHaveCount(0, { timeout: 15_000 });
 });
+
+test("a browser without network shows the offline notice and recovers by itself", async ({
+  page,
+  context,
+}) => {
+  await page.goto(`${oct}/`);
+  const banner = page.getByTestId("connection-banner");
+  await expect(banner).toHaveCount(0);
+
+  await context.setOffline(true);
+  await expect(banner).toContainText("offline", { timeout: 5000 });
+
+  await context.setOffline(false);
+  await expect(banner).toHaveCount(0, { timeout: 10_000 });
+});

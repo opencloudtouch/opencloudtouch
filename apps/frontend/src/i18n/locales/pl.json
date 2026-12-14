@@ -1615,6 +1615,8 @@
     "reconnectingHint": "Trwa automatyczne ponowne łączenie. Akcje wykonane teraz mogą nie pokazać wyniku.",
     "lostTitle": "Brak połączenia z OCT",
     "lostHint": "Strona nie mogła połączyć się ponownie. Wyświetlane stany mogą być nieaktualne.",
-    "connectNow": "Połącz teraz"
+    "connectNow": "Połącz teraz",
+    "offlineTitle": "To urządzenie jest offline",
+    "offlineHint": "Brak sieci. Strona połączy się sama, gdy sieć wróci. Wyświetlane stany mogą być nieaktualne."
   }
 }
