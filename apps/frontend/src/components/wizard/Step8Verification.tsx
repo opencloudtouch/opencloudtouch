@@ -7,6 +7,12 @@
  *  - a three-segment phase indicator at the top (fixed height, never changes size),
  *  - `nextDisabledReason` (new key setup.wizard.step8.nextDisabled),
  *  - a countdown progress bar (aria-hidden, no text).
+ * Accessibility (WIZ-06, WIZ-09, WIZ-10):
+ *  - an action button stays in place (aria-disabled) while its action runs; when a result removes it,
+ *    focus moves to a named successor (next action, status, result heading or retry button),
+ *  - progress and results are announced in one persistent live region; role="alert" only wraps new
+ *    error text, never buttons,
+ *  - check rows are list items with a pass/fail word, not only an icon and a colour.
  */
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +26,7 @@ import {
 import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import WizardLiveStatus from "./WizardLiveStatus";
 import "./wizard-base.css";
 import "./Step8Verification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -71,6 +78,12 @@ const PHASES = [
   { n: 3, key: "setup.wizard.step8.phaseVerify", fallback: "Verify" },
 ];
 
+/** Focus `el` only when the previously focused control was removed (focus fell back to <body>). */
+function focusIfLost(el: HTMLElement | null) {
+  const active = document.activeElement;
+  if (!active || active === document.body) el?.focus();
+}
+
 interface TestResult {
   domain: string;
   success: boolean;
@@ -112,6 +125,15 @@ export default function Step8Verification({
   const [finalizeResult, setFinalizeResult] = useState<FinalizeResponse | null>(null);
   const [verifyChecks, setVerifyChecks] = useState<VerifyCheck[]>([]);
   const [setupError, setSetupError] = useState("");
+
+  // Focus successors for controls that disappear when their action finishes (WIZ-06)
+  const finalizeBtnRef = useRef<HTMLButtonElement>(null);
+  const rebootBtnRef = useRef<HTMLButtonElement>(null);
+  const rebootStatusRef = useRef<HTMLDivElement>(null);
+  const rebootRetryRef = useRef<HTMLButtonElement>(null);
+  const verifyBtnRef = useRef<HTMLButtonElement>(null);
+  const setupRetryRef = useRef<HTMLButtonElement>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const formatBmxHostPort = (bmxUrl: string | undefined): string | null => {
     if (!bmxUrl) return null;
@@ -192,7 +214,27 @@ export default function Step8Verification({
     };
   }, []);
 
+  useEffect(() => {
+    if (setupPhase === "finalizing") focusIfLost(finalizeBtnRef.current);
+    else if (setupPhase === "done_finalize") focusIfLost(rebootBtnRef.current);
+    else if (setupPhase === "post_reboot_verify") focusIfLost(verifyBtnRef.current);
+    else if (setupPhase === "error") focusIfLost(setupRetryRef.current);
+    else if (setupPhase === "done") focusIfLost(resultHeadingRef.current);
+  }, [setupPhase]);
+
+  useEffect(() => {
+    if (rebootState === "rebooting") focusIfLost(rebootBtnRef.current);
+    else if (rebootState === "waiting") focusIfLost(rebootStatusRef.current);
+    else if (rebootState === "error") focusIfLost(rebootRetryRef.current);
+    else if (rebootState === "done") {
+      // The countdown ended: offer the next action to a user who is still on the status
+      if (document.activeElement === rebootStatusRef.current) verifyBtnRef.current?.focus();
+      else focusIfLost(verifyBtnRef.current);
+    }
+  }, [rebootState]);
+
   const handleFinalizeAndVerify = async () => {
+    if (setupPhase === "finalizing") return;
     setSetupPhase("finalizing");
     setSetupError("");
     setFinalizeResult(null);
@@ -224,6 +266,7 @@ export default function Step8Verification({
   };
 
   const handleReboot = async () => {
+    if (rebootState === "rebooting") return;
     setRebootState("rebooting");
     setRebootError("");
     try {
@@ -248,6 +291,7 @@ export default function Step8Verification({
   };
 
   const handleFullVerification = async () => {
+    if (setupPhase === "post_reboot_verify") return;
     setSetupPhase("post_reboot_verify");
     setVerifyChecks([]);
     setTestResults([]);
@@ -323,6 +367,9 @@ export default function Step8Verification({
   );
   const summaryConfigPassed = configChecks.length > 0 && configChecks.every((c) => c.passed);
   const summaryRedirectsPassed = testResults.every((r) => r.success && r.matches_expected);
+  const ungroupedChecks = verifyChecks.filter(
+    (c) => !HIDDEN_CHECKS.has(c.name) && !GROUPED_CHECKS.has(c.name)
+  );
   const summarySourcesPassed =
     verifyChecks.find((c) => c.name === "sources_complete")?.passed ?? false;
 
@@ -334,9 +381,38 @@ export default function Step8Verification({
     return n === currentPhase ? "active" : "pending";
   };
 
+  // Icon for sighted users, a pass/fail word for everyone else (WIZ-10)
   const checkIcon = (passed: boolean) => (
-    <span className="check-icon wz-icon">{passed ? Icon.Check(18) : Icon.X(18)}</span>
+    <>
+      <span className="check-icon wz-icon" aria-hidden="true">
+        {passed ? Icon.Check(18) : Icon.X(18)}
+      </span>
+      <span className="visually-hidden">
+        {passed
+          ? t("setup.wizard.step8.checkStatePassed")
+          : t("setup.wizard.step8.checkStateFailed")}
+      </span>
+    </>
   );
+
+  // One persistent live region for progress and results; errors use role="alert" instead
+  let liveMessage = "";
+  if (setupPhase === "finalizing") {
+    liveMessage = t("setup.wizard.step8.finalizing", "Setting up device...");
+  } else if (setupPhase === "post_reboot_verify") {
+    liveMessage = t("setup.wizard.step8.fullVerifying", "Running full system verification...");
+  } else if (setupPhase === "done") {
+    liveMessage = allTestsPassed
+      ? t("setup.wizard.step8.allPassedTitle")
+      : t("setup.wizard.step8.someFailedTitle");
+  } else if (setupPhase !== "error") {
+    if (rebootState === "rebooting") liveMessage = t("setup.wizard.step8.rebootRebooting");
+    else if (rebootState === "waiting") liveMessage = t("setup.wizard.step8.rebootWaiting");
+    else if (rebootState === "done") liveMessage = t("setup.wizard.step8.rebootDone");
+  }
+  const finalizing = setupPhase === "finalizing";
+  const rebooting = rebootState === "rebooting";
+  const verifying = setupPhase === "post_reboot_verify";
 
   return (
     <WizardStep
@@ -369,64 +445,80 @@ export default function Step8Verification({
         </ol>
 
         {/* Phase 1: Finalize Section */}
-        {setupPhase === "idle" && (
+        <WizardLiveStatus message={liveMessage} />
+
+        {/* The button stays (aria-disabled) while finalizing, so focus is not lost */}
+        {(setupPhase === "idle" || finalizing) && (
           <div className="finalize-section">
-            <button className="btn btn-primary" onClick={handleFinalizeAndVerify}>
+            <button
+              ref={finalizeBtnRef}
+              className="btn btn-primary"
+              onClick={handleFinalizeAndVerify}
+              aria-disabled={finalizing || undefined}
+              aria-busy={finalizing || undefined}
+            >
+              {finalizing && <span className="spinner-small" />}
               {t("setup.wizard.step8.btnFinalize", "Finalize Device Setup")}
             </button>
           </div>
         )}
 
-        {setupPhase === "finalizing" && (
-          <div className="finalize-status wz-status" role="status" aria-live="polite">
+        {finalizing && (
+          <div className="finalize-status wz-status">
             <span className="spinner-small" />
             {t("setup.wizard.step8.finalizing", "Setting up device...")}
           </div>
         )}
 
         {setupPhase === "error" && (
-          <div className="setup-error wz-status wz-status--error" role="alert">
-            <div className="failed-icon">{Icon.Alert()}</div>
-            <p>{setupError}</p>
-            <button className="btn btn-secondary" onClick={handleFinalizeAndVerify}>
+          <div className="setup-error wz-status wz-status--error">
+            <div className="failed-icon" aria-hidden="true">
+              {Icon.Alert()}
+            </div>
+            <p role="alert">{setupError}</p>
+            <button
+              ref={setupRetryRef}
+              className="btn btn-secondary"
+              onClick={handleFinalizeAndVerify}
+            >
               {t("setup.wizard.step8.btnRetryFinalize", "Retry")}
             </button>
           </div>
         )}
 
         {finalizeResult?.success && (
-          <div className="verify-checklist">
-            <div className="verify-check-item passed">
+          <ul className="verify-checklist wz-check-list">
+            <li className="verify-check-item passed">
               {checkIcon(true)}
               <span className="check-message">
                 {t(uuidMessageKey(finalizeResult.uuid_source), { uuid: finalizeResult.uuid })}
               </span>
-            </div>
-            <div
+            </li>
+            <li
               className={`verify-check-item ${finalizeResult.sources_written ? "passed" : "failed"}`}
             >
               {checkIcon(finalizeResult.sources_written)}
               <span className="check-message">{t("setup.wizard.step8.finalizeSources")}</span>
-            </div>
-            <div className="verify-check-item passed">
+            </li>
+            <li className="verify-check-item passed">
               {checkIcon(true)}
               <span className="check-message">{t("setup.wizard.step8.finalizeSystemConfig")}</span>
-            </div>
+            </li>
             {finalizeResult.language_changed && (
-              <div className="verify-check-item passed">
+              <li className="verify-check-item passed">
                 {checkIcon(true)}
                 <span className="check-message">{t("setup.wizard.step8.finalizeLanguageSet")}</span>
-              </div>
+              </li>
             )}
             {finalizeResult.language_error && (
-              <div className="verify-check-item failed">
+              <li className="verify-check-item failed">
                 {checkIcon(false)}
                 <span className="check-message">
                   {t("setup.wizard.step8.finalizeLanguageFailed")}
                 </span>
-              </div>
+              </li>
             )}
-          </div>
+          </ul>
         )}
 
         {/* Phase 2: Reboot Section — visible after finalize succeeds */}
@@ -447,48 +539,74 @@ export default function Step8Verification({
               </div>
             </div>
 
-            {rebootState === "idle" && setupPhase === "done_finalize" && (
+            {(rebootState === "idle" || rebooting) && setupPhase === "done_finalize" && (
               <div className="reboot-action">
-                <button className="btn btn-primary reboot-btn" onClick={handleReboot}>
+                <button
+                  ref={rebootBtnRef}
+                  className="btn btn-primary reboot-btn"
+                  onClick={handleReboot}
+                  aria-disabled={rebooting || undefined}
+                  aria-busy={rebooting || undefined}
+                >
                   {Icon.Rotate()} {t("setup.wizard.step8.btnReboot")}
                 </button>
               </div>
             )}
 
-            {rebootState === "rebooting" && (
-              <output className="reboot-status reboot-status--progress">
+            {rebooting && (
+              <div className="reboot-status reboot-status--progress">
                 <span className="spinner-small" />
                 {t("setup.wizard.step8.rebootRebooting")}
-              </output>
+              </div>
             )}
 
-            {rebootState === "waiting" && (
-              <output className="reboot-status reboot-status--waiting">
-                <span className="reboot-countdown" aria-hidden="true">
-                  {rebootCountdown}s
-                </span>
-                <span className="reboot-status-text">{t("setup.wizard.step8.rebootWaiting")}</span>
-                <span className="reboot-progress" aria-hidden="true">
-                  <span
-                    className="reboot-progress-bar"
-                    style={{ width: `${100 - rebootCountdown}%` }}
-                  />
-                </span>
-              </output>
-            )}
-
-            {rebootState === "done" && (
-              <output className="reboot-status reboot-status--done">
-                <span className="wz-icon">{Icon.CircleCheck()}</span>
-                <span className="reboot-status-text">{t("setup.wizard.step8.rebootDone")}</span>
-              </output>
+            {/* One element for waiting and done, so focus placed on it survives the end of the countdown.
+                Announcements come from the live region above. */}
+            {(rebootState === "waiting" || rebootState === "done") && (
+              <div
+                ref={rebootStatusRef}
+                tabIndex={-1}
+                className={`reboot-status reboot-status--${rebootState}`}
+              >
+                {rebootState === "waiting" ? (
+                  <>
+                    <span className="reboot-countdown" aria-hidden="true">
+                      {rebootCountdown}s
+                    </span>
+                    <span className="reboot-status-text">
+                      {t("setup.wizard.step8.rebootWaiting")}
+                    </span>
+                    <span className="reboot-progress" aria-hidden="true">
+                      <span
+                        className="reboot-progress-bar"
+                        style={{ width: `${100 - rebootCountdown}%` }}
+                      />
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="wz-icon" aria-hidden="true">
+                      {Icon.CircleCheck()}
+                    </span>
+                    <span className="reboot-status-text">{t("setup.wizard.step8.rebootDone")}</span>
+                  </>
+                )}
+              </div>
             )}
 
             {rebootState === "error" && (
-              <div className="reboot-status reboot-status--error" role="alert">
-                <span className="wz-icon">{Icon.CircleX()}</span>
-                <span className="reboot-status-text">{rebootError}</span>
-                <button className="btn btn-secondary reboot-retry" onClick={handleReboot}>
+              <div className="reboot-status reboot-status--error">
+                <span className="wz-icon" aria-hidden="true">
+                  {Icon.CircleX()}
+                </span>
+                <span className="reboot-status-text" role="alert">
+                  {rebootError}
+                </span>
+                <button
+                  ref={rebootRetryRef}
+                  className="btn btn-secondary reboot-retry"
+                  onClick={handleReboot}
+                >
                   {t("setup.wizard.step8.btnRetryReboot")}
                 </button>
               </div>
@@ -497,7 +615,7 @@ export default function Step8Verification({
         )}
 
         {/* Phase 3: Post-reboot Full Verification — visible after reboot completes */}
-        {rebootState === "done" && setupPhase !== "post_reboot_verify" && setupPhase !== "done" && (
+        {rebootState === "done" && setupPhase !== "done" && (
           <div className="verification-start">
             <div className="verification-info">
               <div className="info-icon" aria-hidden="true">
@@ -537,16 +655,20 @@ export default function Step8Verification({
             </div>
 
             <button
+              ref={verifyBtnRef}
               className="btn btn-primary verification-test-btn"
               onClick={handleFullVerification}
+              aria-disabled={verifying || undefined}
+              aria-busy={verifying || undefined}
             >
-              {Icon.Rocket(20)} {t("setup.wizard.step8.btnRunFullVerify", "Run Full Verification")}
+              {verifying ? <span className="spinner-small" /> : Icon.Rocket(20)}{" "}
+              {t("setup.wizard.step8.btnRunFullVerify", "Run Full Verification")}
             </button>
           </div>
         )}
 
         {setupPhase === "post_reboot_verify" && (
-          <div className="verify-status wz-status" role="status" aria-live="polite">
+          <div className="verify-status wz-status">
             <span className="spinner-small" />
             {t("setup.wizard.step8.fullVerifying", "Running full system verification...")}
           </div>
@@ -560,17 +682,19 @@ export default function Step8Verification({
               <div className="verify-checklist">
                 <h3>{t("setup.wizard.step8.verifyTitle", "Setup Verification")}</h3>
                 {/* Ungrouped checks (not hidden, not in any group) */}
-                {verifyChecks
-                  .filter((c) => !HIDDEN_CHECKS.has(c.name) && !GROUPED_CHECKS.has(c.name))
-                  .map((check) => (
-                    <div
-                      key={check.name}
-                      className={`verify-check-item ${check.passed ? "passed" : "failed"}`}
-                    >
-                      {checkIcon(check.passed)}
-                      <span className="check-message">{getCheckMessage(check)}</span>
-                    </div>
-                  ))}
+                {ungroupedChecks.length > 0 && (
+                  <ul className="wz-check-list verify-group-items">
+                    {ungroupedChecks.map((check) => (
+                      <li
+                        key={check.name}
+                        className={`verify-check-item ${check.passed ? "passed" : "failed"}`}
+                      >
+                        {checkIcon(check.passed)}
+                        <span className="check-message">{getCheckMessage(check)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {/* Grouped checks by file */}
                 {CHECK_GROUPS.map((group) => {
                   const groupChecks = verifyChecks.filter(
@@ -579,20 +703,26 @@ export default function Step8Verification({
                   if (groupChecks.length === 0) return null;
                   return (
                     <div key={group.labelKey} className="verify-group">
-                      <div className="verify-group-header verify-group-title">
+                      <div
+                        id={`verify-group-${group.labelKey.split(".").pop()}`}
+                        className="verify-group-header verify-group-title"
+                      >
                         {t(group.labelKey)}:
                       </div>
-                      <div className="verify-group-items">
+                      <ul
+                        className="wz-check-list verify-group-items"
+                        aria-labelledby={`verify-group-${group.labelKey.split(".").pop()}`}
+                      >
                         {groupChecks.map((check) => (
-                          <div
+                          <li
                             key={check.name}
                             className={`verify-check-item ${check.passed ? "passed" : "failed"}`}
                           >
                             {checkIcon(check.passed)}
                             <span className="check-message">{getCheckMessage(check)}</span>
-                          </div>
+                          </li>
                         ))}
-                      </div>
+                      </ul>
                     </div>
                   );
                 })}
@@ -604,44 +734,51 @@ export default function Step8Verification({
               <div className="verification-results">
                 <h3 className="verification-title">{t("setup.wizard.step8.resultsTitle")}</h3>
 
-                <div className="verification-summary-list">
-                  <div className={`verify-check-item ${summaryConfigPassed ? "passed" : "failed"}`}>
+                <ul className="verification-summary-list wz-check-list">
+                  <li className={`verify-check-item ${summaryConfigPassed ? "passed" : "failed"}`}>
                     {checkIcon(summaryConfigPassed)}
                     <span className="check-message">
                       {t("setup.wizard.step8.summaryConfigCorrect")}
                     </span>
-                  </div>
-                  <div
+                  </li>
+                  <li
                     className={`verify-check-item ${summaryRedirectsPassed ? "passed" : "failed"}`}
                   >
                     {checkIcon(summaryRedirectsPassed)}
                     <span className="check-message">
                       {t("setup.wizard.step8.summaryRedirectsCorrect")}
                     </span>
-                  </div>
-                  <div
-                    className={`verify-check-item ${summarySourcesPassed ? "passed" : "failed"}`}
-                  >
+                  </li>
+                  <li className={`verify-check-item ${summarySourcesPassed ? "passed" : "failed"}`}>
                     {checkIcon(summarySourcesPassed)}
                     <span className="check-message">
                       {t("setup.wizard.step8.summarySourcesPresent")}
                     </span>
-                  </div>
-                </div>
+                  </li>
+                </ul>
               </div>
             )}
 
             {/* Overall Result */}
             {allTestsPassed ? (
-              <output className="verification-success wz-result">
-                <div className="success-icon">{Icon.PartyPopper(28)}</div>
-                <h3 className="success-title">{t("setup.wizard.step8.allPassedTitle")}</h3>
+              <div className="verification-success wz-result">
+                <div className="success-icon" aria-hidden="true">
+                  {Icon.PartyPopper(28)}
+                </div>
+                <h3 ref={resultHeadingRef} tabIndex={-1} className="success-title">
+                  {t("setup.wizard.step8.allPassedTitle")}
+                </h3>
                 <p className="success-message">{t("setup.wizard.step8.allPassedMessage")}</p>
-              </output>
+              </div>
             ) : (
-              <div className="verification-failed wz-result wz-result--warning" role="alert">
-                <div className="failed-icon">{Icon.Alert(28)}</div>
-                <h3 className="failed-title">{t("setup.wizard.step8.someFailedTitle")}</h3>
+              // Announced once through the live region; focus lands on the heading (WIZ-09)
+              <div className="verification-failed wz-result wz-result--warning">
+                <div className="failed-icon" aria-hidden="true">
+                  {Icon.Alert(28)}
+                </div>
+                <h3 ref={resultHeadingRef} tabIndex={-1} className="failed-title">
+                  {t("setup.wizard.step8.someFailedTitle")}
+                </h3>
                 <p className="failed-message">{t("setup.wizard.step8.someFailedMessage")}</p>
                 <button
                   className="btn btn-secondary verification-retry-btn"

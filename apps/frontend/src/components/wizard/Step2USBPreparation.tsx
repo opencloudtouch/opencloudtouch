@@ -1,6 +1,6 @@
 /**
  * Step 2: USB Preparation (tracker step 1)
- * Logic, props, API call and t() keys unchanged. Markup/classNames/icons only.
+ * Next is enabled only when all three verification checkboxes are ticked (WIZ-13).
  */
 import { useState, useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -53,7 +53,10 @@ export default function Step2USBPreparation({
 }: Readonly<Step2Props>) {
   const { t, i18n } = useTranslation();
   const [platform, setPlatform] = useState<Platform>(detectPlatform);
-  const [usbReady, setUsbReady] = useState(false);
+  const [checks, setChecks] = useState({ fat32: false, fileEmpty: false, ready: false });
+  const usbReady = checks.fat32 && checks.fileEmpty && checks.ready;
+  const setCheck = (name: keyof typeof checks, value: boolean) =>
+    setChecks((prev) => ({ ...prev, [name]: value }));
   const [instructions, setInstructions] = useState<ModelInstructions | null>(null);
 
   useEffect(() => {
@@ -269,25 +272,39 @@ export default function Step2USBPreparation({
             <span className="usb-section-number">3</span>
             <span className="usb-section-title-text">{t("setup.wizard.step2.sectionVerify")}</span>
           </h3>
-          <div className="usb-checklist">
+          {/* All three confirmations gate Next, as the hint says (WIZ-13) */}
+          <fieldset className="usb-checklist">
+            <legend className="usb-checklist-legend">
+              {t("setup.wizard.step2.checklistLegend")}
+            </legend>
             <label className="usb-checklist-item">
-              <input type="checkbox" className="ui-check" />
+              <input
+                type="checkbox"
+                className="ui-check"
+                checked={checks.fat32}
+                onChange={(e) => setCheck("fat32", e.target.checked)}
+              />
               <span>{t("setup.wizard.step2.checkFat32")}</span>
             </label>
             <label className="usb-checklist-item">
-              <input type="checkbox" className="ui-check" />
+              <input
+                type="checkbox"
+                className="ui-check"
+                checked={checks.fileEmpty}
+                onChange={(e) => setCheck("fileEmpty", e.target.checked)}
+              />
               <span>{t("setup.wizard.step2.checkFileEmpty")}</span>
             </label>
             <label className="usb-checklist-item">
               <input
                 className="ui-check"
                 type="checkbox"
-                checked={usbReady}
-                onChange={(e) => setUsbReady(e.target.checked)}
+                checked={checks.ready}
+                onChange={(e) => setCheck("ready", e.target.checked)}
               />
               <strong>{t("setup.wizard.step2.checkReady")}</strong>
             </label>
-          </div>
+          </fieldset>
         </div>
       </div>
     </WizardStep>

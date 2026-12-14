@@ -2,6 +2,8 @@
  * Step 5: Config Modification (tracker step 4, "Verbindung")
  * Logic, props, API calls and t() keys unchanged. Markup/classNames/icons only.
  * Additive attributes on #oct-url: inputMode, autoCapitalize, spellCheck, aria-invalid.
+ * The reachability warning is a plain callout (it contains a button) announced through a persistent
+ * live region; role="alert" is kept only for new errors (WIZ-09).
  */
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +18,7 @@ import {
 } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import WizardLiveStatus from "./WizardLiveStatus";
 import "./wizard-base.css";
 import "./Step5ConfigModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -251,6 +254,13 @@ export default function Step5ConfigModification({
     }
   };
 
+  let dnsWarningTitle = "";
+  if (dnsWarning) {
+    dnsWarningTitle = dnsWarning.oct_reachable
+      ? t("setup.wizard.step5.dnsWarningTitle")
+      : t("setup.wizard.step5.octUnreachableTitle");
+  }
+
   return (
     <WizardStep
       stepNumber={4}
@@ -275,6 +285,7 @@ export default function Step5ConfigModification({
       }
     >
       <div className="config-modification">
+        <WizardLiveStatus message={dnsWarningTitle} />
         {/* Detection spinner */}
         {detecting && (
           <div className="config-detecting wz-status" role="status" aria-live="polite">
@@ -358,7 +369,6 @@ export default function Step5ConfigModification({
               <div
                 className="config-dns-warning wz-status wz-status--warning"
                 data-test="dns-warning"
-                role="alert"
               >
                 <div className="warning-icon">{Icon.Alert()}</div>
                 <div className="warning-content">

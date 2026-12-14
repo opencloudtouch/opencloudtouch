@@ -975,4 +975,157 @@ describe("Step8Verification", () => {
       expect(true).toBe(true);
     });
   });
+  // ===================================================================
+  // Focus, announcements and check-row semantics (WIZ-06, WIZ-09, WIZ-10)
+  // ===================================================================
+
+  describe("accessibility", () => {
+    const passingRedirect = {
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    };
+
+    /** Like reachVerificationPhase, but focuses each button before activating it, as a keyboard user does. */
+    async function reachVerificationPhaseByKeyboard() {
+      vi.useFakeTimers();
+      mockSuccessFlow();
+      mockRebootDevice.mockResolvedValue({});
+      render(<Step8Verification {...defaultProps} />);
+
+      const finalizeBtn = screen.getByRole("button", { name: /finalize/i });
+      finalizeBtn.focus();
+      await act(async () => {
+        fireEvent.click(finalizeBtn);
+      });
+      const rebootBtn = screen.getByRole("button", { name: /restart/i });
+      expect(document.activeElement).toBe(rebootBtn);
+      await act(async () => {
+        fireEvent.click(rebootBtn);
+      });
+      // The reboot button is gone while the speaker restarts: focus is on the status, not on <body>
+      expect(document.activeElement).toHaveClass("reboot-status");
+      expect(document.querySelector('.verification > [role="status"]')).toHaveTextContent(
+        i18next.t("setup.wizard.step8.rebootWaiting")
+      );
+      await act(async () => {
+        vi.advanceTimersByTime(101000);
+      });
+      vi.useRealTimers();
+    }
+
+    it("keeps focus on the finalize button while busy, then moves it to the reboot button (WIZ-06)", async () => {
+      mockSuccessFlow();
+      let resolveFinalize: (v: unknown) => void = () => {};
+      mockFinalizeDevice.mockReturnValue(new Promise((r) => (resolveFinalize = r)));
+      render(<Step8Verification {...defaultProps} />);
+
+      const status = document.querySelector<HTMLElement>('.verification > [role="status"]')!;
+      const finalizeBtn = screen.getByRole("button", { name: /finalize/i });
+      finalizeBtn.focus();
+      await act(async () => {
+        fireEvent.click(finalizeBtn);
+      });
+
+      expect(document.activeElement).toBe(finalizeBtn);
+      expect(finalizeBtn).toHaveAttribute("aria-disabled", "true");
+      expect(finalizeBtn).not.toBeDisabled();
+      expect(status).toHaveTextContent(i18next.t("setup.wizard.step8.finalizing"));
+
+      // A second activation while busy sends nothing
+      fireEvent.click(finalizeBtn);
+      expect(mockFinalizeDevice).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        resolveFinalize({
+          success: true,
+          uuid: "5522049",
+          had_uuid: false,
+          sources_written: true,
+          system_config_written: true,
+          message: "ok",
+        });
+      });
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /restart/i }));
+    });
+
+    it("moves focus to the reboot status, then to the verification button (WIZ-06)", async () => {
+      await reachVerificationPhaseByKeyboard();
+
+      const verifyBtn = await screen.findByRole("button", { name: /verification/i });
+      expect(document.activeElement).toBe(verifyBtn);
+    });
+
+    it("moves focus to the result heading and announces the result once, without an alert (WIZ-06, WIZ-09)", async () => {
+      await reachVerificationPhaseByKeyboard();
+      mockVerifyRedirect.mockRejectedValue(new Error("DNS resolution failed"));
+
+      const verifyBtn = await screen.findByRole("button", { name: /verification/i });
+      expect(document.activeElement).toBe(verifyBtn);
+      await act(async () => {
+        fireEvent.click(verifyBtn);
+      });
+
+      const failedTitle = i18next.t("setup.wizard.step8.someFailedTitle");
+      const heading = await screen.findByRole("heading", { name: failedTitle });
+      expect(document.activeElement).toBe(heading);
+      expect(screen.queryByRole("alert")).toBeNull();
+      const statuses = screen.getAllByRole("status").filter((el) => el.textContent === failedTitle);
+      expect(statuses).toHaveLength(1);
+    });
+
+    it("renders check rows as list items with a pass/fail word (WIZ-10)", async () => {
+      mockSuccessFlow();
+      mockFinalizeDevice.mockResolvedValue({
+        ...(await mockFinalizeDevice()),
+        sources_written: false,
+      });
+      render(<Step8Verification {...defaultProps} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+      });
+
+      const items = screen
+        .getAllByRole("listitem")
+        .filter((li) => li.classList.contains("verify-check-item"));
+      expect(items.length).toBeGreaterThanOrEqual(3);
+      const sourcesRow = items.find((li) =>
+        li.textContent?.includes(i18next.t("setup.wizard.step8.finalizeSources"))
+      );
+      expect(sourcesRow).toHaveTextContent(i18next.t("setup.wizard.step8.checkStateFailed"));
+      const passedRow = items.find((li) => li !== sourcesRow);
+      expect(passedRow).toHaveTextContent(i18next.t("setup.wizard.step8.checkStatePassed"));
+    });
+
+    it("keeps the retry button outside the alert when finalize fails (WIZ-09)", async () => {
+      mockFinalizeDevice.mockRejectedValue(new Error("boom"));
+      render(<Step8Verification {...defaultProps} />);
+      const finalizeBtn = screen.getByRole("button", { name: /finalize/i });
+      finalizeBtn.focus();
+      await act(async () => {
+        fireEvent.click(finalizeBtn);
+      });
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.querySelector("button")).toBeNull();
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /retry/i }));
+    });
+
+    it("moves focus to the result heading when all checks pass (WIZ-06)", async () => {
+      await reachVerificationPhaseByKeyboard();
+      mockVerifyRedirect.mockResolvedValue(passingRedirect);
+      const verifyBtn = await screen.findByRole("button", { name: /verification/i });
+      await act(async () => {
+        fireEvent.click(verifyBtn);
+      });
+      const heading = await screen.findByRole("heading", {
+        name: i18next.t("setup.wizard.step8.allPassedTitle"),
+      });
+      expect(document.activeElement).toBe(heading);
+    });
+  });
 });

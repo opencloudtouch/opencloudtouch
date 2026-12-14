@@ -12,8 +12,9 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import Step2USBPreparation from "../../src/components/wizard/Step2USBPreparation";
+import { i18next } from "../../src/i18n";
 
 // Mock framer-motion to avoid issues in jsdom
 vi.mock("framer-motion", () => ({
@@ -148,5 +149,34 @@ describe("Step2USBPreparation - createFileDesc markup", () => {
     expect(description?.querySelector("code")?.textContent).toBe("remote_services");
     expect(description?.querySelector("strong")).not.toBeNull();
     unmount();
+  });
+});
+
+describe("Step2USBPreparation - verification checklist (WIZ-13)", () => {
+  it("enables Next only after all three confirmations are ticked", async () => {
+    render(<Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />);
+    await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(3));
+
+    const next = screen.getByRole("button", { name: i18next.t("setup.next") });
+    const [fat32, fileEmpty, ready] = screen.getAllByRole("checkbox");
+
+    fireEvent.click(ready!);
+    expect(next).toBeDisabled();
+    fireEvent.click(fat32!);
+    expect(next).toBeDisabled();
+    fireEvent.click(fileEmpty!);
+    expect(next).not.toBeDisabled();
+
+    fireEvent.click(fat32!);
+    expect(next).toBeDisabled();
+  });
+
+  it("groups the confirmations in a fieldset named by its legend", async () => {
+    render(<Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />);
+    const group = await screen.findByRole("group", {
+      name: i18next.t("setup.wizard.step2.checklistLegend"),
+    });
+    expect(group.tagName).toBe("FIELDSET");
+    expect(group.querySelectorAll('input[type="checkbox"]')).toHaveLength(3);
   });
 });

@@ -4,12 +4,15 @@
  * backup succeeded: after a failure it turns into a "Retry" button, so the attempt can be repeated without leaving the step.
  * While `error` is set a warning hint is shown above the action bar (key setup.wizard.step4.nextWarning).
  * The failed state also recolours Next via `.wizard-step:has(.backup-error)` in Step4Backup.css.
+ * Busy: the action button keeps focus (aria-disabled, no native disabled). When it is removed after a
+ * success, focus moves to the success heading. Progress and success are announced in a persistent live region.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createBackup, BackupResponse, BackupVolume } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import WizardLiveStatus from "./WizardLiveStatus";
 import "./wizard-base.css";
 import "./Step4Backup.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -49,8 +52,16 @@ export default function Step4Backup({
   const [creating, setCreating] = useState(false);
   const [backupData, setBackupData] = useState<BackupResponse | null>(null);
   const [error, setError] = useState("");
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const succeeded = Boolean(backupData?.success);
+
+  // The action button disappears on success: hand focus to the result instead of <body>
+  useEffect(() => {
+    if (succeeded) successHeadingRef.current?.focus();
+  }, [succeeded]);
 
   const handleCreateBackup = async () => {
+    if (creating) return;
     setCreating(true);
     setError("");
 
@@ -74,6 +85,10 @@ export default function Step4Backup({
     }
   };
 
+  let liveMessage = "";
+  if (creating) liveMessage = t("setup.wizard.step4.progressMessage", { device: deviceName });
+  else if (succeeded) liveMessage = t("setup.wizard.step4.successTitle");
+
   return (
     <WizardStep
       stepNumber={3}
@@ -85,6 +100,7 @@ export default function Step4Backup({
       isNextDisabled={creating}
     >
       <div className="backup">
+        <WizardLiveStatus message={liveMessage} />
         {/* Backup Action: shown until a backup succeeded, so a failed attempt can be repeated */}
         {!backupData?.success && (
           <div className="backup-selection">
@@ -94,7 +110,8 @@ export default function Step4Backup({
             <button
               className="btn btn-primary backup-create-btn"
               onClick={handleCreateBackup}
-              disabled={creating}
+              aria-disabled={creating || undefined}
+              aria-busy={creating || undefined}
             >
               {creating ? (
                 <>
@@ -113,7 +130,7 @@ export default function Step4Backup({
 
         {/* Backup Progress/Error */}
         {creating && (
-          <div className="backup-progress wz-status" role="status" aria-live="polite">
+          <div className="backup-progress wz-status">
             <div className="progress-icon">
               <div className="spinner-large" />
             </div>
@@ -126,7 +143,7 @@ export default function Step4Backup({
 
         {error && (
           <div className="backup-error wz-status wz-status--error" role="alert">
-            <div className="error-icon" role="img" aria-label={t("setup.wizard.step4.errorTitle")}>
+            <div className="error-icon" aria-hidden="true">
               {Icon.CircleX(28)}
             </div>
             <div className="error-content">
@@ -139,14 +156,12 @@ export default function Step4Backup({
         {/* Backup Success */}
         {backupData?.success && (
           <div className="backup-success wz-result">
-            <div
-              className="success-icon"
-              role="img"
-              aria-label={t("setup.wizard.step4.successTitle")}
-            >
+            <div className="success-icon" aria-hidden="true">
               {Icon.CircleCheck(28)}
             </div>
-            <h3 className="success-title">{t("setup.wizard.step4.successTitle")}</h3>
+            <h3 ref={successHeadingRef} tabIndex={-1} className="success-title">
+              {t("setup.wizard.step4.successTitle")}
+            </h3>
             <div className="backup-location-hint">
               <span className="backup-location-icon">{Icon.Plug(20)}</span>
               <span>{t("setup.wizard.step4.successHint")}</span>
@@ -184,9 +199,10 @@ export default function Step4Backup({
           </div>
         )}
 
-        {/* Failed backup, Next still enabled: make the risk explicit right above the action bar */}
+        {/* Failed backup, Next still enabled: make the risk explicit right above the action bar.
+            A plain callout: the failure itself is already announced once by the error alert (WIZ-09). */}
         {error && !creating && (
-          <div className="backup-next-warning" role="alert">
+          <div className="backup-next-warning">
             {Icon.Alert(20)}
             <span>{t("setup.wizard.step4.nextWarning")}</span>
           </div>

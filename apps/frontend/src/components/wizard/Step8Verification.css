@@ -365,3 +365,22 @@
 .verification-skip-btn:hover:not(:disabled) {
   border-color: var(--color-danger);
 }
+
+/* check rows are list items (WIZ-10): no bullets, layout unchanged.
+   The card lists (.verify-checklist, .verification-summary-list) keep their own padding above. */
+.verification .wz-check-list {
+  margin: 0;
+  list-style: none;
+}
+.verification .verify-group-items.wz-check-list {
+  padding: 0;
+}
+/* busy buttons keep focus (aria-disabled instead of native disabled) */
+.verification .btn[aria-disabled="true"] {
+  cursor: progress;
+}
+/* result headings receive programmatic focus only (tabIndex -1) */
+.verification .success-title:focus,
+.verification .failed-title:focus {
+  outline: none;
+}

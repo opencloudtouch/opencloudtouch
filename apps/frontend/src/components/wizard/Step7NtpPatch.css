@@ -24,3 +24,12 @@
   margin-top: 8px;
   font-size: var(--fs-h3);
 }
+
+/* busy: the button keeps focus (aria-disabled instead of native disabled) */
+.ntp-patch-btn[aria-disabled="true"] {
+  cursor: progress;
+}
+/* the success heading receives programmatic focus only (tabIndex -1) */
+.ntp-success .success-title:focus {
+  outline: none;
+}

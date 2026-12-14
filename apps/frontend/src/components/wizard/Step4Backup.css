@@ -205,3 +205,12 @@
     grid-column: auto;
   }
 }
+
+/* busy: the button keeps focus (aria-disabled instead of native disabled) */
+.backup-create-btn[aria-disabled="true"] {
+  cursor: progress;
+}
+/* the success heading receives programmatic focus only (tabIndex -1) */
+.backup-success .success-title:focus {
+  outline: none;
+}

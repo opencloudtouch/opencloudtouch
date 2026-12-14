@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import CopyableCommand from "../../src/components/wizard/CopyableCommand";
+import { i18next } from "../../src/i18n";
 
 const CHECK_PATH = 'path[d="M20 6 9 17l-5-5"]';
 
@@ -97,5 +98,41 @@ describe("CopyableCommand", () => {
     // isSecureContext=false short-circuits the clipboard-API branch entirely.
     expect(writeText).not.toHaveBeenCalled();
     expect(execCommand).toHaveBeenCalledWith("copy");
+  });
+  it("restores focus to the copy button after the fallback and announces success in a live region (WIZ-07)", () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    Object.defineProperty(window, "isSecureContext", { value: false, configurable: true });
+    document.execCommand = vi.fn().mockReturnValue(true);
+
+    render(<CopyableCommand command="ssh user@host" />);
+    const status = screen.getByRole("status");
+    // The region is mounted empty, so the later text change is announced
+    expect(status).toHaveTextContent("");
+    const button = screen.getByRole("button", { name: "Copy command" });
+    button.focus();
+
+    fireEvent.click(button);
+
+    expect(document.activeElement).toBe(button);
+    expect(status).toHaveTextContent(i18next.t("setup.wizard.copyCommand.copied"));
+  });
+
+  it("reports a failed fallback copy as failure, not as success (WIZ-07)", () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    Object.defineProperty(window, "isSecureContext", { value: false, configurable: true });
+    document.execCommand = vi.fn().mockReturnValue(false);
+
+    render(<CopyableCommand command="ssh user@host" />);
+    const button = screen.getByRole("button", { name: "Copy command" });
+    button.focus();
+
+    fireEvent.click(button);
+
+    expect(button.querySelector(CHECK_PATH)).toBeNull();
+    expect(button.className).not.toContain("copied");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      i18next.t("setup.wizard.copyCommand.failed")
+    );
+    expect(document.activeElement).toBe(button);
   });
 });

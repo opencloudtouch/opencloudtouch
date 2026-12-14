@@ -68,8 +68,9 @@ export default function WizardStep({
         {description && <p className="wizard-step-description">{description}</p>}
       </div>
 
+      {/* Static step warning: a plain callout, not an alert (it is not a new error, WIZ-09) */}
       {warning && (
-        <div className="wizard-warning" role="alert">
+        <div className="wizard-warning">
           <span className="wizard-warning-icon" aria-hidden="true">
             {Icon.Alert()}
           </span>

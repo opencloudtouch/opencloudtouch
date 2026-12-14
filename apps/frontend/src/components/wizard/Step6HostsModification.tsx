@@ -4,12 +4,15 @@
  * One render condition changed: the form stays visible until the change succeeded
  * (`!modifyData?.success` instead of `!modifyData`), so a result with success=false can be retried.
  * Same pattern as Step4Backup.
+ * Busy: the apply button keeps focus (aria-disabled while running). When the form is removed after a
+ * success, focus moves to the success heading. Progress and success are announced in a persistent live region.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { modifyHosts, ModifyHostsResponse } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import WizardLiveStatus from "./WizardLiveStatus";
 import "./wizard-base.css";
 import "./Step6HostsModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -55,6 +58,13 @@ export default function Step6HostsModification({
   const [modifyData, setModifyData] = useState<ModifyHostsResponse | null>(null);
   const [error, setError] = useState("");
   const [showDiff, setShowDiff] = useState(false);
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const succeeded = Boolean(modifyData?.success);
+
+  // The form (and the button that was pressed) disappears on success: hand focus to the result
+  useEffect(() => {
+    if (succeeded) successHeadingRef.current?.focus();
+  }, [succeeded]);
 
   const handleDomainToggle = (domain: string) => {
     if (REQUIRED_DOMAINS.includes(domain)) return; // Required domains cannot be unchecked
@@ -65,6 +75,7 @@ export default function Step6HostsModification({
   };
 
   const handleModifyHosts = async () => {
+    if (modifying) return;
     setModifying(true);
     setError("");
 
@@ -89,6 +100,10 @@ export default function Step6HostsModification({
     }
   };
 
+  let liveMessage = "";
+  if (modifying) liveMessage = t("setup.wizard.step6.btnModifying");
+  else if (succeeded) liveMessage = t("setup.wizard.step6.successTitle");
+
   return (
     <WizardStep
       stepNumber={5}
@@ -101,6 +116,7 @@ export default function Step6HostsModification({
       nextDisabledReason={t("setup.wizard.step6.nextDisabled")}
     >
       <div className="hosts-modification">
+        <WizardLiveStatus message={liveMessage} />
         <p className="hosts-hint wz-hint">{t("setup.wizard.step6.scopeHint")}</p>
         {/* Configuration: stays visible until the change succeeded, so a failure can be repeated */}
         {!modifyData?.success && (
@@ -174,7 +190,9 @@ export default function Step6HostsModification({
             <button
               className="btn btn-primary hosts-modify-btn"
               onClick={handleModifyHosts}
-              disabled={modifying || !customIp || selectedDomains.length === 0}
+              disabled={!customIp || selectedDomains.length === 0}
+              aria-disabled={modifying || undefined}
+              aria-busy={modifying || undefined}
             >
               {modifying ? (
                 <>
@@ -204,8 +222,12 @@ export default function Step6HostsModification({
         {/* Success */}
         {modifyData?.success && (
           <div className="hosts-success wz-result">
-            <div className="success-icon">{Icon.CircleCheck(28)}</div>
-            <h3 className="success-title">{t("setup.wizard.step6.successTitle")}</h3>
+            <div className="success-icon" aria-hidden="true">
+              {Icon.CircleCheck(28)}
+            </div>
+            <h3 ref={successHeadingRef} tabIndex={-1} className="success-title">
+              {t("setup.wizard.step6.successTitle")}
+            </h3>
 
             <div className="hosts-details">
               <div className="hosts-detail-item">

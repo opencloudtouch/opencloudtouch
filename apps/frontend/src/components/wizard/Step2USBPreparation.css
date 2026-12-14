@@ -234,6 +234,17 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.usb-checklist-legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 .usb-checklist-item {
   display: flex;

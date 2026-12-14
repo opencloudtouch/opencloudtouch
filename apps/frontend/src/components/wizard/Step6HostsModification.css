@@ -177,3 +177,12 @@
 .hosts-diff code {
   color: inherit;
 }
+
+/* busy: the button keeps focus (aria-disabled instead of native disabled) */
+.hosts-modify-btn[aria-disabled="true"] {
+  cursor: progress;
+}
+/* the success heading receives programmatic focus only (tabIndex -1) */
+.hosts-success .success-title:focus {
+  outline: none;
+}

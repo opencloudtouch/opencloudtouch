@@ -1,12 +1,14 @@
 /**
  * Step 7: NTP Server Patch (optional, skippable), tracker step 6 "NTP"
- * Props, hooks, API call and t() keys unchanged. Markup/classNames/icons only.
+ * Busy: the apply button keeps focus (aria-disabled while running). When the form is removed after a
+ * success, focus moves to the success heading. Progress and success are announced in a persistent live region.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { patchNtp, type PatchNtpResponse } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import WizardLiveStatus from "./WizardLiveStatus";
 import "./wizard-base.css";
 import "./Step7NtpPatch.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -25,8 +27,16 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
   const [patching, setPatching] = useState(false);
   const [result, setResult] = useState<PatchNtpResponse | null>(null);
   const [error, setError] = useState("");
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+  const succeeded = Boolean(result?.success);
+
+  // The form (and the button that was pressed) disappears on success: hand focus to the result
+  useEffect(() => {
+    if (succeeded) successHeadingRef.current?.focus();
+  }, [succeeded]);
 
   const handlePatch = async () => {
+    if (patching) return;
     setPatching(true);
     setError("");
     try {
@@ -41,6 +51,10 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
     }
   };
 
+  let liveMessage = "";
+  if (patching) liveMessage = t("setup.wizard.step7.btnPatching");
+  else if (succeeded) liveMessage = t("setup.wizard.step7.successTitle");
+
   return (
     <WizardStep
       stepNumber={6}
@@ -53,12 +67,14 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
       nextDisabledReason={t("setup.wizard.step7.nextDisabled")}
     >
       <div className="ntp-patch">
-        <output className="ntp-optional-notice wz-status">
+        {/* Static notice, not a live region (WIZ-09) */}
+        <div className="ntp-optional-notice wz-status">
           <span className="ntp-optional-icon wz-icon" aria-hidden="true">
             {Icon.Info(20)}
           </span>
           <span className="ntp-optional-text">{t("setup.wizard.step7.optionalNotice")}</span>
-        </output>
+        </div>
+        <WizardLiveStatus message={liveMessage} />
 
         {!result?.success && (
           <div className="ntp-input-group wz-field">
@@ -81,7 +97,9 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
             <button
               className="btn btn-primary ntp-patch-btn"
               onClick={handlePatch}
-              disabled={patching || !ntpServer.trim()}
+              disabled={!ntpServer.trim()}
+              aria-disabled={patching || undefined}
+              aria-busy={patching || undefined}
             >
               {patching ? (
                 <>
@@ -109,8 +127,12 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
 
         {result?.success && (
           <div className="ntp-success wz-result">
-            <div className="success-icon">{Icon.CircleCheck(28)}</div>
-            <h3 className="success-title">{t("setup.wizard.step7.successTitle")}</h3>
+            <div className="success-icon" aria-hidden="true">
+              {Icon.CircleCheck(28)}
+            </div>
+            <h3 ref={successHeadingRef} tabIndex={-1} className="success-title">
+              {t("setup.wizard.step7.successTitle")}
+            </h3>
             <p className="success-message">{result.message}</p>
           </div>
         )}
