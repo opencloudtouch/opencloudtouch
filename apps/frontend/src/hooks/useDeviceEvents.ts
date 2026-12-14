@@ -165,6 +165,7 @@ export function useDeviceEvents(): UseDeviceEventsReturn {
     eventSource.onopen = () => {
       lastActivity = Date.now();
       clearTimeout(giveUpTimer);
+      giveUpTimer = undefined; // onerror starts a new timer only when none is set
       setStatus("connected");
       connectedRef.current = true;
       octDebug("SSE", "EventSource connected to " + SSE_URL);
