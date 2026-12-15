@@ -931,6 +931,15 @@
     "runningSince": "Działa od {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} głośnik jest niedostępny",
+      "title_other": "{{count}} głośniki są niedostępne",
+      "hint": "Wyszukiwanie zakończyło się dla wszystkich pozostałych. Sprawdź, czy głośnik jest włączony i w tej samej sieci.",
+      "recheck": "Sprawdź {{who}} ponownie",
+      "checking": "Sprawdzanie …",
+      "added": "Dodano {{who}}",
+      "stillFailed": "{{who}} nadal nie odpowiada"
+    },
     "alreadyRunning": "Wyszukiwanie urządzeń już trwa. Poczekaj...",
     "failed": "Błąd podczas wyszukiwania urządzeń. Spróbuj ponownie.",
     "noDevicesNetwork": "Nie znaleziono urządzeń. Sprawdź, czy są włączone i w tej samej sieci.",

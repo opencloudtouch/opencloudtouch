@@ -931,6 +931,15 @@
     "runningSince": "Running since {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} speaker not reachable",
+      "title_other": "{{count}} speakers not reachable",
+      "hint": "The search went through for all others. Check that the speaker is on and on the same network.",
+      "recheck": "Check {{who}} again",
+      "checking": "Checking …",
+      "added": "{{who}} was added",
+      "stillFailed": "{{who}} still does not answer"
+    },
     "alreadyRunning": "Device search already running. Please wait...",
     "failed": "Error during device search. Please try again.",
     "noDevicesNetwork": "No devices found. Check if your devices are powered on and on the same network.",

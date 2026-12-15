@@ -931,6 +931,15 @@
     "runningSince": "Em execução desde {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} alto-falante inacessível",
+      "title_other": "{{count}} alto-falantes inacessíveis",
+      "hint": "A busca terminou para todos os outros. Verifique se o alto-falante está ligado e na mesma rede.",
+      "recheck": "Verificar {{who}} novamente",
+      "checking": "Verificando …",
+      "added": "{{who}} foi adicionado",
+      "stillFailed": "{{who}} continua sem responder"
+    },
     "alreadyRunning": "Busca de dispositivos já está em andamento. Aguarde...",
     "failed": "Erro durante a busca de dispositivos. Tente novamente.",
     "noDevicesNetwork": "Nenhum dispositivo encontrado. Verifique se estão ligados e na mesma rede.",

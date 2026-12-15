@@ -931,6 +931,15 @@
     "runningSince": "Igång sedan {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} högtalare går inte att nå",
+      "title_other": "{{count}} högtalare går inte att nå",
+      "hint": "Sökningen gick igenom för alla andra. Kontrollera att högtalaren är på och i samma nätverk.",
+      "recheck": "Kontrollera {{who}} igen",
+      "checking": "Kontrollerar …",
+      "added": "{{who}} har lagts till",
+      "stillFailed": "{{who}} svarar fortfarande inte"
+    },
     "alreadyRunning": "Enhetssökning pågår redan. Vänta...",
     "failed": "Fel under enhetssökning. Försök igen.",
     "noDevicesNetwork": "Inga enheter hittades. Kontrollera att de är påslagna och i samma nätverk.",

@@ -931,6 +931,15 @@
     "runningSince": "Actief sinds {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} speaker niet bereikbaar",
+      "title_other": "{{count}} speakers niet bereikbaar",
+      "hint": "De zoekopdracht is voor alle andere gelukt. Controleer of de speaker aan staat en in hetzelfde netwerk zit.",
+      "recheck": "{{who}} opnieuw controleren",
+      "checking": "Controleren …",
+      "added": "{{who}} is toegevoegd",
+      "stillFailed": "{{who}} reageert nog steeds niet"
+    },
     "alreadyRunning": "Apparaatzoektocht loopt al. Wacht even...",
     "failed": "Fout tijdens apparaatzoektocht. Probeer het opnieuw.",
     "noDevicesNetwork": "Geen apparaten gevonden. Controleer of uw apparaten ingeschakeld zijn en op hetzelfde netwerk zitten.",

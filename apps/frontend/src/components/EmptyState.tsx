@@ -7,6 +7,7 @@ import { useDiscoveryStream } from "../hooks/useDiscoveryStream";
 import LanguageSelector from "./LanguageSelector";
 import ManualIPModal from "./ManualIPModal";
 import { Icon } from "./Icon";
+import UnreachableDevices from "./UnreachableDevices";
 import "./EmptyState.css";
 
 /**
@@ -29,6 +30,7 @@ export default function EmptyState() {
   const {
     isDiscovering,
     devicesFound,
+    failedDevices = [],
     completed,
     error: discoveryError,
     errorKind: discoveryErrorKind,
@@ -170,6 +172,8 @@ export default function EmptyState() {
               </ul>
             </div>
           )}
+
+          {!isDiscovering && <UnreachableDevices devices={failedDevices} />}
 
           <button
             className="btn btn-outline es-cta es-cta--secondary"

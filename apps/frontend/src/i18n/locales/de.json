@@ -931,6 +931,15 @@
     "runningSince": "Läuft seit {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} Lautsprecher nicht erreichbar",
+      "title_other": "{{count}} Lautsprecher nicht erreichbar",
+      "hint": "Die Suche lief für alle anderen durch. Prüfe, ob der Lautsprecher an ist und im selben Netzwerk hängt.",
+      "recheck": "{{who}} erneut prüfen",
+      "checking": "Wird geprüft …",
+      "added": "{{who}} wurde hinzugefügt",
+      "stillFailed": "{{who}} antwortet weiterhin nicht"
+    },
     "alreadyRunning": "Gerätesuche läuft bereits. Bitte warten...",
     "failed": "Fehler bei der Gerätesuche. Bitte versuche es erneut.",
     "noDevicesNetwork": "Keine Geräte gefunden. Prüfe ob deine Geräte eingeschaltet und im gleichen Netzwerk sind.",

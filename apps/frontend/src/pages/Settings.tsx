@@ -10,6 +10,7 @@ import { syncDebugFromBackendLevel } from "../utils/debug";
 import type { Device } from "../api/devices";
 import { Icon } from "../components/Icon";
 import MediaServerSearchSettings from "../components/MediaServerSearchSettings";
+import UnreachableDevices from "../components/UnreachableDevices";
 import "./Settings.css";
 
 /** Why the log download failed; only the kind and a numeric status reach the UI, never the raw error text. */
@@ -80,6 +81,7 @@ export default function Settings() {
   const {
     isDiscovering,
     devicesFound,
+    failedDevices = [],
     completed,
     error: discoveryError,
     errorKind: discoveryErrorKind,
@@ -302,6 +304,7 @@ export default function Settings() {
               <output className="visually-hidden">
                 {isDiscovering ? t("settings.deviceDiscovery.scanningStatus") : ""}
               </output>
+              {!isDiscovering && <UnreachableDevices devices={failedDevices} />}
             </div>
 
             {/* Secondary: Manual IPs */}

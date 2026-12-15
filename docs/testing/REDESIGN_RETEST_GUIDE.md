@@ -2232,6 +2232,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T87 — Lautsprecher, der bei der Suche nicht lesbar war: Name, Adresse, „Erneut prüfen“
+
+| | |
+|---|---|
+| **Was wurde geändert** | Findet die Suche einen Lautsprecher, den sie nicht lesen kann, zeigt eine Warnung unter der Suche seine Adresse (und den Namen, falls bekannt) und „<Adresse> erneut prüfen“. Der Knopf prüft nur diesen einen Lautsprecher. Gefundene Lautsprecher bleiben benutzbar. |
+| **Altes Verhalten** | Der Fehlschlag wurde nur gezählt; der Nutzer sah nicht, welcher Lautsprecher fehlte. |
+| **Vorher** | OCT läuft; ein Lautsprecher im Netz, der bei der Suche nicht antwortet (z. B. kurz vom Strom getrennt). |
+
+**Schritte**
+1. Auf der Seite „Einstellungen“ „Jetzt suchen“ drücken (oder auf dem Willkommensbildschirm die Suche starten).
+2. Nach dem Ende der Suche die Warnung ansehen.
+3. Den Lautsprecher wieder einschalten und „<Adresse> erneut prüfen“ drücken.
+
+**Erwartet**
+- Schritt 2: „1 Lautsprecher nicht erreichbar“ mit der Adresse in Festschrift und dem Knopf; die anderen Lautsprecher sind unverändert.
+- Schritt 3: der Knopf zeigt „Wird geprüft …“, danach „<Adresse> wurde hinzugefügt“. Antwortet er nicht, steht „<Adresse> antwortet weiterhin nicht“ und der Knopf bleibt.
+- Das Ereignis der Suche enthält nur die Adresse, keinen Namen; der Name erscheint erst, wenn das Backend ihn mitschickt.
+
+**Automatisch:** `tests/unit/UnreachableDevices.test.tsx`, `useDiscoveryStream.test.ts`, `EmptyState.test.tsx`, `Settings.discover.test.tsx`, Cypress `device-discovery`. Hardware: `tests/hardware-pw/discovery-unreachable.spec.ts`; noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -931,6 +931,15 @@
     "runningSince": "En marche depuis le {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} enceinte injoignable",
+      "title_other": "{{count}} enceintes injoignables",
+      "hint": "La recherche s’est terminée pour toutes les autres. Vérifiez que l’enceinte est allumée et sur le même réseau.",
+      "recheck": "Revérifier {{who}}",
+      "checking": "Vérification …",
+      "added": "{{who}} a été ajoutée",
+      "stillFailed": "{{who}} ne répond toujours pas"
+    },
     "alreadyRunning": "Recherche d'appareils déjà en cours. Veuillez patienter...",
     "failed": "Erreur lors de la recherche d'appareils. Veuillez réessayer.",
     "noDevicesNetwork": "Aucun appareil trouvé. Vérifiez si vos appareils sont allumés et sur le même réseau.",
