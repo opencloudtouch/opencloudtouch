@@ -1608,6 +1608,36 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T61 — Einrichtungsassistent: „Zurück“ zeigt jeden Schritt so, wie man ihn verlassen hat
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jeder Schritt des Einrichtungsassistenten behält sein Ergebnis, wenn man mit „Zurück“ und „Weiter“ hin und her geht: Häkchen und Betriebssystem (USB), Prüfung und SSH-Wahl, Backup mit Dateien, eingegebene Adresse, Hosts-Optionen, Zeitserver, Neustart und Prüfung. Ein fertiger Schritt bietet seine Aktion noch einmal an: „Erneut prüfen“, „Weiteres Backup erstellen“, „Konfiguration erneut ändern“, „Hosts-Datei erneut ändern“, „NTP-Server erneut anwenden“, „Überprüfung erneut ausführen“. Solange eine Aktion läuft (auch während der Neustart-Wartezeit), ist „Zurück“ gesperrt. Wer Schritt 4, 5 oder 6 noch einmal ausführt, muss danach neu starten: Schritt 7 beginnt dann von vorn. Ein anderer Lautsprecher beginnt leer. Im Wiederherstellungsassistenten zeigt „Zurück“ von der Prüfung das fertige Ergebnis der Wiederherstellung, statt sie neu zu starten. |
+| **Altes Verhalten** | Jeder Schritt vergaß beim Verlassen alles: nach „Zurück“ standen Häkchen, Prüfung, Backup und Eingaben wieder am Anfang, Weiter war oft gesperrt. Nach einem Erfolg verschwanden die Knöpfe für Backup, Hosts und Zeitserver. Im Wiederherstellungsassistenten startete „Zurück“ von der Prüfung die ganze Wiederherstellung noch einmal. |
+| **Vorher** | Ein Lautsprecher mit USB-Stick, den der Einrichtungsassistent erreicht (wie bei T59). Für den letzten Teil eine Sicherung auf dem Stick. |
+
+**Schritte**
+1. Den Einrichtungsassistenten starten. In Schritt 1 alle Häkchen setzen und ein anderes Betriebssystem wählen, „Weiter“, dann „Zurück“.
+2. In Schritt 2 „Jetzt prüfen“ und „SSH dauerhaft aktivieren“ wählen, „Weiter“, dann „Zurück“.
+3. In Schritt 3 das Backup anlegen. Während es läuft, auf „Zurück“ achten. Danach „Weiter“ und „Zurück“, dann „Weiteres Backup erstellen“.
+4. Schritt 4 bis 6 ausführen (in Schritt 4 die Adresse ändern), in Schritt 7 einrichten, neu starten und prüfen lassen.
+5. Mit „Zurück“ bis Schritt 6 gehen und wieder vor bis Schritt 7.
+6. Mit „Zurück“ bis Schritt 5 gehen, „Hosts-Datei erneut ändern“ drücken und vor bis Schritt 7 gehen.
+7. Den Wiederherstellungsassistenten starten, „Aus Backup wiederherstellen“ wählen, die Wiederherstellung laufen lassen, „Weiter“ und auf der Prüfseite „Zurück“ drücken.
+
+**Erwartet**
+- Schritt 1: Häkchen und Betriebssystem sind noch gesetzt, „Weiter“ ist frei.
+- Schritt 2: das Prüfergebnis („SSH verfügbar!“) und die Wahl stehen noch da, „Erneut prüfen“ ist da.
+- Schritt 3: „Zurück“ ist gesperrt, solange das Backup läuft. Nach „Zurück“ stehen Ergebnis und Dateiliste noch da. „Weiteres Backup erstellen“ legt eine zweite Sicherung an; die erste bleibt auf dem Stick (siehe T59).
+- Schritt 4: in Schritt 7 ist „Zurück“ während Einrichtung, Neustart-Wartezeit und Prüfung gesperrt.
+- Schritt 5: Schritt 6 und 7 zeigen ihr Ergebnis; Schritt 7 startet nichts von selbst und bietet „Überprüfung erneut ausführen“.
+- Schritt 6: Schritt 7 beginnt von vorn („Geräte-Setup abschließen“), weil ein neuer Neustart nötig ist.
+- Schritt 7: die Seite zeigt das fertige Ergebnis der Wiederherstellung; sie startet nicht noch einmal (kein „Wiederherstellung läuft“).
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/WizardSteps3to8.test.tsx` „wizard steps keep their result when the user comes back“, `Step2USBPreparation.test.tsx`, `Step8Verification.test.tsx` „Going back and forth“, `RestoreExecution.test.tsx`, `tests/unit/pages/SetupWizard.test.tsx` „going back shows each step as it was left“). Ein Hardware-Test fehlt noch (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
