@@ -147,12 +147,17 @@ class PlayService:
             await self._select(client, target, item)
         return item
 
-    async def play_recent(self, device_id: str) -> ContentItem:
-        """Play the newest playable recent; unplayable rows are skipped."""
+    async def play_recent(
+        self, device_id: str, recent_id: int | None = None
+    ) -> ContentItem:
+        """Play the newest playable recent, or the one with ``recent_id``; unplayable rows
+        are skipped."""
         target = await self._target(device_id)
         base_url = await self._base_url(target)
         candidates = [
-            r for r in await self._recents.get_recents(device_id) if _replayable(r)
+            r
+            for r in await self._recents.get_recents(device_id)
+            if replayable(r) and recent_id in (None, r.id)
         ]
         if candidates:
             async with self._client(base_url) as client:
@@ -183,7 +188,7 @@ class PlayService:
         return None
 
 
-def _replayable(recent: RecentPlay) -> bool:
+def replayable(recent: RecentPlay) -> bool:
     """Radio needs OCT's descriptor; DLNA needs its account (old rows have none)."""
     if recent.source == RADIO_SOURCE:
         return ORION_STATION_PATH in recent.location

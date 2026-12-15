@@ -1097,6 +1097,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/recents/{recent_id}/play:
+    post:
+      tags:
+      - Devices
+      summary: Play Recent Item
+      description: Play one item of OCT's recents for this device (the "Recently played"
+        list).
+      operationId: play_recent_item_api_devices__device_id__recents__recent_id__play_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: recent_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Recent Id
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayResponse'
+        '404':
+          description: Device not found, or the recent item is gone or unplayable
+        '502':
+          description: The speaker could not play the item (play_failed); its margeURL
+            does not point at this OCT (speaker_not_set_up)
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/recents:
+    get:
+      tags:
+      - Devices
+      summary: Get Recents
+      description: OCT's recents of this device, newest first (at most 50, like the
+        speaker keeps).
+      operationId: get_recents_api_devices__device_id__recents_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecentResponse'
+                title: Response Get Recents Api Devices  Device Id  Recents Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/devices/{device_id}/sleep-timer:
     put:
       tags:
@@ -7003,6 +7075,56 @@ components:
       - country
       title: RadioStationResponse
       description: Radio station response model (unified across all providers).
+    RecentResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        source:
+          type: string
+          title: Source
+        image_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Image Url
+        played_at:
+          type: string
+          format: date-time
+          title: Played At
+        playable:
+          type: boolean
+          title: Playable
+          description: 'OCT can play it again: radio through its station descriptor,
+            DLNA with its media server account'
+        stream_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stream Url
+          description: Stream URL of a radio item played through OCT; saves it as
+            preset
+        tunein_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tunein Id
+          description: TuneIn station id of a radio item played through OCT
+      type: object
+      required:
+      - id
+      - name
+      - source
+      - image_url
+      - played_at
+      - playable
+      - stream_url
+      - tunein_id
+      title: RecentResponse
+      description: One item of OCT's recents for a device (GAP-16).
     RenameStereoPairRequest:
       properties:
         name:

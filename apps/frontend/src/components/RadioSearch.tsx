@@ -88,8 +88,9 @@ interface RadioSearchProps {
 
 const SLOTS = [1, 2, 3, 4, 5, 6];
 
-/** Play mode's "Save as preset": six slots; the native modal dialog traps the focus, Esc cancels. */
-function SlotPicker({
+/** "Save as preset" (play mode, Recently played): six slots; the native modal dialog traps the
+ * focus, Esc cancels. */
+export function SlotPicker({
   title,
   presets,
   onPick,

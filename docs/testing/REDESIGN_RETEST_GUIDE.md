@@ -1732,6 +1732,33 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T66 — Gerätekarte: „Zuletzt gespielt“ unter den Presets
+
+| | |
+|---|---|
+| **Was wurde geändert** | Unter den sechs Presets steht jetzt der Abschnitt „Zuletzt gespielt“ mit dem, was dieser Lautsprecher über OCT gespielt hat (höchstens 50 Einträge, neueste oben). Jede Zeile zeigt Bild oder Quellen-Symbol, Namen und darunter Quelle in Worten und Zeit („Internetradio · vor 5 Min.“, „Mediathek · Gestern, 21:40“). Ein Tipp auf die Zeile spielt den Eintrag; der Eintrag, der gerade läuft, hat einen blauen Rahmen und „Läuft“ statt der Zeit. Bei Internetradio speichert der Knopf mit dem Disketten-Symbol am Zeilenende den Sender auf ein Preset. Zuerst stehen 10 Einträge da, „Mehr anzeigen“ zeigt 10 weitere; oben rechts steht „10 von 50“. |
+| **Altes Verhalten** | Die Gerätekarte zeigte nichts Zuletzt-Gespieltes; nur die Play-Taste setzte den letzten Sender fort. |
+| **Vorher** | Ein in OCT eingerichteter Lautsprecher mit mindestens zwei Internetradio-Presets und, wenn vorhanden, einem Medienserver-Preset. Lautstärke niedrig. |
+
+**Schritte**
+1. Auf der Geräteseite nacheinander zwei Internetradio-Presets und, falls vorhanden, ein Medienserver-Preset starten, jeweils ein paar Sekunden warten.
+2. Unter den Presets zum Abschnitt „Zuletzt gespielt“ scrollen.
+3. Auf den zweiten Eintrag der Liste tippen und warten, bis er spielt.
+4. Beim Internetradio-Eintrag den Knopf mit dem Disketten-Symbol am Zeilenende drücken, ein freies Preset wählen.
+5. Beim Medienserver-Eintrag (falls vorhanden) nach diesem Knopf schauen.
+6. Bei einem Lautsprecher, der noch nie über OCT gespielt hat, den Abschnitt ansehen.
+
+**Erwartet**
+- Schritt 2: die gespielten Sender stehen dort, der zuletzt gestartete oben mit blauem Rahmen und „Läuft · Internetradio“; die anderen mit Quelle und Zeit. Oben rechts steht „2 von 50“ (bzw. die Anzahl), darunter der Hinweis, dass die letzten 50 Einträge bleiben.
+- Schritt 3: der Lautsprecher spielt den Eintrag; danach steht er oben und trägt „Läuft“.
+- Schritt 4: das gewählte Preset zeigt danach den Sender.
+- Schritt 5: der Medienserver-Eintrag hat keinen Speichern-Knopf (ein Medienserver-Titel lässt sich von hier noch nicht als Preset speichern), Abspielen geht.
+- Schritt 6: „Noch nichts gespielt.“ mit einem Satz, was hier erscheint, und ohne Knopf.
+
+**Automatisch:** Backend `apps/backend/tests/unit/devices/test_play.py` (Liste und Abspielen eines Eintrags), Frontend `tests/unit/RecentsSection.test.tsx`, `tests/unit/formatPlayedAt.test.ts`, `tests/unit/api/devices.test.ts`. Hardware: `tests/hardware-pw/recently-played.spec.ts` (Liste sichtbar, Tipp spielt, Zeile zeigt „Läuft“); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

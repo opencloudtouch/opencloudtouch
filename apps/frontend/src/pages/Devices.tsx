@@ -13,10 +13,12 @@ import RadioSearch, { RadioStation } from "../components/RadioSearch";
 import VolumeSlider from "../components/VolumeSlider";
 import DeviceTimers from "../components/DeviceTimers";
 import ConfirmDialog from "../components/ConfirmDialog";
+import RecentsSection, { recentStation } from "../components/RecentsSection";
 import { Icon } from "../components/Icon";
 import {
   playPreset as playPresetAPI,
   playRecent,
+  playRecentItem,
   togglePlayPause,
   sendKey,
   nextTrack,
@@ -24,6 +26,7 @@ import {
   selectSource,
   power,
   type NowPlayingState,
+  type RecentItem,
 } from "../api/devices";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { usePresets } from "../hooks/usePresets";
@@ -567,6 +570,27 @@ export default function Devices({
     }
   };
 
+  // A tap in "Recently played" plays that item; a failure offers "Retry" like the keys
+  const handlePlayRecentItem = async (recent: RecentItem) => {
+    if (!deviceId) return;
+    const id = deviceId;
+    try {
+      const item = await playRecentItem(id, recent.id);
+      if (!isCurrent(id)) return;
+      setAnnouncement(t("device.recentStarted", { name: item.name }));
+      await refreshNowPlaying();
+    } catch (err) {
+      console.error("Failed to play the recent item:", err);
+      showCommandError(err, () => handlePlayRecentItem(recent));
+    }
+  };
+
+  // Saved like a station from the preset dialog; a failure shows in the preset error box
+  const handleSaveRecent = (recent: RecentItem, num: number) =>
+    void doAssign(num, recentStation(recent), recent.tunein_id ? "tunein" : "stream").catch(
+      () => {}
+    );
+
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
     setKeyBusy(key);
@@ -760,6 +784,17 @@ export default function Devices({
                     onToggle={handlePresetToggle}
                     onChange={handleAssignClick}
                   />
+                  {deviceId && (
+                    <RecentsSection
+                      deviceId={deviceId}
+                      playingSource={source}
+                      playingName={npState?.station_name}
+                      disabled={isZoneMember}
+                      presets={presets}
+                      onPlay={handlePlayRecentItem}
+                      onSave={handleSaveRecent}
+                    />
+                  )}
                 </div>
               </div>
             )}

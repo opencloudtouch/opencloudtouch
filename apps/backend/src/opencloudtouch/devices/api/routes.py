@@ -5,8 +5,8 @@ CRUD endpoints for device management. Discovery endpoints extracted to discovery
 
 import logging
 from collections.abc import Awaitable
-from datetime import UTC, datetime
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Annotated, Literal, TypeVar
 
 from fastapi import APIRouter, Body, Depends, HTTPException
@@ -16,13 +16,14 @@ from opencloudtouch.bmx.tunein import resolve_tunein_location
 from opencloudtouch.core.config import AppConfig, get_config
 from opencloudtouch.core.dependencies import (
     PlayServiceDep,
-    get_stereo_pair_repo,
-    get_zone_repo,
+    RecentsServiceDep,
     get_device_service,
     get_device_state_manager,
     get_preset_service,
     get_sleep_timer_service,
+    get_stereo_pair_repo,
     get_wake_timer_service,
+    get_zone_repo,
 )
 from opencloudtouch.core.exceptions import (
     CodedApiError,
@@ -31,24 +32,27 @@ from opencloudtouch.core.exceptions import (
     DomainValidationError,
 )
 from opencloudtouch.core.image_url import is_image_url as _is_image_url
+from opencloudtouch.devices.api.event_models import DeviceCapabilitiesResponse
 from opencloudtouch.devices.client import (
     SHUFFLE_REPEAT_KEYS,
     ContentItem,
     NowPlayingInfo,
 )
-from opencloudtouch.devices.api.event_models import DeviceCapabilitiesResponse
 from opencloudtouch.devices.service import DeviceService
+from opencloudtouch.devices.services.play_service import RADIO_SOURCE, replayable
 from opencloudtouch.devices.services.sleep_timer import SleepTimer, SleepTimerService
 from opencloudtouch.devices.services.wake_timer import WakeTimer, WakeTimerService
 from opencloudtouch.devices.state import DeviceState, DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.devices.websocket.icy_worker import RADIO_SOURCES
 from opencloudtouch.presets.models import Preset
+from opencloudtouch.presets.parser import orion_station
 from opencloudtouch.presets.service import (
     PresetService,
     match_content_item_preset,
     match_stored_music_preset,
 )
+from opencloudtouch.recents.models import RecentPlay
 from opencloudtouch.stereo_pairs.device_info import load_stereo_context, stereo_fields
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
 from opencloudtouch.streaming.icy_metadata import IcyMetadata, probe_stream
@@ -152,7 +156,7 @@ async def get_devices(
     names = {d.device_id: d.name for d in devices}
     try:
         pairs, zone_ids = await load_stereo_context(stereo_repo, zone_repo)
-    except Exception:  # noqa: BLE001 - stereo fields are optional extras
+    except Exception:
         logger.warning("Stereo pair info unavailable for device list", exc_info=True)
         pairs, zone_ids = {}, set()
 
@@ -913,6 +917,66 @@ async def play_item(
 async def play_recent(device_id: str, play: PlayServiceDep) -> PlayResponse:
     """Play the newest playable item of OCT's recents for this device."""
     return _play_response(device_id, await play.play_recent(device_id))
+
+
+@router.post(
+    "/{device_id}/recents/{recent_id}/play",
+    status_code=202,
+    responses={
+        **_PLAY_RESPONSES,
+        404: {
+            "description": "Device not found, or the recent item is gone or unplayable"
+        },
+    },
+)
+async def play_recent_item(
+    device_id: str, recent_id: int, play: PlayServiceDep
+) -> PlayResponse:
+    """Play one item of OCT's recents for this device (the "Recently played" list)."""
+    return _play_response(device_id, await play.play_recent(device_id, recent_id))
+
+
+class RecentResponse(BaseModel):
+    """One item of OCT's recents for a device (GAP-16)."""
+
+    id: int
+    name: str
+    source: str
+    image_url: str | None
+    played_at: datetime
+    playable: bool = Field(
+        description="OCT can play it again: radio through its station descriptor, "
+        "DLNA with its media server account"
+    )
+    stream_url: str | None = Field(
+        description="Stream URL of a radio item played through OCT; saves it as preset"
+    )
+    tunein_id: str | None = Field(
+        description="TuneIn station id of a radio item played through OCT"
+    )
+
+
+def _recent_response(recent: RecentPlay, recent_id: int) -> RecentResponse:
+    orion = orion_station(recent.location) if recent.source == RADIO_SOURCE else {}
+    return RecentResponse(
+        id=recent_id,
+        name=recent.name,
+        source=recent.source,
+        image_url=recent.image_url or orion.get("imageUrl") or None,
+        played_at=recent.played_at,
+        playable=replayable(recent),
+        stream_url=orion.get("streamUrl") or None,
+        tunein_id=orion.get("tuneinId") or None,
+    )
+
+
+@router.get("/{device_id}/recents")
+async def get_recents(
+    device_id: str, recents: RecentsServiceDep
+) -> list[RecentResponse]:
+    """OCT's recents of this device, newest first (at most 50, like the speaker keeps)."""
+    rows = await recents.get_recents(device_id)
+    return [_recent_response(r, r.id) for r in rows if r.id is not None]
 
 
 # --- Sleep timer (Milestone 11; the SoundTouch 10 has none, pkg-11 section 9) ------------
