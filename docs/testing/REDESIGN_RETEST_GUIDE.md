@@ -2169,6 +2169,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T84 — Auswahlkästchen im Stereopaar-Dialog im Stil des Design-Systems
+
+| | |
+|---|---|
+| **Was wurde geändert** | Im Dialog „Stereopaar anlegen“ (Schritt 1, Lautsprecher wählen) haben die Kästchen die Gestalt des Design-Systems: 22 px großes Kästchen mit Haken und Fokusrahmen, die Trefferfläche bleibt 44 px. Gesperrte Lautsprecher bleiben gesperrt. |
+| **Altes Verhalten** | Eigene Kästchen mit gestricheltem Rand für gesperrte Zeilen. |
+| **Vorher** | Mindestens zwei stereofähige Lautsprecher in OCT. |
+
+**Schritte**
+1. Seite „Multiroom“ öffnen, „Stereopaar anlegen“ drücken.
+2. Ein Kästchen mit der Maus anklicken, dann mit Tab zum nächsten springen und die Leertaste drücken.
+3. Zwei Lautsprecher wählen, einen dritten versuchen.
+
+**Erwartet**
+- Schritt 2: der Haken erscheint, der Fokusrahmen ist beim Tabben sichtbar.
+- Schritt 3: nach zwei gewählten Lautsprechern sind die übrigen Kästchen gesperrt; „Weiter“ wird aktiv.
+
+**Automatisch:** `tests/unit/StereoPairCreateDialog.test.tsx`, Cypress `stereo-pair-card`. Hardware: `tests/hardware-pw/checkbox-stereo-dialog.spec.ts` (nur lesend, legt kein Paar an); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
