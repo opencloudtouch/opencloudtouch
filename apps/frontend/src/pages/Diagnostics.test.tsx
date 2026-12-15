@@ -241,16 +241,16 @@ describe("Diagnostics Page", () => {
       </MemoryRouter>
     );
     await waitFor(() => {
-      expect(screen.getByText("Download Support Bundle")).toBeInTheDocument();
+      expect(screen.getByText("Download support bundle")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByText("Download Support Bundle"));
+    await user.click(screen.getByText("Download support bundle"));
 
     await waitFor(() => {
       expect(mockedDownloadDiagnostics).toHaveBeenCalledTimes(1);
     });
     expect(mockShowToast).toHaveBeenCalledWith(
-      "Diagnostics downloaded! Attach the .log.gz file to your GitHub issue.",
+      "Diagnostics downloaded. Attach the .log.gz file to your GitHub issue.",
       "success",
       8000
     );
@@ -267,10 +267,10 @@ describe("Diagnostics Page", () => {
       </MemoryRouter>
     );
     await waitFor(() => {
-      expect(screen.getByText("Download Support Bundle")).toBeInTheDocument();
+      expect(screen.getByText("Download support bundle")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByText("Download Support Bundle"));
+    await user.click(screen.getByText("Download support bundle"));
 
     await waitFor(() => {
       expect(mockShowToast).toHaveBeenCalledWith(
@@ -380,10 +380,10 @@ describe("Diagnostics Page", () => {
         </MemoryRouter>
       );
       await waitFor(() => {
-        expect(screen.getByText("Download Support Bundle")).toBeInTheDocument();
+        expect(screen.getByText("Download support bundle")).toBeInTheDocument();
       });
 
-      await user.click(screen.getByText("Download Support Bundle"));
+      await user.click(screen.getByText("Download support bundle"));
 
       await waitFor(() => {
         expect(mockShowToast).toHaveBeenCalledWith(

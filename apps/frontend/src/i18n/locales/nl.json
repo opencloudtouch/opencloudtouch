@@ -32,7 +32,6 @@
     "play": "Afspelen",
     "pause": "Pauzeren",
     "noStation": "Geen station",
-    "powerButton": "Aan/uit",
     "playbackTitle": "Weergave",
     "shuffle": {
       "label": "Shuffle"
@@ -46,6 +45,7 @@
     "prevTrack": "Vorig nummer",
     "nextTrack": "Volgend nummer",
     "muteOff": "Dempen",
+    "muteOf": "{{name}} dempen",
     "prevDevice": "Vorig apparaat",
     "nextDevice": "Volgend apparaat",
     "dlna": {
@@ -74,6 +74,8 @@
     "syncedFromDevice": "Presets succesvol geladen van apparaat.",
     "keptStoredPresets": "Deze speaker gebruikt een andere server, de opgeslagen presets blijven ongewijzigd.",
     "savedStations": "Presets",
+    "savedRowMarker": "In preset {{number}}",
+    "savedRowMarkerNoNumber": "In een preset",
     "saving": "Opslaan …",
     "saveUnchanged": "De preset blijft ongewijzigd.",
     "syncFromDevice": "Laden van apparaat",
@@ -138,6 +140,7 @@
     "searchResultCount_other": "{{count}} zenders gevonden voor ‘{{query}}’",
     "searchResultCountMore": "Minstens {{count}} zenders gevonden voor ‘{{query}}’, meer worden geladen tijdens het scrollen",
     "removeDevice": "Apparaat verwijderen",
+    "removeDeviceRemoving": "Wordt verwijderd …",
     "removeDeviceTitle": "Apparaat verwijderen?",
     "removeDeviceOnline": "\"{{name}}\" is bereikbaar. Het wordt uit OpenCloudTouch verwijderd, de opgeslagen presets blijven behouden. Het apparaat zelf wordt niet gewijzigd en kan bij de volgende zoekopdracht opnieuw worden toegevoegd.",
     "removeDeviceOffline": "\"{{name}}\" is offline. Het wordt uit OpenCloudTouch verwijderd, de opgeslagen presets blijven behouden. Zodra het weer in het netwerk zit, kan de volgende zoekopdracht het opnieuw toevoegen.",
@@ -157,7 +160,10 @@
       "enterIp": "Voer een IP-adres in",
       "probing": "Zoeken...",
       "deviceAdded": "{{name}} ({{ip}}) toegevoegd",
-      "probeError": "Geen apparaat gevonden op {{ip}}",
+      "probeError": "Geen apparaat gevonden op {{ip}}. Controleer of de speaker is ingeschakeld en het IP-adres klopt.",
+      "probeErrorTimeout": "{{ip}} heeft niet op tijd geantwoord. Controleer of de speaker is ingeschakeld en met het netwerk is verbonden en probeer het opnieuw.",
+      "probeErrorNetwork": "De OCT-server is niet bereikbaar, daarom is {{ip}} niet gecontroleerd. Controleer de verbinding en probeer het opnieuw.",
+      "probeErrorOther": "{{ip}} kon niet worden gecontroleerd door een fout op de OCT-server. Probeer het opnieuw.",
       "label": "IP-adres van het apparaat",
       "hint": "Formaat: 192.168.1.10"
     },
@@ -181,11 +187,13 @@
       "description": "Beheer het detailniveau van het logboek en download logs voor probleemoplossing.",
       "logLevel": "Logniveau",
       "levelOff": "Alleen kritiek",
+      "levelUnknown": "onbekend",
       "levelInfo": "Info",
       "levelDebug": "Debug",
       "downloadLogs": "Logs downloaden",
       "downloadDescription": "Download de laatste 1000 backend-logvermeldingen als tekstbestand.",
-      "levelChanged": "Logniveau ingesteld op {{level}}",
+      "levelChanged": "Logniveau ingesteld op „{{level}}”",
+      "levelCurrent": "Huidig logniveau: {{level}}",
       "levelError": "Logniveau kon niet worden gewijzigd",
       "levelSaving": "Logniveau wordt opgeslagen",
       "levelHint": "Bepaalt hoe gedetailleerd de backend logt. Debug levert veel meer regels op en is alleen bedoeld voor het oplossen van problemen.",
@@ -259,7 +267,12 @@
         "label": "Teststappen",
         "title": "Titel",
         "album": "Album",
-        "artist": "Artiest"
+        "artist": "Artiest",
+        "result": {
+          "passed": "geslaagd",
+          "slow": "te traag",
+          "error": "fout"
+        }
       },
       "result": {
         "passed": "Opnieuw getest: de titelzoekopdracht antwoordde in {{seconds}} s.",
@@ -284,36 +297,38 @@
   "manualIpModal": {
     "title": "Handmatige IP-configuratie",
     "description": "Voer de IP-adressen van uw apparaten in (één per regel of kommagescheiden).",
-    "invalidFormat": "Ongeldig formaat: {{ips}}",
+    "invalidFormat": "Deze invoer bevat geen geldige IP-adressen: {{ips}}. Voorbeeld: 192.168.1.10",
     "saveError": "Fout bij opslaan van IP-adressen",
     "save": "Opslaan",
     "saving": "Opslaan...",
     "hint": "Het IP-adres staat in de bijbehorende app onder Instellingen → Info of in uw router.",
     "placeholder": "Voorbeeld:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adressen opgeslagen!"
+    "saved": "IP-adressen opgeslagen."
   },
   "multiroom": {
     "pageTitle": "Meerkamers zones",
     "createZone": "Zone aanmaken",
     "updateZone": "Zone bijwerken",
-    "creating": "Aanmaken...",
+    "creating": "Aanmaken …",
     "standby": "Stand-by",
-    "loadingZones": "Zones laden...",
+    "loadingZones": "Zones laden …",
     "activeZones": "Actieve zones",
     "noActiveZones": "Geen actieve zones",
     "noActiveZonesHint": "Selecteer minimaal 2 apparaten om een zone aan te maken.",
     "editTitle": "Zone bewerken: {{name}}",
     "newTitle": "Nieuwe zone aanmaken",
-    "selectedCount": "{{count}} apparaat(en) geselecteerd",
-    "selectedCountMin": "{{count}} apparaat(en) geselecteerd (minimaal 2 vereist)",
+    "selectedDevices_one": "{{count}} apparaat geselecteerd",
+    "selectedDevices_other": "{{count}} apparaten geselecteerd",
+    "selectedDevicesMin_one": "{{count}} apparaat geselecteerd. Selecteer er minstens 2.",
+    "selectedDevicesMin_other": "{{count}} apparaten geselecteerd. Selecteer er minstens 2.",
     "infoTitle": "Meerkamers notities",
-    "infoItem1": "Het eerste geselecteerde apparaat wordt automatisch de master",
-    "infoItem2": "Klik op ★ om een ander apparaat als master in te stellen",
-    "infoItem3": "Master en slaves spelen synchroon dezelfde muziek af",
+    "infoItem1": "Het eerste geselecteerde apparaat wordt automatisch de hoofdspeaker",
+    "infoItem2": "Gebruik de sterknop om een ander apparaat de hoofdspeaker te maken",
+    "infoItem3": "De hoofdspeaker en de groepsspeakers spelen synchroon dezelfde muziek af",
     "infoItem4": "Volume kan per apparaat individueel worden aangepast",
     "infoItem5": "Klik op de zonenaam om deze te hernoemen",
     "editZone": "Bewerken",
-    "editMasterFixed": "{{name}} blijft de master tijdens het bewerken. Wil je de master wijzigen, hef de zone dan op en maak deze opnieuw aan.",
+    "editMasterFixed": "{{name}} blijft de hoofdspeaker tijdens het bewerken. Wil je dit wijzigen, hef de zone dan op en maak deze opnieuw aan.",
     "editingBadge": "Wordt bewerkt",
     "dissolve": "Ontbinden",
     "zoneUpdated": "Zone bijgewerkt",
@@ -323,22 +338,22 @@
     "zoneUnchanged": "Geen wijzigingen. De zone blijft zoals ze is.",
     "zoneDissolved": "Zone ontbonden",
     "zoneDissolveFailed": "Zone kon niet worden ontbonden",
-    "setMaster": "Als master instellen",
+    "setMaster": "Als hoofdspeaker instellen",
     "inZone": "In zone",
     "zoneNameEdit": "Zonenaam bewerken",
     "zonesLoadFailed": "Zones konden niet worden geladen",
     "zonesLoadFailedHint": "De zones op de speakers blijven ongewijzigd. Laad de lijst opnieuw.",
     "cancel": "Annuleren",
-    "masterBadge": "Master",
-    "slaveBadge": "Slave",
+    "masterBadge": "Hoofdspeaker",
+    "slaveBadge": "Groepsspeaker",
     "unknownDevice": "Onbekend apparaat",
     "defaultZoneName": "Zone {{name}}",
     "staleBadge": "Al lang niet gezien",
     "confirmDissolveTitle": "Zone opheffen?",
     "confirmDissolveMessage": "“{{name}}” wordt opgeheven. De apparaten spelen daarna weer afzonderlijk.",
-    "setMasterFor": "{{name}} als master instellen",
-    "masterNow": "{{name}} is nu de master",
-    "masterPromoted": "{{removed}} gedeselecteerd. {{name}} is nu de master",
+    "setMasterFor": "{{name}} als hoofdspeaker instellen",
+    "masterNow": "{{name}} is nu de hoofdspeaker",
+    "masterPromoted": "{{removed}} gedeselecteerd. {{name}} is nu de hoofdspeaker",
     "saving": "Opslaan …",
     "refreshFailed": "Zones konden niet worden vernieuwd. De laatst geladen stand wordt getoond.",
     "notEnoughDevicesTitle": "Te weinig apparaten voor een zone",
@@ -399,6 +414,11 @@
     "skip": "Overslaan",
     "stepLabel": "Stap {{step}}",
     "stepAriaCompleted": "Stap {{id}}: {{label}} — {{description}} – voltooid",
+    "stepAriaCurrent": "Stap {{id}} van {{total}}: {{label}} — {{description}} – huidige stap",
+    "stepAriaCurrentWithState": "Stap {{id}} van {{total}}: {{label}} — {{description}} – huidige stap, {{state}}",
+    "stepStateCompleted": "voltooid",
+    "stepStateSkipped": "overgeslagen",
+    "stepStateError": "fout",
     "stepAriaError": "Stap {{id}}: {{label}} — {{description}} – fout",
     "stepAriaInProgress": "Stap {{id}}: {{label}} — {{description}} – bezig",
     "stepAriaPending": "Stap {{id}}: {{label}} — {{description}} – in afwachting",
@@ -406,15 +426,15 @@
       "step2": {
         "title": "USB-stick voorbereiden",
         "description": "Formatteer een USB-stick en maak het configuratiebestand aan.",
-        "warning": "De USB-stick wordt volledig gewist! Maak eerst een back-up van alle gegevens.",
+        "warning": "De USB-stick wordt volledig gewist. Maak eerst een back-up van alle gegevens.",
         "nextDisabled": "Vink alle stappen hierboven aan om door te gaan.",
         "deviceNeeds": "Uw apparaat vereist:",
         "model": "Model:",
         "adapterNeeded": "Je apparaat heeft een Micro-USB poort. Je hebt een OTG-adapter nodig:",
-        "adapterUsba": "USB-A → Micro-USB OTG Adapter",
-        "adapterUsbc": "USB-C → Micro-USB OTG Adapter",
-        "adapterSearchUsba": "USB-A to Micro-USB OTG Adapter",
-        "adapterSearchUsbc": "USB-C to Micro-USB OTG Adapter",
+        "adapterUsba": "USB-A → Micro-USB OTG-adapter",
+        "adapterUsbc": "USB-C → Micro-USB OTG-adapter",
+        "adapterSearchUsba": "USB-A naar Micro-USB OTG-adapter",
+        "adapterSearchUsbc": "USB-C naar Micro-USB OTG-adapter",
         "adapterUsbaPriceHint": "7 €",
         "adapterUsbcPriceHint": "10 €",
         "platformLabel": "Besturingssysteem:",
@@ -455,7 +475,7 @@
       "step3": {
         "title": "Apparaat herstarten",
         "description": "Steek de USB-stick in en herstart het apparaat.",
-        "warning": "Verwijder de USB-stick NIET tijdens het herstarten!",
+        "warning": "Verwijder de USB-stick niet tijdens het herstarten.",
         "sectionInstructions": "Instructies",
         "instructionStep1": "USB-stick invoegen",
         "instructionStep1Desc": "Steek de voorbereide USB-stick in het apparaat.",
@@ -472,7 +492,7 @@
         "statusWaitingHint": "Automatische controle over 30 seconden",
         "statusChecking": "SSH-verbinding controleren...",
         "statusCheckingDevice": "Apparaat:",
-        "statusAvailable": "SSH beschikbaar!",
+        "statusAvailable": "SSH beschikbaar",
         "statusAvailableHint": "Het apparaat is klaar voor configuratie.",
         "statusError": "Poorten niet bereikbaar",
         "btnCheckNow": "Nu controleren",
@@ -480,7 +500,9 @@
         "btnChecking": "Controleren...",
         "sshTitle": "SSH permanent inschakelen?",
         "sshPermanentLabel": "SSH permanent inschakelen",
+        "sshPermanentHint": "Root-toegang via SSH zonder wachtwoord blijft na elke herstart open, ook zonder USB-stick. Elk apparaat in uw thuisnetwerk kan dan inloggen op de speaker.",
         "sshTemporaryLabel": "Niet permanent behouden",
+        "sshTemporaryHint": "SSH blijft alleen actief zolang de USB-stick bij het opstarten is aangesloten. Zonder stick wordt de toegang na de volgende herstart weer gesloten.",
         "advancedTitle": "Voor gevorderde gebruikers: SSH-verbinding handmatig testen",
         "advancedWhy": "Wanneer is dit nodig?",
         "advancedWhyText": "Alleen als de automatische test hierboven mislukt en u de verbinding zelf wilt verifiëren. Voor het normale proces kunt u deze stap overslaan.",
@@ -507,21 +529,31 @@
       "step4": {
         "title": "Back-up maken",
         "description": "Maak een volledige back-up van het apparaat.",
-        "warning": "Een back-up is VERPLICHT! Zonder back-up kunt u het apparaat NIET herstellen als er problemen optreden.",
+        "warning": "Een back-up is verplicht. Zonder back-up kunt u het apparaat niet herstellen als er problemen optreden.",
         "sectionTitle": "Volledige back-up maken",
         "backupInfo": "Van alle partities wordt een back-up gemaakt: RootFS (~141 MB), Persistent (~10 KB) en Update (~1 MB).",
+        "backLocked": "Teruggaan is niet mogelijk zolang de back-up loopt.",
+        "interruptedTitle": "De back-up loopt mogelijk nog",
+        "interruptedText": "Om {{time}} is een back-up gestart, daarna is de pagina opnieuw geladen of verlaten. Het resultaat is onbekend: de back-up loopt mogelijk nog op de speaker. Controleer de USB-stick voordat u een nieuwe back-up start.",
+        "checkUsb": "USB-stick controleren",
+        "checking": "USB-stick wordt gecontroleerd...",
+        "checkFound": "Op de USB-stick staat een back-up van deze speaker van {{date}} ({{count}} bestanden). Is deze nog niet volledig, start de back-up dan opnieuw zodra de verwachte duur voorbij is.",
+        "checkNotFound": "Er is geen back-up van deze speaker op de USB-stick gevonden. Start de back-up opnieuw zodra de verwachte duur voorbij is.",
+        "checkNoUsb": "Er is geen USB-stick op de speaker gedetecteerd.",
         "btnCreate": "Nu back-up maken",
+        "btnStartAgain": "Back-up opnieuw starten",
         "btnCreating": "Back-up maken...",
         "progressMessage": "Back-up maken voor {{device}}",
-        "progressNote": "Dit kan tot 10 minuten duren...",
         "errorTitle": "Back-up mislukt",
-        "successTitle": "Back-up succesvol gemaakt!",
+        "successTitle": "Back-up succesvol gemaakt",
         "successHint": "De back-ups zijn naar uw USB-stick geschreven. Verwijder de stick na de wizard — hij bevat uw herstelbestanden.",
         "filesTitle": "Opgeslagen bestanden (op USB-stick):",
         "totalLabel": "Totaal:",
         "durationMinSec": "{{min}} min {{sec}} s",
         "durationSec": "{{sec}} s",
-        "nextWarning": "Zonder back-up is herstellen niet mogelijk. Als u nu doorgaat, doet u dat op eigen risico."
+        "nextWarning": "Zonder back-up is herstellen niet mogelijk. Als u nu doorgaat, doet u dat op eigen risico.",
+        "elapsed": "Al {{elapsed}} bezig",
+        "expectedDuration": "Verwachte duur: tot 10 minuten. Laat de speaker en de USB-stick tot die tijd aangesloten."
       },
       "step5": {
         "titleProxy": "Reverse proxy gedetecteerd",
@@ -532,7 +564,7 @@
         "nextDisabledDetecting": "Strategie detecteren...",
         "nextDisabledApply": "Pas eerst de configuratie succesvol toe.",
         "detecting": "Installatiesstrategie detecteren...",
-        "proxySuccessTitle": "HTTPS reverse proxy gedetecteerd!",
+        "proxySuccessTitle": "HTTPS reverse proxy gedetecteerd",
         "strategyLabel": "Strategie:",
         "strategyValue": "Alleen /etc/hosts wijzigen (DNS-omleiding)",
         "bmxLabel": "BMX-URL:",
@@ -557,7 +589,7 @@
         "btnApplying": "Toepassen...",
         "btnShowChanges": "▶ Wijzigingen tonen",
         "btnHideChanges": "▼ Wijzigingen verbergen",
-        "successTitle": "Configuratie succesvol toegepast!",
+        "successTitle": "Configuratie succesvol toegepast",
         "oldUrl": "Oude URL:",
         "newUrl": "Nieuwe URL:",
         "backupLabel": "Back-up:",
@@ -565,9 +597,9 @@
         "dnsWarningTitle": "DNS-waarschuwing",
         "octUnreachableTitle": "Server onbereikbaar",
         "dnsUnresolvable": "Deze hostnaam kon niet worden opgelost via DNS. De luidspreker kan mogelijk uw server niet bereiken.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "De hostnaam is omgezet naar {{resolved}}, maar het verwachte server-IP is {{expected}}. Dit verschil kan verbindingsproblemen veroorzaken.",
+        "dnsProceed": "Toch doorgaan",
+        "dnsCheckFailed": "DNS-validatie kon niet worden uitgevoerd."
       },
       "step6": {
         "title": "Hosts-bestand wijzigen",
@@ -586,7 +618,7 @@
         "btnModify": "Hosts-bestand nu wijzigen",
         "btnModifying": "Hosts-bestand wijzigen...",
         "errorTitle": "Wijziging mislukt",
-        "successTitle": "Hosts-bestand succesvol gewijzigd!",
+        "successTitle": "Hosts-bestand succesvol gewijzigd",
         "changedEntries": "Gewijzigde vermeldingen:",
         "backupLabel": "Back-up:",
         "btnShowChanges": "▶ Wijzigingen tonen",
@@ -601,7 +633,7 @@
         "btnPatch": "NTP-server toepassen",
         "btnPatching": "Toepassen...",
         "errorTitle": "NTP-patch mislukt",
-        "successTitle": "NTP-server bijgewerkt!",
+        "successTitle": "NTP-server bijgewerkt",
         "nextDisabled": "Pas eerst de NTP-server toe."
       },
       "step8": {
@@ -653,7 +685,7 @@
         "resultsTitle": "Testresultaten",
         "domainInternetRadio": "Internetradio",
         "domainStreaming": "Streamingdiensten",
-        "allPassedTitle": "Alle tests geslaagd!",
+        "allPassedTitle": "Alle tests geslaagd",
         "allPassedMessage": "De domeindoorleidingen werken correct. Uw apparaat is klaar voor gebruik.",
         "someFailedTitle": "Sommige tests zijn mislukt",
         "someFailedMessage": "DNS-wijzigingen zijn mogelijk nog niet actief. Probeer de volgende stappen:",
@@ -683,9 +715,9 @@
         "checkStateFailed": "Mislukt:"
       },
       "step9": {
-        "title": "Installatie voltooid!",
+        "title": "Installatie voltooid",
         "description": "Uw apparaat is succesvol geconfigureerd en klaar voor gebruik.",
-        "heroTitle": "Gefeliciteerd!",
+        "heroTitle": "Gefeliciteerd",
         "heroMessage": "{{device}} is succesvol geconfigureerd voor OpenCloudTouch.",
         "summaryTitle": "Wat er gedaan is:",
         "summaryItem1": "USB-stick met remote_services voorbereid",
@@ -695,7 +727,7 @@
         "summaryItem5": "Hosts-bestand gewijzigd (domeindoorleidingen)",
         "summaryItem6": "Configuratie getest en geverifieerd",
         "backupTitle": "Back-uplocatie:",
-        "backupNote": "Bewaar deze back-up veilig! U kunt het gebruiken om uw apparaat te herstellen in noodgevallen.",
+        "backupNote": "Bewaar deze back-up veilig. U kunt het gebruiken om uw apparaat te herstellen in noodgevallen.",
         "noBackupTitle": "Geen back-up gemaakt",
         "noBackupWarning": "Er is geen back-up van uw apparaat gemaakt. Maak handmatig een back-up voordat u verdere wijzigingen aanbrengt.",
         "nextTitle": "Volgende stappen:",
@@ -718,6 +750,7 @@
       }
     },
     "trackerCompact": "Stap {{current}} van {{total}} – {{label}}",
+    "trackerAria": "Voortgang van de installatie, stap {{current}} van {{total}}",
     "stepAriaSkipped": "Stap {{id}}: {{label}} — {{description}} – overgeslagen"
   },
   "restore": {
@@ -731,7 +764,7 @@
     "choice": {
       "title": "Wat wil je doen?",
       "setup_title": "Installatiewizard",
-      "setup_desc": "Configure device for OpenCloudTouch",
+      "setup_desc": "Apparaat instellen voor OpenCloudTouch",
       "restore_title": "Herstelwizard",
       "restore_desc": "Alle OCT-wijzigingen ongedaan maken en fabrieksinstellingen herstellen"
     },
@@ -760,7 +793,7 @@
       "title": "Apparaat herstellen",
       "description": "Alle OCT-aanpassingen ongedaan maken...",
       "running": "Herstel bezig...",
-      "success": "All steps completed successfully! Total: {{time}}s",
+      "success": "Alle stappen zijn voltooid. Totaal: {{time}}s",
       "continue": "Doorgaan",
       "running_hint": "Dit kan enkele minuten duren (meestal 8 tot 9). Laat deze pagina open en koppel het apparaat niet los.",
       "running_warning": "Herstart het apparaat niet en haal de stroom er niet af tijdens het herstel.",
@@ -772,7 +805,9 @@
       "failed_heading": "Herstel mislukt",
       "failed_text": "De server heeft het herstel afgebroken. Sommige stappen zijn mogelijk al uitgevoerd.",
       "retry_hint": "Bij een nieuwe poging worden alle stappen nog een keer uitgevoerd. Daarna start de speaker opnieuw op.",
-      "incomplete_text": "Niet alle stappen zijn gelukt, zie de lijst. De speaker is mogelijk maar gedeeltelijk hersteld."
+      "incomplete_text": "Niet alle stappen zijn gelukt, zie de lijst. De speaker is mogelijk maar gedeeltelijk hersteld.",
+      "elapsed": "{{elapsed}} verstreken, meestal duurt het 8 tot 9 minuten",
+      "overtime": "Dit duurt langer dan normaal. Laat deze pagina open, de speaker is mogelijk nog bezig."
     },
     "verification": {
       "title": "Wachten op apparaat",
@@ -813,7 +848,7 @@
       "skipped": "Overgeslagen",
       "failed": "Mislukt",
       "note": "Het apparaat is nu in de oorspronkelijke staat. Je kunt het veilig loskoppelen.",
-      "done": "Done",
+      "done": "Klaar",
       "unconfirmed_title": "Herstel beëindigd, resultaat onbekend",
       "unconfirmed_description": "Het herstel is niet bevestigd.",
       "unconfirmed_note": "Controleer of de speaker weer normaal werkt. Zo niet, start het herstel opnieuw of gebruik het noodherstel."
@@ -896,7 +931,7 @@
     "timeout": "Het verzoek duurde te lang. Probeer het opnieuw.",
     "connectionRefused": "De server is niet bereikbaar. Herstart de server.",
     "badRequest": "Ongeldig verzoek. Controleer uw invoer.",
-    "unauthorized": "Niet geautoriseerd. Log opnieuw in.",
+    "unauthorized": "De server heeft het verzoek geweigerd (401). Draait OpenCloudTouch achter een reverse proxy, controleer dan de toegangsinstellingen daarvan.",
     "forbidden": "Toegang geweigerd.",
     "notFound": "De gevraagde bron werd niet gevonden.",
     "conflict": "Conflict — de actie kon niet worden uitgevoerd.",
@@ -945,7 +980,7 @@
     "checkingUpdates": "Controleren op updates...",
     "updateAvailable": "Update beschikbaar: {{version}}",
     "viewRelease": "Release bekijken",
-    "upToDate": "Je bent up-to-date!",
+    "upToDate": "Je bent up-to-date.",
     "devBuild": "Zelfgebouwde versie — updatecontrole uitgeschakeld",
     "github": "GitHub",
     "externalLink": "(opent in een nieuw tabblad)",
@@ -998,7 +1033,10 @@
     "helpRestart": "Herstart de apparaten en OpenCloudTouch",
     "helpManualAdd": "Voeg apparaat-IPs handmatig toe",
     "helpSetupWizard": "Volg de installatiewizard voor stapsgewijze instructies",
-    "deviceSaved": "Opgeslagen"
+    "deviceSaved": "Opgeslagen",
+    "duration": "Het zoeken duurt ongeveer 10 tot 30 seconden.",
+    "stopSearch": "Zoeken stoppen",
+    "cancelled": "Zoeken gestopt. Tot nu toe gevonden apparaten blijven opgeslagen."
   },
   "setupBadge": {
     "unknown": "Apparaat instellen",
@@ -1020,7 +1058,7 @@
   },
   "bugReport": {
     "downloading": "Downloaden...",
-    "diagnosticsSuccess": "Diagnostiek gedownload! Voeg het .log.gz-bestand toe aan uw GitHub-issue.",
+    "diagnosticsSuccess": "Diagnostiek gedownload. Voeg het .log.gz-bestand toe aan uw GitHub-issue.",
     "diagnosticsFailed": "Diagnostiek downloaden mislukt: {{error}}"
   },
   "diagnostics": {
@@ -1249,6 +1287,7 @@
     "deviceSelection": "Apparaatselectie",
     "switchToDevice": "Overschakelen naar {{name}}",
     "volume": "Volume",
+    "volumeOf": "Volume van {{name}}",
     "copyCommand": "Opdracht kopiëren",
     "copyToClipboard": "Naar klembord kopiëren",
     "languageCurrent": "Taal kiezen, huidige:",
@@ -1295,7 +1334,7 @@
     "sourceSwitching": "Overschakelen naar {{source}}…",
     "sourceSwitched": "Bron gewijzigd: {{source}}",
     "sourceRetry": "Opnieuw proberen",
-    "slaveHint": "De bron wordt bepaald door master {{master}}.",
+    "slaveHint": "De bron wordt bepaald door de hoofdspeaker {{master}}.",
     "standbyTitle": "Stand-by",
     "standbyHint": "Apparaat in stand-by. Zet het aan om te luisteren.",
     "noControl": "Afspelen wordt bediend op het aangesloten apparaat.",
@@ -1315,7 +1354,9 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} niet bereikbaar",
-    "sourceFailedKey": "{{source}}, niet bereikbaar. Opnieuw proberen"
+    "sourceFailedKey": "{{source}}, niet bereikbaar. Opnieuw proberen",
+    "powerSwitchOn": "Aanzetten",
+    "powerSwitchToStandby": "Op stand-by zetten"
   },
   "stereo": {
     "title": "Stereoparen",
@@ -1357,11 +1398,13 @@
     "offline": "Offline",
     "members": "Speakers van het stereopaar",
     "dissolve": "Ontkoppelen",
+    "dissolving": "Wordt ontkoppeld …",
     "repair": "Herstellen",
     "repairing": "Wordt hersteld",
     "renameLabel": "Naam van het stereopaar",
     "dissolveNeedsBoth": "Beide speakers moeten bereikbaar zijn om het paar te ontkoppelen. {{name}} is offline.",
     "degradedTitle": "Slechts één speaker is gekoppeld",
+    "degradedNow": "{{name}}: slechts één speaker is gekoppeld",
     "degradedText": "Het paar werkt niet goed. Bij het herstellen worden beide speakers teruggezet naar een schone toestand. Daarna kun je het stereopaar opnieuw maken.",
     "creatingText": "Wordt gemaakt.",
     "showProgress": "Voortgang tonen",
@@ -1456,7 +1499,9 @@
       "ready": "Gereed",
       "notEnabled": "Niet ingesteld",
       "unavailable": "Niet beschikbaar",
+      "unavailableHint": "Controleer of de server aan staat en bereikbaar is.",
       "pendingRestart": "Wordt beschikbaar zodra deze speaker weer bereikbaar is, of stel het hier nu in.",
+      "pending": "In afwachting",
       "enable": "Instellen",
       "enableLabel": "{{name}} instellen",
       "openLabel": "{{name}} openen",
@@ -1493,7 +1538,6 @@
       "up": "Omhoog",
       "loading": "Map laden",
       "empty": "Deze map is leeg",
-      "filterLabel": "Deze map filteren",
       "noMatches": "Geen items komen overeen met het filter.",
       "loadMore": "Meer laden",
       "select": "Selecteren",
@@ -1518,11 +1562,12 @@
         "matches_one": "{{count}} item komt overeen met het filter.",
         "matches_other": "{{count}} items komen overeen met het filter.",
         "loadingMore": "Meer items worden geladen"
-      }
+      },
+      "findLabel": "Items zoeken",
+      "moreError": "Er konden geen extra items worden geladen. De geladen items blijven staan."
     },
     "search": {
       "clear": "Zoekveld wissen",
-      "label": "Bibliotheek doorzoeken",
       "scopeLabel": "Zoeken in",
       "scope": {
         "folder": "In deze map",
@@ -1624,7 +1669,7 @@
     "linkHint": "Start de speaker niet meer? Noodherstel"
   },
   "sleepTimer": {
-    "zoneMember": "Deze speaker volgt de timer van de zonemaster.",
+    "zoneMember": "Deze speaker volgt de timer van de hoofdspeaker van de zone.",
     "zone": "(zone: {{count}} speakers)",
     "fading": "– wordt zachter"
   },
@@ -1653,10 +1698,17 @@
     "deleting": "Verwijderen …",
     "errors": {
       "load": "De back-ups van {{speaker}} konden niet worden geladen. Controleer of de OCT-server draait en probeer het opnieuw.",
+      "loadSeveral": "De back-ups van {{speakers}} konden niet worden geladen. Controleer of de OCT-server draait en probeer het opnieuw.",
       "create": "De back-up van {{speaker}} kon niet worden gemaakt. Controleer of de speaker is ingeschakeld en bereikbaar is in het netwerk en probeer het daarna opnieuw.",
       "delete": "De back-up van {{date}} kon niet worden verwijderd. Controleer of de OCT-server draait en probeer het opnieuw.",
       "restore": "De back-up van {{date}} kon niet op {{speaker}} worden teruggezet. Controleer of de speaker is ingeschakeld en bereikbaar is in het netwerk en probeer het daarna opnieuw.",
       "restoreNotRestarted": "De back-up van {{date}} kon niet op {{speaker}} worden teruggezet; de speaker is niet herstart. Controleer of hij is ingeschakeld en bereikbaar is in het netwerk en probeer het daarna opnieuw."
+    },
+    "notLoaded": "De lijst kon niet worden geladen.",
+    "busyReason": {
+      "create": "Weer beschikbaar zodra de back-up is gemaakt.",
+      "restore": "Weer beschikbaar zodra het herstel klaar is.",
+      "delete": "Weer beschikbaar zodra de back-up is verwijderd."
     }
   },
   "alarms": {
@@ -1673,6 +1725,7 @@
     "hour": "Uur",
     "minute": "Minuut",
     "days": "Weekdagen",
+    "daysSummary": "Weekdagen: {{days}}",
     "daysHint": "Geen dag gekozen: eenmalig, daarna schakelt de wekker zichzelf uit.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
@@ -1717,7 +1770,9 @@
       "switchOn": "De wekker kon niet worden ingeschakeld en blijft uit.",
       "switchOff": "De wekker kon niet worden uitgeschakeld en blijft aan."
     },
-    "offBadge": "Uit"
+    "offBadge": "Uit",
+    "noDevices": "Een wekker heeft een speaker nodig. Stel eerst een speaker in.",
+    "setupDevice": "Speaker instellen"
   },
   "timer": {
     "title": "Timers",

@@ -115,15 +115,27 @@ describe("changeLanguage", () => {
   });
 });
 
+/**
+ * i18next plural suffixes (CLDR categories). Locales need different sets: Polish
+ * has _one/_few/_many/_other, Japanese only _other, so key parity compares the
+ * base key of plural variants. tests/unit/i18n.plurals.test.ts checks that every
+ * locale has exactly the categories its Intl.PluralRules needs.
+ */
+const PLURAL_SUFFIX_RE = /_(zero|one|two|few|many|other)$/;
+const pluralBase = (key: string): string => key.replace(PLURAL_SUFFIX_RE, "");
+
 describe("Translation key parity", () => {
+  // Returns de-duplicated keys with plural variants folded into their base key.
   function flattenKeys(obj: object, prefix = ""): string[] {
-    return Object.entries(obj).flatMap(([key, value]) => {
-      const fullKey = prefix ? `${prefix}.${key}` : key;
-      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-        return flattenKeys(value as object, fullKey);
-      }
-      return [fullKey];
-    });
+    const walk = (o: object, p: string): string[] =>
+      Object.entries(o).flatMap(([key, value]) => {
+        const fullKey = p ? `${p}.${key}` : key;
+        if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+          return walk(value as object, fullKey);
+        }
+        return [pluralBase(fullKey)];
+      });
+    return [...new Set(walk(obj, prefix))];
   }
 
   const enKeys = () => flattenKeys(en);
@@ -233,10 +245,16 @@ describe("Translation key parity", () => {
           : [[`${prefix}${key}`, String(value)] as [string, string]]
       );
     const signature = (locale: object) =>
-      entries(locale)
-        .filter(([key]) => prefixes.some((p) => key.startsWith(p)))
-        .map(([key, value]) => `${key}:${(value.match(/{{\w+}}/g) ?? []).sort().join(",")}`)
-        .sort();
+      [
+        ...new Set(
+          entries(locale)
+            .filter(([key]) => prefixes.some((p) => key.startsWith(p)))
+            .map(
+              ([key, value]) =>
+                `${pluralBase(key)}:${(value.match(/{{\w+}}/g) ?? []).sort().join(",")}`
+            )
+        ),
+      ].sort();
     const expected = signature(en);
     for (const locale of [de, fr, itLocale, es, nl, ptBR, ja, pl, sv]) {
       expect(signature(locale)).toEqual(expected);
@@ -380,8 +398,8 @@ describe("i18n key ↔ code usage", () => {
   const srcDir = path.resolve(__dirname, "../../src");
 
   // i18next plural suffixes — code calls t("key", {count}) and i18next
-  // resolves to key_zero / key_one / key_other automatically
-  const PLURAL_SUFFIXES = ["_zero", "_one", "_other"] as const;
+  // resolves to the CLDR category of the active locale (key_one, key_few, …)
+  const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"] as const;
 
   function flattenKeys(obj: object, prefix = ""): string[] {
     return Object.entries(obj).flatMap(([key, value]) => {

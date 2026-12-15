@@ -100,7 +100,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await page.getByRole("button", { name: "Weiter" }).click();
     // 2 SSH
     await page.getByRole("button", { name: "Jetzt prüfen" }).click();
-    await expect(page.getByText("SSH verfügbar!")).toBeVisible({ timeout: 60000 });
+    await expect(page.getByText("SSH verfügbar")).toBeVisible({ timeout: 60000 });
     await page.getByRole("button", { name: "Nicht dauerhaft halten" }).click();
     await page.getByRole("button", { name: "Weiter" }).click();
     // 3 Backup on USB: skipped, the backup above covers it
@@ -132,7 +132,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
-    await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });
+    await expect(page.getByText("Alle Checks bestanden")).toBeVisible({ timeout: 120000 });
 
     // The UI paired before it verified (GAP-03 order)
     const order = ["finalize", "reboot-device", "pair-account", "verify-setup"];

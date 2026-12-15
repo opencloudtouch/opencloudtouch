@@ -76,7 +76,7 @@ describe("Stereo pair as one device", () => {
     cy.get('[data-test="device-name"]').should("contain.text", PAIR_NAME);
     cy.get('[data-test="device-model"]').should("have.text", "2× SoundTouch 10");
     cy.get('[data-test="device-ip"]').should("have.text", LEFT.ip);
-    cy.get('[data-test="device-stereo"]').should("have.text", "L/R Stereo");
+    cy.get('[data-test="device-stereo"]').should("have.text", "L/R stereo");
     cy.get('[data-test="device-stereo-members"]').should(
       "have.text",
       "Links: Office left · Rechts: Office right"

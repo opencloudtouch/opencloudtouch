@@ -33,7 +33,7 @@ describe("ManualIPModal", () => {
 
   it("renders modal content when open", () => {
     render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
-    expect(screen.getByText("Manual IP Configuration")).toBeInTheDocument();
+    expect(screen.getByText("Manual IP configuration")).toBeInTheDocument();
   });
 
   it("calls onClose when the dimmed overlay is clicked", () => {
@@ -80,7 +80,7 @@ describe("ManualIPModal", () => {
     expect(dialog).not.toHaveAttribute("role");
     expect(dialog).not.toHaveAttribute("aria-modal");
     expect(dialog).toHaveAttribute("aria-labelledby", "manual-ip-title");
-    expect(document.getElementById("manual-ip-title")).toHaveTextContent("Manual IP Configuration");
+    expect(document.getElementById("manual-ip-title")).toHaveTextContent("Manual IP configuration");
   });
 
   it("pre-fills with existing IPs on open", () => {

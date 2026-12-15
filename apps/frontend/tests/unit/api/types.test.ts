@@ -53,7 +53,10 @@ describe("API Types", () => {
     it("maps HTTP status codes to user-friendly German messages", () => {
       const httpCodeTests: Array<[number, string]> = [
         [400, "Invalid request. Please check your inputs."],
-        [401, "Unauthorized. Please log in again."],
+        [
+          401,
+          "The server rejected the request (401). If OpenCloudTouch runs behind a reverse proxy, check its access settings.",
+        ],
         [403, "Access denied."],
         [404, "The requested resource was not found."],
         [429, "Too many requests — please wait"],

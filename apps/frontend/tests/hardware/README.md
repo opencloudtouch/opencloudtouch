@@ -100,7 +100,7 @@ the speaker while OCT is stopped and expects the new name in OCT after the start
 Gerät laden"; restores the old name.
 `wizard-pairing.spec.ts` is opt-in (`CYPRESS_HW_WIZARD=1`, `CYPRESS_HW_REBOOT=1`,
 `OCT_HW_SPEAKER_IP`): it backs the speaker up with `apps/backend/scripts/hw_speaker.py`, clicks
-the whole setup wizard, expects "Alle Checks bestanden!", the order finalize, reboot,
+the whole setup wizard, expects "Alle Checks bestanden", the order finalize, reboot,
 pair-account, verify, an unchanged `Sources.xml`, no temp files, a read-only rootfs and the
 firmware-written `global`/`false` account, and in every case restores the files byte-exact,
 reboots and waits for the speaker's previous margeURL. The speaker must reach the test OCT.

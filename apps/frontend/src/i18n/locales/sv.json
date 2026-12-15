@@ -32,7 +32,6 @@
     "play": "Spela",
     "pause": "Pausa",
     "noStation": "Ingen station",
-    "powerButton": "Slå på/av",
     "playbackTitle": "Uppspelning",
     "shuffle": {
       "label": "Blanda"
@@ -46,6 +45,7 @@
     "prevTrack": "Föregående spår",
     "nextTrack": "Nästa spår",
     "muteOff": "Tysta",
+    "muteOf": "Tysta {{name}}",
     "prevDevice": "Föregående enhet",
     "nextDevice": "Nästa enhet",
     "dlna": {
@@ -74,6 +74,8 @@
     "syncedFromDevice": "Förinställningar hämtade från enheten.",
     "keptStoredPresets": "Den här högtalaren använder en annan server, de sparade förinställningarna förblir oförändrade.",
     "savedStations": "Förval",
+    "savedRowMarker": "I förval {{number}}",
+    "savedRowMarkerNoNumber": "I ett förval",
     "saving": "Sparar …",
     "saveUnchanged": "Förvalet förblir oförändrat.",
     "syncFromDevice": "Hämta från enhet",
@@ -138,6 +140,7 @@
     "searchResultCount_other": "{{count}} stationer hittades för ”{{query}}”",
     "searchResultCountMore": "Minst {{count}} stationer hittades för ”{{query}}”, fler läses in när du scrollar",
     "removeDevice": "Ta bort enhet",
+    "removeDeviceRemoving": "Tar bort …",
     "removeDeviceTitle": "Ta bort enheten?",
     "removeDeviceOnline": "\"{{name}}\" är nåbar. Den tas bort från OpenCloudTouch, de sparade förvalen behålls. Själva enheten ändras inte och kan läggas till igen vid nästa sökning.",
     "removeDeviceOffline": "\"{{name}}\" är offline. Den tas bort från OpenCloudTouch, de sparade förvalen behålls. När den är tillbaka på nätverket kan nästa sökning lägga till den igen.",
@@ -157,7 +160,10 @@
       "enterIp": "Ange en IP-adress",
       "probing": "Söker...",
       "deviceAdded": "{{name}} ({{ip}}) tillagd",
-      "probeError": "Ingen enhet hittades på {{ip}}",
+      "probeError": "Ingen enhet hittades på {{ip}}. Kontrollera att högtalaren är påslagen och att IP-adressen stämmer.",
+      "probeErrorTimeout": "{{ip}} svarade inte i tid. Kontrollera att högtalaren är påslagen och ansluten till nätverket och försök sedan igen.",
+      "probeErrorNetwork": "OCT-servern kan inte nås, så {{ip}} kontrollerades inte. Kontrollera anslutningen och försök igen.",
+      "probeErrorOther": "{{ip}} kunde inte kontrolleras på grund av ett fel på OCT-servern. Försök igen.",
       "label": "Enhetens IP-adress",
       "hint": "Format: 192.168.1.10"
     },
@@ -181,11 +187,13 @@
       "description": "Styr detaljnivån för loggar och ladda ned loggar för felsökning.",
       "logLevel": "Loggnivå",
       "levelOff": "Endast kritiska",
+      "levelUnknown": "okänd",
       "levelInfo": "Info",
       "levelDebug": "Debug",
       "downloadLogs": "Ladda ned loggar",
       "downloadDescription": "Ladda ned de senaste 1000 backend-loggposterna som textfil.",
-      "levelChanged": "Loggnivå inställd på {{level}}",
+      "levelChanged": "Loggnivå inställd på ”{{level}}”",
+      "levelCurrent": "Aktuell loggnivå: {{level}}",
       "levelError": "Det gick inte att ändra loggnivån",
       "levelSaving": "Sparar loggnivån",
       "levelHint": "Anger hur detaljerat backend loggar. Debug ger betydligt fler poster och är bara avsett för felsökning.",
@@ -259,7 +267,12 @@
         "label": "Teststeg",
         "title": "Titel",
         "album": "Album",
-        "artist": "Artist"
+        "artist": "Artist",
+        "result": {
+          "passed": "godkänt",
+          "slow": "för långsamt",
+          "error": "fel"
+        }
       },
       "result": {
         "passed": "Testad igen: titelsökningen svarade på {{seconds}} s.",
@@ -284,36 +297,38 @@
   "manualIpModal": {
     "title": "Manuell IP-konfiguration",
     "description": "Ange dina enhets-IP-adresser (en per rad eller kommaseparerade).",
-    "invalidFormat": "Ogiltigt format: {{ips}}",
+    "invalidFormat": "Följande är inte giltiga IP-adresser: {{ips}}. Exempel: 192.168.1.10",
     "saveError": "Fel vid sparande av IP-adresser",
     "save": "Spara",
     "saving": "Sparar...",
     "hint": "IP-adressen finns i den tillhörande appen under Inställningar → Om, eller i din router.",
     "placeholder": "Exempel:\n192.168.1.100\n192.168.1.101\n192.168.1.102",
-    "saved": "IP-adresserna sparades!"
+    "saved": "IP-adresserna sparades."
   },
   "multiroom": {
     "pageTitle": "Flerrumszoner",
     "createZone": "Skapa zon",
     "updateZone": "Uppdatera zon",
-    "creating": "Skapar...",
+    "creating": "Skapar …",
     "standby": "Standby",
-    "loadingZones": "Laddar zoner...",
+    "loadingZones": "Laddar zoner …",
     "activeZones": "Aktiva zoner",
     "noActiveZones": "Inga aktiva zoner",
     "noActiveZonesHint": "Välj minst 2 enheter för att skapa en zon.",
     "editTitle": "Redigera zon: {{name}}",
     "newTitle": "Skapa ny zon",
-    "selectedCount": "{{count}} enhet(er) valda",
-    "selectedCountMin": "{{count}} enhet(er) valda (minst 2 krävs)",
+    "selectedDevices_one": "{{count}} enhet vald",
+    "selectedDevices_other": "{{count}} enheter valda",
+    "selectedDevicesMin_one": "{{count}} enhet vald. Välj minst 2.",
+    "selectedDevicesMin_other": "{{count}} enheter valda. Välj minst 2.",
     "infoTitle": "Om flersrumsläge",
-    "infoItem1": "Den första valda enheten blir automatiskt master",
-    "infoItem2": "Klicka på ★ för att ange en annan enhet som master",
-    "infoItem3": "Master och slavar spelar synkroniserat samma musik",
+    "infoItem1": "Den första valda enheten blir automatiskt huvudhögtalare",
+    "infoItem2": "Använd stjärnknappen för att göra en annan enhet till huvudhögtalare",
+    "infoItem3": "Huvudhögtalaren och grupphögtalarna spelar samma musik synkroniserat",
     "infoItem4": "Volymen kan justeras individuellt för varje enhet",
     "infoItem5": "Klicka på zonnamnet för att byta namn",
     "editZone": "Redigera",
-    "editMasterFixed": "{{name}} förblir master medan du redigerar. Lös upp zonen och skapa den igen för att byta master.",
+    "editMasterFixed": "{{name}} förblir huvudhögtalare medan du redigerar. Lös upp zonen och skapa den igen för att byta.",
     "editingBadge": "Redigeras",
     "dissolve": "Upplös",
     "zoneUpdated": "Zon uppdaterad",
@@ -323,22 +338,22 @@
     "zoneUnchanged": "Inga ändringar. Zonen förblir som den är.",
     "zoneDissolved": "Zon upplöst",
     "zoneDissolveFailed": "Det gick inte att upplösa zonen",
-    "setMaster": "Sätt som master",
+    "setMaster": "Gör till huvudhögtalare",
     "inZone": "I zon",
     "zoneNameEdit": "Redigera zonnamn",
     "zonesLoadFailed": "Det gick inte att läsa in zonerna",
     "zonesLoadFailedHint": "Zonerna på högtalarna förblir oförändrade. Läs in listan igen.",
     "cancel": "Avbryt",
-    "masterBadge": "Master",
-    "slaveBadge": "Slav",
+    "masterBadge": "Huvudhögtalare",
+    "slaveBadge": "Grupphögtalare",
     "unknownDevice": "Okänd enhet",
     "defaultZoneName": "{{name}}-zon",
     "staleBadge": "Inte sedd på länge",
     "confirmDissolveTitle": "Lösa upp zonen?",
     "confirmDissolveMessage": "”{{name}}” löses upp. Enheterna spelar sedan separat igen.",
-    "setMasterFor": "Sätt {{name}} som master",
-    "masterNow": "{{name}} är nu master",
-    "masterPromoted": "{{removed}} avmarkerad. {{name}} är nu master",
+    "setMasterFor": "Gör {{name}} till huvudhögtalare",
+    "masterNow": "{{name}} är nu huvudhögtalare",
+    "masterPromoted": "{{removed}} avmarkerad. {{name}} är nu huvudhögtalare",
     "saving": "Sparar …",
     "refreshFailed": "Det gick inte att uppdatera zonerna. Det senast inlästa läget visas.",
     "notEnoughDevicesTitle": "För få enheter för en zon",
@@ -399,6 +414,11 @@
     "skip": "Hoppa över",
     "stepLabel": "Steg {{step}}",
     "stepAriaCompleted": "Steg {{id}}: {{label}} — {{description}} – slutfört",
+    "stepAriaCurrent": "Steg {{id}} av {{total}}: {{label}} — {{description}} – aktuellt",
+    "stepAriaCurrentWithState": "Steg {{id}} av {{total}}: {{label}} — {{description}} – aktuellt, {{state}}",
+    "stepStateCompleted": "slutfört",
+    "stepStateSkipped": "överhoppat",
+    "stepStateError": "fel",
     "stepAriaError": "Steg {{id}}: {{label}} — {{description}} – fel",
     "stepAriaInProgress": "Steg {{id}}: {{label}} — {{description}} – pågår",
     "stepAriaPending": "Steg {{id}}: {{label}} — {{description}} – väntar",
@@ -406,15 +426,15 @@
       "step2": {
         "title": "Förbered USB-enhet",
         "description": "Formatera USB-enheten och skapa konfigurationsfilen.",
-        "warning": "USB-enheten raderas helt! Säkerhetskopiera alla data först.",
+        "warning": "USB-enheten raderas helt. Säkerhetskopiera alla data först.",
         "nextDisabled": "Markera alla steg ovan för att fortsätta.",
         "deviceNeeds": "Din enhet kräver:",
         "model": "Modell:",
         "adapterNeeded": "Din enhet har en Micro-USB-port. Du behöver en OTG-adapter:",
-        "adapterUsba": "USB-A → Micro-USB OTG Adapter",
-        "adapterUsbc": "USB-C → Micro-USB OTG Adapter",
-        "adapterSearchUsba": "USB-A to Micro-USB OTG Adapter",
-        "adapterSearchUsbc": "USB-C to Micro-USB OTG Adapter",
+        "adapterUsba": "USB-A → Micro-USB OTG-adapter",
+        "adapterUsbc": "USB-C → Micro-USB OTG-adapter",
+        "adapterSearchUsba": "USB-A till Micro-USB OTG-adapter",
+        "adapterSearchUsbc": "USB-C till Micro-USB OTG-adapter",
         "adapterUsbaPriceHint": "70 kr",
         "adapterUsbcPriceHint": "100 kr",
         "platformLabel": "Operativsystem:",
@@ -455,7 +475,7 @@
       "step3": {
         "title": "Starta om enheten",
         "description": "Sätt in USB-enheten och starta om enheten.",
-        "warning": "Ta INTE ut USB-enheten under omstarten!",
+        "warning": "Ta inte ut USB-enheten under omstarten.",
         "sectionInstructions": "Instruktioner",
         "instructionStep1": "Sätt in USB-enheten",
         "instructionStep1Desc": "Sätt in den förberedda USB-enheten i enheten.",
@@ -472,7 +492,7 @@
         "statusWaitingHint": "Automatisk kontroll om 30 sekunder",
         "statusChecking": "Kontrollerar SSH-anslutning...",
         "statusCheckingDevice": "Enhet:",
-        "statusAvailable": "SSH tillgänglig!",
+        "statusAvailable": "SSH tillgänglig",
         "statusAvailableHint": "Enheten är redo för konfiguration.",
         "statusError": "Portar ej tillgängliga",
         "btnCheckNow": "Kontrollera nu",
@@ -480,7 +500,9 @@
         "btnChecking": "Kontrollerar...",
         "sshTitle": "Aktivera SSH permanent?",
         "sshPermanentLabel": "Aktivera SSH permanent",
+        "sshPermanentHint": "Root-åtkomst via SSH utan lösenord förblir öppen efter varje omstart, även utan USB-minnet. Alla enheter i ditt hemnätverk kan då logga in på högtalaren.",
         "sshTemporaryLabel": "Behåll inte permanent",
+        "sshTemporaryHint": "SSH är bara aktivt så länge USB-minnet sitter i vid start. Utan minnet stängs åtkomsten igen efter nästa omstart.",
         "advancedTitle": "Avancerat: testa SSH-anslutning manuellt",
         "advancedWhy": "När behövs detta?",
         "advancedWhyText": "Bara om det automatiska testet ovan misslyckas och du vill verifiera anslutningen själv. I den normala processen kan du hoppa över det här steget.",
@@ -507,21 +529,31 @@
       "step4": {
         "title": "Skapa säkerhetskopia",
         "description": "Skapa en fullständig säkerhetskopia av enheten.",
-        "warning": "Säkerhetskopia KRÄVS! Utan säkerhetskopia kan enheten INTE återställas vid problem.",
+        "warning": "En säkerhetskopia krävs. Utan säkerhetskopia kan enheten inte återställas vid problem.",
         "sectionTitle": "Skapa fullständig säkerhetskopia",
         "backupInfo": "Alla partitioner arkiveras: RootFS (~141 MB), Persistent (~10 KB) och Update (~1 MB).",
+        "backLocked": "Det går inte att gå tillbaka medan säkerhetskopieringen pågår.",
+        "interruptedTitle": "Säkerhetskopieringen kan fortfarande pågå",
+        "interruptedText": "En säkerhetskopiering startades klockan {{time}}, sedan laddades sidan om eller lämnades. Resultatet är okänt: säkerhetskopieringen kan fortfarande pågå på högtalaren. Kontrollera USB-minnet innan du startar en ny säkerhetskopiering.",
+        "checkUsb": "Kontrollera USB-minnet",
+        "checking": "Kontrollerar USB-minnet...",
+        "checkFound": "USB-minnet innehåller en säkerhetskopia av den här högtalaren från {{date}} ({{count}} filer). Om den inte är komplett än startar du säkerhetskopieringen igen när den förväntade tiden har gått.",
+        "checkNotFound": "Ingen säkerhetskopia av den här högtalaren hittades på USB-minnet. Starta säkerhetskopieringen igen när den förväntade tiden har gått.",
+        "checkNoUsb": "Inget USB-minne upptäcktes i högtalaren.",
         "btnCreate": "Skapa säkerhetskopia nu",
+        "btnStartAgain": "Starta säkerhetskopieringen igen",
         "btnCreating": "Skapar säkerhetskopia...",
         "progressMessage": "Skapar säkerhetskopia för {{device}}",
-        "progressNote": "Det kan ta upp till 10 minuter...",
         "errorTitle": "Säkerhetskopiering misslyckades",
-        "successTitle": "Säkerhetskopia skapad!",
+        "successTitle": "Säkerhetskopia skapad",
         "successHint": "Säkerhetskopiorna sparades på USB-enheten. Ta ut enheten efter guiden — den innehåller återställningsfiler.",
         "filesTitle": "Sparade filer (på USB-enheten):",
         "totalLabel": "Totalt:",
         "durationMinSec": "{{min}} min {{sec}} s",
         "durationSec": "{{sec}} s",
-        "nextWarning": "Utan säkerhetskopia går det inte att återställa. Fortsätter du nu gör du det på egen risk."
+        "nextWarning": "Utan säkerhetskopia går det inte att återställa. Fortsätter du nu gör du det på egen risk.",
+        "elapsed": "Har pågått i {{elapsed}}",
+        "expectedDuration": "Förväntad tid: upp till 10 minuter. Låt högtalaren och USB-minnet vara anslutna så länge."
       },
       "step5": {
         "titleProxy": "Omvänd proxy detekterad",
@@ -532,7 +564,7 @@
         "nextDisabledDetecting": "Detekterar strategi...",
         "nextDisabledApply": "Tillämpa konfigurationen utan fel först.",
         "detecting": "Detekterar konfigurationsstrategi...",
-        "proxySuccessTitle": "HTTPS omvänd proxy detekterad!",
+        "proxySuccessTitle": "HTTPS omvänd proxy detekterad",
         "strategyLabel": "Strategi:",
         "strategyValue": "Ändra bara /etc/hosts (DNS-omdirigering)",
         "bmxLabel": "BMX URL:",
@@ -557,7 +589,7 @@
         "btnApplying": "Tillämpar...",
         "btnShowChanges": "▶ Visa ändringar",
         "btnHideChanges": "▼ Dölj ändringar",
-        "successTitle": "Konfiguration tillämpad!",
+        "successTitle": "Konfiguration tillämpad",
         "oldUrl": "Gammal URL:",
         "newUrl": "Ny URL:",
         "backupLabel": "Säkerhetskopia:",
@@ -565,9 +597,9 @@
         "dnsWarningTitle": "DNS-varning",
         "octUnreachableTitle": "Servern kan inte nås",
         "dnsUnresolvable": "Detta värdnamn kunde inte matchas via DNS. Högtalaren kanske inte kan nå din server.",
-        "dnsMismatch": "Hostname resolved to {{resolved}}, but the expected server IP is {{expected}}. This mismatch may cause connection issues.",
-        "dnsProceed": "Proceed anyway",
-        "dnsCheckFailed": "DNS validation could not be performed."
+        "dnsMismatch": "Värdnamnet löstes upp till {{resolved}}, men den förväntade server-IP:n är {{expected}}. Avvikelsen kan orsaka anslutningsproblem.",
+        "dnsProceed": "Fortsätt ändå",
+        "dnsCheckFailed": "DNS-valideringen kunde inte utföras."
       },
       "step6": {
         "title": "Ändra hosts-filen",
@@ -586,7 +618,7 @@
         "btnModify": "Ändra hosts-filen nu",
         "btnModifying": "Ändrar hosts-filen...",
         "errorTitle": "Ändring misslyckades",
-        "successTitle": "Hosts-filen ändrad!",
+        "successTitle": "Hosts-filen ändrad",
         "changedEntries": "Ändrade poster:",
         "backupLabel": "Säkerhetskopia:",
         "btnShowChanges": "▶ Visa ändringar",
@@ -601,7 +633,7 @@
         "btnPatch": "Tillämpa NTP-server",
         "btnPatching": "Tillämpar...",
         "errorTitle": "NTP-patch misslyckades",
-        "successTitle": "NTP-server uppdaterad!",
+        "successTitle": "NTP-server uppdaterad",
         "nextDisabled": "Tillämpa NTP-servern först."
       },
       "step8": {
@@ -653,7 +685,7 @@
         "resultsTitle": "Testresultat",
         "domainInternetRadio": "Internetradio",
         "domainStreaming": "Streamingtjänster",
-        "allPassedTitle": "Alla tester godkända!",
+        "allPassedTitle": "Alla tester godkända",
         "allPassedMessage": "Domänomdirigeringarna fungerar korrekt. Enheten är redo att användas.",
         "someFailedTitle": "Vissa tester misslyckades",
         "someFailedMessage": "DNS-ändringarna kanske inte är aktiva ännu. Prova följande steg:",
@@ -683,9 +715,9 @@
         "checkStateFailed": "Misslyckades:"
       },
       "step9": {
-        "title": "Installation klar!",
+        "title": "Installation klar",
         "description": "Enheten har konfigurerats och är redo att användas.",
-        "heroTitle": "Grattis!",
+        "heroTitle": "Grattis",
         "heroMessage": "{{device}} har konfigurerats för OpenCloudTouch.",
         "summaryTitle": "Vad som gjordes:",
         "summaryItem1": "USB-enhet med remote_services förberedd",
@@ -695,7 +727,7 @@
         "summaryItem5": "Hosts-filen ändrad (domänomdirigering)",
         "summaryItem6": "Konfiguration testad och verifierad",
         "backupTitle": "Säkerhetskopians plats:",
-        "backupNote": "Förvara den här säkerhetskopian på en säker plats! Den kan användas för att återställa enheten i nödfall.",
+        "backupNote": "Förvara den här säkerhetskopian på en säker plats. Den kan användas för att återställa enheten i nödfall.",
         "noBackupTitle": "Ingen säkerhetskopia skapad",
         "noBackupWarning": "Ingen säkerhetskopia av enheten skapades. Säkerhetskopiera manuellt innan du gör ytterligare ändringar.",
         "nextTitle": "Nästa steg:",
@@ -718,6 +750,7 @@
       }
     },
     "trackerCompact": "Steg {{current}} av {{total}} – {{label}}",
+    "trackerAria": "Installationsförlopp, steg {{current}} av {{total}}",
     "stepAriaSkipped": "Steg {{id}}: {{label}} — {{description}} – hoppades över"
   },
   "restore": {
@@ -731,7 +764,7 @@
     "choice": {
       "title": "Vad vill du göra?",
       "setup_title": "Installationsguide",
-      "setup_desc": "Configure device for OpenCloudTouch",
+      "setup_desc": "Konfigurera enheten för OpenCloudTouch",
       "restore_title": "Återställningsguide",
       "restore_desc": "Ångra alla OCT-ändringar och återställ fabriksinställningarna"
     },
@@ -760,7 +793,7 @@
       "title": "Återställer enhet",
       "description": "Ångrar alla OCT-ändringar...",
       "running": "Återställning pågår...",
-      "success": "All steps completed successfully! Total: {{time}}s",
+      "success": "Alla steg har slutförts. Totalt: {{time}}s",
       "continue": "Fortsätt",
       "running_hint": "Det kan ta flera minuter (oftast 8 till 9). Lämna den här sidan öppen och koppla inte bort enheten.",
       "running_warning": "Starta inte om enheten och koppla inte bort strömmen medan återställningen pågår.",
@@ -772,7 +805,9 @@
       "failed_heading": "Återställningen misslyckades",
       "failed_text": "Servern avbröt återställningen. Vissa steg kan redan ha utförts.",
       "retry_hint": "Ett nytt försök kör alla steg en gång till. Sedan startar högtalaren om.",
-      "incomplete_text": "Alla steg lyckades inte, se listan. Högtalaren kan vara bara delvis återställd."
+      "incomplete_text": "Alla steg lyckades inte, se listan. Högtalaren kan vara bara delvis återställd.",
+      "elapsed": "{{elapsed}} har gått, oftast tar det 8 till 9 minuter",
+      "overtime": "Det tar längre tid än vanligt. Låt sidan vara öppen, högtalaren kan fortfarande arbeta."
     },
     "verification": {
       "title": "Väntar på enhet",
@@ -813,7 +848,7 @@
       "skipped": "Överhoppad",
       "failed": "Misslyckades",
       "note": "Enheten är nu i sitt ursprungliga tillstånd. Du kan säkert koppla bort den.",
-      "done": "Done",
+      "done": "Klar",
       "unconfirmed_title": "Återställningen avslutad, okänt resultat",
       "unconfirmed_description": "Återställningen bekräftades inte.",
       "unconfirmed_note": "Kontrollera att högtalaren fungerar normalt igen. Om inte, starta återställningen igen eller använd nödåterställningen."
@@ -896,7 +931,7 @@
     "timeout": "Begäran tog för lång tid. Försök igen.",
     "connectionRefused": "Servern är otillgänglig. Starta om servern.",
     "badRequest": "Ogiltig begäran. Kontrollera indata.",
-    "unauthorized": "Ej auktoriserad. Logga in igen.",
+    "unauthorized": "Servern avvisade begäran (401). Om OpenCloudTouch körs bakom en omvänd proxy, kontrollera dess åtkomstinställningar.",
     "forbidden": "Åtkomst nekad.",
     "notFound": "Den begärda resursen hittades inte.",
     "conflict": "Konflikt — åtgärden kunde inte utföras.",
@@ -945,7 +980,7 @@
     "checkingUpdates": "Söker efter uppdateringar...",
     "updateAvailable": "Uppdatering tillgänglig: {{version}}",
     "viewRelease": "Visa version",
-    "upToDate": "Du är uppdaterad!",
+    "upToDate": "Du är uppdaterad.",
     "devBuild": "Egenbyggd version — uppdateringskontroll inaktiverad",
     "github": "GitHub",
     "externalLink": "(öppnas i en ny flik)",
@@ -998,7 +1033,10 @@
     "helpRestart": "Starta om enheter och OpenCloudTouch",
     "helpManualAdd": "Lägg till enhets-IP-adresser manuellt",
     "helpSetupWizard": "Följ installationsguiden för steg-för-steg-instruktioner",
-    "deviceSaved": "Sparad"
+    "deviceSaved": "Sparad",
+    "duration": "Sökningen tar ungefär 10 till 30 sekunder.",
+    "stopSearch": "Avbryt sökningen",
+    "cancelled": "Sökningen avbröts. Enheter som redan hittats förblir sparade."
   },
   "setupBadge": {
     "unknown": "Konfigurera enhet",
@@ -1020,7 +1058,7 @@
   },
   "bugReport": {
     "downloading": "Laddar ner...",
-    "diagnosticsSuccess": "Diagnostik nedladdad! Bifoga .log.gz-filen till ditt GitHub-ärende.",
+    "diagnosticsSuccess": "Diagnostik nedladdad. Bifoga .log.gz-filen till ditt GitHub-ärende.",
     "diagnosticsFailed": "Kunde inte ladda ner diagnostik: {{error}}"
   },
   "diagnostics": {
@@ -1249,6 +1287,7 @@
     "deviceSelection": "Val av enhet",
     "switchToDevice": "Byt till {{name}}",
     "volume": "Volym",
+    "volumeOf": "Volym för {{name}}",
     "copyCommand": "Kopiera kommando",
     "copyToClipboard": "Kopiera till urklipp",
     "languageCurrent": "Välj språk, nuvarande:",
@@ -1295,7 +1334,7 @@
     "sourceSwitching": "Byter till {{source}}…",
     "sourceSwitched": "Källa ändrad: {{source}}",
     "sourceRetry": "Försök igen",
-    "slaveHint": "Källan styrs av master {{master}}.",
+    "slaveHint": "Källan styrs av huvudhögtalaren {{master}}.",
     "standbyTitle": "Standby",
     "standbyHint": "Enheten är i standby. Slå på den för att lyssna.",
     "noControl": "Uppspelningen styrs på den anslutna enheten.",
@@ -1315,7 +1354,9 @@
       "presets": "Förval"
     },
     "sourceUnreachable": "{{source}} kan inte nås",
-    "sourceFailedKey": "{{source}}, kan inte nås. Försök igen"
+    "sourceFailedKey": "{{source}}, kan inte nås. Försök igen",
+    "powerSwitchOn": "Slå på",
+    "powerSwitchToStandby": "Försätt i standby"
   },
   "stereo": {
     "title": "Stereopar",
@@ -1357,11 +1398,13 @@
     "offline": "Offline",
     "members": "Stereoparets högtalare",
     "dissolve": "Lös upp",
+    "dissolving": "Löses upp …",
     "repair": "Reparera",
     "repairing": "Repareras",
     "renameLabel": "Stereoparets namn",
     "dissolveNeedsBoth": "Båda högtalarna måste vara nåbara för att lösa upp paret. {{name}} är offline.",
     "degradedTitle": "Bara en högtalare är ihopkopplad",
+    "degradedNow": "{{name}}: bara en högtalare är ihopkopplad",
     "degradedText": "Paret fungerar inte som det ska. Vid reparation återställs båda högtalarna till ett rent tillstånd. Sedan kan du skapa stereoparet igen.",
     "creatingText": "Skapas.",
     "showProgress": "Visa förlopp",
@@ -1456,7 +1499,9 @@
       "ready": "Redo",
       "notEnabled": "Inte konfigurerad",
       "unavailable": "Inte tillgänglig",
+      "unavailableHint": "Kontrollera att servern är påslagen och nåbar.",
       "pendingRestart": "Blir tillgänglig när den här högtalaren kan nås igen, eller konfigurera den här nu.",
+      "pending": "Väntar",
       "enable": "Konfigurera",
       "enableLabel": "Konfigurera {{name}}",
       "openLabel": "Öppna {{name}}",
@@ -1493,7 +1538,6 @@
       "up": "Upp",
       "loading": "Läser in mapp",
       "empty": "Den här mappen är tom",
-      "filterLabel": "Filtrera den här mappen",
       "noMatches": "Inga objekt matchar filtret.",
       "loadMore": "Läs in fler",
       "select": "Välj",
@@ -1518,11 +1562,12 @@
         "matches_one": "{{count}} objekt matchar filtret.",
         "matches_other": "{{count}} objekt matchar filtret.",
         "loadingMore": "Läser in fler objekt"
-      }
+      },
+      "findLabel": "Sök objekt",
+      "moreError": "Fler objekt kunde inte läsas in. De inlästa objekten finns kvar."
     },
     "search": {
       "clear": "Rensa sökfältet",
-      "label": "Sök i biblioteket",
       "scopeLabel": "Sök i",
       "scope": {
         "folder": "I den här mappen",
@@ -1624,7 +1669,7 @@
     "linkHint": "Startar högtalaren inte längre? Nödåterställning"
   },
   "sleepTimer": {
-    "zoneMember": "Den här högtalaren följer zonmasterns timer.",
+    "zoneMember": "Den här högtalaren följer timern för zonens huvudhögtalare.",
     "zone": "(zon: {{count}} högtalare)",
     "fading": "– sänker volymen"
   },
@@ -1653,10 +1698,17 @@
     "deleting": "Tar bort …",
     "errors": {
       "load": "Säkerhetskopiorna för {{speaker}} kunde inte läsas in. Kontrollera att OCT-servern körs och försök igen.",
+      "loadSeveral": "Säkerhetskopiorna för {{speakers}} kunde inte läsas in. Kontrollera att OCT-servern körs och försök igen.",
       "create": "Säkerhetskopian av {{speaker}} kunde inte skapas. Kontrollera att högtalaren är påslagen och nåbar i nätverket och försök sedan igen.",
       "delete": "Säkerhetskopian från {{date}} kunde inte tas bort. Kontrollera att OCT-servern körs och försök igen.",
       "restore": "Säkerhetskopian från {{date}} kunde inte återställas på {{speaker}}. Kontrollera att högtalaren är påslagen och nåbar i nätverket och försök sedan igen.",
       "restoreNotRestarted": "Säkerhetskopian från {{date}} kunde inte återställas på {{speaker}}; högtalaren startades inte om. Kontrollera att den är påslagen och nåbar i nätverket och försök sedan igen."
+    },
+    "notLoaded": "Listan kunde inte läsas in.",
+    "busyReason": {
+      "create": "Tillgängligt igen när säkerhetskopian har skapats.",
+      "restore": "Tillgängligt igen när återställningen är klar.",
+      "delete": "Tillgängligt igen när säkerhetskopian har tagits bort."
     }
   },
   "alarms": {
@@ -1673,6 +1725,7 @@
     "hour": "Timme",
     "minute": "Minut",
     "days": "Veckodagar",
+    "daysSummary": "Veckodagar: {{days}}",
     "daysHint": "Ingen dag vald: en gång, sedan stänger larmet av sig självt.",
     "preset": "Förinställning",
     "presetN": "Förinställning {{n}}",
@@ -1717,7 +1770,9 @@
       "switchOn": "Larmet kunde inte slås på och förblir avstängt.",
       "switchOff": "Larmet kunde inte stängas av och förblir påslaget."
     },
-    "offBadge": "Av"
+    "offBadge": "Av",
+    "noDevices": "Ett larm behöver en högtalare. Konfigurera en högtalare först.",
+    "setupDevice": "Konfigurera högtalare"
   },
   "timer": {
     "title": "Timers",
