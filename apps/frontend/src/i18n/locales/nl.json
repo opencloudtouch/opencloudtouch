@@ -288,7 +288,7 @@
     "creating": "Aanmaken...",
     "standby": "Stand-by",
     "loadingZones": "Zones laden...",
-    "errorLoading": "Fout bij laden",
+    "errorLoading": "De zones konden niet worden geladen. Je zones zijn ongewijzigd.",
     "activeZones": "Actieve zones",
     "noActiveZones": "Geen actieve zones",
     "noActiveZonesHint": "Selecteer minimaal 2 apparaten om een zone aan te maken.",
@@ -1158,7 +1158,8 @@
           "title": "Taal van de speaker niet gelezen"
         }
       }
-    }
+    },
+    "loadError": "De diagnose kon niet worden geladen. Er is niets gewijzigd."
   },
   "deviceRename": {
     "clickToEdit": "Klik om te hernoemen",
@@ -1604,7 +1605,8 @@
     "delete": "Verwijderen",
     "deleteTitle": "Deze back-up verwijderen?",
     "deleteWarning": "Deze back-up wordt van de server verwijderd.",
-    "deleted": "Back-up verwijderd."
+    "deleted": "Back-up verwijderd.",
+    "loadError": "De back-ups konden niet worden geladen. Opgeslagen back-ups zijn ongewijzigd."
   },
   "alarms": {
     "title": "Wekkers",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Volume langzaam verhogen",
     "raiseVolumeHint": "Begint zacht en stijgt tot het eigen volume van de speaker.",
     "playsFor": "speelt {{minutes}} min",
-    "playsUnlimited": "speelt tot uitgezet"
+    "playsUnlimited": "speelt tot uitgezet",
+    "loadError": "De wekkers konden niet worden geladen. Opgeslagen wekkers zijn ongewijzigd."
   },
   "timer": {
     "title": "Timers",

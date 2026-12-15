@@ -288,7 +288,7 @@
     "creating": "Tworzenie...",
     "standby": "Czuwanie",
     "loadingZones": "Ładowanie stref...",
-    "errorLoading": "Błąd ładowania",
+    "errorLoading": "Nie udało się wczytać stref. Twoje strefy nie zostały zmienione.",
     "activeZones": "Aktywne strefy",
     "noActiveZones": "Brak aktywnych stref",
     "noActiveZonesHint": "Wybierz co najmniej 2 urządzenia, aby utworzyć strefę.",
@@ -1158,7 +1158,8 @@
           "title": "Nie odczytano języka głośnika"
         }
       }
-    }
+    },
+    "loadError": "Nie udało się wczytać diagnostyki. Nic nie zostało zmienione."
   },
   "deviceRename": {
     "clickToEdit": "Kliknij, aby zmienić nazwę",
@@ -1604,7 +1605,8 @@
     "delete": "Usuń",
     "deleteTitle": "Usunąć tę kopię?",
     "deleteWarning": "Ta kopia zostanie usunięta z serwera.",
-    "deleted": "Kopia usunięta."
+    "deleted": "Kopia usunięta.",
+    "loadError": "Nie udało się wczytać kopii zapasowych. Zapisane kopie nie zostały zmienione."
   },
   "alarms": {
     "title": "Budziki",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Zwiększaj głośność stopniowo",
     "raiseVolumeHint": "Zaczyna cicho i rośnie do własnej głośności głośnika.",
     "playsFor": "gra {{minutes}} min",
-    "playsUnlimited": "gra do wyłączenia"
+    "playsUnlimited": "gra do wyłączenia",
+    "loadError": "Nie udało się wczytać budzików. Zapisane budziki nie zostały zmienione."
   },
   "timer": {
     "title": "Timery",

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Alarms from "./Alarms";
 import * as api from "../api/alarms";
+import { expectNoRawText } from "../../tests/unit/helpers/translatedError";
 
 vi.mock("../hooks/useDevices", () => ({
   useDevices: () => ({
@@ -185,7 +186,10 @@ describe("Alarms", () => {
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue(list([ALARM]));
     view();
-    expect(await screen.findByRole("alert")).toHaveTextContent("offline");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The alarms could not be loaded. Saved alarms are unchanged."
+    );
+    expectNoRawText(document, "offline");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByTestId("alarm-item")).toBeInTheDocument();
     expect(load).toHaveBeenCalledTimes(2);

@@ -288,7 +288,7 @@
     "creating": "Wird erstellt...",
     "standby": "Standby",
     "loadingZones": "Lade Zonen...",
-    "errorLoading": "Fehler beim Laden",
+    "errorLoading": "Die Zonen konnten nicht geladen werden. Die Zonen sind unverändert.",
     "activeZones": "Aktive Zonen",
     "noActiveZones": "Keine aktiven Zonen",
     "noActiveZonesHint": "Wähle mindestens 2 Geräte aus, um eine Zone zu erstellen.",
@@ -1158,7 +1158,8 @@
           "title": "Sprache des Lautsprechers nicht gelesen"
         }
       }
-    }
+    },
+    "loadError": "Die Diagnose konnte nicht geladen werden. Es wurde nichts verändert."
   },
   "deviceRename": {
     "clickToEdit": "Klicken zum Umbenennen",
@@ -1604,7 +1605,8 @@
     "delete": "Löschen",
     "deleteTitle": "Sicherung löschen?",
     "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
-    "deleted": "Sicherung gelöscht."
+    "deleted": "Sicherung gelöscht.",
+    "loadError": "Die Sicherungen konnten nicht geladen werden. Gespeicherte Sicherungen sind unverändert."
   },
   "alarms": {
     "title": "Wecker",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Lautstärke langsam erhöhen",
     "raiseVolumeHint": "Startet leise und steigt bis zur eigenen Lautstärke des Lautsprechers.",
     "playsFor": "spielt {{minutes}} Min.",
-    "playsUnlimited": "spielt bis zum Ausschalten"
+    "playsUnlimited": "spielt bis zum Ausschalten",
+    "loadError": "Die Wecker konnten nicht geladen werden. Gespeicherte Wecker sind unverändert."
   },
   "timer": {
     "title": "Timer",

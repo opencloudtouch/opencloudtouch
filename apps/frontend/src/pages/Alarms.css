@@ -245,12 +245,6 @@
   color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
 }
-.al-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-sm);
-}
 .al-switch-text--start {
   align-items: flex-start;
   text-align: left;

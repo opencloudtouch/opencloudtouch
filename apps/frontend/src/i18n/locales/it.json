@@ -288,7 +288,7 @@
     "creating": "Creazione...",
     "standby": "Standby",
     "loadingZones": "Caricamento zone...",
-    "errorLoading": "Errore di caricamento",
+    "errorLoading": "Impossibile caricare le zone. Le tue zone non sono cambiate.",
     "activeZones": "Zone attive",
     "noActiveZones": "Nessuna zona attiva",
     "noActiveZonesHint": "Seleziona almeno 2 dispositivi per creare una zona.",
@@ -1158,7 +1158,8 @@
           "title": "Lingua dell'altoparlante non letta"
         }
       }
-    }
+    },
+    "loadError": "Impossibile caricare la diagnosi. Non è stato modificato nulla."
   },
   "deviceRename": {
     "clickToEdit": "Clicca per rinominare",
@@ -1604,7 +1605,8 @@
     "delete": "Elimina",
     "deleteTitle": "Eliminare questo backup?",
     "deleteWarning": "Questo backup viene eliminato dal server.",
-    "deleted": "Backup eliminato."
+    "deleted": "Backup eliminato.",
+    "loadError": "Impossibile caricare i backup. I backup salvati non sono cambiati."
   },
   "alarms": {
     "title": "Sveglie",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Aumenta il volume gradualmente",
     "raiseVolumeHint": "Parte piano e sale fino al volume proprio dell'altoparlante.",
     "playsFor": "suona per {{minutes}} min",
-    "playsUnlimited": "suona fino allo spegnimento"
+    "playsUnlimited": "suona fino allo spegnimento",
+    "loadError": "Impossibile caricare le sveglie. Le sveglie salvate non sono cambiate."
   },
   "timer": {
     "title": "Timer",

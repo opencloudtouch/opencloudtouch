@@ -288,7 +288,7 @@
     "creating": "Skapar...",
     "standby": "Standby",
     "loadingZones": "Laddar zoner...",
-    "errorLoading": "Laddningsfel",
+    "errorLoading": "Zonerna kunde inte laddas. Dina zoner är oförändrade.",
     "activeZones": "Aktiva zoner",
     "noActiveZones": "Inga aktiva zoner",
     "noActiveZonesHint": "Välj minst 2 enheter för att skapa en zon.",
@@ -1158,7 +1158,8 @@
           "title": "Högtalarens språk har inte lästs"
         }
       }
-    }
+    },
+    "loadError": "Diagnosen kunde inte laddas. Inget har ändrats."
   },
   "deviceRename": {
     "clickToEdit": "Klicka för att byta namn",
@@ -1604,7 +1605,8 @@
     "delete": "Ta bort",
     "deleteTitle": "Ta bort den här säkerhetskopian?",
     "deleteWarning": "Säkerhetskopian tas bort från servern.",
-    "deleted": "Säkerhetskopian borttagen."
+    "deleted": "Säkerhetskopian borttagen.",
+    "loadError": "Säkerhetskopiorna kunde inte laddas. Sparade säkerhetskopior är oförändrade."
   },
   "alarms": {
     "title": "Larm",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Höj volymen långsamt",
     "raiseVolumeHint": "Börjar tyst och stiger till högtalarens egen volym.",
     "playsFor": "spelar {{minutes}} min",
-    "playsUnlimited": "spelar tills den stängs av"
+    "playsUnlimited": "spelar tills den stängs av",
+    "loadError": "Alarmen kunde inte laddas. Sparade alarm är oförändrade."
   },
   "timer": {
     "title": "Timers",

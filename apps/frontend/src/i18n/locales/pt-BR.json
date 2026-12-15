@@ -288,7 +288,7 @@
     "creating": "Criando...",
     "standby": "Em espera",
     "loadingZones": "Carregando zonas...",
-    "errorLoading": "Erro ao carregar",
+    "errorLoading": "Não foi possível carregar as zonas. Suas zonas não foram alteradas.",
     "activeZones": "Zonas ativas",
     "noActiveZones": "Nenhuma zona ativa",
     "noActiveZonesHint": "Selecione pelo menos 2 dispositivos para criar uma zona.",
@@ -1158,7 +1158,8 @@
           "title": "Idioma da caixa de som não lido"
         }
       }
-    }
+    },
+    "loadError": "Não foi possível carregar o diagnóstico. Nada foi alterado."
   },
   "deviceRename": {
     "clickToEdit": "Clique para renomear",
@@ -1604,7 +1605,8 @@
     "delete": "Excluir",
     "deleteTitle": "Excluir este backup?",
     "deleteWarning": "Este backup é excluído do servidor.",
-    "deleted": "Backup excluído."
+    "deleted": "Backup excluído.",
+    "loadError": "Não foi possível carregar os backups. Os backups salvos não foram alterados."
   },
   "alarms": {
     "title": "Alarmes",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Aumentar o volume aos poucos",
     "raiseVolumeHint": "Começa baixo e sobe até o volume próprio da caixa de som.",
     "playsFor": "toca por {{minutes}} min",
-    "playsUnlimited": "toca até ser desligada"
+    "playsUnlimited": "toca até ser desligada",
+    "loadError": "Não foi possível carregar os despertadores. Os despertadores salvos não foram alterados."
   },
   "timer": {
     "title": "Temporizadores",

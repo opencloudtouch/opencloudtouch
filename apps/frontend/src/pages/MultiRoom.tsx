@@ -9,6 +9,7 @@ import type { ZoneInfo } from "../api/zones";
 import VolumeSlider from "../components/VolumeSlider";
 import NowPlaying from "../components/NowPlaying";
 import ConfirmDialog from "../components/ConfirmDialog";
+import LoadError from "../components/LoadError";
 import { DeviceNowPlaying } from "../components/DeviceNowPlaying";
 import { getCachedDeviceData } from "../utils/deviceDataCache";
 import StereoPairSection from "../components/StereoPairSection";
@@ -352,18 +353,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
     return (
       <div className="mr">
         <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
-        <div className="wz-status wz-status--error" role="alert">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.CircleX(24)}
-          </span>
-          <div className="wz-status-body">
-            <h2 className="wz-status-title">{t("multiroom.errorLoading")}</h2>
-            <p>{error}</p>
-            <button type="button" className="btn btn-outline" onClick={() => void refetch()}>
-              {t("common.retry")}
-            </button>
-          </div>
-        </div>
+        <LoadError message={t("multiroom.errorLoading")} onRetry={() => void refetch()} />
       </div>
     );
   }

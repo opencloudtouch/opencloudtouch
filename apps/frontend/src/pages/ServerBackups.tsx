@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
+import LoadError from "../components/LoadError";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useDevices } from "../hooks/useDevices";
 import {
@@ -25,7 +26,7 @@ type Pending = { kind: "restore" | "delete"; backup: ServerBackup } | null;
 function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: string }>) {
   const { t } = useTranslation();
   const [backups, setBackups] = useState<ServerBackup[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Pending>(null);
@@ -33,9 +34,9 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
   const load = useCallback(async () => {
     try {
       setBackups(await listBackups(deviceId));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(getErrorMessage(err));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     }
   }, [deviceId]);
 
@@ -79,16 +80,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
 
   let list: ReactNode;
   if (loadError) {
-    list = (
-      <div className="bk-error">
-        <p className="ui-field-error" role="alert">
-          {loadError}
-        </p>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>
-          {t("common.retry")}
-        </button>
-      </div>
-    );
+    list = <LoadError message={t("backups.loadError")} onRetry={() => void load()} />;
   } else if (backups === null) {
     list = <p className="ui-small">{t("backups.loading")}</p>;
   } else if (backups.length === 0) {

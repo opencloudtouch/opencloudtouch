@@ -288,7 +288,7 @@
     "creating": "作成中...",
     "standby": "スタンバイ",
     "loadingZones": "ゾーンを読み込んでいます...",
-    "errorLoading": "読み込みエラー",
+    "errorLoading": "ゾーンを読み込めませんでした。ゾーンは変更されていません。",
     "activeZones": "アクティブゾーン",
     "noActiveZones": "アクティブゾーンなし",
     "noActiveZonesHint": "ゾーンを作成するには少なくとも2つのデバイスを選択してください。",
@@ -1158,7 +1158,8 @@
           "title": "スピーカーの言語を読み取れませんでした"
         }
       }
-    }
+    },
+    "loadError": "診断を読み込めませんでした。何も変更されていません。"
   },
   "deviceRename": {
     "clickToEdit": "クリックして名前を変更",
@@ -1604,7 +1605,8 @@
     "delete": "削除",
     "deleteTitle": "このバックアップを削除しますか？",
     "deleteWarning": "このバックアップはサーバーから削除されます。",
-    "deleted": "バックアップを削除しました。"
+    "deleted": "バックアップを削除しました。",
+    "loadError": "バックアップを読み込めませんでした。保存済みのバックアップは変更されていません。"
   },
   "alarms": {
     "title": "アラーム",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "音量を徐々に上げる",
     "raiseVolumeHint": "小さい音で始め、スピーカー本来の音量まで上げます。",
     "playsFor": "{{minutes}}分再生",
-    "playsUnlimited": "オフにするまで再生"
+    "playsUnlimited": "オフにするまで再生",
+    "loadError": "アラームを読み込めませんでした。保存済みのアラームは変更されていません。"
   },
   "timer": {
     "title": "タイマー",

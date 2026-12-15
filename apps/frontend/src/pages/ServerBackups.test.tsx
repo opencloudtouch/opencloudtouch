@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import ServerBackups from "./ServerBackups";
 import * as api from "../api/backups";
+import { expectNoRawText } from "../../tests/unit/helpers/translatedError";
 
 vi.mock("../hooks/useDevices", () => ({
   useDevices: () => ({
@@ -101,7 +102,10 @@ describe("ServerBackups", () => {
       .mockRejectedValueOnce(new Error("Server unreachable"))
       .mockResolvedValue([BACKUP]);
     view();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Server unreachable");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The backups could not be loaded. Saved backups are unchanged."
+    );
+    expectNoRawText(document, "Server unreachable");
     expect(screen.queryByTestId("backup-empty")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));

@@ -288,7 +288,7 @@
     "creating": "Création...",
     "standby": "Veille",
     "loadingZones": "Chargement des zones...",
-    "errorLoading": "Erreur de chargement",
+    "errorLoading": "Les zones n'ont pas pu être chargées. Vos zones sont inchangées.",
     "activeZones": "Zones actives",
     "noActiveZones": "Aucune zone active",
     "noActiveZonesHint": "Sélectionnez au moins 2 appareils pour créer une zone.",
@@ -1158,7 +1158,8 @@
           "title": "Langue de l'enceinte non lue"
         }
       }
-    }
+    },
+    "loadError": "Le diagnostic n'a pas pu être chargé. Rien n'a été modifié."
   },
   "deviceRename": {
     "clickToEdit": "Cliquer pour renommer",
@@ -1604,7 +1605,8 @@
     "delete": "Supprimer",
     "deleteTitle": "Supprimer cette sauvegarde ?",
     "deleteWarning": "Cette sauvegarde est supprimée du serveur.",
-    "deleted": "Sauvegarde supprimée."
+    "deleted": "Sauvegarde supprimée.",
+    "loadError": "Les sauvegardes n'ont pas pu être chargées. Les sauvegardes enregistrées sont inchangées."
   },
   "alarms": {
     "title": "Réveils",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Augmenter le volume progressivement",
     "raiseVolumeHint": "Démarre doucement et monte jusqu'au volume propre de l'enceinte.",
     "playsFor": "joue {{minutes}} min",
-    "playsUnlimited": "joue jusqu'à l'arrêt"
+    "playsUnlimited": "joue jusqu'à l'arrêt",
+    "loadError": "Les réveils n'ont pas pu être chargés. Les réveils enregistrés sont inchangés."
   },
   "timer": {
     "title": "Minuteries",

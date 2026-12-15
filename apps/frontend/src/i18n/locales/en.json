@@ -288,7 +288,7 @@
     "creating": "Creating...",
     "standby": "Standby",
     "loadingZones": "Loading zones...",
-    "errorLoading": "Error loading",
+    "errorLoading": "The zones could not be loaded. Your zones are unchanged.",
     "activeZones": "Active Zones",
     "noActiveZones": "No active zones",
     "noActiveZonesHint": "Select at least 2 devices to create a zone.",
@@ -1158,7 +1158,8 @@
           "title": "Speaker language not read"
         }
       }
-    }
+    },
+    "loadError": "The diagnostics could not be loaded. Nothing was changed."
   },
   "deviceRename": {
     "clickToEdit": "Click to rename",
@@ -1604,7 +1605,8 @@
     "delete": "Delete",
     "deleteTitle": "Delete this backup?",
     "deleteWarning": "This backup is deleted from the server.",
-    "deleted": "Backup deleted."
+    "deleted": "Backup deleted.",
+    "loadError": "The backups could not be loaded. Saved backups are unchanged."
   },
   "alarms": {
     "title": "Alarms",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Raise volume slowly",
     "raiseVolumeHint": "Starts quietly and rises to the speaker's own volume.",
     "playsFor": "plays {{minutes}} min",
-    "playsUnlimited": "plays until switched off"
+    "playsUnlimited": "plays until switched off",
+    "loadError": "The alarms could not be loaded. Saved alarms are unchanged."
   },
   "timer": {
     "title": "Timers",

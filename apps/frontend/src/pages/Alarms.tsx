@@ -11,6 +11,7 @@ import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getDevicePresets } from "../api/presets";
 import ConfirmDialog from "../components/ConfirmDialog";
+import LoadError from "../components/LoadError";
 import { useDevices } from "../hooks/useDevices";
 import {
   createAlarm,
@@ -474,20 +475,7 @@ export default function Alarms() {
       )}
       <section className="dg-section" aria-label={t("alarms.title")}>
         {isLoading && <p className="ui-small">{t("alarms.loading")}</p>}
-        {error && (
-          <div className="al-error">
-            <p className="ui-field-error" role="alert">
-              {getErrorMessage(error)}
-            </p>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => void refetch()}
-            >
-              {t("common.retry")}
-            </button>
-          </div>
-        )}
+        {error && <LoadError message={t("alarms.loadError")} onRetry={() => void refetch()} />}
         {data && alarms.length === 0 && !editing && (
           <div className="ui-state" data-testid="alarm-empty">
             <div className="ui-state-icon" aria-hidden="true">

@@ -288,7 +288,7 @@
     "creating": "Creando...",
     "standby": "En espera",
     "loadingZones": "Cargando zonas...",
-    "errorLoading": "Error al cargar",
+    "errorLoading": "No se pudieron cargar las zonas. Tus zonas no han cambiado.",
     "activeZones": "Zonas activas",
     "noActiveZones": "No hay zonas activas",
     "noActiveZonesHint": "Seleccione al menos 2 dispositivos para crear una zona.",
@@ -1158,7 +1158,8 @@
           "title": "Idioma del altavoz no leído"
         }
       }
-    }
+    },
+    "loadError": "No se pudo cargar el diagnóstico. No se ha cambiado nada."
   },
   "deviceRename": {
     "clickToEdit": "Haz clic para renombrar",
@@ -1604,7 +1605,8 @@
     "delete": "Eliminar",
     "deleteTitle": "¿Eliminar esta copia?",
     "deleteWarning": "Esta copia se elimina del servidor.",
-    "deleted": "Copia eliminada."
+    "deleted": "Copia eliminada.",
+    "loadError": "No se pudieron cargar las copias de seguridad. Las copias guardadas no han cambiado."
   },
   "alarms": {
     "title": "Alarmas",
@@ -1654,7 +1656,8 @@
     "raiseVolume": "Subir el volumen poco a poco",
     "raiseVolumeHint": "Empieza bajo y sube hasta el volumen propio del altavoz.",
     "playsFor": "suena {{minutes}} min",
-    "playsUnlimited": "suena hasta que se apague"
+    "playsUnlimited": "suena hasta que se apague",
+    "loadError": "No se pudieron cargar las alarmas. Las alarmas guardadas no han cambiado."
   },
   "timer": {
     "title": "Temporizadores",

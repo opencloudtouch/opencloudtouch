@@ -85,7 +85,9 @@ describe("Diagnostics Page", () => {
     );
     await waitFor(() => {
       expectNoRawText(document, "Network failure");
-      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "The diagnostics could not be loaded. Nothing was changed."
+      );
     });
   });
 

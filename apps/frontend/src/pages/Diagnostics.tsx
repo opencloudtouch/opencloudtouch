@@ -8,6 +8,7 @@ import { useToast } from "../contexts/ToastContext";
 import StatusBadge from "../components/StatusBadge";
 import type { SetupStatus } from "../api/setup";
 import { Icon } from "../components/Icon";
+import LoadError from "../components/LoadError";
 import BackToAbout from "../components/BackToAbout";
 import DeviceDiagnosis from "../components/DeviceDiagnosis";
 import "./Diagnostics.css";
@@ -88,19 +89,19 @@ export default function Diagnostics() {
   const { show: showToast } = useToast();
   const [data, setData] = useState<DiagnosticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   const load = useCallback(() => {
     let cancelled = false;
     setLoading(true);
-    setError(null);
+    setError(false);
     getDiagnostics()
       .then((result) => {
         if (!cancelled) setData(result);
       })
-      .catch((err) => {
-        if (!cancelled) setError(userErrorMessage(err));
+      .catch(() => {
+        if (!cancelled) setError(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -150,15 +151,7 @@ export default function Diagnostics() {
       <div className="dg">
         <BackToAbout />
         <h1 className="ui-h1">{t("diagnostics.title")}</h1>
-        <div className="ui-state ui-state--error" role="alert">
-          <div className="ui-state-icon" aria-hidden="true">
-            {Icon.CircleX(32)}
-          </div>
-          <p>{error}</p>
-          <button type="button" className="btn btn-outline" onClick={() => void load()}>
-            {t("common.retry")}
-          </button>
-        </div>
+        <LoadError message={t("diagnostics.loadError")} onRetry={() => void load()} />
       </div>
     );
   }

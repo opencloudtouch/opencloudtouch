@@ -1895,6 +1895,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T73 — Ladefehler: ein Satz, ein Symbol, „Erneut versuchen“
+
+| | |
+|---|---|
+| **Was wurde geändert** | Schlägt das Laden von Wecker, Diagnose, Server-Sicherungen oder Zonen fehl, erscheint immer dieselbe Karte: ein rotes Symbol, ein Satz, was fehlgeschlagen ist und dass die gespeicherten Daten unverändert sind („Die Wecker konnten nicht geladen werden. Gespeicherte Wecker sind unverändert.“), und der Knopf „Erneut versuchen“. |
+| **Altes Verhalten** | Die Seiten zeigten den rohen Fehlertext des Servers (z. B. „Server unreachable“) und unterschiedlich gestaltete Fehlerblöcke; die Zonen hatten eine Überschrift „Error loading“ plus Rohtext. |
+| **Vorher** | OCT läuft, mindestens ein Lautsprecher bekannt. Zum Auslösen des Fehlers OCT kurz anhalten und die Seite neu laden (oder im Browser die Netzwerkverbindung kappen). |
+
+**Schritte**
+1. OCT anhalten, dann „Wecker“ im Menü öffnen (Seite neu laden).
+2. Dasselbe mit „Diagnose“, „Server-Sicherungen“ (Einstellungen > Wiederherstellung) und „Multi-Room“.
+3. OCT wieder starten und „Erneut versuchen“ drücken.
+
+**Erwartet**
+- Schritt 1 und 2: je eine Karte mit rotem Symbol, einem Satz („… konnten nicht geladen werden. … unverändert.“) und dem Knopf „Erneut versuchen“; kein englischer oder technischer Fehlertext; nirgends eine leere Liste („Noch kein Wecker“, „Noch keine Sicherung“).
+- Schritt 3: die Daten erscheinen, die Karte verschwindet.
+
+**Automatisch:** `apps/frontend/tests/unit/components/LoadError.test.tsx`, `src/pages/Alarms.test.tsx`, `Diagnostics.test.tsx`, `ServerBackups.test.tsx`, `tests/unit/MultiRoom.test.tsx`. Hardware: `tests/hardware-pw/load-error.spec.ts` (nur lesend); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

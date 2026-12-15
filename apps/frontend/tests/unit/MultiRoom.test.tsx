@@ -478,8 +478,10 @@ describe("MultiRoom - Loading & Error States", () => {
     mockZonesState = { zones: [], isLoading: false, error: "Network Error" };
     render(<MultiRoom devices={mockDevices} />);
 
-    expect(screen.getByText(/Error loading/i)).toBeInTheDocument();
-    expect(screen.getByText("Network Error")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The zones could not be loaded. Your zones are unchanged."
+    );
+    expect(screen.queryByText("Network Error")).not.toBeInTheDocument();
   });
 
   test("error state offers Retry that refetches the zones", () => {
