@@ -1559,6 +1559,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T59 — Zwei Sicherungen an einem Tag: keine überschreibt die andere
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Sicherung im Einrichtungsassistenten trägt jetzt Datum und Uhrzeit (UTC) im Namen, zum Beispiel `soundtouch-<Gerät>-20261215-174500-rootfs.tar`. Eine vorhandene Datei wird nie überschrieben; gäbe es den Namen schon, bricht die Sicherung mit einer Meldung ab. Die Wiederherstellung zeigt jede Sicherung des Lautsprechers mit Datum und Uhrzeit zur Auswahl, ältere Sicherungen nur mit Datum. Die Zusammenfassung am Ende des Assistenten nennt den echten Ordner der Sicherung. |
+| **Altes Verhalten** | Der Name trug nur das Datum. Eine zweite Sicherung am selben Tag ersetzte die erste, damit konnte der Originalzustand des Lautsprechers verloren gehen. Die Wiederherstellung bot nur die neueste Sicherung an. Die Zusammenfassung zeigte immer `USB:/oct-backup`. |
+| **Vorher** | Ein Lautsprecher mit USB-Stick, den der Einrichtungsassistent erreicht. Auf dem Stick darf schon eine ältere Sicherung liegen. |
+
+**Schritte**
+1. Den Einrichtungsassistenten starten und bis zum Schritt „Backup erstellen“ gehen; das Backup anlegen.
+2. Den Assistenten zu Ende führen und in der Zusammenfassung den „Backup-Speicherort“ lesen.
+3. Den Assistenten am selben Tag noch einmal starten und wieder eine Sicherung anlegen.
+4. Den Wiederherstellungsassistenten starten, „Aus Backup wiederherstellen“ wählen und warten, bis die Suche fertig ist.
+5. In der Auswahl „Backup vom“ die ältere Sicherung wählen und die Dateiliste ansehen. Danach mit „Zurück“ abbrechen, ohne wiederherzustellen.
+
+**Erwartet**
+- Schritt 2: der Ordner ist der echte Ordner auf dem Stick (zum Beispiel `/media/sda1/oct-backup`), nicht `USB:/oct-backup`.
+- Schritt 4: die Auswahl zeigt beide Sicherungen von heute mit Datum und Uhrzeit (neueste zuerst) und ältere Sicherungen nur mit Datum.
+- Schritt 5: die Dateinamen in der Liste tragen die Uhrzeit der gewählten Sicherung; beide Sicherungen sind noch da.
+
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/setup/test_backup_service.py` „TestBackupNamesWithTime“, `test_restore_service.py` „TestBackupSetsWithTime“, `apps/frontend/tests/unit/BackupScan.test.tsx`, `tests/unit/pages/SetupWizard.test.tsx` „backup path in the summary“). Ein Hardware-Test fehlt noch (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
