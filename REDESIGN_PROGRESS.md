@@ -1044,7 +1044,13 @@ Closes the open hardware item of task 71 (wizard path).
   speaker's own. A connected speaker stores a rename only after OCT answered 200 (0x2bfd7c,
   0x2d3c36), so OCT cannot miss it. Remaining case: a rename while the speaker is not connected to
   an account. Checked on the Testgeraet (2026-12-14, test OCT, restart): the answer carries the name
-  and the speaker keeps it, umlaut included. That a different name is taken over stays static.
+  and the speaker keeps it, umlaut included. Checked again on the Testgeraet (2026-12-15): the name
+  was changed only in the test OCT, the speaker was restarted, fetched `/full` and then reported
+  "OCT Namenstest" in `/info`; it sent no rename back. A different name is taken over (device).
+  Side finding: the name lives in `SystemConfigurationDB.xml`, which a restore of the OCT files does
+  not write back; it was set back with `POST /name`.
+- **GAP-37, catalogue:** all error messages the speaker can send, how to trigger them and where OCT
+  shows them today are in `docs/firmware/speaker-error-messages.md`.
 - **GAP-12, header found and left out by decision:** the speaker reads exactly `Authorization`, copies
   the value unchecked (`STSOAuth2::UseBoseAuthServer`, libSTSClient 0x10effc) into the token refresh of
   Spotify and Amazon and logs it. A made-up value has no use while OCT has no sign-in server, so a first
