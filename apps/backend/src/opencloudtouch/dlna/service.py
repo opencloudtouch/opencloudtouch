@@ -418,6 +418,17 @@ class DlnaService:
             )
         return await self.search_status(server_id)
 
+    async def is_hidden(self, server_id: str) -> bool:
+        """True if the user hid this server from the source dialog."""
+        return self._probe_repo is not None and await self._probe_repo.is_hidden(
+            server_id
+        )
+
+    async def set_hidden(self, server_id: str, *, hidden: bool) -> None:
+        """The user hides a server from the source dialog or shows it again."""
+        if self._probe_repo is not None:
+            await self._probe_repo.set_hidden(server_id, hidden)
+
     async def retest_search(self, server: DlnaServer) -> RetestResult:
         """Probe again; a pass switches back on only what OCT switched off itself."""
         before = await self.search_status(server.id)

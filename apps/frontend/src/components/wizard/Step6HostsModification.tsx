@@ -101,6 +101,7 @@ export default function Step6HostsModification({
       nextDisabledReason={t("setup.wizard.step6.nextDisabled")}
     >
       <div className="hosts-modification">
+        <p className="hosts-hint wz-hint">{t("setup.wizard.step6.scopeHint")}</p>
         {/* Configuration: stays visible until the change succeeded, so a failure can be repeated */}
         {!modifyData?.success && (
           <div className="hosts-config-section">
@@ -134,6 +135,7 @@ export default function Step6HostsModification({
                 {REQUIRED_DOMAINS.map((domain) => (
                   <label key={domain} className="hosts-domain-item required">
                     <input
+                      className="ui-check"
                       type="checkbox"
                       checked={selectedDomains.includes(domain)}
                       onChange={() => handleDomainToggle(domain)}
@@ -158,6 +160,7 @@ export default function Step6HostsModification({
                 {OPTIONAL_DOMAINS.map((domain) => (
                   <label key={domain} className="hosts-domain-item">
                     <input
+                      className="ui-check"
                       type="checkbox"
                       checked={selectedDomains.includes(domain)}
                       onChange={() => handleDomainToggle(domain)}

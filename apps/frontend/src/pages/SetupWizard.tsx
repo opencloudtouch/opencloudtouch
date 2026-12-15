@@ -325,6 +325,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreChoice
             stepNumber={1}
+            deviceId={id}
             onCleanRestore={() => {
               setRestoreType("clean");
               setRestoreStep(3); // Skip backup scan
@@ -372,7 +373,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreVerification
             stepNumber={4}
-            deviceIp={ip}
+            deviceId={id}
+            restoreType={restoreType}
             onVerified={() => setRestoreStep(5)}
             onPrevious={() => setRestoreStep(3)}
           />

@@ -5,6 +5,7 @@ CRUD endpoints for device management. Discovery endpoints extracted to discovery
 
 import logging
 from collections.abc import Awaitable
+from datetime import UTC, datetime
 from dataclasses import replace
 from typing import Annotated, Literal, TypeVar
 
@@ -20,8 +21,11 @@ from opencloudtouch.core.dependencies import (
     get_device_service,
     get_device_state_manager,
     get_preset_service,
+    get_sleep_timer_service,
+    get_wake_timer_service,
 )
 from opencloudtouch.core.exceptions import (
+    CodedApiError,
     DeviceConnectionError,
     DeviceNotFoundError,
     DomainValidationError,
@@ -32,7 +36,10 @@ from opencloudtouch.devices.client import (
     ContentItem,
     NowPlayingInfo,
 )
+from opencloudtouch.devices.api.event_models import DeviceCapabilitiesResponse
 from opencloudtouch.devices.service import DeviceService
+from opencloudtouch.devices.services.sleep_timer import SleepTimer, SleepTimerService
+from opencloudtouch.devices.services.wake_timer import WakeTimer, WakeTimerService
 from opencloudtouch.devices.state import DeviceState, DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.devices.websocket.icy_worker import RADIO_SOURCES
@@ -80,7 +87,12 @@ async def _device_op(
         if state_manager:
             await state_manager.mark_device_offline(device_id)
         raise
-    except (DeviceNotFoundError, DomainValidationError, HTTPException):
+    except (
+        CodedApiError,
+        DeviceNotFoundError,
+        DomainValidationError,
+        HTTPException,
+    ):
         raise
     except Exception as e:
         logger.exception("Failed to %s for device %s", action, device_id)
@@ -226,7 +238,7 @@ async def get_device(
     return device.to_dict()
 
 
-@router.get("/{device_id}/capabilities")
+@router.get("/{device_id}/capabilities", response_model=DeviceCapabilitiesResponse)
 async def get_device_capabilities_endpoint(
     device_id: str,
     device_service: Annotated[DeviceService, Depends(get_device_service)],
@@ -347,7 +359,9 @@ async def press_key(
     """
     Simulate a key press on a device.
 
-    Used for E2E testing to trigger preset playback without physical button press.
+    The answer means the speaker accepted the key, not that it acted: transport keys are
+    no-ops on AUX, Bluetooth and in standby (GAP-42). The effect shows in the SSE
+    ``now_playing`` events; shuffle/repeat keys add the settings read back.
 
     Args:
         device_id: Device ID
@@ -365,7 +379,7 @@ async def press_key(
     Example:
         POST /api/devices/AABBCC112233/key?key=PRESET_1&state=both
     """
-    message = {"message": f"Key {key} pressed successfully", "device_id": device_id}
+    message = {"message": f"Key {key} accepted by the speaker", "device_id": device_id}
     if key not in SHUFFLE_REPEAT_KEYS:
         await _device_op(
             device_id, "press key", device_service.press_key(device_id, key, state)
@@ -899,3 +913,127 @@ async def play_item(
 async def play_recent(device_id: str, play: PlayServiceDep) -> PlayResponse:
     """Play the newest playable item of OCT's recents for this device."""
     return _play_response(device_id, await play.play_recent(device_id))
+
+
+# --- Sleep timer (Milestone 11; the SoundTouch 10 has none, pkg-11 section 9) ------------
+
+
+_SERVER_TIME = "OCT's clock at the answer; the browser's clock may differ"
+
+
+class SleepTimerRequest(BaseModel):
+    minutes: StrictInt = Field(ge=1, le=240, description="Minutes until standby")
+
+
+class SleepTimerResponse(BaseModel):
+    """A running timer, or ``ends_at`` null when there is none."""
+
+    device_id: str
+    server_time: datetime = Field(description=_SERVER_TIME)
+    ends_at: datetime | None = None
+    fading: bool = False
+    devices: list[str] = Field(
+        default_factory=list, description="The speaker, then the members of its zone"
+    )
+
+
+def _timer_response(device_id: str, timer: SleepTimer | None) -> SleepTimerResponse:
+    if timer is None:
+        return SleepTimerResponse(device_id=device_id, server_time=datetime.now(UTC))
+    return SleepTimerResponse(
+        device_id=device_id,
+        server_time=datetime.now(UTC),
+        ends_at=timer.ends_at,
+        fading=timer.fading,
+        devices=timer.devices,
+    )
+
+
+SleepTimers = Annotated[SleepTimerService, Depends(get_sleep_timer_service)]
+
+
+@router.put(
+    "/{device_id}/sleep-timer",
+    responses={404: {"description": "Device not found"}},
+)
+async def set_sleep_timer(
+    device_id: str, body: SleepTimerRequest, timers: SleepTimers
+) -> SleepTimerResponse:
+    """Put the speaker (a zone master: the whole zone) into standby after *minutes*.
+
+    The last minute fades the volume down; after standby the volume is set back. A new
+    timer replaces a running one. A running timer survives an OCT restart.
+    """
+    try:
+        timer = await timers.start(device_id, body.minutes)
+    except LookupError as exc:
+        raise DeviceNotFoundError(device_id) from exc
+    return _timer_response(device_id, timer)
+
+
+@router.get("/{device_id}/sleep-timer")
+async def get_sleep_timer(device_id: str, timers: SleepTimers) -> SleepTimerResponse:
+    """The running timer of the speaker, if any."""
+    return _timer_response(device_id, timers.get(device_id))
+
+
+@router.delete("/{device_id}/sleep-timer", status_code=204)
+async def cancel_sleep_timer(device_id: str, timers: SleepTimers) -> None:
+    """Cancel the speaker's timer; a fade in progress gets its volume back."""
+    await timers.cancel(device_id)
+
+
+class WakeTimerRequest(BaseModel):
+    seconds: StrictInt = Field(
+        ge=60, le=86400, description="Seconds from now until the speaker is switched on"
+    )
+
+
+class WakeTimerResponse(BaseModel):
+    """A running wake timer, or ``wakes_at`` null when there is none."""
+
+    device_id: str
+    server_time: datetime = Field(description=_SERVER_TIME)
+    wakes_at: datetime | None = None
+
+
+WakeTimers = Annotated[WakeTimerService, Depends(get_wake_timer_service)]
+
+
+def _wake_response(device_id: str, timer: WakeTimer | None) -> WakeTimerResponse:
+    return WakeTimerResponse(
+        device_id=device_id,
+        server_time=datetime.now(UTC),
+        wakes_at=timer.wakes_at if timer else None,
+    )
+
+
+@router.put(
+    "/{device_id}/wake-timer",
+    responses={404: {"description": "Device not found"}},
+)
+async def set_wake_timer(
+    device_id: str, body: WakeTimerRequest, timers: WakeTimers
+) -> WakeTimerResponse:
+    """Switch the speaker on once after *seconds* (POWER only if it is in standby).
+
+    The standby volume is kept. A new timer replaces a running one. A running timer survives
+    an OCT restart; a time that passed while OCT was down is dropped.
+    """
+    try:
+        timer = await timers.start(device_id, body.seconds)
+    except LookupError as exc:
+        raise DeviceNotFoundError(device_id) from exc
+    return _wake_response(device_id, timer)
+
+
+@router.get("/{device_id}/wake-timer")
+async def get_wake_timer(device_id: str, timers: WakeTimers) -> WakeTimerResponse:
+    """The running wake timer of the speaker, if any."""
+    return _wake_response(device_id, timers.get(device_id))
+
+
+@router.delete("/{device_id}/wake-timer", status_code=204)
+async def cancel_wake_timer(device_id: str, timers: WakeTimers) -> None:
+    """Cancel the speaker's wake timer."""
+    await timers.cancel(device_id)

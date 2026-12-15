@@ -23,7 +23,7 @@
   height: 18px;
   border-width: 1px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   background: transparent;
 }
 .sp-role .sp-side--LEFT {

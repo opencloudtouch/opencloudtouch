@@ -222,11 +222,11 @@ class TestOrionStationPlayback:
         assert stream["hasPlaylist"] is True
         assert stream["isRealtime"] is True
 
-    def test_https_stream_converted_to_http(self, client):
-        """Test that HTTPS streams are automatically converted to HTTP.
+    def test_https_stream_is_kept(self, client):
+        """HTTPS streams are passed on unchanged (GAP-15).
 
-        Bose SoundTouch devices cannot play HTTPS streams directly.
-        The Orion adapter should convert https:// to http://.
+        Verified on a SoundTouch 10 (firmware 27.0.6): HTTPS streams play over TLS, while
+        the old https -> http rewrite broke stations without an HTTP variant.
         """
         # Arrange - HTTPS stream URL
         https_url = "https://ukw.hoerradar.de/DESNLEJ002APO08920"
@@ -238,16 +238,10 @@ class TestOrionStationPlayback:
             f"/core02/svc-bmx-adapter-orion/prod/orion/station?data={data}"
         )
 
-        # Assert - URL should be converted to HTTP
         assert response.status_code == 200
         body = response.json()
-        assert (
-            body["audio"]["streamUrl"] == "http://ukw.hoerradar.de/DESNLEJ002APO08920"
-        )
-        assert (
-            body["audio"]["streams"][0]["streamUrl"]
-            == "http://ukw.hoerradar.de/DESNLEJ002APO08920"
-        )
+        assert body["audio"]["streamUrl"] == https_url
+        assert body["audio"]["streams"][0]["streamUrl"] == https_url
 
     def test_http_stream_not_modified(self, client):
         """Test that HTTP streams are not modified."""

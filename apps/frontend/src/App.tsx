@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { ToastProvider } from "./contexts/ToastContext";
 import { DeviceEventProvider } from "./contexts/DeviceEventContext";
+import ConnectionBanner from "./components/ConnectionBanner";
 import { MotionConfig } from "framer-motion";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import Navigation from "./components/Navigation";
@@ -15,6 +16,9 @@ import Settings from "./pages/Settings";
 import About from "./pages/About";
 import Licenses from "./pages/Licenses";
 import Diagnostics from "./pages/Diagnostics";
+import EmergencyRecovery from "./pages/EmergencyRecovery";
+import ServerBackups from "./pages/ServerBackups";
+import Alarms from "./pages/Alarms";
 import SetupWizard from "./pages/SetupWizard";
 import NotFound from "./pages/NotFound";
 import { Device } from "./api/devices";
@@ -121,6 +125,7 @@ function AppRouter({
         element={
           devices.length === 0 ? (
             <div className="app">
+              <ConnectionBanner />
               <main id="main-content" className="app-main" tabIndex={-1}>
                 <EmptyState />
               </main>
@@ -142,6 +147,7 @@ function AppRouter({
             <header className="app-header" data-test="app-header">
               <Navigation />
             </header>
+            <ConnectionBanner />
             <main id="main-content" tabIndex={-1} className="app-main">
               <Routes>
                 {/* Setup Wizard — always available, manages its own loading/empty states */}
@@ -179,8 +185,11 @@ function AppRouter({
                             />
                           }
                         />
+                        <Route path="/alarms" element={<Alarms />} />
                         <Route path="/settings" element={<Settings />} />
                         <Route path="/diagnostics" element={<Diagnostics />} />
+                        <Route path="/recovery/emergency" element={<EmergencyRecovery />} />
+                        <Route path="/recovery/backups" element={<ServerBackups />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/licenses" element={<Licenses />} />
                         <Route path="*" element={<NotFound />} />

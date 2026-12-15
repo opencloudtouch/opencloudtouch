@@ -64,7 +64,7 @@ export function clearDeviceDataCache(): void {
   inflight.clear();
 }
 
-function preloadImage(url: string | undefined): void {
+function preloadImage(url: string | null | undefined): void {
   if (!url || typeof Image === "undefined") return;
   const img = new Image();
   img.src = url; // the browser caches it, the card shows the cover without a flash

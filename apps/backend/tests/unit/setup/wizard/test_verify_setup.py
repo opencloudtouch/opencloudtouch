@@ -8,6 +8,8 @@ from opencloudtouch.setup.persistence_service import _PERSISTENCE_DIR
 from opencloudtouch.setup.ssh_client import CommandResult
 from opencloudtouch.setup.wizard import WizardService
 
+_STEP8 = "opencloudtouch.setup.wizard.step8_finalize_verify"
+
 FULL_SOURCES_XML = """<?xml version="1.0" encoding="UTF-8" ?>
 <sources>
     <source displayName="AIRPLAY"><sourceKey type="AIRPLAY" account="" /></source>
@@ -39,8 +41,8 @@ BOSE_CONFIG = """<?xml version="1.0" ?>
 GOOD_SYS_CONFIG = """<?xml version="1.0" encoding="UTF-8" ?>
 <SystemConfiguration>
     <AccountUUID>5448503</AccountUUID>
-    <acctMode>local</acctMode>
-    <isMultiDeviceAccount>true</isMultiDeviceAccount>
+    <acctMode>global</acctMode>
+    <isMultiDeviceAccount>false</isMultiDeviceAccount>
 </SystemConfiguration>"""
 
 GOOD_HOSTS = """127.0.0.1 localhost
@@ -228,6 +230,7 @@ class TestVerifySourcesIncomplete:
         )
 
         with (
+            patch(f"{_STEP8}._FLUSH_POLL_SECONDS", 0),
             patch(
                 "opencloudtouch.setup.wizard.step8_finalize_verify.check_marge_account_uuid",
                 new_callable=AsyncMock,
@@ -586,3 +589,72 @@ class TestUuidInDbSharedAccount:
         )
 
         assert checks == [("uuid_in_db", False)]
+
+
+class TestVerifyWaitsForTheFirmwareFlush:
+    """Hardware finding (wizard-pairing spec, 2026-12-05): verify ran within a second of the
+    speaker's /full, before BoseApp wrote Sources.xml and SystemConfigurationDB.xml."""
+
+    @staticmethod
+    def _checks(*failed: str) -> list[dict]:
+        names = [
+            "uuid_present",
+            "sources_complete",
+            "hosts_oct_block",
+            "system_config_uuid_match",
+        ]
+        return [
+            {"name": n, "passed": n not in failed, "message": "", "details": {}}
+            for n in names
+        ]
+
+    @pytest.mark.asyncio
+    async def test_retries_while_only_firmware_written_files_lag(self):
+        service = WizardService(device_repo=AsyncMock())
+        passes = [
+            self._checks("sources_complete", "system_config_uuid_match"),
+            self._checks("system_config_uuid_match"),
+            self._checks(),
+        ]
+        with (
+            patch.object(service, "_verify_pass", AsyncMock(side_effect=passes)) as run,
+            patch(f"{_STEP8}._FLUSH_POLL_SECONDS", 0),
+        ):
+            result = await service.verify_setup("192.168.1.10", "DEV1", "192.168.1.50")
+
+        assert result["success"] is True
+        assert run.await_count == 3
+
+    @pytest.mark.asyncio
+    async def test_other_failures_are_reported_at_once(self):
+        service = WizardService(device_repo=AsyncMock())
+        with (
+            patch.object(
+                service,
+                "_verify_pass",
+                AsyncMock(
+                    return_value=self._checks("hosts_oct_block", "sources_complete")
+                ),
+            ) as run,
+            patch(f"{_STEP8}._FLUSH_POLL_SECONDS", 0),
+        ):
+            result = await service.verify_setup("192.168.1.10", "DEV1", "192.168.1.50")
+
+        assert result["success"] is False
+        assert run.await_count == 1
+
+    @pytest.mark.asyncio
+    async def test_a_file_that_never_appears_fails_after_the_bound(self):
+        service = WizardService(device_repo=AsyncMock())
+        with (
+            patch.object(
+                service,
+                "_verify_pass",
+                AsyncMock(return_value=self._checks("system_config_uuid_match")),
+            ) as run,
+            patch(f"{_STEP8}._FLUSH_POLL_SECONDS", 0),
+        ):
+            result = await service.verify_setup("192.168.1.10", "DEV1", "192.168.1.50")
+
+        assert result["success"] is False
+        assert run.await_count == 6

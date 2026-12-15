@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { getDiagnostics, DiagnosticsResponse } from "../api/diagnostics";
 import { downloadDiagnostics } from "../api/bugReport";
 import { getLogEntries } from "../utils/logBuffer";
@@ -8,6 +9,7 @@ import StatusBadge from "../components/StatusBadge";
 import type { SetupStatus } from "../api/setup";
 import { Icon } from "../components/Icon";
 import BackToAbout from "../components/BackToAbout";
+import DeviceDiagnosis from "../components/DeviceDiagnosis";
 import "./Diagnostics.css";
 import { userErrorMessage } from "../utils/errorMessages";
 
@@ -89,8 +91,10 @@ export default function Diagnostics() {
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
     getDiagnostics()
       .then((result) => {
         if (!cancelled) setData(result);
@@ -105,6 +109,8 @@ export default function Diagnostics() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => load(), [load]);
 
   const handleDownload = async () => {
     if (downloading) return; // aria-disabled instead of disabled, so the button keeps focus and <main> keeps a focusable element
@@ -149,6 +155,9 @@ export default function Diagnostics() {
             {Icon.CircleX(32)}
           </div>
           <p>{error}</p>
+          <button type="button" className="btn btn-outline" onClick={() => void load()}>
+            {t("common.retry")}
+          </button>
         </div>
       </div>
     );
@@ -184,6 +193,10 @@ export default function Diagnostics() {
           </button>
         </div>
       </div>
+      <p className="ui-small dg-links">
+        <Link to="/recovery/emergency">{t("emergency.linkHint")}</Link>
+        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
+      </p>
 
       {/* Server Info */}
       <div className="dg-pair">
@@ -288,6 +301,7 @@ export default function Diagnostics() {
                     />
                   </Row>
                 </dl>
+                <DeviceDiagnosis deviceId={device.device_id} />
               </article>
             ))}
           </div>

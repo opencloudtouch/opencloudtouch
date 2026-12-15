@@ -21,6 +21,20 @@
   --fs-md: 14px;
   --fs-small: 13px;
   --fs-xs: 12px;
+  --fs-2xs: 11px;
+  --fs-hero: 28px;
+  --fs-herolg: 34px;
+  --fs-glyphsm: 56px;
+  --fs-glyphmd: 60px;
+  --fs-glyphlg: 72px;
+  --fs-glyphxl: 80px;
+  /* extra palette (solid danger fill, gold, amber) */
+  --color-danger-solid: #c62828;
+  --color-gold: #f5c542;
+  --color-gold-deep: #e8a92b;
+  --amber-900: #92400e;
+  --amber-300: #fcd34d;
+  --amber-200: #fde68a;
   /* elevation */
   --elev-card: none;
   --elev-modal: var(--shadow-lg);
@@ -371,6 +385,70 @@
 }
 .ui-select {
   color-scheme: dark;
+}
+/* Open list in the app's look (rounded card, like the language menu). Browsers without
+   customizable selects keep their native list; the closed control looks the same everywhere. */
+@supports (appearance: base-select) {
+  .ui-select,
+  .ui-select::picker(select) {
+    appearance: base-select;
+  }
+  .ui-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .ui-select:disabled {
+    cursor: not-allowed;
+  }
+  .ui-select::picker-icon {
+    color: var(--color-text-secondary);
+    transition: rotate 0.15s;
+  }
+  .ui-select:open::picker-icon {
+    rotate: 180deg;
+  }
+  .ui-select::picker(select) {
+    box-sizing: border-box;
+    margin-block: 4px;
+    padding: 4px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--elev-modal);
+  }
+  .ui-select option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--touch-target-min);
+    padding: 0 12px;
+    border-radius: var(--border-radius-sm);
+    background: none;
+    color: var(--text-primary);
+    font: 16px var(--font-sans);
+    cursor: pointer;
+  }
+  .ui-select option:hover,
+  .ui-select option:focus-visible {
+    background: var(--bg-tertiary);
+  }
+  .ui-select option:checked {
+    background: rgba(var(--primary-rgb), 0.15);
+    color: var(--color-text-primary);
+  }
+  .ui-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--primary-text);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-select::picker-icon {
+      transition: none;
+    }
+  }
 }
 .ui-input::placeholder,
 .ui-textarea::placeholder {
@@ -741,4 +819,54 @@ fieldset.ui-chips {
   .ui-switch[aria-checked="true"] .ui-switch-track::after {
     background: HighlightText;
   }
+}
+
+/* Checkbox inside a <label> row (the row is the 44px target): custom box instead of the OS widget */
+.ui-check {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--ui-control-border);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-dark);
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.ui-check::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--color-text-primary);
+  opacity: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.ui-check:checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.ui-check:checked::after {
+  opacity: 1;
+}
+.ui-check:focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+.ui-check:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* <output> (implicit role=status) is inline by default; the status lines were blocks */
+output.ui-small {
+  display: block;
 }

@@ -27,6 +27,7 @@ from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.client import StoredMusicItem
 from opencloudtouch.devices.marge_url import fetch_device_marge_url, points_at_this_oct
 from opencloudtouch.devices.repository import DeviceRepository
+from opencloudtouch.devices.websocket.connection import ConnectionState
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.presets.models import Preset, SourceTab
 from opencloudtouch.presets.parser import (
@@ -268,7 +269,7 @@ class PresetService:
         from opencloudtouch.devices.adapter import get_device_client
 
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
-        client = get_device_client(base_url)
+        client = await asyncio.to_thread(get_device_client, base_url)
         try:
             await client.store_preset(
                 device_id=device_id,
@@ -343,7 +344,7 @@ class PresetService:
             raise DeviceNotFoundError(device_id)
 
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR
-        client = get_device_client(base_url)
+        client = await asyncio.to_thread(get_device_client, base_url)
         try:
             item = await self._find_speaker_item(
                 client, server_id, parent_id, object_id, index
@@ -566,6 +567,24 @@ class PresetService:
         await self._publish_all(device_id)
         return count
 
+    async def on_connection_state(self, device_id: str, state: ConnectionState) -> None:
+        """WebSocket hook: take the speaker's presets over whenever OCT (re)connects (GAP-19).
+
+        While disconnected OCT misses the speaker's preset PUT and presetsUpdated event,
+        and the next /full would replace the user's preset with OCT's older list. The
+        speaker wins; an unreadable speaker keeps OCT's rows and is only logged.
+        """
+        if state != ConnectionState.CONNECTED:
+            return
+        try:
+            await self.sync_presets_from_device(device_id)
+        except Exception as exc:  # best effort: a reconnect must never fail on this
+            logger.warning(
+                "Preset reconcile after connect failed for %s: %s",
+                device_id,
+                type(exc).__name__,
+            )
+
     async def sync_presets_from_device(self, device_id: str) -> int | None:
         """Sync presets from the speaker (see ``_sync_from_device``) and publish them."""
         count = await self._sync_from_device(device_id)
@@ -661,12 +680,38 @@ class PresetService:
         )
         return False
 
-    async def _import_presets(self, device_id: str, root: Any) -> int | None:
+    async def adopt_speaker_presets(self, device_id: str) -> int:
+        """Take a speaker's presets over for the setup wizard, past the import gate.
+
+        The wizard moves the speaker to this OCT: after its reboot it fetches OCT's /full and
+        replaces its presets with OCT's list (GAP-19), so OCT must hold them first even while
+        the speaker still names another Marge server. Raises if the speaker cannot be read:
+        the caller must not reboot it then.
+        """
+        device = await self.device_repository.get_by_device_id(device_id)
+        if not device:
+            raise DeviceNotFoundError(device_id)
+        if os.getenv("OCT_MOCK_MODE", "false").lower() == "true":
+            return 0
+        root = parse_xml_string(await self._fetch_device_presets(device.ip))
+        count = await self._import_presets(device_id, root, gate=False) or 0
+        await self._publish_all(device_id)
+        logger.info(
+            "Adopted %d preset(s) of %s for the setup",
+            count,
+            clip_for_log(device_id, 64),
+        )
+        return count
+
+    async def _import_presets(
+        self, device_id: str, root: Any, gate: bool = True
+    ) -> int | None:
         """Store a speaker's <presets> list as the device's OCT rows (the one importer).
 
         Returns the number imported, or None when the gate kept the stored presets.
+        ``gate=False`` is only for the setup wizard (``adopt_speaker_presets``).
         """
-        if not await self._uses_this_oct(device_id):
+        if gate and not await self._uses_this_oct(device_id):
             return None
         slots_on_device = [elem.get("id") for elem in root.findall("preset")]
         parsed_presets = [
@@ -678,9 +723,10 @@ class PresetService:
 
         for preset in parsed_presets:
             existing = await self.repository.get_preset(device_id, preset.preset_number)
-            if existing and existing.station_url == preset.station_url:
+            if existing and _is_same_item(existing, preset):
                 # Same item: OCT keeps its metadata and identity (decision 9, L5, N2).
                 preset.station_uuid = existing.station_uuid
+                preset.station_url = existing.station_url
                 preset.source = existing.source
                 preset.station_homepage = existing.station_homepage
                 preset.station_artist = existing.station_artist
@@ -732,7 +778,7 @@ class PresetService:
             return
         # SoundTouch speakers only speak plain HTTP on the LAN
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR
-        client = get_device_client(base_url)
+        client = await asyncio.to_thread(get_device_client, base_url)
         try:
             await client.remove_preset(preset_number)
         finally:
@@ -740,6 +786,23 @@ class PresetService:
 
     _fetch_device_presets = staticmethod(fetch_device_presets)
     _fetch_marge_url = staticmethod(fetch_device_marge_url)
+
+
+def _is_same_item(existing: Preset, imported: Preset) -> bool:
+    """True when the speaker's item is the one OCT stored in the slot.
+
+    OCT stores a TuneIn station without a stream URL (it is resolved at play time),
+    while the speaker reports OCT's Orion location for it. That location carries the
+    station's TuneIn id, so it names the same item.
+    """
+    if existing.station_url == imported.station_url:
+        return True
+    tunein_id = orion_station(imported.station_url or "").get("tuneinId")
+    return (
+        bool(tunein_id)
+        and not existing.station_url
+        and existing.station_uuid == tunein_id
+    )
 
 
 async def match_stored_music_preset(
@@ -797,6 +860,15 @@ async def match_content_item_preset(
         logger.debug(
             "[NowPlaying] Preset lookup failed for %s", device_id, exc_info=True
         )
+        return None
+    return find_content_item_preset(presets, info)
+
+
+def find_content_item_preset(
+    presets: List[Preset], info: "NowPlayingInfo"
+) -> Preset | None:
+    """The preset among ``presets`` that holds the playing ContentItem, or None."""
+    if not info.location:
         return None
     uuid = oct_station_uuid(info.location)
     orion = orion_station(info.location)

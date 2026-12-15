@@ -37,7 +37,6 @@ const MESSAGE_CODES = [
   "snapshot_failed",
   "config_restored",
   "config_restore_failed",
-  "presets_clean",
   "presets_restored",
   "presets_restore_failed",
   "hosts_read_failed",
@@ -72,11 +71,11 @@ describe("restore message translation", () => {
   it("translates a step message by code and fills the parameters", async () => {
     await i18next.changeLanguage("de");
     const text = translateStepMessage(t, {
-      message: "Presets restored at /mnt/nv/Presets.xml",
+      message: "2 presets restored, 1 removed",
       message_code: "presets_restored",
-      message_params: { path: "/mnt/nv/Presets.xml" },
+      message_params: { restored: "2", removed: "1" },
     });
-    expect(text).toBe("Presets wiederhergestellt unter /mnt/nv/Presets.xml");
+    expect(text).toBe("2 Presets wiederhergestellt, 1 entfernt");
   });
 
   it("never shows the technical error text of the device, only the translated message", async () => {

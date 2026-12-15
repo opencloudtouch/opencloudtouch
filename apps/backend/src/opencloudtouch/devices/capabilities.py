@@ -50,6 +50,11 @@ class DeviceCapabilities:
     # All supported endpoints
     supported_endpoints: Set[str] = field(default_factory=set)
 
+    # Every source the device lists in /sources, whatever its status; None = not detected.
+    # Presence, not readiness: an unpaired BLUETOOTH is UNAVAILABLE yet selectable, and some
+    # models do not have AUX (ST300) or BLUETOOTH (Portable) at all (fleet captures).
+    listed_sources: Optional[List[str]] = None
+
     def __post_init__(self):
         """Initialize default values for mutable fields."""
         if self.supported_sources is None:
@@ -161,6 +166,7 @@ async def get_device_capabilities(client: SoundTouchClient) -> DeviceCapabilitie
         # Supported sources and endpoints
         supported_sources=supported_sources,
         supported_endpoints=supported_endpoints,
+        listed_sources=sorted({source.Source for source in source_items}),
     )
 
     logger.info(
@@ -196,7 +202,7 @@ async def get_capabilities_for_ip(ip: str) -> DeviceCapabilities:
     """
     from bosesoundtouchapi import SoundTouchDevice  # noqa: PLC0415
 
-    st_device = SoundTouchDevice(ip)
+    st_device = await asyncio.to_thread(SoundTouchDevice, ip)
     client = SoundTouchClient(st_device)
     return await get_device_capabilities(client)
 
@@ -306,6 +312,7 @@ def get_feature_flags_for_ui(capabilities: DeviceCapabilities) -> dict[str, Any]
             "lr_stereo": capabilities.has_lr_stereo,
         },
         "sources": capabilities.supported_sources,
+        "listed_sources": capabilities.listed_sources,
         # Endpoint availability for advanced features
         "advanced": {
             "introspect": capabilities.supports_endpoint("introspect"),

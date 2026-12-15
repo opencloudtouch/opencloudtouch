@@ -9,6 +9,8 @@
 | Port 7777 in use | `OCT_PORT=8080 docker compose -f deployment/docker-compose.yml up -d` |
 | Health check fails | `curl -f http://<your-host>:7777/health` from another machine, or `docker inspect --format '{{json .State.Health}}' opencloudtouch` for the last probe results — check the response and container logs for the actual error |
 | Devices mostly offline, polling noise in logs | Set `OCT_DEVICE_POLLING_ENABLED=false` (see [Configuration](CONFIGURATION.md#discovery--device-polling)) |
+| Speaker plays louder than the volume set before standby | Firmware behaviour, not OCT: a SoundTouch 10 (fw 27.0.6) raised volume 1 to 10 when woken from standby and after a reboot. Set the volume again once playback has started. |
+| `UnicodeEncodeError: 'charmap' codec` in logs of a local Windows run | Cosmetic: the Windows console code page cannot print some log characters. Start the backend with `PYTHONIOENCODING=utf-8`. |
 | "Update available" shown for a self-built image | Expected to no longer happen — self-built images report `build: "community"` on `/health` and the update check is skipped entirely for them. If you still see it, check that you're on a build that includes the fix (>= the release that closed the negative-dentry-growth issue). |
 
 ## Understanding `docker stats` memory numbers

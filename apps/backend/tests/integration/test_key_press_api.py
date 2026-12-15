@@ -37,7 +37,8 @@ async def test_press_preset_key_success():
 
         assert response.status_code == 200
         data = response.json()
-        assert data["message"] == "Key PRESET_1 pressed successfully"
+        # GAP-42: HTTP 200 from /key means accepted, not that the speaker acted
+        assert data["message"] == "Key PRESET_1 accepted by the speaker"
         assert data["device_id"] == "AABBCC112233"
 
         # Verify press_key was called
@@ -199,7 +200,7 @@ async def test_key_shuffle_on_returns_read_back_settings(state):
 
     assert response.status_code == 200
     assert response.json() == {
-        "message": "Key SHUFFLE_ON pressed successfully",
+        "message": "Key SHUFFLE_ON accepted by the speaker",
         "device_id": "AABBCC112233",
         "shuffle_setting": "SHUFFLE_ON",
         "repeat_setting": "REPEAT_ALL",

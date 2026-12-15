@@ -32,7 +32,7 @@ export function useZoneBuilder(messages?: ZoneBuilderMessages) {
     zoneDissolved,
     zoneDissolveFailed,
   } = msgs;
-  const { zones, isLoading, error, createZone, dissolveZone, addMembers, removeMembers } =
+  const { zones, isLoading, error, refetch, createZone, dissolveZone, addMembers, removeMembers } =
     useZones();
   const { getZoneName, setZoneName, removeZoneName } = useZoneNames();
   const { show: showToast } = useToast();
@@ -134,6 +134,7 @@ export function useZoneBuilder(messages?: ZoneBuilderMessages) {
     zones,
     isLoading,
     error,
+    refetch,
     selectedDevices,
     editingZone,
     operationLoading,

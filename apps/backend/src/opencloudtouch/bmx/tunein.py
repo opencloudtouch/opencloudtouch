@@ -12,7 +12,6 @@ import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
 from opencloudtouch.bmx.models import BmxAudio, BmxPlaybackResponse, BmxStream
-from opencloudtouch.bmx.stream_utils import convert_https_to_http
 from opencloudtouch.core.config import get_config
 from opencloudtouch.core.logging import clip_for_log
 
@@ -101,9 +100,7 @@ async def resolve_tunein_station(station_id: str) -> BmxPlaybackResponse:
 
             stream_resp = await client.get(TUNEIN_STREAM_URL % station_id)
             stream_urls = [
-                convert_https_to_http(u.strip())
-                for u in stream_resp.text.splitlines()
-                if u.strip()
+                u.strip() for u in stream_resp.text.splitlines() if u.strip()
             ]
 
             if not stream_urls:

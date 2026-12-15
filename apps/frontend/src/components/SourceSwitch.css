@@ -87,8 +87,8 @@
   margin: -2px;
   border-radius: 50%;
   border: 2px solid var(--color-bg-card);
-  background: #c62828;
-  color: #fff;
+  background: var(--color-danger-solid);
+  color: var(--color-text-primary);
 }
 @media (forced-colors: active) {
   .si-bb-x {

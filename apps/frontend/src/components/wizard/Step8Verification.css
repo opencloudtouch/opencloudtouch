@@ -67,11 +67,11 @@
 .verify-phase--active .verify-phase-num {
   background: var(--color-accent);
   border-color: var(--primary-color);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .verify-phase--done .verify-phase-num {
-  background: #4caf50;
-  border-color: #4caf50;
+  background: var(--color-success);
+  border-color: var(--color-success);
   color: var(--color-bg-darker);
 }
 .verify-phase--done {
@@ -165,7 +165,7 @@
   gap: 12px;
   padding: var(--space-md);
   background: rgba(255, 152, 0, 0.08);
-  border: 1px solid #ff9800;
+  border: 1px solid var(--warning-color);
   border-radius: var(--border-radius-md);
 }
 .reboot-header {
@@ -180,13 +180,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffb74d;
+  color: var(--warning-color);
 }
 .reboot-header strong {
   display: block;
   margin-bottom: 2px;
   font-size: var(--fs-lg);
-  color: #ffb74d;
+  color: var(--warning-color);
 }
 .reboot-hint {
   margin: 0;
@@ -224,10 +224,10 @@
   border-top-color: var(--primary-color);
 }
 .reboot-status--waiting {
-  border-color: #ffd54f;
+  border-color: var(--warning-color);
 }
 .reboot-status--done {
-  border-color: #4caf50;
+  border-color: var(--color-success);
 }
 .reboot-status--done .wz-icon {
   color: var(--color-success);
@@ -241,11 +241,11 @@
 .reboot-countdown {
   flex: none;
   min-width: 4ch;
-  font-size: 22px;
+  font-size: var(--fs-2xl);
   line-height: 1.2;
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
-  color: #ffd54f;
+  color: var(--warning-color);
   text-align: left;
 }
 .reboot-progress {
@@ -258,7 +258,7 @@
 .reboot-progress-bar {
   display: block;
   height: 100%;
-  background: #ffd54f;
+  background: var(--warning-color);
   transition: width 1s linear;
 }
 .reboot-retry {

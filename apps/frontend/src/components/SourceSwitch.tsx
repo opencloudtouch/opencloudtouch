@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import type { DeviceCapabilities } from "../api/devices";
 import { Icon } from "./Icon";
 import "./SourceSwitch.css";
 
@@ -10,6 +11,22 @@ const SOURCES: { id: DeviceSource; labelKey: string; icon: () => ReactElement }[
   { id: "bluetooth", labelKey: "player.source.bluetooth", icon: () => Icon.Bluetooth(18) },
   { id: "aux", labelKey: "player.source.aux", icon: () => Icon.Headphones(18) },
 ];
+
+/**
+ * The keys a device can use, from its capabilities' `listed_sources` (every source it lists in
+ * /sources, whatever the status: an unpaired Bluetooth is UNAVAILABLE but selectable).
+ * null = not detected yet: unknown is not "unsupported", so every key stays.
+ */
+export function sourcesFromCapabilities(
+  capabilities: DeviceCapabilities | undefined
+): DeviceSource[] | null {
+  const listed = capabilities?.listed_sources;
+  if (!listed) return null; // unknown (stored by an older release): show every key
+  const sources: DeviceSource[] = ["presets"];
+  if (listed.includes("BLUETOOTH")) sources.push("bluetooth");
+  if (listed.includes("AUX")) sources.push("aux");
+  return sources;
+}
 
 interface SourceSwitchProps {
   /** The source the device plays now; null when it plays something that cannot be chosen here (Spotify, AirPlay, ...). */
@@ -22,11 +39,14 @@ interface SourceSwitchProps {
   disabled: boolean;
   /** id of a visually hidden element that explains why the buttons are disabled. */
   describedBy?: string;
+  /** Sources the device has (see sourcesFromCapabilities); null/omitted = unknown, all shown. */
+  available?: DeviceSource[] | null;
   onSelect: (source: DeviceSource) => void;
 }
 
 /**
- * Three small round buttons in the header of the now-playing block: Presets, Bluetooth, AUX.
+ * Up to three small round buttons in the header of the now-playing block: Presets, Bluetooth, AUX
+ * (only the sources the device has).
  * One tab stop (the pressed one), arrow keys move the focus, Enter/Space switches.
  */
 export default function SourceSwitch({
@@ -35,14 +55,19 @@ export default function SourceSwitch({
   failed = null,
   disabled,
   describedBy,
+  available = null,
   onSelect,
 }: Readonly<SourceSwitchProps>) {
   const { t } = useTranslation();
   const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const tabStop = current ?? "presets";
+  // A key the device cannot play must not look like a working control; the playing one stays.
+  const sources = SOURCES.filter(
+    (source) => !available || available.includes(source.id) || source.id === current
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = SOURCES.length - 1;
+    const last = sources.length - 1;
     let next: number | null = null;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       next = index === last ? 0 : index + 1;
@@ -60,7 +85,7 @@ export default function SourceSwitch({
 
   return (
     <div className="si-b" role="group" aria-label={t("device.sourceChoose")}>
-      {SOURCES.map((source, index) => {
+      {sources.map((source, index) => {
         const busy = switching === source.id;
         const pressed = current === source.id && !busy;
         const label = t(source.labelKey);

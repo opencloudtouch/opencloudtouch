@@ -118,7 +118,7 @@
   height: var(--ds-dot, 12px);
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: #8c8c8c;
+  background: var(--color-text-tertiary);
   pointer-events: none;
   transition:
     width var(--motion-base),
@@ -126,11 +126,11 @@
     background var(--motion-base);
 }
 .ds-dot:hover::before {
-  background: #fff;
+  background: var(--color-text-primary);
 }
 .ds-dot--active::before {
   width: calc(var(--ds-dot, 12px) * 2);
-  border-radius: 999px;
+  border-radius: var(--border-radius-pill);
   background: var(--primary-text);
 } /* wider pill: the active dot differs in shape, not only in colour */
 .ds-dots--dense,

@@ -16,10 +16,7 @@ from opencloudtouch.presets.models import Preset
 from opencloudtouch.presets.repository import PresetRepository
 from opencloudtouch.recents.models import RecentPlay
 from opencloudtouch.recents.repository import RecentsRepository
-from opencloudtouch.setup.account_pairing_service import (
-    AccountPairingResult,
-    ensure_household_account_uuid,
-)
+from opencloudtouch.setup.account_pairing_service import ensure_household_account_uuid
 
 _DEVICE = "AABBCCDDEEFF"
 _IP = "192.168.1.10"
@@ -112,12 +109,6 @@ async def _snapshot(presets, recents):
 
 
 async def _move(devices, sources, write_ok=True):
-    result = AccountPairingResult(
-        success=write_ok,
-        had_uuid=False,
-        uuid=_HOUSEHOLD,
-        error=None if write_ok else "boom",
-    )
     with (
         patch(
             f"{_PAIRING}.check_marge_account_uuid",
@@ -125,13 +116,13 @@ async def _move(devices, sources, write_ok=True):
             return_value=_OLD_ACCOUNT,
         ),
         patch(
-            f"{_PAIRING}.set_account_uuid_via_ssh",
+            f"{_PAIRING}.pair_with_account",
             new_callable=AsyncMock,
-            return_value=result,
+            return_value=None if write_ok else "boom",
         ),
     ):
         return await ensure_household_account_uuid(
-            _IP, _DEVICE, devices, source_repo=sources, ssh=AsyncMock()
+            _IP, _DEVICE, devices, source_repo=sources
         )
 
 
@@ -139,7 +130,8 @@ async def _move(devices, sources, write_ok=True):
 async def test_household_move_keeps_preset_and_recent_rows(world):
     devices, sources, presets, recents = world
     before = await _snapshot(presets, recents)
-    assert [len(rows) for rows in before] == [2, 1]
+    assert len(before[0]) == 2
+    assert len(before[1]) == 1
 
     result = await _move(devices, sources)
 

@@ -804,6 +804,7 @@ class TestZoneSyncAll:
 
             mock_client = AsyncMock()
             mock_client.get_zone_status.return_value = None
+            mock_client.get_info.side_effect = OSError("unreachable")
 
             health_check = DeviceHealthCheck(
                 mock_repo,
@@ -1037,6 +1038,7 @@ class TestZoneSyncAll:
         mock_client_a.get_zone_status.side_effect = Exception("Connection refused")
         mock_client_b = AsyncMock()
         mock_client_b.get_zone_status.return_value = None
+        mock_client_b.get_info.side_effect = OSError("unreachable")
 
         def fake_get_client(url):
             if "192.168.1.10" in url:
@@ -1084,6 +1086,25 @@ class TestZoneSyncAll:
         mock_zone_repo.add_member.assert_not_called()
         mock_zone_repo.remove_member.assert_not_called()
 
+    async def test_zone_sync_reachable_master_without_zone_dissolves_at_once(
+        self, zone_health_check, mock_repo, mock_zone_repo
+    ):
+        """GAP-33: the last member left on the speaker (empty <zone />) → dissolve now."""
+        zone = self._make_zone(zone_id=10)
+        mock_zone_repo.get_all_active_zones.return_value = [zone]
+        mock_repo.get_by_device_id.return_value = _make_device()
+
+        mock_client = AsyncMock()
+        mock_client.get_zone_status.return_value = None  # master answers /info
+
+        with patch(
+            "opencloudtouch.devices.adapter.get_device_client",
+            return_value=mock_client,
+        ):
+            await zone_health_check._zone_sync_all()
+
+        mock_zone_repo.dissolve_zone.assert_called_once_with(10)
+
     async def test_zone_sync_grace_period_no_dissolve_first_failure(
         self, zone_health_check, mock_repo, mock_zone_repo
     ):
@@ -1094,6 +1115,7 @@ class TestZoneSyncAll:
 
         mock_client = AsyncMock()
         mock_client.get_zone_status.return_value = None
+        mock_client.get_info.side_effect = OSError("unreachable")
 
         with patch(
             "opencloudtouch.devices.adapter.get_device_client",
@@ -1116,6 +1138,7 @@ class TestZoneSyncAll:
 
         mock_client = AsyncMock()
         mock_client.get_zone_status.return_value = None
+        mock_client.get_info.side_effect = OSError("unreachable")
 
         with patch(
             "opencloudtouch.devices.adapter.get_device_client",
@@ -1138,6 +1161,7 @@ class TestZoneSyncAll:
         mock_client = AsyncMock()
         # 2 failures first
         mock_client.get_zone_status.return_value = None
+        mock_client.get_info.side_effect = OSError("unreachable")
         with patch(
             "opencloudtouch.devices.adapter.get_device_client",
             return_value=mock_client,

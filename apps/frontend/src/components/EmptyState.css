@@ -26,7 +26,7 @@
 }
 .es-title {
   margin: 0;
-  font-size: 28px;
+  font-size: var(--fs-hero);
   line-height: 1.2;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
@@ -41,7 +41,7 @@
 }
 @media (min-width: 601px) {
   .es-title {
-    font-size: 34px;
+    font-size: var(--fs-herolg);
   }
 }
 
@@ -113,10 +113,10 @@
 .es-cta--primary:hover:not(:disabled) {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .es-cta--primary:hover:not(:disabled) .spinner-small {
-  border-top-color: #fff;
+  border-top-color: var(--color-text-primary);
 }
 .es-cta--secondary:hover:not(:disabled) {
   background: var(--bg-tertiary);

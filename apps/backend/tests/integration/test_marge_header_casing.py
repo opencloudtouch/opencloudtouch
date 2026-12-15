@@ -26,6 +26,7 @@ def _raw_get(port: int) -> bytes:
 async def test_refresh_header_keeps_its_casing_on_the_wire():
     marge = AsyncMock(spec=MargeService)
     marge.resolve_caller = AsyncMock(return_value=("AABB", "tok-1"))
+    marge.device_name = AsyncMock(return_value=None)
     marge.get_full_account = AsyncMock(return_value=([], []))
     marge.list_sources = AsyncMock(return_value=[])
     app.dependency_overrides[get_marge_service] = lambda: marge

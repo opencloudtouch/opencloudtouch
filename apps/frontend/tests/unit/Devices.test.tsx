@@ -15,6 +15,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { i18next } from "../../src/i18n";
+import { MemoryRouter } from "react-router";
 import Devices from "../../src/pages/Devices";
 import { deleteDeviceById } from "../../src/api/devices";
 import { dissolveStereoPair } from "../../src/api/stereoPairs";
@@ -57,6 +58,13 @@ vi.mock("../../src/api/devices", async (importOriginal) => {
     sendKey: vi.fn(),
     playRecent: vi.fn(),
   };
+});
+
+// Source keys follow the device's capabilities; undefined = not detected (every key shown)
+let mockCapabilities: unknown = undefined;
+vi.mock("../../src/hooks/useDevices", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/hooks/useDevices")>();
+  return { ...actual, useDeviceCapabilities: () => ({ data: mockCapabilities }) };
 });
 
 // Mock device hooks
@@ -333,6 +341,7 @@ describe("Devices Page", () => {
     vi.clearAllMocks();
     mockNowPlayingState = null;
     mockSourceError = null;
+    mockCapabilities = undefined;
     mockZones = [];
     window.localStorage.clear();
 
@@ -369,7 +378,11 @@ describe("Devices Page", () => {
 
   // Helper function to render and wait for initial load to complete
   const renderAndWaitForLoad = async (devices = mockDevices) => {
-    const result = render(<Devices devices={devices} />);
+    const result = render(
+      <MemoryRouter>
+        <Devices devices={devices} />
+      </MemoryRouter>
+    );
     // Wait for any pending state updates from useEffect
     await act(async () => {
       await vi
@@ -398,7 +411,11 @@ describe("Devices Page", () => {
 
     it("should show all 6 preset buttons", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -409,7 +426,11 @@ describe("Devices Page", () => {
 
     it("should show empty state when no devices available", async () => {
       await act(async () => {
-        render(<Devices devices={[]} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={[]} />
+          </MemoryRouter>
+        );
       });
 
       expect(screen.getByText("No devices found")).toBeInTheDocument();
@@ -420,7 +441,11 @@ describe("Devices Page", () => {
   describe("Preset Assignment Flow", () => {
     it("shows the success toast only after the sync from the device worked", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
       mockShowToast.mockClear();
@@ -438,7 +463,11 @@ describe("Devices Page", () => {
         kept_stored_presets: true,
       });
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
       mockShowToast.mockClear();
@@ -456,7 +485,11 @@ describe("Devices Page", () => {
 
     it("does not show the success toast when the sync from the device fails", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       mockShowToast.mockClear();
       vi.mocked(presetsApi.syncPresetsFromDevice).mockRejectedValue(new Error("sync failed"));
@@ -473,7 +506,11 @@ describe("Devices Page", () => {
 
     it("should open radio search modal when clicking assign button", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -485,7 +522,11 @@ describe("Devices Page", () => {
 
     it("should assign station to preset when selected from search", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       // Allow the initial empty-DB auto-sync to finish before assigning.
@@ -512,7 +553,11 @@ describe("Devices Page", () => {
 
     it("opens the dialog in play mode for this speaker from the browse entry", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -523,7 +568,11 @@ describe("Devices Page", () => {
 
     it("keeps the assign mode when a preset row opens the dialog", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -534,7 +583,11 @@ describe("Devices Page", () => {
 
     it("should close search modal when clicking close button", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -549,7 +602,11 @@ describe("Devices Page", () => {
 
     it("should allow assigning different stations to different presets", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       // Allow the initial empty-DB auto-sync to finish before assigning.
@@ -583,7 +640,11 @@ describe("Devices Page", () => {
   describe("Power Button", () => {
     it("refreshes now-playing state after toggling power (#416)", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       await act(async () => {
@@ -604,7 +665,11 @@ describe("Devices Page", () => {
   describe("Preset Playback", () => {
     it("should show play button for assigned preset", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -648,7 +713,11 @@ describe("Devices Page", () => {
       ]);
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       await waitFor(() => {
@@ -688,7 +757,11 @@ describe("Devices Page", () => {
       ]);
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       await waitFor(() => {
@@ -717,7 +790,11 @@ describe("Devices Page", () => {
       ]);
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       await waitFor(() => {
@@ -745,7 +822,11 @@ describe("Devices Page", () => {
 
     it("should not show delete button for empty preset", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -760,7 +841,11 @@ describe("Devices Page", () => {
   describe("Device Switching", () => {
     it("should render DeviceSwiper component", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       expect(screen.getByTestId("device-swiper")).toBeInTheDocument();
@@ -768,7 +853,11 @@ describe("Devices Page", () => {
 
     it("should update displayed device when swiper index changes", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       // Initially shows first device
@@ -788,7 +877,11 @@ describe("Devices Page", () => {
   describe("Volume Control", () => {
     it("should render volume slider", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       expect(screen.getByTestId("volume-slider")).toBeInTheDocument();
@@ -797,7 +890,11 @@ describe("Devices Page", () => {
 
     it("should call setDeviceVolume when slider changes", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       const volumeInput = screen.getByTestId("volume-input");
@@ -810,7 +907,11 @@ describe("Devices Page", () => {
 
     it("should call toggleMute when mute button clicked", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       const muteButton = screen.getByTestId("mute-button");
@@ -854,7 +955,11 @@ describe("Devices Page", () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(mockPresets);
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       // Should call API with device_id
@@ -871,7 +976,11 @@ describe("Devices Page", () => {
 
     it("should call setPreset API when assigning station", async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -908,7 +1017,11 @@ describe("Devices Page", () => {
       ]);
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       await waitFor(() => {
@@ -962,7 +1075,11 @@ describe("Devices Page", () => {
         .mockResolvedValueOnce(device2Presets);
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       // Wait for device 1 presets to load
@@ -998,7 +1115,11 @@ describe("Devices Page", () => {
       vi.mocked(presetsApi.getDevicePresets).mockRejectedValue(new Error("Network error"));
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       // Should display error message
@@ -1013,7 +1134,11 @@ describe("Devices Page", () => {
       vi.mocked(presetsApi.getDevicePresets).mockRejectedValue(new Error("Network error"));
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       await waitFor(() => {
@@ -1034,7 +1159,11 @@ describe("Devices Page", () => {
       vi.mocked(presetsApi.setPreset).mockRejectedValue(new Error("Failed to save preset"));
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await presetsLoaded();
 
@@ -1067,7 +1196,11 @@ describe("Devices Page", () => {
       vi.mocked(presetsApi.setPreset).mockRejectedValue(new Error("Failed to save preset"));
 
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
 
       await waitFor(() => {
@@ -1098,7 +1231,11 @@ describe("Devices Page", () => {
 
       // Use fake timers to advance past the 500ms debounce
       vi.useFakeTimers();
-      render(<Devices devices={mockDevices} />);
+      render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
 
       // Advance past the 500ms debounce
       await act(async () => {
@@ -1128,7 +1265,11 @@ describe("Devices Page", () => {
 
       vi.mocked(presetsApi.setPreset).mockReturnValue(setPresetPromise);
 
-      render(<Devices devices={mockDevices} />);
+      render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
 
       // Wait for initial load to complete
       await waitFor(() => {
@@ -1166,7 +1307,11 @@ describe("Devices Page", () => {
     it("offers the quiet remove button and the dialog says the device is reachable", async () => {
       const onRemoveDevice = vi.fn();
       await act(async () => {
-        render(<Devices devices={mockDevices} onRemoveDevice={onRemoveDevice} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} onRemoveDevice={onRemoveDevice} />
+          </MemoryRouter>
+        );
       });
 
       const button = screen.getByRole("button", { name: /remove device/i });
@@ -1194,7 +1339,11 @@ describe("Devices Page", () => {
       markDeviceOffline(mockDevices[0]!.device_id);
       const onRemoveDevice = vi.fn();
       await act(async () => {
-        render(<Devices devices={mockDevices} onRemoveDevice={onRemoveDevice} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} onRemoveDevice={onRemoveDevice} />
+          </MemoryRouter>
+        );
       });
       fireEvent.click(screen.getByRole("button", { name: /remove device|delete device/i }));
       return onRemoveDevice;
@@ -1260,7 +1409,11 @@ describe("Devices Page", () => {
     });
     const renderDevices = async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
     };
 
@@ -1276,6 +1429,15 @@ describe("Devices Page", () => {
         "aria-pressed",
         "false"
       );
+    });
+
+    it("offers no AUX key on a device that lists no AUX source (ST300)", async () => {
+      mockCapabilities = { listed_sources: ["BLUETOOTH", "PRODUCT", "TUNEIN"] };
+      mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
+      await renderDevices();
+
+      expect(screen.queryByRole("button", { name: "AUX" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Bluetooth" })).toBeInTheDocument();
     });
 
     it("switches to AUX through the backend and refreshes now playing", async () => {
@@ -1489,7 +1651,11 @@ describe("Devices Page", () => {
 
     it("a radio preset stays starting until the speaker plays it and playing through a stop", async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
-      const view = render(<Devices devices={mockDevices} />);
+      const view = render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
       await waitFor(() => expect(screen.getByTestId("preset-1-play")).toBeInTheDocument());
 
       await act(async () => {
@@ -1501,7 +1667,11 @@ describe("Devices Page", () => {
 
       const report = (state: string) => {
         mockNowPlayingState = { source: "INTERNET_RADIO", state, station_name: "SWR3" };
-        view.rerender(<Devices devices={mockDevices} />);
+        view.rerender(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
         return screen.getByTestId("preset-1-play").getAttribute("data-state");
       };
       expect(report("BUFFERING_STATE")).toBe("starting");
@@ -1525,7 +1695,11 @@ describe("Devices Page", () => {
 
     it("a preset changed elsewhere goes from starting to playing, not to nothing", async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
-      const view = render(<Devices devices={mockDevices} />);
+      const view = render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
       await waitFor(() => expect(screen.getByTestId("preset-2-play")).toBeInTheDocument());
 
       await act(async () => {
@@ -1541,7 +1715,11 @@ describe("Devices Page", () => {
           station_name: "Changed In Another App",
           preset_number: 2,
         };
-        view.rerender(<Devices devices={mockDevices} />);
+        view.rerender(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
         return screen.getByTestId("preset-2-play").getAttribute("data-state");
       };
       expect(report("BUFFERING_STATE")).toBe("starting");
@@ -1564,7 +1742,11 @@ describe("Devices Page", () => {
     it("a pause from the row shows paused at once", async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
-      const view = render(<Devices devices={mockDevices} />);
+      const view = render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
       await waitFor(() =>
         expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "playing")
       );
@@ -1576,7 +1758,11 @@ describe("Devices Page", () => {
         state: "PAUSE_STATE",
         station_name: "SWR3",
       };
-      view.rerender(<Devices devices={mockDevices} />);
+      view.rerender(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
       expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "paused");
     });
 
@@ -1619,13 +1805,21 @@ describe("Devices Page", () => {
 
     it("disables previous/next for radio, and a note instead of keys for AUX", async () => {
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
-      const { unmount } = render(<Devices devices={mockDevices} />);
+      const { unmount } = render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
       expect(screen.getByRole("button", { name: "Next track" })).toBeDisabled();
       expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument();
       unmount();
 
       mockNowPlayingState = playing("AUX");
-      render(<Devices devices={mockDevices} />);
+      render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
       expect(
         screen.getByText("Playback is controlled on the connected device.")
       ).toBeInTheDocument();
@@ -1736,9 +1930,34 @@ describe("Devices Page", () => {
       await act(async () => {
         fireEvent.click(playKey());
       });
-      expect(mockShowToast).toHaveBeenCalledWith(message, "error");
+      expect(mockShowToast).toHaveBeenCalledWith(message, "error", {
+        action: { label: "Retry", onClick: expect.any(Function) },
+      });
       expect(devicesApi.playPreset).not.toHaveBeenCalled();
       expect(playKey()).toBeEnabled();
+    });
+
+    it("the Retry of a failed command sends it again, once, only when the user taps it", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      window.localStorage.setItem("oct.lastPreset.AABBCC123456", "2");
+      vi.mocked(devicesApi.playRecent)
+        .mockRejectedValueOnce(new ApiError("failed", { status: 503, code: "device_unreachable" }))
+        .mockResolvedValue({ name: "Recent" } as never);
+      mockNowPlayingState = { source: "INVALID_SOURCE", state: "STOP_STATE" };
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(playKey());
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledTimes(1); // nothing is repeated by itself
+      const options = mockShowToast.mock.calls.at(-1)?.[2] as {
+        action: { onClick: () => void };
+      };
+      await act(async () => {
+        options.action.onClick();
+      });
+      expect(devicesApi.playRecent).toHaveBeenCalledTimes(2);
     });
 
     describe("shuffle and repeat", () => {
@@ -1798,7 +2017,11 @@ describe("Devices Page", () => {
         mockNowPlayingState = settings("SHUFFLE_OFF", "REPEAT_OFF");
         // The speaker refuses the change: its read-back wins over the requested value.
         vi.mocked(devicesApi.sendKey).mockResolvedValueOnce(answer("SHUFFLE_OFF", "REPEAT_OFF"));
-        const { rerender } = render(<Devices devices={mockDevices} />);
+        const { rerender } = render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
 
         await act(async () => fireEvent.click(screen.getByRole("button", { name: "Shuffle" })));
         expect(screen.getByRole("button", { name: "Shuffle" })).toHaveAttribute(
@@ -1808,7 +2031,11 @@ describe("Devices Page", () => {
 
         // A newer now_playing event replaces the key answer.
         mockNowPlayingState = settings("SHUFFLE_ON", "REPEAT_ONE");
-        rerender(<Devices devices={mockDevices} />);
+        rerender(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
         expect(screen.getByRole("button", { name: "Shuffle" })).toHaveAttribute(
           "aria-pressed",
           "true"
@@ -1836,7 +2063,9 @@ describe("Devices Page", () => {
           "aria-pressed",
           "true"
         );
-        expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), "error");
+        expect(mockShowToast).toHaveBeenCalledWith(expect.any(String), "error", {
+          action: { label: "Retry", onClick: expect.any(Function) },
+        });
       });
     });
 
@@ -1852,6 +2081,15 @@ describe("Devices Page", () => {
       expect(screen.getByRole("button", { name: /Repeat/ })).toBeDisabled();
       expect(screen.getByRole("button", { name: "AUX" })).toHaveAttribute("aria-disabled", "true");
       expect(document.querySelector("[inert]")).not.toBeNull();
+    });
+
+    it("keeps both timer pills usable in standby", async () => {
+      mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+      await renderDevices();
+
+      expect(screen.getByTestId("timer-pills")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sleep timer" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Wake timer" })).toBeEnabled();
     });
 
     it("Play in standby starts the most recent item", async () => {
@@ -1962,7 +2200,11 @@ describe("Devices Page", () => {
       const renderPair = async () => {
         mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
         await act(async () => {
-          render(<Devices devices={[left, right]} />);
+          render(
+            <MemoryRouter>
+              <Devices devices={[left, right]} />
+            </MemoryRouter>
+          );
         });
       };
 
@@ -2056,6 +2298,15 @@ describe("Devices Page", () => {
       expect(screen.queryByTestId("preset-list")).not.toBeInTheDocument();
       expect(screen.queryByTestId("volume-slider")).not.toBeInTheDocument();
     });
+
+    it("keeps both timer pills usable for an offline device", async () => {
+      markDeviceOffline("AABBCC123456");
+      await renderDevices();
+
+      expect(screen.getByTestId("timer-pills")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sleep timer" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Wake timer" })).toBeEnabled();
+    });
   });
 
   describe("DLNA presets", () => {
@@ -2089,7 +2340,11 @@ describe("Devices Page", () => {
         ...np,
       };
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await waitFor(() => expect(screen.getByTestId("preset-2-name")).toBeInTheDocument());
     };
@@ -2139,7 +2394,11 @@ describe("Devices Page", () => {
     const startSave = async () => {
       vi.mocked(presetsApi.getDevicePresets).mockResolvedValue([radioRow]);
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
       await waitFor(() => expect(screen.getByTestId("preset-1-name")).toHaveTextContent("SWR3"));
       fireEvent.click(screen.getByTestId("preset-1-change"));
@@ -2185,7 +2444,11 @@ describe("Devices Page", () => {
   describe("source error alert", () => {
     const renderDevices = async () => {
       await act(async () => {
-        render(<Devices devices={mockDevices} />);
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
       });
     };
 

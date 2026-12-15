@@ -101,9 +101,25 @@
   opacity: 0.6;
 }
 
-/* track keys: fixed row height 76px for every source, so the card never jumps */
+/* Playback: previous, play and next on top; shuffle and repeat centred in the two gaps below, so the
+   five round keys interlock like rings. The size variables are the only place the sizes live; the gap of
+   the lower row follows from them. The block has the same height for every source, so the card never
+   jumps. */
+.lc-transport {
+  --key: 56px;
+  --key-primary: 76px;
+  --key-mode: var(--touch-target-min);
+  --key-gap: var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  justify-content: center;
+  gap: var(--space-sm) var(--key-gap);
+  min-width: 0;
+}
 .dv-keys {
-  min-height: 76px;
+  min-height: calc(var(--key-primary) + var(--space-sm) + var(--key-mode));
 }
 .dv-keys-note {
   margin: 0;
@@ -114,18 +130,11 @@
   color: var(--color-text-secondary);
   text-wrap: balance;
 }
-.lc-transport {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  min-width: 0;
-}
 .lc-key {
   box-sizing: border-box;
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: var(--key);
+  height: var(--key);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -133,20 +142,38 @@
   background: var(--surface-color);
   border: 1px solid var(--ui-control-border);
   color: var(--color-text-primary);
-  transition: background var(--motion-base);
+  outline-offset: 3px;
 }
+.lc-key--primary {
+  width: var(--key-primary);
+  height: var(--key-primary);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-primary);
+}
+/* lower row: its keys sit under the middle of each gap between the upper keys */
+.tp-row {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc((var(--key) + var(--key-primary)) / 2 + var(--key-gap) - var(--key-mode));
+  min-width: 0;
+}
+/* narrow cards (the card is about 85px narrower than the viewport): the upper keys shrink, never below 52px */
+@media (max-width: 360px) {
+  .lc-transport {
+    --key: 52px;
+    --key-primary: 68px;
+    --key-gap: var(--space-sm);
+  }
+}
+
 .lc-key:hover:not(:disabled) {
   background: var(--bg-tertiary);
 }
 .lc-key svg {
   fill: currentColor;
-}
-.lc-key--primary {
-  width: 76px;
-  height: 76px;
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: #fff;
 }
 .lc-key--primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
@@ -165,20 +192,6 @@
 .lc-transport .lc-key:focus-visible {
   outline-offset: 3px;
 }
-@media (max-width: 340px) {
-  .lc-transport {
-    gap: 14px;
-  }
-  .lc-transport .lc-key {
-    width: 52px;
-    height: 52px;
-  }
-  .lc-transport .lc-key--primary {
-    width: 68px;
-    height: 68px;
-  }
-}
-
 /* zone badge */
 .lc-zone {
   box-sizing: border-box;
@@ -187,7 +200,7 @@
   gap: 6px;
   min-height: var(--touch-target-min);
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--border-radius-pill);
   border: 1px solid rgba(var(--primary-rgb), 0.5);
   background: rgba(var(--primary-rgb), 0.12);
   color: var(--primary-text);
@@ -238,21 +251,14 @@
 .dv-sec-head .ui-h3 {
   margin: 0;
 }
-/* shuffle / repeat (stage 12): second row for sources with tracks; the row is reserved so the card does not jump */
+/* shuffle / repeat flank prev / play / next in ONE row (they stay visible but disabled for sources without tracks) */
 .dv-keys--tp {
   flex-wrap: wrap;
-  align-content: flex-start;
-  row-gap: 12px;
-  min-height: 132px;
+  row-gap: 8px;
 }
-.tp-row {
+.dv-keys--tp .dv-keys-note {
   flex: 0 0 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  min-width: 0;
-  min-height: var(--touch-target-min);
+  max-width: none;
 }
 /* off = hollow circle; on = tint + 2px ring + dot (shape cue, not colour alone) */
 .tp-key {
@@ -320,9 +326,9 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: var(--border-radius-pill);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   box-shadow: 0 0 0 2px var(--surface-color);
   font-size: var(--fs-xs);
   font-weight: var(--font-weight-bold);
@@ -379,4 +385,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* sleep timer: see TimerPills.css */
+.sleep-timer {
+  padding: 0 var(--space-md);
 }

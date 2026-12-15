@@ -461,6 +461,7 @@ class TestBugfix188HardcodedDeviceIdInStreamingAccount:
         mock_marge = AsyncMock(spec=MargeService)
         mock_marge.resolve_caller = AsyncMock(return_value=("10CEA9A6FA71", None))
         mock_marge.get_full_account = AsyncMock(return_value=([], []))
+        mock_marge.device_name = AsyncMock(return_value=None)
 
         await streaming_full_account(
             "5522049",

@@ -12,6 +12,7 @@ from opencloudtouch.core.exceptions import (
 )
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.repository import DeviceRepository
+from opencloudtouch.devices.services.wake_volume import restore_volume, standby_volume
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
 from opencloudtouch.zones.models import ZoneMemberInfo, ZoneStatus
@@ -41,17 +42,17 @@ class ZoneService:
         self._stereo_pair_repo = stereo_pair_repo
         self._client_factory = client_factory
 
-    def _get_client(self, ip: str) -> "DeviceClient":
+    async def _get_client(self, ip: str) -> "DeviceClient":
         """Get a device client for the given IP via injected factory."""
-        if self._client_factory is None:
+        factory = self._client_factory
+        if factory is None:
             # Fallback: lazy import (backward compat during transition)
             from opencloudtouch.devices.adapter import get_device_client
 
-            return get_device_client(
-                f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
-            )
-        return self._client_factory(
-            f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
+            factory = get_device_client
+        return await asyncio.to_thread(
+            factory,
+            f"http://{ip}:{SOUNDTOUCH_HTTP_PORT}",  # NOSONAR — Bose devices only support HTTP
         )
 
     async def _reject_paired(self, device_ids: list[str]) -> None:
@@ -66,6 +67,35 @@ class ZoneService:
                     f"Device {device_id} is part of a stereo pair",
                     params={"device_id": device_id},
                 )
+
+    async def _release_from_other_zones(
+        self, master_id: str, slave_ids: list[str]
+    ) -> None:
+        """A slave the speaker just moved leaves its old zone in OCT's DB too (GAP-35).
+
+        The firmware re-homes a slave to the new master without telling the old one, so
+        the old zone would keep a ghost member. Called after the speaker accepted the move.
+        """
+        for slave_id in slave_ids:
+            old = await self.zone_repo.get_active_zone_by_device(slave_id)
+            if (
+                old is not None
+                and old.id is not None
+                and old.master_device_id != master_id
+            ):
+                logger.info(
+                    "Zone %d loses %s: it moved to the zone of %s",
+                    old.id,
+                    clip_for_log(slave_id, 64),
+                    clip_for_log(master_id, 64),
+                )
+                await self.zone_repo.remove_member(old.id, slave_id)
+
+    async def _standby_volumes(self, devices: list) -> list[tuple["DeviceClient", int]]:
+        """Client and volume of every speaker in standby: joining a zone wakes it (GAP-32)."""
+        clients = [await self._get_client(device.ip) for device in devices]
+        levels = await asyncio.gather(*(standby_volume(c) for c in clients))
+        return [(c, lv) for c, lv in zip(clients, levels) if lv is not None]
 
     async def _get_device_or_raise(self, device_id: str):
         """Get device from repo or raise DeviceNotFoundError."""
@@ -99,7 +129,7 @@ class ZoneService:
     async def get_zone_status(self, device_id: str) -> ZoneStatus | None:
         """Get zone status for a specific device."""
         device = await self._get_device_or_raise(device_id)
-        client = self._get_client(device.ip)
+        client = await self._get_client(device.ip)
         status = await client.get_zone_status()
         if not status:
             return None
@@ -168,13 +198,16 @@ class ZoneService:
             for s in slaves
         ]
 
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
+        volumes = await self._standby_volumes([master, *slaves])
         try:
             status = await client.create_zone(master.ip, members)
         except Exception as e:
             logger.exception("Failed to create zone master=%s", master_id)
             raise DeviceConnectionError(master.ip, str(e))
+        await asyncio.gather(*(restore_volume(c, level) for c, level in volumes))
 
+        await self._release_from_other_zones(master.device_id, slave_ids)
         # Persist to database
         try:
             zone_db = await self.zone_repo.create_zone(master.device_id)
@@ -209,11 +242,15 @@ class ZoneService:
             for s in slaves
         ]
 
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
+        volumes = await self._standby_volumes([master, *slaves])
         try:
             await client.add_zone_members(members)
         except Exception as e:
             raise DeviceConnectionError(master.ip, str(e))
+        await asyncio.gather(*(restore_volume(c, level) for c, level in volumes))
+
+        await self._release_from_other_zones(master.device_id, slave_ids)
 
         # Update database
         zone_db = await self.zone_repo.get_active_zone_by_master(master.device_id)
@@ -241,7 +278,7 @@ class ZoneService:
             for s in slaves
         ]
 
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
         try:
             await client.remove_zone_members(members)
         except Exception as e:
@@ -276,7 +313,7 @@ class ZoneService:
         """Dissolve zone by removing all slaves in parallel, then master."""
         logger.info("Dissolving zone with master_id=%s", clip_for_log(master_id, 64))
         master = await self._get_device_or_raise(master_id)
-        client = self._get_client(master.ip)
+        client = await self._get_client(master.ip)
 
         # Get current zone to identify all slaves
         zone_status = await client.get_zone_status()
@@ -324,7 +361,7 @@ class ZoneService:
         await self._get_device_or_raise(new_master_id)  # validate exists
 
         # Get current zone to know members
-        client = self._get_client(old_master.ip)
+        client = await self._get_client(old_master.ip)
         current_zone = await client.get_zone_status()
 
         if not current_zone:

@@ -189,7 +189,6 @@ export default function StereoPairCard({
             <div className="sp-member-body">
               <span className="sp-member-role">
                 {m.role === "LEFT" ? t("stereo.left", "Links") : t("stereo.right", "Rechts")}
-                {m.role === "LEFT" && <> · {t("stereo.master", "Hauptlautsprecher")}</>}
               </span>
               <span className="sp-member-name">{m.name}</span>
             </div>

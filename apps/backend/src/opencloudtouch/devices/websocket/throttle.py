@@ -6,8 +6,9 @@ only SSE *publishing* is throttled.
 
 Cooldowns per event type:
 - volume: 100ms (volume ramps generate dozens of events/second)
-- now_playing: 500ms (rapid BUFFERING → PLAY flips)
-- All others: no throttle (rare events like presets, zones)
+- All others: no throttle. now_playing included: last-event-wins dropped the BUFFERING of a
+  DLNA start (STOP, BUFFERING, PLAY within 0.5 s), which the browser needs to tell the
+  speaker's early PLAY from the real one (measured on an ST10, 2026-12-09).
 """
 
 from __future__ import annotations
@@ -24,7 +25,6 @@ logger = logging.getLogger(__name__)
 # Cooldown per event type in seconds
 THROTTLE_INTERVALS: dict[EventType, float] = {
     EventType.VOLUME: 0.1,  # 100ms
-    EventType.NOW_PLAYING: 0.5,  # 500ms
 }
 
 

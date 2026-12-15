@@ -425,6 +425,11 @@ class FinalizeRequest(WizardDeviceRequest):
     """Request to finalize device setup (UUID + Sources.xml)."""
 
     device_id: str = Field(..., description=_DEVICE_ID_DESC)
+    language: Optional[str] = Field(
+        None,
+        description="OCT UI language (de, en, ...): becomes the speaker's language when it "
+        "has none (0 makes the speaker wake into setup); a set language is kept",
+    )
 
 
 class FinalizeResponse(BaseModel):
@@ -438,6 +443,19 @@ class FinalizeResponse(BaseModel):
     sources_written: bool = False
     sources_backup_path: str = ""
     system_config_written: bool = False
+    message: str = ""
+    error: Optional[str] = None
+    # The speaker had no language and got the UI language; an error is a hint, not a failure
+    language_changed: bool = False
+    language_error: Optional[str] = None
+
+
+class PairAccountResponse(BaseModel):
+    """Result of pairing the speaker with the household account (setMargeAccount)."""
+
+    success: bool
+    uuid: str = ""
+    had_uuid: bool = False
     message: str = ""
     error: Optional[str] = None
 

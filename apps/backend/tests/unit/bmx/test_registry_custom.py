@@ -27,7 +27,11 @@ class TestBmxRegistry:
         # Parse response content
         content = json.loads(result.body.decode())
         assert "bmx_services" in content
-        assert len(content["bmx_services"]) == 3
+        # Only services whose id the firmware can map to a source (GAP-14)
+        assert [s["id"] for s in content["bmx_services"]] == [
+            {"name": "TUNEIN", "value": 25},
+            {"name": "LOCAL_INTERNET_RADIO", "value": 11},
+        ]
 
         # Check TUNEIN service
         tunein = next(s for s in content["bmx_services"] if s["id"]["name"] == "TUNEIN")
@@ -43,12 +47,19 @@ class TestBmxRegistry:
         assert local["assets"]["name"] == "Custom Stations"
         assert "liveRadio" in local["streamTypes"]
 
-        # Check RADIOBROWSER service
-        rb = next(
-            s for s in content["bmx_services"] if s["id"]["name"] == "RADIOBROWSER"
+    @pytest.mark.asyncio
+    async def test_bmx_services_links_are_the_ones_the_firmware_needs(self):
+        """Without bmx_token the firmware drops the service ("Service Info Incomplete").
+
+        Seen on an ST10 (27.0.6); navigate and servicesAvailability are not needed.
+        """
+        content = json.loads((await bmx_services()).body.decode())
+
+        assert content["_links"] == {}
+        assert all(
+            set(s["_links"]) == {"self", "bmx_token"} for s in content["bmx_services"]
         )
-        assert rb["assets"]["name"] == "RadioBrowser"
-        assert "liveRadio" in rb["streamTypes"]
+        assert content["askAgainAfter"] >= 3600  # seconds: no polling by the minute
 
     @pytest.mark.asyncio
     async def test_bmx_services_custom_url(self):

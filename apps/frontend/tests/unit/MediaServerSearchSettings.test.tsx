@@ -19,8 +19,12 @@ const setting = (
   error_code: null,
   failed_at: "2026-11-29T10:00:00Z",
   timeout_seconds: 3,
+  hidden: false,
   ...extra,
 });
+
+const SEARCH = /^Library search for/;
+const SHOWN = /in the source dialog$/;
 
 const json = (body: unknown, ok = true) =>
   Promise.resolve({ ok, status: ok ? 200 : 500, json: async () => body });
@@ -88,6 +92,53 @@ describe("MediaServerSearchSettings", () => {
     }
   });
 
+  it("has no introduction paragraph: each switch says what it changes", async () => {
+    routes = () => json([setting("ok")]);
+    renderSection();
+    await screen.findByRole("heading", { name: "Server ok" });
+    expect(document.querySelector(".ms-intro")).toBeNull();
+    const r = row("ok");
+    expect(within(r).getByText("Show in source dialog")).toBeInTheDocument();
+    expect(within(r).getByText(/searches the whole server/)).toBeInTheDocument();
+    expect(within(r).getByText(/Shown when you choose a media server/)).toBeInTheDocument();
+  });
+
+  it("explains the off state of the library search next to its switch", async () => {
+    routes = () => json([setting("userOff")]);
+    renderSection();
+    await screen.findByRole("heading", { name: "Server userOff" });
+    const r = row("userOff");
+    expect(
+      within(r).getByText(/only filters the open folder/, { selector: ".ms-hint" })
+    ).toBeInTheDocument();
+  });
+
+  it("hides a server from the source dialog and shows it again", async () => {
+    let current = setting("ok");
+    routes = (_url, init) => {
+      if (init?.method === "PUT") {
+        current = { ...current, hidden: JSON.parse(String(init.body)).hidden };
+        return json(current);
+      }
+      return json([current]);
+    };
+    renderSection();
+    const sw = await screen.findByRole("switch", { name: SHOWN });
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(sw);
+    const put = calls.find(([, i]) => i?.method === "PUT");
+    expect(put?.[0]).toBe("/api/dlna/servers/uuid-ok/hidden");
+    expect(put?.[1]?.body).toBe('{"hidden":true}');
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: SHOWN })).toHaveAttribute("aria-checked", "false")
+    );
+    expect(screen.getByText(/no longer appears when you choose/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("switch", { name: SHOWN }));
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: SHOWN })).toHaveAttribute("aria-checked", "true")
+    );
+  });
+
   it("saves the switch at once and shows the saved row", async () => {
     let current = setting("ok");
     routes = (_url, init) => {
@@ -98,13 +149,13 @@ describe("MediaServerSearchSettings", () => {
       return json([current]);
     };
     renderSection();
-    await userEvent.click(await screen.findByRole("switch"));
+    await userEvent.click(await screen.findByRole("switch", { name: SEARCH }));
     expect(calls.find(([, i]) => i?.method === "PUT")?.[1]?.body).toBe('{"enabled":false}');
     expect(calls.find(([, i]) => i?.method === "PUT")?.[0]).toBe(
       "/api/dlna/servers/uuid-ok/search"
     );
     await waitFor(() =>
-      expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false")
+      expect(screen.getByRole("switch", { name: SEARCH })).toHaveAttribute("aria-checked", "false")
     );
     expect(screen.getByText("Switched off by you")).toBeInTheDocument();
   });
@@ -112,9 +163,9 @@ describe("MediaServerSearchSettings", () => {
   it("returns the switch and reports a failed save", async () => {
     routes = (_url, init) => (init?.method === "PUT" ? json({}, false) : json([setting("ok")]));
     renderSection();
-    await userEvent.click(await screen.findByRole("switch"));
+    await userEvent.click(await screen.findByRole("switch", { name: SEARCH }));
     expect(await screen.findByText(/could not be saved/)).toBeInTheDocument();
-    expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: SEARCH })).toHaveAttribute("aria-checked", "true");
   });
 
   describe("re-test", () => {
@@ -137,8 +188,10 @@ describe("MediaServerSearchSettings", () => {
       const btn = screen.getByRole("button", { name: /Testing/ });
       expect(btn).toHaveAttribute("aria-busy", "true");
       expect(btn).toHaveAttribute("aria-disabled", "true");
-      const items = screen.getAllByRole("listitem").filter((li) => li.dataset.s);
-      expect(items.map((li) => li.dataset.s)).toEqual(["run", "wait", "wait"]);
+      // one spinner, in the button; no placeholder dots for steps that have not run
+      expect(btn.querySelector(".spinner-small")).not.toBeNull();
+      expect(document.querySelectorAll("li[data-s]")).toHaveLength(0);
+      expect(document.querySelectorAll(".ms-steps .spinner-small")).toHaveLength(0);
       expect(
         screen.getByText("Three small searches in a row, at most 3 seconds each.")
       ).toBeInTheDocument();
@@ -157,6 +210,7 @@ describe("MediaServerSearchSettings", () => {
         await screen.findByText(/title search answered in 0.4 s. Library search is on again./)
       ).toBeInTheDocument();
       expect(document.querySelectorAll('li[data-s="done"]')).toHaveLength(3);
+      expect(document.querySelectorAll(".ms-steps svg")).toHaveLength(3);
     });
 
     it("keeps the user's choice after a pass", async () => {

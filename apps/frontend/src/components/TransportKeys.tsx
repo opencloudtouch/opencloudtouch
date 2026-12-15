@@ -23,7 +23,11 @@ interface TransportKeysProps {
   repeat?: string | null;
 }
 
-/** Previous / Play-Pause / Next below the now-playing block. The row is 76px high for every source. */
+/**
+ * Below the now-playing block: previous, play/pause and next, and under them, centred in the gaps,
+ * shuffle and repeat (five round keys that interlock like rings). The block has the same height for
+ * every source, so the card never jumps.
+ */
 export default function TransportKeys({
   playing,
   showModes,

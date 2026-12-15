@@ -73,7 +73,7 @@
   height: 100%;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--color-text-primary);
   font-size: var(--fs-md);
   font-weight: var(--font-weight-bold);
 }

@@ -16,7 +16,7 @@
 .nav-container {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 .nav-link {
@@ -77,12 +77,16 @@
   }
 }
 @media (max-width: 360px) {
+  /* five entries and the active label need the room; the code ("DE") still names the language */
+  .nav .lang-flag {
+    display: none;
+  }
   .nav-inner {
     padding-inline: 8px;
-    gap: 4px;
+    gap: var(--space-xs);
   }
   .nav-container {
-    gap: 2px;
+    gap: var(--space-xs);
   }
   .nav-link {
     padding-inline: 8px;

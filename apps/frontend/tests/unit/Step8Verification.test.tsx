@@ -1,8 +1,8 @@
 /**
  * Tests for Step8Verification — finalize, reboot, full verification
  *
- * Tests the Issue #184 flow: finalize device (UUID + Sources.xml + SystemConfig),
- * mandatory reboot with countdown, then full verification (verify_setup + DNS).
+ * Tests the Issue #184 flow: finalize device (Sources.xml), mandatory reboot with
+ * countdown, account pairing via setMargeAccount (GAP-03), then full verification.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
@@ -13,13 +13,26 @@ const mockFinalizeDevice = vi.fn();
 const mockVerifySetup = vi.fn();
 const mockVerifyRedirect = vi.fn();
 const mockRebootDevice = vi.fn();
+const mockPairAccount = vi.fn();
 
 vi.mock("../../src/api/wizard", () => ({
   finalizeDevice: (...args: unknown[]) => mockFinalizeDevice(...args),
   verifySetup: (...args: unknown[]) => mockVerifySetup(...args),
   verifyRedirect: (...args: unknown[]) => mockVerifyRedirect(...args),
   rebootDevice: (...args: unknown[]) => mockRebootDevice(...args),
+  pairAccount: (...args: unknown[]) => mockPairAccount(...args),
 }));
+
+// Every test starts with a speaker that pairs successfully after the reboot.
+beforeEach(() => {
+  mockPairAccount.mockResolvedValue({
+    success: true,
+    uuid: "5522049",
+    had_uuid: true,
+    message: "paired",
+    error: null,
+  });
+});
 
 // Mock framer-motion (not available in jsdom)
 vi.mock("framer-motion", () => ({
@@ -139,7 +152,25 @@ describe("Step8Verification", () => {
     expect(mockFinalizeDevice).toHaveBeenCalledWith({
       device_ip: "192.168.1.100",
       device_id: "AABBCCDDEEFF",
+      language: "en",
     });
+  });
+
+  it.each([
+    [{ language_changed: true }, /Speaker language set/],
+    [{ language_error: "unreadable" }, /Speaker language could not be set/],
+  ])("shows the language step's outcome (%o)", async (extra, expected) => {
+    mockSuccessFlow();
+    mockFinalizeDevice.mockResolvedValue({ ...(await mockFinalizeDevice()), ...extra });
+
+    render(<Step8Verification {...defaultProps} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+
+    expect(screen.getByText(expected)).toBeInTheDocument();
+    // A language problem never blocks the setup: the reboot step follows
+    expect(screen.getByRole("button", { name: /restart/i })).toBeInTheDocument();
   });
 
   it.each([
@@ -185,7 +216,7 @@ describe("Step8Verification", () => {
 
     await waitFor(() => {
       expect(document.body.textContent).toContain("Device UUID set: 5522049");
-      expect(document.body.textContent).toContain("Sources.xml written");
+      expect(document.body.textContent).toContain("Sources.xml present");
       expect(document.body.textContent).toContain("SystemConfigurationDB.xml present");
       const buttons = screen.getAllByRole("button");
       const rebootBtn = buttons.find((b) =>
@@ -436,6 +467,53 @@ describe("Step8Verification", () => {
       // verifyRedirect called for each test domain (bose.vtuner.com, streaming.bose.com)
       expect(mockVerifyRedirect).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("pairs the account after the reboot, before verifying", async () => {
+    await reachVerificationPhase();
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
+
+    const verifyBtn = await screen.findByRole("button", { name: /verification/i });
+    await act(async () => {
+      fireEvent.click(verifyBtn);
+    });
+
+    await waitFor(() => expect(mockVerifySetup).toHaveBeenCalled());
+    expect(mockPairAccount).toHaveBeenCalledWith({
+      device_ip: "192.168.1.100",
+      device_id: "AABBCCDDEEFF",
+    });
+    expect(mockPairAccount.mock.invocationCallOrder[0]).toBeLessThan(
+      mockVerifySetup.mock.invocationCallOrder[0]!
+    );
+  });
+
+  it("stops with an error and skips verification when pairing fails", async () => {
+    await reachVerificationPhase();
+    mockPairAccount.mockResolvedValue({
+      success: false,
+      uuid: "",
+      had_uuid: true,
+      message: "",
+      error: "setMargeAccount answered HTTP 500",
+    });
+
+    const verifyBtn = await screen.findByRole("button", { name: /verification/i });
+    await act(async () => {
+      fireEvent.click(verifyBtn);
+    });
+
+    await waitFor(() => expect(mockPairAccount).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("setMargeAccount answered HTTP 500")
+    );
+    expect(mockVerifySetup).not.toHaveBeenCalled();
   });
 
   it("displays DNS test error in results (not crash)", async () => {

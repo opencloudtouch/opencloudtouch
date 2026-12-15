@@ -309,7 +309,7 @@ export function PresetsSection({
   );
 }
 
-/** Zone, stereo pair and offline notices under the card head. */
+/** Zone, sleep timer, stereo pair and offline notices under the card head. */
 export function CardNotices({
   device,
   offline,
@@ -318,6 +318,7 @@ export function CardNotices({
   masterName,
   stereoPairId,
   partnerName,
+  sleepTimer,
 }: Readonly<{
   device?: Device;
   offline: boolean;
@@ -326,20 +327,47 @@ export function CardNotices({
   masterName: string;
   stereoPairId: number | null;
   partnerName: string;
+  sleepTimer: ReactNode;
 }>) {
-  if (offline) {
-    return (
-      <motion.div initial={{ y: -10 }} animate={{ y: 0 }} transition={{ duration: 0.3 }}>
-        <DeviceOfflineBanner deviceName={device?.name} />
-      </motion.div>
-    );
-  }
   return (
     <>
-      {deviceRole && (
+      {deviceRole && !offline && (
         <ZoneRow role={deviceRole} isZoneMember={isZoneMember} masterName={masterName} />
       )}
-      {stereoPairId !== null && <StereoRow deviceName={device?.name} partnerName={partnerName} />}
+      {sleepTimer}
+      {stereoPairId !== null && !offline && (
+        <StereoRow deviceName={device?.name} partnerName={partnerName} />
+      )}
+      {offline && (
+        <motion.div initial={{ y: -10 }} animate={{ y: 0 }} transition={{ duration: 0.3 }}>
+          <DeviceOfflineBanner deviceName={device?.name} />
+        </motion.div>
+      )}
     </>
+  );
+}
+
+/** The info box under the device cards. */
+export function DevicesInfo() {
+  const { t } = useTranslation();
+  return (
+    <aside className="wz-status rp-info" aria-labelledby="rp-info-title">
+      <span className="wz-icon" aria-hidden="true">
+        {Icon.Info(22)}
+      </span>
+      <div className="wz-status-body">
+        <h2 id="rp-info-title" className="rp-info-title">
+          {t("presets.infoTitle")}
+        </h2>
+        <ul className="rp-info-list">
+          <li>{t("presets.infoItem1")}</li>
+          <li>{t("presets.infoItem2")}</li>
+          <li>{t("presets.infoItem7")}</li>
+          <li>{t("presets.infoItem3")}</li>
+          <li>{t("presets.infoItem5")}</li>
+          <li>{t("presets.infoItem6")}</li>
+        </ul>
+      </div>
+    </aside>
   );
 }

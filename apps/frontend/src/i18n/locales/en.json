@@ -24,7 +24,8 @@
     "zones": "Zones",
     "settings": "Settings",
     "about": "Info",
-    "ariaLabel": "Main navigation"
+    "ariaLabel": "Main navigation",
+    "alarms": "Alarms"
   },
   "player": {
     "noPlayback": "No playback",
@@ -186,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Media servers (DLNA)",
-      "description": "Library search asks the media server itself. If the server does not answer in time during the test, OpenCloudTouch switches it off. The folder filter always works.",
       "searchLabel": "Library search",
+      "searchHint": {
+        "on": "The search field in the preset dialog searches the whole server.",
+        "off": "The search field only filters the open folder.",
+        "unsupported": "This server has no search. The field only filters the open folder."
+      },
+      "visibleLabel": "Show in source dialog",
+      "visibleSwitchLabel": "Show {{name}} in the source dialog",
+      "visibleHint": {
+        "on": "Shown when you choose a media server.",
+        "off": "Hidden: no longer appears when you choose a media server."
+      },
       "switchLabel": "Library search for {{name}}",
       "on": "On",
       "off": "Off",
@@ -534,6 +545,7 @@
         "description": "Redirect Bose domains to your OpenCloudTouch server.",
         "warning": "After this change, a device restart is required for DNS changes to take effect.",
         "nextDisabled": "Please apply the hosts file successfully first.",
+        "scopeHint": "OCT does not replace the speaker's voice assistant (Alexa) or its usage statistics; the speaker still contacts those servers. Alexa does not work through OCT; to stop these contacts, block them in your router.",
         "ipLabel": "OpenCloudTouch server IP:",
         "ipHint": "IP address of your OpenCloudTouch server (IPv4 or IPv6)",
         "domainsTitle": "Select domains",
@@ -579,7 +591,7 @@
         "btnRetryFinalize": "Retry",
         "finalizeUuid": "Device UUID set: {{uuid}}",
         "finalizeHouseholdAccount": "Speaker uses the shared OCT account: {{uuid}}",
-        "finalizeSources": "Sources.xml written",
+        "finalizeSources": "Sources.xml present",
         "finalizeSystemConfig": "SystemConfigurationDB.xml present",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuration",
@@ -631,7 +643,9 @@
         "phaseFinalize": "Setup",
         "phaseReboot": "Restart",
         "phaseVerify": "Verify",
-        "nextDisabled": "Please complete all checks successfully first."
+        "nextDisabled": "Please complete all checks successfully first.",
+        "finalizeLanguageSet": "Speaker language set (it no longer wakes into setup mode)",
+        "finalizeLanguageFailed": "Speaker language could not be set; you can set it later in the device diagnostics"
       },
       "step9": {
         "title": "Setup complete!",
@@ -713,11 +727,17 @@
     "verification": {
       "title": "Waiting for Device",
       "description": "Device is rebooting. Waiting for it to come back online...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Device not detected after 120s. It may have received a new IP via DHCP.",
       "manual_confirm": "Device is back — I can see it",
-      "online": "Device is back online!",
-      "continue": "Continue"
+      "continue": "Continue",
+      "waitingReboot": "Waiting for the speaker to restart…",
+      "waitingOnline": "The speaker is restarting. Waiting until it is connected again…",
+      "verifying": "Checking the speaker…",
+      "notYet": "The speaker has not restarted yet. Wait a moment and check again.",
+      "succeededClean": "Restore confirmed: the speaker restarted and uses the Bose addresses again.",
+      "succeededBackup": "Restore confirmed: the speaker restarted and answers.",
+      "failed": "The speaker did not come back as expected. Check its power and network.",
+      "unknown": "No restart was seen, so the outcome is unknown. Check the speaker yourself.",
+      "checkNow": "Check now"
     },
     "completion": {
       "title": "Restore Complete",
@@ -745,8 +765,7 @@
       "snapshot_failed": "Snapshot failed",
       "config_restored": "Config files restored",
       "config_restore_failed": "Config restore failed",
-      "presets_clean": "No Presets.xml found on device (already clean)",
-      "presets_restored": "Presets restored at {{path}}",
+      "presets_restored": "{{restored}} presets restored, {{removed}} removed",
       "presets_restore_failed": "Preset restore failed",
       "hosts_read_failed": "Failed to read /etc/hosts",
       "hosts_clean": "No OCT block found in /etc/hosts (already clean)",
@@ -773,6 +792,13 @@
       "failed": "Failed",
       "in_progress": "In progress",
       "pending": "Pending"
+    },
+    "lastRun": "Last restore: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "confirmed",
+      "failed": "failed",
+      "outcome_unknown": "outcome unknown",
+      "interrupted": "interrupted"
     }
   },
   "errors": {
@@ -942,7 +968,182 @@
     "statusOnline": "Online",
     "statusStale": "Not seen recently",
     "statusOffline": "Offline",
-    "unknownValue": "unknown"
+    "unknownValue": "unknown",
+    "check": {
+      "run": "Check device",
+      "running": "Checking…",
+      "failed": "The check did not complete.",
+      "export": "Export report",
+      "nextStep": "Next step",
+      "impact": "Effect",
+      "collectedAt": "Checked {{time}}",
+      "listLabel": "Device check results",
+      "unknownImpact": "Not known.",
+      "unknownNext": "Check again when the speaker is reachable.",
+      "status": {
+        "ok": "OK",
+        "warning": "Warning",
+        "problem": "Problem",
+        "unknown": "Unknown"
+      },
+      "setLanguage": "Set language",
+      "setLanguageTitle": "Set the speaker's language?",
+      "setLanguageMessage": "The speaker gets the language of this page. It then wakes up with its last source instead of setup mode. A language that is already set is not changed.",
+      "setLanguageDone": "Language set. The speaker now wakes up with its last source.",
+      "setLanguageFailed": "The language could not be set. Check that the speaker is reachable and try again."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "The speaker answers"
+        },
+        "no_answer": {
+          "title": "The speaker does not answer right now",
+          "impact": "Controls and status for this speaker are unavailable until it answers.",
+          "next": "Check that the speaker has power and is on the network; a speaker in standby still answers. If its address changed, run discovery again."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "The speaker at this address is the expected one"
+        },
+        "other_speaker": {
+          "title": "Another speaker answers at this address",
+          "impact": "Commands for this speaker would reach a different speaker.",
+          "next": "Run discovery again so OCT learns the current addresses."
+        },
+        "unknown": {
+          "title": "Speaker identity not checked"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Firmware version"
+        },
+        "unknown": {
+          "title": "Firmware version not read"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "The speaker uses this OCT"
+        },
+        "bose_cloud": {
+          "title": "The speaker still uses the Bose cloud",
+          "impact": "Presets, recents and the account are not served by OCT.",
+          "next": "Run the setup wizard for this speaker."
+        },
+        "other_host": {
+          "title": "The speaker uses a different OCT address",
+          "impact": "If that address is not this OCT, presets and recents go elsewhere.",
+          "next": "If OCT moved, run the setup wizard again; if the address is another name for this OCT, nothing needs to be done."
+        },
+        "unknown": {
+          "title": "Service target not read"
+        },
+        "missing": {
+          "title": "The speaker has no usable service address",
+          "impact": "After its next restart the speaker may restart again and again.",
+          "next": "Do not restart the speaker; run the restore or the setup wizard first."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "The speaker is paired"
+        },
+        "not_paired": {
+          "title": "The speaker is not paired with an account",
+          "impact": "Presets and recents are not kept by OCT for this speaker.",
+          "next": "Finish the setup wizard (account pairing step)."
+        },
+        "mismatch": {
+          "title": "The speaker reports a different account than OCT stored",
+          "impact": "OCT may serve another account's presets to this speaker.",
+          "next": "Run the setup wizard again so speaker and OCT agree."
+        },
+        "unknown": {
+          "title": "Account not read"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT cannot match this speaker's account sync",
+          "impact": "The speaker cannot load its presets and recents from OCT and retries every minute.",
+          "next": "Run the setup wizard again for this speaker so OCT knows its account."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Live updates are connected"
+        },
+        "interrupted": {
+          "title": "Live updates are interrupted",
+          "impact": "Changes made on the speaker appear in OCT only after it reconnects.",
+          "next": "OCT reconnects by itself; check the speaker's network if it persists."
+        },
+        "none": {
+          "title": "No live connection yet",
+          "impact": "Not known.",
+          "next": "OCT connects after the next discovery or restart."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Source list recorded"
+        },
+        "unrecorded": {
+          "title": "Source list not recorded yet",
+          "impact": "Every source key is shown, also ones this speaker may not have.",
+          "next": "Run discovery again to record the speaker's sources."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "The speaker's network link is fine"
+        },
+        "weak": {
+          "title": "The speaker's Wi-Fi signal is weak",
+          "impact": "Playback may stutter or the speaker may drop off the network.",
+          "next": "Move the speaker or the router closer, or add a repeater."
+        },
+        "unknown": {
+          "title": "Network link not read"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Internet radio is available on the speaker"
+        },
+        "radio_unavailable": {
+          "title": "The speaker reports internet radio as unavailable",
+          "impact": "Radio presets served by OCT cannot play.",
+          "next": "Check the speaker's internet connection, then restart it."
+        },
+        "unknown": {
+          "title": "Service availability not read"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "The speaker reported an error",
+          "impact": "The last playback or source action may have failed.",
+          "next": "Try the action again; if the same error repeats, export this report."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "The speaker's language is set"
+        },
+        "not_set": {
+          "title": "The speaker's language is not set",
+          "impact": "The speaker counts as not set up: after standby it wakes into setup mode instead of its last source.",
+          "next": "Set the speaker's language here; OCT never changes a language that is set."
+        },
+        "unknown": {
+          "title": "Speaker language not read"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Click to rename",
@@ -1065,7 +1266,6 @@
     "importedTitle": "Created outside OCT",
     "left": "Left",
     "right": "Right",
-    "master": "Main speaker",
     "offline": "Offline",
     "members": "Speakers of the stereo pair",
     "dissolve": "Dissolve",
@@ -1102,7 +1302,7 @@
       "sidesTitle": "Which speaker stands where?",
       "sidesHint": "Left and right as you face the speakers.",
       "swap": "Swap sides",
-      "masterHint": "The left speaker is always the main speaker. Playback, source and presets are controlled through it.",
+      "masterHint": "The pair uses the presets of the left speaker.",
       "firmwareWarn": "The firmware versions differ ({{left}} and {{right}}). You can still create the stereo pair.",
       "nameLabel": "Name (optional)",
       "nameHint": "If left empty: {{name}}",
@@ -1187,7 +1387,9 @@
       "removeText": "The media server is removed from all speakers of this household. Presets stay unchanged.",
       "removeSlots": "Presets on slots {{slots}} still play from this server. They stay saved but will not play until the server is set up again.",
       "removeAnyway": "Remove anyway",
-      "removeFailed": "The server could not be removed. Try again."
+      "removeFailed": "The server could not be removed. Try again.",
+      "hidden": "Hidden media servers: {{count}}",
+      "hiddenManage": "Show in settings"
     },
     "browser": {
       "unplayable": "Not playable on the speaker",
@@ -1281,5 +1483,140 @@
     "slotEmpty": "Empty",
     "slotOverwrite": "Will be replaced",
     "streamNameHint": "Only needed to save. The URL is enough to play."
+  },
+  "emergency": {
+    "title": "Emergency recovery",
+    "intro": "If a speaker no longer starts, its firmware can be written again from a USB stick. This page explains how.",
+    "notOct": "OCT does not run this procedure and ships no firmware. You do every step on the speaker yourself.",
+    "whenTitle": "When this applies",
+    "when1": "The speaker restarts about every 40 seconds or never shows up on the network.",
+    "when2": "Restarting it or unplugging it does not help.",
+    "modelsTitle": "Which speakers",
+    "modelsVerified": "Tried on: SoundTouch 10 (firmware 27.0.6, November 2026).",
+    "modelsOther": "Other models: not checked. Keys and ports may differ.",
+    "needTitle": "What you need",
+    "need1": "A USB stick formatted with FAT32 that holds only the file Update.stu.",
+    "need2": "Update.stu in exactly the speaker's firmware version (shown on the Diagnostics page while it still worked).",
+    "need3": "For a SoundTouch 10: a micro-USB OTG adapter for its service socket.",
+    "variantsTitle": "Two variants",
+    "keepTitle": "Keep data: Volume minus + Preset 4",
+    "keepText": "Writes the firmware again and keeps settings, presets and Wi-Fi. It does not help when a faulty OCT configuration on the speaker is the cause.",
+    "eraseTitle": "Erase everything: Volume minus + Preset 1",
+    "eraseText": "Writes the firmware again and erases Wi-Fi, account, presets and settings. Use it when keeping the data did not help.",
+    "stepsTitle": "Steps",
+    "step1": "Plug the stick into the speaker's service socket.",
+    "step2": "Unplug the speaker's power supply.",
+    "step3": "Hold the keys of your variant and plug the power supply back in.",
+    "step4": "Release the keys when the lights start to change, then wait several minutes until only the Wi-Fi light is on.",
+    "step5": "Remove the stick. The speaker is now in setup mode with its own Wi-Fi network.",
+    "riskTitle": "Risks",
+    "risk": "The speaker checks only checksums, no signature. Use only an unmodified file from a trusted source. Do not unplug the speaker while its lights change.",
+    "afterTitle": "Afterwards",
+    "after": "Connect the speaker to your Wi-Fi with the Bose app, search for it in OCT and run \"Check device\" on the Diagnostics page.",
+    "diagnosticsLink": "Open Diagnostics",
+    "linkHint": "Speaker no longer starts? Emergency recovery"
+  },
+  "sleepTimer": {
+    "zoneMember": "This speaker follows the zone master's timer.",
+    "zone": "(zone: {{count}} speakers)",
+    "fading": "– fading out"
+  },
+  "backups": {
+    "title": "Backups on the OCT server",
+    "intro": "OCT can back up a speaker's settings on the server.",
+    "linkHint": "Backups on the OCT server",
+    "create": "Back up now",
+    "createHint": "A backup holds music-service logins; it stays on the server.",
+    "created": "Backup created.",
+    "none": "No backup yet.",
+    "loading": "Loading …",
+    "noDevices": "No speakers known yet.",
+    "restore": "Restore",
+    "restoreTitle": "Restore this backup?",
+    "restoreWarning": "The speaker gets the service addresses and network files from this backup back and restarts (about 2 minutes). Presets and the account on the speaker stay as they are.",
+    "restored": "Restored; the speaker restarts.",
+    "restoreFailed": "Restore failed; the speaker was not restarted.",
+    "delete": "Delete",
+    "deleteTitle": "Delete this backup?",
+    "deleteWarning": "This backup is deleted from the server.",
+    "deleted": "Backup deleted."
+  },
+  "alarms": {
+    "title": "Alarms",
+    "intro": "Wakes a speaker at the alarm time with a preset.",
+    "needsOct": "Alarms only ring while OCT is running.",
+    "timeZone": "Alarm times are in your time zone ({{zone}}).",
+    "serverTime": "Still follows the OCT server's time zone ({{zone}}). For your time zone: edit and save.",
+    "loading": "Loading alarms …",
+    "none": "No alarm yet.",
+    "add": "Add alarm",
+    "speaker": "Speaker",
+    "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "days": "Weekdays",
+    "daysHint": "No day selected: once, then the alarm switches itself off.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "save": "Save",
+    "once": "once",
+    "enabled": "Alarm active",
+    "enabledHint": {
+      "on": "Wakes the speaker at this time, at its own volume.",
+      "off": "Off: the speaker is not woken."
+    },
+    "edit": "Edit",
+    "editAria": "Edit alarm {{time}}",
+    "delete": "Delete",
+    "deleteAria": "Delete alarm {{time}}",
+    "deleteTitle": "Delete alarm?",
+    "deleteWarning": "The alarm at {{time}} will be deleted.",
+    "saved": "Alarm saved.",
+    "deleted": "Alarm deleted.",
+    "switchedOn": "Alarm switched on.",
+    "switchedOff": "Alarm switched off.",
+    "result": {
+      "never": "Has not rung yet",
+      "running": "Ringing now (since {{when}})",
+      "played": "Last {{when}}: played",
+      "no_playback": "Last {{when}}: nothing played (empty preset?)",
+      "failed": "Last {{when}}: failed (speaker unreachable?)"
+    },
+    "duration": "Duration (then off)",
+    "unlimited": "Unlimited",
+    "durationHint": "After this time the speaker goes into standby.",
+    "durationHintNone": "The speaker keeps playing until it is switched off.",
+    "raiseVolume": "Raise volume slowly",
+    "raiseVolumeHint": "Starts quietly and rises to the speaker's own volume.",
+    "playsFor": "plays {{minutes}} min",
+    "playsUnlimited": "plays until switched off"
+  },
+  "timer": {
+    "title": "Timers",
+    "sleep": "Sleep timer",
+    "wake": "Wake timer",
+    "offIn": "Off in {{time}}",
+    "onAt": "On at {{time}}",
+    "stop": "Stop",
+    "remove": "Delete",
+    "start": "Start",
+    "close": "Close",
+    "extend": "+15 minutes",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Custom duration",
+    "timeOfDay": "Time of day",
+    "alarmsLink": "Every day? Set up an alarm"
+  },
+  "connection": {
+    "reconnectingTitle": "Connection to OCT lost",
+    "reconnectingHint": "Reconnecting automatically. Actions you tap now may not show their result.",
+    "lostTitle": "No connection to OCT",
+    "lostHint": "The page could not reconnect. Displayed states may be out of date.",
+    "connectNow": "Connect now",
+    "offlineTitle": "This device is offline",
+    "offlineHint": "No network. The page reconnects by itself once it is back. Shown states may be out of date."
   }
 }

@@ -171,7 +171,7 @@ class TestWizardEndpointValidation:
             mock_ssh.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_service = AsyncMock()
             mock_service.modify_bmx_url.return_value = AsyncMock(
-                success=True, backup_path="/tmp/bak", diff="", error=None
+                success=True, backup_path="/tmp/bak", diff="", old_url="", error=None
             )
             with patch(
                 "opencloudtouch.setup.wizard.step5_config.SoundTouchConfigService",

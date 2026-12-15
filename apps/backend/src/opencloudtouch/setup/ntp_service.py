@@ -5,11 +5,11 @@ Handles patching and restoring /etc/ntpservers.txt, following the same
 remount + backup + base64-write pattern as SoundTouchHostsService.
 """
 
-import base64
 import logging
 import shlex
 from dataclasses import dataclass
 
+from opencloudtouch.setup.persistence_service import _write_file_atomic
 from opencloudtouch.setup.ssh_client import SoundTouchSSHClient
 
 logger = logging.getLogger(__name__)
@@ -137,15 +137,5 @@ class SoundTouchNtpService:
                 )
 
     async def _write_ntp_servers(self, content: str) -> None:
-        """Write NTP servers file content atomically via base64 piping."""
-        b64 = base64.b64encode(content.encode()).decode()
-        write_cmd = (
-            f"echo '{b64}' | base64 -d > /tmp/ntpservers.new && "
-            f"mv /tmp/ntpservers.new {self.NTP_PATH}"
-        )
-        write_result = await self.ssh.execute(write_cmd)
-        if not write_result.success:
-            raise RuntimeError(
-                f"Failed to write NTP servers file: "
-                f"{write_result.error or write_result.output}"
-            )
+        """Replace the NTP servers file atomically on the rootfs (GAP-04)."""
+        await _write_file_atomic(self.ssh, self.NTP_PATH, content)

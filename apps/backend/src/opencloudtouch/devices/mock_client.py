@@ -399,6 +399,10 @@ class MockDeviceClient(DeviceClient):
             for udn in sorted(self._media_servers)
         ]
 
+    async def get_preset_item(self, preset_number: int) -> ContentItem | None:
+        """Mock speakers store no radio presets to read back."""
+        return None
+
     async def browse_stored_music(
         self,
         source_account: str,

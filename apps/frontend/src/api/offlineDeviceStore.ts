@@ -1,9 +1,9 @@
 /**
  * Session-level offline device registry.
  *
- * Once a device is detected as offline (503/500 from backend),
- * it stays marked offline for the entire browser session.
- * A page reload (F5) clears the registry and retries all devices.
+ * Once a device is detected as offline (503/500 from backend, or an SSE
+ * `connection` event), it stays marked offline until the backend reports its
+ * speaker connection as `connected` again or the page is reloaded (F5).
  */
 
 const offlineDevices = new Set<string>();
@@ -11,6 +11,11 @@ const offlineDevices = new Set<string>();
 /** Mark a device as offline for this session. */
 export function markDeviceOffline(deviceId: string): void {
   offlineDevices.add(deviceId);
+}
+
+/** Clear the offline marker once the backend reports the speaker connected again. */
+export function markDeviceOnline(deviceId: string): void {
+  offlineDevices.delete(deviceId);
 }
 
 /** Check if a device is marked offline. */

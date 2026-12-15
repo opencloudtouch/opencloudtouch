@@ -70,8 +70,39 @@ describe("DlnaServerList", () => {
     expect(screen.getByText("Not available")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Set up Beta" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Remove Gamma" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Gamma" })).toHaveClass("btn-danger-outline");
     await userEvent.click(screen.getByRole("button", { name: "Open Alpha" }));
     expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
+  });
+
+  it("leaves out servers the user hid in the settings and says how many", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([
+        native("a", "Alpha", "ready", "10.0.0.1"),
+        native("UUID-B", "Fritzbox", "not_enabled", "10.0.0.2"),
+      ])
+    );
+    vi.mocked(api.getSearchSettings).mockResolvedValue([
+      { server_id: "uuid-b", hidden: true } as api.DlnaSearchSetting,
+    ]);
+    setup();
+    expect(await screen.findByText("Alpha")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Fritzbox")).toBeNull());
+    expect(screen.getByText("Hidden media servers: 1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show in settings" })).toHaveAttribute(
+      "href",
+      "/settings#st-dlna-title"
+    );
+  });
+
+  it("shows no hidden note when nothing is hidden", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([native("a", "Alpha", "ready", "10.0.0.1")])
+    );
+    vi.mocked(api.getSearchSettings).mockResolvedValue([]);
+    setup();
+    expect(await screen.findByText("Alpha")).toBeInTheDocument();
+    expect(screen.queryByText(/Hidden media servers/)).toBeNull();
   });
 
   it("opening a server whose search probe failed keeps it to the folder filter", async () => {

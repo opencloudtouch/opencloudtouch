@@ -8,6 +8,7 @@ import {
   useRetestSearch,
   useSearchSettings,
   useSetSearchEnabled,
+  useSetServerHidden,
 } from "../hooks/useDlna";
 import { formatDay } from "../utils/formatDay";
 import "./MediaServerSearchSettings.css";
@@ -61,15 +62,9 @@ function describeResult(
   return { line, warn: false };
 }
 
-function stepStateOf(
-  running: boolean,
-  answer: DlnaRetestResult | null,
-  field: string,
-  index: number
-) {
-  if (running) return index === 0 ? "run" : "wait";
+function stepStateOf(answer: DlnaRetestResult | null, field: string) {
   const step = answer?.steps.find((s) => s.field === field);
-  if (!step) return "wait";
+  if (!step) return null;
   return step.result === "passed" ? "done" : "fail";
 }
 
@@ -103,18 +98,18 @@ function RetestButton({
   );
 }
 
-function StepList({ stateOf }: Readonly<{ stateOf: (field: string, index: number) => string }>) {
+/** The result of the test per search field: only the fields that were tested, each with an icon. */
+function StepList({ answer }: Readonly<{ answer: DlnaRetestResult }>) {
   const { t } = useTranslation();
   return (
     <ol className="ms-steps" aria-label={t("settings.dlnaServers.steps.label")}>
-      {STEPS.map(([field, key], i) => {
-        const s = stateOf(field, i);
+      {STEPS.map(([field, key]) => {
+        const s = stepStateOf(answer, field);
+        if (!s) return null;
         return (
           <li key={field} data-s={s}>
             <span className="ms-dot" aria-hidden="true">
-              {s === "run" && <span className="spinner-small" />}
-              {s === "done" && Icon.Check(14)}
-              {s === "fail" && Icon.Alert(14)}
+              {s === "done" ? Icon.Check(16) : Icon.Alert(16)}
             </span>
             {t(`settings.dlnaServers.steps.${key}`)}
           </li>
@@ -124,9 +119,51 @@ function StepList({ stateOf }: Readonly<{ stateOf: (field: string, index: number
   );
 }
 
+/** One setting: what it is called, what it does right now, and the switch. */
+function SettingLine({
+  label,
+  hint,
+  switchLabel,
+  checked,
+  disabled,
+  onToggle,
+}: Readonly<{
+  label: string;
+  hint: string;
+  switchLabel: string;
+  checked: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <div className="ms-setting">
+      <div className="ms-setting-text">
+        <span className="ms-setting-label">{label}</span>
+        <span className="ms-hint">{hint}</span>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={switchLabel}
+        className="ui-switch"
+        disabled={disabled}
+        onClick={onToggle}
+      >
+        <span className="ui-switch-val" aria-hidden="true">
+          {t(`settings.dlnaServers.${checked ? "on" : "off"}`)}
+        </span>
+        <span className="ui-switch-track" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
   const { t, i18n } = useTranslation();
   const setEnabled = useSetSearchEnabled();
+  const setHidden = useSetServerHidden();
   const retest = useRetestSearch();
   const [toggleFailed, setToggleFailed] = useState(false);
   const [result, setResult] = useState<Retest | null>(null);
@@ -135,6 +172,11 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
   const running = result?.running === true;
   // The switch shows the wanted value while the save runs; on failure it returns.
   const checked = setEnabled.isPending ? setEnabled.variables.enabled : setting.enabled;
+  const shown = !(setHidden.isPending ? setHidden.variables.hidden : setting.hidden);
+  const searchOn = canSearch && checked;
+  let searchHint = "off";
+  if (!canSearch) searchHint = "unsupported";
+  else if (searchOn) searchHint = "on";
   const tone = running ? "info" : TONE[state];
   const Ico = STATUS_ICON[tone];
   const date = formatDay(
@@ -150,6 +192,13 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
       { onError: () => setToggleFailed(true) }
     );
   };
+  const toggleShown = () => {
+    setToggleFailed(false);
+    setHidden.mutate(
+      { serverId: setting.server_id, hidden: shown },
+      { onError: () => setToggleFailed(true) }
+    );
+  };
   const test = () => {
     if (running) return;
     setResult({ running: true });
@@ -161,7 +210,6 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
 
   const answer = result?.running === false ? result.answer : null;
   const { line, warn } = result?.running === false ? describeResult(t, answer, seconds) : NO_LINE;
-  const stepState = (field: string, index: number) => stepStateOf(running, answer, field, index);
 
   return (
     <li id={`st-dlna-${setting.server_id}`} tabIndex={-1} className={`ms-row ms-tone--${tone}`}>
@@ -174,22 +222,22 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
           {setting.host && <span className="ms-meta">{setting.host}</span>}
         </div>
       </div>
-      <div className="ms-ctl">
-        <span className="ms-ctl-label">{t("settings.dlnaServers.searchLabel")}</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={canSearch && checked}
-          aria-label={t("settings.dlnaServers.switchLabel", { name: setting.name })}
-          className="ui-switch"
+      <div className="ms-settings">
+        <SettingLine
+          label={t("settings.dlnaServers.searchLabel")}
+          hint={t(`settings.dlnaServers.searchHint.${searchHint}`)}
+          switchLabel={t("settings.dlnaServers.switchLabel", { name: setting.name })}
+          checked={searchOn}
           disabled={!canSearch}
-          onClick={toggle}
-        >
-          <span className="ui-switch-val" aria-hidden="true">
-            {t(`settings.dlnaServers.${canSearch && checked ? "on" : "off"}`)}
-          </span>
-          <span className="ui-switch-track" aria-hidden="true" />
-        </button>
+          onToggle={toggle}
+        />
+        <SettingLine
+          label={t("settings.dlnaServers.visibleLabel")}
+          hint={t(`settings.dlnaServers.visibleHint.${shown ? "on" : "off"}`)}
+          switchLabel={t("settings.dlnaServers.visibleSwitchLabel", { name: setting.name })}
+          checked={shown}
+          onToggle={toggleShown}
+        />
       </div>
       <output className="ms-state">
         <span className="ms-ico" aria-hidden="true">
@@ -206,7 +254,7 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
       {canSearch && (
         <div className="ms-act">
           <RetestButton name={setting.name} running={running} onClick={test} />
-          {result && <StepList stateOf={stepState} />}
+          {answer && <StepList answer={answer} />}
           {line && (
             <output className="ms-result" data-tone={warn ? "warn" : undefined}>
               {line}
@@ -285,10 +333,7 @@ export default function MediaServerSearchSettings() {
         </span>
         {t("settings.dlnaServers.title")}
       </h2>
-      <div className="ui-card st-card ms-card">
-        <p className="ms-intro">{t("settings.dlnaServers.description")}</p>
-        {body}
-      </div>
+      <div className="ui-card st-card ms-card">{body}</div>
     </section>
   );
 }

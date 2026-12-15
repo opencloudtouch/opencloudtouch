@@ -24,7 +24,8 @@
     "zones": "Strefy",
     "settings": "Ustawienia",
     "about": "Info",
-    "ariaLabel": "Nawigacja główna"
+    "ariaLabel": "Nawigacja główna",
+    "alarms": "Budziki"
   },
   "player": {
     "noPlayback": "Brak odtwarzania",
@@ -186,8 +187,18 @@
     },
     "dlnaServers": {
       "title": "Serwery multimediów (DLNA)",
-      "description": "Wyszukiwanie w bibliotece odpytuje sam serwer multimediów. Jeśli nie odpowie na czas podczas testu, OpenCloudTouch je wyłącza. Filtr folderu działa zawsze.",
       "searchLabel": "Wyszukiwanie w bibliotece",
+      "searchHint": {
+        "on": "Pole wyszukiwania w oknie presetów przeszukuje cały serwer.",
+        "off": "Pole wyszukiwania filtruje tylko otwarty folder.",
+        "unsupported": "Ten serwer nie ma wyszukiwarki. Pole filtruje tylko otwarty folder."
+      },
+      "visibleLabel": "Pokaż w oknie źródeł",
+      "visibleSwitchLabel": "Pokaż {{name}} w oknie źródeł",
+      "visibleHint": {
+        "on": "Widoczny przy wyborze serwera multimediów.",
+        "off": "Ukryty: nie pojawia się już przy wyborze serwera multimediów."
+      },
       "switchLabel": "Wyszukiwanie w bibliotece serwera {{name}}",
       "on": "Wł.",
       "off": "Wył.",
@@ -534,6 +545,7 @@
         "description": "Przekieruj domeny Bose na serwer OpenCloudTouch.",
         "warning": "Po tej zmianie wymagany jest restart urządzenia, aby zmiany DNS weszły w życie.",
         "nextDisabled": "Najpierw zastosuj plik hosts pomyślnie.",
+        "scopeHint": "OCT nie zastępuje asystenta głosowego (Alexa) głośnika ani jego statystyk użycia; głośnik nadal łączy się z tymi serwerami. Alexa nie działa przez OCT; aby zatrzymać te połączenia, zablokuj je w routerze.",
         "ipLabel": "IP serwera OpenCloudTouch:",
         "ipHint": "Adres IP serwera OpenCloudTouch (IPv4 lub IPv6)",
         "domainsTitle": "Wybierz domeny",
@@ -578,7 +590,7 @@
         "btnRetryFinalize": "Spróbuj ponownie",
         "finalizeUuid": "UUID urządzenia ustawiony: {{uuid}}",
         "finalizeHouseholdAccount": "Głośnik używa wspólnego konta OCT: {{uuid}}",
-        "finalizeSources": "Sources.xml zapisany",
+        "finalizeSources": "Sources.xml obecny",
         "finalizeSystemConfig": "SystemConfigurationDB.xml obecny",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguracja",
@@ -631,7 +643,9 @@
         "phaseFinalize": "Konfiguracja",
         "phaseReboot": "Restart",
         "phaseVerify": "Weryfikacja",
-        "nextDisabled": "Najpierw pomyślnie ukończ wszystkie testy."
+        "nextDisabled": "Najpierw pomyślnie ukończ wszystkie testy.",
+        "finalizeLanguageSet": "Język głośnika ustawiony (nie budzi się już w trybie konfiguracji)",
+        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia"
       },
       "step9": {
         "title": "Konfiguracja zakończona!",
@@ -713,11 +727,17 @@
     "verification": {
       "title": "Oczekiwanie na urządzenie",
       "description": "Urządzenie jest restartowane. Oczekiwanie na ponowne połączenie...",
-      "countdown": "Checking in {{seconds}}s...",
-      "timeout": "Urządzenie nie zostało wykryte po 120s. Mogło otrzymać nowy adres IP przez DHCP.",
       "manual_confirm": "Urządzenie wróciło — widzę je",
-      "online": "Urządzenie jest ponownie online!",
-      "continue": "Kontynuuj"
+      "continue": "Kontynuuj",
+      "waitingReboot": "Oczekiwanie na ponowne uruchomienie głośnika…",
+      "waitingOnline": "Głośnik uruchamia się ponownie. Oczekiwanie na ponowne połączenie…",
+      "verifying": "Sprawdzanie głośnika…",
+      "notYet": "Głośnik jeszcze się nie uruchomił ponownie. Odczekaj chwilę i sprawdź ponownie.",
+      "succeededClean": "Przywracanie potwierdzone: głośnik uruchomił się ponownie i znowu używa adresów Bose.",
+      "succeededBackup": "Przywracanie potwierdzone: głośnik uruchomił się ponownie i odpowiada.",
+      "failed": "Głośnik nie wrócił zgodnie z oczekiwaniami. Sprawdź zasilanie i sieć.",
+      "unknown": "Nie zaobserwowano ponownego uruchomienia, więc wynik jest nieznany. Sprawdź głośnik samodzielnie.",
+      "checkNow": "Sprawdź teraz"
     },
     "completion": {
       "title": "Przywracanie zakończone",
@@ -745,8 +765,7 @@
       "snapshot_failed": "Migawka nie powiodła się",
       "config_restored": "Przywrócono pliki konfiguracyjne",
       "config_restore_failed": "Przywracanie konfiguracji nie powiodło się",
-      "presets_clean": "Nie znaleziono pliku Presets.xml na urządzeniu (już czyste)",
-      "presets_restored": "Przywrócono presety w {{path}}",
+      "presets_restored": "Przywrócono ustawienia wstępne: {{restored}}, usunięto: {{removed}}",
       "presets_restore_failed": "Przywracanie presetów nie powiodło się",
       "hosts_read_failed": "Nie udało się odczytać /etc/hosts",
       "hosts_clean": "Nie znaleziono bloku OCT w /etc/hosts (już czyste)",
@@ -773,6 +792,13 @@
       "failed": "Niepowodzenie",
       "in_progress": "W toku",
       "pending": "Oczekuje"
+    },
+    "lastRun": "Ostatnie przywracanie: {{result}} ({{time}})",
+    "lastRunResult": {
+      "succeeded": "potwierdzone",
+      "failed": "nieudane",
+      "outcome_unknown": "wynik nieznany",
+      "interrupted": "przerwane"
     }
   },
   "errors": {
@@ -942,7 +968,182 @@
     "statusOnline": "Online",
     "statusStale": "Dawno niewidziane",
     "statusOffline": "Offline",
-    "unknownValue": "nieznane"
+    "unknownValue": "nieznane",
+    "check": {
+      "run": "Sprawdź urządzenie",
+      "running": "Sprawdzanie…",
+      "failed": "Sprawdzanie nie zostało ukończone.",
+      "export": "Eksportuj raport",
+      "nextStep": "Następny krok",
+      "impact": "Skutek",
+      "collectedAt": "Sprawdzono {{time}}",
+      "listLabel": "Wyniki sprawdzenia urządzenia",
+      "unknownImpact": "Nieznane.",
+      "unknownNext": "Sprawdź ponownie, gdy głośnik będzie osiągalny.",
+      "status": {
+        "ok": "OK",
+        "warning": "Ostrzeżenie",
+        "problem": "Problem",
+        "unknown": "Nieznane"
+      },
+      "setLanguage": "Ustaw język",
+      "setLanguageTitle": "Ustawić język głośnika?",
+      "setLanguageMessage": "Głośnik otrzyma język tej strony. Potem budzi się z ostatnim źródłem zamiast w trybie konfiguracji. Już ustawiony język nie jest zmieniany.",
+      "setLanguageDone": "Język ustawiony. Głośnik budzi się teraz z ostatnim źródłem.",
+      "setLanguageFailed": "Nie udało się ustawić języka. Sprawdź, czy głośnik jest osiągalny, i spróbuj ponownie."
+    },
+    "finding": {
+      "reachable": {
+        "ok": {
+          "title": "Głośnik odpowiada"
+        },
+        "no_answer": {
+          "title": "Głośnik w tej chwili nie odpowiada",
+          "impact": "Sterowanie i stan tego głośnika są niedostępne, dopóki nie odpowie.",
+          "next": "Sprawdź, czy głośnik ma zasilanie i jest w sieci; w trybie czuwania też odpowiada. Jeśli jego adres się zmienił, wyszukaj urządzenia ponownie."
+        }
+      },
+      "identity": {
+        "ok": {
+          "title": "Pod tym adresem odpowiada oczekiwany głośnik"
+        },
+        "other_speaker": {
+          "title": "Pod tym adresem odpowiada inny głośnik",
+          "impact": "Polecenia dla tego głośnika trafiłyby do innego głośnika.",
+          "next": "Wyszukaj urządzenia ponownie, aby OCT poznał aktualne adresy."
+        },
+        "unknown": {
+          "title": "Tożsamość głośnika nie została sprawdzona"
+        }
+      },
+      "firmware": {
+        "ok": {
+          "title": "Wersja oprogramowania"
+        },
+        "unknown": {
+          "title": "Wersja oprogramowania nie została odczytana"
+        }
+      },
+      "marge": {
+        "ok": {
+          "title": "Głośnik używa tego OCT"
+        },
+        "bose_cloud": {
+          "title": "Głośnik nadal używa chmury Bose",
+          "impact": "Ustawienia wstępne, ostatnio odtwarzane i konto nie są obsługiwane przez OCT.",
+          "next": "Uruchom kreator konfiguracji dla tego głośnika."
+        },
+        "other_host": {
+          "title": "Głośnik używa innego adresu OCT",
+          "impact": "Jeśli ten adres to nie ten OCT, ustawienia wstępne i ostatnio odtwarzane trafiają gdzie indziej.",
+          "next": "Jeśli OCT został przeniesiony, uruchom kreator ponownie; jeśli adres to inna nazwa tego OCT, nic nie trzeba robić."
+        },
+        "unknown": {
+          "title": "Cel usługi nie został odczytany"
+        },
+        "missing": {
+          "title": "Głośnik nie ma prawidłowego adresu usługi",
+          "impact": "Po następnym restarcie głośnik może uruchamiać się ponownie w kółko.",
+          "next": "Nie uruchamiaj ponownie głośnika; najpierw wykonaj przywracanie lub kreator konfiguracji."
+        }
+      },
+      "account": {
+        "ok": {
+          "title": "Głośnik jest sparowany"
+        },
+        "not_paired": {
+          "title": "Głośnik nie jest sparowany z żadnym kontem",
+          "impact": "OCT nie przechowuje ustawień wstępnych ani ostatnio odtwarzanych dla tego głośnika.",
+          "next": "Dokończ kreator konfiguracji (krok parowania konta)."
+        },
+        "mismatch": {
+          "title": "Głośnik zgłasza inne konto niż zapisane w OCT",
+          "impact": "OCT może dostarczać temu głośnikowi ustawienia wstępne innego konta.",
+          "next": "Uruchom kreator ponownie, aby głośnik i OCT były zgodne."
+        },
+        "unknown": {
+          "title": "Konto nie zostało odczytane"
+        }
+      },
+      "marge_sync": {
+        "unmatched": {
+          "title": "OCT nie może dopasować synchronizacji konta tego głośnika",
+          "impact": "Głośnik nie może wczytać z OCT swoich presetów ani ostatnio odtwarzanych i ponawia próbę co minutę.",
+          "next": "Uruchom ponownie kreator konfiguracji dla tego głośnika, aby OCT znał jego konto."
+        }
+      },
+      "live": {
+        "ok": {
+          "title": "Aktualizacje na żywo są połączone"
+        },
+        "interrupted": {
+          "title": "Aktualizacje na żywo są przerwane",
+          "impact": "Zmiany wprowadzone na głośniku pojawią się w OCT dopiero po ponownym połączeniu.",
+          "next": "OCT łączy się ponownie samodzielnie; jeśli to trwa, sprawdź sieć głośnika."
+        },
+        "none": {
+          "title": "Brak jeszcze połączenia na żywo",
+          "impact": "Nieznane.",
+          "next": "OCT połączy się po następnym wyszukiwaniu lub ponownym uruchomieniu."
+        }
+      },
+      "capabilities": {
+        "ok": {
+          "title": "Lista źródeł zapisana"
+        },
+        "unrecorded": {
+          "title": "Lista źródeł nie została jeszcze zapisana",
+          "impact": "Wyświetlane są wszystkie przyciski źródeł, także te, których ten głośnik może nie mieć.",
+          "next": "Wyszukaj urządzenia ponownie, aby zapisać źródła głośnika."
+        }
+      },
+      "network": {
+        "ok": {
+          "title": "Połączenie sieciowe głośnika jest w porządku"
+        },
+        "weak": {
+          "title": "Sygnał Wi-Fi głośnika jest słaby",
+          "impact": "Odtwarzanie może się przerywać lub głośnik może wypaść z sieci.",
+          "next": "Przysuń głośnik i router bliżej siebie lub dodaj wzmacniacz sygnału."
+        },
+        "unknown": {
+          "title": "Nie odczytano połączenia sieciowego"
+        }
+      },
+      "services": {
+        "ok": {
+          "title": "Radio internetowe jest dostępne na głośniku"
+        },
+        "radio_unavailable": {
+          "title": "Głośnik zgłasza radio internetowe jako niedostępne",
+          "impact": "Presety radiowe z OCT nie mogą być odtwarzane.",
+          "next": "Sprawdź połączenie internetowe głośnika, a następnie uruchom go ponownie."
+        },
+        "unknown": {
+          "title": "Nie odczytano dostępności usług"
+        }
+      },
+      "device_error": {
+        "reported": {
+          "title": "Głośnik zgłosił błąd",
+          "impact": "Ostatnie odtwarzanie lub wybór źródła mogły się nie powieść.",
+          "next": "Powtórz czynność; jeśli ten sam błąd się powtórzy, wyeksportuj ten raport."
+        }
+      },
+      "language": {
+        "ok": {
+          "title": "Język głośnika jest ustawiony"
+        },
+        "not_set": {
+          "title": "Język głośnika nie jest ustawiony",
+          "impact": "Głośnik jest traktowany jako nieskonfigurowany: po trybie czuwania budzi się w trybie konfiguracji zamiast z ostatnim źródłem.",
+          "next": "Ustaw tutaj język głośnika; OCT nigdy nie zmienia już ustawionego języka."
+        },
+        "unknown": {
+          "title": "Nie odczytano języka głośnika"
+        }
+      }
+    }
   },
   "deviceRename": {
     "clickToEdit": "Kliknij, aby zmienić nazwę",
@@ -1065,7 +1266,6 @@
     "importedTitle": "Utworzona poza OCT",
     "left": "Lewy",
     "right": "Prawy",
-    "master": "Głośnik główny",
     "offline": "Offline",
     "members": "Głośniki pary stereo",
     "dissolve": "Rozłącz",
@@ -1102,7 +1302,7 @@
       "sidesTitle": "Który głośnik stoi gdzie?",
       "sidesHint": "Lewa i prawa strona, patrząc na głośniki.",
       "swap": "Zamień strony",
-      "masterHint": "Lewy głośnik jest zawsze głośnikiem głównym. Odtwarzanie, źródło i zapisane stacje działają przez niego.",
+      "masterHint": "Para korzysta z presetów lewego głośnika.",
       "firmwareWarn": "Wersje oprogramowania sprzętowego się różnią ({{left}} i {{right}}). Parę stereo można mimo to utworzyć.",
       "nameLabel": "Nazwa (opcjonalnie)",
       "nameHint": "Jeśli puste: {{name}}",
@@ -1187,7 +1387,9 @@
       "removeText": "Serwer multimediów zostanie usunięty ze wszystkich głośników tego gospodarstwa. Presety pozostaną bez zmian.",
       "removeSlots": "Presety na miejscach {{slots}} nadal odtwarzają z tego serwera. Pozostaną zapisane, ale nie zagrają, dopóki serwer nie zostanie ponownie skonfigurowany.",
       "removeAnyway": "Usuń mimo to",
-      "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie."
+      "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie.",
+      "hidden": "Ukryte serwery multimediów: {{count}}",
+      "hiddenManage": "Pokaż w ustawieniach"
     },
     "browser": {
       "unplayable": "Nie do odtworzenia na głośniku",
@@ -1281,5 +1483,140 @@
     "slotEmpty": "Pusty",
     "slotOverwrite": "Zostanie zastąpiony",
     "streamNameHint": "Potrzebne tylko do zapisania. Do odtwarzania wystarczy URL."
+  },
+  "emergency": {
+    "title": "Odzyskiwanie awaryjne",
+    "intro": "Jeśli głośnik przestał się uruchamiać, jego oprogramowanie można zapisać ponownie z pamięci USB. Ta strona wyjaśnia, jak to zrobić.",
+    "notOct": "OCT nie wykonuje tej procedury i nie dostarcza oprogramowania. Każdy krok wykonujesz samodzielnie przy głośniku.",
+    "whenTitle": "Kiedy to dotyczy",
+    "when1": "Głośnik uruchamia się ponownie mniej więcej co 40 sekund albo nigdy nie pojawia się w sieci.",
+    "when2": "Ponowne uruchomienie lub odłączenie zasilania nie pomaga.",
+    "modelsTitle": "Których głośników",
+    "modelsVerified": "Wypróbowano na: SoundTouch 10 (oprogramowanie 27.0.6, listopad 2026).",
+    "modelsOther": "Inne modele: niesprawdzone. Przyciski i gniazda mogą się różnić.",
+    "needTitle": "Czego potrzebujesz",
+    "need1": "Pamięci USB sformatowanej w FAT32, zawierającej tylko plik Update.stu.",
+    "need2": "Pliku Update.stu w dokładnie tej wersji oprogramowania co głośnik (widocznej na stronie Diagnostyka, gdy działał).",
+    "need3": "Dla SoundTouch 10: adaptera micro-USB OTG do gniazda serwisowego.",
+    "variantsTitle": "Dwa warianty",
+    "keepTitle": "Zachowaj dane: Głośność minus + Preset 4",
+    "keepText": "Zapisuje ponownie oprogramowanie i zachowuje ustawienia, ustawienia wstępne i Wi-Fi. Nie pomaga, gdy przyczyną jest błędna konfiguracja OCT na głośniku.",
+    "eraseTitle": "Usuń wszystko: Głośność minus + Preset 1",
+    "eraseText": "Zapisuje ponownie oprogramowanie i usuwa Wi-Fi, konto, ustawienia wstępne i ustawienia. Użyj, gdy zachowanie danych nie pomogło.",
+    "stepsTitle": "Kroki",
+    "step1": "Włóż pamięć do gniazda serwisowego głośnika.",
+    "step2": "Odłącz zasilacz głośnika.",
+    "step3": "Przytrzymaj przyciski wybranego wariantu i ponownie podłącz zasilacz.",
+    "step4": "Puść przyciski, gdy kontrolki zaczną się zmieniać, i odczekaj kilka minut, aż świecić będzie tylko kontrolka Wi-Fi.",
+    "step5": "Wyjmij pamięć. Głośnik jest w trybie konfiguracji z własną siecią Wi-Fi.",
+    "riskTitle": "Ryzyko",
+    "risk": "Głośnik sprawdza tylko sumy kontrolne, bez podpisu. Używaj wyłącznie niezmienionego pliku z zaufanego źródła. Nie odłączaj zasilania, gdy kontrolki się zmieniają.",
+    "afterTitle": "Potem",
+    "after": "Połącz głośnik z Wi-Fi w aplikacji Bose, wyszukaj go w OCT i uruchom \"Sprawdź urządzenie\" na stronie Diagnostyka.",
+    "diagnosticsLink": "Otwórz Diagnostykę",
+    "linkHint": "Głośnik się nie uruchamia? Odzyskiwanie awaryjne"
+  },
+  "sleepTimer": {
+    "zoneMember": "Ten głośnik podąża za timerem mastera strefy.",
+    "zone": "(strefa, głośników: {{count}})",
+    "fading": "– ściszanie"
+  },
+  "backups": {
+    "title": "Kopie zapasowe na serwerze OCT",
+    "intro": "OCT może zapisać ustawienia głośnika na serwerze.",
+    "linkHint": "Kopie zapasowe na serwerze OCT",
+    "create": "Utwórz kopię teraz",
+    "createHint": "Kopia zawiera dane logowania do usług muzycznych i zostaje na serwerze.",
+    "created": "Kopia utworzona.",
+    "none": "Brak kopii.",
+    "loading": "Wczytywanie …",
+    "noDevices": "Brak znanych głośników.",
+    "restore": "Przywróć",
+    "restoreTitle": "Przywrócić tę kopię?",
+    "restoreWarning": "Głośnik odzyska adresy usług i pliki sieciowe z tej kopii i uruchomi się ponownie (około 2 minut). Presety i konto na głośniku pozostaną bez zmian.",
+    "restored": "Przywrócono; głośnik uruchamia się ponownie.",
+    "restoreFailed": "Przywracanie nie powiodło się; głośnik nie został uruchomiony ponownie.",
+    "delete": "Usuń",
+    "deleteTitle": "Usunąć tę kopię?",
+    "deleteWarning": "Ta kopia zostanie usunięta z serwera.",
+    "deleted": "Kopia usunięta."
+  },
+  "alarms": {
+    "title": "Budziki",
+    "intro": "Budzi głośnik o ustawionej godzinie z presetem.",
+    "needsOct": "Budziki dzwonią tylko wtedy, gdy OCT działa.",
+    "timeZone": "Godziny budzenia są w Twojej strefie czasowej ({{zone}}).",
+    "serverTime": "Działa jeszcze według strefy czasowej serwera OCT ({{zone}}). Aby użyć swojej strefy czasowej: edytuj i zapisz.",
+    "loading": "Wczytywanie budzików …",
+    "none": "Brak budzików.",
+    "add": "Dodaj budzik",
+    "speaker": "Głośnik",
+    "time": "Godzina",
+    "hour": "Godzina",
+    "minute": "Minuta",
+    "days": "Dni tygodnia",
+    "daysHint": "Bez wybranego dnia: jednorazowo, potem budzik sam się wyłącza.",
+    "preset": "Preset",
+    "presetN": "Preset {{n}}",
+    "save": "Zapisz",
+    "once": "jednorazowo",
+    "enabled": "Budzik aktywny",
+    "enabledHint": {
+      "on": "Budzi głośnik o tej godzinie, z jego własną głośnością.",
+      "off": "Wyłączony: głośnik nie jest budzony."
+    },
+    "edit": "Edytuj",
+    "editAria": "Edytuj budzik {{time}}",
+    "delete": "Usuń",
+    "deleteAria": "Usuń budzik {{time}}",
+    "deleteTitle": "Usunąć budzik?",
+    "deleteWarning": "Budzik o {{time}} zostanie usunięty.",
+    "saved": "Budzik zapisany.",
+    "deleted": "Budzik usunięty.",
+    "switchedOn": "Budzik włączony.",
+    "switchedOff": "Budzik wyłączony.",
+    "result": {
+      "never": "Jeszcze nie dzwonił",
+      "running": "Dzwoni teraz (od {{when}})",
+      "played": "Ostatnio {{when}}: odtworzono",
+      "no_playback": "Ostatnio {{when}}: nic nie odtworzono (pusty preset?)",
+      "failed": "Ostatnio {{when}}: błąd (głośnik nieosiągalny?)"
+    },
+    "duration": "Czas (potem wyłączenie)",
+    "unlimited": "Bez limitu",
+    "durationHint": "Po tym czasie głośnik przechodzi w tryb czuwania.",
+    "durationHintNone": "Głośnik gra, dopóki nie zostanie wyłączony.",
+    "raiseVolume": "Zwiększaj głośność stopniowo",
+    "raiseVolumeHint": "Zaczyna cicho i rośnie do własnej głośności głośnika.",
+    "playsFor": "gra {{minutes}} min",
+    "playsUnlimited": "gra do wyłączenia"
+  },
+  "timer": {
+    "title": "Timery",
+    "sleep": "Timer wyłączenia",
+    "wake": "Timer włączenia",
+    "offIn": "Wyłączenie za {{time}}",
+    "onAt": "Włączenie o {{time}}",
+    "stop": "Zatrzymaj",
+    "remove": "Usuń",
+    "start": "Start",
+    "close": "Zamknij",
+    "extend": "+15 minut",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} godz.",
+    "minusMinutes": "−{{value}} min",
+    "plusMinutes": "+{{value}} min",
+    "customDuration": "Własny czas",
+    "timeOfDay": "Godzina",
+    "alarmsLink": "Codziennie? Ustaw budzik"
+  },
+  "connection": {
+    "reconnectingTitle": "Utracono połączenie z OCT",
+    "reconnectingHint": "Trwa automatyczne ponowne łączenie. Akcje wykonane teraz mogą nie pokazać wyniku.",
+    "lostTitle": "Brak połączenia z OCT",
+    "lostHint": "Strona nie mogła połączyć się ponownie. Wyświetlane stany mogą być nieaktualne.",
+    "connectNow": "Połącz teraz",
+    "offlineTitle": "To urządzenie jest offline",
+    "offlineHint": "Brak sieci. Strona połączy się sama, gdy sieć wróci. Wyświetlane stany mogą być nieaktualne."
   }
 }

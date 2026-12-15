@@ -6,10 +6,12 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import i18next from "i18next";
 import { getNowPlaying, isDeviceOfflineError, type NowPlayingState } from "../api/devices";
-import { isDeviceOffline, markDeviceOffline } from "../api/offlineDeviceStore";
+import { isDeviceOffline, markDeviceOffline, markDeviceOnline } from "../api/offlineDeviceStore";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
+import { isOfflineConnection, type DeviceEventPayloads } from "./useDeviceEvents";
 import { octDebug } from "../utils/debug";
 import { getCachedDeviceData, setCachedDeviceData } from "../utils/deviceDataCache";
 import { userErrorMessage } from "../utils/errorMessages";
@@ -119,8 +121,11 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
     // SoundTouch sends multiple nowPlayingUpdated events on station change.
     // Later events may lack artist/track — merge to preserve existing metadata.
     // But on content change (station, track, state), accept the new values.
-    const onNowPlaying = (data: Record<string, unknown>) => {
+    const onNowPlaying = (data: DeviceEventPayloads["now_playing"]) => {
       if (data.device_id !== deviceId) return;
+      // The event is newer than any fetch still on its way: its answer would restore an old state
+      // (a stale PLAY after the new item's BUFFERING), so drop it.
+      fetchSeqRef.current++;
       octDebug("NowPlaying", "← SSE now_playing", {
         source: data.source,
         station: data.station_name,
@@ -128,8 +133,8 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
         track: data.track,
         state: data.state,
       });
-      setNowPlaying((prev) => {
-        const incoming = data as unknown as NowPlayingState;
+      const merge = (prev: NowPlayingState | null): NowPlayingState => {
+        const incoming: NowPlayingState = data;
         if (!prev) {
           octDebug("NowPlaying", "no prev state → accept incoming");
           return incoming;
@@ -178,14 +183,17 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
           album: incoming.album || prev.album,
           artwork_url: incoming.artwork_url || prev.artwork_url,
         };
-      });
+      };
+      // Render each state: batched with the PLAY after it, a BUFFERING would never reach the play dialog
+      // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- a few speaker events per start
+      flushSync(() => setNowPlaying(merge));
       setDeviceOffline(false);
       offlineRef.current = false;
       setError(null);
     };
 
     // SSE callback for metadata_enriched events (merge artwork/artist/track)
-    const onMetadataEnriched = (data: Record<string, unknown>) => {
+    const onMetadataEnriched = (data: DeviceEventPayloads["metadata_enriched"]) => {
       if (data.device_id !== deviceId) return;
       octDebug("NowPlaying", "← SSE metadata_enriched", {
         artist: data.artist,
@@ -193,12 +201,12 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
         artwork_url: data.artwork_url,
       });
       setNowPlaying((prev) => {
-        if (!prev) return data as unknown as NowPlayingState;
+        if (!prev) return data;
         return {
           ...prev,
-          artwork_url: (data.artwork_url as string) || prev.artwork_url,
-          artist: (data.artist as string) || prev.artist,
-          track: (data.track as string) || prev.track,
+          artwork_url: data.artwork_url || prev.artwork_url,
+          artist: data.artist || prev.artist,
+          track: data.track || prev.track,
         };
       });
     };
@@ -206,13 +214,18 @@ export function useNowPlaying(deviceId: string | undefined): UseNowPlayingResult
     const unsubNowPlaying = subscribe("now_playing", deviceId, onNowPlaying);
     const unsubMetadata = subscribe("metadata_enriched", deviceId, onMetadataEnriched);
     const unsubConnection = subscribe("connection", deviceId, (data) => {
-      if (data.connection_state === "FAILED") {
-        octDebug("NowPlaying", "← SSE connection FAILED → offline", data);
+      if (isOfflineConnection(data.connection_state)) {
+        octDebug("NowPlaying", `← SSE connection ${String(data.connection_state)} → offline`, data);
         markDeviceOffline(deviceId);
         setDeviceOffline(true);
         offlineRef.current = true;
         setNowPlaying(null);
         setError(i18next.t("errors.offlineTitle"));
+      } else if (data.connection_state === "connected" && offlineRef.current) {
+        // Back online: what OCT showed before may be outdated, so read it again
+        octDebug("NowPlaying", "← SSE connection connected → refetch", data);
+        markDeviceOnline(deviceId);
+        void fetchNowPlaying(true);
       }
     });
 

@@ -66,7 +66,7 @@ class Step5ConfigMixin:
                 "message": "Config modified successfully",
                 "backup_path": result.backup_path,
                 "diff": result.diff,
-                "old_url": "https://*.bose.com (4 URLs)",
+                "old_url": result.old_url,
                 "new_url": target_addr,
             }
 

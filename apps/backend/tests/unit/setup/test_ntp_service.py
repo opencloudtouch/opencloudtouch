@@ -244,6 +244,21 @@ class TestPatchNtp:
             assert server in result.diff
 
     @pytest.mark.asyncio
+    async def test_write_is_atomic_on_the_rootfs(self, service, mock_ssh):
+        """GAP-04: temp file next to the target, sync, same-filesystem rename."""
+        mock_ssh.execute.return_value = _ok()
+
+        await service.patch_ntp("ntp.example.local")
+
+        calls = [c[0][0] for c in mock_ssh.execute.call_args_list]
+        write_cmd = next(c for c in calls if "base64 -d" in c)
+        assert "/tmp/" not in write_cmd
+        assert (
+            "> /etc/ntpservers.txt.oct-new && sync && "
+            "mv /etc/ntpservers.txt.oct-new /etc/ntpservers.txt" in write_cmd
+        )
+
+    @pytest.mark.asyncio
     async def test_written_payload_decodes_to_servers_in_order(self, service, mock_ssh):
         """The base64 payload actually sent to the device must contain the
         chosen server first, followed by the fallback servers."""

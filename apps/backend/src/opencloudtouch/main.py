@@ -30,6 +30,8 @@ from opencloudtouch.core.exception_handlers import (
 from opencloudtouch.core.logging import setup_logging
 from opencloudtouch.core.logs_routes import router as logs_router
 from opencloudtouch.core.openapi import install_error_schemas
+from opencloudtouch.devices.api.event_models import EVENT_MODELS
+from opencloudtouch.diagnostics.api.routes import router as device_diagnostics_router
 from opencloudtouch.api.diagnostics import router as diagnostics_router
 from opencloudtouch.core.static_files import (
     find_frontend_static_dir,
@@ -54,6 +56,13 @@ from opencloudtouch.devices.api.preset_stream_routes import (
 from opencloudtouch.devices.health_check import DeviceHealthCheck
 from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
+from opencloudtouch.devices.services.sleep_timer import SleepTimerService
+from opencloudtouch.devices.services.wake_timer import WakeTimerService
+from opencloudtouch.devices.sleep_timer_repository import SleepTimerRepository
+from opencloudtouch.devices.wake_timer_repository import WakeTimerRepository
+from opencloudtouch.setup.server_backup import ServerBackupService
+from opencloudtouch.setup.server_backup_routes import backup_root
+from opencloudtouch.setup.server_backup_routes import router as server_backup_router
 from opencloudtouch.devices.services.sync_service import DeviceSyncService
 from opencloudtouch.devices.startup_check import StartupCheck
 from opencloudtouch.devices.state import DeviceStateManager
@@ -67,7 +76,7 @@ from opencloudtouch.presets.api.playlist_routes import router as playlist_router
 from opencloudtouch.presets.api.routes import router as presets_router
 from opencloudtouch.presets.api.station_routes import router as stations_router
 from opencloudtouch.presets.repository import PresetRepository
-from opencloudtouch.presets.service import PresetService
+from opencloudtouch.presets.service import PresetService, find_content_item_preset
 from opencloudtouch.radio.api.routes import router as radio_router
 from opencloudtouch.devices.services.play_service import PlayService
 from opencloudtouch.recents.repository import RecentsRepository
@@ -86,6 +95,9 @@ from opencloudtouch.stereo_pairs.lifecycle import StereoPairLifecycle
 from opencloudtouch.stereo_pairs.repository import StereoPairRepository
 from opencloudtouch.stereo_pairs.routes import router as stereo_pairs_router
 from opencloudtouch.stereo_pairs.service import StereoPairService
+from opencloudtouch.alarms.api.routes import router as alarms_router
+from opencloudtouch.alarms.repository import AlarmRepository
+from opencloudtouch.alarms.service import AlarmService
 from opencloudtouch.zones.repository import ZoneRepository
 from opencloudtouch.zones.routes import device_zone_router
 from opencloudtouch.zones.routes import router as zones_router
@@ -175,6 +187,9 @@ async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
         ("marge_source_repo", MargeSourceRepository, cfg.effective_db_path),
         ("speaker_migration_repo", SpeakerMigrationRepository, cfg.effective_db_path),
         ("dlna_probe_repo", DlnaSearchProbeRepository, cfg.effective_db_path),
+        ("sleep_timer_repo", SleepTimerRepository, cfg.effective_db_path),
+        ("wake_timer_repo", WakeTimerRepository, cfg.effective_db_path),
+        ("alarm_repo", AlarmRepository, cfg.effective_db_path),
     ]
 
     repos = {}
@@ -230,10 +245,35 @@ async def _init_services(
         repository=device_repo,
         sync_service=sync_service,
         discovery_adapter=get_discovery_adapter(),
+        stereo_pair_repo=repos["stereo_pair_repo"],
     )
     app.state.device_service = device_service
     logger.info("DeviceService initialized")
-    app.state.play_service = PlayService(device_repo, recents_repo)
+    app.state.sleep_timer_service = SleepTimerService(
+        device_repo, store=repos["sleep_timer_repo"]
+    )
+    await app.state.sleep_timer_service.restore()
+    app.state.wake_timer_service = WakeTimerService(
+        device_repo, store=repos["wake_timer_repo"]
+    )
+    await app.state.wake_timer_service.restore()
+    app.state.alarm_service = AlarmService(
+        repos["alarm_repo"],
+        device_repo,
+        sleep_timers=app.state.sleep_timer_service,
+        start_pair_preset=device_service.start_pair_preset,
+    )
+    if not cfg.mock_mode:
+        app.state.alarm_service.start()
+    app.state.server_backup_service = ServerBackupService(
+        backup_root(cfg.effective_db_path), device_repo
+    )
+    if cfg.discovery_enabled and cfg.discovery_listen and not cfg.mock_mode:
+        app.state.notify_listener = _notify_listener(device_repo, sync_service, cfg)
+        app.state.notify_listener.start()
+    app.state.play_service = PlayService(
+        device_repo, recents_repo, pair_master=device_service.pair_master
+    )
 
     # Zone service (with injected client factory to avoid circular deps)
     from opencloudtouch.devices.adapter import get_device_client
@@ -306,6 +346,7 @@ async def _init_services(
     app.state.restore_service = RestoreService(
         wizard_service=app.state.wizard_service,
         device_repo=device_repo,
+        audit_repo=repos["wizard_audit_repo"],
     )
     logger.info("RestoreService initialized")
 
@@ -337,23 +378,34 @@ async def _init_services(
     await _init_websocket_pipeline(app, cfg, device_repo, logger)
 
 
-def _find_preset_value(presets, station_name: str, attr: str) -> str | None:
-    """Value of ``attr`` of the first preset with this station name, if it has one."""
+def _find_preset_value(presets, station_name: str, attr: str, info=None) -> str | None:
+    """Value of ``attr`` of the preset that plays, if it has one.
+
+    The playing ContentItem names the slot exactly (two presets may carry the same
+    station name, e.g. one from TuneIn and one from RadioBrowser). Without a match
+    the station name decides, but only when every preset of that name agrees.
+    """
+    if info is not None:
+        match = find_content_item_preset(presets, info)
+        if match is not None:
+            return getattr(match, attr, None) or None
     station_lower = station_name.casefold()
-    for preset in presets:
-        if preset.station_name and preset.station_name.casefold() == station_lower:
-            value = getattr(preset, attr, None)
-            if value:
-                return value  # type: ignore[no-any-return]
-    return None
+    values = {
+        getattr(preset, attr, None)
+        for preset in presets
+        if preset.station_name and preset.station_name.casefold() == station_lower
+    }
+    values.discard(None)
+    values.discard("")
+    return values.pop() if len(values) == 1 else None
 
 
 def _make_preset_lookup(
     app: FastAPI, logger: logging.Logger, attr: str
-) -> Callable[[str, str], Awaitable[str | None]]:
+) -> Callable[..., Awaitable[str | None]]:
     """Create a preset attribute lookup closure (stream URL or favicon)."""
 
-    async def _lookup(device_id: str, station_name: str) -> str | None:
+    async def _lookup(device_id: str, station_name: str, info=None) -> str | None:
         try:
             presets = await app.state.preset_service.get_all_presets(device_id)
         except Exception:
@@ -361,12 +413,40 @@ def _make_preset_lookup(
                 "Preset %s lookup failed for %s", attr, device_id, exc_info=True
             )
             return None
-        value = _find_preset_value(presets, station_name, attr)
+        value = _find_preset_value(presets, station_name, attr, info)
         if value and attr == "stream_location":
             return await resolve_tunein_location(value)
         return value
 
     return _lookup
+
+
+def _multiroom_reconcile(app: FastAPI):
+    """zoneUpdated/groupUpdated: reconcile zones and stereo pairs right away (GAP-33/34)."""
+
+    async def reconcile(device_id: str) -> None:
+        await app.state.health_check.sync_zones_now()
+        await app.state.stereo_lifecycle.reconcile()
+
+    return reconcile
+
+
+def _ws_state_hook(app: FastAPI):
+    """Speaker WebSocket state hook: browsers learn the speaker's connection state (SSE
+    ``connection`` event), and a (re)connected speaker runs its pending migrations
+    (decision 19) and has its presets reconciled, since OCT may have missed changes while
+    disconnected (GAP-19). The reconcile runs even when a migration fails."""
+
+    async def on_state(device_id: str, state) -> None:
+        await app.state.device_state_manager.set_connection_state(device_id, state)
+        try:
+            await app.state.speaker_migration_service.on_connection_state(
+                device_id, state
+            )
+        finally:
+            await app.state.preset_service.on_connection_state(device_id, state)
+
+    return on_state
 
 
 async def _init_websocket_pipeline(
@@ -404,9 +484,7 @@ async def _init_websocket_pipeline(
         return bool(device) and await speaker_not_set_up(device.ip)
 
     app.state.device_state_manager.set_not_set_up_callback(_not_set_up)
-    app.state.device_state_manager.set_now_selection_callback(
-        app.state.device_service.get_now_playing
-    )
+    app.state.device_state_manager.set_multiroom_callback(_multiroom_reconcile(app))
     logger.info("DeviceStateManager initialized (with ICY worker + periodic polling)")
 
     # WebSocket manager — connects to SoundTouch device WS ports
@@ -415,19 +493,19 @@ async def _init_websocket_pipeline(
 
     ws_manager = WebSocketManager(
         on_event=app.state.device_state_manager.on_event,
-        # A speaker that (re)connects runs its pending migrations (decision 19)
-        on_state_change=app.state.speaker_migration_service.on_connection_state,
+        on_state_change=_ws_state_hook(app),
     )
     app.state.ws_manager = ws_manager
+
+    # Mock speakers have no WebSocket: a failing connection would show them as offline
+    if cfg.mock_mode:
+        logger.info("WebSocketManager: skipped (mock mode)")
+        return
 
     # Wire device sync → WS reconnect for IP changes
     app.state.device_service.set_on_device_synced(ws_manager.ensure_connection)
 
     # Connect to all known devices
-    if cfg.mock_mode:
-        logger.info("WebSocketManager: skipped (mock mode)")
-        return
-
     devices = await device_repo.get_all()
     device_list = [{"device_id": d.device_id, "ip": d.ip} for d in devices]
     if device_list:
@@ -437,8 +515,35 @@ async def _init_websocket_pipeline(
         logger.info("WebSocketManager: no devices to connect to")
 
 
+def _notify_listener(device_repo, sync_service, cfg):
+    """SSDP NOTIFY listener: an announced new or moved speaker is synced (GAP-25)."""
+    from opencloudtouch.devices.discovery.notify_listener import SsdpNotifyListener
+    from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT, DiscoveredDevice
+
+    async def known_ip(device_id: str) -> str | None:
+        device = await device_repo.get_by_device_id(device_id)
+        return device.ip if device else None
+
+    async def probe(ip: str) -> None:
+        await sync_service.fetch_and_upsert_one(
+            DiscoveredDevice(ip=ip, port=SOUNDTOUCH_HTTP_PORT)
+        )
+
+    return SsdpNotifyListener(
+        known_ip, probe, interface=cfg.discovery_interface_ip or ""
+    )
+
+
 async def _shutdown(app: FastAPI, repos: dict, logger: logging.Logger) -> None:
     """Graceful shutdown: stop background tasks, close repositories."""
+    if getattr(app.state, "notify_listener", None):
+        await app.state.notify_listener.stop()
+    if getattr(app.state, "sleep_timer_service", None):
+        await app.state.sleep_timer_service.stop()
+    if getattr(app.state, "wake_timer_service", None):
+        await app.state.wake_timer_service.stop()
+    if getattr(app.state, "alarm_service", None):
+        await app.state.alarm_service.stop()
     # Stop WebSocket manager first (stops pushing events)
     if hasattr(app.state, "ws_manager"):
         await app.state.ws_manager.stop()
@@ -486,7 +591,7 @@ app = FastAPI(
 # ============================================================================
 
 register_exception_handlers(app)
-install_error_schemas(app)
+install_error_schemas(app, EVENT_MODELS)
 
 # ============================================================================
 # CORS Middleware
@@ -534,11 +639,14 @@ app.include_router(setup_router)  # Device setup wizard
 app.include_router(wizard_router)  # SSH-driven wizard step endpoints
 app.include_router(swupdate_router)  # SWUpdate firmware index emulation
 app.include_router(zones_router)  # Multi-room zone management
+app.include_router(alarms_router)  # Alarms kept by OCT (the speakers have none)
 app.include_router(stereo_pairs_router)  # Stereo pairs (LEFT/RIGHT)
+app.include_router(server_backup_router)  # Speaker backups on the OCT server
 app.include_router(device_zone_router)  # Per-device zone status
 app.include_router(logs_router)  # Backend log download
 app.include_router(bug_report_router)  # Bug report submission
 app.include_router(diagnostics_router)  # Diagnostics page data
+app.include_router(device_diagnostics_router)  # Read-only device diagnosis
 app.include_router(wizard_audit_router)  # Wizard audit trail
 app.include_router(event_router)  # SSE device event stream
 

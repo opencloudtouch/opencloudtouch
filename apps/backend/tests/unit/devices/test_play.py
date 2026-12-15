@@ -1,5 +1,6 @@
 """Play now and play recent (spec "Play now from the dialog", B1 and B3)."""
 
+import asyncio
 import base64
 import json
 from types import SimpleNamespace
@@ -314,6 +315,39 @@ def test_accepted_play_does_not_read_the_margeurl(api):
 
     assert response.status_code == 202
     check.assert_not_awaited()
+
+
+def test_play_on_a_pair_goes_to_its_current_master():
+    """The other speaker wakes the pair but plays its last item (GAP-44, hardware)."""
+    speakers = {"LEFT1": "192.0.2.50", "RIGHT1": "192.0.2.51"}
+    devices = MagicMock()
+    devices.get_by_device_id = AsyncMock(
+        side_effect=lambda i: SimpleNamespace(ip=speakers[i])
+    )
+    repo = MagicMock()
+    repo.get_recents = AsyncMock(
+        return_value=[
+            RecentPlay(
+                device_id="LEFT1",
+                name="FM",
+                source="LOCAL_INTERNET_RADIO",
+                location=ORION,
+            )
+        ]
+    )
+    urls = []
+    service = PlayService(
+        devices,
+        repo,
+        client_factory=lambda url: urls.append(url) or _speaker(),
+        pair_master=AsyncMock(return_value="RIGHT1"),
+    )
+
+    asyncio.run(service.play_radio("LEFT1", "FM", STREAM, None))
+    asyncio.run(service.play_recent("LEFT1"))
+
+    assert urls == ["http://192.0.2.51:8090"] * 2
+    repo.get_recents.assert_awaited_once_with("LEFT1")
 
 
 def test_unreachable_speaker_is_503(api):

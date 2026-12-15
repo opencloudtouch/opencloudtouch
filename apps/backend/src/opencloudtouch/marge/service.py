@@ -4,11 +4,13 @@ Orchestrates preset and recents data for Bose streaming.bose.com
 account sync protocol. Keeps route handlers thin.
 """
 
+import asyncio
 import base64
 import hashlib
 import json
 import logging
-from typing import Callable, Optional
+from datetime import UTC, datetime
+from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, urlparse
 
 from opencloudtouch.core.logging import clip_for_log
@@ -30,6 +32,8 @@ from opencloudtouch.recents.models import RecentPlay
 from opencloudtouch.recents.repository import RecentsRepository
 
 logger = logging.getLogger(__name__)
+
+_MAX_UNMATCHED = 256
 
 
 def _station_from_location(source: str, location: str, name: str) -> tuple[str, str]:
@@ -69,6 +73,7 @@ def _import_stored_music(
     account: str,
     name: str,
     existing: Preset | None,
+    artwork: str | None,
 ) -> Preset | None:
     """Import a STORED_MUSIC preset like "Load from device" (decision 28)."""
     same_item = existing is not None and existing.station_url == location
@@ -79,7 +84,7 @@ def _import_stored_music(
         location,
         account,
         name,
-        existing.station_favicon if existing and same_item else None,
+        artwork or (existing.station_favicon if existing and same_item else None),
     )
     if imported and existing and same_item:
         imported.station_artist = existing.station_artist
@@ -108,6 +113,8 @@ class MargeService:
         self._device_repo = device_repo
         self._source_repo = source_repo
         self._client_factory = client_factory
+        # /full callers OCT could not match, by address (GAP-09); in memory only
+        self._unmatched: dict[str, dict[str, Any]] = {}
 
     async def resolve_caller(
         self, account_id: str, client_ip: str | None, authorization: str | None
@@ -244,9 +251,38 @@ class MargeService:
         """Store a recent the speaker reported (upserts by location)."""
         return await self._recents_repo.add_recent(recent)
 
+    async def delete_recent(self, device_id: str, recent_id: int) -> bool:
+        """Remove a recent the speaker deleted, so the next /full does not bring it back."""
+        return await self._recents_repo.delete_recent(device_id, recent_id)
+
+    def note_unmatched(self, client_ip: str, account_id: str) -> None:
+        """Remember a /full caller OCT could not match (GAP-09)."""
+        record = self._unmatched.pop(client_ip, None) or {"requests": 0}
+        record.update(
+            account=account_id,
+            requests=record["requests"] + 1,
+            last_at=datetime.now(UTC).isoformat(),
+        )
+        self._unmatched[client_ip] = record
+        while len(self._unmatched) > _MAX_UNMATCHED:
+            self._unmatched.pop(next(iter(self._unmatched)))  # oldest first
+
+    def clear_unmatched(self, client_ip: str) -> None:
+        self._unmatched.pop(client_ip, None)
+
+    def unmatched_caller(self, client_ip: str) -> dict[str, Any] | None:
+        return self._unmatched.get(client_ip)
+
     async def get_recents(self, device_id: str) -> list[RecentPlay]:
         """Get recently played items for a device."""
         return await self._recents_repo.get_recents(device_id)
+
+    async def device_name(self, device_id: str) -> str | None:
+        """The speaker's name in OCT; None if the device is unknown."""
+        if not self._device_repo:
+            return None
+        device = await self._device_repo.get_by_device_id(device_id)
+        return device.name if device else None
 
     async def rename_device(self, device_id: str, name: str) -> bool:
         """Take over the name a speaker reports; False if the device is unknown."""
@@ -262,6 +298,7 @@ class MargeService:
         name: str,
         location: str,
         source_account: str | None = None,
+        artwork: str | None = None,
     ) -> Preset:
         """Store a preset the speaker wrote (upsert; keeps uuid and homepage of the slot)."""
         source = next(
@@ -281,12 +318,13 @@ class MargeService:
             account = _account_of_same_item(existing, location)
         if source == "STORED_MUSIC" and account:
             imported = _import_stored_music(
-                device_id, slot, location, account, name, existing
+                device_id, slot, location, account, name, existing, artwork
             )
             if imported:
                 return await self._preset_repo.set_preset(imported)
         station_url, art = _station_from_location(source, location, name)
         same_station = existing is not None and existing.station_url == station_url
+        kept_art = existing.station_favicon if existing and same_station else None
         return await self._preset_repo.set_preset(
             Preset(
                 device_id=device_id,
@@ -295,7 +333,7 @@ class MargeService:
                 station_name=name,
                 station_url=station_url,
                 station_homepage=existing.station_homepage if existing else None,
-                station_favicon=art or (existing.station_favicon if existing else None),
+                station_favicon=art or artwork or kept_art,
                 source=source,
                 source_tab=existing.source_tab if existing and same_station else None,
             )
@@ -344,6 +382,24 @@ class MargeService:
         await self._push_sources_updated(account_id)
         return source
 
+    async def adopt_media_servers(
+        self, account_id: str, servers: list[tuple[str, str]]
+    ) -> None:
+        """Store a moving speaker's media servers ``(udn, name)`` for its new account.
+
+        The setup wizard calls this before the reboot: /full must list the servers the
+        speaker's STORED_MUSIC presets use, else the firmware drops those presets. No push:
+        the speaker reboots and reads /full anyway.
+        """
+        if not self._source_repo:
+            return
+        for server_id, name in servers:
+            await self._source_repo.upsert(account_id, server_id, name)
+        if servers:
+            logger.info(
+                "[MARGE/SOURCE] Adopted %d media server(s) for the setup", len(servers)
+            )
+
     async def remove_source(self, account_id: str, source_id: int) -> bool:
         """Remove a stored source; False (idempotent) if it did not exist."""
         if not self._source_repo or not await self._source_repo.delete(
@@ -369,8 +425,9 @@ class MargeService:
                 else []
             )
             for device in devices:
-                client = self._client_factory(
-                    f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR - LAN HTTP only
+                client = await asyncio.to_thread(
+                    self._client_factory,
+                    f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}",  # NOSONAR - LAN HTTP only
                 )
                 try:
                     await client.notify_sources_updated(device.device_id)

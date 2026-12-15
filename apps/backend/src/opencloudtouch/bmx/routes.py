@@ -25,7 +25,6 @@ from opencloudtouch.bmx.models import (
     BmxServicesResponse,
     BmxStream,
 )
-from opencloudtouch.bmx.stream_utils import convert_https_to_http
 from opencloudtouch.bmx.tunein import get_oct_base_url, resolve_tunein_station
 
 logger = logging.getLogger(__name__)
@@ -124,6 +123,7 @@ async def bmx_services() -> JSONResponse:
     - TUNEIN: Resolved via TuneIn API
     - LOCAL_INTERNET_RADIO: Custom stations via OCT
     """
+    # Only ids the firmware knows (GAP-14); RadioBrowser stations play as LOCAL_INTERNET_RADIO
     base_url = get_oct_base_url()
     logger.debug("[BMX REGISTRY] base_url=%s", base_url)
 
@@ -143,15 +143,6 @@ async def bmx_services() -> JSONResponse:
             assets=BmxServiceAssets(
                 name="Custom Stations",
                 description="Custom radio stations via OCT",
-            ),
-            streamTypes=["liveRadio"],
-        ),
-        BmxService(
-            id=BmxServiceId(name="RADIOBROWSER", value=99),
-            baseUrl=f"{base_url}/bmx/radiobrowser",
-            assets=BmxServiceAssets(
-                name="RadioBrowser",
-                description="Community radio stations via RadioBrowser.info",
             ),
             streamTypes=["liveRadio"],
         ),
@@ -243,9 +234,7 @@ async def custom_stream_playback(request: Request) -> JSONResponse:
             logger.info("[BMX ORION] TuneIn station detected: %s (%s)", tunein_id, name)
             return await _resolve_tunein_for_orion(tunein_id)
 
-        # Convert HTTPS to HTTP - Bose devices can't play HTTPS streams
-        stream_url = convert_https_to_http(stream_url)
-
+        # HTTPS stays: verified to play on firmware 27.0.6 (GAP-15)
         logger.info("[BMX ORION] Custom stream: %s → %s", name, stream_url)
 
         stream = BmxStream(streamUrl=stream_url)

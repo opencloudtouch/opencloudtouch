@@ -41,7 +41,7 @@
   padding: 0 var(--space-md);
   border-radius: var(--border-radius-sm);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-primary);
   font-weight: var(--font-weight-medium);
 }
 .skip-link:focus {
@@ -76,7 +76,7 @@
 }
 .app-state-title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--fs-2xl);
   line-height: 1.25;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);

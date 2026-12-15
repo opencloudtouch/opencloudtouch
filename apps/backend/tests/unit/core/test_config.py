@@ -235,3 +235,20 @@ class TestLocalhostAutoDetection:
         monkeypatch.delenv("OCT_STATION_DESCRIPTOR_BASE_URL", raising=False)
         config = AppConfig(_env_file=None)
         assert config.station_descriptor_base_url == "http://content.api.bose.io:7777"
+
+
+def test_discovery_interface_defaults_to_the_detected_host_ip(monkeypatch):
+    """GAP-39, hardware 2026-12-07: on a multi-homed Windows host the kernel sent the
+    multicast search out of a virtual NIC (0 replies); pinned to the default-route
+    address, 16 speakers answered. An explicit setting still wins."""
+    from opencloudtouch.core import config as config_module
+
+    monkeypatch.setattr(config_module, "_detect_host_ip", lambda: "192.168.1.5")
+    assert (
+        config_module.AppConfig(discovery_interface="").discovery_interface_ip
+        == "192.168.1.5"
+    )
+    assert (
+        config_module.AppConfig(discovery_interface="10.0.0.2").discovery_interface_ip
+        == "10.0.0.2"
+    )

@@ -100,6 +100,25 @@ describe("useSettledPresetState", () => {
     expect(seen).toEqual(["idle", "starting", "playing"]);
   });
 
+  it("a DLNA preset start ignores the early PLAY before its BUFFERING", () => {
+    // Recorded on a SoundTouch 10 (2026-12-10), DLNA album preset started from standby
+    const { view, seen, sample, feed } = setup({ matched: null, state: "STOP_STATE" });
+    sample();
+    act(() => view.result.current.start(1));
+    sample();
+    feed([
+      [700, "PAUSE_STATE"],
+      [200, "PLAY_STATE"],
+    ]);
+    feed([[100, "PLAY_STATE"]], { matched: 1 });
+    expect(view.result.current.stateOf(1)).toBe("starting");
+    feed([
+      [400, "BUFFERING_STATE"],
+      [600, "PLAY_STATE"],
+    ]);
+    expect(seen).toEqual(["idle", "starting", "playing"]);
+  });
+
   it("a radio station restart (stream drop) does not leave playing", () => {
     const { seen, feed, wait } = setup({ state: "PLAY_STATE" });
     feed([

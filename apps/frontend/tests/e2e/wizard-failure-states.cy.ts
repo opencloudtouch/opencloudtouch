@@ -126,6 +126,10 @@ describe("Wizard verification step", () => {
 
   it("shows translated rows for failing checks and offers a retry", () => {
     mockSetupWizardApi();
+    cy.intercept("POST", "/api/setup/wizard/pair-account", {
+      statusCode: 200,
+      body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null },
+    });
     cy.intercept("POST", "/api/setup/wizard/verify-setup", {
       statusCode: 200,
       body: {
@@ -157,6 +161,10 @@ describe("Wizard verification step", () => {
 
   it("shows failing DNS redirects without raw text", () => {
     mockSetupWizardApi();
+    cy.intercept("POST", "/api/setup/wizard/pair-account", {
+      statusCode: 200,
+      body: { success: true, uuid: "1234567", had_uuid: true, message: "", error: null },
+    });
     cy.intercept("POST", "/api/setup/wizard/verify-setup", {
       statusCode: 200,
       body: VERIFY_ALL_PASSED,

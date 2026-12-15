@@ -129,22 +129,15 @@ class TestEventThrottle:
         assert publish_mock.await_count == 2
         publish_mock.assert_awaited_with(e2)
 
-    async def test_now_playing_throttle_interval(
+    async def test_now_playing_events_are_not_throttled(
         self, throttle: EventThrottle, publish_mock: AsyncMock
     ) -> None:
-        """NowPlaying events use 500ms throttle."""
-        e1 = _make_event(event_type=EventType.NOW_PLAYING)
-        e2 = _make_event(event_type=EventType.NOW_PLAYING)
-
-        await throttle.submit(e1)
-        await throttle.submit(e2)
-
-        # Only first published
-        assert publish_mock.await_count == 1
-
-        # Wait 500ms
-        await asyncio.sleep(THROTTLE_INTERVALS[EventType.NOW_PLAYING] + 0.05)
-        assert publish_mock.await_count == 2
+        """Every play state reaches the browser: a DLNA start sends STOP, BUFFERING and
+        PLAY within 0.5 s, and the dock only trusts a PLAY after the BUFFERING."""
+        events = [_make_event(event_type=EventType.NOW_PLAYING) for _ in range(3)]
+        for e in events:
+            await throttle.submit(e)
+        assert publish_mock.await_count == 3
 
     async def test_stop_cancels_pending(
         self,

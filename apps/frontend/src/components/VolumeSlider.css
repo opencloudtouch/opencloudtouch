@@ -47,7 +47,7 @@
   height: 6px;
   margin-top: -3px;
   border-radius: 3px;
-  background: var(--primary-text); /* #8ab8f0, same blue as active chips and links */
+  background: var(--primary-text); /* var(--primary-text), same blue as active chips and links */
 }
 .vs-thumb {
   position: absolute;

@@ -14,6 +14,7 @@ import {
   type ZoneInfo,
 } from "../api/zones";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
+import type { DeviceEventPayloads } from "./useDeviceEvents";
 import { octDebug } from "../utils/debug";
 import { userErrorMessage } from "../utils/errorMessages";
 
@@ -64,8 +65,8 @@ export function useZones(): UseZonesResult {
     void fetchZones().finally(() => setIsLoading(false));
 
     // Zone SSE events are notifications — refetch full zone list on change
-    const onZoneEvent = (_data: Record<string, unknown>) => {
-      octDebug("Zones", "← SSE zone event → refetching", _data);
+    const onZoneEvent = (data: DeviceEventPayloads["zone"]) => {
+      octDebug("Zones", "← SSE zone event → refetching", data);
       void fetchZones();
     };
 

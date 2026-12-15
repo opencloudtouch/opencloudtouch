@@ -14,7 +14,7 @@
   width: 400px;
   max-width: calc(100vw - 2 * var(--space-md));
   padding: 12px 4px 12px 14px;
-  background: #2f2f2f;
+  background: var(--bg-tertiary);
   border: 1px solid var(--bd);
   border-radius: var(--border-radius-md);
   box-shadow: var(--elev-toast);
@@ -74,7 +74,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--border-radius-sm);
 }
 .toast--act .toast-action:hover {
   background: rgba(128, 128, 128, 0.25);

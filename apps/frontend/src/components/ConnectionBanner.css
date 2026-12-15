@@ -1,0 +1,30 @@
+.conn-banner {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  margin: var(--space-sm) var(--space-md) 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--warning-color);
+  border-radius: var(--border-radius-md);
+  background: rgba(255, 193, 7, 0.1);
+  color: var(--color-text-primary);
+  font-size: var(--fs-md);
+}
+.conn-banner-icon {
+  display: flex;
+  flex: none;
+  color: var(--warning-color);
+}
+.conn-banner-text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.conn-banner-text span {
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+}

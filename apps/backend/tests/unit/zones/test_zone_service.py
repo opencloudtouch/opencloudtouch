@@ -1,6 +1,7 @@
 """Unit tests for ZoneService."""
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -228,6 +229,50 @@ class TestCreateZone:
                 await service.create_zone("DEV001", ["DEV002"])
 
 
+class TestVolumeOfSpeakersInStandby:
+    """A zone wakes its speakers, and the firmware forces volume 10 on a wake (GAP-32/35)."""
+
+    @staticmethod
+    def _speaker(source: str, before: int):
+        client = AsyncMock()
+        client.get_now_playing.return_value = SimpleNamespace(source=source)
+        client.get_volume.side_effect = [
+            SimpleNamespace(actual=before),
+            *[SimpleNamespace(actual=10)] * 20,
+        ]
+        return client
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("action", ["create", "add"])
+    async def test_volume_is_set_back_only_on_speakers_that_were_in_standby(
+        self, action
+    ):
+        service, device_repo, _ = _make_service()
+        devices = {
+            "DEV001": _make_device("DEV001", "192.168.1.100"),
+            "DEV002": _make_device("DEV002", "192.168.1.101"),
+            "DEV003": _make_device("DEV003", "192.168.1.102"),
+        }
+        device_repo.get_by_device_id.side_effect = devices.get
+        device_repo.get_all.return_value = list(devices.values())
+        clients = {
+            "192.168.1.100": self._speaker("STANDBY", 3),
+            "192.168.1.101": self._speaker("STANDBY", 7),
+            "192.168.1.102": self._speaker("TUNEIN", 20),
+        }
+        clients["192.168.1.100"].create_zone.return_value = _make_zone_status()
+
+        with patch.object(service, "_get_client", side_effect=clients.get):
+            if action == "create":
+                await service.create_zone("DEV001", ["DEV002", "DEV003"])
+            else:
+                await service.add_members("DEV001", ["DEV002", "DEV003"])
+
+        clients["192.168.1.100"].set_volume.assert_awaited_once_with(3)
+        clients["192.168.1.101"].set_volume.assert_awaited_once_with(7)
+        clients["192.168.1.102"].set_volume.assert_not_awaited()
+
+
 class TestAddMembers:
     """Tests for add_members."""
 
@@ -436,7 +481,8 @@ class TestChangeMaster:
 class TestGetClientFallback:
     """Tests for _get_client fallback branch (no client_factory)."""
 
-    def test_get_client_fallback_when_factory_is_none(self):
+    @pytest.mark.asyncio
+    async def test_get_client_fallback_when_factory_is_none(self):
         """Uses lazy import fallback when client_factory is None."""
         device_repo = AsyncMock()
         zone_repo = AsyncMock()
@@ -448,7 +494,7 @@ class TestGetClientFallback:
             "opencloudtouch.devices.adapter.get_device_client"
         ) as mock_get_client:
             mock_get_client.return_value = AsyncMock()
-            result = service._get_client("192.168.1.100")
+            result = await service._get_client("192.168.1.100")
 
         mock_get_client.assert_called_once_with("http://192.168.1.100:8090")
         assert result is mock_get_client.return_value

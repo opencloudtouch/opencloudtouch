@@ -204,7 +204,7 @@ button.dlb-crumb:hover {
   text-underline-offset: 3px;
 }
 .ls-note-link:hover {
-  color: #fff;
+  color: var(--color-text-primary);
 }
 .ls-note--plain .ls-note-link {
   display: none;

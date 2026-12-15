@@ -55,7 +55,13 @@ class ControllableEventSource {
     if (this.onopen) this.onopen(new Event("open"));
   }
 
-  /** Simulate connection error */
+  /** Simulate a broken stream the browser retries by itself (readyState CONNECTING) */
+  simulateRetry() {
+    this.readyState = ControllableEventSource.CONNECTING;
+    if (this.onerror) this.onerror(new Event("error"));
+  }
+
+  /** Simulate a fatal error: the browser gave up (readyState CLOSED) */
   simulateError() {
     this.readyState = ControllableEventSource.CLOSED;
     if (this.onerror) this.onerror(new Event("error"));
@@ -307,5 +313,218 @@ describe("useDeviceEvents", () => {
     });
     expect(ControllableEventSource.instances).toHaveLength(2);
     unmount();
+  });
+
+  it("reconnects when the stream goes silent: a dead connection raises no error event", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderHook(() => useDeviceEvents());
+      act(() => ControllableEventSource.instances[0]!.simulateOpen());
+      // the server sends a heartbeat every 15 s: silence for a minute means the stream is dead
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(ControllableEventSource.instances.length).toBeGreaterThan(1);
+      expect(ControllableEventSource.instances[0]!.close).toHaveBeenCalled();
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the connection while heartbeats arrive", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderHook(() => useDeviceEvents());
+      const source = ControllableEventSource.instances[0]!;
+      act(() => source.simulateOpen());
+      for (let i = 0; i < 8; i++) {
+        act(() => {
+          vi.advanceTimersByTime(15_000);
+          source.emit("heartbeat", "{}");
+        });
+      }
+      expect(ControllableEventSource.instances).toHaveLength(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reconnects when the browser reports the network is back", () => {
+    const { unmount } = renderHook(() => useDeviceEvents());
+    act(() => ControllableEventSource.instances[0]!.simulateOpen());
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(ControllableEventSource.instances).toHaveLength(2);
+    unmount();
+  });
+
+  it("reconnects when the tab becomes visible and the stream has been silent", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = renderHook(() => useDeviceEvents());
+      const source = ControllableEventSource.instances[0]!;
+      act(() => source.simulateOpen());
+      act(() => {
+        vi.advanceTimersByTime(41_000);
+      });
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(ControllableEventSource.instances.length).toBeGreaterThan(1);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe("connection status", () => {
+    const lastSource = () =>
+      ControllableEventSource.instances[ControllableEventSource.instances.length - 1]!;
+
+    it("is connecting until the stream opens, then connected", () => {
+      const { result, unmount } = renderHook(() => useDeviceEvents());
+      expect(result.current.status).toBe("connecting");
+      act(() => lastSource().simulateOpen());
+      expect(result.current.status).toBe("connected");
+      unmount();
+    });
+
+    it("leaves the reconnect to the browser and reports it, without opening a stream itself", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        expect(result.current.status).toBe("reconnecting");
+        act(() => {
+          vi.advanceTimersByTime(5000);
+        });
+        expect(ControllableEventSource.instances).toHaveLength(1);
+        expect(ControllableEventSource.instances[0]!.close).not.toHaveBeenCalled();
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("offers the button when the browser's retries have not worked for 10 s", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        act(() => {
+          vi.advanceTimersByTime(9000);
+        });
+        act(() => lastSource().simulateRetry());
+        expect(result.current.status).toBe("reconnecting");
+        act(() => {
+          vi.advanceTimersByTime(1500);
+        });
+        expect(result.current.status).toBe("disconnected");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("is connected again when the browser's retry opens the stream", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        act(() => {
+          vi.advanceTimersByTime(12_000);
+        });
+        expect(result.current.status).toBe("disconnected");
+        act(() => lastSource().simulateOpen());
+        expect(result.current.status).toBe("connected");
+        // the give-up timer of the earlier loss is gone: a later loss starts a new one
+        act(() => lastSource().simulateRetry());
+        expect(result.current.status).toBe("reconnecting");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("offers the button again when the connection is lost a second time", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        act(() => lastSource().simulateOpen());
+        act(() => lastSource().simulateRetry());
+        act(() => {
+          vi.advanceTimersByTime(9000);
+        });
+        expect(result.current.status).toBe("reconnecting");
+        act(() => {
+          vi.advanceTimersByTime(1500);
+        });
+        expect(result.current.status).toBe("disconnected");
+        expect(ControllableEventSource.instances).toHaveLength(1);
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("opens a new stream itself after the browser gave up, and recovers", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateError());
+        act(() => {
+          vi.advanceTimersByTime(3000);
+        });
+        expect(ControllableEventSource.instances).toHaveLength(2);
+        act(() => lastSource().simulateOpen());
+        expect(result.current.status).toBe("connected");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("reconnect() at once starts a new connection", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateRetry());
+        act(() => {
+          vi.advanceTimersByTime(12_000);
+        });
+        expect(result.current.status).toBe("disconnected");
+        const before = ControllableEventSource.instances.length;
+        act(() => result.current.reconnect());
+        expect(ControllableEventSource.instances).toHaveLength(before + 1);
+        expect(result.current.status).toBe("reconnecting");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("counts a silent stream as a lost connection", () => {
+      vi.useFakeTimers();
+      try {
+        const { result, unmount } = renderHook(() => useDeviceEvents());
+        act(() => lastSource().simulateOpen());
+        act(() => {
+          vi.advanceTimersByTime(60_000);
+        });
+        expect(["reconnecting", "connecting"]).toContain(result.current.status);
+        expect(result.current.status).not.toBe("connected");
+        unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

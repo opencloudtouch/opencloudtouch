@@ -35,6 +35,7 @@ class DlnaSearchSetting(DlnaSearchStatus):
     server_id: str
     name: str
     host: str | None
+    hidden: bool = False
 
 
 class DlnaProbeStep(BaseModel):
@@ -62,6 +63,7 @@ async def _setting(service: DlnaServiceDep, server_id: str) -> DlnaSearchSetting
         server_id=server.id,
         name=server.name,
         host=urlparse(server.location).hostname,
+        hidden=await service.is_hidden(server.id),
         **search_status_model(status).model_dump(),
     )
 
@@ -84,6 +86,18 @@ async def set_search(
     """The user switches the library search on or off; saved at once."""
     server = await service.resolve(server_id)
     await service.set_search_choice(server.id, enabled=enabled)
+    return await _setting(service, server.id)
+
+
+@router.put("/servers/{server_id}/hidden")
+async def set_hidden(
+    server_id: str,
+    service: DlnaServiceDep,
+    hidden: Annotated[bool, Body(embed=True)],
+) -> DlnaSearchSetting:
+    """The user hides the server from the source dialog or shows it again."""
+    server = await service.resolve(server_id)
+    await service.set_hidden(server.id, hidden=hidden)
     return await _setting(service, server.id)
 
 

@@ -163,9 +163,10 @@ type PlayRequest = Parameters<typeof playItem>[1];
 type PlayStatus =
   /** `key` names the started row. `name` is set once the speaker accepted the item: the name it
    * reports while playing it; a DLNA item is matched by its `location` instead, like preset rows.
-   * `stale`: the speaker already played that item when the start was accepted, so its PLAY_STATE
-   * only counts after it left the item (BUFFERING) once. */
-  | { state: "starting"; key: string; name?: string; location?: string; stale?: boolean }
+   * `buffered`: the speaker reported BUFFERING since the click. Only a PLAY_STATE after it counts:
+   * before it the speaker still reports the old item (a restart of the playing station), and a DLNA
+   * start sends an early PLAY_STATE before its BUFFERING (measured on an ST10, 2026-12-09). */
+  | { state: "starting"; key: string; name?: string; location?: string; buffered?: boolean }
   | { state: "playing"; key: string; name: string }
   | { state: "failed"; key: string; message: string };
 
@@ -201,7 +202,7 @@ function startedPlay(
   name: string,
   location: string | undefined
 ): PlayStatus | null {
-  return p?.state === "starting" ? { state: "starting", key, name, location } : p;
+  return p?.state === "starting" ? { ...p, key, name, location } : p;
 }
 
 function failedPlay(t: TFunction, err: unknown, key: string): PlayStatus {
@@ -212,11 +213,11 @@ function failedPlay(t: TFunction, err: unknown, key: string): PlayStatus {
 
 /** Accepted is not audible: "playing" waits for the speaker's PLAY_STATE of the requested item. */
 function settlePlay(play: PlayStatus | null, np: NowPlayingState | null | undefined) {
-  if (play?.state !== "starting" || !play.name) return play;
-  const match = speakerPlays(play, np);
-  const stale = play.stale === undefined ? match : play.stale && match;
-  if (match && !stale) return { state: "playing" as const, key: play.key, name: play.name };
-  return stale === play.stale ? play : { ...play, stale };
+  if (play?.state !== "starting") return play;
+  const buffered = play.buffered || np?.state === "BUFFERING_STATE";
+  if (play.name && buffered && speakerPlays(play, np))
+    return { state: "playing" as const, key: play.key, name: play.name };
+  return buffered && !play.buffered ? { ...play, buffered } : play;
 }
 
 /** `streamUrl` may still resolve (TuneIn); null means the station has no playable URL. */

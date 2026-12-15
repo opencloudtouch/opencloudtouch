@@ -71,11 +71,16 @@ function saveAndPlay(provider: "TuneIn" | "RadioBrowser", term: string, tab: str
   });
 
   after(() => {
-    // Standby through the card's power button, as a user would.
-    cy.get(`${card} .rp-power--on`).then(($on) => {
+    // Standby through the card's power button, as a user would. Elements are looked up without
+    // retrying: no card when before() stopped the run, no power-on button on a card in standby.
+    cy.get("body").then(($body) => {
+      if (!$body.find(card).length) return;
+      // A dialog a failed case left open would cover the button
+      if ($body.find("dialog.dlg[open]").length) cy.get("dialog.dlg[open]").type("{esc}");
+      const $on = $body.find(`${card} .rp-power--on`);
       if ($on.length) cy.wrap($on).click();
+      cy.get(`${card} .rp-power--off`, { timeout: 20000 }).should("exist");
     });
-    cy.get(`${card} .rp-power--off`, { timeout: 20000 }).should("exist");
   });
 
   it("shows title and artist of a TuneIn station and marks its preset row", () => {

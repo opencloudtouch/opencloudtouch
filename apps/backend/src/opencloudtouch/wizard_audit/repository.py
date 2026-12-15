@@ -128,6 +128,25 @@ class WizardAuditRepository(BaseRepository):
         await db.commit()
         return len(rows)
 
+    async def get_latest(
+        self, device_id: str, category: Optional[str], limit: int
+    ) -> list[dict]:
+        """The newest ``limit`` entries of a device (optionally one category), oldest first."""
+        db = self._ensure_initialized()
+        cursor = await db.execute(
+            """
+            SELECT device_id, timestamp, category, event, step, detail
+            FROM wizard_audit_log
+            WHERE device_id = ? AND (? IS NULL OR category = ?)
+            ORDER BY timestamp DESC, id DESC
+            LIMIT ?
+            """,
+            (device_id, category, category, limit),
+        )
+        rows = await cursor.fetchall()
+        columns = ["device_id", "timestamp", "category", "event", "step", "detail"]
+        return [dict(zip(columns, row)) for row in reversed(rows)]
+
     async def get_entries(
         self, device_id: Optional[str] = None, limit: int = 5000
     ) -> list[dict]:

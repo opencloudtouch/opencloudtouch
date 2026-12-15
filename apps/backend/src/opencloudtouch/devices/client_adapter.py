@@ -35,6 +35,7 @@ from opencloudtouch.devices.client import (
     VolumeInfo,
 )
 from opencloudtouch.devices.models import SELECTABLE_SOURCES
+from opencloudtouch.oct_core.cli import sys_reboot
 from opencloudtouch.zones.models import ZoneMemberInfo, ZoneStatus
 
 logger = logging.getLogger(__name__)
@@ -747,15 +748,7 @@ class BoseDeviceClientAdapter(DeviceClient):
     async def reboot(self) -> None:
         """Reboot the device via TCP telnet interface (port 17000)."""
         try:
-            _, writer = await asyncio.wait_for(
-                asyncio.open_connection(self.ip, 17000), timeout=5.0
-            )
-            try:
-                writer.write(b"sys reboot\n")
-                await writer.drain()
-            finally:
-                writer.close()
-                await writer.wait_closed()
+            await sys_reboot(self.ip)
             logger.info("Reboot command sent to %s", self.ip)
         except Exception as e:
             logger.exception("Failed to reboot device at %s", self.ip)
@@ -806,6 +799,21 @@ class BoseDeviceClientAdapter(DeviceClient):
             )
             for entry in root.iter("sourceItem")
         ]
+
+    async def get_preset_item(self, preset_number: int) -> ContentItem | None:
+        """The ContentItem the speaker stores in a preset slot, None for an empty slot."""
+        root = self._parse(await self._send("/presets"), "/presets")
+        for preset in root.iter("preset"):
+            item = preset.find("ContentItem")
+            if preset.get("id") == str(preset_number) and item is not None:
+                return ContentItem(
+                    source=item.get("source", ""),
+                    location=item.get("location", ""),
+                    source_account=item.get("sourceAccount", ""),
+                    name=item.findtext("itemName", ""),
+                    item_type=item.get("type", ""),
+                )
+        return None
 
     async def browse_stored_music(
         self,
