@@ -12,6 +12,12 @@ import { i18next } from "../../src/i18n";
 import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 
 // Mock the wizard API to prevent async state updates during render
+const mockNavigate = vi.hoisted(() => vi.fn());
+vi.mock("react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router")>()),
+  useNavigate: () => mockNavigate,
+}));
+
 vi.mock("../../src/api/wizard", () => ({
   checkPorts: vi
     .fn()
@@ -494,84 +500,109 @@ describe("Step7NtpPatch — render", () => {
 // ------------------------------------------------------------------
 // Step 8 — Completion
 // ------------------------------------------------------------------
-describe("Step9Completion — render", () => {
-  it("shows the backup location when a backup was created", async () => {
-    const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
-    render(
-      <Step9
-        deviceName="SoundTouch 10"
-        backupPath="/backup/remote_services.bak"
-        ntpServer={null}
-        onFinish={vi.fn()}
-      />
-    );
-
-    expect(screen.getByRole("heading", { name: "Congratulations!" })).toBeInTheDocument();
-    expect(
-      screen.getByText("SoundTouch 10 has been successfully configured for OpenCloudTouch.")
-    ).toBeInTheDocument();
-    expect(screen.getByText("/backup/remote_services.bak")).toBeInTheDocument();
-    expect(screen.queryByText("No backup created")).not.toBeInTheDocument();
-  });
-
-  it("shows the patched NTP server in the summary when set", async () => {
-    const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
-    render(
-      <Step9
-        deviceName="SoundTouch 10"
-        backupPath="/backup/remote_services.bak"
-        ntpServer="pool.ntp.org"
-        onFinish={vi.fn()}
-      />
-    );
-
-    expect(screen.getByText(/pool\.ntp\.org/)).toBeInTheDocument();
-  });
-
-  it("shows a no-backup warning when backupPath is null", async () => {
-    const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
-    render(
-      <Step9 deviceName="SoundTouch 10" backupPath={null} ntpServer={null} onFinish={vi.fn()} />
-    );
-
-    expect(screen.getByText("No backup created")).toBeInTheDocument();
-    expect(screen.getByText(/No backup of your device was created/i)).toBeInTheDocument();
-    expect(screen.queryByText("/backup/remote_services.bak")).not.toBeInTheDocument();
-  });
-});
-
-describe("Step9Completion — summary shows what really happened (plan W9)", () => {
-  const renderSummary = async (memory: Map<string, unknown>) => {
+describe("Step9Completion — two stages", () => {
+  const renderStep = async (
+    props: { backupPath?: string | null; ntpServer?: string | null } = {},
+    memory = new Map<string, unknown>(),
+    handlers: { onFinish?: () => void; onPrevious?: () => void } = {}
+  ) => {
     const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
     render(
       <WizardMemoryContext value={memory}>
-        <Step9 deviceName="SoundTouch 10" backupPath={null} ntpServer={null} onFinish={vi.fn()} />
+        <Step9
+          deviceName="SoundTouch 10"
+          backupPath={props.backupPath ?? null}
+          ntpServer={props.ntpServer ?? null}
+          onFinish={handlers.onFinish ?? vi.fn()}
+          onPrevious={handlers.onPrevious}
+        />
       </WizardMemoryContext>
     );
-    return [...document.querySelectorAll(".summary-text")].map((e) => e.textContent);
   };
+  const finish = async () => {
+    await act(async () => {
+      screen.getByRole("button", { name: "Understood, finish" }).click();
+    });
+  };
+  const rows = () =>
+    [...document.querySelectorAll(".wz-sum-list .wz-sum-text")].map((e) => e.textContent);
 
-  it("names permanent SSH and the backup when they happened", async () => {
-    const items = await renderSummary(
+  it("first says what OCT does not replace, with Back and the finish button", async () => {
+    const onPrevious = vi.fn();
+    const onFinish = vi.fn();
+    await renderStep({}, new Map(), { onPrevious, onFinish });
+
+    expect(screen.getByRole("heading", { name: "What OCT does not replace" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/Alexa/);
+    expect(screen.getByText("If you do not want that")).toBeInTheDocument();
+    expect(onFinish).not.toHaveBeenCalled();
+    screen.getByRole("button", { name: /back/i }).click();
+    expect(onPrevious).toHaveBeenCalledTimes(1);
+  });
+
+  it("finishing calls onFinish once and shows the summary with one primary button", async () => {
+    const onFinish = vi.fn();
+    await renderStep({}, new Map(), { onFinish });
+    await finish();
+
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { name: "SoundTouch 10 is set up" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To the speakers" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/never changes an existing one/)).toBeInTheDocument();
+  });
+
+  it("names permanent SSH, the backup with its path and the NTP server when they happened", async () => {
+    await renderStep(
+      { backupPath: "/backup/remote_services.bak", ntpServer: "pool.ntp.org" },
       new Map<string, unknown>([
         ["power:sshDecision", true],
         ["backup:data", { success: true }],
+        ["verify:finalize", { language_changed: true }],
       ])
     );
-    expect(items).toContain("SSH enabled permanently");
-    expect(items).toContain("Full backup created");
+    await finish();
+
+    expect(rows()).toEqual([
+      "Done · SSH stays on permanently.",
+      "Done · Backup created. /backup/remote_services.bak",
+      "Done · Time server set (pool.ntp.org).",
+      "Done · Speaker language set.",
+    ]);
   });
 
-  it("says SSH is not kept and leaves out a skipped or failed backup", async () => {
-    const items = await renderSummary(
+  it("marks temporary SSH, a missing backup and a skipped time server as such", async () => {
+    await renderStep(
+      {},
       new Map<string, unknown>([
         ["power:sshDecision", false],
         ["backup:data", { success: false }],
+        ["verify:finalize", { language_error: "x" }],
       ])
     );
-    expect(items).toContain("SSH enabled, not kept permanently");
-    expect(items).not.toContain("Full backup created");
-    expect(items).not.toContain("SSH enabled permanently");
+    await finish();
+
+    expect(rows()).toEqual([
+      "Temporary · SSH was only open for the setup and is not kept permanently.",
+      "Skipped · No backup created.",
+      "Skipped · Time server not set.",
+      "Not set · Speaker language: set it later in the device diagnosis.",
+    ]);
+  });
+
+  it("leaves out the SSH and language rows when nothing is known about them", async () => {
+    await renderStep();
+    await finish();
+    expect(rows()).toEqual(["Skipped · No backup created.", "Skipped · Time server not set."]);
+  });
+
+  it("the last button goes to the speaker list", async () => {
+    await renderStep();
+    await finish();
+    await act(async () => {
+      screen.getByRole("button", { name: "To the speakers" }).click();
+    });
+    expect(mockNavigate).toHaveBeenCalledWith("/");
   });
 });
 

@@ -2142,6 +2142,33 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T83 — Abschluss: erst „Was OCT nicht ersetzt“, dann die ehrliche Zusammenfassung
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der letzte Schritt hat zwei Stufen. Stufe 1: Titel „Was OCT nicht ersetzt“, blauer Hinweis „Zwei Dienste sprechen weiter mit dem Internet“ (Alexa und Nutzungsstatistik), darunter ein Feld „Wenn du das nicht willst“ (beide Verbindungen im Router sperren). Knöpfe: „Zurück“ und „Verstanden, abschließen“. Stufe 2: Titel „<Gerät> ist eingerichtet“, pro Tatsache eine Zeile mit Symbol und fettem Wort (Erledigt, Übersprungen, Vorübergehend, Nicht gesetzt): SSH, Backup (mit Ablageort), Zeitserver, Sprache; dazu die Zeile „Quellen-Datei“. Ein Knopf: „Zu den Lautsprechern“. |
+| **Altes Verhalten** | Eine Seite „Einrichtung abgeschlossen!“ mit Konfetti-Symbol, Haken-Liste, Backup-Karte, drei „Nächste Schritte“, Support-Link und dem Knopf „Fertig“, der nach einer halben Sekunde automatisch zur Startseite sprang. |
+| **Vorher** | Testgerät im Einrichtungsassistenten bis zur erfolgreichen Überprüfung (T82). |
+
+**Schritte**
+1. Nach der Überprüfung „Weiter“ drücken.
+2. Den Hinweis lesen, „Zurück“ drücken, dann wieder „Weiter“.
+3. „Verstanden, abschließen“ drücken.
+4. Die Zeilen der Zusammenfassung lesen und mit dem vergleichen, was du im Assistenten gewählt hast (SSH dauerhaft oder nicht, Backup gemacht oder übersprungen, Zeitserver gesetzt oder übersprungen).
+5. „Zu den Lautsprechern“ drücken.
+
+**Erwartet**
+- Schritt 2: „Zurück“ führt zur Überprüfung, ohne dass sie neu startet.
+- Schritt 3: Die Zusammenfassung erscheint; der Assistent springt nicht von selbst weg.
+- Schritt 4: Jede Zeile stimmt mit deiner Wahl überein. Ein übersprungenes Backup heißt „Übersprungen · Kein Backup erstellt.“, kein Zustand steht nur als Farbe da. Gerätesprache erscheint nur, wenn der Assistent sie gesetzt oder sein Setzen gescheitert ist.
+- Schritt 5: Die Lautsprecher-Liste öffnet sich; das Gerät gilt als eingerichtet.
+
+**Nicht Teil dieses Eintrags:** (a) Der Zeitpunkt des Backups („14.12.2026, 08:14“): die Antwort der Sicherung liefert keinen Zeitpunkt, die Zeile nennt deshalb den Ablageort. (b) Die Vorlage nennt „Schritt 5 von 5“; der Assistent hat 8 Schritte, der Streifen bleibt bei „Schritt 8 von 8“. (c) Ob die Quellen-Datei schon vorhanden war, meldet die Antwort nicht: die Zeile beschreibt nur die Regel. (d) Die Fertig-Meldung an den Server geht jetzt beim Drücken von „Verstanden, abschließen“ ab (vorher beim Knopf „Fertig“), der Wechsel zur Startseite erst bei „Zu den Lautsprechern“.
+
+**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, Cypress `wizard-ui-rendering` und `wizard-i18n`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die Zusammenfassung erweitert); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

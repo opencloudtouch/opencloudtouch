@@ -291,10 +291,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         console.error("Failed to mark setup as complete:", err);
       }
     }
-    // Navigate to dashboard after brief delay
-    setTimeout(() => {
-      void navigate("/");
-    }, 500);
+    // The summary stage of the last step has its own "To the speakers" button
   };
 
   const handleConfigModified = (data: unknown) => {
@@ -550,6 +547,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             backupPath={backupPath || null}
             ntpServer={ntpServer}
             onFinish={handleComplete}
+            onPrevious={handlePrevious}
           />
         );
 

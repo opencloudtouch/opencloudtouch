@@ -159,9 +159,13 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await expect(page.getByText("Der Lautsprecher hat seine Dateien geschrieben.")).toBeVisible();
     // Plan W9: the summary shows the SSH choice and no backup, because step 3 was skipped
     await page.getByRole("button", { name: "Weiter" }).click();
-    const summary = page.locator(".summary-list");
-    await expect(summary).toContainText("SSH aktiviert, nicht dauerhaft");
-    await expect(summary).not.toContainText("Backup");
+    // WizardSummary (T83): first what OCT does not replace, then the honest summary
+    await expect(page.getByRole("heading", { name: "Was OCT nicht ersetzt" })).toBeVisible();
+    await page.getByRole("button", { name: "Verstanden, abschließen" }).click();
+    const summary = page.locator(".wz-sum-list");
+    await expect(summary).toContainText("Vorübergehend · SSH war nur für die Einrichtung offen");
+    await expect(summary).toContainText("Übersprungen · Kein Backup erstellt.");
+    await expect(page.getByRole("button", { name: "Zu den Lautsprechern" })).toBeVisible();
 
     // The UI paired before it verified (GAP-03 order)
     const order = ["finalize", "reboot-device", "pair-account", "verify-setup"];

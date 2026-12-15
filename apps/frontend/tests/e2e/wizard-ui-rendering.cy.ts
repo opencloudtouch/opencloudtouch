@@ -367,19 +367,17 @@ describe("Wizard Step 9 — Completion (emoji rendering)", () => {
     assertNoMojibake();
   });
 
-  it("party popper icon renders as an SVG icon", () => {
-    cy.get(".completion-icon svg").should("exist");
+  it("the notice icon renders as an SVG icon", () => {
+    cy.get(".wz-status .wz-icon svg").should("exist");
   });
 
-  it("checkmarks in the summary list render as SVG icons", () => {
-    cy.get(".summary-icon svg").should("exist");
-  });
-
-  it("done button renders with correct text", () => {
-    cy.get(".completion-btn-done")
+  it("finishing leads to the summary whose rows render SVG icons and one primary button", () => {
+    cy.contains("button", /Verstanden, abschließen|Understood, finish/).click();
+    cy.get(".wz-sum-list .wz-sum-icon svg").should("exist");
+    cy.get(".wizard-btn-next")
       .invoke("text")
       .then((text) => {
-        expect(text.trim()).to.match(/Done|Fertig/);
+        expect(text.trim()).to.match(/To the speakers|Zu den Lautsprechern/);
       });
   });
 });
