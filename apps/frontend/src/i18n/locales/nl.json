@@ -1298,7 +1298,10 @@
     "slaveHint": "De bron wordt bepaald door master {{master}}.",
     "standbyTitle": "Stand-by",
     "standbyHint": "Apparaat in stand-by. Zet het aan om te luisteren.",
-    "noControl": "Afspelen wordt bediend op het aangesloten apparaat.",
+    "inert": {
+      "aux": "AUX: de afspeeltoetsen werken hier niet. Bedien het apparaat op de AUX-ingang.",
+      "bluetooth": "Bluetooth: de afspeeltoetsen werken hier niet. Bedien het apparaat op de telefoon."
+    },
     "presetPlay": "Preset {{n}} afspelen: {{name}}",
     "presetPause": "Preset {{n}} pauzeren: {{name}}",
     "presetChange": "Zender voor preset {{n}} wijzigen",

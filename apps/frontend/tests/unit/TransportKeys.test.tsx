@@ -7,7 +7,7 @@ const base = {
   showModes: true,
   canPrev: true,
   canNext: true,
-  noControl: false,
+  inert: null,
   disabled: false,
   busyKey: null,
   onKey: vi.fn(),
@@ -53,11 +53,24 @@ describe("TransportKeys", () => {
     expect(screen.getByRole("button", { name: "Next track" })).toBeDisabled();
   });
 
-  it("shows a note instead of keys for AUX", () => {
-    render(<TransportKeys {...base} noControl />);
+  it.each([
+    ["aux", "AUX: the playback keys have no effect here. Control the device at the AUX input."],
+    [
+      "bluetooth",
+      "Bluetooth: the playback keys have no effect here. Control the device on the phone.",
+    ],
+  ] as const)("keeps the three keys in place, dashed and aria-disabled, for %s", (inert, hint) => {
+    const onKey = vi.fn();
+    render(<TransportKeys {...base} inert={inert} onKey={onKey} />);
 
-    expect(screen.getByText("Playback is controlled on the connected device.")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    for (const name of ["Previous track", "Play", "Next track"]) {
+      const key = screen.getByRole("button", { name });
+      expect(key).toHaveAttribute("aria-disabled", "true");
+      expect(key).toHaveClass("lc-key--inert");
+      fireEvent.click(key);
+    }
+    expect(onKey).not.toHaveBeenCalled();
+    expect(screen.getByText(hint)).toBeInTheDocument();
   });
 
   it("disables all keys when locked and marks the busy key", () => {

@@ -1298,7 +1298,10 @@
     "slaveHint": "The source is set by master {{master}}.",
     "standbyTitle": "Standby",
     "standbyHint": "Device on standby. Switch it on to listen.",
-    "noControl": "Playback is controlled on the connected device.",
+    "inert": {
+      "aux": "AUX: the playback keys have no effect here. Control the device at the AUX input.",
+      "bluetooth": "Bluetooth: the playback keys have no effect here. Control the device on the phone."
+    },
     "presetPlay": "Play preset {{n}}: {{name}}",
     "presetPause": "Pause preset {{n}}: {{name}}",
     "presetChange": "Change station for preset {{n}}",

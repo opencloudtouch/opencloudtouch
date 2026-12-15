@@ -1298,7 +1298,10 @@
     "slaveHint": "La fuente la define el maestro {{master}}.",
     "standbyTitle": "En espera",
     "standbyHint": "Dispositivo en espera. Enciéndelo para escuchar.",
-    "noControl": "La reproducción se controla en el dispositivo conectado.",
+    "inert": {
+      "aux": "AUX: las teclas de reproducción no tienen efecto aquí. Controla el dispositivo en la entrada AUX.",
+      "bluetooth": "Bluetooth: las teclas de reproducción no tienen efecto aquí. Controla el dispositivo en el teléfono."
+    },
     "presetPlay": "Reproducir el preset {{n}}: {{name}}",
     "presetPause": "Pausar el preset {{n}}: {{name}}",
     "presetChange": "Cambiar la emisora del preset {{n}}",

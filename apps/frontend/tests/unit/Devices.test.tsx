@@ -1794,9 +1794,9 @@ describe("Devices Page", () => {
       );
     });
 
-    it("shows previous and next for Bluetooth and sends the keys", async () => {
-      mockNowPlayingState = playing("BLUETOOTH", {
-        station_name: "iPhone",
+    it("sends previous and next for a source with tracks and says the command was sent", async () => {
+      mockNowPlayingState = playing("STORED_MUSIC", {
+        station_name: "Album",
         skip_enabled: true,
         skip_previous_enabled: true,
       });
@@ -1816,12 +1816,12 @@ describe("Devices Page", () => {
     });
 
     it("says nothing about a sent command before a key was pressed", async () => {
-      mockNowPlayingState = playing("BLUETOOTH", { station_name: "iPhone", skip_enabled: true });
+      mockNowPlayingState = playing("STORED_MUSIC", { station_name: "Album", skip_enabled: true });
       await renderDevices();
       expect(screen.queryByText(i18next.t("device.commandSent"))).toBeNull();
     });
 
-    it("disables previous/next for radio, and a note instead of keys for AUX", async () => {
+    it("disables previous/next for radio, and dashed keys with a note for AUX", async () => {
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
       const { unmount } = render(
         <MemoryRouter>
@@ -1838,8 +1838,25 @@ describe("Devices Page", () => {
           <Devices devices={mockDevices} />
         </MemoryRouter>
       );
+      expect(screen.getByRole("button", { name: "Pause" })).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
+      expect(screen.getByText(/^AUX: the playback keys have no effect here/)).toBeInTheDocument();
+    });
+
+    it("shows the three keys inert on Bluetooth, with the reason", async () => {
+      mockNowPlayingState = playing("BLUETOOTH");
+      render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      for (const name of ["Previous track", "Pause", "Next track"]) {
+        expect(screen.getByRole("button", { name })).toHaveAttribute("aria-disabled", "true");
+      }
       expect(
-        screen.getByText("Playback is controlled on the connected device.")
+        screen.getByText(/^Bluetooth: the playback keys have no effect here/)
       ).toBeInTheDocument();
     });
 
@@ -1850,7 +1867,7 @@ describe("Devices Page", () => {
       );
 
     it("enables previous and next only as far as the speaker allows", async () => {
-      mockNowPlayingState = playing("BLUETOOTH", {
+      mockNowPlayingState = playing("STORED_MUSIC", {
         skip_enabled: true,
         skip_previous_enabled: false,
       });

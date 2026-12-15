@@ -1298,7 +1298,10 @@
     "slaveHint": "ソースはマスター {{master}} が設定します。",
     "standbyTitle": "スタンバイ",
     "standbyHint": "デバイスはスタンバイ中です。電源を入れて聴きましょう。",
-    "noControl": "再生は接続したデバイスで操作します。",
+    "inert": {
+      "aux": "AUX：ここでは再生キーは動作しません。AUX入力側の機器で操作してください。",
+      "bluetooth": "Bluetooth：ここでは再生キーは動作しません。スマートフォンで操作してください。"
+    },
     "presetPlay": "プリセット {{n}} を再生: {{name}}",
     "presetPause": "プリセット {{n}} を一時停止: {{name}}",
     "presetChange": "プリセット {{n}} のステーションを変更",

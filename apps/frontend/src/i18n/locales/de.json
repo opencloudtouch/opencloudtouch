@@ -1298,7 +1298,10 @@
     "slaveHint": "Die Quelle bestimmt der Master {{master}}.",
     "standbyTitle": "Standby",
     "standbyHint": "Gerät im Standby. Einschalten, um Musik zu hören.",
-    "noControl": "Die Wiedergabe wird am angeschlossenen Gerät gesteuert.",
+    "inert": {
+      "aux": "AUX: Die Wiedergabe-Tasten haben hier keine Wirkung. Steuere das Gerät am AUX-Eingang.",
+      "bluetooth": "Bluetooth: Die Wiedergabe-Tasten haben hier keine Wirkung. Steuere das Gerät am Telefon."
+    },
     "presetPlay": "Preset {{n}} abspielen: {{name}}",
     "presetPause": "Preset {{n}} pausieren: {{name}}",
     "presetChange": "Sender für Preset {{n}} ändern",

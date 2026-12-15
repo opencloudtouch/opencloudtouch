@@ -155,6 +155,9 @@ function readStereo(device?: Device) {
   };
 }
 
+/** Sources whose playback keys do nothing: the speaker is controlled on the connected device or phone. */
+const INERT_SOURCES: Record<string, "aux" | "bluetooth"> = { AUX: "aux", BLUETOOTH: "bluetooth" };
+
 /** Which transport keys the current source allows; standby locks prev/next/modes, Play stays usable. */
 function transportAvailability(
   np: NowPlayingState | null,
@@ -166,7 +169,7 @@ function transportAvailability(
     canPrev: f.hasSource && !!np?.skip_previous_enabled,
     canNext: f.hasSource && !!np?.skip_enabled,
     canPlay: f.hasSource || f.canPlayAnyway,
-    noControl: source === "AUX",
+    inert: INERT_SOURCES[source ?? ""] ?? null,
   };
 }
 

@@ -186,6 +186,27 @@
 .lc-transport .lc-key--primary:disabled:not([aria-busy="true"]) {
   background: var(--surface-color);
 }
+/* inert (AUX, Bluetooth): same place, dashed and muted, still focusable for the hint */
+.lc-transport .lc-key--inert {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--color-disabled-fg);
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+.lc-transport .lc-key--primary.lc-key--inert {
+  background: transparent;
+}
+.dv-keys-inert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+.dv-keys-inert svg {
+  flex: none;
+  margin-top: 2px;
+}
 .lc-key[aria-busy="true"]:disabled {
   cursor: progress;
 }

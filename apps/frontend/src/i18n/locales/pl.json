@@ -1298,7 +1298,10 @@
     "slaveHint": "Źródło ustawia urządzenie główne {{master}}.",
     "standbyTitle": "Tryb gotowości",
     "standbyHint": "Urządzenie w trybie gotowości. Włącz je, aby słuchać.",
-    "noControl": "Odtwarzaniem steruje się na podłączonym urządzeniu.",
+    "inert": {
+      "aux": "AUX: przyciski odtwarzania nie działają tutaj. Steruj urządzeniem przy wejściu AUX.",
+      "bluetooth": "Bluetooth: przyciski odtwarzania nie działają tutaj. Steruj urządzeniem na telefonie."
+    },
     "presetPlay": "Odtwórz preset {{n}}: {{name}}",
     "presetPause": "Wstrzymaj preset {{n}}: {{name}}",
     "presetChange": "Zmień stację dla presetu {{n}}",

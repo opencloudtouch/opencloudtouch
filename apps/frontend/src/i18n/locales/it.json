@@ -1298,7 +1298,10 @@
     "slaveHint": "La sorgente è impostata dal master {{master}}.",
     "standbyTitle": "Standby",
     "standbyHint": "Dispositivo in standby. Accendilo per ascoltare.",
-    "noControl": "La riproduzione si controlla sul dispositivo collegato.",
+    "inert": {
+      "aux": "AUX: i tasti di riproduzione qui non hanno effetto. Controlla il dispositivo sull’ingresso AUX.",
+      "bluetooth": "Bluetooth: i tasti di riproduzione qui non hanno effetto. Controlla il dispositivo sul telefono."
+    },
     "presetPlay": "Riproduci il preset {{n}}: {{name}}",
     "presetPause": "Metti in pausa il preset {{n}}: {{name}}",
     "presetChange": "Cambia la stazione del preset {{n}}",

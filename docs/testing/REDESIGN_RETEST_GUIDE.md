@@ -2254,6 +2254,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T88 — AUX und Bluetooth: Wiedergabe-Tasten bleiben, gestrichelt und ohne Wirkung
+
+| | |
+|---|---|
+| **Was wurde geändert** | Bei AUX und Bluetooth bleiben „Zurück“, „Wiedergabe“ und „Weiter“ an ihrem Platz, gestrichelt und gesperrt (`aria-disabled`); darunter steht mit Info-Symbol, warum („AUX: Die Wiedergabe-Tasten haben hier keine Wirkung. Steuere das Gerät am AUX-Eingang.“, bei Bluetooth „… am Telefon.“). |
+| **Altes Verhalten** | Bei AUX ersetzte ein Hinweis die Tasten (der Kartenaufbau sprang); bei Bluetooth waren die Tasten aktiv. |
+| **Vorher** | Lautsprecher mit AUX-Eingang oder gekoppeltem Telefon (Bluetooth). |
+
+**Schritte**
+1. Am Lautsprecher (oder über die Quellenwahl der Karte) AUX wählen und die Karte ansehen.
+2. Dasselbe mit Bluetooth.
+3. Die drei Tasten antippen und mit Tab ansteuern.
+
+**Erwartet**
+- Schritt 1 und 2: die Tasten sind gestrichelt und an derselben Stelle wie bei Radio; der Hinweis nennt die Quelle.
+- Schritt 3: Antippen sendet nichts (keine Meldung „Befehl gesendet.“); die Tasten sind fokussierbar und lesen den Hinweis vor.
+- **Offen:** Im Standby bleibt „Wiedergabe“ aktiv (startet das zuletzt Gespielte); das war Bestandsverhalten und wurde nicht geändert. Der Zustand „nicht verfügbar, aber wählbar“ (z. B. Bluetooth ohne Telefon) ist nicht gebaut, die API liefert keinen Zustand je Quelle.
+
+**Automatisch:** `tests/unit/TransportKeys.test.tsx`, `Devices.test.tsx`, Cypress `device-card`. Hardware: `tests/hardware-pw/transport-inert.spec.ts`; noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

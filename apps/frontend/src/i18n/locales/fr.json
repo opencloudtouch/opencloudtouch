@@ -1298,7 +1298,10 @@
     "slaveHint": "La source est définie par le maître {{master}}.",
     "standbyTitle": "Veille",
     "standbyHint": "Appareil en veille. Allumez-le pour écouter.",
-    "noControl": "La lecture se commande sur l'appareil connecté.",
+    "inert": {
+      "aux": "AUX : les touches de lecture n’ont ici aucun effet. Commandez l’appareil sur l’entrée AUX.",
+      "bluetooth": "Bluetooth : les touches de lecture n’ont ici aucun effet. Commandez l’appareil sur le téléphone."
+    },
     "presetPlay": "Lire le préréglage {{n}} : {{name}}",
     "presetPause": "Mettre en pause le préréglage {{n}} : {{name}}",
     "presetChange": "Changer la station du préréglage {{n}}",
