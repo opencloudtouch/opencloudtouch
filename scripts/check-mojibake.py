@@ -51,6 +51,7 @@ EXTENSIONS = {".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".yml", ".yaml",
 # ---------------------------------------------------------------------------
 EXCLUDED_DIRS = {
     "node_modules", ".git", "__pycache__", "dist", ".venv", ".local",
+    ".out",  # git-ignored research copies; third-party sources quote mojibake on purpose
 }
 
 # ---------------------------------------------------------------------------
