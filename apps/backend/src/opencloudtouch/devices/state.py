@@ -25,6 +25,9 @@ logger = logging.getLogger(__name__)
 
 _ICY_POLL_INTERVAL = 3.0  # seconds
 _INVALID_SOURCE = "INVALID_SOURCE"
+_MEDIA_SERVER_LOST = "MEDIA_SERVER_LOST"  # OCT's name: the speaker sends no error (W11)
+# A stop this many seconds before the track's end is not the end of the queue
+_END_OF_TRACK_MARGIN = 10.0
 _NOT_FORWARDED_EVENTS = frozenset({EventType.PRESETS, EventType.UNKNOWN})
 
 
@@ -38,6 +41,9 @@ class DeviceState:
     connection_state: ConnectionState = ConnectionState.DISCONNECTED
     last_update: float = field(default_factory=time.time)
     playback_generation: int = 0
+    # W11: (clock, position, duration) of the playing media server track
+    play_mark: tuple[float, int, int] | None = None
+    stopped_early: bool = False
 
     def is_fresh(self, max_age: float = 10.0) -> bool:
         """Return True if state was updated within *max_age* seconds."""
@@ -71,6 +77,7 @@ class DeviceStateManager:
         self._last_errors: dict[str, DeviceEvent] = {}  # firmware-reported, per device
         self._on_multiroom: Callable[[str], Awaitable[None]] | None = None
         self._not_set_up: Callable[[str], Awaitable[bool]] | None = None
+        self._clock: Callable[[], float] = time.monotonic
 
     def set_icy_worker(self, worker: IcyWorker) -> None:
         """Attach an ICY metadata worker for radio enrichment."""
@@ -306,9 +313,9 @@ class DeviceStateManager:
         Updates local state *and* publishes to subscribers.
         For ``now_playing`` radio events, fires ICY probe in background.
         """
-        entered_invalid_source = False
+        invalid_source: str | None = None
         if event.event_type == EventType.NOW_PLAYING and event.now_playing:
-            entered_invalid_source = self._apply_now_playing(event, event.now_playing)
+            invalid_source = self._apply_now_playing(event, event.now_playing)
         elif event.event_type == EventType.VOLUME and event.volume:
             self._apply_volume(event, event.volume)
         elif event.event_type == EventType.METADATA_ENRICHED and event.now_playing:
@@ -330,17 +337,17 @@ class DeviceStateManager:
                 event.event_type.value,
             )
 
-        await self._publish_handled(event, entered_invalid_source)
+        await self._publish_handled(event, invalid_source)
 
     async def _publish_handled(
-        self, event: DeviceEvent, entered_invalid_source: bool
+        self, event: DeviceEvent, invalid_source: str | None
     ) -> None:
         if event.event_type == EventType.SOURCE_ERROR:
             await self._mark_not_set_up(event)
         await self._throttle.submit(event)
 
-        if entered_invalid_source:
-            await self._publish_invalid_source(event.device_id)
+        if invalid_source:
+            await self._publish_invalid_source(event.device_id, invalid_source)
 
         # Fire preset-favicon + ICY probe in background for radio events
         if event.event_type == EventType.NOW_PLAYING and event.now_playing:
@@ -358,8 +365,10 @@ class DeviceStateManager:
             )
         await self.publish(event)
 
-    def _apply_now_playing(self, event: DeviceEvent, np: NowPlayingInfo) -> bool:
-        """Log and store a now_playing event; True when it entered INVALID_SOURCE."""
+    def _apply_now_playing(
+        self, event: DeviceEvent, np: NowPlayingInfo
+    ) -> str | None:
+        """Log and store a now_playing event; the error name when it failed silently."""
         logger.debug(
             "ws.now_playing %s source=%s station=%s artist=%s track=%s state=%s",
             event.device_id,
@@ -387,8 +396,44 @@ class DeviceStateManager:
             and previous_np.source != _INVALID_SOURCE
             and previous_np.state != "STOP_STATE"
         )
+        server_lost = self._track_stopped_early(event.device_id, np, previous_np)
         self.update_now_playing(event.device_id, np)
-        return entered_invalid_source
+        if server_lost:
+            return _MEDIA_SERVER_LOST
+        return _INVALID_SOURCE if entered_invalid_source else None
+
+    def _track_stopped_early(
+        self, device_id: str, np: NowPlayingInfo, previous_np: NowPlayingInfo | None
+    ) -> bool:
+        """W11: True when INVALID_SOURCE follows a media server track stopped early.
+
+        A lost server and the end of a queue both send STOP_STATE, then INVALID_SOURCE;
+        only the estimated position at the stop tells them apart.
+        """
+        state = self._ensure_state(device_id)
+        if np.source != "STORED_MUSIC":
+            lost = (
+                np.source == _INVALID_SOURCE
+                and state.stopped_early
+                and previous_np is not None
+                and previous_np.is_dlna
+                and previous_np.state == "STOP_STATE"
+            )
+            state.play_mark, state.stopped_early = None, False
+            return lost
+        if np.state == "PLAY_STATE":
+            state.stopped_early = False
+            state.play_mark = (
+                (self._clock(), np.position or 0, np.duration) if np.duration else None
+            )
+        elif np.state == "STOP_STATE" and state.play_mark is not None:
+            started, position, duration = state.play_mark
+            state.play_mark = None
+            # shortcut: the ~20 s of retries count as played, so a server lost in the
+            # last ~30 s of a track stays silent; upgrade if the speaker sends progress
+            played = position + self._clock() - started
+            state.stopped_early = played < duration - _END_OF_TRACK_MARGIN
+        return False
 
     def _apply_volume(self, event: DeviceEvent, volume: VolumeInfo) -> None:
         logger.debug(
@@ -434,12 +479,12 @@ class DeviceStateManager:
                 event.device_id,
             )
 
-    async def _publish_invalid_source(self, device_id: str) -> None:
+    async def _publish_invalid_source(self, device_id: str, name: str) -> None:
         error = DeviceEvent(
             device_id=device_id,
             event_type=EventType.SOURCE_ERROR,
             error_code=0,
-            error_name=_INVALID_SOURCE,
+            error_name=name,
         )
         await self._mark_not_set_up(error)
         await self.publish(error)
