@@ -166,6 +166,9 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await expect(summary).toContainText("Vorübergehend · SSH war nur für die Einrichtung offen");
     await expect(summary).toContainText("Übersprungen · Kein Backup erstellt.");
     await expect(page.getByRole("button", { name: "Zu den Lautsprechern" })).toBeVisible();
+    // The final button reports the completion and leaves the wizard by itself (after about 0.5 s)
+    await page.getByRole("button", { name: "Zu den Lautsprechern" }).click();
+    await expect(page).not.toHaveURL(/setup-wizard/, { timeout: 10000 });
 
     // The UI paired before it verified (GAP-03 order)
     const order = ["finalize", "reboot-device", "pair-account", "verify-setup"];

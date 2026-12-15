@@ -291,7 +291,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         console.error("Failed to mark setup as complete:", err);
       }
     }
-    // The summary stage of the last step has its own "To the speakers" button
+    // Navigate to dashboard after brief delay
+    setTimeout(() => {
+      void navigate("/");
+    }, 500);
   };
 
   const handleConfigModified = (data: unknown) => {

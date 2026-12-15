@@ -540,12 +540,12 @@ describe("Step9Completion — two stages", () => {
     expect(onPrevious).toHaveBeenCalledTimes(1);
   });
 
-  it("finishing calls onFinish once and shows the summary with one primary button", async () => {
+  it("'Understood, finish' only moves to the summary and reports nothing to the server", async () => {
     const onFinish = vi.fn();
     await renderStep({}, new Map(), { onFinish });
     await finish();
 
-    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "SoundTouch 10 is set up" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "To the speakers" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
@@ -596,13 +596,15 @@ describe("Step9Completion — two stages", () => {
     expect(rows()).toEqual(["Skipped · No backup created.", "Skipped · Time server not set."]);
   });
 
-  it("the last button goes to the speaker list", async () => {
-    await renderStep();
+  it("the last button sends the completion once; the wizard navigates afterwards", async () => {
+    const onFinish = vi.fn();
+    await renderStep({}, new Map(), { onFinish });
     await finish();
     await act(async () => {
       screen.getByRole("button", { name: "To the speakers" }).click();
     });
-    expect(mockNavigate).toHaveBeenCalledWith("/");
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });
 

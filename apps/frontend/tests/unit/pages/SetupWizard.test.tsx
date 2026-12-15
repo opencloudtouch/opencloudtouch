@@ -11,6 +11,7 @@ import React from "react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import SetupWizard from "../../../src/pages/SetupWizard";
+import * as wizardApi from "../../../src/api/wizard";
 import type { Device } from "../../../src/api/devices";
 
 /** The wizard needs a QueryClient (it refreshes the device list when it is left) and a router (device icon link). */
@@ -457,6 +458,40 @@ describe("SetupWizard (pages/SetupWizard)", () => {
 
       expect(screen.getByTestId("step9-backup-path")).toHaveTextContent("/media/usb1/oct-backup");
       expect(screen.getByTestId("step9-backup-path")).not.toHaveTextContent("USB:/oct-backup");
+    });
+
+    it("the final button reports the completion to the server and then goes to the speakers after 500 ms", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
+      await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /power weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step4-backup")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /backup fertig/i }));
+      fireEvent.click(screen.getByRole("button", { name: /step4 weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step5-config")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /config weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step6-hosts")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /hosts weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step7-ntp")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /ntp weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step8-verify")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /verify weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step9-completion")).toBeInTheDocument());
+
+      mockNavigate.mockClear();
+      vi.useFakeTimers({ toFake: ["setTimeout"] });
+      try {
+        fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(wizardApi.completeWizard).toHaveBeenCalledWith({ device_id: "ST30-001" });
+        expect(mockNavigate).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(500);
+        expect(mockNavigate).toHaveBeenCalledWith("/");
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

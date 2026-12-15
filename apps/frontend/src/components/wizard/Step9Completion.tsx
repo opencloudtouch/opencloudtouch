@@ -3,7 +3,6 @@
  * then a summary of only what really happened. A row never claims more than was observed.
  */
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
@@ -51,7 +50,6 @@ export default function Step9Completion({
   onFinish,
   onPrevious,
 }: Readonly<Step9Props>) {
-  const navigate = useNavigate();
   const { t } = useTranslation();
   const [finished, setFinished] = useState(false);
 
@@ -66,10 +64,7 @@ export default function Step9Completion({
         key="notReplaced"
         title={t("setup.wizard.step9.notReplacedTitle")}
         onPrevious={onPrevious}
-        onNext={() => {
-          onFinish();
-          setFinished(true);
-        }}
+        onNext={() => setFinished(true)}
         nextLabel={t("setup.wizard.step9.btnUnderstood")}
       >
         <div className="wz-status" role="status">
@@ -95,7 +90,7 @@ export default function Step9Completion({
     <WizardStep
       key="summary"
       title={t("setup.wizard.step9.doneTitle", { device: deviceName })}
-      onNext={() => void navigate("/")}
+      onNext={onFinish}
       nextLabel={t("setup.wizard.step9.btnDone")}
     >
       <ul className="wz-sum-list">
