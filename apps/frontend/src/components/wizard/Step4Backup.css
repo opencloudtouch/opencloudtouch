@@ -74,7 +74,8 @@
 .backup-error .error-content strong {
   font-size: var(--fs-xl);
   line-height: 1.3;
-  color: var(--color-danger);
+  /* FOUND-11: text-safe red; --color-danger stays for the border and icon */
+  color: var(--danger-text);
 }
 .backup-error .error-content p {
   font-size: var(--fs-body);
@@ -104,7 +105,7 @@
 /* Next is not blocked, but it must not look like the safe default after a failed backup */
 .wizard-step:has(.backup-error) .wizard-btn-next {
   background: transparent;
-  color: var(--color-danger);
+  color: var(--danger-text); /* FOUND-11 */
   border-color: var(--color-danger);
 }
 .wizard-step:has(.backup-error) .wizard-btn-next:hover:not(:disabled) {

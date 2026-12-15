@@ -1,11 +1,12 @@
 /* OpenCloudTouch app: shared primitives (Stage 5). Import once, after index.css.
-   The .btn family, .spinner, .wz-status family and .wz-progress are COPIED 1:1 from wizard-base.css (wizard stays pixel-identical).
+   The .btn family, .spinner, .wz-status family, .wz-spinner and .wz-progress are the ONLY definitions; the wizard uses them too
+   (FOUND-08 removed the old copies from wizard-base.css).
    Prefixes: ui- (primitives), wz- (shared with the wizard). No !important. Tokens from index.css + the additions below. */
 
 :root {
   /* text/ring colours that pass on dark surfaces */
   --primary-text: #8ab8f0; /* blue text and icons on dark/tinted surfaces (>= 4.5:1) */
-  --danger-text: #ff8a80; /* red text on dark/tinted surfaces (>= 4.5:1); --color-danger stays for fills and icons */
+  --danger-text: #ff8a80; /* red text on dark/tinted surfaces (>= 4.5:1); --color-danger is a fill/icon/border colour, never small text */
   --warning-color: #ffc107;
   --focus-ring: #8ab8f0;
   --ui-control-border: #7a7a7a; /* input/chip/toggle outlines: >= 3:1 on #1a1a1a and #242424 */
@@ -56,7 +57,7 @@
   outline: none;
 }
 
-/* ---------- Buttons (identical to wizard-base.css) ---------- */
+/* ---------- Buttons (shared with the wizard) ---------- */
 .btn {
   box-sizing: border-box;
   min-height: var(--touch-target-min);
@@ -237,7 +238,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Status boxes: info / success / warning / error (identical to wizard-base.css) ---------- */
+/* ---------- Status boxes: info / success / warning / error (shared with the wizard) ---------- */
 .wz-status {
   --c: var(--primary-color);
   --bg: rgba(var(--primary-rgb), 0.08);
@@ -564,7 +565,8 @@ fieldset.ui-chips {
   font-size: var(--fs-small);
   font-weight: var(--font-weight-medium);
   line-height: 1.3;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere; /* FOUND-30: long words (e.g. German compounds) wrap inside narrow rows at 320 px */
 }
 .ui-badge-icon {
   display: inline-flex;
@@ -744,6 +746,30 @@ fieldset.ui-chips {
   :focus-visible {
     outline-color: Highlight;
   }
+  /* FOUND-06: forced colours drop background colours and gradients and paint every border side alike, so
+     progress bars vanished, spinners became static rings and skeletons disappeared. Draw them with system colours. */
+  .wz-progress {
+    forced-color-adjust: none;
+    box-sizing: border-box;
+    height: 8px;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+  .wz-progress-bar {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .spinner,
+  .spinner-small,
+  .wz-spinner {
+    forced-color-adjust: none;
+    border-color: GrayText;
+    border-top-color: currentColor; /* the forced text colour: CanvasText, or HighlightText inside a primary button */
+  }
+  .ui-skeleton {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
 }
 
 /* ===== 2. Switch (new primitive, role="switch") ===== */
@@ -846,22 +872,25 @@ fieldset.ui-chips {
   content: "";
   position: absolute;
   inset: 2px;
-  background: var(--color-text-primary);
+  /* dark tick on the primary fill; set here (not on :checked) so the forced-colours rule can override it */
+  background: var(--color-bg-darker);
   opacity: 0;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
     center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
+/* FOUND-20: the accent fill (#0066cc) had only 2.79:1 against the surface; the primary colour has >= 4.5:1
+   on page and card, with a dark tick on top (>= 5:1 against the fill) */
 .ui-check:checked {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--primary-color);
+  border-color: var(--primary-color);
 }
 .ui-check:checked::after {
   opacity: 1;
 }
 .ui-check:focus-visible {
-  outline: 2px solid var(--primary-text);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .ui-check:disabled {

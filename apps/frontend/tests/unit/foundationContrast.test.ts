@@ -1,5 +1,6 @@
 /**
- * Foundation audit (FOUND-01..04): global CSS rules for zoom, links and control borders.
+ * Foundation audit (FOUND-01..06, 08, 11, 20, 30): global CSS rules for zoom, links, control borders,
+ * forced colours, duplicated wizard primitives, danger text and badges.
  * Contrast is computed from the token values in index.css / ui-base.css (WCAG 2.x relative luminance).
  */
 import { describe, it, expect } from "vitest";
@@ -12,6 +13,8 @@ const read = (rel: string) =>
 const indexCss = read("index.css");
 const uiBase = read("ui-base.css");
 const wizardBase = read("components/wizard/wizard-base.css");
+const step4Css = read("components/wizard/Step4Backup.css");
+const step5Css = read("components/wizard/Step5ConfigModification.css");
 
 function token(name: string): string {
   const re = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})\\s*;`);
@@ -74,7 +77,6 @@ describe("FOUND-02 links in running text", () => {
 describe("FOUND-03/04 control borders", () => {
   const cases: Array<[string, string, string]> = [
     ["ui-base .btn-secondary", uiBase, ".btn-secondary"],
-    ["wizard .btn-secondary", wizardBase, ".btn-secondary"],
     ["wizard .device-reboot-btn", wizardBase, ".device-reboot-btn"],
     ["wizard text inputs", wizardBase, ".config-input,\n.hosts-input,\n.ntp-input"],
   ];
@@ -128,5 +130,152 @@ describe("FOUND-05 checkbox in forced colours", () => {
     // the tick stays hidden (opacity 0) unless checked: the base rules decide that
     expect(rule(uiBase, ".ui-check::after")).toMatch(/opacity:\s*0/);
     expect(rule(uiBase, ".ui-check:checked::after")).toMatch(/opacity:\s*1/);
+  });
+});
+
+/** colour of `rgba(r, g, b, a)` painted over the opaque `bg` */
+function blend(rgba: [number, number, number, number], bg: string): string {
+  const [r, g, b, a] = rgba;
+  return (
+    "#" +
+    [r, g, b]
+      .map((c, i) => {
+        const under = parseInt(bg.slice(1 + i * 2, 3 + i * 2), 16);
+        return Math.round(c * a + under * (1 - a))
+          .toString(16)
+          .padStart(2, "0");
+      })
+      .join("")
+  );
+}
+
+/** all forced-colors blocks of ui-base.css joined (each ends at the first unindented closing brace) */
+const forcedCss = uiBase
+  .split("@media (forced-colors: active)")
+  .slice(1)
+  .map((b) => b.slice(0, b.indexOf("\n}")))
+  .join("\n");
+
+describe("FOUND-06 progress, spinners and skeletons in forced colours", () => {
+  it("the progress bar draws its track and fill with system colours", () => {
+    const track = rule(forcedCss, ".wz-progress");
+    expect(track).toMatch(/forced-color-adjust:\s*none/);
+    expect(track).toMatch(/border:\s*1px solid CanvasText/);
+    expect(track).toMatch(/background:\s*Canvas\b/);
+    expect(rule(forcedCss, ".wz-progress-bar")).toMatch(/background:\s*Highlight\b/);
+  });
+
+  it("spinners keep a visible moving head (not a uniform forced ring)", () => {
+    const spin = rule(forcedCss, ".spinner,\n  .spinner-small,\n  .wz-spinner");
+    expect(spin).toMatch(/forced-color-adjust:\s*none/);
+    expect(spin).toMatch(/border-color:\s*GrayText/);
+    expect(spin).toMatch(/border-top-color:\s*currentColor/);
+  });
+
+  it("skeleton blocks get a system colour fill instead of the dropped gradient", () => {
+    const sk = rule(forcedCss, ".ui-skeleton");
+    expect(sk).toMatch(/forced-color-adjust:\s*none/);
+    expect(sk).toMatch(/background:\s*GrayText/);
+  });
+});
+
+describe("FOUND-08 no dead copies of ui-base primitives in wizard-base.css", () => {
+  /** selector lists of all rules (including nested ones), whitespace-normalised */
+  const selectors = (css: string) =>
+    new Set([...css.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim().replace(/\s+/g, " ")));
+
+  it("wizard-base.css defines none of the shared primitives again", () => {
+    const ui = selectors(uiBase);
+    const shared = [...selectors(wizardBase)].filter(
+      (s) => ui.has(s) && !/^(?:\d+%|from|to)$/.test(s)
+    );
+    expect(shared).toEqual([]);
+    expect(wizardBase).not.toMatch(/@keyframes (?:spin|wz-indeterminate)\b/);
+  });
+
+  it("ui-base.css still defines every primitive the wizard relies on", () => {
+    for (const sel of [
+      ".btn",
+      ".btn-primary",
+      ".btn-secondary",
+      ".btn-outline",
+      ".btn-ghost",
+      ".spinner",
+      ".wz-status",
+      ".wz-status--error",
+      ".wz-status-body > p",
+      ".wz-spinner",
+      ".wz-progress",
+      ".wz-progress-bar",
+      ".inline-link-button",
+    ]) {
+      expect(() => rule(uiBase, sel)).not.toThrow();
+    }
+  });
+});
+
+describe("FOUND-11 red text uses the text-safe danger token", () => {
+  const danger = { red: [244, 67, 54] as const, soft: [239, 83, 80] as const };
+  const cases: Array<[string, string, string, string]> = [
+    // label, css, selector, background the text sits on
+    [
+      "device reboot error",
+      wizardBase,
+      ".device-reboot-btn--error",
+      blend([...danger.red, 0.12], token("--surface-color")),
+    ],
+    [
+      "failed backup title",
+      step4Css,
+      ".backup-error .error-content strong",
+      blend([...danger.red, 0.16], token("--color-bg-card")),
+    ],
+    [
+      "Next after a failed backup",
+      step4Css,
+      ".wizard-step:has(.backup-error) .wizard-btn-next",
+      blend([...danger.red, 0.12], token("--color-bg-card")),
+    ],
+    [
+      "config change 'from' value",
+      step5Css,
+      ".config-change-from code",
+      blend([...danger.soft, 0.12], token("--color-bg-darker")),
+    ],
+  ];
+
+  it.each(cases)("%s: text colour is --danger-text with >= 4.5:1", (_label, css, selector, bg) => {
+    const body = rule(css, selector);
+    expect(body).toMatch(/(?:^|[\s;{])color:\s*var\(--danger-text\)/);
+    expect(contrast(token("--danger-text"), bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("FOUND-20 checked checkbox", () => {
+  it("the checked box edge has >= 3:1 on page and card, and the tick >= 3:1 on the fill", () => {
+    const body = rule(uiBase, ".ui-check:checked");
+    const edge = token(borderToken(body));
+    for (const bg of Object.values(surfaces)) {
+      expect(contrast(edge, bg)).toBeGreaterThanOrEqual(3);
+    }
+    const fill = token(body.match(/background:\s*var\((--[\w-]+)\)/)![1]!);
+    const tick = token(
+      rule(uiBase, ".ui-check::after").match(/background:\s*var\((--[\w-]+)\)/)![1]!
+    );
+    expect(contrast(tick, fill)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the focus ring uses the focus token", () => {
+    expect(rule(uiBase, ".ui-check:focus-visible")).toMatch(
+      /outline:\s*2px solid var\(--focus-ring\)/
+    );
+  });
+});
+
+describe("FOUND-30 badges wrap on narrow screens", () => {
+  it("long badge words wrap instead of overflowing", () => {
+    const badge = rule(uiBase, ".ui-badge");
+    expect(badge).not.toMatch(/white-space:\s*nowrap/);
+    expect(badge).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });

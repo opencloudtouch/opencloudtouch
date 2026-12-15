@@ -64,15 +64,18 @@
   align-items: flex-start;
 }
 .config-validation-error .error-icon {
-  color: var(--warning-color);
+  color: var(--color-danger);
 }
-.config-validation-error .error-content strong,
+.config-validation-error .error-content strong {
+  color: var(--danger-text);
+}
 .config-dns-warning .warning-content strong {
   color: var(--warning-color);
 }
 .config-validation-error .error-details {
   margin: 0;
-  font: 14px/1.6 inherit;
+  font-size: var(--fs-md);
+  line-height: 1.6;
   color: var(--text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -155,7 +158,7 @@
   overflow-wrap: anywhere;
 }
 .config-change-from code {
-  color: var(--color-danger);
+  color: var(--danger-text); /* FOUND-11: --color-danger is a fill colour, below 4.5:1 as text */
 }
 .config-change-to code {
   color: var(--color-success);
