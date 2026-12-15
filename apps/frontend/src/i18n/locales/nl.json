@@ -1430,6 +1430,7 @@
       "unsupported": "Deze server biedt geen zoekfunctie. Het veld filtert de geopende map.",
       "moreHits": "Er zijn meer treffers – verfijn je zoekopdracht.",
       "partial": "Niet elk veld antwoordde op tijd.",
+      "back": "Terug naar resultaten",
       "off": {
         "title": "Bibliotheek zoeken staat uit",
         "autoSlow": "Geen antwoord binnen {{seconds}} seconden bij de test van {{date}}. Het veld filtert de geopende map.",

@@ -1430,6 +1430,7 @@
       "unsupported": "Dieser Server bietet keine Suche an. Das Feld filtert den offenen Ordner.",
       "moreHits": "Mehr Treffer vorhanden – Suche verfeinern.",
       "partial": "Nicht alle Felder haben rechtzeitig geantwortet.",
+      "back": "Zurück zu den Treffern",
       "off": {
         "title": "Bibliothekssuche ist ausgeschaltet",
         "autoSlow": "Keine Antwort innerhalb von {{seconds}} Sekunden beim Test am {{date}}. Das Feld filtert den offenen Ordner.",

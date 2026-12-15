@@ -1430,6 +1430,7 @@
       "unsupported": "Den här servern erbjuder ingen sökning. Fältet filtrerar den öppna mappen.",
       "moreHits": "Det finns fler träffar – förfina sökningen.",
       "partial": "Alla fält svarade inte i tid.",
+      "back": "Tillbaka till träffarna",
       "off": {
         "title": "Biblioteksökningen är avstängd",
         "autoSlow": "Inget svar inom {{seconds}} sekunder vid testet {{date}}. Fältet filtrerar den öppna mappen.",

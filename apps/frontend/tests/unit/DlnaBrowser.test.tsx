@@ -721,6 +721,99 @@ describe("DlnaBrowser", () => {
       expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "h1" }), "f9");
     });
 
+    describe("folders among the results", () => {
+      const pathOf = (object_id: string, title: string): api.DlnaObjectPath => ({
+        server_id: "s1",
+        server_name: "Nas",
+        object_id,
+        title,
+        is_container: true,
+        path: [{ object_id: "m", title: "Music" }],
+      });
+
+      it("opens a folder, hides the results at once and goes back to them without a new search", async () => {
+        let resolveFolder: (p: api.DlnaBrowsePage) => void = () => {};
+        vi.mocked(api.browseDlna).mockImplementation((_s, objectId) =>
+          objectId === "fa"
+            ? new Promise((r) => (resolveFolder = r))
+            : Promise.resolve(page([track("t1", "Song")]))
+        );
+        vi.mocked(api.getDlnaObjectPath).mockResolvedValue(pathOf("fa", "Mariah Carey"));
+        vi.mocked(api.searchDlna).mockResolvedValue(
+          results([
+            { ...folderItem("fa", "Mariah Carey"), parent_id: "m" },
+            { ...folderItem("fb", "Mariah Carey Live"), parent_id: "m" },
+            hit("h1", "Hero", "fa"),
+          ])
+        );
+        const { container } = setupWithContainer();
+        let top = 0;
+        container.style.overflowY = "auto";
+        Object.defineProperty(container, "scrollTop", {
+          configurable: true,
+          get: () => top,
+          set: (v: number) => (top = v),
+        });
+        await screen.findByText("Song");
+        await library();
+        await userEvent.type(box(), "mariah");
+        // The select button stays next to the folder name that opens it.
+        expect(await screen.findByRole("button", { name: "Select Mariah Carey" })).toBeEnabled();
+        top = 240;
+        await userEvent.click(screen.getByRole("button", { name: "Open folder Mariah Carey" }));
+        expect(screen.queryByText("Hero")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Back to results" })).toBeInTheDocument();
+        resolveFolder(page([track("t2", "Inside")]));
+        expect(await screen.findByText("Inside")).toBeInTheDocument();
+        expect(
+          await screen.findByText("Mariah Carey", { selector: "[aria-current]" })
+        ).toBeInTheDocument();
+        expect(api.getDlnaObjectPath).toHaveBeenCalledWith("s1", "fa", expect.anything());
+        expect(screen.getByRole("searchbox")).toHaveValue("");
+
+        top = 0;
+        await userEvent.click(screen.getByRole("button", { name: "Back to results" }));
+        expect(box()).toHaveValue("mariah");
+        expect(screen.getByText("Hero")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Open folder Mariah Carey" })).toHaveFocus();
+        expect(top).toBe(240);
+        expect(screen.queryByRole("button", { name: "Back to results" })).not.toBeInTheDocument();
+        await new Promise((r) => setTimeout(r, 400));
+        expect(api.searchDlna).toHaveBeenCalledTimes(1);
+      });
+
+      it("opening the folder that is already open closes the search", async () => {
+        twoLevels();
+        vi.mocked(api.getDlnaObjectPath).mockResolvedValue({ ...pathOf("f1", "Rock"), path: [] });
+        vi.mocked(api.searchDlna).mockResolvedValue(results([folderItem("f1", "Rock")]));
+        setup();
+        await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
+        await screen.findByText("Inside");
+        await library();
+        await userEvent.type(box(), "rock");
+        await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
+        expect(screen.getByText("Inside")).toBeInTheDocument();
+        expect(screen.getByRole("searchbox")).toHaveValue("");
+        expect(screen.getByRole("button", { name: "Back to results" })).toBeInTheDocument();
+      });
+
+      it("a new search drops the way back to the old results", async () => {
+        vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
+        vi.mocked(api.getDlnaObjectPath).mockResolvedValue(pathOf("fa", "Mariah Carey"));
+        vi.mocked(api.searchDlna).mockResolvedValue(results([folderItem("fa", "Mariah Carey")]));
+        setup();
+        await screen.findByText("Song");
+        await library();
+        await userEvent.type(box(), "mariah");
+        await userEvent.click(
+          await screen.findByRole("button", { name: "Open folder Mariah Carey" })
+        );
+        await userEvent.type(box(), "hero");
+        await userEvent.clear(box());
+        expect(screen.queryByRole("button", { name: "Back to results" })).not.toBeInTheDocument();
+      });
+    });
+
     it("notes more hits and fields that did not answer, without paging", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
       vi.mocked(api.searchDlna).mockResolvedValue(

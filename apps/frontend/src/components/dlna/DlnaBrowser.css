@@ -4,6 +4,10 @@
   flex-direction: column;
   gap: var(--space-md);
 }
+/* The way back to the search results: as wide as its label, not the column. */
+.dlb-back {
+  align-self: flex-start;
+}
 .dlb-crumbs {
   display: flex;
   flex-wrap: wrap;

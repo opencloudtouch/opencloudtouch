@@ -1430,6 +1430,7 @@
       "unsupported": "Este servidor no ofrece búsqueda. El campo filtra la carpeta abierta.",
       "moreHits": "Hay más resultados – afina la búsqueda.",
       "partial": "No todos los campos respondieron a tiempo.",
+      "back": "Volver a los resultados",
       "off": {
         "title": "La búsqueda en la biblioteca está desactivada",
         "autoSlow": "Sin respuesta en {{seconds}} segundos en la prueba del {{date}}. El campo filtra la carpeta abierta.",

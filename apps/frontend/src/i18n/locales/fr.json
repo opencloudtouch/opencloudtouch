@@ -1430,6 +1430,7 @@
       "unsupported": "Ce serveur ne propose pas de recherche. Le champ filtre le dossier ouvert.",
       "moreHits": "Il y a d'autres résultats – affinez la recherche.",
       "partial": "Tous les champs n'ont pas répondu à temps.",
+      "back": "Retour aux résultats",
       "off": {
         "title": "La recherche dans la bibliothèque est désactivée",
         "autoSlow": "Aucune réponse en {{seconds}} secondes lors du test du {{date}}. Le champ filtre le dossier ouvert.",

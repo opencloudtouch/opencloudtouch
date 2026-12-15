@@ -1430,6 +1430,7 @@
       "unsupported": "Ten serwer nie oferuje wyszukiwania. Pole filtruje otwarty folder.",
       "moreHits": "Jest więcej wyników – zawęź wyszukiwanie.",
       "partial": "Nie wszystkie pola odpowiedziały na czas.",
+      "back": "Wróć do wyników",
       "off": {
         "title": "Wyszukiwanie w bibliotece jest wyłączone",
         "autoSlow": "Brak odpowiedzi w ciągu {{seconds}} s podczas testu z {{date}}. Pole filtruje otwarty folder.",

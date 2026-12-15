@@ -237,21 +237,45 @@ function RetryAlert({ title, onRetry }: Readonly<{ title: string; onRetry: () =>
   );
 }
 
-/** One row of a search result. */
-function SearchRow({ item, ctx }: Readonly<{ item: DlnaItem; ctx: RowCtx }>) {
+// Stable, so it runs once when the row mounts, not on every render.
+function focusRow(el: HTMLButtonElement | null) {
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "center" });
+}
+
+interface SearchRowProps {
+  item: DlnaItem;
+  ctx: RowCtx;
+  focused: boolean;
+  onOpen: (id: string) => void;
+}
+
+/** One row of a search result: a folder opens like in the list, and can be selected as a whole. */
+function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
+  const { t } = useTranslation();
   // The response names no parent folder: artist and album place the result.
   const where = [item.artist, item.album].filter(Boolean).join(" · ");
   return (
     <li className="dlb-row" data-play={ctx.rowPlay(item.id)}>
       <Cover url={item.album_art_url} />
-      <span className="dlb-title">
-        <span className="dlb-line">
-          {item.is_container && Icon.Folder(18)} {item.title}
+      {item.is_container ? (
+        <button
+          type="button"
+          className="btn btn-ghost dlb-title"
+          aria-label={t("dlna.browser.openLabel", { title: item.title })}
+          ref={focused ? focusRow : undefined}
+          onClick={() => onOpen(item.id)}
+        >
+          {Icon.Folder(18)} {item.title}
+        </button>
+      ) : (
+        <span className="dlb-title">
+          <span className="dlb-line">{item.title}</span>
+          <RowBadge ctx={ctx} id={item.id} />
+          {where && <small className="dlb-line dlb-artist">{where}</small>}
+          <Unplayable item={item} />
         </span>
-        <RowBadge ctx={ctx} id={item.id} />
-        {where && <small className="dlb-line dlb-artist">{where}</small>}
-        <Unplayable item={item} />
-      </span>
+      )}
       <RowAction ctx={ctx} id={item.id} title={item.title} args={[item, item.parent_id]} />
     </li>
   );
@@ -264,12 +288,6 @@ interface FolderRowProps {
   index: number;
   focused: boolean;
   go: () => void;
-}
-
-// Stable, so it runs once when the row mounts, not on every render.
-function focusRow(el: HTMLButtonElement | null) {
-  el?.focus({ preventScroll: true });
-  el?.scrollIntoView({ block: "center" });
 }
 
 /** One row of the open folder: a folder to open or an item to select. */
@@ -592,10 +610,12 @@ function SearchStatusText({
 interface SearchViewProps {
   field: SearchField;
   ctx: RowCtx;
+  focusId?: string;
+  onOpen: (id: string) => void;
 }
 
 /** The server-side library search: status, error, hits and the "more hits" hints. */
-function SearchView({ field, ctx }: Readonly<SearchViewProps>) {
+function SearchView({ field, ctx, focusId, onOpen }: Readonly<SearchViewProps>) {
   const { t } = useTranslation();
   const { search, tooShort, unsupported, searchCode } = field;
   const found = search.data?.items ?? [];
@@ -616,7 +636,13 @@ function SearchView({ field, ctx }: Readonly<SearchViewProps>) {
           inert={search.isPlaceholderData}
         >
           {found.map((item) => (
-            <SearchRow key={item.id} item={item} ctx={ctx} />
+            <SearchRow
+              key={item.id}
+              item={item}
+              ctx={ctx}
+              focused={item.id === focusId}
+              onOpen={onOpen}
+            />
           ))}
         </ul>
       )}
@@ -822,7 +848,7 @@ function useDebouncedQuery(term: string, disabled: boolean) {
     );
     return () => window.clearTimeout(timer);
   }, [term, delay, disabled]);
-  return query;
+  return [query, setQuery] as const;
 }
 
 /** The filter field and the library search behind it. */
@@ -837,9 +863,13 @@ function useSearchField(serverId: string) {
   // Only the whole library is searched on the server; "this folder" filters the loaded folder.
   const filtering = unsupported || scope === "folder";
   const searchMode = !filtering && term !== "";
-  const query = useDebouncedQuery(term, unsupported);
+  const [query, setQuery] = useDebouncedQuery(term, unsupported);
+  // Term of the results behind a folder opened from them: they stay loaded (gcTime 0) for the
+  // way back, so a slow server is not searched again. A new search drops them.
+  const [parked, setParked] = useState<string | null>(null);
+  if (parked !== null && searchMode) setParked(null);
   // A superseded search is aborted by the query's signal when its key changes.
-  const search = useDlnaSearch(serverId, searchMode ? query : "");
+  const search = useDlnaSearch(serverId, searchMode ? query : (parked ?? ""));
   const searchCode = errorCode(search.error);
   if (searchCode && NO_SEARCH_CODES.has(searchCode) && !failed) setFailed(true);
   useEffect(() => {
@@ -861,6 +891,19 @@ function useSearchField(serverId: string) {
     tooShort: searchMode && term.length < SEARCH_MIN_LENGTH,
     search,
     searchCode,
+    parked,
+    /** Hides the results at once and keeps them for the way back. */
+    park: () => {
+      setParked(query);
+      setFilter("");
+    },
+    /** Shows the kept results again, without waiting for the debounce. */
+    unpark: () => {
+      if (parked === null) return;
+      setScope("library");
+      setFilter(parked);
+      setQuery(parked);
+    },
   };
 }
 type SearchField = ReturnType<typeof useSearchField>;
@@ -946,6 +989,13 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
   };
 }
 
+/** The element that scrolls the browser: the dialog body, or none on a page. */
+function scrollParent(root: HTMLElement | null) {
+  let el = root?.parentElement;
+  while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+  return el;
+}
+
 /** Scrolls the dialog back to the top once the next folder's first page has replaced the old one. */
 function useScrollToTop(
   rootRef: RefObject<HTMLDivElement | null>,
@@ -956,8 +1006,7 @@ function useScrollToTop(
   useLayoutEffect(() => {
     if (stale || !data || !toTopRef.current) return;
     toTopRef.current = false;
-    let el = rootRef.current?.parentElement;
-    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+    const el = scrollParent(rootRef.current);
     if (el) el.scrollTop = 0;
   }, [stale, data, rootRef, toTopRef]);
 }
@@ -1026,6 +1075,7 @@ export default function DlnaBrowser({
   playMode = false,
   playMark,
 }: Readonly<Props>) {
+  const { t } = useTranslation();
   // A running play start locks every action; the started row shows its progress.
   const locked = busy || playMark?.state === "starting";
   const rowPlay = (id: string) => (playMark?.id === id ? playMark.state : undefined);
@@ -1045,6 +1095,27 @@ export default function DlnaBrowser({
     setFilterFolder(objectId);
     setFilter("");
   }
+  // Where the search was left for a folder: its term, the opened folder and the scroll position.
+  const [back, setBack] = useState<{ term: string; id: string; top: number } | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  // The opened folder's row takes the focus once; a changed search ends that.
+  if (restoring && (!searchMode || field.term !== back?.term)) setRestoring(false);
+  useLayoutEffect(() => {
+    const el = restoring && back ? scrollParent(rootRef.current) : null;
+    if (el && back) el.scrollTop = back.top;
+  }, [restoring, back]);
+  const openFromSearch = (id: string) => {
+    setBack({ term: field.term, id, top: scrollParent(rootRef.current)?.scrollTop ?? 0 });
+    setRestoring(false);
+    field.park();
+    nav.openFolder(id);
+  };
+  const backToSearch = () => {
+    field.unpark();
+    // A folder still loading must not clear the restored term when it shows.
+    setFilterFolder(objectId);
+    setRestoring(true);
+  };
   const needle = field.filtering ? field.term.toLowerCase() : "";
   const paging = useFolderPaging(folder, { searchMode, stale, needle, focusId: nav.focusId });
   useScrollToTop(rootRef, nav.toTopRef, stale, folder.data);
@@ -1071,10 +1142,20 @@ export default function DlnaBrowser({
         onError={nav.setAlbumError}
       />
       <AlbumError error={nav.albumError} />
+      {field.parked !== null && !searchMode && (
+        <button type="button" className="btn btn-ghost dlb-back" onClick={backToSearch}>
+          {Icon.ArrowLeft(18)} {t("dlna.search.back")}
+        </button>
+      )}
       {list.length > 0 && <FilterSection serverId={serverId} field={field} />}
       {nav.notice && <ObjectGoneNote />}
       {searchMode ? (
-        <SearchView field={field} ctx={ctx} />
+        <SearchView
+          field={field}
+          ctx={ctx}
+          focusId={restoring ? back?.id : undefined}
+          onOpen={openFromSearch}
+        />
       ) : (
         <FolderView
           folder={folder}

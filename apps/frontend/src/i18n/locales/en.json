@@ -1430,6 +1430,7 @@
       "unsupported": "This server does not offer a search. The field filters the open folder.",
       "moreHits": "More hits available – refine your search.",
       "partial": "Not every field answered in time.",
+      "back": "Back to results",
       "off": {
         "title": "Library search is switched off",
         "autoSlow": "No answer within {{seconds}} seconds when tested on {{date}}. The field filters the open folder.",
