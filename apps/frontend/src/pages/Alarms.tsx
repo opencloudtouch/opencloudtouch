@@ -5,10 +5,11 @@
  * saved in; one from before that rings in the OCT server's time zone until it is saved again. The
  * page shows every alarm in the browser's time.
  */
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { getDevicePresets } from "../api/presets";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useDevices } from "../hooks/useDevices";
@@ -37,6 +38,23 @@ const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** Short weekday name, 0 = Monday (1 Jan 2024 was a Monday). */
 const weekday = (day: number, language: string) =>
   new Intl.DateTimeFormat(language, { weekday: "short" }).format(new Date(2024, 0, 1 + day));
+const weekdayLong = (day: number, language: string) =>
+  new Intl.DateTimeFormat(language, { weekday: "long" }).format(new Date(2024, 0, 1 + day));
+
+/** Active weekdays as one sentence ("Monday, Wednesday, and Friday"), for screen readers. */
+const weekdayList = (days: number[], language: string) => {
+  return new Intl.ListFormat(language, { style: "long", type: "conjunction" }).format(
+    days.map((day) => weekdayLong(day, language))
+  );
+};
+
+/** Icon of the last run: success, nothing played and failure differ in shape, not colour alone. */
+const RESULT_ICON: Record<string, (() => ReactNode) | undefined> = {
+  played: () => Icon.CircleCheck(16),
+  no_playback: () => Icon.Alert(16),
+  failed: () => Icon.CircleX(16),
+  running: () => Icon.Clock(16),
+};
 
 function toInput(alarm: Alarm): AlarmIn {
   const { device_id, time, days, preset, duration, raise_volume, enabled, time_zone } = alarm;
@@ -209,16 +227,16 @@ function AlarmForm({
         <legend className="ui-label">{t("alarms.days")}</legend>
         <div className="al-daybar">
           {WEEKDAYS.map((day) => (
-            <label key={day} className="al-day">
-              <input
-                type="checkbox"
-                className="al-day-in"
-                checked={days.includes(day)}
-                onChange={() => toggleDay(day)}
-                data-testid={`alarm-day-${day}`}
-              />
-              <span className="al-chip">{weekday(day, i18n.language)}</span>
-            </label>
+            <button
+              key={day}
+              type="button"
+              className="ui-chip"
+              aria-pressed={days.includes(day)}
+              onClick={() => toggleDay(day)}
+              data-testid={`alarm-day-${day}`}
+            >
+              {weekday(day, i18n.language)}
+            </button>
           ))}
         </div>
         <span className="ui-field-hint">{t("alarms.daysHint")}</span>
@@ -245,7 +263,7 @@ function AlarmForm({
             <button
               key={minutes}
               type="button"
-              className="al-dur"
+              className="ui-chip"
               aria-pressed={alarm.duration === minutes}
               aria-label={t("timer.minutes", { value: minutes })}
               onClick={() => set({ duration: minutes })}
@@ -256,7 +274,7 @@ function AlarmForm({
           ))}
           <button
             type="button"
-            className="al-dur"
+            className="ui-chip"
             aria-pressed={alarm.duration == null}
             aria-label={t("alarms.unlimited")}
             onClick={() => set({ duration: null })}
@@ -278,15 +296,18 @@ function AlarmForm({
             {t("alarms.raiseVolumeHint")}
           </span>
         </span>
-        <input
-          type="checkbox"
+        <button
+          type="button"
           role="switch"
+          className="ui-switch"
+          aria-checked={alarm.raise_volume ?? false}
           aria-labelledby={`${raiseId}-label`}
           aria-describedby={`${raiseId}-hint`}
-          checked={alarm.raise_volume ?? false}
-          onChange={(e) => set({ raise_volume: e.target.checked })}
+          onClick={() => set({ raise_volume: !(alarm.raise_volume ?? false) })}
           data-testid="alarm-raise"
-        />
+        >
+          <span className="ui-switch-track" aria-hidden="true" />
+        </button>
       </label>
       {error && <AlarmError text={error} />}
       <div className="al-actions">
@@ -345,11 +366,12 @@ function AlarmRow({
       : t("alarms.playsFor", { minutes: alarm.duration });
   let hint = enabled ? "alarms.enabledHint.on" : "alarms.enabledHint.off";
   if (pending) hint = enabled ? "alarms.enabledHint.pendingOn" : "alarms.enabledHint.pendingOff";
+  const result = alarm.last_run_at ? (alarm.last_result ?? "running") : "never";
   return (
     <li className={`al-item${enabled ? "" : " al-item--off"}`} data-testid="alarm-item">
       <div className="al-head">
         <span className="al-time-wrap">
-          <span className="al-time" data-testid="alarm-time-of-day">
+          <span className="al-time" id={`al-time-${alarm.id}`} data-testid="alarm-time-of-day">
             {time}
           </span>
           {!enabled && (
@@ -368,17 +390,21 @@ function AlarmRow({
               {t(hint)}
             </span>
           </span>
-          <input
-            type="checkbox"
+          {/* named "Alarm active 06:45 Bedroom": every switch of the list has its own name */}
+          <button
+            type="button"
             role="switch"
-            aria-labelledby={`al-sw-${alarm.id}`}
+            className="ui-switch"
+            aria-checked={enabled}
+            aria-labelledby={`al-sw-${alarm.id} al-time-${alarm.id} al-dev-${alarm.id}`}
             aria-describedby={`al-hint-${alarm.id}`}
-            checked={enabled}
             aria-disabled={pending || undefined}
             aria-busy={pending}
-            onChange={onToggle}
+            onClick={onToggle}
             data-testid="alarm-enabled"
-          />
+          >
+            <span className="ui-switch-track" aria-hidden="true" />
+          </button>
         </label>
       </div>
       {/* mounted empty with the row, filled after a change: announced reliably (WCAG 4.1.3) */}
@@ -390,24 +416,29 @@ function AlarmRow({
         {days.length === 0 ? (
           <span className="al-once">{t("alarms.once")}</span>
         ) : (
-          <ul className="al-daybar al-daybar--read" aria-label={t("alarms.days")}>
-            {WEEKDAYS.map((day) => (
-              <li
-                key={day}
-                className="al-chip"
-                data-on={days.includes(day)}
-                aria-current={days.includes(day) ? "true" : undefined}
-              >
-                {weekday(day, i18n.language)}
-              </li>
-            ))}
-          </ul>
+          <>
+            {/* the chips only show it; the sentence says it (WCAG 1.3.1) */}
+            <p className="visually-hidden" data-testid="alarm-days-summary">
+              {t("alarms.daysSummary", { days: weekdayList(days, i18n.language) })}
+            </p>
+            <ul
+              className="al-daybar al-daybar--read"
+              aria-hidden="true"
+              data-testid="alarm-days-chips"
+            >
+              {WEEKDAYS.map((day) => (
+                <li key={day} className="al-chip" data-on={days.includes(day)}>
+                  {weekday(day, i18n.language)}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <ul className="al-facts" data-testid="alarm-facts">
           <li className="al-fact--main">{presetLabel(t, alarm.preset, names)}</li>
           <li>{lasts}</li>
           {alarm.raise_volume && <li>{t("alarms.raiseVolume")}</li>}
-          <li>{deviceName}</li>
+          <li id={`al-dev-${alarm.id}`}>{deviceName}</li>
         </ul>
         {!alarm.time_zone && (
           <span className="ui-small" data-testid="alarm-server-time">
@@ -415,15 +446,18 @@ function AlarmRow({
           </span>
         )}
         <span
-          className="ui-small al-result"
+          className={`ui-small al-result al-result--${result.replace("_", "-")}`}
           data-testid="alarm-result"
-          data-result={alarm.last_result ?? "never"}
+          data-result={result}
         >
-          {alarm.last_run_at
-            ? t(`alarms.result.${alarm.last_result ?? "running"}`, {
-                when: new Date(alarm.last_run_at).toLocaleString(i18n.language),
-              })
-            : t("alarms.result.never")}
+          {RESULT_ICON[result]?.()}
+          <span>
+            {alarm.last_run_at
+              ? t(`alarms.result.${result}`, {
+                  when: new Date(alarm.last_run_at).toLocaleString(i18n.language),
+                })
+              : t("alarms.result.never")}
+          </span>
         </span>
       </div>
       <div className="al-actions">
@@ -573,6 +607,26 @@ export default function Alarms() {
     enabled: true,
   });
   const alarms = data?.alarms ?? [];
+  // without a speaker no alarm can be added: say why and where to go instead of a dead button
+  const addControl =
+    devices.length === 0 ? (
+      <p className="ui-field-hint al-no-devices" data-testid="alarm-no-devices">
+        <span>{t("alarms.noDevices")}</span>{" "}
+        <Link to="/setup-wizard" data-focus-key="add">
+          {t("alarms.setupDevice")}
+        </Link>
+      </p>
+    ) : (
+      <button
+        type="button"
+        className="btn btn-primary btn-sm"
+        onClick={() => setEditing({ id: null, alarm: newAlarm() })}
+        data-focus-key="add"
+        data-testid="alarm-add"
+      >
+        {t("alarms.add")}
+      </button>
+    );
 
   return (
     <div className="dg" data-testid="alarms-page" ref={pageRef}>
@@ -600,18 +654,7 @@ export default function Alarms() {
           onCancel={cancelEdit}
         />
       ) : (
-        !(data && alarms.length === 0) && (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={devices.length === 0}
-            onClick={() => setEditing({ id: null, alarm: newAlarm() })}
-            data-focus-key="add"
-            data-testid="alarm-add"
-          >
-            {t("alarms.add")}
-          </button>
-        )
+        !(data && alarms.length === 0) && addControl
       )}
       {/* always mounted next to the add button and the form; text set after a save or delete */}
       <p className="ui-small al-status" role="status" data-testid="alarm-status">
@@ -637,16 +680,7 @@ export default function Alarms() {
               {Icon.Clock(32)}
             </div>
             <h3>{t("alarms.none")}</h3>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={devices.length === 0}
-              onClick={() => setEditing({ id: null, alarm: newAlarm() })}
-              data-focus-key="add"
-              data-testid="alarm-add"
-            >
-              {t("alarms.add")}
-            </button>
+            {addControl}
           </div>
         )}
         {alarms.length > 0 && (

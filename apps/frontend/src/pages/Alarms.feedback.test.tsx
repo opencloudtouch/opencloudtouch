@@ -71,7 +71,7 @@ describe("Alarms feedback", () => {
       const pending = deferred<api.Alarm>();
       const update = vi.spyOn(api, "updateAlarm").mockReturnValue(pending.promise);
       view();
-      const toggle = await screen.findByRole("switch", { name: "Alarm active" });
+      const toggle = await screen.findByRole("switch", { name: "Alarm active 06:45 Bedroom" });
       expect(toggle).toBeChecked();
       fireEvent.click(toggle);
 
@@ -93,7 +93,7 @@ describe("Alarms feedback", () => {
       vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
       vi.spyOn(api, "updateAlarm").mockRejectedValue(new Error("Internal Server Error xyz"));
       view();
-      const toggle = await screen.findByRole("switch", { name: "Alarm active" });
+      const toggle = await screen.findByRole("switch", { name: "Alarm active 06:45 Bedroom" });
       toggle.focus();
       fireEvent.click(toggle);
 

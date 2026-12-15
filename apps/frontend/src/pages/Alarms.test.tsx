@@ -100,7 +100,8 @@ describe("Alarms", () => {
     fireEvent.click(within(item).getByTestId("alarm-edit"));
     expect(screen.getByTestId("alarm-form")).toBeInTheDocument();
     expect(timeOf(screen.getByTestId("alarm-form"))).toBe(at);
-    for (const day of on) expect(screen.getByTestId(`alarm-day-${day}`)).toBeChecked();
+    for (const day of on)
+      expect(screen.getByTestId(`alarm-day-${day}`)).toHaveAttribute("aria-pressed", "true");
   });
 
   it("says that an old alarm still follows the server's time zone", async () => {
@@ -194,15 +195,26 @@ describe("Alarms", () => {
 
   it("names the switch of an alarm and says what it does in both states", async () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(
-      list([ALARM, { ...ALARM, id: 8, enabled: false }])
+      list([
+        ALARM,
+        {
+          ...ALARM,
+          id: 8,
+          enabled: false,
+          time: "07:30",
+          next_run_at: "2026-12-11T07:30:00+01:00",
+        },
+      ])
     );
     view();
     const items = await screen.findAllByTestId("alarm-item");
     const on = items[0] as HTMLElement;
     const off = items[1] as HTMLElement;
-    expect(within(on).getByRole("switch", { name: "Alarm active" })).toBeChecked();
+    expect(within(on).getByRole("switch", { name: "Alarm active 06:45 Bedroom" })).toBeChecked();
     expect(within(on).getByText(/Wakes the speaker at this time/)).toBeInTheDocument();
-    expect(within(off).getByRole("switch", { name: "Alarm active" })).not.toBeChecked();
+    expect(
+      within(off).getByRole("switch", { name: "Alarm active 07:30 Bedroom" })
+    ).not.toBeChecked();
     expect(within(off).getByText(/Off: the speaker is not woken/)).toBeInTheDocument();
   });
 
@@ -302,7 +314,7 @@ describe("Alarms", () => {
     fireEvent.click(await screen.findByTestId("alarm-edit"));
     const form = screen.getByTestId("alarm-form");
     expect(timeOf(form)).toBe("06:45");
-    expect(within(form).getByTestId("alarm-day-2")).toBeChecked();
+    expect(within(form).getByTestId("alarm-day-2")).toHaveAttribute("aria-pressed", "true");
     setTime(form, "07:10");
     fireEvent.click(within(form).getByTestId("alarm-save"));
     await waitFor(() =>

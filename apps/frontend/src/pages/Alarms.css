@@ -25,45 +25,23 @@
   gap: var(--space-sm);
 }
 
-/* weekday toggle: a checkbox kept in the tab order, drawn as a round chip */
-.al-day {
-  position: relative;
-  flex: 1 0 var(--touch-target-min);
-  min-width: 0;
-}
-.al-day-in {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
+/* read-only weekday chips of a listed alarm (aria-hidden; a sentence says the days). Not controls,
+   so no .ui-chip; "on" uses the same fill and border as a pressed .ui-chip: one selected look */
 .al-chip {
   box-sizing: border-box;
-  flex: 1 0 var(--touch-target-min);
-  min-width: var(--touch-target-min);
-  height: var(--touch-target-min);
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--ui-control-border);
   border-radius: var(--border-radius-pill);
   color: var(--color-text-secondary);
-  font-size: var(--fs-small);
   font-weight: 500;
 }
-.al-day-in:checked + .al-chip,
 .al-chip[data-on="true"] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
+  background: rgba(var(--primary-rgb), 0.2);
+  border-color: var(--primary-color);
+  color: #fff;
   font-weight: 700;
-}
-.al-day-in:focus-visible + .al-chip {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 /* read-only chips in the list are smaller than a target: they are not controls */
 .al-daybar--read .al-chip {
@@ -71,24 +49,17 @@
   font-size: var(--fs-xs);
 }
 
-.al-dur {
-  box-sizing: border-box;
-  flex: 1 0 var(--touch-target-min);
-  min-width: var(--touch-target-min);
-  padding: 0 var(--space-sm);
-  height: var(--touch-target-min);
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-pill);
-  background: none;
-  color: var(--color-text-primary);
-  font-weight: 500;
+/* shared chips (.ui-chip) in the form's grids: centred, the weekday chips with a narrow padding
+   so seven fit in a row */
+.al-form .al-daybar .ui-chip {
+  justify-content: center;
+  min-width: 0;
 }
-.al-dur[aria-pressed="true"] {
-  border: 2px solid var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.14);
-  font-weight: 700;
+.al-days .ui-chip {
+  padding: 0 var(--space-xs);
 }
 
+/* a row with a label and the shared switch (.ui-switch) */
 .al-switch {
   display: inline-flex;
   align-items: center;
@@ -98,57 +69,6 @@
 .al-switch--row {
   display: flex;
   justify-content: space-between;
-}
-/* native checkbox drawn as a switch: keeps its semantics, keyboard and form behaviour */
-.al-switch input[role="switch"] {
-  appearance: none;
-  position: relative;
-  width: 44px;
-  height: 26px;
-  margin: 0;
-  flex: none;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-pill);
-  background: transparent;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
-}
-.al-switch input[role="switch"]::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--ui-control-border);
-  transition:
-    transform 0.15s,
-    background-color 0.15s;
-}
-.al-switch input[role="switch"]:checked {
-  border-color: var(--primary-color);
-  background: var(--primary-color);
-}
-.al-switch input[role="switch"]:checked::before {
-  background: var(--color-text-primary);
-  transform: translateX(18px);
-}
-.al-switch input[role="switch"]:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.al-switch input[role="switch"]:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-@media (prefers-reduced-motion: reduce) {
-  .al-switch input[role="switch"],
-  .al-switch input[role="switch"]::before {
-    transition: none;
-  }
 }
 
 .al-actions {
@@ -287,8 +207,7 @@
 .al-daybar--read .al-chip {
   min-width: 0;
 }
-.al-dur {
-  flex: 1 0 auto;
+.al-durations .ui-chip {
   white-space: nowrap;
 }
 .al-durations .al-daybar {
@@ -309,7 +228,7 @@
 }
 
 /* switch while its change is on the way: it already shows the requested state */
-.al-switch input[role="switch"][aria-busy="true"] {
+.al-switch .ui-switch[aria-busy="true"] {
   cursor: progress;
 }
 .al-switch-hint {
@@ -324,40 +243,48 @@
   margin: 0;
 }
 
-/* Forced colours (Windows contrast themes) drop backgrounds: draw every state with system colours
-   and borders so the switch thumb, chosen weekdays and chosen duration stay apart (WCAG 1.4.11) */
+/* last run: icon per result, a failure also in the danger text colour and bold */
+.al-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.al-result svg {
+  flex: none;
+}
+.al-result--played svg {
+  color: var(--color-success);
+}
+.al-result--no-playback svg {
+  color: var(--warning-color);
+}
+.al-result--failed {
+  color: var(--danger-text);
+  font-weight: var(--font-weight-bold);
+}
+
+/* "Add alarm" without a speaker: the reason and the way to the setup */
+.al-no-devices {
+  display: block;
+  margin: 0;
+}
+
+/* Forced colours (Windows contrast themes) drop backgrounds. The shared .ui-switch and .ui-chip
+   bring their own rules (ui-base.css); only the local read-only chips need theirs (WCAG 1.4.11) */
 @media (forced-colors: active) {
-  .al-switch input[role="switch"],
-  .al-chip,
-  .al-dur {
+  .al-chip {
     forced-color-adjust: none;
     border: 1px solid CanvasText;
     background: Canvas;
     color: CanvasText;
   }
-  .al-switch input[role="switch"]::before {
-    forced-color-adjust: none;
-    background: CanvasText;
-  }
-  .al-switch input[role="switch"]:checked {
-    border-color: Highlight;
-    background: Highlight;
-  }
-  .al-switch input[role="switch"]:checked::before {
-    background: HighlightText;
-  }
-  .al-day-in:checked + .al-chip,
   .al-chip[data-on="true"],
-  .al-item--off .al-chip[data-on="true"],
-  .al-dur[aria-pressed="true"] {
+  .al-item--off .al-chip[data-on="true"] {
     border: 2px solid Highlight;
     background: Highlight;
     color: HighlightText;
   }
-  .al-switch input[role="switch"]:focus-visible,
-  .al-day-in:focus-visible + .al-chip,
-  .al-dur:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+  .al-result svg {
+    color: CanvasText;
   }
 }
