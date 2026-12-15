@@ -17,10 +17,6 @@
     padding: var(--space-lg);
   }
 }
-.st--state {
-  min-height: 100%;
-  justify-content: center;
-}
 .st-section {
   display: flex;
   flex-direction: column;
@@ -72,8 +68,7 @@
 /* busy controls stay focusable (aria-disabled, not disabled) and show their spinner */
 .st-scan[aria-disabled="true"],
 .st-add[aria-disabled="true"],
-.st-download-btn[aria-disabled="true"],
-.st-select .ui-select[aria-disabled="true"] {
+.st-download-btn[aria-disabled="true"] {
   cursor: progress;
 }
 .st-ip .ui-input:read-only {
@@ -123,34 +118,70 @@
   min-height: 39px;
 } /* two lines of 13px: hint and error share one slot */
 
-/* log level: native select, custom chevron (an inline SVG, so it also shows in forced-colors) */
+/* log level: radio group (SET-14). Legend, hint (consequence), then the options; native radios keep
+   keyboard behaviour and forced-colors support, the row is the 44px target. */
 .st-level {
-  align-items: flex-start;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
 }
-.st-select {
-  position: relative;
-  width: 100%;
-  max-width: 320px;
+.st-level > legend {
+  padding: 0;
+  margin-bottom: var(--space-xs);
 }
-.st-select .ui-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 44px;
+.st-level > .ui-field-hint {
+  margin: 0;
+}
+.st-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--space-xs);
+}
+.st-level-option {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target-min);
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--fs-body);
+  color: var(--text-primary);
   cursor: pointer;
 }
-.st-select .ui-select:disabled {
-  cursor: progress;
-  opacity: 1;
-  color: var(--color-text-secondary);
+.st-level-option:hover {
+  background: var(--bg-tertiary);
 }
-.st-select-icon {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
+.st-level-option:has(input:checked) {
+  border-color: var(--primary-color);
+  background: rgba(var(--primary-rgb), 0.15);
+}
+.st-level-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary-color);
+  cursor: inherit;
+}
+.st-level-option:has(input[aria-disabled="true"]) {
+  cursor: progress;
+}
+.st-level-spin {
   display: flex;
   color: var(--color-text-secondary);
-  pointer-events: none;
+}
+.st-level-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 
 /* log download */
@@ -180,8 +211,8 @@
   }
 }
 @media (forced-colors: active) {
-  .st-select-icon {
-    color: ButtonText;
+  .st-level-option:has(input:checked) {
+    border-color: Highlight;
   }
   .st-h2-icon {
     color: CanvasText;

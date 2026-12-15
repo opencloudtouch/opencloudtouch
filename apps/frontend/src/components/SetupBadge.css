@@ -1,4 +1,5 @@
-/* sb-: setup badge button (44x44). Replaces SetupBadge.css (.setup-badge, .badge-*). */
+/* sb-: setup badge button (44x44). Colour by the shared status variant (statusVocabulary.ts);
+   the per-status class sb--<status> stays as a hook for tests. Neutral = the base look. */
 .sb {
   --c: var(--text-secondary);
   --bg: rgba(255, 255, 255, 0.05);
@@ -21,23 +22,22 @@
 .sb-icon {
   display: flex;
 }
-.sb--configured {
+.sb--success {
   --c: var(--color-success);
   --bg: rgba(76, 175, 80, 0.12);
   --bd: rgba(76, 175, 80, 0.6);
 }
-.sb--pending {
+.sb--info {
   --c: var(--primary-text);
   --bg: rgba(var(--primary-rgb), 0.12);
   --bd: rgba(var(--primary-rgb), 0.6);
 }
-.sb--unconfigured,
-.sb--outdated {
+.sb--warning {
   --c: var(--warning-color);
   --bg: rgba(255, 193, 7, 0.1);
   --bd: rgba(255, 193, 7, 0.6);
 }
-.sb--failed {
+.sb--danger {
   --c: var(--danger-text);
   --bg: rgba(244, 67, 54, 0.12);
   --bd: rgba(244, 67, 54, 0.65);

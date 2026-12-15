@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef, useId, FormEvent } from "react";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useManualIPs, useProbeDevice } from "../hooks/useSettings";
+import { useProbeDevice } from "../hooks/useSettings";
 import { useDiscoveryStream } from "../hooks/useDiscoveryStream";
 import { useToast } from "../contexts/ToastContext";
-import { toUserMessage } from "../utils/errorMessages";
 import { getLogEntries, getLogBuffers } from "../utils/logBuffer";
 import { syncDebugFromBackendLevel } from "../utils/debug";
 import type { Device } from "../api/devices";
@@ -30,6 +29,13 @@ function toDownloadFailure(err: unknown): DownloadFailure {
 
 const MAX_TOAST_DEVICES = 4;
 
+/** Backend log levels offered in the UI; "CRITICAL" is shown as "critical errors only". */
+const LOG_LEVELS = [
+  { value: "CRITICAL", labelKey: "settings.logging.levelOff" },
+  { value: "INFO", labelKey: "settings.logging.levelInfo" },
+  { value: "DEBUG", labelKey: "settings.logging.levelDebug" },
+] as const;
+
 /** Devices of a scan that were not known when it started, each once. */
 function newDevicesOf(found: Device[], known: Set<string>): Device[] {
   return found.filter(
@@ -49,12 +55,17 @@ export default function Settings() {
   const [downloadState, setDownloadState] = useState<"idle" | "busy" | "error">("idle");
   const [downloadError, setDownloadError] = useState<DownloadFailure | null>(null);
 
-  // React Query hooks
-  const { isLoading: loading, error: queryError, refetch } = useManualIPs();
+  // SET-11: the page does not wait for any query; each section shows its own loading and error state
   const probeDevice = useProbeDevice();
+  const levelHintId = useId();
 
   // Log level query + mutation
-  const { data: logLevelData } = useQuery<{ level: string }>({
+  const {
+    data: logLevelData,
+    isPending: logLevelLoading,
+    isError: logLevelFailed,
+    refetch: refetchLogLevel,
+  } = useQuery<{ level: string }>({
     queryKey: ["log-level"],
     queryFn: async () => {
       const res = await fetch("/api/logs/level");
@@ -222,41 +233,6 @@ export default function Settings() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="st st--state">
-        <h1 className="visually-hidden">{t("settings.title")}</h1>
-        <div className="ui-state" role="status" aria-live="polite" aria-label={t("common.loading")}>
-          <div className="spinner" aria-hidden="true" />
-          <p>{t("settings.loading")}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (queryError) {
-    return (
-      <div className="st st--state">
-        <h1 className="visually-hidden">{t("settings.title")}</h1>
-        <div className="ui-state ui-state--error" role="alert">
-          <div className="ui-state-icon" aria-hidden="true">
-            {Icon.Alert(32)}
-          </div>
-          <h2>{t("settings.errorTitle")}</h2>
-          <p>{toUserMessage(queryError.message)}</p>
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              void refetch();
-            }}
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const downloading = downloadState === "busy";
 
   // The scan result stays on the page (the toast disappears after a few seconds)
@@ -382,7 +358,7 @@ export default function Settings() {
                   />
                   <button
                     type="submit"
-                    className="btn btn-primary st-add"
+                    className="btn btn-secondary st-add"
                     aria-disabled={probeDevice.isPending || undefined}
                     aria-busy={probeDevice.isPending}
                   >
@@ -426,42 +402,65 @@ export default function Settings() {
           <div className="ui-card st-card">
             <p className="st-text">{t("settings.logging.description")}</p>
 
-            {/* Log Level Dropdown */}
-            <div className="ui-field st-level">
-              <label htmlFor="log-level-select" className="ui-label">
-                {t("settings.logging.logLevel")}
-              </label>
-              <div className="st-select">
-                <select
-                  id="log-level-select"
-                  className="ui-select"
-                  value={
-                    logLevelData?.level === "CRITICAL"
-                      ? "CRITICAL"
-                      : (logLevelData?.level ?? "INFO")
-                  }
-                  onChange={(e) => {
-                    if (!setLogLevel.isPending) setLogLevel.mutate(e.target.value);
-                  }}
-                  aria-disabled={setLogLevel.isPending || undefined}
-                  aria-busy={setLogLevel.isPending}
-                >
-                  <option value="CRITICAL">{t("settings.logging.levelOff")}</option>
-                  <option value="INFO">{t("settings.logging.levelInfo")}</option>
-                  <option value="DEBUG">{t("settings.logging.levelDebug")}</option>
-                </select>
-                <span className="st-select-icon" aria-hidden="true">
-                  {setLogLevel.isPending ? (
-                    <span className="ui-spin">{Icon.Loader(18)}</span>
-                  ) : (
-                    Icon.ChevronDown(18)
-                  )}
-                </span>
-              </div>
+            {/* SET-14: three options, so a radio group (label, consequence, control) instead of a select */}
+            <fieldset
+              className="st-level"
+              aria-describedby={levelHintId}
+              aria-busy={setLogLevel.isPending}
+            >
+              <legend className="ui-label">{t("settings.logging.logLevel")}</legend>
+              <p id={levelHintId} className="ui-field-hint">
+                {t("settings.logging.levelHint")}
+              </p>
+              {logLevelLoading && (
+                <p className="st-text st-level-state">
+                  <span className="spinner-small" aria-hidden="true" />
+                  {t("settings.logging.levelLoading")}
+                </p>
+              )}
+              {logLevelFailed && (
+                <div className="st-level-state">
+                  <p className="ui-field-error" role="alert">
+                    {Icon.CircleX(16)}
+                    <span>{t("settings.logging.levelLoadError")}</span>
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => void refetchLogLevel()}
+                  >
+                    {t("common.retry")}
+                  </button>
+                </div>
+              )}
+              {logLevelData && (
+                <div className="st-levels">
+                  {LOG_LEVELS.map(({ value, labelKey }) => (
+                    <label key={value} className="st-level-option">
+                      <input
+                        type="radio"
+                        name="log-level"
+                        value={value}
+                        checked={logLevelData.level === value}
+                        onChange={() => {
+                          if (!setLogLevel.isPending) setLogLevel.mutate(value);
+                        }}
+                        aria-disabled={setLogLevel.isPending || undefined}
+                      />
+                      <span>{t(labelKey)}</span>
+                      {setLogLevel.isPending && setLogLevel.variables === value && (
+                        <span className="ui-spin st-level-spin" aria-hidden="true">
+                          {Icon.Loader(16)}
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </div>
+              )}
               <output className="visually-hidden">
                 {setLogLevel.isPending ? t("settings.logging.levelSaving") : ""}
               </output>
-            </div>
+            </fieldset>
 
             {/* Download Logs */}
             <div className="st-download">

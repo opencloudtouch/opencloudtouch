@@ -77,16 +77,15 @@ describe("Settings busy controls (SET-15)", () => {
     expect(callsTo("/api/logs/backend")).toBe(1);
   });
 
-  it("keeps the log level select focusable while the level is saved", async () => {
+  it("keeps the chosen log level option focusable while the level is saved", async () => {
     renderSettings();
-    await loaded();
-    const select = screen.getByLabelText(/log level/i) as HTMLSelectElement;
-    select.focus();
-    fireEvent.change(select, { target: { value: "DEBUG" } });
-    await waitFor(() => expect(select).toHaveAttribute("aria-disabled", "true"));
-    expect(select).not.toBeDisabled();
-    expect(document.activeElement).toBe(select);
-    fireEvent.change(select, { target: { value: "CRITICAL" } });
+    const debug = await screen.findByRole("radio", { name: "Debug" });
+    debug.focus();
+    fireEvent.click(debug);
+    await waitFor(() => expect(debug).toHaveAttribute("aria-disabled", "true"));
+    expect(debug).not.toBeDisabled();
+    expect(document.activeElement).toBe(debug);
+    fireEvent.click(screen.getByRole("radio", { name: "Critical only" }));
     const puts = mockFetch.mock.calls.filter(
       ([u, o]) => u === "/api/logs/level" && (o as RequestInit | undefined)?.method === "PUT"
     );

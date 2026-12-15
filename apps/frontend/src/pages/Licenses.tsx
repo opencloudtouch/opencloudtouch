@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { Icon } from "../components/Icon";
 import BackToAbout from "../components/BackToAbout";
+import { dependencies, devDependencies } from "../../package.json";
 import "./Licenses.css";
 
 /**
@@ -13,7 +14,8 @@ import "./Licenses.css";
 
 interface Dependency {
   name: string;
-  version: string;
+  /** Absent where the version is not known to the frontend build (backend and tooling). */
+  version?: string;
   license: string;
   url: string;
 }
@@ -26,45 +28,84 @@ interface Dependencies {
 
 const REPO_URL = "https://github.com/opencloudtouch/opencloudtouch";
 
-// Data unchanged (outdated versions are tracked in issue #526).
+/**
+ * Licence metadata of the runtime dependencies shipped in the frontend bundle. Names and versions
+ * are not written here: they come from package.json at build time, so the list cannot drift. A
+ * dependency added to package.json without an entry here fails Licenses.test.tsx.
+ */
+export const FRONTEND_LICENSES: Readonly<
+  Record<string, { name: string; license: string; url: string }>
+> = {
+  "@tanstack/react-query": {
+    name: "TanStack Query",
+    license: "MIT",
+    url: "https://tanstack.com/query",
+  },
+  "flag-icons": {
+    name: "flag-icons",
+    license: "MIT",
+    url: "https://github.com/lipis/flag-icons",
+  },
+  "framer-motion": {
+    name: "Framer Motion",
+    license: "MIT",
+    url: "https://motion.dev",
+  },
+  html2canvas: { name: "html2canvas", license: "MIT", url: "https://html2canvas.hertzen.com" },
+  i18next: { name: "i18next", license: "MIT", url: "https://www.i18next.com" },
+  react: { name: "React", license: "MIT", url: "https://react.dev" },
+  "react-dom": { name: "React DOM", license: "MIT", url: "https://react.dev" },
+  "react-i18next": {
+    name: "react-i18next",
+    license: "MIT",
+    url: "https://react.i18next.com",
+  },
+  "react-router": { name: "React Router", license: "MIT", url: "https://reactrouter.com" },
+};
+
+/** "^19.2.4" -> "≥ 19.2.4": a range in package.json names the lowest compatible version. */
+export function displayVersion(range: string): string {
+  const value = range.trim();
+  const match = /^(\^|~|>=)?\s*(\d[\w.+-]*)$/.exec(value);
+  if (!match) return value;
+  return match[1] ? `\u2265 ${match[2]}` : value;
+}
+
+function fromPackageJson(pkg: string, range: string): Dependency {
+  const meta = FRONTEND_LICENSES[pkg];
+  // Unknown packages still appear (with their package name), never silently dropped.
+  return {
+    name: meta?.name ?? pkg,
+    version: displayVersion(range),
+    license: meta?.license ?? "?",
+    url: meta?.url ?? `https://www.npmjs.com/package/${pkg}`,
+  };
+}
+
 const DEPENDENCIES: Dependencies = {
-  frontend: [
-    { name: "React", version: "18.2.0", license: "MIT", url: "https://reactjs.org" },
-    { name: "React Router", version: "6.20.0", license: "MIT", url: "https://reactrouter.com" },
-    {
-      name: "Framer Motion",
-      version: "10.16.16",
-      license: "MIT",
-      url: "https://www.framer.com/motion",
-    },
-  ],
+  frontend: Object.entries(dependencies).map(([pkg, range]) => fromPackageJson(pkg, range)),
+  // The backend is a separate app (no imports across apps): versions are not repeated here.
   backend: [
-    { name: "FastAPI", version: "0.100+", license: "MIT", url: "https://fastapi.tiangolo.com" },
-    { name: "uvicorn", version: "latest", license: "BSD-3-Clause", url: "https://www.uvicorn.org" },
-    {
-      name: "httpx",
-      version: "latest",
-      license: "BSD-3-Clause",
-      url: "https://www.python-httpx.org",
-    },
-    {
-      name: "aiosqlite",
-      version: "latest",
-      license: "MIT",
-      url: "https://github.com/omnilib/aiosqlite",
-    },
-    { name: "pydantic", version: "2.0+", license: "MIT", url: "https://docs.pydantic.dev" },
+    { name: "FastAPI", license: "MIT", url: "https://fastapi.tiangolo.com" },
+    { name: "uvicorn", license: "BSD-3-Clause", url: "https://www.uvicorn.org" },
+    { name: "httpx", license: "BSD-3-Clause", url: "https://www.python-httpx.org" },
+    { name: "aiosqlite", license: "MIT", url: "https://github.com/omnilib/aiosqlite" },
+    { name: "pydantic", license: "MIT", url: "https://docs.pydantic.dev" },
     {
       name: "libsoundtouch",
-      version: "latest",
       license: "Apache-2.0",
       url: "https://github.com/CharlesBlonde/libsoundtouch",
     },
   ],
   build: [
-    { name: "Vite", version: "5.0.8", license: "MIT", url: "https://vitejs.dev" },
-    { name: "pytest", version: "latest", license: "MIT", url: "https://pytest.org" },
-    { name: "Docker", version: "latest", license: "Apache-2.0", url: "https://www.docker.com" },
+    {
+      name: "Vite",
+      version: displayVersion(devDependencies.vite),
+      license: "MIT",
+      url: "https://vite.dev",
+    },
+    { name: "pytest", license: "MIT", url: "https://pytest.org" },
+    { name: "Docker", license: "Apache-2.0", url: "https://www.docker.com" },
   ],
 };
 
@@ -97,10 +138,12 @@ function LicenseGroup({
                 {Icon.ExternalLink(14)}
               </span>
             </a>
-            <span className="lic-version">
-              <span className="lic-k">{t("about.licensesVersion")}</span>{" "}
-              <span className="ui-mono">{dep.version}</span>
-            </span>
+            {dep.version && (
+              <span className="lic-version">
+                <span className="lic-k">{t("about.licensesVersion")}</span>{" "}
+                <span className="ui-mono">{dep.version}</span>
+              </span>
+            )}
             <span className="ui-badge lic-badge">{dep.license}</span>
           </li>
         ))}
