@@ -69,7 +69,7 @@ describe("ProgressTracker semantics", () => {
     { id: 3, label: "Wiederherstellen", status: "pending" },
   ];
 
-  it("marks only the current step with aria-current and gives each circle an image role with a label", () => {
+  it("marks only the current step with aria-current and keeps the circles decorative", () => {
     const { container } = render(<ProgressTracker steps={steps} currentStep={3} />);
     const stepEls = container.querySelectorAll(".progress-step");
     expect(stepEls[0]).not.toHaveAttribute("aria-current");
@@ -78,9 +78,10 @@ describe("ProgressTracker semantics", () => {
     const circles = container.querySelectorAll(".step-circle");
     expect(circles).toHaveLength(3);
     circles.forEach((circle) => {
-      expect(circle).toHaveAttribute("role", "img");
-      expect(circle.getAttribute("aria-label")).toBeTruthy();
+      expect(circle).not.toHaveAttribute("role", "img");
     });
+    // WIZ-08: the tracker is an ordered list, each step carries its own text
+    expect(container.querySelector("ol")).not.toBeNull();
   });
 });
 
