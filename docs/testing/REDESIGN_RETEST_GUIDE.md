@@ -2190,6 +2190,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T85 — Auswahlkästchen auf der Multiroom-Seite im Stil des Design-Systems
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Kästchen vor den Lautsprechern auf der Seite „Multiroom“ haben die Gestalt des Design-Systems (22 px Kästchen mit Haken, sichtbarer Fokusrahmen, Trefferfläche 44 px). Lautsprecher, die schon in einer Zone sind, bleiben gesperrt. |
+| **Altes Verhalten** | Eigene Kästchen mit gestricheltem Rand für gesperrte Zeilen. |
+| **Vorher** | Mindestens zwei Lautsprecher in OCT. |
+
+**Schritte**
+1. Seite „Multiroom“ öffnen.
+2. Ein Kästchen anklicken, mit Tab zum nächsten springen und die Leertaste drücken.
+3. Einen Lautsprecher abwählen.
+
+**Erwartet**
+- Schritt 2: der Haken erscheint, der Fokusrahmen ist sichtbar, die Auswahlleiste unten zeigt die Anzahl.
+- Schritt 3: der Haken verschwindet, die Anzahl sinkt.
+
+**Automatisch:** `tests/unit/MultiRoom.test.tsx`, Cypress `app-states`. Hardware: `tests/hardware-pw/checkbox-multiroom.spec.ts` (nur lesend, legt keine Zone an); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

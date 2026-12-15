@@ -118,7 +118,7 @@ function DeviceCard({
     >
       <input
         id={checkId}
-        className="mr-dev-check"
+        className="ui-check mr-dev-check"
         type="checkbox"
         checked={isSelected}
         onChange={onToggle}

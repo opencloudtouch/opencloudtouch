@@ -234,6 +234,8 @@ describe("MultiRoom - Zone Creation", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     const checkboxes = screen.getAllByRole("checkbox");
+    // design-system box (Design: Checkbox)
+    for (const box of checkboxes) expect(box).toHaveClass("ui-check");
     await user.click(checkboxes[0]!);
     expect(checkboxes[0]).toBeChecked();
 
