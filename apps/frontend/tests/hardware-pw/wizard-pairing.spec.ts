@@ -123,6 +123,9 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await page.getByRole("button", { name: "Geräte-Setup abschließen" }).click();
     const restart = page.getByRole("button", { name: "Gerät jetzt neu starten" });
     await expect(restart).toBeVisible({ timeout: 60000 });
+    // Plan W9: the finalize list does not claim that OCT wrote Sources.xml or SystemConfigurationDB.xml
+    await expect(page.getByText(/^Sources\.xml geprüft/)).toBeVisible();
+    await expect(page.getByText(/SystemConfigurationDB\.xml vorhanden/)).toHaveCount(0);
     // GAP-02: finalize leaves Sources.xml alone. Checked before pairing, because the firmware
     // itself rewrites it when the account (and so its source list) changes.
     expect(hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim()).toBe(
@@ -145,6 +148,11 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
     await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });
+    // Plan W9: the summary shows the SSH choice and no backup, because step 3 was skipped
+    await page.getByRole("button", { name: "Weiter" }).click();
+    const summary = page.locator(".summary-list");
+    await expect(summary).toContainText("SSH aktiviert, nicht dauerhaft");
+    await expect(summary).not.toContainText("Backup");
 
     // The UI paired before it verified (GAP-03 order)
     const order = ["finalize", "reboot-device", "pair-account", "verify-setup"];

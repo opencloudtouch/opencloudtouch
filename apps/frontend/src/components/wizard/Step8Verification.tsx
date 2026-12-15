@@ -458,11 +458,12 @@ export default function Step8Verification({
               className={`verify-check-item ${finalizeResult.sources_written ? "passed" : "failed"}`}
             >
               {checkIcon(finalizeResult.sources_written)}
-              <span className="check-message">{t("setup.wizard.step8.finalizeSources")}</span>
-            </div>
-            <div className="verify-check-item passed">
-              {checkIcon(true)}
-              <span className="check-message">{t("setup.wizard.step8.finalizeSystemConfig")}</span>
+              <span className="check-message">
+                {/* OCT only creates a missing Sources.xml; the answer does not say which case it was (plan W9) */}
+                {finalizeResult.sources_written
+                  ? t("setup.wizard.step8.finalizeSources")
+                  : t("setup.wizard.step8.finalizeSourcesFailed")}
+              </span>
             </div>
             {finalizeResult.language_changed && (
               <div className="verify-check-item passed">

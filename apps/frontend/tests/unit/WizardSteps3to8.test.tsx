@@ -540,6 +540,41 @@ describe("Step9Completion — render", () => {
   });
 });
 
+describe("Step9Completion — summary shows what really happened (plan W9)", () => {
+  const renderSummary = async (memory: Map<string, unknown>) => {
+    const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
+    render(
+      <WizardMemoryContext value={memory}>
+        <Step9 deviceName="SoundTouch 10" backupPath={null} ntpServer={null} onFinish={vi.fn()} />
+      </WizardMemoryContext>
+    );
+    return [...document.querySelectorAll(".summary-text")].map((e) => e.textContent);
+  };
+
+  it("names permanent SSH and the backup when they happened", async () => {
+    const items = await renderSummary(
+      new Map<string, unknown>([
+        ["power:sshDecision", true],
+        ["backup:data", { success: true }],
+      ])
+    );
+    expect(items).toContain("SSH enabled permanently");
+    expect(items).toContain("Full backup created");
+  });
+
+  it("says SSH is not kept and leaves out a skipped or failed backup", async () => {
+    const items = await renderSummary(
+      new Map<string, unknown>([
+        ["power:sshDecision", false],
+        ["backup:data", { success: false }],
+      ])
+    );
+    expect(items).toContain("SSH enabled, not kept permanently");
+    expect(items).not.toContain("Full backup created");
+    expect(items).not.toContain("SSH enabled permanently");
+  });
+});
+
 // ------------------------------------------------------------------
 // Going back and forth (plan W8): each step comes back as it was left, its action can be repeated,
 // and Back is locked while the action runs.

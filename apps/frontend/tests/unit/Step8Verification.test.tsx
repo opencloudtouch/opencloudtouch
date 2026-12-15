@@ -230,14 +230,35 @@ describe("Step8Verification", () => {
 
     await waitFor(() => {
       expect(document.body.textContent).toContain("Device UUID set: 5522049");
-      expect(document.body.textContent).toContain("Sources.xml present");
-      expect(document.body.textContent).toContain("SystemConfigurationDB.xml present");
+      // Plan W9: OCT never changes an existing Sources.xml, and it does not touch SystemConfigurationDB.xml here
+      expect(document.body.textContent).toContain(
+        "Sources.xml checked: OCT creates it only when it is missing and never changes an existing one"
+      );
+      expect(document.body.textContent).not.toContain("SystemConfigurationDB.xml");
       const buttons = screen.getAllByRole("button");
       const rebootBtn = buttons.find((b) =>
         (b.textContent || "").toLowerCase().includes("restart")
       );
       expect(rebootBtn).toBeTruthy();
     });
+  });
+
+  it("says when Sources.xml could not be checked (plan W9)", async () => {
+    mockSuccessFlow();
+    mockFinalizeDevice.mockResolvedValue({
+      success: true,
+      uuid: "5522049",
+      had_uuid: false,
+      sources_written: false,
+      sources_backup_path: "",
+      system_config_written: false,
+      message: "",
+    });
+    render(<Step8Verification {...defaultProps} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+    expect(screen.getByText("Sources.xml could not be checked").closest(".failed")).not.toBeNull();
   });
 
   it("displays verify check results after full verification", async () => {

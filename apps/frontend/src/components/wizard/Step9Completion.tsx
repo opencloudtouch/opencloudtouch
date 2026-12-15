@@ -1,12 +1,14 @@
 /**
  * Step 9: Completion (tracker step 8, "Fertig")
- * Props, hooks, handlers and t() keys unchanged. Markup/classNames/icons only.
+ * The summary lists only what really happened: SSH as chosen in step 2, the backup only when it succeeded (plan W9).
  * The Done button stays inside the content (WizardStep gets no onNext/onPrevious, so its action bar is empty and hidden by CSS).
  */
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import { useWizardState } from "../../hooks/useWizardState";
+import type { BackupResponse } from "../../api/wizard";
 import "./wizard-base.css";
 import "./Step9Completion.css";
 
@@ -32,14 +34,25 @@ export default function Step9Completion({
     void navigate("/");
   };
 
-  const summaryItems = [
-    t("setup.wizard.step9.summaryItem1"),
-    t("setup.wizard.step9.summaryItem2"),
-    t("setup.wizard.step9.summaryItem3"),
+  // Results of steps 2 and 3, kept in the wizard memory
+  const [sshPermanent] = useWizardState<boolean | null>("power:sshDecision", null);
+  const [backup] = useWizardState<BackupResponse | null>("backup:data", null);
+  const summaryItems = [t("setup.wizard.step9.summaryItem1")];
+  if (sshPermanent !== null) {
+    summaryItems.push(
+      t(
+        sshPermanent
+          ? "setup.wizard.step9.summarySshPermanent"
+          : "setup.wizard.step9.summarySshTemporary"
+      )
+    );
+  }
+  if (backup?.success) summaryItems.push(t("setup.wizard.step9.summaryItem3"));
+  summaryItems.push(
     t("setup.wizard.step9.summaryItem4"),
     t("setup.wizard.step9.summaryItem5"),
-    t("setup.wizard.step9.summaryItem6"),
-  ];
+    t("setup.wizard.step9.summaryItem6")
+  );
   if (ntpServer) {
     summaryItems.push(t("setup.wizard.step9.summaryItem7", { server: ntpServer }));
   }
