@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Setup wizard and docs: say which speaker functions OCT does not replace (the voice assistant Alexa and the firmware's usage statistics still contact outside servers; block them in the router) (GAP-21)
 - Stereo pairs: a preset started from standby now plays the station stored on the left speaker, also when the right speaker is the master; before, the speakers played the preset the right speaker has in the same slot. "Play now", "play recent" and alarms also start what was chosen instead of the pair's last item or the other speaker's preset.
 - Stereo pairs: the pair card and the create dialog no longer call the left speaker the main speaker, because the speakers change that role by themselves; the dialog now only says that the pair uses the presets of the left speaker.
+- Stereo pairs: creating a pair directly through the API now refuses a speaker whose margeURL points at another Marge server (409 `stereo_pair_device_not_provisioned`), not only one without an account; an unreadable `/info` does not refuse.
+- Zones: dissolving a zone no longer logs two error tracebacks when the speaker already ended the zone with its last slave; real failures are still logged as errors and the stored zone is always removed.
 
 ### Security
 - Development tooling: black 26.10.1 (GHSA-cg8m-r9f2-5wm2) in the dev requirements and the CI formatter job

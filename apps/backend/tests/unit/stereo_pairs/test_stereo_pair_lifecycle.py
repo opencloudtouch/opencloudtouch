@@ -47,7 +47,12 @@ def lifecycle(repo, network):
     service = StereoPairService(repo, device_repo)
     network.service = service
     return StereoPairLifecycle(
-        service, repo, device_repo, network.client, retry_delays=(0, 0)
+        service,
+        repo,
+        device_repo,
+        network.client,
+        retry_delays=(0, 0),
+        not_set_up=AsyncMock(return_value=False),
     )
 
 
@@ -91,6 +96,18 @@ class TestCreate:
 
         assert operation.state == "succeeded"
         assert operation.warnings == ["firmware_mismatch"]
+
+    async def test_speaker_pointing_elsewhere_is_not_provisioned(
+        self, lifecycle, network, repo
+    ):
+        lifecycle._not_set_up = AsyncMock(side_effect=lambda ip: ip == R_IP)
+
+        with pytest.raises(CodedApiError) as raised:
+            await _create(lifecycle)
+
+        assert raised.value.status_code == 409
+        assert raised.value.code == codes.STEREO_PAIR_DEVICE_NOT_PROVISIONED
+        assert await repo.list_active() == []
 
     async def test_zone_of_exactly_the_two_candidates_is_allowed(
         self, lifecycle, network
