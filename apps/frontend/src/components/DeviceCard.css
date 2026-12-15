@@ -380,11 +380,31 @@
     box-shadow: none;
   }
 }
-/* browse (play now) + sync from device: one group right of the presets title */
+/* browse (play now): right of the presets title */
 .dv-sec-acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* "Load presets from speaker" at the top of the list: one button, one line, the result inline */
+.dv-sync {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+.dv-sync-hint {
+  margin: 0;
+  text-wrap: pretty;
+}
+.dv-sync [role="status"] {
+  align-self: stretch;
+}
+.dv-sync-retry {
+  align-self: flex-start;
+  gap: var(--space-sm);
+  min-height: var(--touch-target-min);
+  margin-top: var(--space-xs);
 }
 
 /* sleep timer: see TimerPills.css */

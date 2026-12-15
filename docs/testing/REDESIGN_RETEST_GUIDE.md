@@ -1785,6 +1785,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T68 — „Presets vom Lautsprecher laden“: Ergebnis direkt unter dem Knopf
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Knopf „Vom Gerät laden“ oben rechts heißt jetzt „Presets vom Lautsprecher laden“ und steht mit Download-Symbol über der Preset-Liste; darunter sagt eine Zeile, dass ein Preset in OCT mit gleicher Nummer ersetzt wird. Während des Ladens zeigt der Knopf selbst einen Spinner und „Presets werden geladen …“. Das Ergebnis steht danach direkt unter dem Knopf statt in einer kurzen Einblendung: grün „Presets übernommen“, oder gelb „Gespeicherte Presets bleiben unverändert“ mit dem Grund (Lautsprecher zeigt auf einen anderen OCT-Server, oder er hat nicht geantwortet). Nur wenn er nicht geantwortet hat, gibt es „Erneut versuchen“. |
+| **Altes Verhalten** | Kleiner Knopf „Vom Gerät laden“ neben dem Titel; das Ergebnis erschien nur als Einblendung unten, ein Fehler als rote Box über der Liste. |
+| **Vorher** | Ein in OCT eingerichteter, eingeschalteter Lautsprecher, der diesen OCT nutzt. |
+
+**Schritte**
+1. Auf der Geräteseite „Presets vom Lautsprecher laden“ drücken.
+2. Den Lautsprecher vom Strom trennen, eine Minute warten, den Knopf noch einmal drücken.
+3. Den Lautsprecher wieder einstecken, warten, bis er im Netz ist, dann „Erneut versuchen“ drücken.
+
+**Erwartet**
+- Schritt 1: der Knopf zeigt kurz den Spinner und „Presets werden geladen …“, danach steht darunter „Presets übernommen“ mit dem Namen des Lautsprechers; die Preset-Liste zeigt die Tasten des Lautsprechers.
+- Schritt 2: darunter steht gelb „Gespeicherte Presets bleiben unverändert“ und „… hat nicht geantwortet …“ mit „Erneut versuchen“; die Preset-Liste ist unverändert, keine rote Box.
+- Schritt 3: wie Schritt 1.
+
+**Automatisch:** `apps/frontend/tests/unit/Devices.test.tsx` („Preset Assignment Flow“), Cypress `tests/e2e/preset-sync-kept.cy.ts`. Hardware: `tests/hardware-pw/preset-import-gate.spec.ts` prüft den gelben Hinweis bei einem fremden Server; noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -439,7 +439,7 @@ describe("Devices Page", () => {
   });
 
   describe("Preset Assignment Flow", () => {
-    it("shows the success toast only after the sync from the device worked", async () => {
+    it("shows the success notice under the button only after the sync from the device worked", async () => {
       await act(async () => {
         render(
           <MemoryRouter>
@@ -454,10 +454,12 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.syncedFromDevice"), "success");
+      expect(await screen.findByText(i18next.t("presets.syncedTitle"))).toBeVisible();
+      expect(screen.getByTestId("sync-result").closest("[role=status]")).not.toBeNull();
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it("shows the kept-presets hint instead of success when the speaker uses another server", async () => {
+    it("says that the stored presets stay unchanged when the speaker uses another server", async () => {
       vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({
         message: "Synced 0",
         kept_stored_presets: true,
@@ -476,14 +478,17 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.keptStoredPresets"), "info");
-      expect(mockShowToast).not.toHaveBeenCalledWith(
-        i18next.t("presets.syncedFromDevice"),
-        "success"
-      );
+      expect(await screen.findByText(i18next.t("presets.keptTitle"))).toBeVisible();
+      expect(screen.queryByText(i18next.t("presets.syncedTitle"))).toBeNull();
+      // retrying a speaker of another server changes nothing: no retry
+      expect(
+        within(screen.getByTestId("sync-result")).queryByRole("button", {
+          name: i18next.t("common.retry"),
+        })
+      ).toBeNull();
     });
 
-    it("does not show the success toast when the sync from the device fails", async () => {
+    it("offers a retry and no success when the speaker cannot be read", async () => {
       await act(async () => {
         render(
           <MemoryRouter>
@@ -491,6 +496,7 @@ describe("Devices Page", () => {
           </MemoryRouter>
         );
       });
+      await presetsLoaded();
       mockShowToast.mockClear();
       vi.mocked(presetsApi.syncPresetsFromDevice).mockRejectedValue(new Error("sync failed"));
 
@@ -498,10 +504,14 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).not.toHaveBeenCalledWith(
-        i18next.t("presets.syncedFromDevice"),
-        "success"
-      );
+      expect(await screen.findByText(i18next.t("presets.keptTitle"))).toBeVisible();
+      expect(screen.queryByText(i18next.t("presets.syncedTitle"))).toBeNull();
+      expect(screen.queryByTestId("error-message")).toBeNull();
+      expect(
+        within(screen.getByTestId("sync-result")).getByRole("button", {
+          name: i18next.t("common.retry"),
+        })
+      ).toBeVisible();
     });
 
     it("should open radio search modal when clicking assign button", async () => {

@@ -1,14 +1,13 @@
 /**
- * E2E: "Vom Gerät laden" tells the user when OCT kept its stored presets because the speaker
- * uses another Marge server (import gate), instead of the success toast.
+ * E2E: "Presets vom Lautsprecher laden" says inline when OCT kept its stored presets because the
+ * speaker uses another Marge server (import gate), instead of the success notice.
  *
  * Runs against the mock backend (OCT_MOCK_MODE=true). The mock never gates, so the sync answer
  * is stubbed: kept_stored_presets true for the gate, false for a normal sync.
  */
 const DEVICE = "112233445566";
-const KEPT =
-  "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.";
-const SYNCED = "Presets erfolgreich vom Gerät geladen.";
+const KEPT = "Gespeicherte Presets bleiben unverändert";
+const SYNCED = "Presets übernommen";
 
 describe("Preset sync from a speaker of another server", () => {
   let apiUrl: string;
@@ -39,18 +38,20 @@ describe("Preset sync from a speaker of another server", () => {
     cy.get('[data-test="device-card"]', { timeout: 10000 }).should("have.length.at.least", 1);
   });
 
-  it("shows the kept-presets hint, not the success toast, when the gate blocks the import", () => {
+  it("shows the kept-presets notice, not the success notice, when the gate blocks the import", () => {
     stubSync(true);
     syncFromDevice();
-    cy.get('[data-test="toast-message"]').should("have.text", KEPT);
-    cy.get(".toast-info").should("be.visible");
+    cy.get('[data-testid="sync-result"]').should("contain.text", KEPT).and("be.visible");
     cy.contains(SYNCED).should("not.exist");
+    cy.get('[data-testid="sync-result"]')
+      .contains("button", "Erneut versuchen")
+      .should("not.exist");
   });
 
-  it("still shows the success toast for a normal sync", () => {
+  it("still shows the success notice for a normal sync", () => {
     stubSync(false);
     syncFromDevice();
-    cy.get('[data-test="toast-message"]').should("have.text", SYNCED);
+    cy.get('[data-testid="sync-result"]').should("contain.text", SYNCED);
     cy.contains(KEPT).should("not.exist");
   });
 });

@@ -47,6 +47,7 @@ import {
   PRESET_NUMBERS,
   PresetsSection,
   StandbyCard,
+  type SyncResult,
 } from "./DevicesParts";
 import { visibleDevices } from "../utils/visibleDevices";
 import { findMatchedPreset } from "../utils/matchedPreset";
@@ -368,15 +369,18 @@ export default function Devices({
     if (runningPreset !== null) setLastPreset(runningPreset);
   }, [runningPreset, setLastPreset]);
 
+  // The result stays inline under the sync button, for the device it was run on
+  const [syncResult, setSyncResult] = useState<{ deviceId: string; kind: SyncResult } | null>(null);
   const handleSyncPresets = async () => {
-    try {
-      // The success toast only follows a successful sync (a failure shows the inline error instead)
-      const result = await syncPresets();
-      if (result?.kept_stored_presets) showToast(t("presets.keptStoredPresets"), "info");
-      else if (result) showToast(t("presets.syncedFromDevice"), "success");
-    } catch {
-      // Error is already set in usePresets error state
-    }
+    if (!deviceId) return;
+    const id = deviceId;
+    setSyncResult(null);
+    const result = await syncPresets();
+    if (!isCurrent(id)) return;
+    if (!result) clearError(); // the warning under the button names it; no second error box
+    let kind: SyncResult = "failed";
+    if (result) kind = result.kept_stored_presets ? "kept" : "synced";
+    setSyncResult({ deviceId: id, kind });
   };
 
   const handleAssignClick = (presetNumber: number) => {
@@ -781,6 +785,8 @@ export default function Devices({
                       setSearchOpen(true);
                     }}
                     onSync={handleSyncPresets}
+                    syncResult={syncResult?.deviceId === deviceId ? syncResult?.kind : null}
+                    deviceName={currentDevice?.name ?? ""}
                     onToggle={handlePresetToggle}
                     onChange={handleAssignClick}
                   />

@@ -26,8 +26,7 @@ const container = process.env.CYPRESS_HW_CONTAINER ?? "opencloudtouch-test";
 const BOOT_MS = 300000; // reboot plus the speaker's first /info
 const FOREIGN = "http://192.0.2.1:7777"; // TEST-NET-1, never an OCT
 const GATE = `Speaker ${deviceId} does not use this OCT as its Marge server`;
-const KEPT_HINT =
-  "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.";
+const KEPT_TITLE = "Gespeicherte Presets bleiben unverändert";
 
 test.use({ locale: "de-DE" });
 // Real-speaker test: skipped, not failed, without its hardware environment.
@@ -93,7 +92,7 @@ async function pointSpeakerAt(request: APIRequestContext, ip: string, target: st
     .toBe(target);
 }
 
-/** Opens the device page (GET presets) and clicks "Vom Gerät laden" (POST sync). */
+/** Opens the device page (GET presets) and clicks "Presets vom Lautsprecher laden" (POST sync). */
 async function loadFromSpeaker(page: Page) {
   await page.goto(`${oct}/?device=${encodeURIComponent(deviceId)}`);
   const sync = page.waitForResponse(
@@ -133,9 +132,7 @@ test("stored presets survive a speaker that uses another Marge server", async ({
     await pointSpeakerAt(request, ip, FOREIGN);
     const since = new Date(Date.now() - 5000);
     await loadFromSpeaker(page);
-    await expect(page.locator('[data-test="toast-message"]'), "kept-presets hint").toHaveText(
-      KEPT_HINT
-    );
+    await expect(page.getByTestId("sync-result"), "kept-presets notice").toContainText(KEPT_TITLE);
     let text = "";
     await expect
       .poll(() => (text = log(since)).includes(GATE), { timeout: 30000, intervals: [2000] })
