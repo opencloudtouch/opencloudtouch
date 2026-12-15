@@ -1,0 +1,45 @@
+/* DeviceInfoHeader reboot: lock reason and persistent result next to the button (WIZ-16). */
+.device-reboot {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+.device-reboot .device-reboot-btn {
+  flex: none;
+}
+.device-reboot-btn[aria-disabled="true"] {
+  border-color: var(--color-disabled);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+.device-reboot-btn[aria-disabled="true"]:hover {
+  background: transparent;
+}
+.device-reboot-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.device-reboot-note:empty {
+  display: none;
+}
+.device-reboot-note--success {
+  color: var(--color-success);
+}
+.device-reboot-note--error {
+  color: var(--color-danger);
+}
+@media (min-width: 601px) {
+  .device-reboot {
+    flex: 0 1 auto;
+    align-items: flex-end;
+    text-align: right;
+  }
+}

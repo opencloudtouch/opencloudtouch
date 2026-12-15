@@ -9,7 +9,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createBackup, BackupResponse, BackupVolume } from "../../api/wizard";
+import { createBackup, BackupResponse } from "../../api/wizard";
+import { readBackupVolumes } from "./setupOutcome";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
 import WizardLiveStatus from "./WizardLiveStatus";
@@ -38,6 +39,10 @@ interface Step4Props {
   onNext: () => void;
   onPrevious: () => void;
   onBackupComplete: (backupData: BackupResponse) => void;
+  /** Called when a backup attempt fails (request error or success=false), so the wizard records it. */
+  onBackupFailed?: () => void;
+  /** Reports while the backup runs, so the wizard can lock the header reboot (WIZ-16). */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 export default function Step4Backup({
@@ -47,6 +52,8 @@ export default function Step4Backup({
   onNext,
   onPrevious,
   onBackupComplete,
+  onBackupFailed,
+  onBusyChange,
 }: Readonly<Step4Props>) {
   const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
@@ -59,6 +66,12 @@ export default function Step4Backup({
   useEffect(() => {
     if (succeeded) successHeadingRef.current?.focus();
   }, [succeeded]);
+
+  // Lock the header reboot while the backup runs; release it if the step unmounts mid-backup
+  useEffect(() => {
+    onBusyChange?.(creating);
+  }, [creating, onBusyChange]);
+  useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
 
   const handleCreateBackup = async () => {
     if (creating) return;
@@ -76,10 +89,12 @@ export default function Step4Backup({
 
       if (!result.success) {
         setError(t("errors.unknown"));
+        onBackupFailed?.();
       }
     } catch (err) {
       const message = userErrorMessage(err);
       setError(message);
+      onBackupFailed?.();
     } finally {
       setCreating(false);
     }
@@ -169,26 +184,23 @@ export default function Step4Backup({
 
             <div className="backup-files">
               <h4 className="backup-files-title">{t("setup.wizard.step4.filesTitle")}</h4>
-              {(backupData.volumes as unknown as BackupVolume[] | undefined)?.map(
-                (vol: BackupVolume) => (
-                  <div key={vol.volume} className="backup-file-item">
-                    <span className="backup-file-icon">{Icon.Folder()}</span>
-                    <div className="backup-file-details">
-                      <strong>{vol.volume}</strong>
-                      <small>
-                        {vol.size_mb.toFixed(2)} MB &middot;{" "}
-                        {formatDuration(vol.duration_seconds, t)}
-                      </small>
-                    </div>
-                    <code
-                      className="backup-file-path"
-                      tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                    >
-                      {vol.path}
-                    </code>
+              {readBackupVolumes(backupData).map((vol) => (
+                <div key={vol.volume} className="backup-file-item">
+                  <span className="backup-file-icon">{Icon.Folder()}</span>
+                  <div className="backup-file-details">
+                    <strong>{vol.volume}</strong>
+                    <small>
+                      {vol.size_mb.toFixed(2)} MB &middot; {formatDuration(vol.duration_seconds, t)}
+                    </small>
                   </div>
-                )
-              )}
+                  <code
+                    className="backup-file-path"
+                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
+                  >
+                    {vol.path}
+                  </code>
+                </div>
+              ))}
             </div>
 
             <div className="backup-summary">

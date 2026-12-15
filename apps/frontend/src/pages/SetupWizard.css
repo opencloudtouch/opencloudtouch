@@ -116,3 +116,14 @@
     padding: 1rem;
   }
 }
+
+/* Saving the SSH decision (WIZ-04): progress or error with Retry, right below the step's action bar */
+.setup-ssh-status {
+  margin-top: var(--space-md);
+  align-items: center;
+}
+.setup-ssh-status .wz-status-body p {
+  margin: 2px 0 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}

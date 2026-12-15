@@ -1,12 +1,18 @@
 /**
  * Step 9: Completion (tracker step 8, "Fertig")
- * Props, hooks, handlers and t() keys unchanged. Markup/classNames/icons only.
  * The Done button stays inside the content (WizardStep gets no onNext/onPrevious, so its action bar is empty and hidden by CSS).
+ * WIZ-05: the summary lists only the steps the wizard recorded as done (`outcomes`); a skipped or failed
+ * backup is never listed as created.
+ * WIZ-04: Done awaits `onFinish` (it saves the setup status and navigates on success). While it runs the
+ * button keeps focus (aria-disabled); a failure is shown as an alert and the button turns into "Retry".
  */
-import { useNavigate } from "react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import WizardLiveStatus from "./WizardLiveStatus";
+import { SETUP_STEP, type SetupOutcomes } from "./setupOutcome";
+import { userErrorMessage } from "../../utils/errorMessages";
 import "./wizard-base.css";
 import "./Step9Completion.css";
 
@@ -15,34 +21,48 @@ interface Step9Props {
   backupPath: string | null;
   /** NTP server applied in the (optional, skippable) NTP step — null if skipped. */
   ntpServer: string | null;
-  onFinish: () => void;
+  /** What each setup step actually did; only "done" steps are listed in the summary. */
+  outcomes: SetupOutcomes;
+  /** Saves the completed setup and leaves the wizard; rejects when saving failed. */
+  onFinish: () => Promise<void>;
 }
 
 export default function Step9Completion({
   deviceName,
   backupPath,
   ntpServer,
+  outcomes,
   onFinish,
 }: Readonly<Step9Props>) {
-  const navigate = useNavigate();
   const { t } = useTranslation();
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState("");
 
-  const handleGoHome = () => {
-    onFinish();
-    void navigate("/");
+  const handleGoHome = async () => {
+    if (finishing) return;
+    setFinishing(true);
+    setFinishError("");
+    try {
+      await onFinish();
+    } catch (err) {
+      setFinishError(userErrorMessage(err));
+    } finally {
+      setFinishing(false);
+    }
   };
 
-  const summaryItems = [
-    t("setup.wizard.step9.summaryItem1"),
-    t("setup.wizard.step9.summaryItem2"),
-    t("setup.wizard.step9.summaryItem3"),
-    t("setup.wizard.step9.summaryItem4"),
-    t("setup.wizard.step9.summaryItem5"),
-    t("setup.wizard.step9.summaryItem6"),
-  ];
-  if (ntpServer) {
+  const isDone = (step: number) => outcomes[step] === "done";
+  const summaryItems: string[] = [];
+  if (isDone(SETUP_STEP.usb)) summaryItems.push(t("setup.wizard.step9.summaryItem1"));
+  if (isDone(SETUP_STEP.ssh)) summaryItems.push(t("setup.wizard.step9.summaryItem2"));
+  if (isDone(SETUP_STEP.backup) && backupPath)
+    summaryItems.push(t("setup.wizard.step9.summaryItem3"));
+  if (isDone(SETUP_STEP.config)) summaryItems.push(t("setup.wizard.step9.summaryItem4"));
+  if (isDone(SETUP_STEP.hosts)) summaryItems.push(t("setup.wizard.step9.summaryItem5"));
+  if (isDone(SETUP_STEP.ntp) && ntpServer) {
     summaryItems.push(t("setup.wizard.step9.summaryItem7", { server: ntpServer }));
   }
+  if (isDone(SETUP_STEP.verify)) summaryItems.push(t("setup.wizard.step9.summaryItem6"));
 
   return (
     <WizardStep
@@ -61,20 +81,22 @@ export default function Step9Completion({
           </p>
         </div>
 
-        {/* Summary */}
-        <div className="completion-summary">
-          <h3 className="summary-title">{t("setup.wizard.step9.summaryTitle")}</h3>
-          <ul className="summary-list">
-            {summaryItems.map((item) => (
-              <li key={item} className="summary-item">
-                <span className="summary-icon" aria-hidden="true">
-                  {Icon.Check(18)}
-                </span>
-                <span className="summary-text">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Summary: only what the wizard recorded as done */}
+        {summaryItems.length > 0 && (
+          <div className="completion-summary">
+            <h3 className="summary-title">{t("setup.wizard.step9.summaryTitle")}</h3>
+            <ul className="summary-list">
+              {summaryItems.map((item) => (
+                <li key={item} className="summary-item">
+                  <span className="summary-icon" aria-hidden="true">
+                    {Icon.Check(18)}
+                  </span>
+                  <span className="summary-text">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Backup Info */}
         <div
@@ -133,12 +155,27 @@ export default function Step9Completion({
         </div>
 
         {/* Actions */}
+        <WizardLiveStatus message={finishing ? t("setup.wizard.step9.finishing") : ""} />
+        {finishError && (
+          <div className="completion-error wz-status wz-status--error">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleX()}
+            </span>
+            <div role="alert">
+              <strong>{t("setup.wizard.step9.finishErrorTitle")}</strong>
+              <p>{finishError}</p>
+            </div>
+          </div>
+        )}
         <div className="completion-actions">
           <button
             className="btn btn-primary wizard-btn-next completion-btn-done"
-            onClick={handleGoHome}
+            onClick={() => void handleGoHome()}
+            aria-disabled={finishing || undefined}
+            aria-busy={finishing || undefined}
           >
-            {t("setup.wizard.step9.btnDone")}
+            {finishing && <span className="spinner-small" />}
+            {finishError ? t("common.retry") : t("setup.wizard.step9.btnDone")}
           </button>
         </div>
 

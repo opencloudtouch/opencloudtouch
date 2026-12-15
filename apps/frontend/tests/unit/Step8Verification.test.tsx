@@ -23,8 +23,32 @@ vi.mock("../../src/api/wizard", () => ({
   pairAccount: (...args: unknown[]) => mockPairAccount(...args),
 }));
 
-// Every test starts with a speaker that pairs successfully after the reboot.
+// Live device events: tests can emit connection states for the speaker (WIZ-03)
+type ConnectionListener = (data: { connection_state: string }) => void;
+const connectionListeners = new Set<ConnectionListener>();
+const emitConnection = (state: string) => {
+  for (const l of [...connectionListeners]) l({ connection_state: state });
+};
+vi.mock("../../src/contexts/DeviceEventContext", () => ({
+  useDeviceEventContext: () => ({
+    subscribe: (_type: string, _id: string, listener: ConnectionListener) => {
+      connectionListeners.add(listener);
+      return () => connectionListeners.delete(listener);
+    },
+  }),
+}));
+
+const mockDiagnose = vi.fn();
+vi.mock("../../src/api/diagnostics", () => ({
+  getDeviceDiagnosis: (...args: unknown[]) => mockDiagnose(...args),
+}));
+const HEALTHY_REPORT = { findings: [{ code: "reachable.ok" }, { code: "identity.ok" }] };
+const UNREACHABLE_REPORT = { findings: [{ code: "reachable.no_answer" }] };
+
+// Every test starts with a speaker that pairs successfully after the reboot and answers after it.
 beforeEach(() => {
+  connectionListeners.clear();
+  mockDiagnose.mockResolvedValue(HEALTHY_REPORT);
   mockPairAccount.mockResolvedValue({
     success: true,
     uuid: "5522049",
@@ -1127,5 +1151,105 @@ describe("Step8Verification", () => {
       });
       expect(document.activeElement).toBe(heading);
     });
+  });
+});
+
+// ===================================================================
+// WIZ-03: the reboot is done only when the speaker is observed back
+// ===================================================================
+describe("Step8Verification reboot outcome (WIZ-03)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  /** Finalize and send the reboot; fake timers stay on. */
+  async function startReboot(props: Partial<React.ComponentProps<typeof Step8Verification>> = {}) {
+    vi.useFakeTimers();
+    mockSuccessFlow();
+    mockRebootDevice.mockResolvedValue({});
+    render(<Step8Verification {...defaultProps} {...props} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /restart device now/i }));
+    });
+  }
+
+  const verifyButton = () => screen.queryByRole("button", { name: /run full verification/i });
+  const liveRegion = () => document.querySelector<HTMLElement>('.verification > [role="status"]')!;
+
+  it("does not report the reboot as done when the timer ends but the speaker does not answer", async () => {
+    mockDiagnose.mockResolvedValue(UNREACHABLE_REPORT);
+    await startReboot();
+
+    await act(async () => {
+      vi.advanceTimersByTime(101_000);
+    });
+    vi.useRealTimers();
+
+    await waitFor(() =>
+      expect(liveRegion()).toHaveTextContent(i18next.t("setup.wizard.step8.rebootLate"))
+    );
+    expect(verifyButton()).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(i18next.t("setup.wizard.step8.rebootDone"));
+    expect(mockDiagnose).toHaveBeenCalledWith(defaultProps.deviceId);
+
+    // "Check again" confirms it once the speaker answers
+    mockDiagnose.mockResolvedValue(HEALTHY_REPORT);
+    const recheck = screen.getByRole("button", {
+      name: i18next.t("setup.wizard.step8.btnRecheckReboot"),
+    });
+    recheck.focus();
+    await act(async () => {
+      fireEvent.click(recheck);
+    });
+    await waitFor(() => expect(verifyButton()).toBeInTheDocument());
+    expect(liveRegion()).toHaveTextContent(i18next.t("setup.wizard.step8.rebootDone"));
+    // The recheck button is gone: focus moved to the next action, not to <body>
+    expect(document.activeElement).toBe(verifyButton());
+  });
+
+  it("reports the reboot as done as soon as the live stream sees the speaker go and come back", async () => {
+    await startReboot();
+    expect(verifyButton()).not.toBeInTheDocument();
+
+    // Connected without having been offline is not a reboot yet
+    act(() => emitConnection("connected"));
+    expect(verifyButton()).not.toBeInTheDocument();
+
+    act(() => emitConnection("disconnected"));
+    act(() => emitConnection("connected"));
+    vi.useRealTimers();
+
+    expect(verifyButton()).toBeInTheDocument();
+    expect(liveRegion()).toHaveTextContent(i18next.t("setup.wizard.step8.rebootDone"));
+    expect(mockDiagnose).not.toHaveBeenCalled();
+  });
+
+  it("states the remaining waiting time as readable text", async () => {
+    await startReboot();
+    const status = document.querySelector<HTMLElement>(".reboot-status")!;
+    expect(status).toHaveTextContent(
+      i18next.t("setup.wizard.step8.rebootRemaining", { seconds: 100 })
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(status).toHaveTextContent(
+      i18next.t("setup.wizard.step8.rebootRemaining", { seconds: 90 })
+    );
+    vi.useRealTimers();
+  });
+
+  it("reports its reboot as busy until the speaker is back (WIZ-16)", async () => {
+    const onBusyChange = vi.fn();
+    await startReboot({ onBusyChange });
+    expect(onBusyChange).toHaveBeenLastCalledWith(true);
+
+    act(() => emitConnection("failed"));
+    act(() => emitConnection("connected"));
+    vi.useRealTimers();
+    expect(onBusyChange).toHaveBeenLastCalledWith(false);
   });
 });

@@ -493,6 +493,16 @@ describe("Step7NtpPatch — render", () => {
 // ------------------------------------------------------------------
 // Step 8 — Completion
 // ------------------------------------------------------------------
+const ALL_DONE = {
+  1: "done",
+  2: "done",
+  3: "done",
+  4: "done",
+  5: "done",
+  6: "done",
+  7: "done",
+} as const;
+
 describe("Step9Completion — render", () => {
   it("shows the backup location when a backup was created", async () => {
     const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
@@ -501,6 +511,7 @@ describe("Step9Completion — render", () => {
         deviceName="SoundTouch 10"
         backupPath="/backup/remote_services.bak"
         ntpServer={null}
+        outcomes={ALL_DONE}
         onFinish={vi.fn()}
       />
     );
@@ -520,6 +531,7 @@ describe("Step9Completion — render", () => {
         deviceName="SoundTouch 10"
         backupPath="/backup/remote_services.bak"
         ntpServer="pool.ntp.org"
+        outcomes={ALL_DONE}
         onFinish={vi.fn()}
       />
     );
@@ -530,7 +542,13 @@ describe("Step9Completion — render", () => {
   it("shows a no-backup warning when backupPath is null", async () => {
     const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
     render(
-      <Step9 deviceName="SoundTouch 10" backupPath={null} ntpServer={null} onFinish={vi.fn()} />
+      <Step9
+        deviceName="SoundTouch 10"
+        backupPath={null}
+        ntpServer={null}
+        outcomes={{ ...ALL_DONE, 3: "skipped" }}
+        onFinish={vi.fn()}
+      />
     );
 
     expect(screen.getByText("No backup created")).toBeInTheDocument();

@@ -224,6 +224,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Saving the setup status failed (WIZ-04): the message sits right above the Done/Retry button */
+.completion-error p {
+  margin: 2px 0 0;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
 /* Done button lives here, not in the action bar */
 .completion-actions {
   display: flex;

@@ -13,8 +13,14 @@
  *  - progress and results are announced in one persistent live region; role="alert" only wraps new
  *    error text, never buttons,
  *  - check rows are list items with a pass/fail word, not only an icon and a colour.
+ * Reboot outcome (WIZ-03): the reboot counts as done only when the speaker is observed back: the live
+ * event stream reports it offline and then connected again, or, once the expected time is over, the
+ * read-only diagnosis finds it answering with its identity. The 100 s timer only drives the "still
+ * waiting" state; after it the step says that the speaker has not answered yet and offers "Check again"
+ * (plus an automatic re-check every 15 s). The remaining time is readable text, not only a picture.
+ * `onBusyChange` reports the reboot (sent until back or failed) so the wizard locks the header reboot (WIZ-16).
  */
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
   verifyRedirect,
@@ -27,6 +33,9 @@ import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
 import WizardLiveStatus from "./WizardLiveStatus";
+import { getDeviceDiagnosis } from "../../api/diagnostics";
+import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
+import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import "./wizard-base.css";
 import "./Step8Verification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
@@ -40,7 +49,14 @@ interface Step8Props {
   readonly onNext: () => void;
   readonly onPrevious: () => void;
   readonly onSkip?: () => void;
+  /** Reports while the step's own reboot runs (sent, speaker not back yet), see WIZ-16. */
+  readonly onBusyChange?: (busy: boolean) => void;
 }
+
+/** Expected restart time: drives the "still waiting" display only, never the outcome. */
+export const REBOOT_EXPECTED_SECONDS = 100;
+/** After the expected time, check again this often until the speaker answers. */
+export const REBOOT_RECHECK_MS = 15_000;
 
 const TEST_DOMAINS = [
   { domain: "bose.vtuner.com", descriptionKey: "setup.wizard.step8.domainInternetRadio" },
@@ -101,13 +117,18 @@ export default function Step8Verification({
   onNext,
   onPrevious,
   onSkip,
+  onBusyChange,
 }: Readonly<Step8Props>) {
   const { t, i18n } = useTranslation();
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [allTestsPassed, setAllTestsPassed] = useState(false);
 
-  type RebootState = "idle" | "rebooting" | "waiting" | "done" | "error";
+  // waiting: within the expected time; checking: first check after it; late: not observed back yet
+  type RebootState = "idle" | "rebooting" | "waiting" | "checking" | "late" | "done" | "error";
   const [rebootState, setRebootState] = useState<RebootState>("idle");
+  const [rechecking, setRechecking] = useState(false);
+  const rebootSeenRef = useRef(false);
+  const { subscribe } = useDeviceEventContext();
   const [rebootCountdown, setRebootCountdown] = useState(0);
   const [rebootError, setRebootError] = useState("");
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -131,6 +152,7 @@ export default function Step8Verification({
   const rebootBtnRef = useRef<HTMLButtonElement>(null);
   const rebootStatusRef = useRef<HTMLDivElement>(null);
   const rebootRetryRef = useRef<HTMLButtonElement>(null);
+  const recheckBtnRef = useRef<HTMLButtonElement>(null);
   const verifyBtnRef = useRef<HTMLButtonElement>(null);
   const setupRetryRef = useRef<HTMLButtonElement>(null);
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -222,6 +244,80 @@ export default function Step8Verification({
     else if (setupPhase === "done") focusIfLost(resultHeadingRef.current);
   }, [setupPhase]);
 
+  const rebootPending =
+    rebootState === "rebooting" ||
+    rebootState === "waiting" ||
+    rebootState === "checking" ||
+    rebootState === "late";
+  useEffect(() => {
+    onBusyChange?.(rebootPending);
+  }, [rebootPending, onBusyChange]);
+  useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
+
+  const stopCountdown = () => {
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    countdownRef.current = null;
+  };
+
+  /** The speaker was observed back: end the wait. */
+  const markBack = useCallback(() => {
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    countdownRef.current = null;
+    setRebootCountdown(0);
+    setRebootState("done");
+  }, []);
+
+  /** Ask the read-only diagnosis whether the speaker answers with its identity. */
+  const checkSpeakerBack = useCallback(async (): Promise<boolean> => {
+    try {
+      const codes = new Set((await getDeviceDiagnosis(deviceId)).findings.map((f) => f.code));
+      return codes.has("reachable.ok") && codes.has("identity.ok");
+    } catch {
+      return false;
+    }
+  }, [deviceId]);
+
+  const observing =
+    rebootState === "waiting" || rebootState === "checking" || rebootState === "late";
+
+  // Live event stream: offline, then connected again, is the speaker coming back
+  useEffect(() => {
+    if (!observing) return undefined;
+    return subscribe("connection", deviceId, (data) => {
+      if (isOfflineConnection(data.connection_state)) rebootSeenRef.current = true;
+      else if (data.connection_state === "connected" && rebootSeenRef.current) markBack();
+    });
+  }, [observing, subscribe, deviceId, markBack]);
+
+  // The expected time is over: check once; not back yet means "late", never "done"
+  useEffect(() => {
+    if (rebootState !== "checking") return undefined;
+    let cancelled = false;
+    void checkSpeakerBack().then((back) => {
+      if (cancelled) return;
+      if (back) markBack();
+      else setRebootState((prev) => (prev === "checking" ? "late" : prev));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rebootState, checkSpeakerBack, markBack]);
+
+  const handleRecheck = useCallback(async () => {
+    if (rechecking) return;
+    setRechecking(true);
+    const back = await checkSpeakerBack();
+    setRechecking(false);
+    if (back) markBack();
+  }, [rechecking, checkSpeakerBack, markBack]);
+
+  // While late, keep checking on a slow interval
+  useEffect(() => {
+    if (rebootState !== "late") return undefined;
+    const timer = setInterval(() => void handleRecheck(), REBOOT_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [rebootState, handleRecheck]);
+
   useEffect(() => {
     if (rebootState === "rebooting") focusIfLost(rebootBtnRef.current);
     else if (rebootState === "waiting") focusIfLost(rebootStatusRef.current);
@@ -269,15 +365,18 @@ export default function Step8Verification({
     if (rebootState === "rebooting") return;
     setRebootState("rebooting");
     setRebootError("");
+    stopCountdown();
+    rebootSeenRef.current = false;
     try {
       await rebootDevice({ ip: deviceIp });
       setRebootState("waiting");
-      setRebootCountdown(100);
+      setRebootCountdown(REBOOT_EXPECTED_SECONDS);
       countdownRef.current = setInterval(() => {
         setRebootCountdown((prev) => {
           if (prev <= 1) {
-            if (countdownRef.current) clearInterval(countdownRef.current);
-            setRebootState("done");
+            stopCountdown();
+            // The timer only ends the waiting display; the outcome comes from the check
+            setRebootState((state) => (state === "waiting" ? "checking" : state));
             return 0;
           }
           return prev - 1;
@@ -408,6 +507,8 @@ export default function Step8Verification({
   } else if (setupPhase !== "error") {
     if (rebootState === "rebooting") liveMessage = t("setup.wizard.step8.rebootRebooting");
     else if (rebootState === "waiting") liveMessage = t("setup.wizard.step8.rebootWaiting");
+    else if (rebootState === "checking") liveMessage = t("setup.wizard.step8.rebootChecking");
+    else if (rebootState === "late") liveMessage = t("setup.wizard.step8.rebootLate");
     else if (rebootState === "done") liveMessage = t("setup.wizard.step8.rebootDone");
   }
   const finalizing = setupPhase === "finalizing";
@@ -562,28 +663,61 @@ export default function Step8Verification({
 
             {/* One element for waiting and done, so focus placed on it survives the end of the countdown.
                 Announcements come from the live region above. */}
-            {(rebootState === "waiting" || rebootState === "done") && (
+            {(observing || rebootState === "done") && (
               <div
                 ref={rebootStatusRef}
                 tabIndex={-1}
-                className={`reboot-status reboot-status--${rebootState}`}
+                className={`reboot-status reboot-status--${rebootState === "done" ? "done" : "waiting"}`}
               >
-                {rebootState === "waiting" ? (
+                {rebootState === "waiting" && (
                   <>
                     <span className="reboot-countdown" aria-hidden="true">
                       {rebootCountdown}s
                     </span>
                     <span className="reboot-status-text">
                       {t("setup.wizard.step8.rebootWaiting")}
+                      <span className="visually-hidden">
+                        {" "}
+                        {t("setup.wizard.step8.rebootRemaining", { seconds: rebootCountdown })}
+                      </span>
                     </span>
                     <span className="reboot-progress" aria-hidden="true">
                       <span
                         className="reboot-progress-bar"
-                        style={{ width: `${100 - rebootCountdown}%` }}
+                        style={{
+                          width: `${((REBOOT_EXPECTED_SECONDS - rebootCountdown) / REBOOT_EXPECTED_SECONDS) * 100}%`,
+                        }}
                       />
                     </span>
                   </>
-                ) : (
+                )}
+                {rebootState === "checking" && (
+                  <>
+                    <span className="spinner-small" />
+                    <span className="reboot-status-text">
+                      {t("setup.wizard.step8.rebootChecking")}
+                    </span>
+                  </>
+                )}
+                {rebootState === "late" && (
+                  <>
+                    <span className="wz-icon" aria-hidden="true">
+                      {Icon.Alert()}
+                    </span>
+                    <span className="reboot-status-text">{t("setup.wizard.step8.rebootLate")}</span>
+                    <button
+                      ref={recheckBtnRef}
+                      className="btn btn-secondary reboot-retry"
+                      onClick={() => void handleRecheck()}
+                      aria-disabled={rechecking || undefined}
+                      aria-busy={rechecking || undefined}
+                    >
+                      {rechecking && <span className="spinner-small" />}
+                      {t("setup.wizard.step8.btnRecheckReboot")}
+                    </button>
+                  </>
+                )}
+                {rebootState === "done" && (
                   <>
                     <span className="wz-icon" aria-hidden="true">
                       {Icon.CircleCheck()}
