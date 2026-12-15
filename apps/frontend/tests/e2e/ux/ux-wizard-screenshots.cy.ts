@@ -704,7 +704,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         .scrollIntoView()
         .click();
       cy.wait("@finalizeDevice");
-      // After finalize, reboot section appears
+      // After finalize, reboot section appears.
+      // A fake interval holds the wait at its start: a moving bar never settles for the screenshot
+      cy.clock(Date.now(), ["setInterval", "clearInterval"]);
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice");
       // Reboot is in progress — countdown visible
@@ -737,6 +739,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         .scrollIntoView()
         .click();
       cy.wait("@finalizeDevice");
+      // The fake interval holds the wait at its start: a moving bar never settles for the screenshot
+      cy.clock(Date.now(), ["setInterval", "clearInterval"]);
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice").its("response.statusCode").should("eq", 200);
       cy.waitForUiSettled();
@@ -767,7 +771,7 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       cy.wait("@finalizeDevice");
 
       // Reboot — cy.clock drives the wait for the speaker (gone, then back)
-      cy.clock();
+      cy.clock(Date.now(), ["setInterval", "clearInterval"]);
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice");
       passRestartWait();
