@@ -275,7 +275,8 @@ describe("DlnaPane", () => {
       vi.mocked(api.getDlnaObjectPath).mockImplementation(never);
       vi.mocked(api.browseDlna).mockImplementation(never);
       setup(saved, client);
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      // The browser's status region is always mounted; it shows no loading line here.
+      expect(document.querySelector(".dlp-loading, .dlb-loading, .spinner-small")).toBeNull();
       expect(screen.getByText("Parent", { selector: "[aria-current]" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Select Song" })).toHaveFocus();
     });

@@ -75,6 +75,17 @@ describe("DlnaServerList", () => {
     expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
   });
 
+  it("gives the row actions no primary emphasis: one primary per view, not one per row", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([native("a", "Alpha", "ready"), native("b", "Beta", "not_enabled")])
+    );
+    setup();
+    const open = await screen.findByRole("button", { name: "Open Alpha" });
+    expect(open).toHaveClass("btn-secondary");
+    expect(screen.getByRole("button", { name: "Set up Beta" })).toHaveClass("btn-secondary");
+    expect(document.querySelectorAll(".dsl-row .btn-primary")).toHaveLength(0);
+  });
+
   it("leaves out servers the user hid in the settings and says how many", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(
       list([

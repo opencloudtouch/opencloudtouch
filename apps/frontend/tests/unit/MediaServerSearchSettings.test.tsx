@@ -4,6 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import MediaServerSearchSettings from "../../src/components/MediaServerSearchSettings";
 import type { DlnaSearchSetting } from "../../src/api/dlna";
+import { registerDlnaI18n } from "./helpers/dlnaI18n";
+
+registerDlnaI18n();
 
 const setting = (
   state: DlnaSearchSetting["state"],
@@ -160,12 +163,33 @@ describe("MediaServerSearchSettings", () => {
     expect(screen.getByText("Switched off by you")).toBeInTheDocument();
   });
 
-  it("returns the switch and reports a failed save", async () => {
+  it("returns the switch and reports a failed save next to it, naming the setting", async () => {
     routes = (_url, init) => (init?.method === "PUT" ? json({}, false) : json([setting("ok")]));
     renderSection();
     await userEvent.click(await screen.findByRole("switch", { name: SEARCH }));
-    expect(await screen.findByText(/could not be saved/)).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: SEARCH })).toHaveAttribute("aria-checked", "true");
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("Library search could not be saved. Try again.");
+    expect(error).toHaveClass("ui-field-error");
+    expect(error.querySelector("svg")).not.toBeNull();
+    const sw = screen.getByRole("switch", { name: SEARCH });
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    // Under the switch that failed, and described by it; the other switch has no error.
+    expect(sw.closest(".ms-setting")).toContainElement(error);
+    expect(sw).toHaveAccessibleDescription("Library search could not be saved. Try again.");
+    expect(screen.getByRole("switch", { name: SHOWN })).not.toHaveAccessibleDescription();
+    // The state output no longer carries the error text.
+    expect(document.querySelector(".ms-state")).not.toHaveTextContent(/could not be saved/);
+  });
+
+  it("reports a failed visibility save under the visibility switch", async () => {
+    routes = (_url, init) => (init?.method === "PUT" ? json({}, false) : json([setting("ok")]));
+    renderSection();
+    await userEvent.click(await screen.findByRole("switch", { name: SHOWN }));
+    const error = await screen.findByRole("alert");
+    expect(error).toHaveTextContent("Show in source dialog could not be saved");
+    const sw = screen.getByRole("switch", { name: SHOWN });
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    expect(sw.closest(".ms-setting")).toContainElement(error);
   });
 
   describe("re-test", () => {
@@ -270,6 +294,37 @@ describe("MediaServerSearchSettings", () => {
     await waitFor(() => expect(row("userOff")).toHaveFocus());
   });
 
+  it("moves focus to the hash row once, not on later list updates", async () => {
+    window.location.hash = "#st-dlna-uuid-ok";
+    let current = setting("ok");
+    routes = (_url, init) => {
+      if (init?.method === "PUT") {
+        current = { ...current, hidden: JSON.parse(String(init.body)).hidden };
+        return json(current);
+      }
+      return json([current]);
+    };
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderSection();
+    await waitFor(() => expect(row("ok")).toHaveFocus());
+    expect(scroll).toHaveBeenCalledTimes(1);
+    const sw = screen.getByRole("switch", { name: SHOWN });
+    await userEvent.click(sw);
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: SHOWN })).toHaveAttribute("aria-checked", "false")
+    );
+    expect(screen.getByRole("switch", { name: SHOWN })).toHaveFocus();
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a loading line instead of an empty list", async () => {
+    routes = () => new Promise(() => {});
+    renderSection();
+    expect(screen.getByText("Loading media servers")).toBeInTheDocument();
+    expect(document.querySelector(".ms-list")).toBeNull();
+  });
+
   it("offers a rescan when no server is known", async () => {
     routes = (url) => json(url.includes("discover=true") ? [setting("ok")] : []);
     renderSection();
@@ -279,9 +334,23 @@ describe("MediaServerSearchSettings", () => {
     expect(calls.some(([u]) => u.endsWith("discover=true"))).toBe(true);
   });
 
-  it("reports a list that cannot be loaded", async () => {
-    routes = () => json({}, false);
+  it("reports a list that cannot be loaded and retries it", async () => {
+    let fail = true;
+    routes = () => (fail ? json({}, false) : json([setting("ok")]));
     renderSection();
     expect(await screen.findByRole("alert")).toHaveTextContent("Media servers could not be loaded");
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { name: "Server ok" })).toBeInTheDocument();
+  });
+
+  it("keeps the empty state when the rescan fails and says so there", async () => {
+    routes = (url) => (url.includes("discover=true") ? json({}, false) : json([]));
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: "Find media servers" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The search for media servers failed. Try again."
+    );
+    expect(screen.getByRole("button", { name: "Find media servers" })).toBeInTheDocument();
   });
 });

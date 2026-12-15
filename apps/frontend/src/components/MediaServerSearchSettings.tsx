@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
@@ -119,13 +119,14 @@ function StepList({ answer }: Readonly<{ answer: DlnaRetestResult }>) {
   );
 }
 
-/** One setting: what it is called, what it does right now, and the switch. */
+/** One setting: what it is called, what it does right now, the switch and its failed save. */
 function SettingLine({
   label,
   hint,
   switchLabel,
   checked,
   disabled,
+  error,
   onToggle,
 }: Readonly<{
   label: string;
@@ -133,9 +134,12 @@ function SettingLine({
   switchLabel: string;
   checked: boolean;
   disabled?: boolean;
+  /** Text of the failed save of this switch; shown under it and read with it. */
+  error?: string;
   onToggle: () => void;
 }>) {
   const { t } = useTranslation();
+  const errorId = useId();
   return (
     <div className="ms-setting">
       <div className="ms-setting-text">
@@ -147,6 +151,7 @@ function SettingLine({
         role="switch"
         aria-checked={checked}
         aria-label={switchLabel}
+        aria-describedby={error ? errorId : undefined}
         className="ui-switch"
         disabled={disabled}
         onClick={onToggle}
@@ -156,6 +161,12 @@ function SettingLine({
         </span>
         <span className="ui-switch-track" aria-hidden="true" />
       </button>
+      {error && (
+        <p id={errorId} className="ui-field-error ms-setting-error" role="alert">
+          {Icon.CircleX(16)}
+          <span>{error}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -165,7 +176,8 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
   const setEnabled = useSetSearchEnabled();
   const setHidden = useSetServerHidden();
   const retest = useRetestSearch();
-  const [toggleFailed, setToggleFailed] = useState(false);
+  // The switch whose last save failed: its error shows under it until the next toggle.
+  const [toggleFailed, setToggleFailed] = useState<"search" | "visible" | null>(null);
   const [result, setResult] = useState<Retest | null>(null);
   const { state, timeout_seconds: seconds } = setting;
   const canSearch = state !== "unsupported";
@@ -186,17 +198,17 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
   const text = `settings.dlnaServers.status.${running ? "testing" : state}`;
 
   const toggle = () => {
-    setToggleFailed(false);
+    setToggleFailed(null);
     setEnabled.mutate(
       { serverId: setting.server_id, enabled: !checked },
-      { onError: () => setToggleFailed(true) }
+      { onError: () => setToggleFailed("search") }
     );
   };
   const toggleShown = () => {
-    setToggleFailed(false);
+    setToggleFailed(null);
     setHidden.mutate(
       { serverId: setting.server_id, hidden: shown },
-      { onError: () => setToggleFailed(true) }
+      { onError: () => setToggleFailed("visible") }
     );
   };
   const test = () => {
@@ -229,6 +241,9 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
           switchLabel={t("settings.dlnaServers.switchLabel", { name: setting.name })}
           checked={searchOn}
           disabled={!canSearch}
+          error={
+            toggleFailed === "search" ? t("settings.dlnaServers.toggleFailedSearch") : undefined
+          }
           onToggle={toggle}
         />
         <SettingLine
@@ -236,6 +251,9 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
           hint={t(`settings.dlnaServers.visibleHint.${shown ? "on" : "off"}`)}
           switchLabel={t("settings.dlnaServers.visibleSwitchLabel", { name: setting.name })}
           checked={shown}
+          error={
+            toggleFailed === "visible" ? t("settings.dlnaServers.toggleFailedVisible") : undefined
+          }
           onToggle={toggleShown}
         />
       </div>
@@ -247,9 +265,6 @@ function ServerRow({ setting }: Readonly<{ setting: DlnaSearchSetting }>) {
         <span className="ms-state-d">
           {t(`${text}.detail`, { date, seconds, code: setting.error_code ?? "" })}
         </span>
-        {toggleFailed && (
-          <span className="ms-state-d">{t("settings.dlnaServers.toggleFailed")}</span>
-        )}
       </output>
       {canSearch && (
         <div className="ms-act">
@@ -273,9 +288,12 @@ export default function MediaServerSearchSettings() {
   const rescan = useRescanSearchSettings();
   const list = settings.data;
 
-  // The DLNA tab links to /settings#st-dlna-{serverId}: the row takes focus on arrival.
+  // The DLNA tab links to /settings#st-dlna-{serverId}: the row takes focus on arrival only.
+  // Later list updates (a toggle, a re-test, a refetch) leave the focus where the user put it.
+  const hashHandledRef = useRef(false);
   useEffect(() => {
-    if (!list) return;
+    if (!list || hashHandledRef.current) return;
+    hashHandledRef.current = true;
     const hash = decodeURIComponent(window.location.hash.slice(1));
     if (!hash.startsWith("st-dlna-")) return;
     const row = document.getElementById(hash);
@@ -284,12 +302,25 @@ export default function MediaServerSearchSettings() {
   }, [list]);
 
   let body;
-  if (settings.isError || rescan.isError) {
+  if (settings.isPending) {
     body = (
-      <p className="ui-field-error" role="alert">
-        {Icon.CircleX(16)}
-        <span>{t("settings.dlnaServers.loadError")}</span>
+      <p className="ms-loading">
+        <span className="spinner-small" aria-hidden="true" />
+        {t("settings.dlnaServers.loading")}
       </p>
+    );
+  } else if (settings.isError && !list) {
+    body = (
+      <div className="ms-load-error">
+        <p className="ui-field-error" role="alert">
+          {Icon.CircleX(16)}
+          <span>{t("settings.dlnaServers.loadError")}</span>
+        </p>
+        <button type="button" className="btn btn-secondary" onClick={() => void settings.refetch()}>
+          {Icon.RefreshCw(18)}
+          {t("settings.dlnaServers.retry")}
+        </button>
+      </div>
     );
   } else if (list?.length === 0) {
     body = (
@@ -299,12 +330,20 @@ export default function MediaServerSearchSettings() {
         </div>
         <h3>{t("settings.dlnaServers.empty.title")}</h3>
         <p>{t("settings.dlnaServers.empty.text")}</p>
+        {/* A failed rescan keeps this state and says so here; the button retries it. */}
+        {rescan.isError && (
+          <p className="ui-field-error ms-rescan-error" role="alert">
+            {Icon.CircleX(16)}
+            <span>{t("settings.dlnaServers.rescanError")}</span>
+          </p>
+        )}
         <button
           type="button"
           className="btn btn-secondary"
           aria-busy={rescan.isPending}
-          disabled={rescan.isPending}
-          onClick={() => rescan.mutate()}
+          // Busy keeps the focus on the pressed button: aria-disabled, never disabled.
+          aria-disabled={rescan.isPending || undefined}
+          onClick={rescan.isPending ? undefined : () => rescan.mutate()}
         >
           {rescan.isPending ? (
             <span className="spinner-small" aria-hidden="true" />

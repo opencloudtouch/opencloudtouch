@@ -200,3 +200,28 @@
     background: var(--color-bg-card);
   }
 }
+
+/* loading, load error and failed saves: each in its own line, errors with an icon */
+.ms-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+}
+.ms-load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+.ms-load-error .ui-field-error,
+.ms-rescan-error {
+  margin: 0;
+}
+.ms-setting {
+  flex-wrap: wrap;
+}
+.ms-setting-error {
+  flex-basis: 100%;
+  margin: 0;
+}

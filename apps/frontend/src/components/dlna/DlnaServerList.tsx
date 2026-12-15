@@ -186,7 +186,8 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
               {(state === "not_enabled" || state === "pending") && (
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm"
+                  // Row actions are secondary: one primary per view (DESIGN_RULES §2).
+                  className="btn btn-secondary btn-sm"
                   data-enable=""
                   disabled={migration_failed}
                   // The running set-up keeps its focus: aria-disabled, never disabled.
@@ -205,7 +206,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
               {openable && (
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm"
+                  className="btn btn-secondary btn-sm"
                   aria-label={t("dlna.servers.openLabel", { name: s.name })}
                   onClick={() => onOpenServer(s.server_id, s.name)}
                 >

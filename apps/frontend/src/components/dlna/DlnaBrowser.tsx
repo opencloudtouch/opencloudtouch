@@ -185,7 +185,8 @@ function PlayActions({ ctx, id, title, args, rowRef, folderEntry }: Readonly<Act
       {/* Locked buttons stay focusable (aria-disabled): the focus remains on the pressed one. */}
       <button
         type="button"
-        className="btn btn-primary btn-sm"
+        // Row actions are secondary: the view keeps a single primary action (DESIGN_RULES §2).
+        className="btn btn-secondary btn-sm"
         aria-label={t(check && !check.saveAs ? "dlna.browser.checkingLabel" : playLabel, {
           title,
         })}
@@ -206,7 +207,7 @@ function PlayActions({ ctx, id, title, args, rowRef, folderEntry }: Readonly<Act
       {onSaveAs && (
         <button
           type="button"
-          className="btn btn-secondary btn-sm"
+          className="btn btn-ghost btn-sm"
           aria-label={t(saveBusy ? "dlna.browser.checkingLabel" : "browse.saveLabel", { title })}
           aria-busy={saveBusy || undefined}
           aria-disabled={locked || undefined}
@@ -244,13 +245,68 @@ function Unplayable({ item }: Readonly<{ item: DlnaItem }>) {
   return <small className="dlb-line dlb-artist">{t("dlna.browser.unplayable")}</small>;
 }
 
-function Loading(props: Readonly<{ "aria-busy"?: "true"; "aria-live"?: "polite" }>) {
+/** Visible progress of the next page; the browser's status region announces it. */
+function LoadingMore() {
   const { t } = useTranslation();
   return (
-    <output className="dlb-loading" {...props}>
+    <div className="dlb-loading">
       <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
+    </div>
+  );
+}
+
+interface StatusProps {
+  /** The folder is loading (first page, a step to another folder, a resolving breadcrumb). */
+  loading: boolean;
+  /** What the region announces once the folder shows; empty for nothing. */
+  text: string;
+}
+
+/**
+ * The browser's one live region, mounted with it and never busy: the folder loading (visible),
+ * then the open folder, its entry and page counts, or the filter's match count (hidden text).
+ */
+function BrowserStatus({ loading, text }: Readonly<StatusProps>) {
+  const { t } = useTranslation();
+  return (
+    <output className="dlb-status" aria-live="polite">
+      {loading ? (
+        <span className="dlb-loading">
+          <span className="spinner-small" aria-hidden="true" /> {t("dlna.browser.loading")}
+        </span>
+      ) : (
+        text && <span className="visually-hidden">{text}</span>
+      )}
     </output>
   );
+}
+
+interface StatusTextArgs {
+  title: string;
+  count: number;
+  pages: number;
+  hasNextPage: boolean;
+  pageFailed: boolean;
+  fetchingNextPage: boolean;
+  needle: string;
+  matches: number;
+}
+
+/** Announcement of a shown folder: the filter's matches, or the folder with its counts. */
+function folderStatusText(t: TFunction, a: StatusTextArgs): string {
+  // The filter loads every page first: the count is announced once it is final.
+  const pagesPending = a.fetchingNextPage || (a.hasNextPage && !a.pageFailed);
+  if (a.needle && a.count > 0) {
+    return pagesPending
+      ? t("dlna.browser.status.loadingMore")
+      : t("dlna.browser.status.matches", { count: a.matches });
+  }
+  if (a.fetchingNextPage) return t("dlna.browser.status.loadingMore");
+  const folder = t("dlna.browser.status.folder", { title: a.title, count: a.count });
+  let pages = "";
+  if (a.hasNextPage) pages = t("dlna.browser.status.pagesMore", { pages: a.pages });
+  else if (a.pages > 1) pages = t("dlna.browser.status.pagesAll", { pages: a.pages });
+  return [folder, pages].filter(Boolean).join(" ");
 }
 
 function RetryAlert({ title, onRetry }: Readonly<{ title: string; onRetry: () => void }>) {
@@ -712,8 +768,6 @@ function WholeFolder({ current, wholeFolder, path, contentsId, ctx }: Readonly<W
 
 interface FolderViewProps {
   folder: FolderQuery;
-  startLoading: boolean;
-  albumBusy: boolean;
   gone: boolean;
   code?: string;
   list: DlnaItem[];
@@ -733,8 +787,6 @@ interface FolderViewProps {
 /** The open folder: loading, error, empty and no-match states, the whole-folder row and the list. */
 function FolderView({
   folder,
-  startLoading,
-  albumBusy,
   gone,
   code,
   list,
@@ -754,7 +806,6 @@ function FolderView({
   const contentsId = useId();
   return (
     <>
-      {(folder.isLoading || startLoading) && !albumBusy && <Loading aria-busy="true" />}
       {folder.isError && !folder.data && !gone && (
         <RetryAlert
           title={errorText(t, code, "dlna.browser.error")}
@@ -772,9 +823,8 @@ function FolderView({
         />
       )}
       {list.length > 0 && shown.length === 0 && (!hasNextPage || pageFailed) && (
-        <output className="dlb-empty">{t("dlna.browser.noMatches")}</output>
+        <p className="dlb-empty">{t("dlna.browser.noMatches")}</p>
       )}
-      {stale && !albumBusy && <Loading aria-live="polite" />}
       {shown.length > 0 && (
         <ul
           className={`dlb-list${stale ? " dlb-list--stale" : ""}`}
@@ -812,7 +862,7 @@ function Pager({ paging, code, fetchNextPage, isFetchingNextPage }: Readonly<Pag
   const sentinel = canObserve && !pageFailed;
   return (
     <>
-      {isFetchingNextPage && <Loading aria-live="polite" />}
+      {isFetchingNextPage && <LoadingMore />}
       {pageFailed && (
         <p className="ui-small" role="alert">
           {errorText(t, code, "dlna.browser.error")}
@@ -1085,6 +1135,7 @@ export default function DlnaBrowser({
   // A running play start locks every action; the started row shows its progress.
   const locked = busy || playMark?.state === "starting";
   const rowPlay = (id: string) => (playMark?.id === id ? playMark.state : undefined);
+  const { t } = useTranslation();
   const ctx: RowCtx = { playMode, busy, locked, checking, rowPlay, onSelect, onSaveAs };
   // A pending album lookup is the latest action: the folder's loading state hides meanwhile.
   const [albumBusy, setAlbumBusy] = useState(false);
@@ -1114,6 +1165,22 @@ export default function DlnaBrowser({
     current && current.object_id === objectId && !stale && !needle
       ? list.find((it) => !it.is_container)
       : undefined;
+  // A pending album lookup is the latest action: its button shows the progress instead.
+  const loading =
+    !searchMode && !albumBusy && (folder.isLoading || nav.startPath.isLoading || stale);
+  const shownFolder = !searchMode && !!folder.data && !stale && !nav.resolving;
+  const statusText = shownFolder
+    ? folderStatusText(t, {
+        title: current?.title ?? serverName,
+        count: list.length,
+        pages: folder.data?.pages.length ?? 0,
+        hasNextPage: paging.hasNextPage,
+        pageFailed: paging.pageFailed,
+        fetchingNextPage: folder.isFetchingNextPage,
+        needle,
+        matches: shown.length,
+      })
+    : "";
   return (
     <div className="dlb" ref={rootRef}>
       <BrowserNav
@@ -1132,13 +1199,12 @@ export default function DlnaBrowser({
       <AlbumError error={nav.albumError} />
       {list.length > 0 && <FilterSection serverId={serverId} field={field} />}
       {nav.notice && <ObjectGoneNote />}
+      <BrowserStatus loading={loading} text={statusText} />
       {searchMode ? (
         <SearchView field={field} ctx={ctx} />
       ) : (
         <FolderView
           folder={folder}
-          startLoading={nav.startPath.isLoading}
-          albumBusy={albumBusy}
           gone={nav.gone}
           code={nav.code}
           list={list}
