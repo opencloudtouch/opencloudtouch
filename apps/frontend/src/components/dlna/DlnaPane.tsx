@@ -9,7 +9,6 @@ import DlnaBrowser, { type PlayMark } from "./DlnaBrowser";
 import type { components } from "../../api/generated/schema";
 import DlnaServerList from "./DlnaServerList";
 import { resolveDlnaPrefill, type DlnaPrefill } from "./resolveDlnaPrefill";
-import { isUnsupportedFlac } from "./unsupportedFlac";
 import "./DlnaPane.css";
 
 interface Props {
@@ -38,7 +37,7 @@ interface Selection {
 }
 
 interface Warning extends Selection {
-  reason: "noAudioFirst" | "subfolderFirst" | "unsupportedFlac";
+  reason: "noAudioFirst" | "subfolderFirst";
 }
 
 // Literal keys: the i18n check finds each used key in the code.
@@ -46,12 +45,10 @@ const WARNING_TEXT = {
   save: {
     noAudioFirst: "dlna.save.noAudioFirst",
     subfolderFirst: "dlna.save.subfolderFirst",
-    unsupportedFlac: "dlna.save.unsupportedFlac",
   },
   play: {
     noAudioFirst: "browse.noAudioFirst",
     subfolderFirst: "browse.subfolderFirst",
-    unsupportedFlac: "browse.unsupportedFlac",
   },
 } as const;
 
@@ -163,8 +160,6 @@ export default function DlnaPane({
         return;
       }
       save(sel, first !== null);
-    } else if (isUnsupportedFlac(item)) {
-      setWarn({ ...sel, reason: "unsupportedFlac" });
     } else save(sel);
   };
 
@@ -194,23 +189,15 @@ export default function DlnaPane({
               {t(WARNING_TEXT[playing ? "play" : "save"][warn.reason])}
             </p>
           </div>
-          {/* The speaker cannot decode such a FLAC: refused, no save option. */}
-          {warn.reason !== "unsupportedFlac" && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              ref={revealWarning}
-              onClick={() => save(warn, true)}
-            >
-              {t(playing ? "browse.playAnyway" : "dlna.save.saveAnyway")}
-            </button>
-          )}
           <button
             type="button"
-            className="btn btn-secondary"
-            ref={warn.reason === "unsupportedFlac" ? revealWarning : undefined}
-            onClick={() => setWarn(null)}
+            className="btn btn-primary"
+            ref={revealWarning}
+            onClick={() => save(warn, true)}
           >
+            {t(playing ? "browse.playAnyway" : "dlna.save.saveAnyway")}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setWarn(null)}>
             {t("dlna.save.chooseAnother")}
           </button>
         </div>
