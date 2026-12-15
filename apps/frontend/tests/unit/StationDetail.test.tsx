@@ -89,6 +89,45 @@ describe("StationDetail Component", () => {
     expect(link.rel).toContain("noopener");
   });
 
+  describe("malformed homepage (PLAY-16)", () => {
+    function stubStation(homepage: string) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            ({
+              ok: true,
+              status: 200,
+              json: async () => ({ ...mockStation, homepage }),
+            }) as Response
+        )
+      );
+    }
+
+    it("does not crash and shows the raw text without a link", async () => {
+      stubStation("not a url");
+      render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
+
+      await waitFor(() => {
+        expect(screen.getByText("SWR3")).toBeInTheDocument();
+      });
+
+      expect(screen.getByText("not a url")).toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("does not render a link for non-http schemes", async () => {
+      stubStation("javascript:alert(1)");
+      render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
+
+      await waitFor(() => {
+        expect(screen.getByText("SWR3")).toBeInTheDocument();
+      });
+
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+  });
+
   it("calls onBack when back button clicked", async () => {
     render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
 

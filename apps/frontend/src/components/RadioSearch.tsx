@@ -565,6 +565,8 @@ interface SearchResultsProps {
   readonly loadingMore: boolean;
   readonly pageError: string | null;
   readonly savedStation?: ExistingPreset | null;
+  /** The slot the edited preset is in, named on the saved station's marker. */
+  readonly savedPresetNumber?: number | null;
   /** Opens a station's detail; `scrollTop` is the list's position, restored on the way back. */
   readonly onOpenDetail: (stationUuid: string, scrollTop: number) => void;
   /** The row to return to after the detail view: its station and the list's scroll position. */
@@ -594,6 +596,14 @@ interface ReturnTarget {
   scrollTop: number;
 }
 
+/** The element itself or its nearest ancestor that scrolls vertically; null for the viewport. */
+function scrollParent(el: HTMLElement | null): HTMLElement | null {
+  for (let node = el; node; node = node.parentElement) {
+    if (/(auto|scroll|overlay)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
 const scrollIntoList = (el: HTMLButtonElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** Scrollable result list with loading, error and empty states. */
@@ -606,6 +616,7 @@ function SearchResults({
   loadingMore,
   pageError,
   savedStation,
+  savedPresetNumber,
   onOpenDetail,
   returnTo,
   onReturned,
@@ -621,19 +632,31 @@ function SearchResults({
   // A failed page stops the auto-load: the retry button below loads it on demand.
   const autoLoad = hasMore && !loadingMore && !pageError;
   const savedUuid = results.find((s) => isSavedStation(s, savedStation))?.stationuuid;
+  // The latest callback, so a re-render does not start a new observer (each one reports at once).
+  const loadMoreRef = useRef(onLoadMore);
+  useEffect(() => {
+    loadMoreRef.current = onLoadMore;
+  }, [onLoadMore]);
   useEffect(() => {
     const el = sentinelRef.current;
     // shortcut: browsers without IntersectionObserver get no further pages, add a fallback if one is supported
     if (!el || !autoLoad || typeof IntersectionObserver === "undefined") return;
+    let fired = false;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) onLoadMore();
+        // One page per intersection: the next observer starts once that page has loaded.
+        if (fired || !entries.some((e) => e.isIntersecting)) return;
+        fired = true;
+        io.disconnect();
+        loadMoreRef.current();
       },
-      { root: listRef.current, rootMargin: "200px" }
+      // On short screens the list does not scroll (the dialog does): observe the element that scrolls.
+      { root: scrollParent(listRef.current), rootMargin: "200px" }
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [autoLoad, onLoadMore]);
+    // A new page (more rows) starts a new observer, even when loadingMore flipped within one render.
+  }, [autoLoad, results.length]);
 
   // Back from a detail view: the list remounts, so restore its scroll position and focus the row
   // that opened the detail (its open button), or the list when that row is gone.
@@ -652,6 +675,10 @@ function SearchResults({
   }, [onReturned]);
 
   const openDetail = (uuid: string) => onOpenDetail(uuid, listRef.current?.scrollTop ?? 0);
+  const searchable = query.trim().length >= 2;
+  const savedMarker = savedPresetNumber
+    ? t("presets.savedRowMarker", { number: savedPresetNumber })
+    : t("presets.savedRowMarkerNoNumber");
 
   return (
     <section
@@ -688,13 +715,14 @@ function SearchResults({
           {t("presets.searchLoading")}
         </div>
       )}
-      {!loading && !error && results.length === 0 && !query.trim() && (
+      {/* Below 2 characters (spaces do not count) nothing is searched: the hint, never "no stations". */}
+      {!loading && !error && results.length === 0 && !searchable && (
         <div className="rs-note rs-note--hint">
           {Icon.Search(20)}
           <span>{t("presets.searchHint")}</span>
         </div>
       )}
-      {!loading && !error && results.length === 0 && query && (
+      {!loading && !error && results.length === 0 && searchable && (
         <div className="rs-note">{t("presets.searchEmpty")}</div>
       )}
       {results.map((station) => {
@@ -787,6 +815,14 @@ function SearchResults({
             onClick={() => openDetail(station.stationuuid)}
           >
             {face}
+            {station.stationuuid === savedUuid && (
+              <span className="ui-badge ui-badge--info ui-badge--small rs-saved">
+                <span className="ui-badge-icon" aria-hidden="true">
+                  {Icon.Check(14)}
+                </span>
+                {savedMarker}
+              </span>
+            )}
             <span className="rs-chevron" aria-hidden="true">
               {Icon.ChevronRight(20)}
             </span>
@@ -1704,6 +1740,7 @@ function ProviderResults({ d }: Readonly<{ d: Dialog }>) {
       loadingMore={d.search.loadingMore}
       pageError={d.search.pageError}
       savedStation={d.existingPreset}
+      savedPresetNumber={d.presetNumber}
       onOpenDetail={d.openDetail}
       returnTo={d.returnTo}
       onReturned={d.clearReturnTo}

@@ -119,15 +119,15 @@
 .rs-sub-seg button[aria-pressed="true"] {
   color: var(--color-text-primary);
 }
+/* A border, not a background: the underline stays visible in forced colours (RADIO-06). */
 .rs-sub-seg button[aria-pressed="true"]::after {
   content: "";
   position: absolute;
   left: 12px;
   right: 12px;
   bottom: 7px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--primary-text);
+  height: 0;
+  border-top: 2px solid var(--primary-text);
 }
 /* DLNA navigation in one 44 px row: up | server icon > path | album view. The path never
    wraps: parents shrink with an ellipsis first, the current folder is cut last. */
@@ -286,10 +286,31 @@
 .rs-item:hover {
   background: var(--bg-tertiary);
 }
-/* The station the edited preset was saved from */
+/* The station the edited preset was saved from: the badge names it (RADIO-07), the bar supports it */
 .rs-item[aria-current="true"] {
   background: var(--bg-tertiary);
-  box-shadow: inset 3px 0 0 var(--color-accent);
+  box-shadow: inset 3px 0 0 var(--primary-color);
+}
+.rs-saved {
+  flex: none;
+  white-space: nowrap;
+}
+/* Forced colours drop backgrounds and box shadows: selection gets system colours and borders (RADIO-06) */
+@media (forced-colors: active) {
+  .rs-src button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .rs-src button[aria-pressed="true"]:focus-visible {
+    outline-color: HighlightText;
+  }
+  .rs-sub-seg button[aria-pressed="true"]::after {
+    border-top-color: Highlight;
+  }
+  .rs-item[aria-current="true"] {
+    border-left: 3px solid Highlight;
+  }
 }
 .rs-logo {
   flex: none;

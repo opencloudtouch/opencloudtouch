@@ -163,6 +163,8 @@ export default function StationDetail({
     );
   }
 
+  const homepageUrl = station.homepage ? parseHomepage(station.homepage) : null;
+
   return (
     <div className="sd" ref={rootRef} tabIndex={-1}>
       <section
@@ -206,15 +208,19 @@ export default function StationDetail({
             <div className="sd-meta-item">
               <dt className="sd-label">{t("stationDetail.homepage")}</dt>
               <dd className="sd-value">
-                <a
-                  className="sd-link"
-                  href={station.homepage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {new URL(station.homepage).hostname}
-                  {Icon.ExternalLink(14)}
-                </a>
+                {homepageUrl ? (
+                  <a
+                    className="sd-link"
+                    href={homepageUrl.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {homepageUrl.hostname}
+                    {Icon.ExternalLink(14)}
+                  </a>
+                ) : (
+                  station.homepage
+                )}
               </dd>
             </div>
           )}
@@ -248,4 +254,18 @@ export default function StationDetail({
       </div>
     </div>
   );
+}
+
+/**
+ * Parse a provider-supplied homepage. Returns null for malformed values and
+ * for non-http(s) schemes, so the dialog never crashes on bad data and never
+ * renders e.g. a javascript: link.
+ */
+function parseHomepage(value: string): URL | null {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
 }

@@ -285,6 +285,26 @@ describe("RadioSearch Component", () => {
     expect(screen.queryByText("No stations found")).not.toBeInTheDocument();
   });
 
+  it.each([
+    { title: "one character", value: "B" },
+    { title: "whitespace only", value: "   " },
+    { title: "one character with spaces", value: " B " },
+  ])("$title shows the hint, never the empty state (RADIO-03)", async ({ value }) => {
+    render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026"), {
+      target: { value },
+    });
+
+    expect(screen.getByText("Enter at least 2 characters to search.")).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(screen.queryByText("No stations found")).not.toBeInTheDocument();
+    expect(screen.getByText("Enter at least 2 characters to search.")).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("opens station detail when station clicked", async () => {
     render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
@@ -766,8 +786,13 @@ describe("RadioSearch Component", () => {
 
     // Like a real observer: every observe() of a visible list end reports it at once.
     let observerRoots: (Element | Document | null | undefined)[];
+    // jsdom loads no CSS: give the list and the overlay the overflow the real styles give them.
+    let layout: HTMLStyleElement;
     beforeEach(() => {
       observerRoots = [];
+      layout = document.createElement("style");
+      layout.textContent = ".rs-scroll { overflow-y: auto; } .dlg-overlay { overflow-y: auto; }";
+      document.head.appendChild(layout);
       vi.stubGlobal(
         "IntersectionObserver",
         class {
@@ -783,6 +808,10 @@ describe("RadioSearch Component", () => {
           disconnect() {}
         }
       );
+    });
+
+    afterEach(() => {
+      layout.remove();
     });
 
     const search = (value: string) => {
@@ -809,6 +838,49 @@ describe("RadioSearch Component", () => {
       expect(observerRoots.at(-1)).toBe(screen.getByRole("region", { name: "Search results" }));
       expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
       expect(screen.queryByText(/Maximum/)).not.toBeInTheDocument();
+    });
+
+    it("watches the element that scrolls when the list itself does not scroll (short screens)", async () => {
+      // Short screens: the list grows with its content and the dialog overlay scrolls instead.
+      layout.textContent += " .rs-scroll { overflow-y: visible; }";
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) => okPage(makePage(10, offsetOf(input), true)))
+      );
+
+      search("test");
+
+      expect(await screen.findByText("Station 0", {}, { timeout: 1500 })).toBeInTheDocument();
+      const list = screen.getByRole("region", { name: "Search results" });
+      const root = observerRoots.at(-1);
+      expect(root).not.toBe(list);
+      expect(root).toBe(list.closest(".dlg-overlay"));
+    });
+
+    it("loads the next page only once per intersection", async () => {
+      // An observer that reports the visible end twice must not request the page twice.
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(private readonly cb: IntersectionObserverCallback) {}
+          observe() {
+            const entry = [{ isIntersecting: true } as IntersectionObserverEntry];
+            this.cb(entry, this as never);
+            this.cb(entry, this as never);
+          }
+          disconnect() {}
+        }
+      );
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const offset = offsetOf(input);
+        return okPage(makePage(10, offset, offset < 10));
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      search("test");
+
+      expect(await screen.findByText("Station 19", {}, { timeout: 1500 })).toBeInTheDocument();
+      expect(fetchMock.mock.calls.map(([input]) => offsetOf(input))).toEqual([0, 10]);
     });
 
     it("goes past 200 results while the provider has more", async () => {
@@ -951,6 +1023,28 @@ describe("RadioSearch Component", () => {
         expect(searchCalls().at(-1)?.searchParams.get("search_type")).toBe("name");
       }
     );
+
+    it("labels the saved station with text, not only a colour bar (RADIO-07)", async () => {
+      render(
+        <RadioSearch
+          isOpen={true}
+          onStationSelect={mockOnStationSelect}
+          onClose={mockOnClose}
+          presetNumber={3}
+          existingPreset={{
+            station_uuid: "mock-bbc-1",
+            station_name: "BBC Radio 1",
+            source_tab: "radiobrowser",
+          }}
+        />
+      );
+      const marker = i18next.t("presets.savedRowMarker", { number: 3 });
+      const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      expect(within(row).getByText(marker)).toBeInTheDocument();
+      expect(row).toHaveAccessibleName(expect.stringContaining(marker));
+      // Only the saved row carries the marker.
+      expect(screen.getAllByText(marker)).toHaveLength(1);
+    });
 
     it("marks the station by its stream URL when the uuid differs", async () => {
       render(
