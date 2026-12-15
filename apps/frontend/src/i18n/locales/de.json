@@ -663,7 +663,14 @@
         "rebootBackBody": "Der Neustart ist abgeschlossen. Als Nächstes koppelt OCT den Lautsprecher.",
         "rebootTimeoutTitle": "Der Lautsprecher antwortet seit 4 Minuten nicht",
         "rebootTimeoutBody": "Prüfe, ob er Strom hat und mit dem WLAN verbunden ist. Dann erneut prüfen. Nichts wurde zurückgesetzt.",
-        "rebootLocked": "Während des Neustarts nicht möglich."
+        "rebootLocked": "Während des Neustarts nicht möglich.",
+        "pairRestartDone": "Neustart abgeschlossen",
+        "pairingNow": "„{{name}}“ wird an OCT gekoppelt",
+        "paired": "An OCT gekoppelt",
+        "pairHint": "Der Lautsprecher schreibt seine Dateien selbst. OCT schreibt keine Dateien auf ihn.",
+        "pairLocked": "Zurück ist möglich, sobald die Kopplung fertig ist.",
+        "pairedTitle": "„{{name}}“ ist an OCT gekoppelt",
+        "pairedBody": "Der Lautsprecher hat seine Dateien geschrieben."
       },
       "step9": {
         "title": "Setup abgeschlossen!",

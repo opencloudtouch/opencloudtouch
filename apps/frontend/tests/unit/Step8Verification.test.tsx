@@ -640,6 +640,37 @@ describe("Step8Verification", () => {
     vi.useRealTimers();
   });
 
+  it("pairs in words: the pairing line runs, then the check, with Back locked and a result notice", async () => {
+    await reachVerificationPhase();
+    let finishPairing: (value: unknown) => void = () => {};
+    mockPairAccount.mockReturnValue(
+      new Promise((resolve) => {
+        finishPairing = resolve;
+      })
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /run full verification/i }));
+    });
+
+    // pairing: one spinner, nothing written by OCT, Back locked with its reason
+    expect(screen.getByText("Restart complete")).toBeInTheDocument();
+    expect(screen.getByText("“Küche” is being paired with OCT")).toBeInTheDocument();
+    expect(screen.getByText(/OCT writes no files to it/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".verify-status .wz-spinner")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    expect(
+      screen.getByText("Back is possible as soon as pairing is finished.")
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      finishPairing({ success: true, uuid: "1", had_uuid: false, message: "", error: null });
+    });
+    // the check follows once the speaker is paired
+    await screen.findByText(/All checks passed/i);
+    expect(screen.getByText("“Küche” is paired with OCT")).toBeInTheDocument();
+    expect(screen.getByText("The speaker has written its files.")).toBeInTheDocument();
+  });
+
   it("shows full verification button after reboot completes", async () => {
     await reachVerificationPhase();
 

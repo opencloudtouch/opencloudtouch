@@ -663,7 +663,14 @@
         "rebootBackBody": "De herstart is klaar. Daarna koppelt OCT de speaker.",
         "rebootTimeoutTitle": "De speaker antwoordt al 4 minuten niet",
         "rebootTimeoutBody": "Controleer of hij stroom heeft en met wifi verbonden is. Controleer dan opnieuw. Er is niets teruggezet.",
-        "rebootLocked": "Niet mogelijk tijdens de herstart."
+        "rebootLocked": "Niet mogelijk tijdens de herstart.",
+        "pairRestartDone": "Herstart voltooid",
+        "pairingNow": "‘{{name}}’ wordt aan OCT gekoppeld",
+        "paired": "Aan OCT gekoppeld",
+        "pairHint": "De speaker schrijft zijn bestanden zelf. OCT schrijft geen bestanden naar de speaker.",
+        "pairLocked": "Terug kan zodra het koppelen klaar is.",
+        "pairedTitle": "‘{{name}}’ is aan OCT gekoppeld",
+        "pairedBody": "De speaker heeft zijn bestanden geschreven."
       },
       "step9": {
         "title": "Installatie voltooid!",

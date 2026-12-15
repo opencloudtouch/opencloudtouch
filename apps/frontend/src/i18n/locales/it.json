@@ -663,7 +663,14 @@
         "rebootBackBody": "Il riavvio è completato. Ora OCT associa lo speaker.",
         "rebootTimeoutTitle": "Lo speaker non risponde da 4 minuti",
         "rebootTimeoutBody": "Controlla che sia alimentato e connesso al Wi-Fi, poi controlla di nuovo. Non è stato reimpostato nulla.",
-        "rebootLocked": "Non è possibile durante il riavvio."
+        "rebootLocked": "Non è possibile durante il riavvio.",
+        "pairRestartDone": "Riavvio completato",
+        "pairingNow": "«{{name}}» viene associato a OCT",
+        "paired": "Associato a OCT",
+        "pairHint": "Lo speaker scrive i suoi file da solo. OCT non scrive alcun file su di esso.",
+        "pairLocked": "Potrai tornare indietro appena l'associazione sarà conclusa.",
+        "pairedTitle": "«{{name}}» è associato a OCT",
+        "pairedBody": "Lo speaker ha scritto i suoi file."
       },
       "step9": {
         "title": "Configurazione completata!",

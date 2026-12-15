@@ -663,7 +663,14 @@
         "rebootBackBody": "The restart is complete. Next, OCT pairs the speaker.",
         "rebootTimeoutTitle": "The speaker has not answered for 4 minutes",
         "rebootTimeoutBody": "Check that it has power and is connected to Wi-Fi. Then check again. Nothing was reset.",
-        "rebootLocked": "Not possible during the restart."
+        "rebootLocked": "Not possible during the restart.",
+        "pairRestartDone": "Restart complete",
+        "pairingNow": "“{{name}}” is being paired with OCT",
+        "paired": "Paired with OCT",
+        "pairHint": "The speaker writes its files itself. OCT writes no files to it.",
+        "pairLocked": "Back is possible as soon as pairing is finished.",
+        "pairedTitle": "“{{name}}” is paired with OCT",
+        "pairedBody": "The speaker has written its files."
       },
       "step9": {
         "title": "Setup complete!",

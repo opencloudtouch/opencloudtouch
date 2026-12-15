@@ -663,7 +663,14 @@
         "rebootBackBody": "Restart zakończony. Teraz OCT sparuje głośnik.",
         "rebootTimeoutTitle": "Głośnik nie odpowiada od 4 minut",
         "rebootTimeoutBody": "Sprawdź, czy ma zasilanie i jest połączony z Wi-Fi, a potem sprawdź ponownie. Nic nie zostało zresetowane.",
-        "rebootLocked": "Niemożliwe podczas restartu."
+        "rebootLocked": "Niemożliwe podczas restartu.",
+        "pairRestartDone": "Restart zakończony",
+        "pairingNow": "„{{name}}” jest parowany z OCT",
+        "paired": "Sparowano z OCT",
+        "pairHint": "Głośnik zapisuje swoje pliki sam. OCT nie zapisuje na nim żadnych plików.",
+        "pairLocked": "Powrót będzie możliwy, gdy parowanie się zakończy.",
+        "pairedTitle": "„{{name}}” jest sparowany z OCT",
+        "pairedBody": "Głośnik zapisał swoje pliki."
       },
       "step9": {
         "title": "Konfiguracja zakończona!",

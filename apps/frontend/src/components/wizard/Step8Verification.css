@@ -218,7 +218,6 @@
   overflow-wrap: anywhere;
 }
 .reboot-status--progress .spinner-small,
-.verify-status .spinner-small,
 .finalize-status .spinner-small {
   border-color: rgba(var(--primary-rgb), 0.35);
   border-top-color: var(--primary-color);
@@ -316,11 +315,11 @@
   font-size: var(--fs-h3);
 }
 
-/* verifying (status box) */
+/* pairing and checking: lines, one spinner, a calm bar */
 .verify-status {
-  align-items: center;
-  color: var(--color-text-primary);
-  font-size: var(--fs-body);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 /* overall result */

@@ -663,7 +663,14 @@
         "rebootBackBody": "Omstarten är klar. Därefter kopplar OCT högtalaren.",
         "rebootTimeoutTitle": "Högtalaren har inte svarat på 4 minuter",
         "rebootTimeoutBody": "Kontrollera att den har ström och är ansluten till Wi-Fi. Kontrollera sedan igen. Inget har återställts.",
-        "rebootLocked": "Inte möjligt under omstarten."
+        "rebootLocked": "Inte möjligt under omstarten.",
+        "pairRestartDone": "Omstarten är klar",
+        "pairingNow": "”{{name}}” kopplas till OCT",
+        "paired": "Kopplad till OCT",
+        "pairHint": "Högtalaren skriver sina filer själv. OCT skriver inga filer på den.",
+        "pairLocked": "Du kan gå tillbaka så snart kopplingen är klar.",
+        "pairedTitle": "”{{name}}” är kopplad till OCT",
+        "pairedBody": "Högtalaren har skrivit sina filer."
       },
       "step9": {
         "title": "Installation klar!",

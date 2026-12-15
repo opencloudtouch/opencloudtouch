@@ -2118,6 +2118,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T82 — Kopplung: zwei Zeilen, ein Spinner, „OCT schreibt keine Dateien“, Ergebnis in Worten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Nach „Vollständige Überprüfung starten“ steht eine Liste: „Neustart abgeschlossen“ (Haken), „„Küche“ wird an OCT gekoppelt“ (der eine Spinner, fett); danach „An OCT gekoppelt“ (Haken) und die Prüfung läuft als nächste Zeile. Ein ruhiger Balken gleitet, ohne Restzeit. (2) Darunter: „Der Lautsprecher schreibt seine Dateien selbst. OCT schreibt keine Dateien auf ihn.“ (3) „Zurück“ ist gesperrt, Grund: „Zurück ist möglich, sobald die Kopplung fertig ist.“ (4) Am Ende steht ein grüner Hinweis „„Küche“ ist an OCT gekoppelt“ / „Der Lautsprecher hat seine Dateien geschrieben.“ über den Prüfergebnissen. |
+| **Altes Verhalten** | Ein Spinner mit „Vollständige Systemprüfung läuft …“, ohne Hinweis auf die Kopplung; „Zurück“ ohne Begründung. |
+| **Vorher** | Testgerät im Einrichtungsassistenten nach dem Neustart (T81). |
+
+**Schritte**
+1. „Vollständige Überprüfung starten“ drücken und die Liste beobachten.
+2. Währenddessen „Zurück“ ansehen.
+3. Nach dem Ende den grünen Hinweis lesen.
+
+**Erwartet**
+- Schritt 1: die Zeilen wechseln von „wird gekoppelt“ zu „gekoppelt“, dann läuft die Prüfung; nur ein drehender Spinner.
+- Schritt 2: „Zurück“ ist gesperrt und darunter steht der Grund.
+- Schritt 3: der Hinweis nennt das Gerät und sagt, dass der Lautsprecher seine Dateien geschrieben hat.
+
+**Nicht Teil dieses Eintrags:** (a) Der blaue Hinweis „Kam von einem anderen OCT: Seine 6 Presets und seine Medienserver sind unverändert“. Die Antwort der Kopplung sagt nicht, ob der Lautsprecher von einem anderen OCT kam, und nennt keine Preset-Zahl; ohne diese Daten bleibt der Hinweis weg. (b) Die Vorlage zeigt „gekoppelt“ und „wartet auf die Dateien“ als zwei getrennte Phasen; die Schnittstelle liefert beides in einem Aufruf, deshalb steht es in einer Zeile.
+
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die Ergebnis-Zeile erweitert, koppelt das Testgerät); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

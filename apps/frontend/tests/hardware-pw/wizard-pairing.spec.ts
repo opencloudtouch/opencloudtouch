@@ -154,6 +154,9 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
     await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });
+    // WizardPairing (T82): the result says what is true: the speaker wrote its own files
+    await expect(page.getByText(/^„.*“ ist an OCT gekoppelt$/)).toBeVisible();
+    await expect(page.getByText("Der Lautsprecher hat seine Dateien geschrieben.")).toBeVisible();
     // Plan W9: the summary shows the SSH choice and no backup, because step 3 was skipped
     await page.getByRole("button", { name: "Weiter" }).click();
     const summary = page.locator(".summary-list");

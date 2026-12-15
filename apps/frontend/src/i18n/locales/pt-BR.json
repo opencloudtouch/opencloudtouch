@@ -663,7 +663,14 @@
         "rebootBackBody": "O reinício terminou. Em seguida, o OCT emparelha o alto-falante.",
         "rebootTimeoutTitle": "O alto-falante não responde há 4 minutos",
         "rebootTimeoutBody": "Verifique se ele está ligado e conectado ao Wi-Fi. Depois, verifique de novo. Nada foi redefinido.",
-        "rebootLocked": "Não é possível durante o reinício."
+        "rebootLocked": "Não é possível durante o reinício.",
+        "pairRestartDone": "Reinício concluído",
+        "pairingNow": "“{{name}}” está sendo emparelhado com o OCT",
+        "paired": "Emparelhado com o OCT",
+        "pairHint": "O alto-falante grava os próprios arquivos. O OCT não grava arquivos nele.",
+        "pairLocked": "Você poderá voltar assim que o emparelhamento terminar.",
+        "pairedTitle": "“{{name}}” está emparelhado com o OCT",
+        "pairedBody": "O alto-falante gravou os arquivos."
       },
       "step9": {
         "title": "Configuração concluída!",

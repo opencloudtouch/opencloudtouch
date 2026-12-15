@@ -663,7 +663,14 @@
         "rebootBackBody": "Le redémarrage est terminé. OCT associe ensuite l'enceinte.",
         "rebootTimeoutTitle": "L'enceinte ne répond plus depuis 4 minutes",
         "rebootTimeoutBody": "Vérifiez qu'elle est alimentée et connectée au Wi-Fi, puis vérifiez à nouveau. Rien n'a été réinitialisé.",
-        "rebootLocked": "Impossible pendant le redémarrage."
+        "rebootLocked": "Impossible pendant le redémarrage.",
+        "pairRestartDone": "Redémarrage terminé",
+        "pairingNow": "« {{name}} » est associée à OCT",
+        "paired": "Associée à OCT",
+        "pairHint": "L'enceinte écrit ses fichiers elle-même. OCT n'écrit aucun fichier dessus.",
+        "pairLocked": "Vous pourrez revenir en arrière dès que l'association sera terminée.",
+        "pairedTitle": "« {{name}} » est associée à OCT",
+        "pairedBody": "L'enceinte a écrit ses fichiers."
       },
       "step9": {
         "title": "Configuration terminée !",

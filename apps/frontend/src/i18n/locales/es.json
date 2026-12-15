@@ -663,7 +663,14 @@
         "rebootBackBody": "El reinicio ha terminado. A continuación, OCT empareja el altavoz.",
         "rebootTimeoutTitle": "El altavoz no responde desde hace 4 minutos",
         "rebootTimeoutBody": "Comprueba que tiene corriente y está conectado a la Wi-Fi. Después, vuelve a comprobar. No se ha restablecido nada.",
-        "rebootLocked": "No es posible durante el reinicio."
+        "rebootLocked": "No es posible durante el reinicio.",
+        "pairRestartDone": "Reinicio terminado",
+        "pairingNow": "«{{name}}» se está emparejando con OCT",
+        "paired": "Emparejado con OCT",
+        "pairHint": "El altavoz escribe sus archivos por sí mismo. OCT no escribe ningún archivo en él.",
+        "pairLocked": "Podrás volver atrás en cuanto termine el emparejamiento.",
+        "pairedTitle": "«{{name}}» está emparejado con OCT",
+        "pairedBody": "El altavoz ha escrito sus archivos."
       },
       "step9": {
         "title": "¡Configuración completada!",

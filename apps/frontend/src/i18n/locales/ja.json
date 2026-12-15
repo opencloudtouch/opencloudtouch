@@ -663,7 +663,14 @@
         "rebootBackBody": "再起動が完了しました。次にOCTがスピーカーをペアリングします。",
         "rebootTimeoutTitle": "スピーカーが4分間応答していません",
         "rebootTimeoutBody": "電源が入っていて Wi-Fi に接続されているか確認し、もう一度確認してください。何もリセットされていません。",
-        "rebootLocked": "再起動中は操作できません。"
+        "rebootLocked": "再起動中は操作できません。",
+        "pairRestartDone": "再起動が完了しました",
+        "pairingNow": "「{{name}}」をOCTとペアリング中",
+        "paired": "OCTとペアリングしました",
+        "pairHint": "ファイルはスピーカー自身が書き込みます。OCTがスピーカーにファイルを書き込むことはありません。",
+        "pairLocked": "ペアリングが終わると戻れます。",
+        "pairedTitle": "「{{name}}」はOCTとペアリングされています",
+        "pairedBody": "スピーカーがファイルを書き込みました。"
       },
       "step9": {
         "title": "セットアップ完了！",

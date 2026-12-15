@@ -119,6 +119,8 @@ export default function Step8Verification({
   const [rebootState, setRebootState] = useWizardState<RebootState>("verify:reboot", "idle");
   // Mirror of what the wait has seen, for the words only: the speaker was gone (the polling itself is unchanged)
   const [goneSeen, setGoneSeen] = useState(false);
+  // Which part of the pairing runs, for the words only: pairing (and the speaker writing its files), then the check
+  const [pairStage, setPairStage] = useState<"pairing" | "verifying">("pairing");
   const [checkingAgain, setCheckingAgain] = useState(false);
   const [rebootError, setRebootError] = useWizardState("verify:rebootError", "");
 
@@ -305,6 +307,7 @@ export default function Step8Verification({
   };
 
   const handleFullVerification = async () => {
+    setPairStage("pairing");
     setSetupPhase("post_reboot_verify");
     setVerifyChecks([]);
     setTestResults([]);
@@ -321,6 +324,7 @@ export default function Step8Verification({
         return;
       }
 
+      setPairStage("verifying");
       // Run verify_setup (comprehensive checks)
       const verResult = await verifySetup({
         device_ip: deviceIp,
@@ -406,7 +410,9 @@ export default function Step8Verification({
       previousDisabledReason={
         rebootState === "waiting" || rebootState === "rebooting"
           ? t("setup.wizard.step8.rebootLocked")
-          : undefined
+          : setupPhase === "post_reboot_verify"
+            ? t("setup.wizard.step8.pairLocked")
+            : undefined
       }
       isNextDisabled={!allTestsPassed}
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}
@@ -681,15 +687,45 @@ export default function Step8Verification({
         )}
 
         {setupPhase === "post_reboot_verify" && (
-          <div className="verify-status wz-status" role="status" aria-live="polite">
-            <span className="spinner-small" />
-            {t("setup.wizard.step8.fullVerifying", "Running full system verification...")}
-          </div>
+          <output className="verify-status">
+            <ul className="wz-lines">
+              <StatusLine state="done">{t("setup.wizard.step8.pairRestartDone")}</StatusLine>
+              {pairStage === "pairing" ? (
+                <StatusLine state="run">
+                  {t("setup.wizard.step8.pairingNow", { name: deviceName })}
+                </StatusLine>
+              ) : (
+                <>
+                  <StatusLine state="done">{t("setup.wizard.step8.paired")}</StatusLine>
+                  <StatusLine state="run">
+                    {t("setup.wizard.step8.fullVerifying", "Running full system verification...")}
+                  </StatusLine>
+                </>
+              )}
+            </ul>
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
+            </span>
+            {/* The speaker writes its own files: OCT writes none to it in this step */}
+            <span className="reboot-status-hint">{t("setup.wizard.step8.pairHint")}</span>
+          </output>
         )}
 
         {/* Combined Results: verify_setup checks + DNS tests */}
         {setupPhase === "done" && (
           <>
+            {/* Pairing came first and succeeded: the checks below follow from it */}
+            <output className="wz-status wz-status--success pairing-done">
+              <span className="wz-icon" aria-hidden="true">
+                {Icon.CircleCheck()}
+              </span>
+              <div className="wz-status-body">
+                <strong className="wz-status-title">
+                  {t("setup.wizard.step8.pairedTitle", { name: deviceName })}
+                </strong>
+                <p>{t("setup.wizard.step8.pairedBody")}</p>
+              </div>
+            </output>
             {/* Grouped Verify Checks */}
             {verifyChecks.length > 0 && (
               <div className="verify-checklist">
