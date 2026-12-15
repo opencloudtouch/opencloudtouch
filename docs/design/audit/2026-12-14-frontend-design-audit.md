@@ -813,3 +813,70 @@ Supporting commits: `0154239` (translations for all 10 locales), `2a40248` (test
 - Alarms status line is still mounted pre-filled (SET-07).
 - Restore and wizard state are still lost on page reload (REC-05, WIZ-01, WIZ-02); needs the store from §5.2 and the run id from decision 1.
 - One shared rule for headings focused from code (`[tabindex="-1"]:focus`) could replace per-step rules in the wizard CSS.
+
+### 8.3 Batch 2 (2026-12-15)
+
+| ID       | Status  | Commit    | Note                                                                                                                                          |
+| -------- | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| WIZ-03   | done    | `1d9859a` | real device / AT open                                                                                                                         |
+| WIZ-04   | done    | `1d9859a` | real device / AT open                                                                                                                         |
+| WIZ-05   | done    | `1d9859a` | real device / AT open                                                                                                                         |
+| WIZ-15   | done    | `1d9859a` | real device / AT open                                                                                                                         |
+| WIZ-16   | done    | `1d9859a` | real device / AT open                                                                                                                         |
+| REC-09   | done    | `f9ccd72` | real device / AT open                                                                                                                         |
+| REC-10   | done    | `f9ccd72` | real device / AT open                                                                                                                         |
+| REC-12   | done    | `f9ccd72` | real device / AT open                                                                                                                         |
+| REC-13   | done    | `f9ccd72` | real device / AT open                                                                                                                         |
+| REC-14   | done    | `f9ccd72` | real device / AT open                                                                                                                         |
+| RADIO-01 | done    | `35a3730` | real device / AT open                                                                                                                         |
+| RADIO-02 | done    | `35a3730` | real device / AT open                                                                                                                         |
+| RADIO-09 | done    | `35a3730` | real device / AT open                                                                                                                         |
+| RADIO-10 | done    | `35a3730` | real device / AT open                                                                                                                         |
+| RADIO-11 | done    | `35a3730` | real device / AT open                                                                                                                         |
+| SET-03   | done    | `675e52d` | real device / AT open                                                                                                                         |
+| SET-04   | done    | `675e52d` | real device / AT open                                                                                                                         |
+| SET-06   | done    | `675e52d` | real device / AT open                                                                                                                         |
+| SET-07   | done    | `675e52d` | real device / AT open                                                                                                                         |
+| SET-08   | done    | `675e52d` | real device / AT open                                                                                                                         |
+| SET-11   | done    | `79470d1` | real device / AT open                                                                                                                         |
+| SET-13   | done    | `79470d1` | real device / AT open                                                                                                                         |
+| SET-14   | done    | `79470d1` | real device / AT open                                                                                                                         |
+| SET-20   | partial | `79470d1` | partial: frontend list derived from package.json (minimum versions); backend list still incomplete; real device / AT open                     |
+| FOUND-09 | done    | `79470d1` | real device / AT open                                                                                                                         |
+| DLNA-02  | done    | `1c6a33d` | real device / AT open                                                                                                                         |
+| DLNA-06  | done    | `1c6a33d` | DS DlnaServers rule still to be changed; real device / AT open                                                                                |
+| DLNA-07  | done    | `1c6a33d` | real device / AT open                                                                                                                         |
+| DLNA-09  | done    | `1c6a33d` | real device / AT open                                                                                                                         |
+| DLNA-10  | done    | `1c6a33d` | real device / AT open                                                                                                                         |
+| DEV-09   | partial | `0324071` | partial: if some devices save and others fail, the welcome redirect hides the failures; Settings scan still toast-only; real device / AT open |
+| DEV-10   | done    | `0324071` | real device / AT open                                                                                                                         |
+| DEV-13   | done    | `0324071` | real device / AT open                                                                                                                         |
+| PLAY-05  | done    | `0324071` | real device / AT open                                                                                                                         |
+| PLAY-06  | done    | `0324071` | real device / AT open                                                                                                                         |
+| PLAY-08  | done    | `3ab06e6` | real device / AT open                                                                                                                         |
+| PLAY-09  | done    | `3ab06e6` | real device / AT open                                                                                                                         |
+| PLAY-10  | done    | `3ab06e6` | real device / AT open                                                                                                                         |
+| PLAY-11  | partial | `3ab06e6` | partial: now-playing rows fixed; .pr-name in PresetRow.css still single-line nowrap; real device / AT open                                    |
+| I18N-05  | done    | `3ab06e6` | real device / AT open                                                                                                                         |
+| ZONE-02  | done    | `c933589` | as decided: master fixed in edit mode, no false success; real device / AT open                                                                |
+| ZONE-08  | done    | `c933589` | real device / AT open                                                                                                                         |
+| ZONE-12  | done    | `c933589` | real device / AT open                                                                                                                         |
+| ZONE-13  | done    | `c933589` | real device / AT open                                                                                                                         |
+| ZONE-14  | done    | `c933589` | real device / AT open                                                                                                                         |
+| SHELL-08 | done    | `4d6702b` | banner in its own labelled section, not inside header; real device / AT open                                                                  |
+| SHELL-09 | done    | `4d6702b` | real device / AT open                                                                                                                         |
+| SHELL-13 | done    | `4d6702b` | real device / AT open                                                                                                                         |
+| SHELL-14 | done    | `4d6702b` | real device / AT open                                                                                                                         |
+| FOUND-05 | done    | `4d6702b` | real device / AT open                                                                                                                         |
+
+Supporting commit: `8a509f7` (translations for all 10 locales, 19 unused keys removed).
+
+### 8.4 Follow-ups found during batch 2
+
+- Polish plurals: locales only have `_one`/`_other`, so Polish counts 0, 2–4 and 5+ fall back to English. The i18n parity test must accept `_few`/`_many` before they can be added (relates to I18N-01).
+- Backup scan errors are recognised by their English wording; the backend should return an `error_code` in `ScanBackupsResponse`.
+- `BackupResponse.volumes` is untyped in the OpenAPI schema; a typed model would replace the local type guard.
+- The setup-wizard tracker shows a never-attempted backup as "skipped" (dashed green ring); it may need a neutral variant.
+- "Connect now" in the connection banner disappears after a click and focus falls to body.
+- `ui-badge--neutral` has no CSS rule.
+- Design System entries are missing for `InlineRename`, the log-level radio group, the shared status vocabulary and the stereo progress step.
