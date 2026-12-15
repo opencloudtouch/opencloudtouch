@@ -652,7 +652,11 @@
         "phaseVerify": "Verificar",
         "nextDisabled": "Conclua primeiro todas as verificações com sucesso.",
         "finalizeLanguageSet": "Idioma da caixa de som definido (ela não acorda mais no modo de configuração)",
-        "finalizeLanguageFailed": "Não foi possível definir o idioma da caixa de som; você pode defini-lo depois no diagnóstico do dispositivo"
+        "finalizeLanguageFailed": "Não foi possível definir o idioma da caixa de som; você pode defini-lo depois no diagnóstico do dispositivo",
+        "resetTitle": "A verificação recomeça",
+        "resetBody": "Você repetiu uma etapa anterior. O alto-falante será verificado de novo.",
+        "notChecked": "{{name}}: ainda não verificado",
+        "btnStartVerify": "Iniciar verificação"
       },
       "step9": {
         "title": "Configuração concluída!",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Etapa {{current}} de {{total}}",
-    "backLocked": "Você poderá voltar assim que esta etapa terminar."
+    "backLocked": "Você poderá voltar assim que esta etapa terminar.",
+    "repeatCost": "Depois, a etapa “Verificação” recomeça do início."
   },
   "restore": {
     "steps": {

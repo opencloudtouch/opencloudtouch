@@ -652,7 +652,11 @@
         "phaseVerify": "Verifica",
         "nextDisabled": "Completa prima con successo tutti i controlli.",
         "finalizeLanguageSet": "Lingua dell'altoparlante impostata (non si riattiva più in modalità di configurazione)",
-        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo"
+        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo",
+        "resetTitle": "La verifica ricomincia",
+        "resetBody": "Hai ripetuto un passaggio precedente. Lo speaker viene controllato di nuovo.",
+        "notChecked": "{{name}}: non ancora controllato",
+        "btnStartVerify": "Avvia la verifica"
       },
       "step9": {
         "title": "Configurazione completata!",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Passo {{current}} di {{total}}",
-    "backLocked": "Potrai tornare indietro appena questo passaggio sarà concluso."
+    "backLocked": "Potrai tornare indietro appena questo passaggio sarà concluso.",
+    "repeatCost": "Dopo, il passaggio «Verifica» ricomincia da capo."
   },
   "restore": {
     "steps": {

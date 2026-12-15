@@ -652,7 +652,11 @@
         "phaseVerify": "Kontrollera",
         "nextDisabled": "Slutför först alla kontroller.",
         "finalizeLanguageSet": "Högtalarens språk inställt (den vaknar inte längre i installationsläget)",
-        "finalizeLanguageFailed": "Högtalarens språk kunde inte ställas in; det går att göra senare i enhetsdiagnosen"
+        "finalizeLanguageFailed": "Högtalarens språk kunde inte ställas in; det går att göra senare i enhetsdiagnosen",
+        "resetTitle": "Kontrollen börjar om",
+        "resetBody": "Du upprepade ett tidigare steg. Högtalaren kontrolleras igen.",
+        "notChecked": "{{name}}: inte kontrollerat än",
+        "btnStartVerify": "Starta kontrollen"
       },
       "step9": {
         "title": "Installation klar!",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Steg {{current}} av {{total}}",
-    "backLocked": "Du kan gå tillbaka så snart steget är klart."
+    "backLocked": "Du kan gå tillbaka så snart steget är klart.",
+    "repeatCost": "Steget ”Kontroll” börjar därefter om från början."
   },
   "restore": {
     "steps": {

@@ -783,6 +783,22 @@
   color: var(--color-text-secondary);
 }
 
+/* repeat of a finished step: nested panel, the cost sits at the button */
+.wz-repeat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--bg-tertiary);
+  border-radius: var(--border-radius-md);
+}
+.wz-repeat-cost {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
 /* form fields */
 .wz-field {
   display: flex;

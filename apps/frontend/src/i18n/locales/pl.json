@@ -652,7 +652,11 @@
         "phaseVerify": "Weryfikacja",
         "nextDisabled": "Najpierw pomyślnie ukończ wszystkie testy.",
         "finalizeLanguageSet": "Język głośnika ustawiony (nie budzi się już w trybie konfiguracji)",
-        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia"
+        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia",
+        "resetTitle": "Sprawdzanie zaczyna się od nowa",
+        "resetBody": "Powtórzono wcześniejszy krok. Głośnik zostanie sprawdzony ponownie.",
+        "notChecked": "{{name}}: jeszcze nie sprawdzono",
+        "btnStartVerify": "Rozpocznij sprawdzanie"
       },
       "step9": {
         "title": "Konfiguracja zakończona!",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Krok {{current}} z {{total}}",
-    "backLocked": "Powrót będzie możliwy, gdy ten krok się zakończy."
+    "backLocked": "Powrót będzie możliwy, gdy ten krok się zakończy.",
+    "repeatCost": "Krok „Sprawdzanie” zaczyna się potem od nowa."
   },
   "restore": {
     "steps": {

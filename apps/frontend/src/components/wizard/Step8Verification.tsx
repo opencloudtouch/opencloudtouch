@@ -137,6 +137,8 @@ export default function Step8Verification({
   );
   const [verifyChecks, setVerifyChecks] = useWizardState<VerifyCheck[]>("verify:checks", []);
   const [setupError, setSetupError] = useWizardState("verify:error", "");
+  // Set by the wizard when an earlier step was repeated after a check had started: this step begins again
+  const [restarted, setRestarted] = useWizardState("verify:reset", false);
   const busy =
     setupPhase === "finalizing" ||
     setupPhase === "post_reboot_verify" ||
@@ -254,6 +256,7 @@ export default function Step8Verification({
   };
 
   const handleFinalizeAndVerify = async () => {
+    setRestarted(false);
     setSetupPhase("finalizing");
     setSetupError("");
     setFinalizeResult(null);
@@ -401,29 +404,57 @@ export default function Step8Verification({
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}
     >
       <div className="verification">
-        <ol className="verify-phases">
-          {PHASES.map((p) => {
-            const state = phaseState(p.n);
-            return (
-              <li
-                key={p.n}
-                className={`verify-phase verify-phase--${state}`}
-                aria-current={state === "active" ? "step" : undefined}
-              >
-                <span className="verify-phase-num" aria-hidden="true">
-                  {state === "done" ? Icon.Check(14) : p.n}
-                </span>
-                <span className="verify-phase-label">{t(p.key, p.fallback)}</span>
-              </li>
-            );
-          })}
-        </ol>
+        {restarted && setupPhase === "idle" ? (
+          <>
+            <div className="wz-status" role="status">
+              <span className="wz-icon" aria-hidden="true">
+                {Icon.Info(22)}
+              </span>
+              <div className="wz-status-body">
+                <strong className="wz-status-title">{t("setup.wizard.step8.resetTitle")}</strong>
+                <p>{t("setup.wizard.step8.resetBody")}</p>
+              </div>
+            </div>
+            <ul className="verify-checklist">
+              {PHASES.map((p) => (
+                <li key={p.n} className="verify-check-item">
+                  <span className="check-icon wz-icon" aria-hidden="true">
+                    {Icon.CircleHelp(18)}
+                  </span>
+                  <span className="check-message">
+                    {t("setup.wizard.step8.notChecked", { name: t(p.key, p.fallback) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <ol className="verify-phases">
+            {PHASES.map((p) => {
+              const state = phaseState(p.n);
+              return (
+                <li
+                  key={p.n}
+                  className={`verify-phase verify-phase--${state}`}
+                  aria-current={state === "active" ? "step" : undefined}
+                >
+                  <span className="verify-phase-num" aria-hidden="true">
+                    {state === "done" ? Icon.Check(14) : p.n}
+                  </span>
+                  <span className="verify-phase-label">{t(p.key, p.fallback)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
 
         {/* Phase 1: Finalize Section */}
         {setupPhase === "idle" && (
           <div className="finalize-section">
             <button className="btn btn-primary" onClick={handleFinalizeAndVerify}>
-              {t("setup.wizard.step8.btnFinalize", "Finalize Device Setup")}
+              {restarted
+                ? t("setup.wizard.step8.btnStartVerify")
+                : t("setup.wizard.step8.btnFinalize", "Finalize Device Setup")}
             </button>
           </div>
         )}

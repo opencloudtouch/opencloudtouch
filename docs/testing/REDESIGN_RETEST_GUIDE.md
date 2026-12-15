@@ -2068,6 +2068,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T80 — Zurück zu einem fertigen Schritt: Ergebnis bleibt, Wiederholen als zweite Wahl mit Kosten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Der Knopf, mit dem man einen fertigen Schritt wiederholt („Weiteres Backup erstellen“, „Konfiguration erneut anwenden“, „Hosts-Datei erneut ändern“, „NTP-Server erneut setzen“), ist ein Rahmenknopf in einem ruhigen Kasten; der einzige blaue Knopf bleibt „Weiter“. (2) Direkt unter dem Wiederholen-Knopf steht, was es kostet: „Der Schritt „Prüfung“ beginnt danach von vorn.“ (bei den drei Schritten, die den Lautsprecher ändern; beim Backup steht nichts, denn es setzt die Prüfung nicht zurück). (3) Läuft die Aktion, sind „Zurück“ und „Weiter“ gesperrt und der Grund steht darunter („Zurück ist möglich, sobald der Schritt fertig ist.“); beim Backup gibt es nur noch einen Spinner. (4) Wurde nach einer begonnenen Prüfung ein früherer Schritt wiederholt, öffnet „Überprüfung & Test“ mit dem Hinweis „Prüfung beginnt von vorn“, drei Zeilen „… noch nicht geprüft“ (mit Fragezeichen-Symbol, keine leeren Punkte) und dem Knopf „Prüfung starten“. |
+| **Altes Verhalten** | Der Wiederholen-Knopf war ein grauer Zweitknopf ohne Kasten und ohne Hinweis auf die Folgen; „Zurück“ war beim Lauf grau ohne Begründung; die Prüfung öffnete nach einer Wiederholung leer mit „Geräte-Setup abschließen“, ohne zu sagen, dass sie neu beginnt. |
+| **Vorher** | Testgerät im Einrichtungsassistenten, USB-Stick im Gerät; die Schritte bis zur Konfiguration sind durchlaufen. |
+
+**Schritte**
+1. Im Schritt „Backup“ ein Backup erstellen und während des Laufs „Zurück“ ansehen.
+2. Nach dem Ende: „Zurück“, dann wieder „Weiter“. Den Knopf „Weiteres Backup erstellen“ ansehen.
+3. Im Schritt „Konfiguration“ die Konfiguration anwenden, dann den Knopf „Konfiguration erneut anwenden“ ansehen.
+4. Bis zur Prüfung gehen, sie starten (nur bis zum Neustart), zurück zur Konfiguration, sie erneut anwenden und wieder bis zur Prüfung gehen.
+
+**Erwartet**
+- Schritt 1: „Zurück“ und „Weiter“ sind gesperrt, darunter steht der Grund mit Schloss; nur ein Spinner.
+- Schritt 2: das Ergebnis steht da wie verlassen, es startet nichts neu; der Wiederholen-Knopf ist ein Rahmenknopf im Kasten, ohne Kostenzeile.
+- Schritt 3: der Kasten nennt unter dem Knopf, dass die Prüfung danach von vorn beginnt.
+- Schritt 4: die Prüfung zeigt „Prüfung beginnt von vorn“, dreimal „noch nicht geprüft“ und den Knopf „Prüfung starten“.
+
+**Nicht Teil dieses Eintrags:** die Anzeige, welcher Schritt wiederholt wurde („Du hast „Konfiguration“ erneut ausgeführt“): der Hinweis sagt allgemein „einen früheren Schritt“, weil der Assistent nicht festhält, welcher es war; die Zeilen der Vorlage („Erreichbarkeit“, „Kopplung an OCT“) heißen hier wie die drei Abschnitte der Prüfung (Einrichten, Neustart, Prüfen).
+
+**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, `Step8Verification.test.tsx`, `pages/SetupWizard.test.tsx`, `WizardStep.test.tsx`. Hardware: `tests/hardware-pw/wizard-revisit.spec.ts` (schreibt ein Backup auf den USB-Stick des Geräts, braucht die Gerätefreigabe); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -11,6 +11,7 @@ import "./wizard-base.css";
 import "./Step7NtpPatch.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
+import RepeatPanel from "./RepeatPanel";
 
 interface Step7Props {
   readonly deviceIp: string;
@@ -90,23 +91,25 @@ export default function Step7NtpPatch({
           />
           <small className="ntp-hint wz-hint">{t("setup.wizard.step7.serverHint")}</small>
 
-          <button
-            className={`btn ${done ? "btn-secondary" : "btn-primary"} ntp-patch-btn`}
-            onClick={handlePatch}
-            disabled={patching || !ntpServer.trim()}
-          >
-            {patching ? (
-              <>
-                <span className="spinner-small" />
-                {t("setup.wizard.step7.btnPatching")}
-              </>
-            ) : (
-              <>
-                {Icon.Clock(20)}{" "}
-                {done ? t("setup.wizard.step7.btnPatchAgain") : t("setup.wizard.step7.btnPatch")}
-              </>
-            )}
-          </button>
+          <RepeatPanel finished={done} cost={t("setup.repeatCost")}>
+            <button
+              className={`btn ${done ? "btn-outline" : "btn-primary"} ntp-patch-btn`}
+              onClick={handlePatch}
+              disabled={patching || !ntpServer.trim()}
+            >
+              {patching ? (
+                <>
+                  <span className="spinner-small" />
+                  {t("setup.wizard.step7.btnPatching")}
+                </>
+              ) : (
+                <>
+                  {Icon.Clock(20)}{" "}
+                  {done ? t("setup.wizard.step7.btnPatchAgain") : t("setup.wizard.step7.btnPatch")}
+                </>
+              )}
+            </button>
+          </RepeatPanel>
         </div>
 
         {error && (

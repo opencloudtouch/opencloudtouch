@@ -15,6 +15,7 @@ import "./wizard-base.css";
 import "./Step4Backup.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
+import RepeatPanel from "./RepeatPanel";
 
 /** Format seconds into human-readable "Xm Ys" / "Xs" using i18n */
 function formatDuration(
@@ -98,22 +99,21 @@ export default function Step4Backup({
           <h3 className="backup-title">{t("setup.wizard.step4.sectionTitle")}</h3>
           <p className="backup-info">{t("setup.wizard.step4.backupInfo")}</p>
 
-          <button
-            className={`btn ${done ? "btn-secondary" : "btn-primary"} backup-create-btn`}
-            onClick={handleCreateBackup}
-            disabled={creating}
-          >
-            {creating ? (
-              <>
-                <span className="spinner-small" />
-                {t("setup.wizard.step4.btnCreating")}
-              </>
-            ) : (
-              <>
-                {error ? Icon.Rotate() : Icon.Save()} {backupButtonLabel}
-              </>
-            )}
-          </button>
+          <RepeatPanel finished={done}>
+            <button
+              className={`btn ${done ? "btn-outline" : "btn-primary"} backup-create-btn`}
+              onClick={handleCreateBackup}
+              disabled={creating}
+            >
+              {creating ? (
+                t("setup.wizard.step4.btnCreating")
+              ) : (
+                <>
+                  {error ? Icon.Rotate() : Icon.Save()} {backupButtonLabel}
+                </>
+              )}
+            </button>
+          </RepeatPanel>
         </div>
 
         {/* Backup Progress/Error */}

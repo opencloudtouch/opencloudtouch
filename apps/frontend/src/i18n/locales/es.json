@@ -652,7 +652,11 @@
         "phaseVerify": "Verificar",
         "nextDisabled": "Completa primero todas las comprobaciones con éxito.",
         "finalizeLanguageSet": "Idioma del altavoz configurado (ya no se activa en modo de configuración)",
-        "finalizeLanguageFailed": "No se pudo configurar el idioma del altavoz; puedes hacerlo más tarde en el diagnóstico del dispositivo"
+        "finalizeLanguageFailed": "No se pudo configurar el idioma del altavoz; puedes hacerlo más tarde en el diagnóstico del dispositivo",
+        "resetTitle": "La verificación empieza de nuevo",
+        "resetBody": "Has repetido un paso anterior. El altavoz se vuelve a comprobar.",
+        "notChecked": "{{name}}: aún sin comprobar",
+        "btnStartVerify": "Iniciar verificación"
       },
       "step9": {
         "title": "¡Configuración completada!",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Paso {{current}} de {{total}}",
-    "backLocked": "Podrás volver atrás en cuanto termine este paso."
+    "backLocked": "Podrás volver atrás en cuanto termine este paso.",
+    "repeatCost": "Después, el paso «Verificación» empieza de nuevo."
   },
   "restore": {
     "steps": {

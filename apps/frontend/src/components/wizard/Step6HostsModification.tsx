@@ -12,6 +12,7 @@ import "./wizard-base.css";
 import "./Step6HostsModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
+import RepeatPanel from "./RepeatPanel";
 
 interface Step6Props {
   deviceId: string;
@@ -172,23 +173,27 @@ export default function Step6HostsModification({
             </div>
           </div>
 
-          <button
-            className={`btn ${done ? "btn-secondary" : "btn-primary"} hosts-modify-btn`}
-            onClick={handleModifyHosts}
-            disabled={modifying || !customIp || selectedDomains.length === 0}
-          >
-            {modifying ? (
-              <>
-                <span className="spinner-small" />
-                {t("setup.wizard.step6.btnModifying")}
-              </>
-            ) : (
-              <>
-                {Icon.Globe(20)}{" "}
-                {done ? t("setup.wizard.step6.btnModifyAgain") : t("setup.wizard.step6.btnModify")}
-              </>
-            )}
-          </button>
+          <RepeatPanel finished={done} cost={t("setup.repeatCost")}>
+            <button
+              className={`btn ${done ? "btn-outline" : "btn-primary"} hosts-modify-btn`}
+              onClick={handleModifyHosts}
+              disabled={modifying || !customIp || selectedDomains.length === 0}
+            >
+              {modifying ? (
+                <>
+                  <span className="spinner-small" />
+                  {t("setup.wizard.step6.btnModifying")}
+                </>
+              ) : (
+                <>
+                  {Icon.Globe(20)}{" "}
+                  {done
+                    ? t("setup.wizard.step6.btnModifyAgain")
+                    : t("setup.wizard.step6.btnModify")}
+                </>
+              )}
+            </button>
+          </RepeatPanel>
         </div>
 
         {/* Error */}

@@ -213,8 +213,12 @@ vi.mock("../../../src/components/wizard/Step8Verification", async () => {
       octIp?: string;
     }) {
       const [passed, setPassed] = useWizardState("verify:passed", false);
+      const [phase, setPhase] = useWizardState("verify:phase", "idle");
+      const [restarted] = useWizardState("verify:reset", false);
       return (
         <div data-testid="step8-verify">
+          <span data-testid="verify-restarted">{restarted ? "restarted" : "first"}</span>
+          <button onClick={() => setPhase("done")}>Verify starten ({phase})</button>
           <span data-testid="verify-passed">{passed ? "passed" : "open"}</span>
           <button onClick={() => setPassed(true)}>Verify bestehen</button>
           <button onClick={onPrevious}>Verify zurück</button>
@@ -528,6 +532,30 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       click(/hosts weiter/i);
       click(/ntp weiter/i);
       expect(await screen.findByTestId("verify-passed")).toHaveTextContent("open");
+    });
+
+    it("says that the check begins again only when it had started", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config anwenden/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      // nothing had been checked yet: nothing to begin again
+      expect(await screen.findByTestId("verify-restarted")).toHaveTextContent("first");
+
+      click(/verify starten/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config anwenden/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-restarted")).toHaveTextContent("restarted");
     });
 
     it("resets the check when the hosts file is changed again", async () => {

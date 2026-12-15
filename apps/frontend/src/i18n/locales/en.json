@@ -652,7 +652,11 @@
         "phaseVerify": "Verify",
         "nextDisabled": "Please complete all checks successfully first.",
         "finalizeLanguageSet": "Speaker language set (it no longer wakes into setup mode)",
-        "finalizeLanguageFailed": "Speaker language could not be set; you can set it later in the device diagnostics"
+        "finalizeLanguageFailed": "Speaker language could not be set; you can set it later in the device diagnostics",
+        "resetTitle": "Verification starts over",
+        "resetBody": "You repeated an earlier step. The speaker is checked again.",
+        "notChecked": "{{name}}: not checked yet",
+        "btnStartVerify": "Start verification"
       },
       "step9": {
         "title": "Setup complete!",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Step {{current}} of {{total}}",
-    "backLocked": "Back is possible as soon as this step is finished."
+    "backLocked": "Back is possible as soon as this step is finished.",
+    "repeatCost": "The \"Verification\" step starts over afterwards."
   },
   "restore": {
     "steps": {

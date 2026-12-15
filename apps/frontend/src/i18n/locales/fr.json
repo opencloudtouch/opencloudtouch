@@ -652,7 +652,11 @@
         "phaseVerify": "Vérifier",
         "nextDisabled": "Veuillez d'abord réussir toutes les vérifications.",
         "finalizeLanguageSet": "Langue de l'enceinte définie (elle ne se réveille plus en mode configuration)",
-        "finalizeLanguageFailed": "La langue de l'enceinte n'a pas pu être définie ; vous pourrez la définir plus tard dans le diagnostic de l'appareil"
+        "finalizeLanguageFailed": "La langue de l'enceinte n'a pas pu être définie ; vous pourrez la définir plus tard dans le diagnostic de l'appareil",
+        "resetTitle": "La vérification recommence",
+        "resetBody": "Vous avez répété une étape précédente. L'enceinte est vérifiée à nouveau.",
+        "notChecked": "{{name}} : pas encore vérifié",
+        "btnStartVerify": "Lancer la vérification"
       },
       "step9": {
         "title": "Configuration terminée !",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Étape {{current}} sur {{total}}",
-    "backLocked": "Vous pourrez revenir en arrière dès que cette étape sera terminée."
+    "backLocked": "Vous pourrez revenir en arrière dès que cette étape sera terminée.",
+    "repeatCost": "L'étape « Vérification » recommence ensuite depuis le début."
   },
   "restore": {
     "steps": {

@@ -21,6 +21,7 @@ import "./Step5ConfigModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { isApiErrorInstance } from "../../api/types";
 import { useWizardState } from "../../hooks/useWizardState";
+import RepeatPanel from "./RepeatPanel";
 
 interface Step5Props {
   deviceId: string;
@@ -428,25 +429,27 @@ export default function Step5ConfigModification({
               </div>
             </div>
 
-            <button
-              className={`btn ${modifyData?.success ? "btn-secondary" : "btn-primary"} config-modify-btn`}
-              onClick={() => handleModifyConfig()}
-              disabled={modifying || !customUrl}
-            >
-              {modifying ? (
-                <>
-                  <span className="spinner-small" />
-                  {t("setup.wizard.step5.btnApplying")}
-                </>
-              ) : (
-                <>
-                  {Icon.Settings(20)}{" "}
-                  {modifyData?.success
-                    ? t("setup.wizard.step5.btnApplyAgain")
-                    : t("setup.wizard.step5.btnApply")}
-                </>
-              )}
-            </button>
+            <RepeatPanel finished={Boolean(modifyData?.success)} cost={t("setup.repeatCost")}>
+              <button
+                className={`btn ${modifyData?.success ? "btn-outline" : "btn-primary"} config-modify-btn`}
+                onClick={() => handleModifyConfig()}
+                disabled={modifying || !customUrl}
+              >
+                {modifying ? (
+                  <>
+                    <span className="spinner-small" />
+                    {t("setup.wizard.step5.btnApplying")}
+                  </>
+                ) : (
+                  <>
+                    {Icon.Settings(20)}{" "}
+                    {modifyData?.success
+                      ? t("setup.wizard.step5.btnApplyAgain")
+                      : t("setup.wizard.step5.btnApply")}
+                  </>
+                )}
+              </button>
+            </RepeatPanel>
           </div>
         )}
 

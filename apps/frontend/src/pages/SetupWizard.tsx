@@ -252,7 +252,12 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
 
   /** Steps 4 to 6 changed the speaker: it needs a new restart, so the restart-and-check step starts over. */
   const resetVerification = () => {
+    // Say so only when a check had started (or this already was said): else there is nothing to begin again
+    const phase = memory.get("verify:phase");
+    const restarted =
+      (phase !== undefined && phase !== "idle") || memory.get("verify:reset") === true;
     forgetWizardState(memory, "verify:");
+    if (restarted) memory.set("verify:reset", true);
     setCompletedSteps((prev) => prev.filter((id) => id !== 7));
   };
 

@@ -120,7 +120,7 @@ describe("Wizard i18n — English (default)", () => {
   it("Step 1 — USB preparation renders in English", () => {
     visitEn(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER`);
     cy.wait("@getDevices");
-    cy.contains("Step 1").should("exist");
+    cy.get("ol[aria-label='Step 1 of 8']").should("exist");
     cy.contains("Prepare USB drive").should("exist");
     // No German strings visible
     cy.contains("USB-Stick vorbereiten").should("not.exist");

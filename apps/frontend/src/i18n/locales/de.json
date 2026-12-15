@@ -652,7 +652,11 @@
         "phaseVerify": "Prüfen",
         "nextDisabled": "Bitte zuerst alle Prüfungen erfolgreich abschließen.",
         "finalizeLanguageSet": "Sprache des Lautsprechers eingestellt (er wacht nicht mehr im Einrichtungsmodus auf)",
-        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose"
+        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose",
+        "resetTitle": "Prüfung beginnt von vorn",
+        "resetBody": "Du hast einen früheren Schritt erneut ausgeführt. Der Lautsprecher wird neu geprüft.",
+        "notChecked": "{{name}}: noch nicht geprüft",
+        "btnStartVerify": "Prüfung starten"
       },
       "step9": {
         "title": "Setup abgeschlossen!",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "Schritt {{current}} von {{total}}",
-    "backLocked": "Zurück ist möglich, sobald der Schritt fertig ist."
+    "backLocked": "Zurück ist möglich, sobald der Schritt fertig ist.",
+    "repeatCost": "Der Schritt „Prüfung“ beginnt danach von vorn."
   },
   "restore": {
     "steps": {

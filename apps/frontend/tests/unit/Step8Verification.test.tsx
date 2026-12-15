@@ -149,6 +149,20 @@ describe("Step8Verification", () => {
   // Finalize — success path
   // ===================================================================
 
+  it("opens in its reset state after an earlier step was repeated", () => {
+    const memory = new Map<string, unknown>([["verify:reset", true]]);
+    render(
+      <WizardMemoryContext value={memory}>
+        <Step8Verification {...defaultProps} />
+      </WizardMemoryContext>
+    );
+    expect(screen.getByText("Verification starts over")).toBeInTheDocument();
+    // every check says in words that it has not run (no empty dots)
+    expect(screen.getAllByText(/: not checked yet$/)).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Start verification" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /finalize/i })).toBeNull();
+  });
+
   it("calls finalizeDevice with correct device_ip and device_id", async () => {
     mockSuccessFlow();
 

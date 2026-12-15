@@ -751,6 +751,10 @@ describe("wizard steps keep their result when the user comes back", () => {
     expect(detectStrategy).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/Server URL/i)).toHaveValue("192.168.1.60");
     expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+    // the repeat is the second choice, with its cost right under it
+    const again = screen.getByRole("button", { name: /Apply configuration again/i });
+    expect(again).toHaveClass("btn-outline");
+    expect(again.closest(".wz-repeat")).toHaveTextContent(/"Verification" step starts over/);
     await click(/Apply configuration again/i);
     expect(modifyConfig).toHaveBeenCalledTimes(2);
   });
@@ -763,6 +767,9 @@ describe("wizard steps keep their result when the user comes back", () => {
     await screen.findByLabelText(/Server URL/i);
     await click(/Apply configuration/i);
     expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(
+      screen.getByText(/Back is possible as soon as this step is finished/)
+    ).toBeInTheDocument();
   });
 
   const hostsStep = async () => {

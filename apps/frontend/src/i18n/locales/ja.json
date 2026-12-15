@@ -652,7 +652,11 @@
         "phaseVerify": "確認",
         "nextDisabled": "まずすべての確認を正常に完了してください。",
         "finalizeLanguageSet": "スピーカーの言語を設定しました（セットアップモードで起動しなくなります）",
-        "finalizeLanguageFailed": "スピーカーの言語を設定できませんでした。後でデバイス診断から設定できます"
+        "finalizeLanguageFailed": "スピーカーの言語を設定できませんでした。後でデバイス診断から設定できます",
+        "resetTitle": "確認を最初からやり直します",
+        "resetBody": "前の手順をもう一度実行しました。スピーカーをあらためて確認します。",
+        "notChecked": "{{name}}：未確認",
+        "btnStartVerify": "確認を開始"
       },
       "step9": {
         "title": "セットアップ完了！",
@@ -685,7 +689,8 @@
       }
     },
     "stepOf": "ステップ {{current}} / {{total}}",
-    "backLocked": "この手順が終わると戻れます。"
+    "backLocked": "この手順が終わると戻れます。",
+    "repeatCost": "このあと「確認」の手順は最初からやり直しになります。"
   },
   "restore": {
     "steps": {
