@@ -1916,6 +1916,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T74 — Wecker-Seite: Einmalig/Wochentage, Löschen im Editor, Datum des einmaligen Weckers
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) „Neuer Wecker“ steht neben dem Seitentitel; der Hinweis „Wecker klingeln nur, solange OCT läuft.“ steht am Seitenende. Neben der Zeitzone-Zeile ist eine Uhr. (2) Im Editor (Überschrift „Neuer Wecker“ / „Wecker bearbeiten“) wählst du unter „Wiederholen“ zwischen „Einmalig“ und „Wochentage“. Bei „Wochentage“ erscheinen sieben runde Tasten Mo–So (gefüllt = gewählt), vorbelegt Mo–Fr; ohne Tag ist Speichern gesperrt („Wähle mindestens einen Wochentag.“). Bei „Einmalig“ stehen keine Tage da, sondern eine Zeile: „Klingelt einmal, am Do., 16.12. um 07:15. Danach schaltet sich der Wecker aus.“ (3) Die Dauer „unbegrenzt“ heißt „Ohne“ (vorgelesen: „Ohne Dauer, bis zum Ausschalten“). (4) „Wecker löschen“ (rot umrandet) steht am Ende des Editors, nicht mehr auf der Karte; der Dialog nennt den Wecker („Wecker 06:30 löschen?“, „Mo, Di, Mi, Do, Fr, Preset 1 · Radio Paradise auf Schlafzimmer. Der Wecker klingelt danach nicht mehr.“), der Knopf heißt „Wecker löschen“, der Fokus liegt auf „Abbrechen“. (5) Die Karte zeigt einen einmaligen Wecker als Schild „Einmalig · Do., 16.12.“, nennt immer die Lautstärke („Lautstärke langsam erhöhen“ oder „Sofort mit Lautstärke des Lautsprechers“) und zeigt den Lautsprecher mit Symbol. Der Leerzustand hat eine Glocke. |
+| **Altes Verhalten** | Der Knopf stand unter dem Text, sieben Kästchen-Tasten ohne Auswahl „Einmalig“ (kein Tag = einmalig, unsichtbar), „∞“ für die Dauer, „Löschen“ auf jeder Karte, ein allgemeiner Löschtext. |
+| **Vorher** | Ein eingerichteter Lautsprecher mit Presets; Handy (375 px) und Desktop. |
+
+**Schritte**
+1. „Wecker“ öffnen. „Neuer Wecker“ drücken; „Einmalig“ ist gewählt. Uhrzeit ändern und die Zeile lesen.
+2. „Wochentage“ drücken, einen Tag abwählen; alle Tage abwählen.
+3. Als Wochentag-Wecker für heute plus 12 Stunden speichern; danach einen einmaligen Wecker anlegen.
+4. Den Wecker mit „Bearbeiten“ öffnen, „Wecker löschen“ drücken, im Dialog „Abbrechen“, dann erneut löschen und bestätigen.
+
+**Erwartet**
+- Schritt 1: die Zeile nennt den heutigen Tag, wenn die Uhrzeit noch vor dir liegt, sonst den morgigen; die Tage fehlen.
+- Schritt 2: Mo–Fr sind gefüllt; ohne Tag erscheint der Satz in Rot, „Speichern“ ist grau. Die Tasten sind mindestens 44 px groß, vier und drei Tasten auf dem Handy.
+- Schritt 3: der einmalige Wecker trägt das Schild mit Datum, der andere die Tage; beide nennen Lautstärke und Lautsprecher.
+- Schritt 4: kein „Löschen“ auf der Karte; der Dialog nennt Zeit, Tage, Preset und Lautsprecher; der Wecker verschwindet erst nach der Bestätigung; keine Meldung (ruhig).
+
+**Automatisch:** `apps/frontend/src/pages/Alarms.test.tsx`. Hardware: `tests/hardware-pw/alarm-editor.spec.ts` (schreibt nur einen Wecker auf OCT und löscht ihn wieder); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

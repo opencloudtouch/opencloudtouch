@@ -36,8 +36,8 @@ type Device = { device_id: string; name: string };
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** Short weekday name, 0 = Monday (1 Jan 2024 was a Monday). */
-const weekday = (day: number, language: string) =>
-  new Intl.DateTimeFormat(language, { weekday: "short" }).format(new Date(2024, 0, 1 + day));
+const weekday = (day: number, language: string, style: "short" | "long" = "short") =>
+  new Intl.DateTimeFormat(language, { weekday: style }).format(new Date(2024, 0, 1 + day));
 
 function toInput(alarm: Alarm): AlarmIn {
   const { device_id, time, days, preset, duration, raise_volume, enabled, time_zone } = alarm;
@@ -62,6 +62,18 @@ function inBrowserTime({ time, days = [], time_zone, next_run_at }: Alarm) {
     days: days.map((day) => (day + shift + 7) % 7).sort((a, b) => a - b),
   };
 }
+
+/** The day a one-off alarm at `time` rings next: today while the time is ahead, else tomorrow. */
+function nextOnce(time: string, language: string, now = new Date()) {
+  const at = new Date(now);
+  at.setHours(Number(time.slice(0, 2)), Number(time.slice(3, 5)), 0, 0);
+  if (at <= now) at.setDate(at.getDate() + 1);
+  return shortDate(at, language);
+}
+const shortDate = (date: Date, language: string) =>
+  new Intl.DateTimeFormat(language, { weekday: "short", day: "numeric", month: "numeric" }).format(
+    date
+  );
 
 /** Station names of a speaker's presets by slot; empty while unknown (the label is then "Preset n"). */
 function usePresetNames(deviceId: string): Record<number, string> {
@@ -88,26 +100,37 @@ function AlarmForm({
   devices,
   onSave,
   onCancel,
+  onDelete,
 }: Readonly<{
   initial: AlarmIn;
   devices: Device[];
   onSave: (alarm: AlarmIn) => Promise<void>;
   onCancel: () => void;
+  /** Only when an existing alarm is edited. */
+  onDelete?: () => void;
 }>) {
   const { t, i18n } = useTranslation();
   const [alarm, setAlarm] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Weekdays" with no day chosen yet is not the same as "Once", so the choice is kept apart
+  const [pickedWeekly, setPickedWeekly] = useState((initial.days ?? []).length > 0);
   const set = (change: Partial<AlarmIn>) => setAlarm((a) => ({ ...a, ...change }));
   const names = usePresetNames(alarm.device_id);
   const raiseId = useId();
   const days = alarm.days ?? [];
+  const weekly = pickedWeekly;
   const toggleDay = (day: number) =>
     set({
       days: days.includes(day)
         ? days.filter((d) => d !== day)
         : [...days, day].sort((a, b) => a - b),
     });
+
+  const chooseRepeat = (weeklyChoice: boolean) => {
+    setPickedWeekly(weeklyChoice);
+    set({ days: weeklyChoice ? [0, 1, 2, 3, 4] : [] });
+  };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -124,6 +147,7 @@ function AlarmForm({
 
   return (
     <form className="ui-card al-form" onSubmit={(e) => void submit(e)} data-testid="alarm-form">
+      <h2 className="ui-h2">{t(onDelete ? "alarms.editTitle" : "alarms.newTitle")}</h2>
       <label className="ui-field">
         <span className="ui-label">{t("alarms.speaker")}</span>
         <select
@@ -172,22 +196,50 @@ function AlarmForm({
         </div>
       </fieldset>
       <fieldset className="ui-field al-days">
-        <legend className="ui-label">{t("alarms.days")}</legend>
-        <div className="al-daybar">
-          {WEEKDAYS.map((day) => (
-            <label key={day} className="al-day">
-              <input
-                type="checkbox"
-                className="al-day-in"
-                checked={days.includes(day)}
-                onChange={() => toggleDay(day)}
-                data-testid={`alarm-day-${day}`}
-              />
-              <span className="al-chip">{weekday(day, i18n.language)}</span>
-            </label>
+        <legend className="ui-label">{t("alarms.repeat")}</legend>
+        <div className="al-seg">
+          {([false, true] as const).map((w) => (
+            <button
+              key={String(w)}
+              type="button"
+              className="al-dur"
+              aria-pressed={weekly === w}
+              onClick={() => weekly !== w && chooseRepeat(w)}
+              data-testid={w ? "alarm-repeat-weekly" : "alarm-repeat-once"}
+            >
+              {t(w ? "alarms.repeatWeekly" : "alarms.repeatOnce")}
+            </button>
           ))}
         </div>
-        <span className="ui-field-hint">{t("alarms.daysHint")}</span>
+        {weekly ? (
+          <>
+            <div className="al-daybar">
+              {WEEKDAYS.map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  className="al-chip al-chip--btn"
+                  aria-pressed={days.includes(day)}
+                  aria-label={weekday(day, i18n.language, "long")}
+                  onClick={() => toggleDay(day)}
+                  data-testid={`alarm-day-${day}`}
+                >
+                  {weekday(day, i18n.language)}
+                </button>
+              ))}
+            </div>
+            {days.length === 0 && (
+              <span className="ui-field-error">{t("alarms.daysRequired")}</span>
+            )}
+          </>
+        ) : (
+          <span className="ui-field-hint" data-testid="alarm-once-line">
+            {t("alarms.onceLine", {
+              date: nextOnce(alarm.time, i18n.language),
+              time: alarm.time,
+            })}
+          </span>
+        )}
       </fieldset>
       <label className="ui-field">
         <span className="ui-label">{t("alarms.preset")}</span>
@@ -228,7 +280,7 @@ function AlarmForm({
             onClick={() => set({ duration: null })}
             data-testid="alarm-duration-none"
           >
-            ∞
+            {t("alarms.noDuration")}
           </button>
         </div>
         <span className="ui-field-hint">
@@ -263,7 +315,7 @@ function AlarmForm({
         <button
           type="submit"
           className="btn btn-primary btn-sm"
-          disabled={busy}
+          disabled={busy || (weekly && days.length === 0)}
           aria-busy={busy}
           data-testid="alarm-save"
         >
@@ -272,6 +324,16 @@ function AlarmForm({
         <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel}>
           {t("common.cancel")}
         </button>
+        {onDelete && (
+          <button
+            type="button"
+            className="btn btn-danger-outline btn-sm"
+            onClick={onDelete}
+            data-testid="alarm-delete"
+          >
+            {t("alarms.deleteAlarm")}
+          </button>
+        )}
       </div>
     </form>
   );
@@ -283,7 +345,6 @@ function AlarmRow({
   serverZone,
   onToggle,
   onEdit,
-  onDelete,
 }: Readonly<{
   alarm: Alarm;
   deviceName: string;
@@ -291,7 +352,6 @@ function AlarmRow({
   serverZone: string;
   onToggle: () => void;
   onEdit: () => void;
-  onDelete: () => void;
 }>) {
   const { t, i18n } = useTranslation();
   const names = usePresetNames(alarm.device_id);
@@ -328,7 +388,14 @@ function AlarmRow({
       </div>
       <div className="al-body">
         {days.length === 0 ? (
-          <span className="al-once">{t("alarms.once")}</span>
+          <span className="al-once" data-testid="alarm-once-tag">
+            {Icon.Repeat(14)}
+            {alarm.next_run_at
+              ? t("alarms.onceTag", {
+                  date: shortDate(new Date(alarm.next_run_at), i18n.language),
+                })
+              : t("alarms.repeatOnce")}
+          </span>
         ) : (
           <ul className="al-daybar al-daybar--read" aria-label={t("alarms.days")}>
             {WEEKDAYS.map((day) => (
@@ -346,8 +413,11 @@ function AlarmRow({
         <ul className="al-facts" data-testid="alarm-facts">
           <li className="al-fact--main">{presetLabel(t, alarm.preset, names)}</li>
           <li>{lasts}</li>
-          {alarm.raise_volume && <li>{t("alarms.raiseVolume")}</li>}
-          <li>{deviceName}</li>
+          <li>{t(alarm.raise_volume ? "alarms.raiseVolume" : "alarms.raiseVolumeOff")}</li>
+          <li className="al-fact--device">
+            {Icon.Speaker(16)}
+            {deviceName}
+          </li>
         </ul>
         {!alarm.time_zone && (
           <span className="ui-small" data-testid="alarm-server-time">
@@ -376,17 +446,42 @@ function AlarmRow({
         >
           {t("alarms.edit")}
         </button>
-        <button
-          type="button"
-          className="btn btn-danger-outline btn-sm"
-          onClick={onDelete}
-          aria-label={t("alarms.deleteAria", { time })}
-          data-testid="alarm-delete"
-        >
-          {t("alarms.delete")}
-        </button>
       </div>
     </li>
+  );
+}
+
+/** Names the alarm and the consequence; the default focus is on Cancel (ConfirmDialog). */
+function DeleteDialog({
+  alarm,
+  deviceName,
+  onConfirm,
+  onCancel,
+}: Readonly<{
+  alarm: Alarm | null;
+  deviceName: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}>) {
+  const { t, i18n } = useTranslation();
+  const names = usePresetNames(alarm?.device_id ?? "");
+  const { time, days } = alarm ? inBrowserTime(alarm) : { time: "", days: [] };
+  return (
+    <ConfirmDialog
+      open={alarm !== null}
+      title={t("alarms.deleteTitle", { time })}
+      message={t("alarms.deleteWarning", {
+        when: days.length
+          ? days.map((d) => weekday(d, i18n.language)).join(", ")
+          : t("alarms.repeatOnce"),
+        preset: alarm ? presetLabel(t, alarm.preset, names) : "",
+        device: deviceName,
+      })}
+      confirmLabel={t("alarms.deleteAlarm")}
+      destructive
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   );
 }
 
@@ -434,16 +529,28 @@ export default function Alarms() {
     enabled: true,
   });
   const alarms = data?.alarms ?? [];
+  const addButton = (label: string) => (
+    <button
+      type="button"
+      className="btn btn-primary btn-sm"
+      disabled={devices.length === 0}
+      onClick={() => setEditing({ id: null, alarm: newAlarm() })}
+      data-testid="alarm-add"
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div className="dg" data-testid="alarms-page">
-      <h1 className="ui-h1">{t("alarms.title")}</h1>
+      <div className="al-top">
+        <h1 className="ui-h1">{t("alarms.title")}</h1>
+        {!editing && !(data && alarms.length === 0) && addButton(t("alarms.newTitle"))}
+      </div>
       <p>{t("alarms.intro")}</p>
-      <p className="ui-small" data-testid="alarm-time-zone">
+      <p className="ui-small al-zone" data-testid="alarm-time-zone">
+        {Icon.Clock(16)}
         {t("alarms.timeZone", { zone: browserZone() })}
-      </p>
-      <p className="ui-small" data-testid="alarm-needs-oct">
-        {t("alarms.needsOct")}
       </p>
       {status &&
         (status.ok ? (
@@ -453,25 +560,18 @@ export default function Alarms() {
             {status.text}
           </p>
         ))}
-      {editing ? (
+      {editing && (
         <AlarmForm
           initial={editing.alarm}
           devices={devices}
           onSave={save}
           onCancel={() => setEditing(null)}
+          onDelete={
+            editing.id == null
+              ? undefined
+              : () => setDeleting(alarms.find((a) => a.id === editing.id) ?? null)
+          }
         />
-      ) : (
-        !(data && alarms.length === 0) && (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={devices.length === 0}
-            onClick={() => setEditing({ id: null, alarm: newAlarm() })}
-            data-testid="alarm-add"
-          >
-            {t("alarms.add")}
-          </button>
-        )
       )}
       <section className="dg-section" aria-label={t("alarms.title")}>
         {isLoading && <p className="ui-small">{t("alarms.loading")}</p>}
@@ -479,18 +579,10 @@ export default function Alarms() {
         {data && alarms.length === 0 && !editing && (
           <div className="ui-state" data-testid="alarm-empty">
             <div className="ui-state-icon" aria-hidden="true">
-              {Icon.Clock(32)}
+              {Icon.Bell(32)}
             </div>
             <h3>{t("alarms.none")}</h3>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={devices.length === 0}
-              onClick={() => setEditing({ id: null, alarm: newAlarm() })}
-              data-testid="alarm-add"
-            >
-              {t("alarms.add")}
-            </button>
+            {addButton(t("alarms.add"))}
           </div>
         )}
         {alarms.length > 0 && (
@@ -513,25 +605,25 @@ export default function Alarms() {
                     alarm: { ...toInput(alarm), ...inBrowserTime(alarm) },
                   })
                 }
-                onDelete={() => setDeleting(alarm)}
               />
             ))}
           </ul>
         )}
       </section>
-      <ConfirmDialog
-        open={deleting !== null}
-        title={t("alarms.deleteTitle")}
-        message={t("alarms.deleteWarning", { time: deleting ? inBrowserTime(deleting).time : "" })}
-        confirmLabel={t("alarms.delete")}
-        destructive
+      <DeleteDialog
+        alarm={deleting}
+        deviceName={deleting ? nameOf(deleting.device_id) : ""}
         onConfirm={() => {
           const target = deleting;
           setDeleting(null);
+          setEditing(null);
           if (target) void run(() => deleteAlarm(target.id), t("alarms.deleted"));
         }}
         onCancel={() => setDeleting(null)}
       />
+      <p className="ui-small" data-testid="alarm-needs-oct">
+        {t("alarms.needsOct")}
+      </p>
     </div>
   );
 }
