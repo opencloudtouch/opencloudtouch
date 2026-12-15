@@ -991,13 +991,13 @@
       "export": "Rapport exporteren",
       "nextStep": "Volgende stap",
       "impact": "Gevolg",
-      "collectedAt": "Gecontroleerd {{time}}",
+      "collectedAt": "Gecontroleerd {{when}}",
       "listLabel": "Resultaten van de controle",
       "unknownImpact": "Niet bekend.",
       "unknownNext": "Opnieuw controleren zodra de speaker bereikbaar is.",
       "status": {
-        "ok": "OK",
-        "warning": "Waarschuwing",
+        "ok": "In orde",
+        "warning": "Let op",
         "problem": "Probleem",
         "unknown": "Onbekend"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "De taal van de speaker instellen?",
       "setLanguageMessage": "De speaker krijgt de taal van deze pagina. Daarna wordt hij wakker met zijn laatste bron in plaats van in de installatiemodus. Een taal die al is ingesteld, wordt niet gewijzigd.",
       "setLanguageDone": "Taal ingesteld. De speaker wordt nu wakker met zijn laatste bron.",
-      "setLanguageFailed": "De taal kon niet worden ingesteld. Controleer of de speaker bereikbaar is en probeer het opnieuw."
+      "setLanguageFailed": "De taal kon niet worden ingesteld. Controleer of de speaker bereikbaar is en probeer het opnieuw.",
+      "readOnly": "De controle leest alleen en wijzigt niets aan de speaker. Ze repareert niets zelf.",
+      "exportHint": "Het rapport bevat geen IP-adressen, serienummers of account-ID's.",
+      "topic": {
+        "reachable": "Bereikbaarheid",
+        "identity": "Identiteit",
+        "firmware": "Firmware",
+        "marge": "Service-adres",
+        "account": "Koppeling met OCT",
+        "network": "Netwerk",
+        "services": "Diensten",
+        "device_error": "Laatste fout van de speaker",
+        "language": "Taal"
+      }
     },
     "finding": {
       "reachable": {

@@ -991,12 +991,12 @@
       "export": "Esporta rapporto",
       "nextStep": "Passo successivo",
       "impact": "Effetto",
-      "collectedAt": "Verificato {{time}}",
+      "collectedAt": "Controllato {{when}}",
       "listLabel": "Risultati della verifica",
       "unknownImpact": "Non noto.",
       "unknownNext": "Verificare di nuovo quando l'altoparlante è raggiungibile.",
       "status": {
-        "ok": "OK",
+        "ok": "In ordine",
         "warning": "Avviso",
         "problem": "Problema",
         "unknown": "Sconosciuto"
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "Impostare la lingua dell'altoparlante?",
       "setLanguageMessage": "L'altoparlante riceve la lingua di questa pagina. Poi si riattiva con l'ultima sorgente invece che in modalità di configurazione. Una lingua già impostata non viene modificata.",
       "setLanguageDone": "Lingua impostata. Ora l'altoparlante si riattiva con l'ultima sorgente.",
-      "setLanguageFailed": "Impossibile impostare la lingua. Verifica che l'altoparlante sia raggiungibile e riprova."
+      "setLanguageFailed": "Impossibile impostare la lingua. Verifica che l'altoparlante sia raggiungibile e riprova.",
+      "readOnly": "Il controllo legge soltanto e non modifica nulla sull'altoparlante. Non ripara nulla da solo.",
+      "exportHint": "Il report non contiene indirizzi IP, numeri di serie né ID account.",
+      "topic": {
+        "reachable": "Raggiungibilità",
+        "identity": "Identità",
+        "firmware": "Firmware",
+        "marge": "Indirizzo del servizio",
+        "account": "Abbinamento a OCT",
+        "network": "Rete",
+        "services": "Servizi",
+        "device_error": "Ultimo errore dell'altoparlante",
+        "language": "Lingua"
+      }
     },
     "finding": {
       "reachable": {

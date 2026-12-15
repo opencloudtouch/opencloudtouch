@@ -991,13 +991,13 @@
       "export": "Export report",
       "nextStep": "Next step",
       "impact": "Effect",
-      "collectedAt": "Checked {{time}}",
+      "collectedAt": "Checked {{when}}",
       "listLabel": "Device check results",
       "unknownImpact": "Not known.",
       "unknownNext": "Check again when the speaker is reachable.",
       "status": {
-        "ok": "OK",
-        "warning": "Warning",
+        "ok": "Fine",
+        "warning": "Notice",
         "problem": "Problem",
         "unknown": "Unknown"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "Set the speaker's language?",
       "setLanguageMessage": "The speaker gets the language of this page. It then wakes up with its last source instead of setup mode. A language that is already set is not changed.",
       "setLanguageDone": "Language set. The speaker now wakes up with its last source.",
-      "setLanguageFailed": "The language could not be set. Check that the speaker is reachable and try again."
+      "setLanguageFailed": "The language could not be set. Check that the speaker is reachable and try again.",
+      "readOnly": "The check only reads and changes nothing on the speaker. It repairs nothing by itself.",
+      "exportHint": "The report contains no IP addresses, serial numbers or account IDs.",
+      "topic": {
+        "reachable": "Reachability",
+        "identity": "Identity",
+        "firmware": "Firmware",
+        "marge": "Service address",
+        "account": "Pairing with OCT",
+        "network": "Network",
+        "services": "Services",
+        "device_error": "Last speaker error",
+        "language": "Language"
+      }
     },
     "finding": {
       "reachable": {

@@ -991,13 +991,13 @@
       "export": "Eksportuj raport",
       "nextStep": "Następny krok",
       "impact": "Skutek",
-      "collectedAt": "Sprawdzono {{time}}",
+      "collectedAt": "Sprawdzono {{when}}",
       "listLabel": "Wyniki sprawdzenia urządzenia",
       "unknownImpact": "Nieznane.",
       "unknownNext": "Sprawdź ponownie, gdy głośnik będzie osiągalny.",
       "status": {
-        "ok": "OK",
-        "warning": "Ostrzeżenie",
+        "ok": "W porządku",
+        "warning": "Uwaga",
         "problem": "Problem",
         "unknown": "Nieznane"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "Ustawić język głośnika?",
       "setLanguageMessage": "Głośnik otrzyma język tej strony. Potem budzi się z ostatnim źródłem zamiast w trybie konfiguracji. Już ustawiony język nie jest zmieniany.",
       "setLanguageDone": "Język ustawiony. Głośnik budzi się teraz z ostatnim źródłem.",
-      "setLanguageFailed": "Nie udało się ustawić języka. Sprawdź, czy głośnik jest osiągalny, i spróbuj ponownie."
+      "setLanguageFailed": "Nie udało się ustawić języka. Sprawdź, czy głośnik jest osiągalny, i spróbuj ponownie.",
+      "readOnly": "Sprawdzanie tylko odczytuje dane i niczego nie zmienia w głośniku. Niczego nie naprawia samo.",
+      "exportHint": "Raport nie zawiera adresów IP, numerów seryjnych ani identyfikatorów kont.",
+      "topic": {
+        "reachable": "Dostępność",
+        "identity": "Tożsamość",
+        "firmware": "Firmware",
+        "marge": "Adres usługi",
+        "account": "Powiązanie z OCT",
+        "network": "Sieć",
+        "services": "Usługi",
+        "device_error": "Ostatni błąd głośnika",
+        "language": "Język"
+      }
     },
     "finding": {
       "reachable": {

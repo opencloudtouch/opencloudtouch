@@ -991,13 +991,13 @@
       "export": "Exporter le rapport",
       "nextStep": "Étape suivante",
       "impact": "Effet",
-      "collectedAt": "Vérifié {{time}}",
+      "collectedAt": "Vérifié {{when}}",
       "listLabel": "Résultats de la vérification",
       "unknownImpact": "Inconnu.",
       "unknownNext": "Vérifier à nouveau lorsque l'enceinte est joignable.",
       "status": {
-        "ok": "OK",
-        "warning": "Avertissement",
+        "ok": "Correct",
+        "warning": "Remarque",
         "problem": "Problème",
         "unknown": "Inconnu"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "Définir la langue de l'enceinte ?",
       "setLanguageMessage": "L'enceinte reçoit la langue de cette page. Elle se réveille ensuite avec sa dernière source au lieu du mode configuration. Une langue déjà définie n'est pas modifiée.",
       "setLanguageDone": "Langue définie. L'enceinte se réveille désormais avec sa dernière source.",
-      "setLanguageFailed": "La langue n'a pas pu être définie. Vérifiez que l'enceinte est accessible et réessayez."
+      "setLanguageFailed": "La langue n'a pas pu être définie. Vérifiez que l'enceinte est accessible et réessayez.",
+      "readOnly": "La vérification lit seulement et ne modifie rien sur l'enceinte. Elle ne répare rien d'elle-même.",
+      "exportHint": "Le rapport ne contient ni adresses IP, ni numéros de série, ni identifiants de compte.",
+      "topic": {
+        "reachable": "Joignabilité",
+        "identity": "Identité",
+        "firmware": "Firmware",
+        "marge": "Adresse du service",
+        "account": "Association à OCT",
+        "network": "Réseau",
+        "services": "Services",
+        "device_error": "Dernière erreur de l'enceinte",
+        "language": "Langue"
+      }
     },
     "finding": {
       "reachable": {

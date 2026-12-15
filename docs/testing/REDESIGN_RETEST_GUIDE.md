@@ -1940,6 +1940,29 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T75 — Geräteprüfung: Bewertung mit Wort, Auswirkung, nächster Schritt, „nur lesen“
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) „Gerät prüfen“ ist der Hauptknopf der Prüfung (44 px). Darunter steht mit Lupe: „Die Prüfung liest nur und ändert nichts am Lautsprecher. Sie repariert nichts von selbst.“ (2) Jeder Befund ist eine Karte mit Symbol, Thema (z. B. „Dienst-Adresse“), Titel und einem Schild mit Wort: „In Ordnung“, „Hinweis“, „Problem“ oder „Unbekannt“; Rand und Symbol folgen der Bewertung. (3) Auswirkung und nächster Schritt stehen als zwei Zeilen mit fettem Stichwort („**Auswirkung** · …“). (4) Befunde „In Ordnung“ sind eine einzige Zeile: fettes Thema, eine Tatsache. (5) Unter den Knöpfen steht „Geprüft vor 2 Minuten · Der Bericht enthält keine IP-Adressen, Seriennummern oder Konto-IDs.“ |
+| **Altes Verhalten** | Das Schild hieß „OK“ und „Warnung“, kein Thema, kein Symbol vor dem Befund, „Auswirkung:“ mit Doppelpunkt, Prüfzeit als Datum und Uhrzeit, kein Hinweis auf „nur lesen“ und auf den geschwärzten Bericht. |
+| **Vorher** | Ein Lautsprecher, bei dem mindestens ein Befund „Hinweis“ oder „Problem“ ist (z. B. Sprache nicht eingestellt); danach auch einer ohne Auffälligkeit. |
+
+**Schritte**
+1. „Diagnose“ (Über OpenCloudTouch) öffnen. Die Zeile „nur lesen“ lesen.
+2. Beim Lautsprecher „Gerät prüfen“ drücken; während der Prüfung steht auf dem Knopf „Prüfe …“ mit Spinner.
+3. Die Liste lesen: Reihenfolge Problem, Hinweis, Unbekannt, In Ordnung.
+4. Bei „Sprache nicht eingestellt“ „Sprache einstellen“ drücken und „Abbrechen“ wählen.
+
+**Erwartet**
+- Schritt 1: die Zeile mit Lupe ist da, bevor geprüft wird.
+- Schritt 3: jeder Befund trägt ein Symbol und ein Schild mit einem Wort; Befunde mit Hinweis oder Problem zeigen „Auswirkung“ und „Nächster Schritt“; „In Ordnung“ ist eine Zeile ohne diese beiden. Ein nicht lesbarer Befund sagt „Nicht bekannt.“ und „Erneut prüfen, sobald der Lautsprecher erreichbar ist.“ Über der Liste steht „Geprüft vor … · Der Bericht enthält keine IP-Adressen, Seriennummern oder Konto-IDs.“; „Bericht exportieren“ erscheint nach der Prüfung.
+- Schritt 4: der Dialog nennt die Wirkung und dass eine eingestellte Sprache nie geändert wird; „Abbrechen“ ändert nichts am Lautsprecher.
+
+**Automatisch:** `apps/frontend/tests/unit/DeviceDiagnosis.test.tsx`, `src/pages/Diagnostics.test.tsx`. Hardware: `tests/hardware-pw/diagnosis-findings.spec.ts` (nur lesend); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

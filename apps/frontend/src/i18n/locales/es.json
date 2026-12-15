@@ -991,13 +991,13 @@
       "export": "Exportar informe",
       "nextStep": "Siguiente paso",
       "impact": "Efecto",
-      "collectedAt": "Comprobado {{time}}",
+      "collectedAt": "Comprobado {{when}}",
       "listLabel": "Resultados de la comprobación",
       "unknownImpact": "Desconocido.",
       "unknownNext": "Vuelva a comprobar cuando el altavoz esté accesible.",
       "status": {
-        "ok": "OK",
-        "warning": "Advertencia",
+        "ok": "Correcto",
+        "warning": "Aviso",
         "problem": "Problema",
         "unknown": "Desconocido"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "¿Configurar el idioma del altavoz?",
       "setLanguageMessage": "El altavoz recibe el idioma de esta página. Después se activa con su última fuente en lugar del modo de configuración. Un idioma ya configurado no se cambia.",
       "setLanguageDone": "Idioma configurado. El altavoz se activa ahora con su última fuente.",
-      "setLanguageFailed": "No se pudo configurar el idioma. Comprueba que el altavoz esté accesible e inténtalo de nuevo."
+      "setLanguageFailed": "No se pudo configurar el idioma. Comprueba que el altavoz esté accesible e inténtalo de nuevo.",
+      "readOnly": "La comprobación solo lee y no cambia nada en el altavoz. No repara nada por sí sola.",
+      "exportHint": "El informe no contiene direcciones IP, números de serie ni ID de cuenta.",
+      "topic": {
+        "reachable": "Accesibilidad",
+        "identity": "Identidad",
+        "firmware": "Firmware",
+        "marge": "Dirección del servicio",
+        "account": "Vinculación con OCT",
+        "network": "Red",
+        "services": "Servicios",
+        "device_error": "Último error del altavoz",
+        "language": "Idioma"
+      }
     },
     "finding": {
       "reachable": {

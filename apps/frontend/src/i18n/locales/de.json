@@ -991,13 +991,13 @@
       "export": "Bericht exportieren",
       "nextStep": "Nächster Schritt",
       "impact": "Auswirkung",
-      "collectedAt": "Geprüft {{time}}",
+      "collectedAt": "Geprüft {{when}}",
       "listLabel": "Ergebnisse der Geräteprüfung",
       "unknownImpact": "Nicht bekannt.",
       "unknownNext": "Erneut prüfen, sobald der Lautsprecher erreichbar ist.",
       "status": {
-        "ok": "OK",
-        "warning": "Warnung",
+        "ok": "In Ordnung",
+        "warning": "Hinweis",
         "problem": "Problem",
         "unknown": "Unbekannt"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "Sprache des Lautsprechers einstellen?",
       "setLanguageMessage": "Der Lautsprecher bekommt die Sprache dieser Seite. Danach wacht er mit seiner letzten Quelle auf statt im Einrichtungsmodus. Eine bereits eingestellte Sprache wird nicht geändert.",
       "setLanguageDone": "Sprache eingestellt. Der Lautsprecher wacht jetzt mit seiner letzten Quelle auf.",
-      "setLanguageFailed": "Die Sprache konnte nicht eingestellt werden. Prüfe, ob der Lautsprecher erreichbar ist, und versuche es erneut."
+      "setLanguageFailed": "Die Sprache konnte nicht eingestellt werden. Prüfe, ob der Lautsprecher erreichbar ist, und versuche es erneut.",
+      "readOnly": "Die Prüfung liest nur und ändert nichts am Lautsprecher. Sie repariert nichts von selbst.",
+      "exportHint": "Der Bericht enthält keine IP-Adressen, Seriennummern oder Konto-IDs.",
+      "topic": {
+        "reachable": "Erreichbarkeit",
+        "identity": "Identität",
+        "firmware": "Firmware",
+        "marge": "Dienst-Adresse",
+        "account": "Kopplung an OCT",
+        "network": "Netzwerk",
+        "services": "Dienste",
+        "device_error": "Letzter Fehler des Lautsprechers",
+        "language": "Sprache"
+      }
     },
     "finding": {
       "reachable": {

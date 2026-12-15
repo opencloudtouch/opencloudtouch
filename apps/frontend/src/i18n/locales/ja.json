@@ -991,13 +991,13 @@
       "export": "レポートをエクスポート",
       "nextStep": "次の手順",
       "impact": "影響",
-      "collectedAt": "確認日時 {{time}}",
+      "collectedAt": "確認日時: {{when}}",
       "listLabel": "デバイス確認の結果",
       "unknownImpact": "不明です。",
       "unknownNext": "スピーカーに接続できるようになったら再度確認してください。",
       "status": {
-        "ok": "正常",
-        "warning": "警告",
+        "ok": "問題なし",
+        "warning": "注意",
         "problem": "問題",
         "unknown": "不明"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "スピーカーの言語を設定しますか？",
       "setLanguageMessage": "スピーカーにこのページの言語が設定されます。その後、セットアップモードではなく最後のソースで起動します。設定済みの言語は変更されません。",
       "setLanguageDone": "言語を設定しました。スピーカーは最後のソースで起動するようになりました。",
-      "setLanguageFailed": "言語を設定できませんでした。スピーカーに接続できることを確認して、もう一度お試しください。"
+      "setLanguageFailed": "言語を設定できませんでした。スピーカーに接続できることを確認して、もう一度お試しください。",
+      "readOnly": "チェックは読み取りのみで、スピーカーには何も変更を加えません。自動で修復することもありません。",
+      "exportHint": "レポートには IP アドレス、シリアル番号、アカウント ID は含まれません。",
+      "topic": {
+        "reachable": "接続性",
+        "identity": "ID",
+        "firmware": "Firmware",
+        "marge": "サービスアドレス",
+        "account": "OCT との連携",
+        "network": "ネットワーク",
+        "services": "サービス",
+        "device_error": "スピーカーの直近のエラー",
+        "language": "言語"
+      }
     },
     "finding": {
       "reachable": {

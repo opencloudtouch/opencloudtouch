@@ -991,12 +991,12 @@
       "export": "Exportar relatório",
       "nextStep": "Próximo passo",
       "impact": "Efeito",
-      "collectedAt": "Verificado {{time}}",
+      "collectedAt": "Verificado {{when}}",
       "listLabel": "Resultados da verificação",
       "unknownImpact": "Desconhecido.",
       "unknownNext": "Verifique novamente quando a caixa de som estiver acessível.",
       "status": {
-        "ok": "OK",
+        "ok": "Em ordem",
         "warning": "Aviso",
         "problem": "Problema",
         "unknown": "Desconhecido"
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "Definir o idioma da caixa de som?",
       "setLanguageMessage": "A caixa de som recebe o idioma desta página. Depois ela acorda com a última fonte em vez do modo de configuração. Um idioma já definido não é alterado.",
       "setLanguageDone": "Idioma definido. A caixa de som agora acorda com a última fonte.",
-      "setLanguageFailed": "Não foi possível definir o idioma. Verifique se a caixa de som está acessível e tente novamente."
+      "setLanguageFailed": "Não foi possível definir o idioma. Verifique se a caixa de som está acessível e tente novamente.",
+      "readOnly": "A verificação apenas lê e não altera nada no alto-falante. Ela não conserta nada sozinha.",
+      "exportHint": "O relatório não contém endereços IP, números de série nem IDs de conta.",
+      "topic": {
+        "reachable": "Acessibilidade",
+        "identity": "Identidade",
+        "firmware": "Firmware",
+        "marge": "Endereço do serviço",
+        "account": "Vínculo com OCT",
+        "network": "Rede",
+        "services": "Serviços",
+        "device_error": "Último erro do alto-falante",
+        "language": "Idioma"
+      }
     },
     "finding": {
       "reachable": {

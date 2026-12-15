@@ -991,13 +991,13 @@
       "export": "Exportera rapport",
       "nextStep": "Nästa steg",
       "impact": "Påverkan",
-      "collectedAt": "Kontrollerad {{time}}",
+      "collectedAt": "Kontrollerad {{when}}",
       "listLabel": "Resultat av enhetskontrollen",
       "unknownImpact": "Okänt.",
       "unknownNext": "Kontrollera igen när högtalaren går att nå.",
       "status": {
-        "ok": "OK",
-        "warning": "Varning",
+        "ok": "I ordning",
+        "warning": "Observera",
         "problem": "Problem",
         "unknown": "Okänt"
       },
@@ -1005,7 +1005,20 @@
       "setLanguageTitle": "Ställa in högtalarens språk?",
       "setLanguageMessage": "Högtalaren får språket på den här sidan. Sedan vaknar den med sin senaste källa i stället för i installationsläget. Ett språk som redan är inställt ändras inte.",
       "setLanguageDone": "Språket är inställt. Högtalaren vaknar nu med sin senaste källa.",
-      "setLanguageFailed": "Språket kunde inte ställas in. Kontrollera att högtalaren går att nå och försök igen."
+      "setLanguageFailed": "Språket kunde inte ställas in. Kontrollera att högtalaren går att nå och försök igen.",
+      "readOnly": "Kontrollen läser bara och ändrar inget på högtalaren. Den reparerar inget av sig själv.",
+      "exportHint": "Rapporten innehåller inga IP-adresser, serienummer eller konto-ID:n.",
+      "topic": {
+        "reachable": "Nåbarhet",
+        "identity": "Identitet",
+        "firmware": "Firmware",
+        "marge": "Tjänsteadress",
+        "account": "Koppling till OCT",
+        "network": "Nätverk",
+        "services": "Tjänster",
+        "device_error": "Högtalarens senaste fel",
+        "language": "Språk"
+      }
     },
     "finding": {
       "reachable": {
