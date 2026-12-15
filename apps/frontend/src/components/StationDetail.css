@@ -126,3 +126,11 @@
     justify-content: space-between;
   }
 }
+/* The root only holds the focus while the station loads; it is no control. */
+.sd:focus {
+  outline: none;
+}
+.sd-action-error {
+  flex: none;
+  margin: 0 var(--space-md) 0 20px;
+}

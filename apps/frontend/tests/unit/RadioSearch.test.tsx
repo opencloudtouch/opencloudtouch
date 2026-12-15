@@ -120,7 +120,9 @@ describe("RadioSearch Component", () => {
     expect(bar.firstElementChild).toHaveClass("rs-src");
     const ctx = bar.querySelector(".rs-ctx")!;
     expect(ctx.firstElementChild).toHaveClass("rs-sub");
-    expect(ctx.lastElementChild).toHaveClass("ls-field");
+    // The search field comes with its visible label (RADIO-09)
+    expect(ctx.lastElementChild).toHaveClass("ui-field");
+    expect(ctx.lastElementChild!.lastElementChild).toHaveClass("ls-field");
     fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
     expect(bar.firstElementChild).toHaveClass("rs-src");
     expect(bar.querySelector(".rs-ctx [data-test='manual-stream-url']")).not.toBeNull();
@@ -603,7 +605,7 @@ describe("RadioSearch Component", () => {
       expect(screen.getByRole("button", { name: "Use station" })).toBeDisabled();
     });
 
-    it("shows a popup and keeps the dialog open when saving fails", async () => {
+    it("shows the error inline and keeps the dialog open when saving fails", async () => {
       mockOnStationSelect.mockRejectedValueOnce(new Error("Stream URL is not reachable"));
 
       render(
@@ -622,40 +624,13 @@ describe("RadioSearch Component", () => {
       fireEvent.click(screen.getByRole("button", { name: "Use station" }));
 
       await waitFor(() => {
-        expect(screen.getByText("Stream error")).toBeInTheDocument();
-        expect(screen.getByText("The stream URL is not reachable.")).toBeInTheDocument();
+        expect(screen.getByRole("alert")).toHaveTextContent("The stream URL is not reachable.");
       });
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
       expect(mockOnClose).not.toHaveBeenCalled();
       expect(screen.getByDisplayValue("https://example.com/broken.mp3")).toBeInTheDocument();
       expect(screen.getByDisplayValue("Broken Radio")).toBeInTheDocument();
-    });
-
-    it("Escape closes only the stream error, not RadioSearch", async () => {
-      mockOnStationSelect.mockRejectedValueOnce(new Error("Stream URL is not reachable"));
-
-      render(
-        <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
-      );
-
-      fireEvent.click(screen.getByText("Stream URL"));
-      fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
-        target: { value: "https://example.com/broken.mp3" },
-      });
-      fireEvent.change(screen.getByPlaceholderText("Station name"), {
-        target: { value: "Broken Radio" },
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Use station" }));
-
-      await screen.findByRole("alertdialog");
-      const okButton = screen.getByRole("button", { name: "OK" });
-      expect(okButton).toHaveFocus();
-
-      fireEvent.keyDown(okButton, { key: "Escape" });
-
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      expect(mockOnClose).not.toHaveBeenCalled();
-      expect(screen.getByDisplayValue("https://example.com/broken.mp3")).toBeInTheDocument();
     });
 
     it("prefills an existing manual preset", () => {

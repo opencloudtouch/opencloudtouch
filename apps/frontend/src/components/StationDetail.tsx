@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { userErrorMessage } from "../utils/errorMessages";
 import { Icon } from "./Icon";
@@ -26,6 +26,31 @@ interface StationDetailProps {
   selectLabel?: string;
   /** A start of this action runs: the button is locked but keeps the focus. */
   busy?: boolean;
+  /** Label of the busy action (the label becomes the progress, e.g. "Saving …"). */
+  busyLabel?: string;
+  /** The action failed: shown inline above the actions, with Retry. */
+  selectError?: string | null;
+  onRetrySelect?: () => void;
+}
+
+/** A failed action next to its button: what failed, and Retry. */
+function ActionError({ message, onRetry }: Readonly<{ message: string; onRetry?: () => void }>) {
+  const { t } = useTranslation();
+  return (
+    <div className="wz-status wz-status--error sd-action-error" role="alert">
+      <span className="wz-icon" aria-hidden="true">
+        {Icon.CircleX(20)}
+      </span>
+      <div className="wz-status-body">
+        <span className="wz-status-text">{message}</span>
+      </div>
+      {onRetry && (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>
+          {Icon.Rotate(16)} {t("common.retry")}
+        </button>
+      )}
+    </div>
+  );
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -48,11 +73,29 @@ export default function StationDetail({
   onSelect,
   selectLabel,
   busy = false,
+  busyLabel,
+  selectError,
+  onRetrySelect,
 }: Readonly<StationDetailProps>) {
   const { t } = useTranslation();
   const [station, setStation] = useState<StationDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The row that opened this view is gone: the focus waits on the view's root while it loads,
+  // then moves to the station's heading (or to Back when it failed).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const failed = !loading && (!!error || !station);
+
+  useEffect(() => {
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    (failed ? backRef.current : headingRef.current)?.focus({ preventScroll: true });
+  }, [loading, failed]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,7 +132,7 @@ export default function StationDetail({
 
   if (loading) {
     return (
-      <div className="sd">
+      <div className="sd" ref={rootRef} tabIndex={-1}>
         <output className="sd-loading">
           <span className="spinner" aria-hidden="true" />
           {t("common.loading")}
@@ -100,7 +143,7 @@ export default function StationDetail({
 
   if (error || !station) {
     return (
-      <div className="sd">
+      <div className="sd" ref={rootRef} tabIndex={-1}>
         <div className="sd-body">
           <div className="wz-status wz-status--error" role="alert">
             <span className="wz-icon" aria-hidden="true">
@@ -112,7 +155,7 @@ export default function StationDetail({
           </div>
         </div>
         <div className="sd-actions">
-          <button className="btn btn-secondary" onClick={onBack}>
+          <button ref={backRef} className="btn btn-secondary" onClick={onBack}>
             {Icon.ArrowLeft(18)} {t("common.back")}
           </button>
         </div>
@@ -121,7 +164,7 @@ export default function StationDetail({
   }
 
   return (
-    <div className="sd">
+    <div className="sd" ref={rootRef} tabIndex={-1}>
       <section
         className="sd-body"
         tabIndex={0} // NOSONAR(S6845): scrollable region must be keyboard-focusable (WCAG 2.1.1)
@@ -139,7 +182,9 @@ export default function StationDetail({
             />
           )}
           <div className="sd-title">
-            <h3 className="sd-name">{station.name}</h3>
+            <h3 ref={headingRef} className="sd-name" tabIndex={-1}>
+              {station.name}
+            </h3>
             <span className="sd-country">{station.country}</span>
           </div>
         </div>
@@ -186,6 +231,7 @@ export default function StationDetail({
         )}
       </section>
 
+      {selectError && <ActionError message={selectError} onRetry={onRetrySelect} />}
       <div className="sd-actions">
         <button className="btn btn-secondary" onClick={onBack}>
           {Icon.ArrowLeft(18)} {t("common.back")}
@@ -196,7 +242,8 @@ export default function StationDetail({
           aria-disabled={busy || undefined}
           onClick={busy ? undefined : () => onSelect(station)}
         >
-          {selectLabel ?? t("common.saveAsPreset")}
+          {busy && <span className="spinner-small" aria-hidden="true" />}
+          {(busy && busyLabel) || selectLabel || t("common.saveAsPreset")}
         </button>
       </div>
     </div>

@@ -6,6 +6,10 @@ import type { NowPlayingState } from "../../src/api/devices";
 import { START_TIMEOUT_MS } from "../../src/hooks/useSettledPresetState";
 import { i18next } from "../../src/i18n";
 
+/** The play dock's live region (the dialog also has a hidden search status region). */
+const dockStatus = () =>
+  screen.getAllByRole("status").find((el) => el.classList.contains("rs-dock"));
+
 const DEVICE = "AABBCC123456";
 const STREAM = "https://radio.example/live.mp3";
 const SWR3 = {
@@ -89,7 +93,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   const playingOn = () => i18next.t("browse.nowPlayingOn", { device: "Living Room" });
 
   const urlInput = () =>
-    screen.getByRole("textbox", { name: i18next.t("presets.manualStreamUrlPlaceholder") });
+    screen.getByRole("textbox", { name: i18next.t("presets.manualStreamUrlLabel") });
   const playButton = () => screen.getByRole("button", { name: i18next.t("browse.play") });
   const toStreamUrl = () =>
     fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.manualStreamMode") }));
@@ -181,7 +185,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
     rerender(view(playingReport("radio.example")));
     expect(screen.getByText(playingOn())).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("radio.example");
+    expect(dockStatus()).toHaveTextContent("radio.example");
   });
 
   it("keeps starting while the speaker still plays an old item of the same name", async () => {
@@ -387,7 +391,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
     expect(playBody()).toMatchObject({ name: "SWR3", stream_url: SWR3.url });
-    expect(screen.getByRole("status")).toHaveTextContent(starting());
+    expect(dockStatus()).toHaveTextContent(starting());
     expect(onStationSelect).not.toHaveBeenCalled();
   });
 
@@ -453,7 +457,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     const save = screen.getByRole("button", { name: i18next.t("browse.saveAsPreset") });
     expect(save).toBeDisabled();
     fireEvent.change(
-      screen.getByRole("textbox", { name: i18next.t("presets.manualStationNamePlaceholder") }),
+      screen.getByRole("textbox", { name: i18next.t("presets.manualStationNameLabel") }),
       { target: { value: "My Radio" } }
     );
     fireEvent.click(save);

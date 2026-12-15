@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import StationDetail from "../../src/components/StationDetail";
 import { i18next } from "../../src/i18n";
 
@@ -132,6 +132,61 @@ describe("StationDetail Component", () => {
     await waitFor(() => {
       expect(screen.getByText(i18next.t("errors.networkFailed"))).toBeInTheDocument();
       expect(document.body.textContent).not.toContain("Network error"); // translated message only
+    });
+  });
+
+  describe("focus and action states", () => {
+    it("keeps the focus inside the view while loading, then moves it to the station heading", async () => {
+      render(<StationDetail stationUuid="abc-123" onBack={mockOnBack} onSelect={mockOnSelect} />);
+      expect(document.querySelector(".sd")).toContainElement(document.activeElement as HTMLElement);
+
+      const heading = await screen.findByRole("heading", { name: "SWR3" });
+      await waitFor(() => expect(heading).toHaveFocus());
+    });
+
+    it("moves the focus to Back when the station cannot be loaded", async () => {
+      render(
+        <StationDetail stationUuid="not-found-uuid" onBack={mockOnBack} onSelect={mockOnSelect} />
+      );
+      const back = await screen.findByRole("button", { name: "Back" });
+      await waitFor(() => expect(back).toHaveFocus());
+    });
+
+    it("shows progress on the busy action, keeps it focusable and ignores clicks", async () => {
+      render(
+        <StationDetail
+          stationUuid="abc-123"
+          onBack={mockOnBack}
+          onSelect={mockOnSelect}
+          busy
+          busyLabel="Saving …"
+        />
+      );
+      const action = await screen.findByRole("button", { name: "Saving …" });
+      expect(action).toHaveAttribute("aria-disabled", "true");
+      expect(action).toHaveAttribute("aria-busy", "true");
+      expect(action).not.toBeDisabled();
+      action.focus();
+      fireEvent.click(action);
+      expect(mockOnSelect).not.toHaveBeenCalled();
+      expect(action).toHaveFocus();
+    });
+
+    it("shows a failed action inline with Retry", async () => {
+      const onRetry = vi.fn();
+      render(
+        <StationDetail
+          stationUuid="abc-123"
+          onBack={mockOnBack}
+          onSelect={mockOnSelect}
+          selectError="The station could not be saved."
+          onRetrySelect={onRetry}
+        />
+      );
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("The station could not be saved.");
+      fireEvent.click(within(alert).getByRole("button", { name: i18next.t("common.retry") }));
+      expect(onRetry).toHaveBeenCalledTimes(1);
     });
   });
 });

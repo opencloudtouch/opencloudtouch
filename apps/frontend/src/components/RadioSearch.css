@@ -650,3 +650,8 @@
   font-weight: var(--font-weight-bold);
   overflow-wrap: anywhere;
 }
+
+/* A failed save next to its action (manual tab, slot picker) */
+.rs-save-error {
+  flex: none;
+}
