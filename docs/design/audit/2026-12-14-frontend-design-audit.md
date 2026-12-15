@@ -880,3 +880,69 @@ Supporting commit: `8a509f7` (translations for all 10 locales, 19 unused keys re
 - "Connect now" in the connection banner disappears after a click and focus falls to body.
 - `ui-badge--neutral` has no CSS rule.
 - Design System entries are missing for `InlineRename`, the log-level radio group, the shared status vocabulary and the stereo progress step.
+
+### 8.5 Batch 3 (2026-12-15)
+
+| ID       | Status  | Commit    | Note                                                                                                          |
+| -------- | ------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| RADIO-03 | done    | `9c2139c` | real device / AT open                                                                                         |
+| RADIO-05 | done    | `9c2139c` | real device / AT open                                                                                         |
+| RADIO-06 | done    | `9c2139c` | real device / AT open                                                                                         |
+| RADIO-07 | done    | `9c2139c` | real device / AT open                                                                                         |
+| PLAY-16  | done    | `9c2139c` | real device / AT open                                                                                         |
+| WIZ-01   | done    | `a014f86` | wizard state persisted per device in sessionStorage; real device / AT open                                    |
+| WIZ-02   | partial | `a014f86` | partial: no per-volume backup progress (backend sends none); real device / AT open                            |
+| WIZ-08   | done    | `a014f86` | real device / AT open                                                                                         |
+| WIZ-11   | done    | `a014f86` | real device / AT open                                                                                         |
+| WIZ-20   | done    | `a014f86` | real device / AT open                                                                                         |
+| REC-05   | partial | `ec4ea5d` | partial: resuming after reload needs the backend run id; real device / AT open                                |
+| REC-06   | done    | `ec4ea5d` | real device / AT open                                                                                         |
+| REC-15   | done    | `ec4ea5d` | real device / AT open                                                                                         |
+| REC-16   | done    | `ec4ea5d` | real device / AT open                                                                                         |
+| REC-18   | done    | `ec4ea5d` | real device / AT open                                                                                         |
+| FOUND-06 | done    | `236693c` | real device / AT open                                                                                         |
+| FOUND-08 | partial | `236693c` | partial: near-copies (.wz-card, .wz-field) not yet mapped to ui-\* primitives; real device / AT open          |
+| FOUND-11 | done    | `236693c` | real device / AT open                                                                                         |
+| FOUND-20 | done    | `236693c` | real device / AT open                                                                                         |
+| FOUND-30 | done    | `236693c` | real device / AT open                                                                                         |
+| DLNA-08  | done    | `1de0ce9` | real device / AT open                                                                                         |
+| DLNA-12  | done    | `1de0ce9` | real device / AT open                                                                                         |
+| DLNA-14  | done    | `1de0ce9` | filter stays visible for every folder (also entry to library search); DS to be updated; real device / AT open |
+| DLNA-15  | done    | `1de0ce9` | real device / AT open                                                                                         |
+| DLNA-29  | done    | `1de0ce9` | real device / AT open                                                                                         |
+| SET-05   | done    | `de5a78c` | real device / AT open                                                                                         |
+| SET-09   | done    | `de5a78c` | real device / AT open                                                                                         |
+| SET-10   | done    | `de5a78c` | real device / AT open                                                                                         |
+| SET-23   | done    | `de5a78c` | real device / AT open                                                                                         |
+| SET-26   | done    | `de5a78c` | real device / AT open                                                                                         |
+| ZONE-03  | done    | `fc69745` | real device / AT open                                                                                         |
+| ZONE-05  | done    | `fc69745` | real device / AT open                                                                                         |
+| ZONE-10  | done    | `fc69745` | real device / AT open                                                                                         |
+| ZONE-11  | done    | `fc69745` | Hauptlautsprecher / Gruppenlautsprecher; real device / AT open                                                |
+| ZONE-24  | done    | `fc69745` | real device / AT open                                                                                         |
+| DEV-05   | done    | `a4c3088` | real device / AT open                                                                                         |
+| DEV-06   | done    | `a4c3088` | real device / AT open                                                                                         |
+| DEV-11   | done    | `a4c3088` | done; scan does not survive a reload (needs a backend status endpoint); real device / AT open                 |
+| DEV-16   | done    | `a4c3088` | real device / AT open                                                                                         |
+| DEV-24   | done    | `a4c3088` | real device / AT open                                                                                         |
+| REC-25   | done    | `1d12bee` | real device / AT open                                                                                         |
+| REC-26   | done    | `1d12bee` | real device / AT open                                                                                         |
+| SET-29   | done    | `1d12bee` | backend returns 404 for speaker timeouts too; real device / AT open                                           |
+| SET-30   | done    | `1d12bee` | real device / AT open                                                                                         |
+| SET-40   | done    | `1d12bee` | real device / AT open                                                                                         |
+| I18N-01  | done    | `a7e0197` | real device / AT open                                                                                         |
+| I18N-02  | done    | `a7e0197` | real device / AT open                                                                                         |
+| I18N-06  | done    | `a7e0197` | real device / AT open                                                                                         |
+| I18N-07  | done    | `a7e0197` | real device / AT open                                                                                         |
+| I18N-14  | done    | `a7e0197` | real device / AT open                                                                                         |
+
+Supporting commit: `02b7f3a` (test alignment). Translations of batch 3 are part of `a7e0197`.
+
+### 8.6 Follow-ups found during batch 3
+
+- A started setup run now resumes on the next visit in the same tab and skips the choice screen; the restore wizard is then reachable with `?mode=restore` only.
+- `.ui-chip` check mark lacks `forced-color-adjust: none`; `.ui-switch` has no busy cursor.
+- `.wz-status--error` still colours its box with the fill token; bare text inside would fail contrast (token migration FOUND-07).
+- Components still pass old English fallback strings to `t()` (RestoreChoice, RestoreCompletion, BackupScan, WizardChoice, Step8Verification, StereoPairCard, EmptyState, Settings, MultiRoom).
+- Stopping a device scan only closes the client stream; the backend scan continues.
+- Probe and backup-scan errors would need stable backend error codes to be told apart reliably.
