@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import MediaServerSearchSettings from "../../src/components/MediaServerSearchSettings";
 import type { DlnaSearchSetting } from "../../src/api/dlna";
 import { registerDlnaI18n } from "./helpers/dlnaI18n";
+import { i18next as i18n } from "../../src/i18n";
 
 registerDlnaI18n();
 
@@ -235,6 +236,33 @@ describe("MediaServerSearchSettings", () => {
       ).toBeInTheDocument();
       expect(document.querySelectorAll('li[data-s="done"]')).toHaveLength(3);
       expect(document.querySelectorAll(".ms-steps svg")).toHaveLength(3);
+    });
+
+    it("names each field's result in text, not only by icon and colour", async () => {
+      retestWith(
+        json({ steps: steps("passed", "slow"), outcome: "failed", setting: setting("autoSlow") })
+      );
+      renderSection();
+      await start();
+      const list = await screen.findByRole("list", { name: "Test steps" });
+      const items = within(list).getAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      expect(items[0]).toHaveTextContent(
+        `Title: ${i18n.t("settings.dlnaServers.steps.result.passed")}`
+      );
+      expect(items[1]).toHaveTextContent(
+        `Album: ${i18n.t("settings.dlnaServers.steps.result.slow")}`
+      );
+    });
+
+    it("names a field that reported an error", async () => {
+      retestWith(json({ steps: steps("error"), outcome: "failed", setting: setting("autoError") }));
+      renderSection();
+      await start();
+      const list = await screen.findByRole("list", { name: "Test steps" });
+      expect(within(list).getByRole("listitem")).toHaveTextContent(
+        `Title: ${i18n.t("settings.dlnaServers.steps.result.error")}`
+      );
     });
 
     it("keeps the user's choice after a pass", async () => {

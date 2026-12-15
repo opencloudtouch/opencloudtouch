@@ -93,9 +93,7 @@ test("a server set up on one speaker reaches the other speaker of the household"
     const live = await waitStatus(ipB, udn, "READY", SYNC_MS);
     console.log(live >= 0 ? `B READY live after ${live} ms` : `B not READY within ${SYNC_MS} ms`);
     const rowB = await serverRow(page, deviceB);
-    await expect(rowB.locator(".dsl-state")).toHaveText(
-      live >= 0 ? "Bereit" : /^Wird verfügbar, sobald dieser Lautsprecher wieder erreichbar ist/
-    );
+    await expect(rowB.locator(".dsl-state")).toHaveText(live >= 0 ? "Bereit" : "Ausstehend");
   } finally {
     const res = await request.delete(`${oct}/api/dlna/native/${deviceA}/servers/${udn}`);
     console.log(`remove on A -> ${res.status()}`);

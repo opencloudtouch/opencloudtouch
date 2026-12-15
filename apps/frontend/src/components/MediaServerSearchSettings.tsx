@@ -62,10 +62,8 @@ function describeResult(
   return { line, warn: false };
 }
 
-function stepStateOf(answer: DlnaRetestResult | null, field: string) {
-  const step = answer?.steps.find((s) => s.field === field);
-  if (!step) return null;
-  return step.result === "passed" ? "done" : "fail";
+function stepOf(answer: DlnaRetestResult | null, field: string) {
+  return answer?.steps.find((s) => s.field === field) ?? null;
 }
 
 function RetestButton({
@@ -98,20 +96,28 @@ function RetestButton({
   );
 }
 
-/** The result of the test per search field: only the fields that were tested, each with an icon. */
+/** The result of the test per search field: only the fields that were tested, each with an icon
+ * and its result as a word (passed, too slow, error), so it never rests on icon and colour. */
 function StepList({ answer }: Readonly<{ answer: DlnaRetestResult }>) {
   const { t } = useTranslation();
   return (
     <ol className="ms-steps" aria-label={t("settings.dlnaServers.steps.label")}>
       {STEPS.map(([field, key]) => {
-        const s = stepStateOf(answer, field);
-        if (!s) return null;
+        const step = stepOf(answer, field);
+        if (!step) return null;
+        const s = step.result === "passed" ? "done" : "fail";
         return (
           <li key={field} data-s={s}>
             <span className="ms-dot" aria-hidden="true">
               {s === "done" ? Icon.Check(16) : Icon.Alert(16)}
             </span>
-            {t(`settings.dlnaServers.steps.${key}`)}
+            <span>
+              {t(`settings.dlnaServers.steps.${key}`)}
+              {": "}
+            </span>
+            <span className="ms-step-result">
+              {t(`settings.dlnaServers.steps.result.${step.result}`)}
+            </span>
           </li>
         );
       })}

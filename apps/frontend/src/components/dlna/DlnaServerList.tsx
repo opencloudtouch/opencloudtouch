@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEnableNativeServer, useNativeServers, useSearchSettings } from "../../hooks/useDlna";
 import { isApiErrorInstance } from "../../api/types";
@@ -12,12 +12,34 @@ interface Props {
   onOpenServer: (serverId: string, name: string) => void;
 }
 
-const STATE_KEY = {
-  ready: "ready",
-  not_enabled: "notEnabled",
-  unavailable: "unavailable",
-  pending: "pendingRestart",
-} as const;
+type RowState = "ready" | "not_enabled" | "unavailable" | "pending" | "searching";
+
+/** State tag per row: tone, icon and a short word; the longer explanation goes below the name. */
+const STATE_TAG: Record<
+  RowState,
+  { tone: string; icon: (size?: number) => ReactNode; key: string; hint?: string }
+> = {
+  ready: { tone: "success", icon: Icon.Check, key: "ready" },
+  not_enabled: { tone: "", icon: Icon.Plug, key: "notEnabled" },
+  unavailable: { tone: "danger", icon: Icon.CircleX, key: "unavailable", hint: "unavailableHint" },
+  pending: { tone: "warning", icon: Icon.Clock, key: "pending", hint: "pendingRestart" },
+  searching: { tone: "info", icon: Icon.Search, key: "stillSearching" },
+};
+
+function StateTag({ state }: Readonly<{ state: RowState }>) {
+  const { t } = useTranslation();
+  const tag = STATE_TAG[state];
+  return (
+    <span
+      className={`ui-badge ui-badge--small${tag.tone ? ` ui-badge--${tag.tone}` : ""} dsl-tag dsl-state`}
+    >
+      <span className="ui-badge-icon" aria-hidden="true">
+        {tag.icon(14)}
+      </span>
+      {t(`dlna.servers.${tag.key}`)}
+    </span>
+  );
+}
 
 /** Media servers of one speaker with their live state, enable and remove. */
 export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Props>) {
@@ -49,6 +71,24 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
     if (active && active !== document.body && active.isConnected) return;
     row?.querySelector<HTMLButtonElement>("button")?.focus();
   });
+  // A retried load keeps its error box and pressed button until it answers; on success the
+  // first action of the list (or of the empty state) takes the focus instead of the page body.
+  const [retrying, setRetrying] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const focusAfterRetryRef = useRef(false);
+  useEffect(() => {
+    if (!focusAfterRetryRef.current || retrying || !rootRef.current) return;
+    focusAfterRetryRef.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    rootRef.current.querySelector<HTMLButtonElement>("button")?.focus();
+  });
+  const retryLoad = () => {
+    if (retrying) return;
+    setRetrying(true);
+    focusAfterRetryRef.current = true;
+    void native.refetch().finally(() => setRetrying(false));
+  };
 
   // The last full list shows at once; a newer quick list refreshes its known servers. Without a
   // full list the quick list shows until the search answers; an empty one waits.
@@ -65,29 +105,41 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           ],
         }
       : (native.data ?? quickData);
+  if (!data && (native.error || retrying)) {
+    if (isApiErrorInstance(native.error) && native.error.code === "device_unreachable") {
+      return <DeviceOfflineBanner />;
+    }
+    return (
+      <div className="wz-status wz-status--error">
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.CircleX(22)}
+        </span>
+        {/* The alert stays mounted during a retry: a second failure re-inserts its text. */}
+        <div className="wz-status-body">
+          <span className="wz-status-title" role="alert">
+            {!retrying && t("dlna.servers.loadError")}
+          </span>
+          {retrying && <span className="wz-status-text">{t("dlna.servers.loading")}</span>}
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          // The retry keeps its focus while it runs: aria-disabled, never disabled.
+          aria-disabled={retrying || undefined}
+          aria-busy={retrying || undefined}
+          onClick={retryLoad}
+        >
+          {retrying && <span className="spinner-small" aria-hidden="true" />}
+          {t("dlna.servers.retry")}
+        </button>
+      </div>
+    );
+  }
   if (!data && (native.isPending || quick.isPending)) {
     return (
       <output aria-busy="true" className="dsl-loading">
         <span className="spinner-small" aria-hidden="true" /> {t("dlna.servers.loading")}
       </output>
-    );
-  }
-  if (!data && native.error) {
-    if (isApiErrorInstance(native.error) && native.error.code === "device_unreachable") {
-      return <DeviceOfflineBanner />;
-    }
-    return (
-      <div className="wz-status wz-status--error" role="alert">
-        <span className="wz-icon" aria-hidden="true">
-          {Icon.CircleX(22)}
-        </span>
-        <div className="wz-status-body">
-          <span className="wz-status-title">{t("dlna.servers.loadError")}</span>
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={() => void native.refetch()}>
-          {t("dlna.servers.retry")}
-        </button>
-      </div>
     );
   }
 
@@ -109,7 +161,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   );
   if (servers.length === 0 && hiddenCount === 0) {
     return (
-      <div className="dsl-empty">
+      <div className="dsl-empty" ref={rootRef}>
         <p className="wz-status-title">{t("dlna.servers.empty")}</p>
         <p className="ui-small">{t("dlna.servers.emptyText")}</p>
         <button type="button" className="btn btn-secondary" onClick={() => void native.refetch()}>
@@ -148,7 +200,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
   };
 
   return (
-    <div className="dsl">
+    <div className="dsl" ref={rootRef}>
       {migration_failed && (
         <div className="wz-status wz-status--error" role="alert">
           <span className="wz-icon" aria-hidden="true">
@@ -178,10 +230,16 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
               data-state={pending ? "searching" : state}
               data-server-id={s.server_id}
             >
-              <span className="dsl-name">{s.name}</span>
-              <span className="dsl-state ui-small">
-                {pending ? t("dlna.servers.stillSearching") : t(`dlna.servers.${STATE_KEY[state]}`)}
-              </span>
+              <div className="dsl-id">
+                <span className="dsl-name">{s.name}</span>
+                {s.host && <span className="dsl-host ui-mono ui-small">{s.host}</span>}
+                {!pending && STATE_TAG[state].hint && (
+                  <span className="dsl-hint ui-small">
+                    {t(`dlna.servers.${STATE_TAG[state].hint}`)}
+                  </span>
+                )}
+              </div>
+              <StateTag state={pending ? "searching" : state} />
               {/* pending: stored for the household, setting it up here makes it live now. */}
               {(state === "not_enabled" || state === "pending") && (
                 <button
@@ -233,10 +291,17 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           <span className="spinner-small" aria-hidden="true" /> {t("dlna.servers.searching")}
         </output>
       )}
-      {searchFailed && (
+      {/* A retried search keeps its pressed button (busy) until the search answers. */}
+      {(searchFailed || retrying) && (
         <div className="dsl-loading">
-          <span className="ui-small">{t("dlna.servers.searchFailed")}</span>
-          <button type="button" className="btn btn-secondary" onClick={() => void native.refetch()}>
+          {!retrying && <span className="ui-small">{t("dlna.servers.searchFailed")}</span>}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-disabled={retrying || undefined}
+            aria-busy={retrying || undefined}
+            onClick={retryLoad}
+          >
             {t("dlna.servers.retry")}
           </button>
         </div>

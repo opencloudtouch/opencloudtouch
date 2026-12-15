@@ -349,6 +349,8 @@ interface FolderRowProps {
   objectId: string;
   index: number;
   focused: boolean;
+  /** Going up: a focused folder row focuses its open control, not its play or select action. */
+  focusOpen: boolean;
   go: () => void;
 }
 
@@ -359,8 +361,17 @@ function focusRow(el: HTMLButtonElement | null) {
 }
 
 /** One row of the open folder: a folder to open or an item to select. */
-function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderRowProps>) {
+function FolderRow({
+  item,
+  ctx,
+  objectId,
+  index,
+  focused,
+  focusOpen,
+  go,
+}: Readonly<FolderRowProps>) {
   const { t } = useTranslation();
+  const onOpen = focused && focusOpen && item.is_container;
   return (
     <li className="dlb-row" data-play={ctx.rowPlay(item.id)}>
       <Cover url={item.album_art_url} />
@@ -369,6 +380,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
           type="button"
           className="btn btn-ghost dlb-title"
           aria-label={t("dlna.browser.openLabel", { title: item.title })}
+          ref={onOpen ? focusRow : undefined}
           onClick={go}
         >
           {Icon.Folder(18)} {item.title}
@@ -386,7 +398,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
         id={item.id}
         title={item.title}
         args={[item, objectId, index]}
-        rowRef={focused ? focusRow : undefined}
+        rowRef={focused && !onOpen ? focusRow : undefined}
       />
     </li>
   );
@@ -586,23 +598,30 @@ interface FilterProps {
   field: SearchField;
 }
 
-/** The filter/search input with its scope switch and, when the search is off, the note why. */
+/**
+ * The filter/search input with its scope switch and, when the search is off, the note why.
+ * One visible label for both scopes: the scope switch beside it says where the field looks.
+ */
 function FilterSection({ serverId, field }: Readonly<FilterProps>) {
   const { t } = useTranslation();
   const noteId = useId();
+  const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const { filter, setFilter, filtering, unsupported, cannotSearch } = field;
-  const label = t(filtering ? "dlna.browser.filterLabel" : "dlna.search.label");
+  const { filter, setFilter, unsupported, cannotSearch } = field;
   return (
     <>
       <div className="dlb-filter">
+        <label htmlFor={inputId} className="ui-label dlb-filter-label">
+          {t("dlna.browser.findLabel")}
+        </label>
         <div className="ls-field">
           <input
+            id={inputId}
             ref={inputRef}
             type="search"
             className="ui-input"
-            placeholder={label}
-            aria-label={label}
+            // Without a scope switch, the note says that the field filters the open folder.
+            aria-describedby={unsupported ? noteId : undefined}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -780,6 +799,7 @@ interface FolderViewProps {
   hasNextPage: boolean;
   pageFailed: boolean;
   focusId?: string;
+  focusOpen: boolean;
   go: (next: Crumb[]) => void;
   ctx: RowCtx;
 }
@@ -799,6 +819,7 @@ function FolderView({
   hasNextPage,
   pageFailed,
   focusId,
+  focusOpen,
   go,
   ctx,
 }: Readonly<FolderViewProps>) {
@@ -839,6 +860,7 @@ function FolderView({
               objectId={objectId}
               index={list.indexOf(item)}
               focused={item.id === focusId}
+              focusOpen={focusOpen}
               go={() => go([...path, { object_id: item.id, title: item.title }])}
             />
           ))}
@@ -850,22 +872,30 @@ function FolderView({
 
 interface PagerProps {
   paging: FolderPaging;
-  code?: string;
   fetchNextPage: () => void;
+  /** Retry of a failed next page; the browser hands the focus on once it answers. */
+  retryNextPage: () => void;
   isFetchingNextPage: boolean;
 }
 
-/** Below the list: the next page's progress, its failure and the way to load more. */
-function Pager({ paging, code, fetchNextPage, isFetchingNextPage }: Readonly<PagerProps>) {
+/**
+ * Below the list: the next page's progress, its failure and the way to load more. A failed page
+ * keeps the loaded entries; its alert stays mounted and empty while the retry runs, so a second
+ * failure is announced again.
+ */
+function Pager({ paging, fetchNextPage, retryNextPage, isFetchingNextPage }: Readonly<PagerProps>) {
   const { t } = useTranslation();
   const { hasNextPage, pageFailed, canObserve, sentinelRef } = paging;
   const sentinel = canObserve && !pageFailed;
+  // One button for "Load more" and "Retry": the pressed one keeps its focus (aria-disabled).
+  const retry = pageFailed;
+  const onMore = retry ? retryNextPage : fetchNextPage;
   return (
     <>
       {isFetchingNextPage && <LoadingMore />}
       {pageFailed && (
-        <p className="ui-small" role="alert">
-          {errorText(t, code, "dlna.browser.error")}
+        <p className="ui-small dlb-page-error" role="alert">
+          {!isFetchingNextPage && t("dlna.browser.moreError")}
         </p>
       )}
       {hasNextPage && sentinel && <div ref={sentinelRef} aria-hidden="true" />}
@@ -873,10 +903,11 @@ function Pager({ paging, code, fetchNextPage, isFetchingNextPage }: Readonly<Pag
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={isFetchingNextPage}
-          onClick={fetchNextPage}
+          aria-disabled={isFetchingNextPage || undefined}
+          aria-busy={isFetchingNextPage || undefined}
+          onClick={isFetchingNextPage ? undefined : onMore}
         >
-          {t("dlna.browser.loadMore")}
+          {t(retry ? "dlna.browser.retry" : "dlna.browser.loadMore")}
         </button>
       )}
     </>
@@ -967,6 +998,8 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
   const [albumError, setAlbumError] = useState<unknown>(null);
   // The saved object on arrival, after going up the folder the user came from.
   const [focusId, setFocusId] = useState(focusObjectId);
+  // Set by going up: the folder the way back started from takes focus on its open control.
+  const [focusOpen, setFocusOpen] = useState(false);
   // Going down starts the next folder at the top, once its first page replaces the dimmed list.
   const toTopRef = useRef(false);
   // Going down moves focus to the new folder's heading once its breadcrumb is known.
@@ -1001,6 +1034,7 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
     setNotice(false);
     setAlbumError(null);
     setFocusId(back);
+    setFocusOpen(!!back);
     toTopRef.current = !back;
     focusHeadingRef.current = !back;
     onPathChange?.(next.at(-1)?.object_id ?? "0");
@@ -1013,6 +1047,7 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
     setNotice(false);
     setAlbumError(null);
     setFocusId(undefined);
+    setFocusOpen(false);
     toTopRef.current = true;
     focusHeadingRef.current = true;
     onPathChange?.(id);
@@ -1029,6 +1064,7 @@ function useFolderNav({ serverId, startObjectId, focusObjectId, onPathChange }: 
     albumError,
     setAlbumError,
     focusId,
+    focusOpen,
     toTopRef,
     focusHeadingRef,
     // The album view's breadcrumb is still being resolved: its heading is not final yet.
@@ -1116,6 +1152,36 @@ function useFolderPaging(
 }
 type FolderPaging = ReturnType<typeof useFolderPaging>;
 
+/**
+ * Retry of a failed next page. When the pressed button goes away with the answer (the page loaded
+ * the last entries, or scrolling takes over again), the first newly shown row takes the focus.
+ */
+function useRetryNextPage(
+  rootRef: RefObject<HTMLDivElement | null>,
+  folder: FolderQuery,
+  pageFailed: boolean,
+  shownCount: number
+) {
+  // Number of rows shown when the retry started; null = no retry waits for its answer.
+  const fromRef = useRef<number | null>(null);
+  const { isFetchingNextPage, fetchNextPage } = folder;
+  useEffect(() => {
+    const from = fromRef.current;
+    if (from === null || isFetchingNextPage) return;
+    fromRef.current = null;
+    if (pageFailed) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const rows = rootRef.current?.querySelectorAll<HTMLLIElement>(".dlb-list > li");
+    const row = rows?.[Math.min(from, rows.length - 1)];
+    row?.querySelector<HTMLButtonElement>("button")?.focus();
+  });
+  return () => {
+    fromRef.current = shownCount;
+    void fetchNextPage();
+  };
+}
+
 /** Folder-by-folder browser of one media server; the parent decides what "select" means. */
 export default function DlnaBrowser({
   serverId,
@@ -1160,6 +1226,7 @@ export default function DlnaBrowser({
 
   const list = uniqueItems(folder.data?.pages);
   const shown = matchItems(list, needle);
+  const retryNextPage = useRetryNextPage(rootRef, folder, paging.pageFailed, shown.length);
   const current = path.at(-1);
   const wholeFolder =
     current && current.object_id === objectId && !stale && !needle
@@ -1197,6 +1264,8 @@ export default function DlnaBrowser({
         headingRef={headingRef}
       />
       <AlbumError error={nav.albumError} />
+      {/* Shown for every folder with entries, not only for paged ones (DS: more than one page):
+       * the field is also the way into the library search, which a short folder needs as well. */}
       {list.length > 0 && <FilterSection serverId={serverId} field={field} />}
       {nav.notice && <ObjectGoneNote />}
       <BrowserStatus loading={loading} text={statusText} />
@@ -1217,14 +1286,15 @@ export default function DlnaBrowser({
           hasNextPage={paging.hasNextPage}
           pageFailed={paging.pageFailed}
           focusId={nav.focusId}
+          focusOpen={nav.focusOpen}
           go={nav.go}
           ctx={ctx}
         />
       )}
       <Pager
         paging={paging}
-        code={nav.code}
         fetchNextPage={() => void folder.fetchNextPage()}
+        retryNextPage={retryNextPage}
         isFetchingNextPage={folder.isFetchingNextPage}
       />
     </div>

@@ -164,6 +164,10 @@
 .ms-steps li[data-s="fail"] .ms-dot {
   color: var(--warning-color);
 }
+/* The result word after the field name: "Titel: bestanden". */
+.ms-step-result {
+  color: var(--color-text-secondary);
+}
 .ms-row:focus-visible {
   outline-offset: 4px;
 }

@@ -209,6 +209,10 @@ button.dlb-crumb:hover {
 .ls-note--plain .ls-note-link {
   display: none;
 }
+.dlb-filter-label {
+  display: block;
+  margin-bottom: var(--space-xs);
+}
 .dlb-filter .rs-sub {
   margin-top: var(--space-xs);
 }

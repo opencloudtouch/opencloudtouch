@@ -6,6 +6,7 @@ import DlnaServerList from "../../src/components/dlna/DlnaServerList";
 import { ApiError } from "../../src/api/types";
 import * as api from "../../src/api/dlna";
 import { nativeServersQuery } from "../../src/hooks/useDlna";
+import { i18next as i18n } from "../../src/i18n";
 
 vi.mock("../../src/api/dlna");
 
@@ -73,6 +74,42 @@ describe("DlnaServerList", () => {
     expect(screen.getByRole("button", { name: "Remove Gamma" })).toHaveClass("btn-danger-outline");
     await userEvent.click(screen.getByRole("button", { name: "Open Alpha" }));
     expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
+  });
+
+  it("shows each state as a tag with icon and short word, the host, and the long text below", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([
+        native("a", "Alpha", "ready", "10.0.0.1"),
+        native("b", "Beta", "not_enabled", "10.0.0.2"),
+        native("c", "Gamma", "unavailable", "10.0.0.3"),
+        native("d", "Delta", "pending", null),
+      ])
+    );
+    setup();
+    await screen.findByText("Alpha");
+    const tag = (name: string) => {
+      const row = screen.getByText(name).closest("li") as HTMLElement;
+      return row.querySelector(".ui-badge") as HTMLElement;
+    };
+    const expectTag = (name: string, tone: string | null, word: string) => {
+      const el = tag(name);
+      expect(el).toHaveTextContent(new RegExp(`^${word}$`));
+      expect(el.querySelector(".ui-badge-icon")).toHaveAttribute("aria-hidden", "true");
+      expect(el.querySelector("svg")).not.toBeNull();
+      if (tone) expect(el).toHaveClass(`ui-badge--${tone}`);
+    };
+    expectTag("Alpha", "success", "Ready");
+    expectTag("Beta", null, "Not set up");
+    expectTag("Gamma", "danger", "Not available");
+    expectTag("Delta", "warning", i18n.t("dlna.servers.pending"));
+    // The explanation is a description beside the name, never the tag itself.
+    const pendingText = i18n.t("dlna.servers.pendingRestart");
+    expect(tag("Delta")).not.toHaveTextContent(pendingText);
+    expect(screen.getByText(pendingText)).toHaveClass("dsl-hint");
+    expect(screen.getByText(i18n.t("dlna.servers.unavailableHint"))).toHaveClass("dsl-hint");
+    // The address shows in mono; a server without one shows none.
+    expect(screen.getByText("10.0.0.1")).toHaveClass("ui-mono");
+    expect(screen.getByText("Delta").closest("li")?.querySelector(".dsl-host")).toBeNull();
   });
 
   it("gives the row actions no primary emphasis: one primary per view, not one per row", async () => {
@@ -345,6 +382,38 @@ describe("DlnaServerList", () => {
     fail = false;
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("No media servers found")).toBeInTheDocument();
+  });
+
+  it("a retried load keeps the focus on Retry and then hands it to the list", async () => {
+    let fail = true;
+    let answer: (v: api.NativeServerList) => void = () => {};
+    vi.mocked(api.getNativeServers).mockImplementation((_id, _signal, discover) => {
+      if (fail) return Promise.reject(new Error("x"));
+      if (discover === false) return Promise.resolve(list([]));
+      return new Promise((r) => (answer = r));
+    });
+    setup();
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    fail = false;
+    await userEvent.click(retry);
+    // While it runs the pressed button stays, busy and focused.
+    expect(retry).toBeInTheDocument();
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute("aria-busy", "true");
+    expect(retry).toHaveAttribute("aria-disabled", "true");
+    answer(list([native("a", "Alpha", "ready")]));
+    const open = await screen.findByRole("button", { name: "Open Alpha" });
+    await waitFor(() => expect(open).toHaveFocus());
+  });
+
+  it("a retried load that fails again keeps the focus on Retry", async () => {
+    vi.mocked(api.getNativeServers).mockRejectedValue(new Error("x"));
+    setup();
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    await userEvent.click(retry);
+    await waitFor(() => expect(retry).not.toHaveAttribute("aria-busy"));
+    expect(retry).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent("Media servers could not be loaded");
   });
 
   it("shows the known servers at once, ready first, while the search runs", async () => {

@@ -184,7 +184,7 @@ describe("DLNA in the preset dialog", () => {
     openServer();
     openFolder("Albums");
     cy.contains("button", "Whole library").click();
-    cy.get('input[aria-label="Search the library"]').type("track 2");
+    cy.get('.dlb-filter input[type="search"]').type("track 2");
     select("Album Two Track 2");
     cy.wait("@save").its("request.body.parent_id").should("eq", "album-2");
     cy.get('[data-testid="preset-play-5"]', { timeout: 15000 }).should("exist");
@@ -217,7 +217,7 @@ describe("DLNA in the preset dialog", () => {
       openServer();
       openFolder("Albums");
       cy.contains("button", "Whole library").click();
-      cy.get('input[aria-label="Search the library"]').type(query);
+      cy.get('.dlb-filter input[type="search"]').type(query);
       cy.get(`button[aria-label="Select ${track}"]`).should("have.length", count);
     });
   });
@@ -236,7 +236,7 @@ describe("DLNA in the preset dialog", () => {
     cy.contains("button", "Whole library").click();
     cy.get(".dlb-filter input").type("single");
     cy.get(".ls-note").should("contain.text", "The last search did not answer.");
-    cy.get('input[aria-label="Filter this folder"]').should("exist");
+    cy.get('.dlb-filter input[type="search"]').should("exist");
     cy.get('button[aria-label="Select Single Track"]').should("exist");
     cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
   });
@@ -258,13 +258,13 @@ describe("DLNA in the preset dialog", () => {
 
       cy.get('button[aria-label="Up"]').click();
       current().should("have.text", "Albums");
-      // The folder the way back started from takes the focus.
-      cy.focused().should("have.attr", "aria-label", "Select Album One");
+      // The folder the way back started from takes the focus on its open control.
+      cy.focused().should("have.attr", "aria-label", "Open folder Album One");
 
       cy.contains(".dlb-crumbs button.dlb-crumb", "Mock Media Server").click();
       current().should("have.text", "Mock Media Server");
       cy.get('button[aria-label="Up"]').should("not.exist");
-      cy.focused().should("have.attr", "aria-label", "Select Albums");
+      cy.focused().should("have.attr", "aria-label", "Open folder Albums");
 
       // Scroll the root down, then open a folder: it starts at the top.
       const scroller = () =>
@@ -363,7 +363,7 @@ describe("DLNA in the preset dialog", () => {
       openDialog(1);
       openServer();
       openFolder("Photos");
-      const FILTER = 'input[aria-label="Filter this folder"]';
+      const FILTER = '.dlb-filter input[type="search"]';
       cy.get(FILTER).type("second artist");
       // Only the copy of "Album Two Track 2" names Second Artist; its title does not.
       cy.get(".dlb-list .dlb-row").should("have.length", 1).and("contain.text", "Second Artist");
@@ -379,7 +379,7 @@ describe("DLNA in the preset dialog", () => {
       openDialog(1);
       openServer();
       cy.get(".ls-clear").should("not.exist");
-      cy.get('input[aria-label="Filter this folder"]').type("zzzz");
+      cy.get('.dlb-filter input[type="search"]').type("zzzz");
       cy.get(".ls-clear")
         .should("be.visible")
         .and("have.attr", "aria-label", "Clear search field")
@@ -389,7 +389,7 @@ describe("DLNA in the preset dialog", () => {
           expect(r.height, "height").to.equal(44);
         })
         .click();
-      cy.get('input[aria-label="Filter this folder"]').should("have.value", "").and("be.focused");
+      cy.get('.dlb-filter input[type="search"]').should("have.value", "").and("be.focused");
       cy.get(".ls-clear").should("not.exist");
     });
 
@@ -681,7 +681,7 @@ describe("DLNA in the preset dialog", () => {
   });
 
   describe("library search", () => {
-    const SEARCH = 'input[aria-label="Search the library"]';
+    const SEARCH = '.dlb-filter input[type="search"]';
     const SEARCH_URL = "**/api/dlna/servers/*/search*";
     const searchLibrary = (slot: number) => {
       openDialog(slot);
@@ -695,7 +695,7 @@ describe("DLNA in the preset dialog", () => {
       openServer();
       cy.contains("button", "This folder").should("have.attr", "aria-pressed", "true");
       cy.clock();
-      cy.get('input[aria-label="Filter this folder"]').type("single");
+      cy.get('.dlb-filter input[type="search"]').type("single");
       cy.get('button[aria-label="Select Single Track"]').should("exist");
       cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
       tick(1000); // longer than the search debounce
@@ -785,13 +785,13 @@ describe("DLNA in the preset dialog", () => {
       // Known from the stored probe: the library scope is never offered, not even before typing.
       cy.get(".ls-note").should("contain.text", "Library search is switched off");
       cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
-      cy.get('input[aria-label="Filter this folder"]').type("single");
+      cy.get('.dlb-filter input[type="search"]').type("single");
       cy.get('button[aria-label="Select Single Track"]').should("exist");
       cy.get("@search.all").should("have.length", 0);
       // The open folder still loads page by page: Song 120 is on its third page.
-      cy.get('input[aria-label="Filter this folder"]').clear();
+      cy.get('.dlb-filter input[type="search"]').clear();
       openFolder("Many Tracks");
-      cy.get('input[aria-label="Filter this folder"]').type("song 120");
+      cy.get('.dlb-filter input[type="search"]').type("song 120");
       cy.get('button[aria-label="Select Song 120"]', { timeout: 15000 }).should("exist");
     });
 
@@ -814,7 +814,7 @@ describe("DLNA in the preset dialog", () => {
       cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
       cy.get(".ls-note").should("contain.text", "Library search is switched off");
       cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
-      cy.get('input[aria-label="Filter this folder"]').should("exist");
+      cy.get('.dlb-filter input[type="search"]').should("exist");
     });
 
     it("searches the titles of a server whose probe passed only the title", () => {

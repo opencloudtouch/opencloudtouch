@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import DlnaBrowser from "../../src/components/dlna/DlnaBrowser";
 import { ApiError } from "../../src/api/types";
 import * as api from "../../src/api/dlna";
+import { i18next as i18n } from "../../src/i18n";
 
 vi.mock("../../src/api/dlna");
 
@@ -66,6 +67,10 @@ function setupWithContainer(props: Partial<React.ComponentProps<typeof DlnaBrows
   );
   return { onSelect, container: view.container };
 }
+
+/** The field's one visible label, the same in both scopes. */
+const FIND = () => i18n.t("dlna.browser.findLabel");
+const MORE_ERROR = () => i18n.t("dlna.browser.moreError");
 
 const setup = (props: Partial<React.ComponentProps<typeof DlnaBrowser>> = {}) =>
   setupWithContainer(props).onSelect;
@@ -144,13 +149,52 @@ describe("DlnaBrowser", () => {
       .mockRejectedValueOnce(new Error("boom"))
       .mockResolvedValue(page([track("t2", "Two")]));
     setup();
-    expect(await screen.findByText("The folder could not be loaded.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Load more" })).toBeInTheDocument();
+    // Says that more entries are missing, not that the folder failed; the loaded ones stay.
+    expect(await screen.findByRole("alert")).toHaveTextContent(MORE_ERROR());
+    expect(screen.queryByText("The folder could not be loaded.")).not.toBeInTheDocument();
+    expect(screen.getByText("One")).toBeInTheDocument();
+    const retry = screen.getByRole("button", { name: "Retry" });
     await new Promise((r) => setTimeout(r, 50));
     expect(api.browseDlna).toHaveBeenCalledTimes(2);
-    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await userEvent.click(retry);
     expect(await screen.findByText("Two")).toBeInTheDocument();
-    expect(screen.queryByText("The folder could not be loaded.")).not.toBeInTheDocument();
+    expect(screen.queryByText(MORE_ERROR())).not.toBeInTheDocument();
+    // Scrolling takes over again and the button goes: the first new row takes the focus.
+    expect(retry).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Select Two" })).toHaveFocus());
+  });
+
+  it("a retried next page keeps the focus on its button while it runs and after a failure", async () => {
+    let answer: (p: api.DlnaBrowsePage) => void = () => {};
+    let reject: (e: Error) => void = () => {};
+    vi.mocked(api.browseDlna)
+      .mockResolvedValueOnce(page([track("t1", "One")], true, 1))
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockReturnValueOnce(new Promise((_r, j) => (reject = j)))
+      .mockReturnValueOnce(new Promise((r) => (answer = r)));
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(screen.getByRole("alert")).toHaveTextContent(MORE_ERROR());
+    retry.focus();
+    await userEvent.click(retry);
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute("aria-busy", "true");
+    expect(retry).toHaveAttribute("aria-disabled", "true");
+    expect(retry).not.toBeDisabled();
+    // A press while it runs sends no second request.
+    await userEvent.click(retry);
+    expect(api.browseDlna).toHaveBeenCalledTimes(3);
+    reject(new Error("again"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(MORE_ERROR()));
+    expect(retry).toHaveFocus();
+    expect(screen.getByText("One")).toBeInTheDocument();
+    await userEvent.click(retry);
+    answer(page([track("t2", "Two")], true, 2));
+    expect(await screen.findByText("Two")).toBeInTheDocument();
+    // More pages remain: the same button turns back into "Load more" and keeps the focus.
+    expect(retry).toHaveAccessibleName("Load more");
+    expect(retry).toHaveFocus();
   });
 
   const twoLevels = () =>
@@ -249,7 +293,8 @@ describe("DlnaBrowser", () => {
     expect(await screen.findByText("Inside")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Up" }));
-    const deep = await screen.findByRole("button", { name: "Select Deep" });
+    // The folder's open control, not its select (or play) action: Enter opens it again.
+    const deep = await screen.findByRole("button", { name: "Open folder Deep" });
     await waitFor(() => expect(deep).toHaveFocus());
     expect(scroll.mock.contexts.at(-1)).toBe(deep);
     expect(scroll).toHaveBeenLastCalledWith({ block: "center" });
@@ -258,9 +303,22 @@ describe("DlnaBrowser", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open folder Deep" }));
     expect(await screen.findByText("Inside")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Nas" }));
-    const rock = await screen.findByRole("button", { name: "Select Rock" });
+    const rock = await screen.findByRole("button", { name: "Open folder Rock" });
     await waitFor(() => expect(rock).toHaveFocus());
     expect(scroll.mock.contexts.at(-1)).toBe(rock);
+  });
+
+  it("going up in play mode focuses the folder's open control, so Enter does not play it", async () => {
+    twoLevels();
+    const onSelect = setup({ playMode: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
+    expect(await screen.findByText("Inside")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Up" }));
+    const open = await screen.findByRole("button", { name: "Open folder Rock" });
+    await waitFor(() => expect(open).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByText("Inside")).toBeInTheDocument();
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("opening a folder scrolls to the top once it shows; going up keeps the position", async () => {
@@ -287,7 +345,7 @@ describe("DlnaBrowser", () => {
 
     top = 300;
     await userEvent.click(screen.getByRole("button", { name: "Up" }));
-    const rock = await screen.findByRole("button", { name: "Select Rock" });
+    const rock = await screen.findByRole("button", { name: "Open folder Rock" });
     await waitFor(() => expect(rock).toHaveFocus());
     expect(top).toBe(300);
   });
@@ -312,7 +370,13 @@ describe("DlnaBrowser", () => {
         "true"
       );
       await userEvent.type(filterBox(), "rock");
-      expect(filterBox()).toHaveAccessibleName("Filter this folder");
+      expect(filterBox()).toHaveAccessibleName(FIND());
+      // The label is visible and stays the same when the scope changes.
+      expect(screen.getByText(FIND(), { selector: "label" })).toBeVisible();
+      await userEvent.click(screen.getByRole("button", { name: "Whole library" }));
+      expect(filterBox()).toHaveAccessibleName(FIND());
+      expect(filterBox()).not.toHaveAttribute("placeholder");
+      await userEvent.click(screen.getByRole("button", { name: "This folder" }));
       await new Promise((r) => setTimeout(r, 400));
       expect(api.searchDlna).not.toHaveBeenCalled();
       expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
@@ -377,11 +441,11 @@ describe("DlnaBrowser", () => {
       setup();
       await screen.findByText("One");
       await userEvent.type(filterBox(), "two");
-      expect(await screen.findByText("The folder could not be loaded.")).toBeInTheDocument();
+      expect(await screen.findByText(MORE_ERROR())).toBeInTheDocument();
       await new Promise((r) => setTimeout(r, 50));
       expect(api.browseDlna).toHaveBeenCalledTimes(2);
       expect(screen.getByText("No items match the filter.")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await userEvent.click(screen.getByRole("button", { name: "Retry" }));
       expect(await screen.findByText("Two")).toBeInTheDocument();
     });
 
@@ -635,7 +699,7 @@ describe("DlnaBrowser", () => {
   });
 
   describe("library search", () => {
-    const box = () => screen.getByRole("searchbox", { name: "Search the library" });
+    const box = () => screen.getByRole("searchbox", { name: FIND() });
     const library = () => userEvent.click(screen.getByRole("button", { name: "Whole library" }));
     const hit = (id: string, title: string, parent: string): api.DlnaItem => ({
       ...track(id, title),
@@ -687,7 +751,7 @@ describe("DlnaBrowser", () => {
       await userEvent.type(box(), "ins");
       await waitFor(() => expect(api.searchDlna).toHaveBeenCalledTimes(1));
       await userEvent.click(screen.getByRole("button", { name: "This folder" }));
-      expect(screen.getByRole("searchbox", { name: "Filter this folder" })).toHaveValue("ins");
+      expect(screen.getByRole("searchbox", { name: FIND() })).toHaveValue("ins");
       expect(screen.getByText("Inside")).toBeInTheDocument();
       expect(screen.queryByText("Hit")).not.toBeInTheDocument();
       expect(api.searchDlna).toHaveBeenCalledTimes(1);
@@ -778,7 +842,7 @@ describe("DlnaBrowser", () => {
       await library();
       await userEvent.type(box(), "hit");
       expect(await screen.findByText(NOTE)).toBeInTheDocument();
-      const filter = screen.getByRole("searchbox", { name: "Filter this folder" });
+      const filter = screen.getByRole("searchbox", { name: FIND() });
       expect(filter).toHaveValue("hit");
       expect(screen.getByText("Hit me")).toBeInTheDocument();
       expect(screen.queryByText("Ballad")).not.toBeInTheDocument();
@@ -813,7 +877,7 @@ describe("DlnaBrowser", () => {
 
       const again = render(view("s1"));
       await screen.findByText("Song");
-      expect(screen.getByRole("searchbox", { name: "Filter this folder" })).toBeInTheDocument();
+      expect(screen.getByRole("searchbox", { name: FIND() })).toBeInTheDocument();
       expect(screen.getByText(NOTE)).toBeInTheDocument();
 
       again.rerender(view("s2"));
