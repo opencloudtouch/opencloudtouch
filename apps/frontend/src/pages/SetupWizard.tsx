@@ -529,6 +529,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
           <Step8Verification
             deviceIp={selectedDevice?.ip || ""}
             deviceId={selectedDevice?.device_id || ""}
+            deviceName={selectedDevice?.name || "Device"}
             octIp={octIp}
             ntpServer={ntpServer}
             onNext={handleNext}

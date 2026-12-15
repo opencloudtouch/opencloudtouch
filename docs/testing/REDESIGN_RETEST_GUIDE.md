@@ -2094,6 +2094,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T81 — Neustart abwarten: Phasen in Worten, kein Countdown, ein Spinner, Meldung nach 4 Minuten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Nach „Gerät jetzt neu starten“ stehen die Phasen untereinander: „Neustart ausgelöst“ (Haken), „Wartet, bis der Lautsprecher nicht mehr antwortet“ (der eine Spinner, fett), „Danach: wartet, bis er wieder antwortet“ (Uhr). Ist der Lautsprecher weg, wird die erste Phase zu „Der Lautsprecher war weg“ (Haken) und die zweite läuft. (2) Der Balken zeigt keinen Fortschritt mehr, sondern gleitet nur gleichmäßig (bei „Bewegung reduzieren“ steht er still). (3) Ein Satz sagt die Erwartung: „Das dauert meist etwa eine Minute, manchmal bis zu zwei. Diese Seite offen lassen.“ (4) „Zurück“ ist gesperrt, mit dem Grund „Während des Neustarts nicht möglich.“ (5) Wieder da: grüner Hinweis „„Küche“ antwortet wieder“. (6) Nach 4 Minuten ohne Antwort: gelber Hinweis mit Strom und WLAN als Prüfpunkte und „Nichts wurde zurückgesetzt“; „Erneut prüfen“ ist der einzige blaue Knopf. |
+| **Altes Verhalten** | Ein Satz „Gerät startet neu – bitte warten …“ mit einem gelben Balken, der sich nach einer Kurve füllte und so einen Fortschritt vortäuschte; „Dauert meist etwa eine Minute.“; nach 4 Minuten ein roter Streifen mit grauem Knopf. |
+| **Vorher** | Testgerät im Einrichtungsassistenten, bis „Gerät jetzt neu starten“ (Schritt „Überprüfung & Test“). |
+
+**Schritte**
+1. „Gerät jetzt neu starten“ drücken und die Anzeige beobachten, bis der Lautsprecher wieder antwortet.
+2. Währenddessen „Zurück“ ansehen.
+3. Optional: den Strom des Testgeräts nach dem Neustart-Befehl trennen und 4 Minuten warten; danach wieder anschließen und „Erneut prüfen“ drücken.
+
+**Erwartet**
+- Schritt 1: die Phasen wechseln von „wartet, bis nicht mehr antwortet“ zu „wartet, bis wieder antwortet“; es gibt nur einen drehenden Spinner, keine Prozentzahl und keine Restzeit; am Ende „… antwortet wieder“.
+- Schritt 2: „Zurück“ ist grau und darunter steht der Grund.
+- Schritt 3: nach 4 Minuten erscheint der gelbe Hinweis; nach „Erneut prüfen“ wird er grün.
+
+**Nicht Teil dieses Eintrags:** Der Assistent hat „Überprüfung & Test“ als einen Schritt mit Neustart, Kopplung und Prüfung; die Vorlage zeigt den Neustart als eigene Seite mit eigener Überschrift. Die Phasen stehen deshalb innerhalb des Schritts. Die Kopplung kommt in T82.
+
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`, Cypress `tests/e2e/a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die neuen Texte erweitert, startet das Testgerät neu); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

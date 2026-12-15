@@ -21,6 +21,7 @@ import {
 import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
 import { getDeviceDiagnosis } from "../../api/diagnostics";
 import WizardStep from "./WizardStep";
+import StatusLine from "./StatusLine";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step8Verification.css";
@@ -30,6 +31,7 @@ import { useWizardState } from "../../hooks/useWizardState";
 interface Step8Props {
   readonly deviceIp: string;
   readonly deviceId: string;
+  readonly deviceName: string;
   readonly octIp: string;
   /** NTP server applied in the (optional, skippable) NTP step — null if skipped. */
   readonly ntpServer: string | null;
@@ -79,9 +81,6 @@ const POLL_EVERY_S = 3;
 const MIN_WAIT_S = 100;
 const GIVE_UP_S = 240;
 
-/** Fast at first, slow towards the end; never 100 % by itself. */
-const restartProgress = (seconds: number) => 95 * (1 - Math.exp(-seconds / 30));
-
 /** True when the speaker answers, false when it does not, null when OCT itself failed (proves nothing). */
 async function speakerAnswers(deviceId: string): Promise<boolean | null> {
   try {
@@ -104,6 +103,7 @@ interface TestResult {
 export default function Step8Verification({
   deviceIp,
   deviceId,
+  deviceName,
   octIp,
   ntpServer,
   onNext,
@@ -117,7 +117,8 @@ export default function Step8Verification({
 
   type RebootState = "idle" | "rebooting" | "waiting" | "done" | "timeout" | "error";
   const [rebootState, setRebootState] = useWizardState<RebootState>("verify:reboot", "idle");
-  const [rebootSeconds, setRebootSeconds] = useState(0);
+  // Mirror of what the wait has seen, for the words only: the speaker was gone (the polling itself is unchanged)
+  const [goneSeen, setGoneSeen] = useState(false);
   const [checkingAgain, setCheckingAgain] = useState(false);
   const [rebootError, setRebootError] = useWizardState("verify:rebootError", "");
 
@@ -232,14 +233,16 @@ export default function Step8Verification({
     };
     const timer = setInterval(() => {
       seconds += 1;
-      setRebootSeconds(seconds);
       if (seconds >= GIVE_UP_S) return stop("timeout");
       if (seconds % POLL_EVERY_S !== 0 || polling) return;
       polling = true;
       void speakerAnswers(deviceId).then((answers) => {
         polling = false;
         if (stopped) return;
-        if (answers === false) gone = true;
+        if (answers === false) {
+          gone = true;
+          setGoneSeen(true);
+        }
         if (answers && (gone || seconds >= MIN_WAIT_S)) stop("done");
       });
     }, 1000);
@@ -292,7 +295,7 @@ export default function Step8Verification({
     setRebootError("");
     try {
       await rebootDevice({ ip: deviceIp });
-      setRebootSeconds(0);
+      setGoneSeen(false);
       setRebootState("waiting");
     } catch (err) {
       const msg = userErrorMessage(err);
@@ -400,6 +403,11 @@ export default function Step8Verification({
       onNext={onNext}
       onPrevious={onPrevious}
       isPreviousDisabled={busy}
+      previousDisabledReason={
+        rebootState === "waiting" || rebootState === "rebooting"
+          ? t("setup.wizard.step8.rebootLocked")
+          : undefined
+      }
       isNextDisabled={!allTestsPassed}
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}
     >
@@ -547,35 +555,59 @@ export default function Step8Verification({
 
             {rebootState === "waiting" && (
               <output className="reboot-status reboot-status--waiting">
-                <span className="reboot-status-text">{t("setup.wizard.step8.rebootWaiting")}</span>
+                {/* OCT cannot know the remaining time: no countdown, a bar that only says things move */}
+                <ul className="wz-lines">
+                  <StatusLine state="done">{t("setup.wizard.step8.rebootSent")}</StatusLine>
+                  {goneSeen && (
+                    <StatusLine state="done">{t("setup.wizard.step8.rebootWasGone")}</StatusLine>
+                  )}
+                  <StatusLine state="run">
+                    {goneSeen
+                      ? t("setup.wizard.step8.rebootWaitBack")
+                      : t("setup.wizard.step8.rebootWaitGone")}
+                  </StatusLine>
+                  {!goneSeen && (
+                    <StatusLine state="later">{t("setup.wizard.step8.rebootThenBack")}</StatusLine>
+                  )}
+                </ul>
+                <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+                  <span className="wz-progress-bar" />
+                </span>
                 <span className="reboot-status-hint">
                   {t("setup.wizard.step8.rebootWaitingHint")}
-                </span>
-                <span className="reboot-progress" aria-hidden="true">
-                  <span
-                    className="reboot-progress-bar"
-                    style={{ width: `${restartProgress(rebootSeconds)}%` }}
-                  />
                 </span>
               </output>
             )}
 
             {rebootState === "done" && (
-              <output className="reboot-status reboot-status--done">
-                <span className="wz-icon">{Icon.CircleCheck()}</span>
-                <span className="reboot-status-text">{t("setup.wizard.step8.rebootDone")}</span>
-                <span className="reboot-progress" aria-hidden="true">
-                  <span className="reboot-progress-bar" style={{ width: "100%" }} />
+              <output className="reboot-status--done wz-status wz-status--success">
+                <span className="wz-icon" aria-hidden="true">
+                  {Icon.CircleCheck()}
                 </span>
+                <div className="wz-status-body">
+                  <strong className="wz-status-title">
+                    {t("setup.wizard.step8.rebootBackTitle", { name: deviceName })}
+                  </strong>
+                  <p>{t("setup.wizard.step8.rebootBackBody")}</p>
+                </div>
               </output>
             )}
 
             {rebootState === "timeout" && (
-              <div className="reboot-status reboot-status--error" role="alert">
-                <span className="wz-icon">{Icon.CircleX()}</span>
-                <span className="reboot-status-text">{t("setup.wizard.step8.rebootTimeout")}</span>
+              <>
+                <div className="wz-status wz-status--warning" role="alert">
+                  <span className="wz-icon" aria-hidden="true">
+                    {Icon.Alert()}
+                  </span>
+                  <div className="wz-status-body">
+                    <strong className="wz-status-title">
+                      {t("setup.wizard.step8.rebootTimeoutTitle")}
+                    </strong>
+                    <p>{t("setup.wizard.step8.rebootTimeoutBody")}</p>
+                  </div>
+                </div>
                 <button
-                  className="btn btn-secondary reboot-retry"
+                  className="btn btn-primary reboot-retry"
                   onClick={handleCheckAgain}
                   disabled={checkingAgain}
                 >
@@ -584,7 +616,7 @@ export default function Step8Verification({
                     ? t("setup.wizard.step8.btnCheckingAgain")
                     : t("setup.wizard.step8.btnCheckAgain")}
                 </button>
-              </div>
+              </>
             )}
 
             {rebootState === "error" && (

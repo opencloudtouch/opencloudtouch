@@ -783,6 +783,50 @@
   color: var(--color-text-secondary);
 }
 
+/* phase lines: check, the one spinner, clock */
+.wz-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wz-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+.wz-line-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 22px;
+}
+.wz-line-icon .wz-spinner {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+}
+.wz-line--done .wz-line-icon {
+  color: var(--color-success);
+}
+.wz-line--run .wz-line-text {
+  font-weight: var(--font-weight-bold);
+}
+.wz-line--later {
+  color: var(--color-text-secondary);
+}
+.wz-line-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* repeat of a finished step: nested panel, the cost sits at the button */
 .wz-repeat {
   display: flex;
@@ -1112,6 +1156,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .wz-spinner {
+    animation: none;
+  }
   .wz-progress--indeterminate .wz-progress-bar {
     animation: none;
     width: 100%;

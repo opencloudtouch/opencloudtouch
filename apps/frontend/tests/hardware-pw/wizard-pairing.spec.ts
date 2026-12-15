@@ -139,9 +139,15 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
       { timeout: BOOT_MS }
     );
     await restart.click();
-    await expect(page.getByText("Dauert meist etwa eine Minute.")).toBeVisible();
+    // RebootWait (T81): the phases in words, one spinner, no countdown, Back locked with its reason
+    await expect(page.getByText("Wartet, bis der Lautsprecher nicht mehr antwortet")).toBeVisible();
+    await expect(page.getByText(/meist etwa eine Minute, manchmal bis zu zwei/)).toBeVisible();
+    await expect(page.locator(".reboot-status--waiting .wz-spinner")).toHaveCount(1);
+    await expect(page.getByText("Während des Neustarts nicht möglich.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Zurück" })).toBeDisabled();
     await outageSeen;
-    await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
+    await expect(page.getByText("Der Lautsprecher war weg")).toBeVisible();
+    await expect(page.getByText(/antwortet wieder$/)).toBeVisible({ timeout: BOOT_MS });
     expect(await speaker(ip, "/info"), "the speaker answers when the step continues").toContain(
       "<info"
     );

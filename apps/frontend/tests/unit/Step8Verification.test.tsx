@@ -68,6 +68,7 @@ import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 const defaultProps = {
   deviceIp: "192.168.1.100",
   deviceId: "AABBCCDDEEFF",
+  deviceName: "Küche",
   octIp: "192.168.1.50",
   ntpServer: null,
   onNext: vi.fn(),
@@ -563,20 +564,25 @@ describe("Step8Verification", () => {
     });
   }
 
-  const restartDone = () => screen.queryByText(/Restart complete/i);
-  const progressWidth = () =>
-    parseFloat((document.querySelector(".reboot-progress-bar") as HTMLElement).style.width);
+  const restartDone = () => screen.queryByText("“Küche” answers again");
 
   it("asks the speaker every 3 seconds and continues once it was gone and came back", async () => {
     await startRestart();
-    expect(screen.getByText("Usually takes about one minute.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/usually takes about a minute, sometimes up to two/)
+    ).toBeInTheDocument();
+    // the first phase: waiting for the speaker to be gone; the next one is announced with a clock
+    expect(screen.getByText("Waiting until the speaker no longer answers")).toBeInTheDocument();
+    expect(screen.getByText("Then: waiting until it answers again")).toBeInTheDocument();
     await advance(3000);
+    // gone: the first phase is done, the second one runs
+    expect(screen.getByText("The speaker was gone")).toBeInTheDocument();
+    expect(screen.getByText("Waiting until it answers again")).toBeInTheDocument();
     expect(mockGetDeviceDiagnosis).toHaveBeenCalledWith("AABBCCDDEEFF");
     expect(restartDone()).toBeNull();
     await advance(3000);
     expect(mockGetDeviceDiagnosis).toHaveBeenCalledTimes(2);
     expect(restartDone()).toBeInTheDocument();
-    expect(progressWidth()).toBe(100);
     vi.useRealTimers();
   });
 
@@ -600,15 +606,18 @@ describe("Step8Verification", () => {
     vi.useRealTimers();
   });
 
-  it("fills the bar on a slowing curve, never to 100 % by itself, and shows no remaining time", async () => {
+  it("shows an indeterminate bar, one spinner and no remaining time", async () => {
     mockGetDeviceDiagnosis.mockReset();
     mockGetDeviceDiagnosis.mockResolvedValue(GONE);
     await startRestart();
     await advance(30_000);
-    expect(progressWidth()).toBeCloseTo(95 * (1 - Math.exp(-1)), 1);
-    await advance(200_000);
-    expect(progressWidth()).toBeLessThan(95);
+    const bar = document.querySelector(".reboot-status--waiting .wz-progress--indeterminate");
+    expect(bar).not.toBeNull();
+    expect(bar!.querySelector(".wz-progress-bar")).not.toHaveAttribute("style");
+    expect(document.querySelectorAll(".reboot-status--waiting .wz-spinner")).toHaveLength(1);
     expect(document.body.textContent).not.toMatch(/\d+\s?s\b/);
+    // Back is locked and says why
+    expect(screen.getByText("Not possible during the restart.")).toBeInTheDocument();
     vi.useRealTimers();
   });
 
@@ -618,7 +627,10 @@ describe("Step8Verification", () => {
     await startRestart();
     await advance(240_000);
     expect(screen.getByText(/has not answered/i).closest("[role=alert]")).not.toBeNull();
+    expect(screen.getByText(/Nothing was reset/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /back/i })).toBeEnabled();
+    // "Check again" is the one primary action
+    expect(screen.getByRole("button", { name: /check again/i })).toHaveClass("btn-primary");
 
     mockGetDeviceDiagnosis.mockResolvedValue(BACK);
     await act(async () => {
