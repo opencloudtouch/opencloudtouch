@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "No se pudo iniciar la reproducción",
         "body": "El altavoz no pudo reproducir este elemento. Inténtalo de nuevo o elige otro."
-      }
+      },
+      "error": "Error",
+      "warning": "Aviso"
     }
   },
   "device": {

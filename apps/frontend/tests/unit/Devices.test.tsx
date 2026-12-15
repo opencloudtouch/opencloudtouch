@@ -2488,7 +2488,7 @@ describe("Devices Page", () => {
         await renderDevices();
         const alert = screen.getByTestId("source-error");
         expect(alert).toHaveTextContent(i18next.t("devices.sourceError.badFormat.title"));
-        expect(alert).toHaveClass("wz-status--warning");
+        expect(alert).toHaveClass("wz-status--error");
       }
     );
   });

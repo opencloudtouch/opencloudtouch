@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "Wiedergabe konnte nicht starten",
         "body": "Der Lautsprecher konnte dieses Element nicht abspielen. Versuche es erneut oder wähle ein anderes."
-      }
+      },
+      "error": "Fehler",
+      "warning": "Warnung"
     }
   },
   "device": {

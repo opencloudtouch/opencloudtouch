@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "Impossibile avviare la riproduzione",
         "body": "L'altoparlante non è riuscito a riprodurre questo elemento. Riprova o scegline un altro."
-      }
+      },
+      "error": "Errore",
+      "warning": "Avviso"
     }
   },
   "device": {

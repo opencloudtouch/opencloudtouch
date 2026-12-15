@@ -1,0 +1,14 @@
+/* pn-: the playback notice's first line: severity tag (icon and word) and the speaker's name */
+.pn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+.pn-device {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}

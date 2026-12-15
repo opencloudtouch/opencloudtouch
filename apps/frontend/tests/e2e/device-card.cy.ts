@@ -243,7 +243,7 @@ describe("Device card", () => {
 
       cy.get('[data-testid="source-error"]', { timeout: 10000 })
         .should("be.visible")
-        .and("have.class", "wz-status--warning")
+        .and("have.class", "wz-status--error")
         .and("contain.text", "Inhalt nicht unterstützt")
         .and("contain.text", "Format nicht unterstützt")
         .and("not.contain.text", String(code));

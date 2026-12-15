@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "Afspelen kon niet starten",
         "body": "De speaker kon dit item niet afspelen. Probeer het opnieuw of kies een ander item."
-      }
+      },
+      "error": "Fout",
+      "warning": "Waarschuwing"
     }
   },
   "device": {

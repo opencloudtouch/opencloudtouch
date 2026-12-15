@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "Não foi possível iniciar a reprodução",
         "body": "O alto-falante não conseguiu reproduzir este item. Tente novamente ou escolha outro."
-      }
+      },
+      "error": "Erro",
+      "warning": "Aviso"
     }
   },
   "device": {

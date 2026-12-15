@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "La lecture n'a pas pu démarrer",
         "body": "L'enceinte n'a pas pu lire cet élément. Réessaie ou choisis-en un autre."
-      }
+      },
+      "error": "Erreur",
+      "warning": "Avertissement"
     }
   },
   "device": {

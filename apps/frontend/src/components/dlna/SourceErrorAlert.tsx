@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../Icon";
+import "./SourceErrorAlert.css";
 
 const KEYS: Record<number, string> = {
   0: "notSetUp",
@@ -21,12 +22,16 @@ const KEYS: Record<number, string> = {
   1655: "badPlaylist",
   3104: "badPlaylist",
 };
-const WARNING = new Set([0, 1604, 1615, 1649, 1652, 3102]);
+// Warning: nothing broke or playback goes on, waiting or retrying helps (speaker busy, stutter,
+// folder with only subfolders). Everything else is an error: nothing plays until the user acts.
+const WARNING = new Set([1036, 1615, 1653]);
 
 interface SourceErrorAlertProps {
   code: number;
   /** `MEDIA_SERVER_LOST`: OCT's code 0 for a media server lost while a track played. */
   name?: string;
+  /** The speaker the message belongs to; named in its first line. */
+  deviceName?: string;
   onDismiss: () => void;
 }
 
@@ -34,6 +39,7 @@ interface SourceErrorAlertProps {
 export default function SourceErrorAlert({
   code,
   name,
+  deviceName,
   onDismiss,
 }: Readonly<SourceErrorAlertProps>) {
   const { t } = useTranslation();
@@ -43,13 +49,20 @@ export default function SourceErrorAlert({
   return (
     <div
       className={`wz-status wz-status--${warning ? "warning" : "error"}`}
-      role="alert"
+      role={warning ? "status" : "alert"}
       data-testid="source-error"
     >
       <span className="wz-icon" aria-hidden="true">
         {warning ? Icon.Alert(20) : Icon.CircleX(20)}
       </span>
       <div className="wz-status-body">
+        <span className="pn-head">
+          <span className={`ui-badge ui-badge--${warning ? "warning" : "danger"}`}>
+            {warning ? Icon.Alert(14) : Icon.CircleX(14)}
+            {t(warning ? "devices.sourceError.warning" : "devices.sourceError.error")}
+          </span>
+          {deviceName && <span className="pn-device">{deviceName}</span>}
+        </span>
         <span className="wz-status-title">{t(`devices.sourceError.${key}.title`)}</span>
         <span className="wz-status-text">{t(`devices.sourceError.${key}.body`)}</span>
       </div>

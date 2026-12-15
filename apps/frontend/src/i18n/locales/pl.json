@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "Nie udało się rozpocząć odtwarzania",
         "body": "Głośnik nie mógł odtworzyć tego elementu. Spróbuj ponownie lub wybierz inny."
-      }
+      },
+      "error": "Błąd",
+      "warning": "Ostrzeżenie"
     }
   },
   "device": {

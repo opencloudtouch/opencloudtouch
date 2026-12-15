@@ -87,7 +87,15 @@ for (const c of CASES) {
       expect(play.status(), "the speaker accepts the select").toBe(202);
 
       // The speaker retries for up to ~20 s before it reports the error.
-      await expect(page.getByTestId("source-error")).toContainText(c.title, { timeout: 90000 });
+      const notice = page.getByTestId("source-error");
+      await expect(notice).toContainText(c.title, { timeout: 90000 });
+      // an error, bound to this speaker: severity word and the speaker's name (T69)
+      await expect(notice).toHaveAttribute("role", "alert");
+      await expect(notice).toContainText("Fehler");
+      const { name } = await (
+        await request.get(`${oct}/api/devices/${encodeURIComponent(deviceId)}`)
+      ).json();
+      await expect(notice).toContainText(name);
     } finally {
       if (!(await speaker(ip, "/now_playing")).includes('source="STANDBY"')) {
         for (const state of ["press", "release"])

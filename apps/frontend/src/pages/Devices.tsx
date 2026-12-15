@@ -737,6 +737,7 @@ export default function Devices({
                       key={`${sourceError.code}-${sourceError.name ?? ""}`}
                       code={sourceError.code}
                       name={sourceError.name}
+                      deviceName={currentDevice?.name}
                       onDismiss={dismissSourceError}
                     />
                   )}

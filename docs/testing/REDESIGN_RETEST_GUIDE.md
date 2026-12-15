@@ -1807,6 +1807,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T69 — Wiedergabe-Meldung: „Fehler“ oder „Warnung“ und der Name des Lautsprechers
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Meldung unter dem Player, wenn eine Wiedergabe scheitert, beginnt jetzt mit einem Schild „Fehler“ (rot, Kreuz) oder „Warnung“ (gelb, Dreieck) und dem Namen des Lautsprechers. „Fehler“ heißt: es spielt nichts, du musst etwas tun (Datei fehlt, Medienserver antwortet nicht, Format nicht unterstützt, beschädigte Datei, Quelle nicht verfügbar, unbekannter Fehler). „Warnung“ heißt: nichts ist kaputt, warten oder erneut versuchen hilft (Lautsprecher beschäftigt, Wiedergabe stockt, Ordner enthält nur Unterordner). Ein Screenreader liest einen Fehler sofort vor, eine Warnung höflich. |
+| **Altes Verhalten** | Kein Schild und kein Name; ein nicht unterstütztes Format, eine beschädigte Datei und „Quelle nicht verfügbar“ waren gelb (Warnung). |
+| **Vorher** | Ein eingerichteter Lautsprecher und ein Medienserver mit einer hochauflösenden FLAC-Datei (24 Bit/96 kHz) oder einem Titel, dessen Datei gelöscht wurde. |
+
+**Schritte**
+1. Über „Abspielen“ die FLAC-Datei (oder den gelöschten Titel) auf dem Lautsprecher starten.
+2. Bis zu 30 Sekunden warten und die Meldung unter dem Player lesen.
+3. Die Meldung mit × schließen.
+
+**Erwartet**
+- Schritt 2: rote Meldung, oben das Schild „Fehler“ mit Kreuz und daneben der Name des Lautsprechers, darunter der Grund in Fettschrift („Format nicht unterstützt“ bzw. „Datei nicht auf dem Medienserver“) und ein Satz, was zu tun ist.
+- Schritt 3: die Meldung verschwindet.
+
+**Automatisch:** `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/Devices.test.tsx`, Cypress `tests/e2e/device-card.cy.ts`. Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft zusätzlich „Fehler“ und den Namen; noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

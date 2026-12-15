@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "Uppspelningen kunde inte starta",
         "body": "Högtalaren kunde inte spela upp det här objektet. Försök igen eller välj ett annat."
-      }
+      },
+      "error": "Fel",
+      "warning": "Varning"
     }
   },
   "device": {

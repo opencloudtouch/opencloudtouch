@@ -1241,7 +1241,9 @@
       "generic": {
         "title": "Playback could not start",
         "body": "The speaker could not play this item. Try again or choose another one."
-      }
+      },
+      "error": "Error",
+      "warning": "Warning"
     }
   },
   "device": {
