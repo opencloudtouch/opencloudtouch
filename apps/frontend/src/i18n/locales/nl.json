@@ -710,7 +710,8 @@
       "no_usb": "Geen USB-stick gedetecteerd. Steek de USB-stick in en probeer opnieuw.",
       "found": "Back-up gevonden",
       "legacy": "verouderd",
-      "use_backup": "Deze back-up gebruiken"
+      "use_backup": "Deze back-up gebruiken",
+      "choose_set": "Back-up van"
     },
     "execution": {
       "title": "Apparaat herstellen",

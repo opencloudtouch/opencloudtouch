@@ -710,7 +710,8 @@
       "no_usb": "Aucune clé USB détectée. Veuillez insérer la clé USB et réessayer.",
       "found": "Sauvegarde trouvée",
       "legacy": "ancien",
-      "use_backup": "Utiliser cette sauvegarde"
+      "use_backup": "Utiliser cette sauvegarde",
+      "choose_set": "Sauvegarde du"
     },
     "execution": {
       "title": "Restauration de l'appareil",

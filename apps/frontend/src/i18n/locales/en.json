@@ -710,7 +710,8 @@
       "no_usb": "No USB stick detected. Please insert USB stick and retry.",
       "found": "Backup found",
       "legacy": "legacy",
-      "use_backup": "Use This Backup"
+      "use_backup": "Use This Backup",
+      "choose_set": "Backup from"
     },
     "execution": {
       "title": "Restoring Device",

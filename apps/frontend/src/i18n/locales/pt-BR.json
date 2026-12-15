@@ -710,7 +710,8 @@
       "no_usb": "Nenhum pen drive detectado. Insira o pen drive e tente novamente.",
       "found": "Backup encontrado",
       "legacy": "legado",
-      "use_backup": "Usar este backup"
+      "use_backup": "Usar este backup",
+      "choose_set": "Backup de"
     },
     "execution": {
       "title": "Restaurando dispositivo",

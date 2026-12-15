@@ -710,7 +710,8 @@
       "no_usb": "Nie wykryto pamięci USB. Włóż pamięć USB i spróbuj ponownie.",
       "found": "Znaleziono kopię zapasową",
       "legacy": "starszy",
-      "use_backup": "Użyj tej kopii zapasowej"
+      "use_backup": "Użyj tej kopii zapasowej",
+      "choose_set": "Kopia zapasowa z"
     },
     "execution": {
       "title": "Przywracanie urządzenia",

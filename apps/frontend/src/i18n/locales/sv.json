@@ -710,7 +710,8 @@
       "no_usb": "Inget USB-minne upptäckt. Sätt in USB-minnet och försök igen.",
       "found": "Säkerhetskopia hittad",
       "legacy": "äldre",
-      "use_backup": "Använd denna säkerhetskopia"
+      "use_backup": "Använd denna säkerhetskopia",
+      "choose_set": "Säkerhetskopia från"
     },
     "execution": {
       "title": "Återställer enhet",

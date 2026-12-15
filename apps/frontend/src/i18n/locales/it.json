@@ -710,7 +710,8 @@
       "no_usb": "Nessuna chiavetta USB rilevata. Inserisci la chiavetta USB e riprova.",
       "found": "Backup trovato",
       "legacy": "legacy",
-      "use_backup": "Usa questo backup"
+      "use_backup": "Usa questo backup",
+      "choose_set": "Backup del"
     },
     "execution": {
       "title": "Ripristino del dispositivo",

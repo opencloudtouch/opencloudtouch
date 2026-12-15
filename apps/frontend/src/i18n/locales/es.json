@@ -710,7 +710,8 @@
       "no_usb": "No se detectó memoria USB. Inserta la memoria USB e inténtalo de nuevo.",
       "found": "Copia de seguridad encontrada",
       "legacy": "antiguo",
-      "use_backup": "Usar esta copia de seguridad"
+      "use_backup": "Usar esta copia de seguridad",
+      "choose_set": "Copia de seguridad del"
     },
     "execution": {
       "title": "Restaurando dispositivo",

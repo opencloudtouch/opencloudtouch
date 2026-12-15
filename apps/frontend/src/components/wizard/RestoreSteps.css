@@ -42,6 +42,20 @@
 .backup-scan__result h3 .wz-icon {
   color: var(--color-success);
 }
+.backup-scan__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.backup-scan__choice label {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+.backup-scan__result p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
 .backup-scan__result ul {
   display: flex;
   flex-direction: column;

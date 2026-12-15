@@ -2,7 +2,7 @@
  * Tests for BackupScan component — scan results display
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 
@@ -190,5 +190,64 @@ describe("BackupScan", () => {
     expect(
       screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
     ).toBeEnabled();
+  });
+
+  // W8A: two backups of one day are two sets; the user picks one by date and time
+  const setOf = (date: string | null, deviceId: string | null = "ABC123") => ({
+    device_id: deviceId,
+    backup_date: date,
+    is_legacy: deviceId === null,
+    is_match: false,
+    files: [
+      {
+        filename: `soundtouch-${deviceId}-${date}-nv.tar`,
+        file_path: `/media/sda1/oct-backup/soundtouch-${deviceId}-${date}-nv.tar`,
+        volume_type: "persistent",
+        validation_status: "valid",
+        validation_message: "",
+      },
+    ],
+  });
+
+  it("lets the user choose between backups of one day by date and time", async () => {
+    const newest = setOf("20261215-174500");
+    mockScanData = {
+      usb_mounted: true,
+      error: null,
+      selected_set: { ...newest, is_match: true },
+      all_sets: [
+        setOf("20261215"),
+        setOf("20261215-090000"),
+        newest,
+        setOf("20261215-120000", "OTHER"),
+      ],
+    };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+
+    const select = screen.getByRole("combobox");
+    const labels = Array.from(select.querySelectorAll("option")).map((o) => o.textContent);
+    // newest first; the other device's set is not offered; the old date-only set has no time
+    expect(labels).toEqual(["2026-12-15 17:45:00 UTC", "2026-12-15 09:00:00 UTC", "2026-12-15"]);
+    expect(select).toHaveValue("20261215-174500");
+
+    fireEvent.change(select, { target: { value: "20261215-090000" } });
+    expect(screen.getByText("soundtouch-ABC123-20261215-090000-nv.tar")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
+    );
+    expect(defaultProps.onBackupSelected).toHaveBeenCalledWith(
+      expect.objectContaining({ backup_date: "20261215-090000" })
+    );
+  });
+
+  it("shows the date and time of a single backup without a choice", async () => {
+    const only = setOf("20261215-174500");
+    mockScanData = { usb_mounted: true, error: null, selected_set: only, all_sets: [only] };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText("2026-12-15 17:45:00 UTC")).toBeInTheDocument();
   });
 });

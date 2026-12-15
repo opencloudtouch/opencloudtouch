@@ -710,7 +710,8 @@
       "no_usb": "Kein USB-Stick erkannt. Bitte USB-Stick einstecken und erneut versuchen.",
       "found": "Backup gefunden",
       "legacy": "Legacy",
-      "use_backup": "Dieses Backup verwenden"
+      "use_backup": "Dieses Backup verwenden",
+      "choose_set": "Backup vom"
     },
     "execution": {
       "title": "Gerät wird wiederhergestellt",
