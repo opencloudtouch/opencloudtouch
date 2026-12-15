@@ -97,7 +97,10 @@ test("a speaker moved to another zone leaves the first one everywhere", async ({
     ips[id] = (await (await request.get(`${oct}/api/devices/${id}`)).json()).ip ?? "";
     expect(ips[id], `${id} known to OCT`).not.toBe("");
     // Never starts over someone's playback or an existing zone
-    test.skip(!(await speaker(ips[id], "/now_playing")).includes('source="STANDBY"'), `${id} plays`);
+    test.skip(
+      !(await speaker(ips[id], "/now_playing")).includes('source="STANDBY"'),
+      `${id} plays`
+    );
     test.skip((await speaker(ips[id], "/getZone")).includes("<member"), `${id} is in a zone`);
     volumes[id] = /<targetvolume>(\d+)</.exec(await speaker(ips[id], "/volume"))?.[1] ?? "";
     expect(volumes[id]).not.toBe("");
@@ -135,7 +138,8 @@ test("a speaker moved to another zone leaves the first one everywhere", async ({
       for (const id of [master, memberId]) {
         await expect.poll(() => state(id), { timeout: 10000 }).toMatch(/ 1$/);
       }
-      for (const id of ids) console.log(`zone of ${master}: ${id} says ${await own(id)}, ${await state(id)}`);
+      for (const id of ids)
+        console.log(`zone of ${master}: ${id} says ${await own(id)}, ${await state(id)}`);
     }
     await expect.poll(() => own(masterId), { timeout: 15000 }).not.toContain(memberId);
     expect(await own(thirdId)).toContain(memberId);
