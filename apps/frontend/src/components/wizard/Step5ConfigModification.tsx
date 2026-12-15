@@ -4,8 +4,11 @@
  * Additive attributes on #oct-url: inputMode, autoCapitalize, spellCheck, aria-invalid.
  * The reachability warning is a plain callout (it contains a button) announced through a persistent
  * live region; role="alert" is kept only for new errors (WIZ-09).
+ * The validation error sits under the field and is tied to it (aria-invalid + aria-describedby, WIZ-20).
+ * The typed URL and the applied change live in the wizard store (`saved`, WIZ-01): re-entering the step
+ * shows them, and the auto-detection no longer overwrites a URL the user typed.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   modifyConfig,
@@ -23,6 +26,7 @@ import "./wizard-base.css";
 import "./Step5ConfigModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { isApiErrorInstance } from "../../api/types";
+import type { ConfigSaved } from "./setupWizardStore";
 
 interface Step5Props {
   deviceId: string;
@@ -32,6 +36,10 @@ interface Step5Props {
   onPrevious: () => void;
   onConfigModified: (data: ModifyConfigResponse) => void;
   onStrategyDetected?: (strategy: DetectStrategyResponse) => void;
+  /** The step's stored result from an earlier visit (WIZ-01). */
+  saved?: ConfigSaved;
+  /** Reports the typed URL and the applied change to the wizard store. */
+  onSave?: (value: ConfigSaved) => void;
 }
 
 // Validation pattern: (protocol)?(hostname|ip)(:port)?
@@ -64,12 +72,24 @@ export default function Step5ConfigModification({
   onPrevious,
   onConfigModified,
   onStrategyDetected,
+  saved,
+  onSave,
 }: Readonly<Step5Props>) {
   const { t } = useTranslation();
-  const [customUrl, setCustomUrl] = useState(octUrl);
+  const [customUrl, setCustomUrl] = useState(saved?.customUrl ?? octUrl);
   const [validationError, setValidationError] = useState("");
   const [modifying, setModifying] = useState(false);
-  const [modifyData, setModifyData] = useState<ModifyConfigResponse | null>(null);
+  const [modifyData, setModifyData] = useState<ModifyConfigResponse | null>(
+    saved?.modifyData ?? null
+  );
+  // A URL from an earlier visit (typed or applied) wins over the auto-detected one
+  const keepUrlRef = useRef(Boolean(saved?.customUrl));
+
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  useEffect(() => {
+    onSaveRef.current?.({ customUrl, modifyData });
+  }, [customUrl, modifyData]);
   const [error, setError] = useState("");
   const [showDiff, setShowDiff] = useState(false);
   const [strategy, setStrategy] = useState<DetectStrategyResponse | null>(null);
@@ -84,13 +104,13 @@ export default function Step5ConfigModification({
       setDetecting(true);
       try {
         const [info, detected] = await Promise.all([getServerInfo(), detectStrategy()]);
-        setCustomUrl(info.server_url);
+        if (!keepUrlRef.current) setCustomUrl(info.server_url);
         setServerIp(info.server_ip);
         setStrategy(detected);
         onStrategyDetected?.(detected);
       } catch {
         // Fallback: assume bmx_and_hosts
-        setCustomUrl(octUrl);
+        if (!keepUrlRef.current) setCustomUrl(octUrl);
         setStrategy({
           proxy_available: false,
           strategy: "bmx_and_hosts",
@@ -104,6 +124,7 @@ export default function Step5ConfigModification({
   }, []); // eslint-disable-line @eslint-react/exhaustive-deps
 
   const handleInputChange = (value: string) => {
+    keepUrlRef.current = true; // typed while detection runs: do not overwrite it
     setCustomUrl(value);
     setValidationError("");
     setDnsWarning(null);
@@ -344,26 +365,29 @@ export default function Step5ConfigModification({
                 inputMode="url"
                 autoCapitalize="none"
                 spellCheck={false}
-                aria-invalid={Boolean(validationError)}
+                aria-invalid={validationError ? true : undefined}
+                aria-describedby={validationError ? "oct-url-error oct-url-hint" : "oct-url-hint"}
               />
-              <small className="config-hint">{t("setup.wizard.step5.urlHint")}</small>
-            </div>
-
-            {/* Validation Error */}
-            {validationError && (
-              <div className="config-validation-error wz-status wz-status--warning" role="alert">
-                <div className="error-icon">{Icon.Alert()}</div>
-                <div className="error-content">
-                  <strong>{t("setup.wizard.step5.validationErrorTitle")}</strong>
-                  <pre
-                    className="error-details"
-                    tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                  >
-                    {validationError}
-                  </pre>
+              {/* Validation error: right under the field it belongs to (WIZ-20) */}
+              {validationError && (
+                <div
+                  id="oct-url-error"
+                  className="config-validation-error wz-status wz-status--error"
+                  role="alert"
+                >
+                  <div className="error-icon" aria-hidden="true">
+                    {Icon.Alert()}
+                  </div>
+                  <div className="error-content">
+                    <strong>{t("setup.wizard.step5.validationErrorTitle")}</strong>
+                    <p className="error-details">{validationError}</p>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+              <small id="oct-url-hint" className="config-hint">
+                {t("setup.wizard.step5.urlHint")}
+              </small>
+            </div>
             {/* Reachability Warning (DNS or OCT) */}
             {dnsWarning && (
               <div

@@ -5,7 +5,7 @@
  * covers the useTranslation / t() calls added in the i18n migration.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 import { i18next } from "../../src/i18n";
@@ -101,10 +101,10 @@ describe("Step3PowerCycle — render", () => {
       checkBtn.click();
     });
 
-    // Not "at least one button exists" — the exact SSH-decision buttons must
+    // Not "at least one control exists" — the exact SSH-decision radios must
     // expose their real, translated accessible names.
-    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Do not keep permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Do not keep permanently/i })).toBeInTheDocument();
   });
 });
 
@@ -217,11 +217,12 @@ describe("Step3PowerCycle — SSH decision", () => {
     return onSSHDecision;
   }
 
-  it("shows only the two decision buttons once SSH is reachable", async () => {
+  it("shows only the two decision options once SSH is reachable", async () => {
     await renderWithSSHAvailable();
 
-    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Do not keep permanently/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Do not keep permanently/i })).toBeInTheDocument();
     expect(document.querySelector(".risk-question")).toBeNull();
     expect(document.querySelector(".risk-level")).toBeNull();
   });
@@ -232,9 +233,60 @@ describe("Step3PowerCycle — SSH decision", () => {
     const next = screen.getByRole("button", { name: /next/i });
     expect(next).toBeDisabled();
     await act(async () => {
-      screen.getByRole("button", { name: /Do not keep permanently/i }).click();
+      screen.getByRole("radio", { name: /Do not keep permanently/i }).click();
     });
     expect(next).not.toBeDisabled();
+  });
+
+  it("is a labelled radio group outside the status card, one consequence per option (WIZ-11)", async () => {
+    await renderWithSSHAvailable();
+
+    const group = screen.getByRole("group", { name: /SSH/i });
+    expect(group.tagName).toBe("FIELDSET");
+    expect(group.closest(".power-cycle-check")).toBeNull();
+    const radios = within(group).getAllByRole("radio");
+    expect(radios).toHaveLength(2);
+    for (const radio of radios) {
+      // Each option names its consequence as the radio's description
+      expect(radio.getAttribute("aria-describedby")).toBeTruthy();
+      expect(radio).toHaveAccessibleDescription(/sshTemporaryHint|sshPermanentHint|.{10,}/);
+    }
+  });
+
+  it("does not style the selected 'temporary' option as success", async () => {
+    await renderWithSSHAvailable();
+
+    const temporary = screen.getByRole("radio", { name: /Do not keep permanently/i });
+    await act(async () => {
+      temporary.click();
+    });
+    expect(temporary).toBeChecked();
+    const row = temporary.closest(".ssh-option");
+    expect(row).toHaveClass("ssh-option--selected");
+    expect(row?.className).not.toMatch(/success/);
+    expect(row?.closest(".wz-status--success")).toBeNull();
+  });
+
+  it("restores the stored check and choice on re-entry, without a new check (WIZ-01)", async () => {
+    const { checkPorts } = await import("../../src/api/wizard");
+    (checkPorts as ReturnType<typeof vi.fn>).mockClear();
+    const onSave = vi.fn();
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
+    render(
+      <Step3
+        deviceIp="192.168.1.1"
+        deviceName="SoundTouch 10"
+        onSSHDecision={vi.fn()}
+        onPrevious={vi.fn()}
+        saved={{ portsAvailable: true, decision: true }}
+        onSave={onSave}
+      />
+    );
+
+    expect(screen.getByRole("radio", { name: /Enable SSH permanently/i })).toBeChecked();
+    expect(screen.getByRole("button", { name: /next/i })).not.toBeDisabled();
+    expect(checkPorts).not.toHaveBeenCalled();
+    expect(onSave).toHaveBeenLastCalledWith({ portsAvailable: true, decision: true });
   });
 
   it.each([
@@ -244,7 +296,7 @@ describe("Step3PowerCycle — SSH decision", () => {
     const onSSHDecision = await renderWithSSHAvailable();
 
     await act(async () => {
-      screen.getByRole("button", { name: label }).click();
+      screen.getByRole("radio", { name: label }).click();
     });
     await act(async () => {
       screen.getByRole("button", { name: /next/i }).click();
@@ -516,7 +568,7 @@ describe("Step9Completion — render", () => {
       />
     );
 
-    expect(screen.getByRole("heading", { name: "Congratulations!" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Congratulations" })).toBeInTheDocument();
     expect(
       screen.getByText("SoundTouch 10 has been successfully configured for OpenCloudTouch.")
     ).toBeInTheDocument();

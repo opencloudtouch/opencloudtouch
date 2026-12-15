@@ -127,3 +127,23 @@
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
+
+/* Progress tracker as an ordered list (WIZ-08): no list indent or markers.
+   The "Step n of N" pill stays visible at every width (wizard-base.css hides it from 601 px). */
+.setup-wizard-page ol.progress-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 601px) {
+  .setup-wizard-page .progress-tracker-compact {
+    display: block;
+  }
+}
+
+/* An invalid wizard field looks invalid, also while it has focus (WIZ-20). wizard-base.css groups
+   .config-input[aria-invalid] with the blue focus border; this page-scoped rule wins over both. */
+.setup-wizard-page .config-input[aria-invalid="true"],
+.setup-wizard-page .config-input[aria-invalid="true"]:focus {
+  border-color: var(--color-danger);
+}

@@ -1,5 +1,5 @@
 /** WizardStep: props and behaviour unchanged, markup restyled. File: components/wizard/WizardStep.tsx */
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { Icon } from "./Icon";
@@ -22,6 +22,11 @@ export interface WizardStepProps {
   isLoading?: boolean;
   /** Explanatory text for why 'Next' is disabled. Shown as tooltip + hint. */
   nextDisabledReason?: string;
+  /**
+   * Back is locked while an operation of the step runs (WIZ-02). The button stays focusable
+   * (aria-disabled, no native disabled), does nothing, and names the reason next to it.
+   */
+  previousLockedReason?: string;
 }
 
 export default function WizardStep({
@@ -40,8 +45,11 @@ export default function WizardStep({
   isPreviousDisabled = false,
   isLoading = false,
   nextDisabledReason,
+  previousLockedReason,
 }: Readonly<WizardStepProps>) {
   const { t } = useTranslation();
+  const previousReasonId = useId();
+  const previousLocked = Boolean(previousLockedReason);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   // Each wizard step is a new "page": move focus to its title so screen reader and keyboard users start there.
@@ -84,12 +92,21 @@ export default function WizardStep({
         {onPrevious && (
           <button
             className="btn btn-secondary wizard-btn-previous"
-            onClick={onPrevious}
-            disabled={isPreviousDisabled || isLoading}
+            onClick={() => {
+              if (!previousLocked) onPrevious();
+            }}
+            disabled={!previousLocked && (isPreviousDisabled || isLoading)}
+            aria-disabled={previousLocked || undefined}
+            aria-describedby={previousLocked ? previousReasonId : undefined}
             aria-label={labelPrev}
           >
             {Icon.ArrowLeft()} {labelPrev}
           </button>
+        )}
+        {onPrevious && previousLocked && (
+          <span id={previousReasonId} className="wizard-next-hint wizard-previous-hint">
+            {Icon.Info()} <span>{previousLockedReason}</span>
+          </span>
         )}
 
         <div className="wizard-actions-right">

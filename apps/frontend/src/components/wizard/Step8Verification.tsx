@@ -19,6 +19,9 @@
  * waiting" state; after it the step says that the speaker has not answered yet and offers "Check again"
  * (plus an automatic re-check every 15 s). The remaining time is readable text, not only a picture.
  * `onBusyChange` reports the reboot (sent until back or failed) so the wizard locks the header reboot (WIZ-16).
+ * State model (WIZ-01): finalize result, reboot start/outcome and the verification live in the wizard store
+ * (`saved`). Re-entering the step shows them; a reboot that is still pending resumes its wait from the stored
+ * start time instead of starting the 100 s again (and no second reboot is sent).
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,6 +42,7 @@ import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import "./wizard-base.css";
 import "./Step8Verification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import type { RedirectTestResult, VerifySaved } from "./setupWizardStore";
 
 interface Step8Props {
   readonly deviceIp: string;
@@ -51,6 +55,10 @@ interface Step8Props {
   readonly onSkip?: () => void;
   /** Reports while the step's own reboot runs (sent, speaker not back yet), see WIZ-16. */
   readonly onBusyChange?: (busy: boolean) => void;
+  /** The step's stored result from an earlier visit or before a reload (WIZ-01). */
+  readonly saved?: VerifySaved;
+  /** Reports finalize, reboot and verification results to the wizard store. */
+  readonly onSave?: (value: VerifySaved) => void;
 }
 
 /** Expected restart time: drives the "still waiting" display only, never the outcome. */
@@ -100,13 +108,41 @@ function focusIfLost(el: HTMLElement | null) {
   if (!active || active === document.body) el?.focus();
 }
 
-interface TestResult {
-  domain: string;
-  success: boolean;
-  resolved_ip: string;
-  expected_ip: string;
-  matches_expected: boolean;
-  message: string;
+type TestResult = RedirectTestResult;
+
+type RebootState = "idle" | "rebooting" | "waiting" | "checking" | "late" | "done" | "error";
+type SetupPhase =
+  | "idle"
+  | "finalizing"
+  | "done_finalize"
+  | "rebooting"
+  | "post_reboot_verify"
+  | "done"
+  | "error";
+
+/** Seconds of the expected restart time left since `sentAt` (0 when it is over). */
+function remainingRebootSeconds(sentAt: number): number {
+  const elapsed = Math.floor((Date.now() - sentAt) / 1000);
+  return Math.max(0, REBOOT_EXPECTED_SECONDS - elapsed);
+}
+
+/** Where a re-entered step continues: the stored results decide, never a fresh start. */
+function initialPhases(saved: VerifySaved | undefined): {
+  setupPhase: SetupPhase;
+  rebootState: RebootState;
+  countdown: number;
+} {
+  let setupPhase: SetupPhase = "idle";
+  if (saved?.verified) setupPhase = "done";
+  else if (saved?.finalizeResult?.success) setupPhase = "done_finalize";
+  let rebootState: RebootState = "idle";
+  let countdown = 0;
+  if (saved?.rebootDone) rebootState = "done";
+  else if (saved?.rebootSentAt) {
+    countdown = remainingRebootSeconds(saved.rebootSentAt);
+    rebootState = countdown > 0 ? "waiting" : "checking";
+  }
+  return { setupPhase, rebootState, countdown };
 }
 
 export default function Step8Verification({
@@ -118,33 +154,30 @@ export default function Step8Verification({
   onPrevious,
   onSkip,
   onBusyChange,
+  saved,
+  onSave,
 }: Readonly<Step8Props>) {
   const { t, i18n } = useTranslation();
-  const [testResults, setTestResults] = useState<TestResult[]>([]);
-  const [allTestsPassed, setAllTestsPassed] = useState(false);
+  const [initial] = useState(() => initialPhases(saved));
+  const [testResults, setTestResults] = useState<TestResult[]>(saved?.testResults ?? []);
+  const [allTestsPassed, setAllTestsPassed] = useState(saved?.allTestsPassed ?? false);
 
   // waiting: within the expected time; checking: first check after it; late: not observed back yet
-  type RebootState = "idle" | "rebooting" | "waiting" | "checking" | "late" | "done" | "error";
-  const [rebootState, setRebootState] = useState<RebootState>("idle");
+  const [rebootState, setRebootState] = useState<RebootState>(initial.rebootState);
+  const [rebootSentAt, setRebootSentAt] = useState<number | null>(saved?.rebootSentAt ?? null);
   const [rechecking, setRechecking] = useState(false);
   const rebootSeenRef = useRef(false);
   const { subscribe } = useDeviceEventContext();
-  const [rebootCountdown, setRebootCountdown] = useState(0);
+  const [rebootCountdown, setRebootCountdown] = useState(initial.countdown);
   const [rebootError, setRebootError] = useState("");
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Finalize & Verify state (Issue #184)
-  type SetupPhase =
-    | "idle"
-    | "finalizing"
-    | "done_finalize"
-    | "rebooting"
-    | "post_reboot_verify"
-    | "done"
-    | "error";
-  const [setupPhase, setSetupPhase] = useState<SetupPhase>("idle");
-  const [finalizeResult, setFinalizeResult] = useState<FinalizeResponse | null>(null);
-  const [verifyChecks, setVerifyChecks] = useState<VerifyCheck[]>([]);
+  const [setupPhase, setSetupPhase] = useState<SetupPhase>(initial.setupPhase);
+  const [finalizeResult, setFinalizeResult] = useState<FinalizeResponse | null>(
+    saved?.finalizeResult ?? null
+  );
+  const [verifyChecks, setVerifyChecks] = useState<VerifyCheck[]>(saved?.verifyChecks ?? []);
   const [setupError, setSetupError] = useState("");
 
   // Focus successors for controls that disappear when their action finishes (WIZ-06)
@@ -259,6 +292,51 @@ export default function Step8Verification({
     countdownRef.current = null;
   };
 
+  /** Count the expected restart time down; at 0 the outcome check takes over. */
+  const startCountdown = (seconds: number) => {
+    stopCountdown();
+    setRebootCountdown(seconds);
+    countdownRef.current = setInterval(() => {
+      setRebootCountdown((prev) => {
+        if (prev <= 1) {
+          stopCountdown();
+          // The timer only ends the waiting display; the outcome comes from the check
+          setRebootState((state) => (state === "waiting" ? "checking" : state));
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  // Re-entered while the reboot is pending: resume the wait from the stored start time
+  useEffect(() => {
+    if (initial.rebootState === "waiting") startCountdown(initial.countdown);
+  }, []); // eslint-disable-line @eslint-react/exhaustive-deps
+
+  // Report the results to the wizard store, so "Back" and a reload keep them
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  useEffect(() => {
+    onSaveRef.current?.({
+      finalizeResult,
+      rebootSentAt: rebootState === "done" ? null : rebootSentAt,
+      rebootDone: rebootState === "done",
+      verifyChecks,
+      testResults,
+      allTestsPassed,
+      verified: setupPhase === "done",
+    });
+  }, [
+    finalizeResult,
+    rebootSentAt,
+    rebootState,
+    verifyChecks,
+    testResults,
+    allTestsPassed,
+    setupPhase,
+  ]);
+
   /** The speaker was observed back: end the wait. */
   const markBack = useCallback(() => {
     if (countdownRef.current) clearInterval(countdownRef.current);
@@ -369,22 +447,13 @@ export default function Step8Verification({
     rebootSeenRef.current = false;
     try {
       await rebootDevice({ ip: deviceIp });
+      setRebootSentAt(Date.now());
       setRebootState("waiting");
-      setRebootCountdown(REBOOT_EXPECTED_SECONDS);
-      countdownRef.current = setInterval(() => {
-        setRebootCountdown((prev) => {
-          if (prev <= 1) {
-            stopCountdown();
-            // The timer only ends the waiting display; the outcome comes from the check
-            setRebootState((state) => (state === "waiting" ? "checking" : state));
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+      startCountdown(REBOOT_EXPECTED_SECONDS);
     } catch (err) {
       const msg = userErrorMessage(err);
       setRebootError(msg);
+      setRebootSentAt(null);
       setRebootState("error");
     }
   };

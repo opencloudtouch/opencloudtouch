@@ -3,7 +3,7 @@
  * selection and description/label fallbacks (see plan-extension-research.md A1).
  */
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import ProgressTracker, { WizardStep } from "../../src/components/wizard/ProgressTracker";
 
 // One step per (status × description-present/absent) combination, covering all
@@ -42,6 +42,9 @@ describe("ProgressTracker", () => {
 
     const circles = container.querySelectorAll(".step-circle");
     expect(circles).toHaveLength(8);
+    // The status text for assistive technology sits in each list item, the circle is decorative
+    const ariaTexts = container.querySelectorAll(".step-aria-text");
+    expect(ariaTexts).toHaveLength(8);
 
     // Title: falls back to label when description is absent, uses description when present.
     expect(circles[0]).toHaveAttribute("title", "Prepare USB");
@@ -57,35 +60,35 @@ describe("ProgressTracker", () => {
     // description fallback (`description || ""`) is exercised by the
     // no-description sibling in the same status pair. Assert on the parts
     // that come straight from props, not on exact translated punctuation.
-    const pendingNoDesc = circles[0]!.getAttribute("aria-label") ?? "";
+    const pendingNoDesc = ariaTexts[0]!.textContent ?? "";
     expect(pendingNoDesc).toContain("Prepare USB");
     expect(pendingNoDesc).not.toContain("undefined");
 
-    const pendingWithDesc = circles[1]!.getAttribute("aria-label") ?? "";
+    const pendingWithDesc = ariaTexts[1]!.textContent ?? "";
     expect(pendingWithDesc).toContain("Detect Device");
     expect(pendingWithDesc).toContain("Detect the SoundTouch on the network");
 
-    const inProgressNoDesc = circles[2]!.getAttribute("aria-label") ?? "";
+    const inProgressNoDesc = ariaTexts[2]!.textContent ?? "";
     expect(inProgressNoDesc).toContain("Backup Config");
     expect(inProgressNoDesc).not.toContain("undefined");
 
-    const inProgressWithDesc = circles[3]!.getAttribute("aria-label") ?? "";
+    const inProgressWithDesc = ariaTexts[3]!.textContent ?? "";
     expect(inProgressWithDesc).toContain("Modify Config");
     expect(inProgressWithDesc).toContain("Point the device at the new server");
 
-    const completedNoDesc = circles[4]!.getAttribute("aria-label") ?? "";
+    const completedNoDesc = ariaTexts[4]!.textContent ?? "";
     expect(completedNoDesc).toContain("Verify Setup");
     expect(completedNoDesc).not.toContain("undefined");
 
-    const completedWithDesc = circles[5]!.getAttribute("aria-label") ?? "";
+    const completedWithDesc = ariaTexts[5]!.textContent ?? "";
     expect(completedWithDesc).toContain("Finalize");
     expect(completedWithDesc).toContain("Write the final configuration");
 
-    const errorNoDesc = circles[6]!.getAttribute("aria-label") ?? "";
+    const errorNoDesc = ariaTexts[6]!.textContent ?? "";
     expect(errorNoDesc).toContain("Reboot Device");
     expect(errorNoDesc).not.toContain("undefined");
 
-    const errorWithDesc = circles[7]!.getAttribute("aria-label") ?? "";
+    const errorWithDesc = ariaTexts[7]!.textContent ?? "";
     expect(errorWithDesc).toContain("Confirm Redirect");
     expect(errorWithDesc).toContain("Confirm DNS redirect resolves");
 
@@ -131,5 +134,32 @@ describe("ProgressTracker", () => {
     expect(stepDivs[0]!.querySelector(".step-connector")).toBeNull();
     expect(stepDivs[1]!.querySelector(".step-connector")).not.toBeNull();
     expect(stepDivs[7]!.querySelector(".step-connector")).not.toBeNull();
+  });
+
+  it("is an ordered list whose current step is marked and announced as current with n of N (WIZ-08)", () => {
+    render(<ProgressTracker steps={steps} currentStep={3} />);
+    const list = screen.getByRole("list");
+    expect(list.tagName).toBe("OL");
+    expect(list).toHaveAccessibleName(/3.*8/);
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(8);
+    expect(items[2]).toHaveAttribute("aria-current", "step");
+    expect(items.filter((i) => i.hasAttribute("aria-current"))).toHaveLength(1);
+    // No role="img" circles any more; the current item's text names n of N and "current"
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    const currentText = items[2]!.querySelector(".step-aria-text")?.textContent ?? "";
+    expect(currentText).toContain("Backup Config");
+    expect(currentText).not.toBe(items[0]!.querySelector(".step-aria-text")?.textContent);
+    expect(currentText).toMatch(/stepAriaCurrent|current|aktuell/i);
+  });
+
+  it("adds the result to the current step when it is re-entered after Back", () => {
+    const reentered: WizardStep[] = [
+      { id: 1, label: "One", status: "completed" },
+      { id: 2, label: "Two", status: "pending" },
+    ];
+    const { container } = render(<ProgressTracker steps={reentered} currentStep={1} />);
+    const text = container.querySelector(".step-aria-text")?.textContent ?? "";
+    expect(text).toMatch(/stepAriaCurrentWithState|current|aktuell/i);
   });
 });

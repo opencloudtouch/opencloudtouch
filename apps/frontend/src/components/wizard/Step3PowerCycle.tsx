@@ -1,9 +1,10 @@
 /**
  * Step 3: Power Cycle (tracker step 2)
- * Logic, props, API call, 30 s auto-check and t() keys unchanged. Markup/classNames/icons only.
- * The SSH decision is two buttons only (no risk questionnaire).
+ * The permanent-SSH decision (WIZ-11) is a radio group of its own, below the status card: a visible
+ * legend and one consequence line per option. The "temporary" option is styled neutral, not as success.
+ * The check result and the choice live in the wizard store (`saved`, WIZ-01), so "Back" keeps them.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { checkPorts } from "../../api/wizard";
 import WizardStep from "./WizardStep";
@@ -12,8 +13,25 @@ import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step3PowerCycle.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import type { SshSaved } from "./setupWizardStore";
 
 // ─── Component ─────────────────────────────────────────────────────────────────
+
+/** The two permanent-SSH options, each with the consequence the user accepts (WIZ-11). */
+const SSH_OPTIONS = [
+  {
+    key: "temporary",
+    permanent: false,
+    labelKey: "setup.wizard.step3.sshTemporaryLabel",
+    hintKey: "setup.wizard.step3.sshTemporaryHint",
+  },
+  {
+    key: "permanent",
+    permanent: true,
+    labelKey: "setup.wizard.step3.sshPermanentLabel",
+    hintKey: "setup.wizard.step3.sshPermanentHint",
+  },
+] as const;
 
 type SshClient = "terminal" | "putty";
 
@@ -22,6 +40,10 @@ interface Step3Props {
   deviceName: string;
   onSSHDecision: (makePermanent: boolean) => void;
   onPrevious: () => void;
+  /** The step's stored result from an earlier visit (WIZ-01). */
+  saved?: SshSaved;
+  /** Reports the check result and the choice to the wizard store. */
+  onSave?: (value: SshSaved) => void;
 }
 
 export default function Step3PowerCycle({
@@ -29,14 +51,24 @@ export default function Step3PowerCycle({
   deviceName,
   onSSHDecision,
   onPrevious,
+  saved,
+  onSave,
 }: Readonly<Step3Props>) {
   const { t } = useTranslation();
   const [checking, setChecking] = useState(false);
-  const [portsAvailable, setPortsAvailable] = useState(false);
+  const [portsAvailable, setPortsAvailable] = useState(saved?.portsAvailable ?? false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [checkAttempts, setCheckAttempts] = useState(0);
+  // A stored successful check counts as an attempt: no auto-check on re-entry
+  const [checkAttempts, setCheckAttempts] = useState(saved?.portsAvailable ? 1 : 0);
   const [sshClient, setSshClient] = useState<SshClient>("terminal");
-  const [sshDecision, setSshDecision] = useState<boolean | null>(null);
+  const [sshDecision, setSshDecision] = useState<boolean | null>(saved?.decision ?? null);
+  const decisionId = useId();
+
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  useEffect(() => {
+    onSaveRef.current?.({ portsAvailable, decision: sshDecision });
+  }, [portsAvailable, sshDecision]);
 
   const handleDecision = (makePermanent: boolean) => {
     setSshDecision(makePermanent);
@@ -199,45 +231,49 @@ export default function Step3PowerCycle({
               t(checkButtonLabelKey)
             )}
           </button>
-
-          {/* SSH Persistence Risk Assessment */}
-          {portsAvailable && (
-            <div className="ssh-risk-assessment">
-              <h4 className="risk-title">
-                {Icon.Lock(20)} {t("setup.wizard.step3.sshTitle")}
-              </h4>
-              {/* Decision cards */}
-              <div className="risk-decision-buttons">
-                <button
-                  className={`risk-card risk-card--permanent${sshDecision === true ? " selected" : ""}`}
-                  aria-pressed={sshDecision === true}
-                  onClick={() => handleDecision(true)}
-                >
-                  <span className="risk-card-icon">{Icon.LockOpen()}</span>
-                  <span className="risk-card-label">
-                    {t("setup.wizard.step3.sshPermanentLabel")}
-                  </span>
-                  {sshDecision === true && (
-                    <span className="risk-card-check">{Icon.Check(20)}</span>
-                  )}
-                </button>
-                <button
-                  className={`risk-card risk-card--temporary${sshDecision === false ? " selected" : ""}`}
-                  aria-pressed={sshDecision === false}
-                  onClick={() => handleDecision(false)}
-                >
-                  <span className="risk-card-icon">{Icon.DoorOpen()}</span>
-                  <span className="risk-card-label">
-                    {t("setup.wizard.step3.sshTemporaryLabel")}
-                  </span>
-                  {sshDecision === false && (
-                    <span className="risk-card-check">{Icon.Check(20)}</span>
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
         </div>
+
+        {/* Permanent SSH: its own decision, outside the status card (WIZ-11) */}
+        {portsAvailable && (
+          <fieldset className="ssh-decision">
+            <legend className="ssh-decision-legend">
+              {Icon.Lock(20)} <span>{t("setup.wizard.step3.sshTitle")}</span>
+            </legend>
+            {SSH_OPTIONS.map((option) => {
+              const checked = sshDecision === option.permanent;
+              const labelId = `${decisionId}-${option.key}-label`;
+              const hintId = `${decisionId}-${option.key}-hint`;
+              return (
+                <label
+                  key={option.key}
+                  className={`ssh-option ssh-option--${option.key}${checked ? " ssh-option--selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    className="ssh-option-input"
+                    name={`${decisionId}-ssh-mode`}
+                    value={option.key}
+                    checked={checked}
+                    onChange={() => handleDecision(option.permanent)}
+                    aria-labelledby={labelId}
+                    aria-describedby={hintId}
+                  />
+                  <span className="ssh-option-icon" aria-hidden="true">
+                    {option.permanent ? Icon.LockOpen() : Icon.DoorOpen()}
+                  </span>
+                  <span className="ssh-option-text">
+                    <span id={labelId} className="ssh-option-label">
+                      {t(option.labelKey)}
+                    </span>
+                    <span id={hintId} className="ssh-option-hint">
+                      {t(option.hintKey)}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+        )}
 
         {/* SSH Command Hint — collapsible */}
         <details className="ssh-manual-test-collapsible">

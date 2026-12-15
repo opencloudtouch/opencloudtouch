@@ -46,6 +46,9 @@ import type { BackupSetResponse, RestoreStepResponse, RestoreWizardRequest } fro
 import "./SetupWizard.css";
 import { octDebug } from "../utils/debug";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
+import { useSetupWizardStore } from "../components/wizard/setupWizardStore";
+import { useRestoreRebootWatch } from "../hooks/useRestoreRebootWatch";
+import { useWarnBeforeUnload } from "../hooks/useWarnBeforeUnload";
 
 interface SetupWizardProps {
   devices: Device[];
@@ -138,6 +141,13 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   // The restore request lives in the wizard, not in the execution step: the step can remount ("Back" from the
   // verification) without starting a second restore, and its result survives the step change.
   const restoreMutation = useExecuteRestore();
+  // REC-06: watch the speaker's connection from the moment the restore request is sent
+  const rebootObservation = useRestoreRebootWatch(
+    selectedDevice?.device_id ?? "",
+    restoreMutation.submittedAt
+  );
+  // REC-05: warn before closing or reloading while a restore runs
+  useWarnBeforeUnload(restoreMutation.isPending);
   const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
   const [restoreOutcome, setRestoreOutcome] = useState<RestoreOutcome>("confirmed");
   const [restoreType, setRestoreType] = useState<"backup" | "clean">("clean");
@@ -146,13 +156,17 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   // Step can be initialized via URL param ?step=N (N is 1-based, matching old step numbering where
   // step 1 was device selection; remaining steps 2-9 map to internal steps 1-8).
   const urlStep = Number.parseInt(urlStepParam ?? "2", 10);
-  const [currentStep, setCurrentStep] = useState(
-    Number.isNaN(urlStep) ? 1 : Math.max(1, Math.min(urlStep - 1, 8))
-  );
+  const urlInitialStep = Number.isNaN(urlStep) ? 1 : Math.max(1, Math.min(urlStep - 1, 8));
+  // Step, outcomes and step results live in a wizard-level store persisted per device (WIZ-01, WIZ-02):
+  // a step that unmounts ("Back") or a reload does not throw away what the step achieved.
   // Only the progress is state: the labels are derived from the current language on every render, so
   // switching the language inside the wizard also translates the tracker.
   // Each step records what it actually did (WIZ-05): the tracker and the summary show that, not "done".
-  const [outcomes, setOutcomes] = useState<SetupOutcomes>({});
+  const store = useSetupWizardStore(selectedDevice?.device_id, urlInitialStep);
+  const { save: saveResult, setStep: setCurrentStep } = store;
+  const currentStep = store.state.step;
+  const outcomes: SetupOutcomes = store.state.outcomes;
+  const results = store.state.results;
   const steps = useMemo<WizardStep[]>(
     () =>
       WIZARD_STEPS.map((step) => {
@@ -164,8 +178,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       }),
     [WIZARD_STEPS, outcomes]
   );
-  // Backup attempts of this visit to the backup step: decides "done", "failed" or "skipped" on Next
-  const [backupResult, setBackupResult] = useState<"none" | "succeeded" | "failed">("none");
   // Saving the SSH decision (WIZ-04): the wizard moves on only after the request succeeded
   const [sshPending, setSshPending] = useState(false);
   const [sshError, setSshError] = useState("");
@@ -190,9 +202,13 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       return { id, label: t(`restore.steps.${key}`), status };
     });
   }, [t, restoreStep, restoreType]);
-  const [backupPath, setBackupPath] = useState<string>("");
-  const [ntpServer, setNtpServer] = useState<string | null>(null);
-  const [serverIp, setServerIp] = useState<string>(window.location.hostname);
+  const [detectedServerIp, setDetectedServerIp] = useState<string>(window.location.hostname);
+  // The IP written into /etc/hosts (step 5) overrides the detected one for the verification
+  const serverIp = results.hosts?.effectiveIp || detectedServerIp;
+  const ntpServer = results.ntpApplied ?? null;
+  const backupSaved = results.backup;
+  const backupPath =
+    backupSaved?.status === "succeeded" ? (backupDirectory(backupSaved.data) ?? "") : "";
   const [audit, setAudit] = useState<WizardAuditLogger | null>(null);
 
   // Initialize audit logger when device is selected
@@ -213,7 +229,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   useEffect(() => {
     getServerInfo()
       .then((info) => {
-        if (info.server_ip) setServerIp(info.server_ip);
+        if (info.server_ip) setDetectedServerIp(info.server_ip);
       })
       .catch(() => {}); // fallback stays window.location.hostname
   }, []);
@@ -238,6 +254,17 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     setLastDeviceId(selectedDevice?.device_id);
   }, [selectedDevice]);
 
+  // A stored setup run of this device (reload, re-entry) continues in the setup flow, at its step
+  const storedRunActive = store.hydrated && store.state.active;
+  useEffect(() => {
+    if (storedRunActive && urlMode !== "restore") setWizardMode("setup");
+  }, [storedRunActive, urlMode]);
+  // Entering the setup flow (choice card or URL) starts a run that is persisted from now on
+  const { activate: activateRun } = store;
+  useEffect(() => {
+    if (wizardMode === "setup" && store.hydrated) activateRun();
+  }, [wizardMode, store.hydrated, activateRun]);
+
   // Always render the outer wrapper so tests/transitions can find it immediately.
   // Inner content transitions: loading → empty → main wizard.
   if (devices.length === 0) {
@@ -247,6 +274,11 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   // Devices are available — wizard starts directly at step 1.
 
   const handleBackToPresets = () => {
+    // Leaving before any step finished: nothing to keep, the next visit starts at the choice screen
+    if (Object.keys(outcomes).length === 0) {
+      store.reset();
+      setWizardMode("choice");
+    }
     // Navigate back to presets page with device parameter
     if (selectedDevice) {
       void navigate(`/?device=${selectedDevice.device_id}`);
@@ -256,7 +288,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   };
 
   const recordOutcome = (step: number, outcome: SetupStepOutcome) => {
-    setOutcomes((prev) => ({ ...prev, [step]: outcome }));
+    store.recordOutcome(step, outcome);
   };
 
   /** Leave the current step forward, recording its outcome ("done" unless the step says otherwise). */
@@ -269,12 +301,12 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       `step_enter:${Math.min(currentStep + 1, maxSteps)}`,
       Math.min(currentStep + 1, maxSteps)
     );
-    setCurrentStep((prev) => Math.min(prev + 1, maxSteps));
+    setCurrentStep(Math.min(currentStep + 1, maxSteps));
   };
 
   const handlePrevious = () => {
     audit?.log("navigation", `step_back:${currentStep}`, currentStep);
-    setCurrentStep((prev) => Math.max(prev - 1, 1));
+    setCurrentStep(Math.max(currentStep - 1, 1));
   };
 
   /** Saves the SSH decision; the wizard moves on only when it was saved (WIZ-04). */
@@ -312,6 +344,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       void queryClient.invalidateQueries({ queryKey: ["devices"] });
     }
     recordOutcome(WIZARD_STEPS.length, "done");
+    // The run is finished: a later visit starts a new one
+    store.reset();
     await navigate("/");
   };
 
@@ -326,27 +360,27 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     octDebug("wizard", "Hosts modified:", data);
     // Propagate user-overridden IP so Step7 verification uses the correct address
     if (effectiveIp) {
-      setServerIp(effectiveIp);
+      store.mergeHosts({ effectiveIp });
     }
   };
 
   const handleBackupComplete = (backupData: BackupResponse) => {
     audit?.logDetail("config", "backup_complete", 3, { data: JSON.stringify(backupData) });
     octDebug("wizard", "Backup completed:", backupData);
-    if (!backupData.success) {
-      setBackupResult("failed");
-      setBackupPath("");
-      return;
-    }
-    setBackupResult("succeeded");
-    // Show the directory of the first volume (the backend field is `path`), not an individual file
-    setBackupPath(backupDirectory(backupData) ?? "");
+    // The summary shows the directory of the first volume (backupDirectory), not an individual file
+    saveResult(
+      "backup",
+      backupData.success
+        ? { status: "succeeded", data: backupData }
+        : { status: "failed", error: backupData.message || "" }
+    );
   };
 
   const handleBackupNext = () => {
+    // An interrupted backup (page left while it ran) is not confirmed: it counts as not made
     let outcome: SetupStepOutcome = "skipped";
-    if (backupResult === "succeeded") outcome = "done";
-    else if (backupResult === "failed") outcome = "failed";
+    if (backupSaved?.status === "succeeded") outcome = "done";
+    else if (backupSaved?.status === "failed") outcome = "failed";
     if (outcome !== "done") audit?.logDetail("config", `backup_${outcome}`, 3, {});
     handleNext(outcome);
   };
@@ -449,6 +483,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreExecution
             stepNumber={3}
+            startedAt={restoreMutation.submittedAt}
             data={restoreMutation.data}
             isPending={restoreMutation.isPending}
             error={restoreMutation.error}
@@ -469,6 +504,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <RestoreVerification
             stepNumber={4}
+            rebootObservation={rebootObservation}
             deviceId={id}
             restoreType={restoreType}
             onVerified={(outcome) => {
@@ -514,7 +550,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       return renderRestoreStep();
     }
 
-    // Setup flow (existing)
+    // Setup flow: wait until the stored run of this device is loaded, so no step starts from idle first
+    if (!store.hydrated) return null;
     const step = WIZARD_STEPS[currentStep - 1];
     if (!step) return null;
 
@@ -539,6 +576,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             <Step3PowerCycle
               deviceIp={selectedDevice?.ip || ""}
               deviceName={selectedDevice?.name || "Device"}
+              saved={results.ssh}
+              onSave={(value) => saveResult("ssh", value)}
               onSSHDecision={(makePermanent) => void handleSSHDecision(makePermanent)}
               onPrevious={handlePrevious}
             />
@@ -581,11 +620,12 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceName={selectedDevice?.name || "Device"}
             onNext={handleBackupNext}
             onPrevious={handlePrevious}
+            saved={backupSaved}
+            onBackupStarted={(startedAt) => saveResult("backup", { status: "running", startedAt })}
             onBackupComplete={handleBackupComplete}
-            onBackupFailed={() => {
-              setBackupResult("failed");
-              setBackupPath("");
-            }}
+            onBackupFailed={(error) =>
+              saveResult("backup", { status: "failed", error: error ?? "" })
+            }
             onBusyChange={handleBackupBusy}
           />
         );
@@ -596,6 +636,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceId={selectedDevice?.device_id || ""}
             deviceIp={selectedDevice?.ip || ""}
             octUrl={octUrl}
+            saved={results.config}
+            onSave={(value) => saveResult("config", value)}
             onNext={() => handleNext()}
             onPrevious={handlePrevious}
             onConfigModified={handleConfigModified}
@@ -608,6 +650,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceId={selectedDevice?.device_id || ""}
             deviceIp={selectedDevice?.ip || ""}
             octIp={octIp}
+            saved={results.hosts}
+            onSave={store.mergeHosts}
             onNext={() => handleNext()}
             onPrevious={handlePrevious}
             onHostsModified={handleHostsModified}
@@ -618,12 +662,14 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <Step7NtpPatch
             deviceIp={selectedDevice?.ip || ""}
+            saved={results.ntp}
+            onSave={(value) => saveResult("ntp", value)}
             onNext={(server) => {
               audit?.logDetail("config", server === null ? "ntp_skipped" : "ntp_patched", 6, {
                 device_id: selectedDevice?.device_id,
                 ntp_server: server,
               });
-              setNtpServer(server);
+              saveResult("ntpApplied", server);
               handleNext(server === null ? "skipped" : "done");
             }}
             onPrevious={handlePrevious}
@@ -637,6 +683,8 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceId={selectedDevice?.device_id || ""}
             octIp={octIp}
             ntpServer={ntpServer}
+            saved={results.verify}
+            onSave={(value) => saveResult("verify", value)}
             onNext={() => handleNext()}
             onPrevious={handlePrevious}
             onBusyChange={handleVerifyRebootBusy}

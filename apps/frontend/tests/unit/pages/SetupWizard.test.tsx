@@ -27,6 +27,10 @@ const renderWizard = (ui: React.ReactElement) =>
 // a stable mock so we can assert what it was called with (precedent:
 // NotFound.test.tsx / EmptyState.test.tsx do the same per-file override).
 const mockNavigate = vi.fn();
+vi.mock("../../../src/contexts/DeviceEventContext", () => ({
+  useDeviceEventContext: () => ({ subscribe: () => () => undefined }),
+}));
+
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {
@@ -193,6 +197,7 @@ const mockDevices: Device[] = [mockDevice];
 
 describe("SetupWizard (pages/SetupWizard)", () => {
   beforeEach(() => {
+    sessionStorage.clear(); // the wizard store persists runs per device (WIZ-01)
     vi.clearAllMocks();
   });
 
@@ -368,6 +373,40 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/?device=ST30-001");
     });
   });
+  describe("persisted run (WIZ-01, WIZ-02)", () => {
+    it("a reload lands on the stored step of this device, skipping the choice screen", async () => {
+      sessionStorage.setItem(
+        "oct.setupWizard.ST30-001",
+        JSON.stringify({
+          version: 1,
+          step: 3,
+          outcomes: { 1: "done", 2: "done" },
+          results: { backup: { status: "running", startedAt: 1 } },
+        })
+      );
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      expect(await screen.findByTestId("step4-backup")).toBeInTheDocument();
+      expect(screen.queryByTestId("wizard-choice")).not.toBeInTheDocument();
+      // The running backup cannot be observed any more: it is stored as interrupted
+      await waitFor(() => {
+        const stored = JSON.parse(sessionStorage.getItem("oct.setupWizard.ST30-001") ?? "{}");
+        expect(stored.results.backup.status).toBe("interrupted");
+      });
+    });
+
+    it("Back and Next keep the step order and store the current step", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
+      fireEvent.click(await screen.findByRole("button", { name: /usb prep weiter/i }));
+      await screen.findByTestId("step3-power-cycle");
+      await waitFor(() => {
+        const stored = JSON.parse(sessionStorage.getItem("oct.setupWizard.ST30-001") ?? "{}");
+        expect(stored.step).toBe(2);
+        expect(stored.outcomes).toEqual({ 1: "done" });
+      });
+    });
+  });
+
   describe("device list refresh and back link", () => {
     it("refreshes the device list when the wizard is left", () => {
       const spy = vi.spyOn(queryClient, "invalidateQueries");

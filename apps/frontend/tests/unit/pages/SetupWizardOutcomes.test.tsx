@@ -18,6 +18,10 @@ import type { SetupOutcomes } from "../../../src/components/wizard/setupOutcome"
 import { i18next } from "../../../src/i18n";
 
 const mockNavigate = vi.fn();
+vi.mock("../../../src/contexts/DeviceEventContext", () => ({
+  useDeviceEventContext: () => ({ subscribe: () => () => undefined }),
+}));
+
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {
@@ -199,6 +203,7 @@ const click = async (name: string) => {
 };
 
 beforeEach(() => {
+  sessionStorage.clear(); // the wizard store persists runs per device (WIZ-01)
   vi.clearAllMocks();
   sshApi.mockResolvedValue({ success: true, permanent_enabled: true, message: "ok" });
   completeApi.mockResolvedValue({

@@ -1,6 +1,7 @@
-/** Progress Tracker: logic unchanged, markup restyled. File: components/wizard/ProgressTracker.tsx
- *  New i18n key: setup.stepAriaSkipped = "Schritt {{id}}: {{label}} — {{description}} – übersprungen"
- *  Additive: status "skipped" (clean restore skips the backup scan). Dash icon, dashed green ring, green connector after it. */
+/** Progress Tracker. File: components/wizard/ProgressTracker.tsx
+ *  An ordered list (WIZ-08): the current step carries aria-current="step" and is announced as
+ *  "Step n of N: label – current"; the list label says "Step n of N" at every width.
+ *  Status "skipped" (clean restore skips the backup scan): dash icon, dashed green ring, green connector after it. */
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
@@ -23,6 +24,13 @@ const ARIA_KEY_BY_STATUS: Partial<Record<WizardStep["status"], string>> = {
   skipped: "setup.stepAriaSkipped",
   error: "setup.stepAriaError",
   "in-progress": "setup.stepAriaInProgress",
+};
+
+/** State word added to the current step when it already has a result (re-entered after "Back"). */
+const CURRENT_STATE_KEY_BY_STATUS: Partial<Record<WizardStep["status"], [string, string]>> = {
+  completed: ["setup.stepStateCompleted", "completed"],
+  skipped: ["setup.stepStateSkipped", "skipped"],
+  error: ["setup.stepStateError", "error"],
 };
 
 const renderStepIndicator = (step: WizardStep) => {
@@ -49,43 +57,73 @@ const renderStepIndicator = (step: WizardStep) => {
 export default function ProgressTracker({ steps, currentStep }: Readonly<ProgressTrackerProps>) {
   const { t } = useTranslation();
   const current = steps.find((s) => s.id === currentStep);
+  const total = steps.length;
 
-  const ariaLabelFor = (step: WizardStep) => {
+  /** Text for assistive technology: the current step says "n of N" and "current", never "pending" (WIZ-08). */
+  const ariaTextFor = (step: WizardStep) => {
+    const params = {
+      id: step.id,
+      total,
+      label: step.label,
+      description: step.description || "",
+    };
+    if (step.id === currentStep) {
+      const state = CURRENT_STATE_KEY_BY_STATUS[step.status];
+      return state
+        ? t("setup.stepAriaCurrentWithState", {
+            ...params,
+            state: t(state[0], { defaultValue: state[1] }),
+            defaultValue:
+              "Step {{id}} of {{total}}: {{label}} — {{description}} – current, {{state}}",
+          })
+        : t("setup.stepAriaCurrent", {
+            ...params,
+            defaultValue: "Step {{id}} of {{total}}: {{label}} — {{description}} – current",
+          });
+    }
     const key = ARIA_KEY_BY_STATUS[step.status] ?? "setup.stepAriaPending";
-    return t(key, { id: step.id, label: step.label, description: step.description || "" });
+    return t(key, params);
   };
+
+  const compactText = t("setup.trackerCompact", {
+    current: currentStep,
+    total,
+    label: current?.label ?? "",
+  });
 
   return (
     <div className="progress-tracker">
+      {/* Visible "Step n of N" pill; assistive technology gets the same from the list label below */}
       <div className="progress-tracker-compact" aria-hidden="true">
-        {t("setup.trackerCompact", {
-          current: currentStep,
-          total: steps.length,
-          label: current?.label ?? "",
-        })}
+        {compactText}
       </div>
-      <div className="progress-steps">
+      <ol
+        className="progress-steps"
+        aria-label={t("setup.trackerAria", {
+          current: currentStep,
+          total,
+          defaultValue: "Setup progress, step {{current}} of {{total}}",
+        })}
+      >
         {steps.map((step, index) => (
-          <div
+          <li
             key={step.id}
             className={`progress-step ${step.status} ${step.id === currentStep ? "active" : ""}`}
             aria-current={step.id === currentStep ? "step" : undefined}
           >
-            <div className="step-indicator">
+            <div className="step-indicator" aria-hidden="true">
               {index > 0 && <div className="step-connector" />}
-              <div
-                className="step-circle"
-                role="img"
-                title={step.description ?? step.label}
-                aria-label={ariaLabelFor(step)}
-              >
+              <div className="step-circle" title={step.description ?? step.label}>
                 {renderStepIndicator(step)}
               </div>
             </div>
-            <div className="step-label">{step.label}</div>
-          </div>
+            <div className="step-label" aria-hidden="true">
+              {step.label}
+            </div>
+            <span className="visually-hidden step-aria-text">{ariaTextFor(step)}</span>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
   );
 }

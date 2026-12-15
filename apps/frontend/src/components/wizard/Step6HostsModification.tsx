@@ -6,6 +6,8 @@
  * Same pattern as Step4Backup.
  * Busy: the apply button keeps focus (aria-disabled while running). When the form is removed after a
  * success, focus moves to the success heading. Progress and success are announced in a persistent live region.
+ * The typed IP and the applied change live in the wizard store (`saved`, WIZ-01): "Back" and re-entry show
+ * the result instead of asking to apply the change again.
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +18,7 @@ import WizardLiveStatus from "./WizardLiveStatus";
 import "./wizard-base.css";
 import "./Step6HostsModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import type { HostsSaved } from "./setupWizardStore";
 
 interface Step6Props {
   deviceId: string;
@@ -30,6 +33,10 @@ interface Step6Props {
    * pre-filled `octIp` or a user-entered override (the custom IP field).
    */
   onHostsModified: (data: ModifyHostsResponse, effectiveIp: string) => void;
+  /** The step's stored result from an earlier visit (WIZ-01). */
+  saved?: HostsSaved;
+  /** Reports the typed IP and the applied change to the wizard store. */
+  onSave?: (value: Pick<HostsSaved, "customIp" | "modifyData">) => void;
 }
 
 const REQUIRED_DOMAINS = [
@@ -50,20 +57,32 @@ export default function Step6HostsModification({
   onNext,
   onPrevious,
   onHostsModified,
+  saved,
+  onSave,
 }: Readonly<Step6Props>) {
   const { t } = useTranslation();
-  const [customIp, setCustomIp] = useState(octIp);
+  const [customIp, setCustomIp] = useState(saved?.customIp || octIp);
   const [selectedDomains, setSelectedDomains] = useState<string[]>([...REQUIRED_DOMAINS]);
   const [modifying, setModifying] = useState(false);
-  const [modifyData, setModifyData] = useState<ModifyHostsResponse | null>(null);
+  const [modifyData, setModifyData] = useState<ModifyHostsResponse | null>(
+    saved?.modifyData ?? null
+  );
   const [error, setError] = useState("");
   const [showDiff, setShowDiff] = useState(false);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
   const succeeded = Boolean(modifyData?.success);
 
-  // The form (and the button that was pressed) disappears on success: hand focus to the result
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
   useEffect(() => {
-    if (succeeded) successHeadingRef.current?.focus();
+    onSaveRef.current?.({ customIp, modifyData });
+  }, [customIp, modifyData]);
+
+  // The form (and the button that was pressed) disappears on success: hand focus to the result
+  // A result restored from the store (re-entry) keeps focus on the step title
+  const succeededAtMountRef = useRef(succeeded);
+  useEffect(() => {
+    if (succeeded && !succeededAtMountRef.current) successHeadingRef.current?.focus();
   }, [succeeded]);
 
   const handleDomainToggle = (domain: string) => {

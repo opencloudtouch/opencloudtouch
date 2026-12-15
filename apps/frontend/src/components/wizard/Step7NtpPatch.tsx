@@ -2,6 +2,7 @@
  * Step 7: NTP Server Patch (optional, skippable), tracker step 6 "NTP"
  * Busy: the apply button keeps focus (aria-disabled while running). When the form is removed after a
  * success, focus moves to the success heading. Progress and success are announced in a persistent live region.
+ * The typed server and the patch result live in the wizard store (`saved`, WIZ-01).
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,27 +13,46 @@ import WizardLiveStatus from "./WizardLiveStatus";
 import "./wizard-base.css";
 import "./Step7NtpPatch.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import type { NtpSaved } from "./setupWizardStore";
 
 interface Step7Props {
   readonly deviceIp: string;
   readonly onNext: (ntpServer: string | null) => void;
   readonly onPrevious: () => void;
+  /** The step's stored result from an earlier visit (WIZ-01). */
+  readonly saved?: NtpSaved;
+  /** Reports the typed server and the patch result to the wizard store. */
+  readonly onSave?: (value: NtpSaved) => void;
 }
 
 const DEFAULT_NTP_SERVER = "pool.ntp.org";
 
-export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly<Step7Props>) {
+export default function Step7NtpPatch({
+  deviceIp,
+  onNext,
+  onPrevious,
+  saved,
+  onSave,
+}: Readonly<Step7Props>) {
   const { t } = useTranslation();
-  const [ntpServer, setNtpServer] = useState(DEFAULT_NTP_SERVER);
+  const [ntpServer, setNtpServer] = useState(saved?.server ?? DEFAULT_NTP_SERVER);
   const [patching, setPatching] = useState(false);
-  const [result, setResult] = useState<PatchNtpResponse | null>(null);
+  const [result, setResult] = useState<PatchNtpResponse | null>(saved?.result ?? null);
   const [error, setError] = useState("");
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
   const succeeded = Boolean(result?.success);
 
-  // The form (and the button that was pressed) disappears on success: hand focus to the result
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
   useEffect(() => {
-    if (succeeded) successHeadingRef.current?.focus();
+    onSaveRef.current?.({ server: ntpServer, result });
+  }, [ntpServer, result]);
+
+  // The form (and the button that was pressed) disappears on success: hand focus to the result
+  // A result restored from the store (re-entry) keeps focus on the step title
+  const succeededAtMountRef = useRef(succeeded);
+  useEffect(() => {
+    if (succeeded && !succeededAtMountRef.current) successHeadingRef.current?.focus();
   }, [succeeded]);
 
   const handlePatch = async () => {

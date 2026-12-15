@@ -112,73 +112,95 @@
   width: 100%;
 }
 
-/* risk assessment: a section of the status card (divider, not a card in a card) */
-.ssh-risk-assessment {
+/* permanent-SSH decision (WIZ-11): radio rows with a consequence line, outside the status card.
+   The selected row is marked in the accent colour for both options: "temporary" is a choice, not a success. */
+.ssh-decision {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--border-color);
+  gap: var(--space-sm);
   min-width: 0;
+  margin: 0;
+  padding: var(--space-md);
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
 }
-.risk-title {
+.ssh-decision-legend {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
+  float: left; /* keeps the legend inside the padded box */
+  width: 100%;
+  margin: 0 0 var(--space-sm);
+  padding: 0;
   font-size: var(--fs-h3);
+  font-weight: var(--font-weight-bold);
   line-height: 1.3;
   color: var(--color-text-primary);
 }
-.risk-title svg {
+.ssh-decision-legend svg {
   flex: none;
   color: var(--primary-text);
 }
-/* decision cards: two distinct icons (open padlock / open door) */
-.risk-decision-buttons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: var(--space-md);
-}
-.risk-card {
-  flex-direction: row;
-  align-items: center;
+.ssh-option {
+  clear: both;
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
-  min-height: 60px;
+  min-height: var(--touch-target-min);
   padding: 12px var(--space-md);
-  font-size: var(--fs-body);
-  font-weight: var(--font-weight-medium);
+  border: 2px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--color-bg-card);
+  cursor: pointer;
+  transition: border-color 0.2s;
 }
-.risk-card:hover {
+.ssh-option:hover {
   border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.06);
 }
-.risk-card-icon {
+.ssh-option-input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--primary-color);
+  cursor: pointer;
+}
+.ssh-option-input:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+.ssh-option-icon {
   flex: none;
   display: flex;
+  margin-top: 1px;
   color: var(--color-text-secondary);
 }
-.risk-card-label {
+.ssh-option-text {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ssh-option-label {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
-.risk-card-check {
-  flex: none;
-  display: flex;
-  margin-left: auto;
+.ssh-option-hint {
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ssh-option--selected {
+  border-color: var(--primary-color);
+  background: rgba(var(--primary-rgb), 0.08);
+}
+.ssh-option--selected .ssh-option-icon {
   color: var(--primary-text);
-}
-.risk-card--permanent.selected .risk-card-icon {
-  color: var(--primary-text);
-}
-.risk-card--temporary.selected {
-  border-color: var(--color-success);
-  background: rgba(76, 175, 80, 0.1);
-}
-.risk-card--temporary.selected .risk-card-icon,
-.risk-card--temporary.selected .risk-card-check {
-  color: var(--color-success);
 }
 
 /* manual SSH test (native <details>): reserves its own space, nothing overlaps Back/Next */

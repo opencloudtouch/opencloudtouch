@@ -163,6 +163,7 @@ function renderWizard() {
 
 describe("SetupWizard restore flow", () => {
   beforeEach(() => {
+    sessionStorage.clear(); // the wizard store persists runs per device (WIZ-01)
     restoreApi.mockReset();
     scanApi.mockReset();
     diagnose.mockReset();
@@ -171,7 +172,7 @@ describe("SetupWizard restore flow", () => {
 
   it("asks for confirmation naming the speaker, restart and duration before a clean restore", async () => {
     renderWizard();
-    fireEvent.click(await screen.findByRole("button", { name: /Clean Restore/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Clean restore/ }));
 
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Living Room");
@@ -184,13 +185,13 @@ describe("SetupWizard restore flow", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(restoreApi).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /Clean Restore/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Clean restore/ })).toBeInTheDocument();
   });
 
   it("starts exactly one restore after confirming and does not re-run it when going back", async () => {
     restoreApi.mockResolvedValue(SUCCESS);
     renderWizard();
-    fireEvent.click(await screen.findByRole("button", { name: /Clean Restore/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Clean restore/ }));
     fireEvent.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Restore and restart",
@@ -226,9 +227,9 @@ describe("SetupWizard restore flow", () => {
     });
     restoreApi.mockResolvedValue({ ...SUCCESS, restore_type: "backup" });
     renderWizard();
-    fireEvent.click(await screen.findByRole("button", { name: /Restore from Backup/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Restore from backup/ }));
 
-    const use = await screen.findByRole("button", { name: "Use This Backup" });
+    const use = await screen.findByRole("button", { name: "Use this backup" });
     await waitFor(() => expect(use).toBeEnabled());
     fireEvent.click(use);
 
@@ -256,8 +257,8 @@ describe("SetupWizard restore flow", () => {
     restoreApi.mockResolvedValue({ ...SUCCESS, restore_type: "backup" });
     diagnose.mockResolvedValue(healthyReport());
     renderWizard();
-    fireEvent.click(await screen.findByRole("button", { name: /Restore from Backup/ }));
-    const use = await screen.findByRole("button", { name: "Use This Backup" });
+    fireEvent.click(await screen.findByRole("button", { name: /Restore from backup/ }));
+    const use = await screen.findByRole("button", { name: "Use this backup" });
     await waitFor(() => expect(use).toBeEnabled());
     fireEvent.click(use);
     fireEvent.click(
@@ -283,7 +284,7 @@ describe("SetupWizard restore flow", () => {
   it("offers a speaker check instead of claiming failure when the connection is lost", async () => {
     restoreApi.mockRejectedValue(new TypeError("Failed to fetch"));
     renderWizard();
-    fireEvent.click(await screen.findByRole("button", { name: /Clean Restore/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Clean restore/ }));
     fireEvent.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Restore and restart",
@@ -313,7 +314,7 @@ describe("SetupWizard restore flow", () => {
     });
     restoreApi.mockResolvedValueOnce(SUCCESS);
     renderWizard();
-    fireEvent.click(await screen.findByRole("button", { name: /Clean Restore/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Clean restore/ }));
     fireEvent.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Restore and restart",
