@@ -7,6 +7,7 @@ import { useToast } from "../contexts/ToastContext";
 import { getLogEntries, getLogBuffers } from "../utils/logBuffer";
 import { syncDebugFromBackendLevel } from "../utils/debug";
 import type { Device } from "../api/devices";
+import { isApiErrorInstance } from "../api/types";
 import { Icon } from "../components/Icon";
 import MediaServerSearchSettings from "../components/MediaServerSearchSettings";
 import "./Settings.css";
@@ -35,6 +36,30 @@ const LOG_LEVELS = [
   { value: "INFO", labelKey: "settings.logging.levelInfo" },
   { value: "DEBUG", labelKey: "settings.logging.levelDebug" },
 ] as const;
+
+/** Translated name of a backend log level; a level the UI does not offer is "unknown", never the raw enum. */
+function logLevelLabelKey(level: string | undefined): string {
+  return LOG_LEVELS.find((l) => l.value === level)?.labelKey ?? "settings.logging.levelUnknown";
+}
+
+/**
+ * SET-29: what went wrong when probing an IP. The backend answers 404 when no speaker answered at
+ * that address; everything else (OCT server unreachable, timeout, server error) is a different
+ * problem with a different next step.
+ */
+function probeErrorKey(err: unknown): string {
+  if (isApiErrorInstance(err)) {
+    if (err.status === 404) return "settings.manualIps.probeError";
+    if (err.status === 422) return "settings.manualIps.invalidFormat";
+    if (err.status === 408 || err.status === 504) return "settings.manualIps.probeErrorTimeout";
+    return "settings.manualIps.probeErrorOther";
+  }
+  if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError"))
+    return "settings.manualIps.probeErrorTimeout";
+  // fetch() rejects with a TypeError ("Failed to fetch") when the OCT server cannot be reached
+  if (err instanceof TypeError) return "settings.manualIps.probeErrorNetwork";
+  return "settings.manualIps.probeErrorOther";
+}
 
 /** Devices of a scan that were not known when it started, each once. */
 function newDevicesOf(found: Device[], known: Set<string>): Device[] {
@@ -88,7 +113,10 @@ export default function Settings() {
     onSuccess: (data) => {
       queryClient.setQueryData(["log-level"], data);
       syncDebugFromBackendLevel(data.level);
-      show(t("settings.logging.levelChanged", { level: data.level }), "success");
+      show(
+        t("settings.logging.levelChanged", { level: t(logLevelLabelKey(data.level)) }),
+        "success"
+      );
     },
     onError: () => {
       show(t("settings.logging.levelError"), "error");
@@ -195,7 +223,7 @@ export default function Settings() {
       show(t("settings.manualIps.deviceAdded", { name: result.name, ip: result.ip }), "success");
     } catch (err) {
       console.error("[Settings] Probe failed:", err);
-      setError(t("settings.manualIps.probeError", { ip: trimmedIP }));
+      setError(t(probeErrorKey(err), { ip: trimmedIP }));
     }
   };
 
@@ -345,7 +373,11 @@ export default function Settings() {
                     id={ipId}
                     type="text"
                     value={newIP}
-                    onChange={(e) => setNewIP(e.target.value)}
+                    onChange={(e) => {
+                      setNewIP(e.target.value);
+                      // the message was about the previous input; the hint returns while typing
+                      if (error) setError("");
+                    }}
                     placeholder={t("settings.manualIps.placeholder")}
                     className="ui-input"
                     pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
@@ -420,6 +452,12 @@ export default function Settings() {
               )}
               {logLevelFailed && (
                 <div className="st-level-state">
+                  {/* SET-30: the current level is unknown, no option is shown as if it were active */}
+                  <p className="st-text st-level-current" data-testid="log-level-unknown">
+                    {t("settings.logging.levelCurrent", {
+                      level: t("settings.logging.levelUnknown"),
+                    })}
+                  </p>
                   <p className="ui-field-error" role="alert">
                     {Icon.CircleX(16)}
                     <span>{t("settings.logging.levelLoadError")}</span>

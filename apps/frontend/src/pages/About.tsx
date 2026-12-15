@@ -72,6 +72,9 @@ export default function About() {
   const [updateFailed, setUpdateFailed] = useState(false);
   const updateCheckRef = useRef<AbortController | null>(null);
   const updateSlotRef = useRef<HTMLDivElement>(null);
+  // SET-40: only the result of a check the user started is announced, never the automatic one on page load
+  const userCheckRef = useRef<"idle" | "requested" | "running">("idle");
+  const [updateAnnouncement, setUpdateAnnouncement] = useState("");
   // one thank-you sentence per visit instead of a tooltip on every name
   const thanks = useMemo(() => getRandomThankYou(false, i18n.language), [i18n.language]);
 
@@ -203,8 +206,25 @@ export default function About() {
     if (!health?.version) return;
     // the Retry button disappears with the check: the focus stays on the update status (named by its text)
     updateSlotRef.current?.focus();
+    userCheckRef.current = "requested";
+    setUpdateAnnouncement("");
     void checkUpdate(health.version);
   };
+
+  useEffect(() => {
+    // announce once the check the user started has run: requested -> running -> done
+    if (updateLoading) {
+      if (userCheckRef.current === "requested") userCheckRef.current = "running";
+      return;
+    }
+    if (userCheckRef.current !== "running") return;
+    userCheckRef.current = "idle";
+    let text = t("about.upToDate");
+    if (updateFailed) text = t("about.updateCheckFailed");
+    else if (updateInfo.available)
+      text = t("about.updateAvailable", { version: updateInfo.latestVersion });
+    setUpdateAnnouncement(text);
+  }, [updateLoading, updateFailed, updateInfo, t]);
 
   const maxAmount = Math.max(...supporters.map((s) => s.amount + s.monthlyAmount), 1);
 
@@ -232,8 +252,12 @@ export default function About() {
         )}
       </header>
 
-      {/* Update Check: the slot is always there, so the result is announced and the page does not jump */}
-      <div className="ab-update" aria-live="polite" ref={updateSlotRef} tabIndex={-1}>
+      {/* Update Check: the slot is always there, so the page does not jump. It is no live region: the
+          automatic check on page load is not announced, only the result of a check the user started. */}
+      <output className="visually-hidden" data-testid="update-announcement">
+        {updateAnnouncement}
+      </output>
+      <div className="ab-update" ref={updateSlotRef} tabIndex={-1}>
         {updateLoading && (
           <div className="wz-status ab-status">
             <span className="wz-icon">

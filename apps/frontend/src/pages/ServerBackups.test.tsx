@@ -7,12 +7,21 @@ import { i18next } from "../i18n";
 import { formatBackupDate } from "../utils/serverBackupMessages";
 import { addRecoveryStrings } from "../../tests/unit/helpers/recoveryI18nFixture";
 
+const KITCHEN = { device_id: "689E194F7D2F", name: "Kitchen" };
+const deviceList = vi.hoisted(() => ({ current: [] as { device_id: string; name: string }[] }));
 vi.mock("../hooks/useDevices", () => ({
-  useDevices: () => ({
-    data: [{ device_id: "689E194F7D2F", name: "Kitchen" }],
-    isLoading: false,
-  }),
+  useDevices: () => ({ data: deviceList.current, isLoading: false }),
 }));
+
+/** English strings of REC-25/REC-26; added without overwriting, so the real locale strings win. */
+const EN_C9: Record<string, string> = {
+  "backups.errors.loadSeveral":
+    "The backups of {{speakers}} could not be loaded. Check that the OCT server is running and try again.",
+  "backups.notLoaded": "The list could not be loaded.",
+  "backups.busyReason.create": "Available again once the backup is created.",
+  "backups.busyReason.restore": "Available again once the restore has finished.",
+  "backups.busyReason.delete": "Available again once the backup is deleted.",
+};
 
 const BACKUP = {
   id: "20261207T120000Z",
@@ -44,10 +53,14 @@ const date = () => formatBackupDate(BACKUP.created_at, i18next.language);
 describe("ServerBackups", () => {
   beforeAll(() => {
     addRecoveryStrings();
+    for (const [key, text] of Object.entries(EN_C9)) {
+      if (!i18next.exists(key, { lng: "en" })) i18next.addResource("en", "translation", key, text);
+    }
   });
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    deviceList.current = [KITCHEN];
   });
 
   it("creates a backup and lists it", async () => {
@@ -285,5 +298,81 @@ describe("ServerBackups", () => {
     fireEvent.click(retry);
     expect(await dialog()).toBeInTheDocument();
     expect(restore).toHaveBeenCalledTimes(1);
+  });
+
+  // REC-25
+  it("shows one load error for the page, not one alert per speaker, and Retry reloads all", async () => {
+    deviceList.current = [KITCHEN, { device_id: "AABBCCDDEEFF", name: "Office" }];
+    const load = vi
+      .spyOn(api, "listBackups")
+      .mockRejectedValueOnce(new Error("Server unreachable"))
+      .mockRejectedValueOnce(new Error("Server unreachable"))
+      .mockResolvedValue([BACKUP]);
+    view();
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    const error = await screen.findByTestId("backup-load-error");
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
+    expect(screen.getByRole("alert")).toHaveTextContent(/Kitchen/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Office/);
+    expect(error.querySelector(".ui-state-icon")).not.toBeNull();
+
+    const retry = within(error).getByRole("button", { name: "Retry" });
+    retry.focus();
+    fireEvent.click(retry);
+
+    expect(await screen.findAllByTestId("backup-item")).toHaveLength(2);
+    expect(load).toHaveBeenCalledTimes(4);
+    expect(screen.queryByTestId("backup-load-error")).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Kitchen" }))
+    );
+  });
+
+  it("shows the result of a restore in the row of that backup", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    vi.spyOn(api, "restoreBackup").mockResolvedValue(RESTORE_OK);
+    view();
+    fireEvent.click(await screen.findByTestId("backup-restore"));
+    fireEvent.click(within(await dialog()).getByTestId("confirm-dialog-confirm"));
+
+    const rowStatus = await screen.findByTestId("backup-row-status");
+    await waitFor(() => expect(rowStatus).toHaveTextContent(i18next.t("backups.restored")));
+    expect(rowStatus.tagName).toBe("OUTPUT");
+    expect(screen.getByTestId("backup-status")).toHaveTextContent("");
+  });
+
+  it("shows a failed delete in the row of that backup", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    vi.spyOn(api, "deleteBackup").mockRejectedValue(new Error("HTTP 500"));
+    view();
+    fireEvent.click(await screen.findByTestId("backup-delete"));
+    fireEvent.click(within(await dialog()).getByTestId("confirm-dialog-confirm"));
+
+    const alert = await screen.findByRole("alert");
+    const row = screen.getByTestId("backup-item").closest("li.bk-item") as HTMLElement;
+    expect(row).toContainElement(alert);
+    expect(alert).toHaveTextContent(i18next.t("backups.errors.delete", { date: date() }));
+  });
+
+  // REC-26
+  it("says visibly why the other buttons wait while a backup is created; aria-busy only on it", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    vi.spyOn(api, "createBackup").mockImplementation(() => new Promise(() => {}));
+    view();
+    const restore = await screen.findByTestId("backup-restore");
+    const create = screen.getByTestId("backup-create");
+    expect(restore).not.toHaveAttribute("aria-describedby");
+
+    fireEvent.click(create);
+
+    const reason = await screen.findByTestId("backup-busy-reason");
+    expect(reason).toHaveTextContent(i18next.t("backups.busyReason.create"));
+    expect(create).toHaveAttribute("aria-busy", "true");
+    for (const button of [restore, screen.getByTestId("backup-delete")]) {
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).not.toHaveAttribute("aria-busy");
+      expect(button).toHaveAttribute("aria-describedby", reason.id);
+      expect(button).toHaveAccessibleDescription(i18next.t("backups.busyReason.create"));
+    }
   });
 });

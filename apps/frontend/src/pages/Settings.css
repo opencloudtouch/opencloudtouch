@@ -183,6 +183,11 @@
   gap: 8px;
   margin: 0;
 }
+/* the "current level: unknown" line sits above the error and its retry */
+.st-level-current {
+  flex-basis: 100%;
+  margin: 0;
+}
 
 /* log download */
 .st-download {

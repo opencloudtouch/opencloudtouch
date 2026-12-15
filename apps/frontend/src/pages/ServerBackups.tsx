@@ -72,36 +72,39 @@ function FailureNotice({
   );
 }
 
-function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: string }>) {
+/** Where the result of an action is shown: next to "Jetzt sichern" (card) or in the backup's own row. */
+type ResultAt = "card" | string;
+
+interface DeviceBackupsProps {
+  deviceId: string;
+  name: string;
+  /** undefined until the first load of this speaker's list succeeded */
+  backups: ServerBackup[] | undefined;
+  /** the last load of this list failed; the page shows the one load error for all speakers */
+  loadFailed: boolean;
+  /** Reloads this speaker's list after an action. */
+  reload: () => Promise<boolean>;
+}
+
+function DeviceBackups({
+  deviceId,
+  name,
+  backups,
+  loadFailed,
+  reload,
+}: Readonly<DeviceBackupsProps>) {
   const { t, i18n } = useTranslation();
-  const [backups, setBackups] = useState<ServerBackup[] | null>(null);
-  const [loadError, setLoadError] = useState<Failure | null>(null);
   const [busy, setBusy] = useState<"create" | DialogKind | null>(null);
-  const [success, setSuccess] = useState("");
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [success, setSuccess] = useState<{ at: ResultAt; text: string } | null>(null);
+  const [failure, setFailure] = useState<{ at: ResultAt; failure: Failure } | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [focusTarget, setFocusTarget] = useState<{ to: FocusTarget } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const busyRef = useRef(false);
+  const busyReasonId = `bk-busy-${deviceId}`;
 
   const dateOf = (b: ServerBackup) => formatBackupDate(b.created_at, i18n.language);
-
-  const load = useCallback(async () => {
-    try {
-      setBackups(await listBackups(deviceId));
-      setLoadError(null);
-    } catch (err) {
-      setLoadError({
-        ...backupFailure(t, "load", err, { speaker: name }),
-        retry: () => void load(),
-      });
-    }
-  }, [deviceId, name, t]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   // Runs after the confirm dialog has closed (and its focus return to a removed or stale opener),
   // so the focus always ends on a named element of this section, never on <body>.
@@ -112,21 +115,22 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
 
   async function run(
     kind: "create" | DialogKind,
+    at: { success: ResultAt; failure: ResultAt },
     action: () => Promise<string>,
     failureOf: (err: unknown) => Failure
   ): Promise<FocusTarget> {
     if (busyRef.current) return undefined;
     busyRef.current = true;
     setBusy(kind);
-    setSuccess("");
+    setSuccess(null);
     setFailure(null);
     try {
       const text = await action();
-      setSuccess(text);
-      await load();
+      setSuccess({ at: at.success, text });
+      await reload();
       return "heading";
     } catch (err) {
-      setFailure(failureOf(err));
+      setFailure({ at: at.failure, failure: failureOf(err) });
       return "retry";
     } finally {
       busyRef.current = false;
@@ -137,6 +141,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
   function create() {
     void run(
       "create",
+      { success: "card", failure: "card" },
       async () => {
         await createBackup(deviceId);
         return t("backups.created");
@@ -151,8 +156,11 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     const { kind, backup } = current;
     const context = { speaker: name, date: dateOf(backup) };
     const action: BackupAction = kind;
+    // a deleted backup has no row any more: its result goes next to "Jetzt sichern"
+    const at = { success: kind === "delete" ? "card" : backup.id, failure: backup.id };
     const target = await run(
       kind,
+      at,
       async () => {
         if (kind === "delete") {
           await deleteBackup(deviceId, backup.id);
@@ -174,11 +182,18 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     setFocusTarget({ to: target });
   }
 
+  const successAt = (at: ResultAt) => (success?.at === at ? success.text : "");
+  const failureAt = (at: ResultAt) =>
+    failure?.at === at ? <FailureNotice failure={failure.failure} retryRef={retryRef} /> : null;
+  // REC-26: a control that waits for another action says why, visibly and as its description
+  const waitProps = (own: boolean) => ({
+    "aria-disabled": busy ? true : undefined,
+    "aria-describedby": busy && !own ? busyReasonId : undefined,
+  });
+
   let list: ReactNode;
-  if (loadError) {
-    list = <FailureNotice failure={loadError} />;
-  } else if (backups === null) {
-    list = <p className="ui-small">{t("backups.loading")}</p>;
+  if (backups === undefined) {
+    list = <p className="ui-small">{t(loadFailed ? "backups.notLoaded" : "backups.loading")}</p>;
   } else if (backups.length === 0) {
     list = (
       <div className="ui-state" data-testid="backup-empty">
@@ -205,7 +220,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
-                aria-disabled={busy ? true : undefined}
+                {...waitProps(false)}
                 onClick={() => !busy && setPending({ kind: "restore", backup: b })}
                 data-testid="backup-restore"
               >
@@ -214,13 +229,18 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
               <button
                 type="button"
                 className="btn btn-danger-outline btn-sm"
-                aria-disabled={busy ? true : undefined}
+                {...waitProps(false)}
                 onClick={() => !busy && setPending({ kind: "delete", backup: b })}
                 data-testid="backup-delete"
               >
                 {t("backups.delete")}
               </button>
             </div>
+            {/* REC-25: the result of a restore or delete stays at its backup; mounted empty */}
+            <output className="ui-small bk-row-result" data-testid="backup-row-status">
+              {successAt(b.id)}
+            </output>
+            {failureAt(b.id)}
           </li>
         ))}
       </ul>
@@ -239,7 +259,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
         <button
           type="button"
           className="btn btn-primary btn-sm"
-          aria-disabled={busy ? true : undefined}
+          {...waitProps(busy === "create")}
           aria-busy={busy === "create" || undefined}
           onClick={() => !busy && create()}
           data-testid="backup-create"
@@ -247,11 +267,16 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
           {busy === "create" && <span className="spinner-small" aria-hidden="true" />}
           {busy === "create" ? t("backups.creating") : t("backups.create")}
         </button>
+        {busy && (
+          <p id={busyReasonId} className="ui-field-hint" data-testid="backup-busy-reason">
+            {t(`backups.busyReason.${busy}`)}
+          </p>
+        )}
         {/* mounted empty, so the result is announced when the text arrives */}
         <output className="ui-small" data-testid="backup-status">
-          {success}
+          {successAt("card")}
         </output>
-        {failure && <FailureNotice failure={failure} retryRef={retryRef} />}
+        {failureAt("card")}
         <p className="ui-field-hint" data-testid="backup-create-hint">
           {t("backups.createHint")}
         </p>
@@ -291,18 +316,121 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
   );
 }
 
+/** Speakers whose list could not be loaded, with the error of the last attempt. */
+type LoadFailures = Record<string, unknown>;
+
+/** REC-25: one load error for the whole page (icon, sentence, Retry), never one alert per speaker. */
+function LoadError({
+  failures,
+  names,
+  retrying,
+  onRetry,
+}: Readonly<{
+  failures: LoadFailures;
+  names: Map<string, string>;
+  retrying: boolean;
+  onRetry: () => void;
+}>) {
+  const { t, i18n } = useTranslation();
+  const ids = Object.keys(failures);
+  const speakers = ids.map((id) => names.get(id) ?? id);
+  const first = backupFailure(t, "load", failures[ids[0] ?? ""], { speaker: speakers[0] ?? "" });
+  const message =
+    speakers.length === 1
+      ? first.message
+      : t("backups.errors.loadSeveral", {
+          speakers: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(speakers),
+        });
+  return (
+    <div className="ui-state ui-state--error bk-load-error" data-testid="backup-load-error">
+      <div className="ui-state-icon" aria-hidden="true">
+        {Icon.CircleX(32)}
+      </div>
+      <p role="alert">{message}</p>
+      {first.cause && <p className="ui-small">{first.cause}</p>}
+      {/* busy: aria-disabled, never disabled, so the focused Retry keeps its focus */}
+      <button
+        type="button"
+        className="btn btn-outline"
+        aria-disabled={retrying || undefined}
+        aria-busy={retrying || undefined}
+        onClick={() => !retrying && onRetry()}
+      >
+        {retrying && <span className="spinner-small" aria-hidden="true" />}
+        {t("common.retry")}
+      </button>
+    </div>
+  );
+}
+
 export default function ServerBackups() {
   const { t } = useTranslation();
   const { data: devices = [], isLoading } = useDevices();
+  const [lists, setLists] = useState<Record<string, ServerBackup[]>>({});
+  const [failures, setFailures] = useState<LoadFailures>({});
+  const [retrying, setRetrying] = useState(false);
+  const deviceKey = devices.map((d) => d.device_id).join("|");
+  const names = new Map(devices.map((d) => [d.device_id, d.name]));
+
+  const loadDevice = useCallback(async (deviceId: string): Promise<boolean> => {
+    try {
+      const list = await listBackups(deviceId);
+      setLists((prev) => ({ ...prev, [deviceId]: list }));
+      setFailures((prev) => {
+        if (!(deviceId in prev)) return prev;
+        const next = { ...prev };
+        delete next[deviceId];
+        return next;
+      });
+      return true;
+    } catch (err) {
+      setFailures((prev) => ({ ...prev, [deviceId]: err }));
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!deviceKey) return;
+    for (const id of deviceKey.split("|")) void loadDevice(id);
+  }, [deviceKey, loadDevice]);
+
+  async function retryLoad() {
+    const ids = Object.keys(failures);
+    setRetrying(true);
+    const results = await Promise.all(ids.map(loadDevice));
+    setRetrying(false);
+    // the error and its Retry are gone: focus moves to the first speaker that loaded again
+    const loaded = ids.find((_, i) => results[i]);
+    if (loaded && results.every(Boolean)) document.getElementById(`bk-${loaded}`)?.focus();
+  }
+
+  const failed = Object.keys(failures).length > 0;
 
   return (
     <div className="dg" data-testid="server-backups-page">
       <h1 className="ui-h1">{t("backups.title")}</h1>
       <p>{t("backups.intro")}</p>
+      {failed && (
+        <LoadError
+          failures={failures}
+          names={names}
+          retrying={retrying}
+          onRetry={() => void retryLoad()}
+        />
+      )}
       {isLoading || devices.length === 0 ? (
         <p className="ui-small">{t(isLoading ? "backups.loading" : "backups.noDevices")}</p>
       ) : (
-        devices.map((d) => <DeviceBackups key={d.device_id} deviceId={d.device_id} name={d.name} />)
+        devices.map((d) => (
+          <DeviceBackups
+            key={d.device_id}
+            deviceId={d.device_id}
+            name={d.name}
+            backups={lists[d.device_id]}
+            loadFailed={d.device_id in failures}
+            reload={() => loadDevice(d.device_id)}
+          />
+        ))
       )}
       <p className="ui-small">
         <Link to="/recovery/emergency">{t("emergency.linkHint")}</Link>

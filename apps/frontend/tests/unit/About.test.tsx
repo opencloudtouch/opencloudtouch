@@ -498,7 +498,7 @@ describe("About page", () => {
       renderAbout();
       await vi.advanceTimersByTimeAsync(3100);
       expect(screen.getByText(failText())).toBeInTheDocument();
-      expect(screen.queryByText("You're up to date!")).toBeNull();
+      expect(screen.queryByText("You're up to date.")).toBeNull();
       expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     });
 
@@ -507,7 +507,7 @@ describe("About page", () => {
       renderAbout();
       await vi.advanceTimersByTimeAsync(3100);
       expect(screen.getByText(failText())).toBeInTheDocument();
-      expect(screen.queryByText("You're up to date!")).toBeNull();
+      expect(screen.queryByText("You're up to date.")).toBeNull();
     });
 
     it("gives up after 8 seconds instead of checking forever", async () => {
@@ -531,16 +531,41 @@ describe("About page", () => {
       retry.focus();
       fireEvent.click(retry);
       await vi.advanceTimersByTimeAsync(10);
-      expect(screen.getByText("Update available: 1.6.0")).toBeInTheDocument();
+      const visible = screen.getByText("Update available: 1.6.0", { selector: "p" });
       expect(document.activeElement).not.toBe(document.body);
-      expect(document.activeElement).toContainElement(screen.getByText("Update available: 1.6.0"));
+      expect(document.activeElement).toContainElement(visible);
+    });
+
+    it("is no live region on page load: the automatic check is not announced (SET-40)", async () => {
+      mockGithub(release("1.6.0"));
+      const { container } = renderAbout();
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(screen.getByText("Update available: 1.6.0")).toBeInTheDocument();
+      expect(container.querySelector(".ab-update")).not.toHaveAttribute("aria-live");
+      expect(
+        container.querySelector(".ab-update [aria-live], .ab-update [role='status']")
+      ).toBeNull();
+      expect(screen.getByTestId("update-announcement")).toHaveTextContent("");
+    });
+
+    it("announces the result of a check the user started (SET-40)", async () => {
+      mockGithub(failed, release("1.6.0"));
+      renderAbout();
+      await vi.advanceTimersByTimeAsync(3100);
+      const status = screen.getByTestId("update-announcement");
+      expect(status.tagName).toBe("OUTPUT");
+      expect(status).toHaveTextContent("");
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      await vi.advanceTimersByTimeAsync(10);
+      await vi.advanceTimersByTimeAsync(10); // the announcement is set in an effect after the result
+      expect(status).toHaveTextContent("Update available: 1.6.0");
     });
 
     it("says up to date only after a successful check", async () => {
       mockGithub(release("1.5.0"));
       renderAbout();
       await vi.advanceTimersByTimeAsync(3100);
-      expect(screen.getByText("You're up to date!")).toBeInTheDocument();
+      expect(screen.getByText("You're up to date.")).toBeInTheDocument();
       expect(screen.queryByText(failText())).toBeNull();
     });
   });

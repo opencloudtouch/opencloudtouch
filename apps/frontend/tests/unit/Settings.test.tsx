@@ -50,7 +50,7 @@ describe("Settings Page", () => {
 
     expect(screen.queryByText("Loading settings...")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Scan Now" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Scan now" })).toBeInTheDocument();
     expect(screen.getByPlaceholderText("192.168.1.10")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /download logs/i })).toBeInTheDocument();
     expect(mockFetch).not.toHaveBeenCalledWith("/api/settings/manual-ips");
@@ -67,7 +67,7 @@ describe("Settings Page", () => {
   it("has one primary action in the discovery card; Add is secondary", () => {
     renderWithProviders(<Settings />);
 
-    expect(screen.getByRole("button", { name: "Scan Now" })).toHaveClass("btn-primary");
+    expect(screen.getByRole("button", { name: "Scan now" })).toHaveClass("btn-primary");
     const add = screen.getByRole("button", { name: "+ Add" });
     expect(add).toHaveClass("btn-secondary");
     expect(add).not.toHaveClass("btn-primary");
@@ -190,6 +190,7 @@ describe("Settings Page", () => {
     // Probe fails (device not reachable)
     mockFetch.mockResolvedValueOnce({
       ok: false,
+      status: 404,
       json: async () => ({ detail: "Device not reachable at 192.168.1.30" }),
       text: async () => JSON.stringify({ detail: "Device not reachable at 192.168.1.30" }),
     });
@@ -215,11 +216,11 @@ describe("Settings Page", () => {
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByText("Find Devices")).toBeInTheDocument();
+      expect(screen.getByText("Find devices")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Automatic Search")).toBeInTheDocument();
-    expect(screen.getByText("Manual IP Address")).toBeInTheDocument();
+    expect(screen.getByText("Automatic search")).toBeInTheDocument();
+    expect(screen.getByText("Manual IP address")).toBeInTheDocument();
   });
 
   it("rejects empty IP input", async () => {
@@ -365,10 +366,10 @@ describe("Settings Page", () => {
     renderWithProviders(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Scan Now" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Scan now" })).toBeInTheDocument();
     });
 
-    expect(screen.getByRole("button", { name: "Scan Now" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Scan now" })).not.toBeDisabled();
   });
 
   it("shows manual IP fallback description", async () => {

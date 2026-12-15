@@ -49,3 +49,15 @@
   display: block;
   margin-top: var(--space-xs);
 }
+/* REC-25: the result of a restore or delete sits in its own row, below facts and actions */
+.bk-row-result,
+.bk-item > .bk-error {
+  flex-basis: 100%;
+}
+/* the empty live region takes no visible space (it must stay rendered to be announced) */
+.bk-row-result:empty {
+  margin-top: calc(-1 * var(--space-sm));
+}
+.bk-load-error {
+  margin-bottom: var(--space-lg);
+}
