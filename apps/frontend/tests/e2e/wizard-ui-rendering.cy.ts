@@ -403,7 +403,9 @@ describe("WizardStep base — warning icon rendering", () => {
   });
 
   it("back arrow in navigation renders correctly (← not â†)", () => {
-    cy.get(".wizard-nav-prev, .btn-back, [aria-label*='Back'], [aria-label*='back']")
+    cy.get(
+      ".wizard-nav-prev, .btn-back, [aria-label*='Back'], [aria-label*='back'], [aria-label*='Zurück']"
+    )
       .first()
       .invoke("text")
       .then((text) => {

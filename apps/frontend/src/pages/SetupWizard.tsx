@@ -347,7 +347,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 1:
         return (
           <RestoreChoice
-            stepNumber={1}
             deviceId={id}
             onCleanRestore={() => {
               setRestoreType("clean");
@@ -364,7 +363,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 2: // Backup Scan
         return (
           <BackupScan
-            stepNumber={2}
             deviceIp={ip}
             deviceId={id}
             onBackupSelected={(set) => {
@@ -378,7 +376,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 3: // Execution
         return (
           <RestoreExecution
-            stepNumber={3}
             deviceIp={ip}
             deviceId={id}
             restoreType={restoreType}
@@ -398,7 +395,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 4: // Verification
         return (
           <RestoreVerification
-            stepNumber={4}
             deviceId={id}
             restoreType={restoreType}
             onVerified={() => setRestoreStep(5)}
@@ -409,7 +405,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 5: // Completion
         return (
           <RestoreCompletion
-            stepNumber={5}
             restoreType={restoreType}
             steps={restoreResults}
             onFinish={() => navigate("/")}

@@ -106,7 +106,6 @@ export default function Step3PowerCycle({
 
   return (
     <WizardStep
-      stepNumber={2}
       title={t("setup.wizard.step3.title")}
       description={t("setup.wizard.step3.description")}
       warning={t("setup.wizard.step3.warning")}

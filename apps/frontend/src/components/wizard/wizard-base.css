@@ -5,13 +5,14 @@
    No --primary-blue, --success-green, --color-bg-primary, --color-error, --font-mono, --font-weight-semibold. No !important. */
 
 .setup-wizard-page {
+  --wz-frame: 560px; /* the wizard card: a phone screen is narrower, on desktop it stays 560 px */
   min-height: 100vh;
   background: var(--color-bg-dark);
   padding: var(--space-md) 0 var(--space-2xl);
 }
 .wizard-content-v2 {
   width: 100%;
-  max-width: var(--page-max);
+  max-width: calc(var(--wz-frame) + 2 * var(--space-md));
   margin: 0 auto;
   padding: 0 var(--space-md);
   display: flex;
@@ -19,7 +20,7 @@
   gap: var(--space-lg);
 }
 .setup-wizard-page > .device-info-header {
-  max-width: calc(var(--page-max) - 2 * var(--space-md));
+  max-width: var(--wz-frame);
   margin: 0 var(--space-md) var(--space-lg);
 }
 .wizard-content-v2 > * {
@@ -221,158 +222,37 @@
   }
 }
 
-/* ---------- 4.3 Progress tracker ---------- */
+/* ---------- 4.3 Progress strip: the top of the card, one segment per step ---------- */
 .progress-tracker {
-  --step-size: 28px;
+  padding: var(--space-md) var(--space-md) 0;
   background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius-md);
-  padding: var(--space-md) var(--space-sm);
+  border: 1px solid var(--border-color);
+  border-bottom: 0;
+  border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+}
+.progress-segments {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.progress-tracker-compact {
-  text-align: center;
-  font-size: var(--fs-md);
-  color: var(--color-text-secondary);
-  padding-inline: var(--space-sm);
-}
-.progress-steps {
-  display: flex;
-  align-items: flex-start;
-}
-.progress-step {
-  flex: 1 1 0;
-  min-width: 0;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.step-indicator {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
-.step-circle {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  box-sizing: border-box;
-  width: var(--step-size);
-  height: var(--step-size);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-small);
-  font-weight: var(--font-weight-bold);
-  background: var(--color-bg-dark);
-  color: var(--color-text-secondary);
-  border: 2px solid var(--color-disabled);
-}
-.step-icon,
-.step-number {
-  font-size: inherit;
-  line-height: 1;
-}
-/* connector: drawn between this circle and the previous one, never takes layout space */
-.step-connector {
-  display: none;
-}
-.step-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
+  gap: 4px;
+  margin: 0;
   padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  list-style: none;
 }
-.progress-step.active .step-circle {
-  background: var(--color-accent);
-  color: var(--color-text-primary);
-  border-color: var(--primary-color);
-  transform: scale(1.1);
+.progress-segment {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-color);
 }
-.progress-step.in-progress .step-circle {
-  background: var(--color-accent);
-  color: var(--color-text-primary);
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.35);
+.progress-segment.done {
+  background: var(--primary-color);
 }
-.progress-step.completed .step-circle {
-  background: var(--color-success);
-  color: var(--color-bg-darker);
-  border-color: var(--color-success);
+/* the strip and the step below it are one card: close the flex gap between them */
+.progress-tracker + div {
+  margin-top: calc(-1 * var(--space-lg));
 }
-.progress-step.error .step-circle {
-  background: var(--color-danger);
-  color: var(--color-bg-darker);
-  border-color: var(--color-danger);
-}
-@media (max-width: 360px) {
-  /* 8 circles of 28px (+ the active one scaled) do not fit into ~223px of a 320px screen */
-  .progress-tracker {
-    --step-size: 26px;
-    padding-inline: 6px;
-  }
-}
-@media (min-width: 401px) {
-  .progress-tracker {
-    --step-size: 32px;
-  }
-  .step-connector {
-    display: block;
-    position: absolute;
-    z-index: 0;
-    height: 2px;
-    background: var(--color-border);
-    top: calc(var(--step-size) / 2 - 1px);
-    left: calc(-50% + var(--step-size) / 2 + 4px);
-    width: calc(100% - var(--step-size) - 8px);
-  }
-  /* the markup puts the connector inside step N+1 (before its circle) and omits it for the first step,
-     so every rendered connector is wanted, including the one before the last step */
-  /* a connector is done (green) once the step before it is completed */
-  .progress-step.completed + .progress-step .step-connector {
-    background: var(--color-success);
-  }
-}
-@media (min-width: 601px) {
-  .progress-tracker {
-    --step-size: 40px;
-    padding-inline: var(--space-md);
-  }
-  .progress-tracker-compact {
-    display: none;
-  }
-  .step-circle {
-    font-size: var(--fs-body);
-  }
-  .step-label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-    font-size: var(--fs-xs);
-    line-height: 1.3;
-    text-align: center;
-    overflow-wrap: anywhere;
-    padding-inline: 2px;
-    color: var(--color-text-secondary);
-  }
-  .progress-step.active .step-label {
-    color: var(--color-text-primary);
-    font-weight: var(--font-weight-bold);
-  }
-  .progress-step.completed .step-label {
-    color: var(--color-success);
-  }
+.progress-tracker + div > .wizard-step {
+  border-top: 0;
+  border-radius: 0 0 var(--border-radius-lg) var(--border-radius-lg);
 }
 
 /* ---------- 4.4 Step frame ---------- */
@@ -394,16 +274,6 @@
   gap: var(--space-sm);
   margin: 0;
   text-align: left;
-}
-.wizard-step-number {
-  display: inline-block;
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: var(--border-radius-pill);
-  font-size: var(--fs-small);
-  font-weight: var(--font-weight-bold);
-  color: var(--primary-text);
-  background: rgba(var(--primary-rgb), 0.15);
 }
 .wizard-step-title:focus {
   outline: none;
@@ -462,6 +332,21 @@
 .wizard-step-content > * {
   width: 100%;
   min-width: 0;
+}
+
+/* why Back is locked: lock icon and words, directly under the buttons */
+.wizard-back-locked {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: calc(-1 * var(--space-sm)) 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.wizard-back-locked svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 /* action bar. DOM: Back, then .wizard-actions-right (Skip, hint, Next). Phone: Next on top, Back below. */
@@ -629,6 +514,10 @@
 .verify-check-item.failed .wz-icon {
   color: var(--color-danger);
 }
+/* a result that never blocks (the speaker language) */
+.verify-check-item.warning .wz-icon {
+  color: var(--warning-color);
+}
 .verify-group-title {
   margin-top: 6px;
   font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -777,6 +666,115 @@
   .wizard-choice__title {
     font-size: var(--fs-hero);
   }
+}
+
+/* radio rows (restore type, backup choice): 56 px, mark on the left, the chosen row has the primary border */
+.wz-radios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.wz-radio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px var(--space-sm) 6px 14px;
+  box-sizing: border-box;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+}
+.wz-radio-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.wz-radio-mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ui-control-border);
+  border-radius: 50%;
+}
+.wz-radio--on {
+  border-color: var(--primary-color);
+  background: rgba(var(--primary-rgb), 0.12);
+}
+.wz-radio--on .wz-radio-mark {
+  border: 7px solid var(--primary-color);
+}
+.wz-radio:has(.wz-radio-input:focus-visible) {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 2px;
+}
+.wz-radio--off {
+  cursor: not-allowed;
+}
+.wz-radio--off .wz-radio-title {
+  color: var(--color-text-secondary);
+}
+.wz-radio-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wz-radio-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.wz-radio-sub {
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.wz-radio-reason {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: var(--fs-small);
+  color: var(--color-danger);
+}
+.wz-radio-reason svg {
+  flex: none;
+  margin-top: 2px;
+}
+.wz-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+.wz-tag--ok {
+  border-color: var(--color-success);
+}
+.wz-tag--warn {
+  border-color: var(--warning-color);
+}
+.wz-tag--err {
+  border-color: var(--color-danger);
+}
+.wz-tag--mute {
+  color: var(--color-text-secondary);
 }
 
 /* form fields */
@@ -1050,23 +1048,6 @@
 /* ===================================================================
    Stage 4 additions (restore wizard)
    =================================================================== */
-/* tracker: "skipped" step (clean restore skips the backup scan): dashed green ring with a dash, connector after it is green */
-.progress-step.skipped .step-circle {
-  background: transparent;
-  color: var(--color-success);
-  border: 2px dashed var(--color-success);
-}
-@media (min-width: 401px) {
-  .progress-step.skipped + .progress-step .step-connector {
-    background: var(--color-success);
-  }
-}
-@media (min-width: 601px) {
-  .progress-step.skipped .step-label {
-    color: var(--color-success);
-  }
-}
-
 /* spinner for status boxes (primary colour, 24px) */
 .wz-spinner {
   flex: none;
@@ -1159,9 +1140,9 @@ a.device-icon:hover {
   background: var(--border-color);
 }
 
-/* Full-width wizard (Stage 14) */
+/* Wizard frame: one card, 560 px wide on desktop */
 .setup-wizard-page > .device-info-header {
-  max-width: calc(var(--page-max) - 2 * var(--space-md));
+  max-width: var(--wz-frame);
 }
 @media (min-width: 769px) {
   .setup-wizard-page {
@@ -1171,8 +1152,11 @@ a.device-icon:hover {
   .setup-wizard-page > .wz-page-title:not(.wz-page-title--sr) {
     box-sizing: border-box;
     width: calc(100% - 2 * var(--space-lg));
-    max-width: calc(var(--page-max) - 2 * var(--space-lg));
+    max-width: var(--wz-frame);
     margin-inline: auto;
+  }
+  .wizard-content-v2 {
+    max-width: calc(var(--wz-frame) + 2 * var(--space-lg));
   }
   /* page header like Devices and Zones; the choice screen keeps it hidden */
   .setup-wizard-page > .wz-page-title:not(.wz-page-title--sr) {

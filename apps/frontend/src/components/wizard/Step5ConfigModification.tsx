@@ -262,7 +262,6 @@ export default function Step5ConfigModification({
 
   return (
     <WizardStep
-      stepNumber={4}
       title={
         strategy?.proxy_available
           ? t("setup.wizard.step5.titleProxy")

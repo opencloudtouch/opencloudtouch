@@ -375,11 +375,6 @@
       "description": "Installatie voltooid"
     },
     "skip": "Overslaan",
-    "stepLabel": "Stap {{step}}",
-    "stepAriaCompleted": "Stap {{id}}: {{label}} — {{description}} – voltooid",
-    "stepAriaError": "Stap {{id}}: {{label}} — {{description}} – fout",
-    "stepAriaInProgress": "Stap {{id}}: {{label}} — {{description}} – bezig",
-    "stepAriaPending": "Stap {{id}}: {{label}} — {{description}} – in afwachting",
     "wizard": {
       "step2": {
         "title": "USB-stick voorbereiden",
@@ -689,8 +684,8 @@
         "summaryItem7": "NTP-server gepatcht ({{server}})"
       }
     },
-    "trackerCompact": "Stap {{current}} van {{total}} – {{label}}",
-    "stepAriaSkipped": "Stap {{id}}: {{label}} — {{description}} – overgeslagen"
+    "stepOf": "Stap {{current}} van {{total}}",
+    "backLocked": "Terug kan zodra deze stap klaar is."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Herstel bevestigd: de speaker is opnieuw opgestart en antwoordt.",
       "failed": "De speaker kwam niet terug zoals verwacht. Controleer stroom en netwerk.",
       "unknown": "Er is geen herstart gezien, dus het resultaat is onbekend. Controleer de speaker zelf.",
-      "checkNow": "Nu controleren"
+      "checkNow": "Nu controleren",
+      "unknownTitle": "Resultaat niet bevestigd"
     },
     "completion": {
       "title": "Herstel voltooid",

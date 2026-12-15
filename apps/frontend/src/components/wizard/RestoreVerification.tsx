@@ -30,7 +30,6 @@ type Phase =
   | "outcome_unknown";
 
 interface RestoreVerificationProps {
-  readonly stepNumber: number;
   readonly deviceId: string;
   readonly restoreType: "backup" | "clean";
   readonly onVerified: () => void;
@@ -38,7 +37,6 @@ interface RestoreVerificationProps {
 }
 
 export default function RestoreVerification({
-  stepNumber,
   deviceId,
   restoreType,
   onVerified,
@@ -114,7 +112,8 @@ export default function RestoreVerification({
     }
   }, [waiting, elapsed, record]);
 
-  const done = phase === "succeeded" || phase === "failed" || phase === "outcome_unknown";
+  const unknown = phase === "outcome_unknown";
+  const done = phase === "succeeded" || phase === "failed" || unknown;
   const message: Record<Phase, string> = {
     waiting_offline: t("restore.verification.waitingReboot"),
     waiting_online: t("restore.verification.waitingOnline"),
@@ -133,7 +132,6 @@ export default function RestoreVerification({
 
   return (
     <WizardStep
-      stepNumber={stepNumber}
       title={t("restore.verification.title")}
       description={t("restore.verification.description")}
       onPrevious={onPrevious}
@@ -154,19 +152,20 @@ export default function RestoreVerification({
             {Icon.CircleCheck()}
           </span>
         )}
-        {(phase === "failed" || phase === "outcome_unknown") && (
+        {(phase === "failed" || unknown) && (
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert()}
           </span>
         )}
         <div className="wz-status-body">
+          {unknown && (
+            <strong className="wz-status-title">{t("restore.verification.unknownTitle")}</strong>
+          )}
           <p>{message[phase]}</p>
+          {/* OCT cannot know the remaining time: the bar only says that things move */}
           {waiting && (
-            <span className="wz-progress" aria-hidden="true">
-              <span
-                className="wz-progress-bar"
-                style={{ width: `${Math.min(100, (elapsed / TIMEOUT_SECONDS) * 100)}%` }}
-              />
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
             </span>
           )}
           <div className="wz-status-actions">
@@ -175,8 +174,16 @@ export default function RestoreVerification({
                 {Icon.Search(16)} {t("restore.verification.checkNow")}
               </button>
             )}
-            {(phase === "failed" || phase === "outcome_unknown") && (
-              <button className="btn btn-primary" onClick={onVerified}>
+            {unknown && (
+              <button className="btn btn-primary" onClick={() => void verify()}>
+                {t("setup.wizard.step8.btnCheckAgain")}
+              </button>
+            )}
+            {(phase === "failed" || unknown) && (
+              <button
+                className={`btn ${unknown ? "btn-outline" : "btn-primary"}`}
+                onClick={onVerified}
+              >
                 {t("restore.verification.manual_confirm")}
               </button>
             )}

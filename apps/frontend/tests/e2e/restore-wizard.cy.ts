@@ -132,7 +132,8 @@ describe("Restore Wizard — Clean Restore Happy Path (T059)", () => {
     cy.contains("Wiederherstellungs-Assistent").click();
 
     // Step 2: Choose Clean Restore
-    cy.contains("Saubere Wiederherstellung").click();
+    cy.contains(".wz-radio", "Saubere Wiederherstellung").click();
+    cy.contains("button", "Weiter").click();
 
     // Step 3: Execution starts automatically
     cy.wait("@executeRestore");
@@ -248,7 +249,8 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
     cy.contains("Wiederherstellungs-Assistent").click();
 
     // Step 2: Choose Backup Restore
-    cy.contains("Aus Backup wiederherstellen").click();
+    cy.contains(".wz-radio", "Aus Backup wiederherstellen").click();
+    cy.contains("button", "Weiter").click();
 
     // Step 3: Backup scan runs automatically
     cy.wait("@scanBackups");

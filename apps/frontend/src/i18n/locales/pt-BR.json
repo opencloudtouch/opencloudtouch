@@ -375,11 +375,6 @@
       "description": "Configuração concluída"
     },
     "skip": "Pular",
-    "stepLabel": "Etapa {{step}}",
-    "stepAriaCompleted": "Etapa {{id}}: {{label}} — {{description}} – concluída",
-    "stepAriaError": "Etapa {{id}}: {{label}} — {{description}} – erro",
-    "stepAriaInProgress": "Etapa {{id}}: {{label}} — {{description}} – em andamento",
-    "stepAriaPending": "Etapa {{id}}: {{label}} — {{description}} – pendente",
     "wizard": {
       "step2": {
         "title": "Preparar pendrive",
@@ -689,8 +684,8 @@
         "summaryItem7": "Servidor NTP com patch aplicado ({{server}})"
       }
     },
-    "trackerCompact": "Etapa {{current}} de {{total}} – {{label}}",
-    "stepAriaSkipped": "Etapa {{id}}: {{label}} — {{description}} – ignorada"
+    "stepOf": "Etapa {{current}} de {{total}}",
+    "backLocked": "Você poderá voltar assim que esta etapa terminar."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Restauração confirmada: a caixa de som reiniciou e responde.",
       "failed": "A caixa de som não voltou como esperado. Verifique a energia e a rede.",
       "unknown": "Nenhuma reinicialização foi observada, então o resultado é desconhecido. Verifique a caixa de som.",
-      "checkNow": "Verificar agora"
+      "checkNow": "Verificar agora",
+      "unknownTitle": "Resultado não confirmado"
     },
     "completion": {
       "title": "Restauração concluída",

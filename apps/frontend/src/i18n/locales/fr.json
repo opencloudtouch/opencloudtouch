@@ -375,11 +375,6 @@
       "description": "Configuration terminée"
     },
     "skip": "Ignorer",
-    "stepLabel": "Étape {{step}}",
-    "stepAriaCompleted": "Étape {{id}} : {{label}} — {{description}} – terminée",
-    "stepAriaError": "Étape {{id}} : {{label}} — {{description}} – erreur",
-    "stepAriaInProgress": "Étape {{id}} : {{label}} — {{description}} – en cours",
-    "stepAriaPending": "Étape {{id}} : {{label}} — {{description}} – en attente",
     "wizard": {
       "step2": {
         "title": "Préparer la clé USB",
@@ -689,8 +684,8 @@
         "summaryItem7": "Serveur NTP patché ({{server}})"
       }
     },
-    "trackerCompact": "Étape {{current}} sur {{total}} – {{label}}",
-    "stepAriaSkipped": "Étape {{id}} : {{label}} — {{description}} – ignorée"
+    "stepOf": "Étape {{current}} sur {{total}}",
+    "backLocked": "Vous pourrez revenir en arrière dès que cette étape sera terminée."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Restauration confirmée : l'enceinte a redémarré et répond.",
       "failed": "L'enceinte n'est pas revenue comme prévu. Vérifiez l'alimentation et le réseau.",
       "unknown": "Aucun redémarrage n'a été observé, le résultat est donc inconnu. Vérifiez l'enceinte vous-même.",
-      "checkNow": "Vérifier maintenant"
+      "checkNow": "Vérifier maintenant",
+      "unknownTitle": "Résultat non confirmé"
     },
     "completion": {
       "title": "Restauration terminée",

@@ -40,17 +40,19 @@ describe("Restore wizard live audit", () => {
   it("walks the clean restore path", { retries: 0, defaultCommandTimeout: 180000 }, () => {
     cy.viewport(WIDTH, 800);
     cy.visit(`/setup-wizard?deviceId=${DEVICE}&mode=restore`);
-    cy.get(".wizard-choice__card", LONG).should("have.length.at.least", 2);
+    cy.get(".wz-radio", LONG).should("have.length", 2);
     snap("10-restore-choice");
 
     // Backup path: only up to the scan screen, then back
-    cy.get(".wizard-choice__card").eq(1).click();
+    cy.get(".wz-radio").eq(1).click();
+    cy.get(".wizard-btn-next").click();
     cy.get(".backup-scan__result", LONG).should("exist");
     snap("11-backup-scan");
     cy.get(".wizard-btn-previous").first().click();
 
     // Clean path: real execution
-    cy.get(".wizard-choice__card", LONG).first().click();
+    cy.get(".wz-radio", LONG).first().click();
+    cy.get(".wizard-btn-next").click();
     cy.get(".restore-execution__progress, .restore-execution__steps", LONG).should("exist");
     snap("12-execution-running");
     cy.get(".wizard-btn-next:not([disabled])", { timeout: 1200000 }).should("exist");

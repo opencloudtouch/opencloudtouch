@@ -2014,6 +2014,33 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T78 — Einrichtungsassistent: Fortschrittsstreifen, Wahlzeilen und Grund für gesperrtes „Zurück“
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Der Fortschritt ist ein Streifen aus Segmenten oben in der Karte (erledigte Segmente blau) mit der Ansage „Schritt 4 von 8“ (beim Wiederherstellen „… von 5“); die Kreise mit Nummern und der „Schritt n“-Hinweis über dem Titel entfallen. (2) Die Karte ist auf dem Computer 560 px breit. (3) Beim Wiederherstellen sind „Saubere Wiederherstellung“ und „Aus Backup wiederherstellen“ zwei Wahlzeilen mit Kreis links (56 px hoch); die saubere ist vorgewählt, erst „Weiter“ startet. (4) Prüfung nach dem Wiederherstellen, Ergebnis unklar: Überschrift „Ergebnis nicht bestätigt“, Knopf „Erneut prüfen“ und „Gerät ist zurück, ich kann es sehen“ als zweite Wahl; der Balken beim Warten zeigt keinen Fortschritt mehr, sondern läuft nur gleichmäßig. (5) Ist „Zurück“ gesperrt, steht der Grund mit Schloss-Symbol darunter. (6) Die Sprache, die nicht gesetzt werden konnte, hat ein Warndreieck statt eines roten Kreuzes. |
+| **Altes Verhalten** | Zahlenkreise mit Linien, Karte über die ganze Seitenbreite; zwei große Karten, die beim Antippen sofort losliefen; beim unklaren Ergebnis nur „Gerät ist zurück …“ als Hauptknopf; der Balken füllte sich nach der Uhr bis zu den 4 Minuten; „Zurück“ war ohne Begründung grau. |
+| **Vorher** | Test-OCT mit einem Lautsprecher; kein Lautsprecher wird verändert, wenn Sie nur bis zur Wahl gehen. |
+
+**Schritte**
+1. Auf dem Computer „Einrichtung“ → „Wiederherstellen“ öffnen (oder `/setup-wizard?mode=restore`).
+2. Oben den Streifen und darunter die zwei Wahlzeilen ansehen. Die zweite Zeile antippen, danach die erste.
+3. Bei 375 px Breite wiederholen.
+4. Im Einrichten (nicht im Wiederherstellen) bis „Backup“ gehen, ein Backup starten und währenddessen „Zurück“ ansehen.
+5. Optional, nur am Testgerät: Wiederherstellen starten, bis „Prüfung“ gehen und warten.
+
+**Erwartet**
+- Schritt 2: Streifen mit fünf Segmenten, das erste blau; die Wahlzeilen sind mindestens 56 px hoch, die gewählte hat einen blauen Rand und einen gefüllten Kreis; es startet nichts, bevor Sie „Weiter“ drücken.
+- Schritt 3: die Karte füllt die Breite, nichts läuft über den Rand.
+- Schritt 4: „Zurück“ ist gesperrt und darunter steht „Zurück ist möglich, sobald der Schritt fertig ist.“ mit Schloss.
+- Schritt 5: wird der Neustart nicht gesehen, erscheint „Ergebnis nicht bestätigt“ mit „Erneut prüfen“ und „Gerät ist zurück, ich kann es sehen“; es wird nie von allein grün.
+
+**Nicht Teil dieses Eintrags:** das Gruppieren der acht Einrichtungsschritte in fünf Abschnitte (die Vorlage zeigt „von 5“; der Ablauf hat acht Schritte, der Streifen zeigt sie alle).
+
+**Automatisch:** `apps/frontend/tests/unit/ProgressTracker.test.tsx`, `WizardStep.test.tsx`, `RestoreChoice.test.tsx`, `RestoreVerification.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-frame.spec.ts` (nur lesend, drückt nie „Weiter“); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

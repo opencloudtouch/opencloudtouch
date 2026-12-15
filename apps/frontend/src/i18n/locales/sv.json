@@ -375,11 +375,6 @@
       "description": "Installation slutförd"
     },
     "skip": "Hoppa över",
-    "stepLabel": "Steg {{step}}",
-    "stepAriaCompleted": "Steg {{id}}: {{label}} — {{description}} – slutfört",
-    "stepAriaError": "Steg {{id}}: {{label}} — {{description}} – fel",
-    "stepAriaInProgress": "Steg {{id}}: {{label}} — {{description}} – pågår",
-    "stepAriaPending": "Steg {{id}}: {{label}} — {{description}} – väntar",
     "wizard": {
       "step2": {
         "title": "Förbered USB-enhet",
@@ -689,8 +684,8 @@
         "summaryItem7": "NTP-server patchad ({{server}})"
       }
     },
-    "trackerCompact": "Steg {{current}} av {{total}} – {{label}}",
-    "stepAriaSkipped": "Steg {{id}}: {{label}} — {{description}} – hoppades över"
+    "stepOf": "Steg {{current}} av {{total}}",
+    "backLocked": "Du kan gå tillbaka så snart steget är klart."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Återställningen bekräftad: högtalaren startade om och svarar.",
       "failed": "Högtalaren kom inte tillbaka som väntat. Kontrollera ström och nätverk.",
       "unknown": "Ingen omstart sågs, så resultatet är okänt. Kontrollera högtalaren själv.",
-      "checkNow": "Kontrollera nu"
+      "checkNow": "Kontrollera nu",
+      "unknownTitle": "Resultatet är inte bekräftat"
     },
     "completion": {
       "title": "Återställning klar",

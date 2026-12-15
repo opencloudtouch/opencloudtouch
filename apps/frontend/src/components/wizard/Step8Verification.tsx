@@ -391,7 +391,6 @@ export default function Step8Verification({
 
   return (
     <WizardStep
-      stepNumber={7}
       title={t("setup.wizard.step8.title")}
       description={t("setup.wizard.step8.description")}
       warning={t("setup.wizard.step8.warning")}
@@ -472,8 +471,8 @@ export default function Step8Verification({
               </div>
             )}
             {finalizeResult.language_error && (
-              <div className="verify-check-item failed">
-                {checkIcon(false)}
+              <div className="verify-check-item warning">
+                <span className="check-icon wz-icon">{Icon.Alert(18)}</span>
                 <span className="check-message">
                   {t("setup.wizard.step8.finalizeLanguageFailed")}
                 </span>

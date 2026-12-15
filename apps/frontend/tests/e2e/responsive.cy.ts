@@ -69,22 +69,16 @@ function assertNoLayoutIssues(label: string) {
 }
 
 /**
- * Wizard frame regressions that are not "overflow": the number inside the active step must stay readable
- * (a global `.step-number` rule from the welcome page once painted it blue on blue), and the content column
- * must stay inside the page width (--page-max, 1200px).
+ * Wizard frame regressions that are not "overflow": the strip and the card stay inside the frame (560 px).
  */
 function assertWizardFrame(label: string) {
   cy.get("body").then(($body) => {
-    const activeNumber = $body.find(".progress-step.active .step-number")[0];
-    if (activeNumber) {
-      expect(getComputedStyle(activeNumber).color, `${label}: active step number colour`).to.equal(
-        "rgb(255, 255, 255)"
-      );
-    }
     for (const selector of [".progress-tracker", ".wizard-step"]) {
       const el = $body.find(selector)[0];
       if (el) {
-        expect(el.getBoundingClientRect().width, `${label}: ${selector} width`).to.be.at.most(1200);
+        expect(el.getBoundingClientRect().width, `${label}: ${selector} width`).to.be.at.most(
+          560 + 2 * 24
+        );
       }
     }
   });
@@ -144,7 +138,8 @@ describe("Responsive layout", { retries: 0 }, () => {
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
 
         // Step 1 -> backup scan
-        cy.get(".wizard-choice__card").eq(1).click();
+        cy.get(".wz-radio").eq(1).click();
+        cy.get(".wizard-btn-next").click();
         cy.get(".backup-scan__result").should("be.visible");
         cy.contains(
           ".backup-scan__mismatch",
@@ -193,17 +188,8 @@ describe("Responsive layout", { retries: 0 }, () => {
         settle();
         assertNoLayoutIssues(`restore-completion@${width}`);
         assertWizardFrame(`restore-completion@${width}`);
-
-        // Steps 1-4 are done, so every connector (before steps 2-5) must be green, including the first one.
-        // (Connectors are hidden on very narrow screens.)
-        if (width > 400) {
-          cy.get(".progress-step .step-connector").should("have.length", 4);
-          cy.get(".progress-step .step-connector").each(($c) => {
-            expect(getComputedStyle($c[0]!).backgroundColor, "connector colour").to.equal(
-              "rgb(129, 199, 132)" // --color-success
-            );
-          });
-        }
+        // every segment of the strip is filled on the last step
+        cy.get(".progress-segment.done").should("have.length", 5);
       });
     }
   });
@@ -238,9 +224,10 @@ describe("Responsive layout", { retries: 0 }, () => {
         });
         cy.viewport(width, 800);
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
-        cy.get(".wizard-choice__card").eq(0).click();
+        cy.get(".wz-radio").eq(0).click();
+        cy.get(".wizard-btn-next").click();
         cy.get(".restore-execution__steps").should("be.visible");
-        cy.get(".progress-step.skipped").should("have.length", 1);
+        cy.get(".progress-segment").should("have.length", 5);
         settle();
         assertNoLayoutIssues(`restore-clean-execution@${width}`);
         assertWizardFrame(`restore-clean-execution@${width}`);
@@ -254,15 +241,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         cy.get(".restore-completion").should("be.visible");
         settle();
         assertNoLayoutIssues(`restore-clean-completion@${width}`);
-        if (width > 400) {
-          // skipped step 2 and completed steps: every connector is green
-          cy.get(".progress-step .step-connector").should("have.length", 4);
-          cy.get(".progress-step .step-connector").each(($c) => {
-            expect(getComputedStyle($c[0]!).backgroundColor, "connector colour").to.equal(
-              "rgb(129, 199, 132)" // --color-success
-            );
-          });
-        }
+        cy.get(".progress-segment.done").should("have.length", 5);
       });
 
       it(`restore running state (long-running) @ ${width}px`, () => {
@@ -274,7 +253,8 @@ describe("Responsive layout", { retries: 0 }, () => {
         });
         cy.viewport(width, 800);
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
-        cy.get(".wizard-choice__card").eq(0).click();
+        cy.get(".wz-radio").eq(0).click();
+        cy.get(".wizard-btn-next").click();
         cy.get(".restore-execution__progress").should("be.visible");
         // Back is hidden while the restore runs
         cy.get(".wizard-btn-previous").should("not.exist");
@@ -293,7 +273,8 @@ describe("Responsive layout", { retries: 0 }, () => {
         });
         cy.viewport(width, 800);
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
-        cy.get(".wizard-choice__card").eq(0).click();
+        cy.get(".wz-radio").eq(0).click();
+        cy.get(".wizard-btn-next").click();
         cy.get(".restore-execution__failed").should("be.visible");
         cy.contains(
           ".restore-execution__message",
@@ -327,7 +308,8 @@ describe("Responsive layout", { retries: 0 }, () => {
         cy.clock(Date.now(), ["setInterval", "clearInterval"]);
         cy.viewport(width, 800);
         visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
-        cy.get(".wizard-choice__card").eq(0).click();
+        cy.get(".wz-radio").eq(0).click();
+        cy.get(".wizard-btn-next").click();
         cy.get(".restore-execution__steps").should("be.visible");
         cy.get(".wizard-btn-next:not([disabled])").click();
         cy.get('.restore-verification__state[data-phase="waiting_offline"]').should("be.visible");
@@ -336,7 +318,7 @@ describe("Responsive layout", { retries: 0 }, () => {
 
         cy.tick(240_000);
         cy.get('.restore-verification__state[data-phase="outcome_unknown"]').should("be.visible");
-        cy.get(".restore-verification__state button").should("have.length", 1);
+        cy.get(".restore-verification__state button").should("have.length", 2);
         settle();
         assertNoLayoutIssues(`restore-timeout@${width}`);
         assertWizardFrame(`restore-timeout@${width}`);

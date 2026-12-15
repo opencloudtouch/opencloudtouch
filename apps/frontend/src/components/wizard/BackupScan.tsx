@@ -21,7 +21,6 @@ function formatBackupDate(value: string | null): string {
 }
 
 interface BackupScanProps {
-  readonly stepNumber: number;
   readonly deviceIp: string;
   readonly deviceId: string;
   readonly onBackupSelected: (backupSet: BackupSetResponse) => void;
@@ -29,7 +28,6 @@ interface BackupScanProps {
 }
 
 export default function BackupScan({
-  stepNumber,
   deviceIp,
   deviceId,
   onBackupSelected,
@@ -59,7 +57,6 @@ export default function BackupScan({
 
   return (
     <WizardStep
-      stepNumber={stepNumber}
       title={t("restore.backup_scan.title", "Scanning for Backups")}
       description={t("restore.backup_scan.description", "Searching USB stick for backup files...")}
       onPrevious={onPrevious}

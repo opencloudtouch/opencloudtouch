@@ -375,11 +375,6 @@
       "description": "Einrichtung abgeschlossen"
     },
     "skip": "Überspringen",
-    "stepLabel": "Schritt {{step}}",
-    "stepAriaCompleted": "Schritt {{id}}: {{label}} — {{description}} – abgeschlossen",
-    "stepAriaError": "Schritt {{id}}: {{label}} — {{description}} – Fehler",
-    "stepAriaInProgress": "Schritt {{id}}: {{label}} — {{description}} – läuft",
-    "stepAriaPending": "Schritt {{id}}: {{label}} — {{description}} – ausstehend",
     "wizard": {
       "step2": {
         "title": "USB-Stick vorbereiten",
@@ -689,8 +684,8 @@
         "summaryItem7": "NTP-Server gepatcht ({{server}})"
       }
     },
-    "trackerCompact": "Schritt {{current}} von {{total}} – {{label}}",
-    "stepAriaSkipped": "Schritt {{id}}: {{label}} — {{description}} – übersprungen"
+    "stepOf": "Schritt {{current}} von {{total}}",
+    "backLocked": "Zurück ist möglich, sobald der Schritt fertig ist."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Wiederherstellung bestätigt: Der Lautsprecher ist neu gestartet und antwortet.",
       "failed": "Der Lautsprecher ist nicht wie erwartet zurückgekommen. Strom und Netzwerk prüfen.",
       "unknown": "Es wurde kein Neustart beobachtet, das Ergebnis ist daher unbekannt. Bitte den Lautsprecher selbst prüfen.",
-      "checkNow": "Jetzt prüfen"
+      "checkNow": "Jetzt prüfen",
+      "unknownTitle": "Ergebnis nicht bestätigt"
     },
     "completion": {
       "title": "Wiederherstellung abgeschlossen",

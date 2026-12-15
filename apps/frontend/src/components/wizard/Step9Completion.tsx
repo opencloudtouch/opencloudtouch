@@ -59,7 +59,6 @@ export default function Step9Completion({
 
   return (
     <WizardStep
-      stepNumber={8}
       title={t("setup.wizard.step9.title")}
       description={t("setup.wizard.step9.description")}
     >

@@ -375,11 +375,6 @@
       "description": "Konfiguracja zakończona"
     },
     "skip": "Pomiń",
-    "stepLabel": "Krok {{step}}",
-    "stepAriaCompleted": "Krok {{id}}: {{label}} — {{description}} – zakończony",
-    "stepAriaError": "Krok {{id}}: {{label}} — {{description}} – błąd",
-    "stepAriaInProgress": "Krok {{id}}: {{label}} — {{description}} – w toku",
-    "stepAriaPending": "Krok {{id}}: {{label}} — {{description}} – oczekujący",
     "wizard": {
       "step2": {
         "title": "Przygotuj dysk USB",
@@ -689,8 +684,8 @@
         "summaryItem7": "Serwer NTP zaktualizowany ({{server}})"
       }
     },
-    "trackerCompact": "Krok {{current}} z {{total}} – {{label}}",
-    "stepAriaSkipped": "Krok {{id}}: {{label}} — {{description}} – pominięty"
+    "stepOf": "Krok {{current}} z {{total}}",
+    "backLocked": "Powrót będzie możliwy, gdy ten krok się zakończy."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Przywracanie potwierdzone: głośnik uruchomił się ponownie i odpowiada.",
       "failed": "Głośnik nie wrócił zgodnie z oczekiwaniami. Sprawdź zasilanie i sieć.",
       "unknown": "Nie zaobserwowano ponownego uruchomienia, więc wynik jest nieznany. Sprawdź głośnik samodzielnie.",
-      "checkNow": "Sprawdź teraz"
+      "checkNow": "Sprawdź teraz",
+      "unknownTitle": "Wynik niepotwierdzony"
     },
     "completion": {
       "title": "Przywracanie zakończone",

@@ -375,11 +375,6 @@
       "description": "Configuración completada"
     },
     "skip": "Omitir",
-    "stepLabel": "Paso {{step}}",
-    "stepAriaCompleted": "Paso {{id}}: {{label}} — {{description}} – completado",
-    "stepAriaError": "Paso {{id}}: {{label}} — {{description}} – error",
-    "stepAriaInProgress": "Paso {{id}}: {{label}} — {{description}} – en curso",
-    "stepAriaPending": "Paso {{id}}: {{label}} — {{description}} – pendiente",
     "wizard": {
       "step2": {
         "title": "Preparar unidad USB",
@@ -689,8 +684,8 @@
         "summaryItem7": "Servidor NTP parcheado ({{server}})"
       }
     },
-    "trackerCompact": "Paso {{current}} de {{total}} – {{label}}",
-    "stepAriaSkipped": "Paso {{id}}: {{label}} — {{description}} – omitido"
+    "stepOf": "Paso {{current}} de {{total}}",
+    "backLocked": "Podrás volver atrás en cuanto termine este paso."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Restauración confirmada: el altavoz se reinició y responde.",
       "failed": "El altavoz no volvió como se esperaba. Compruebe la alimentación y la red.",
       "unknown": "No se observó ningún reinicio, por lo que el resultado es desconocido. Compruebe el altavoz usted mismo.",
-      "checkNow": "Comprobar ahora"
+      "checkNow": "Comprobar ahora",
+      "unknownTitle": "Resultado sin confirmar"
     },
     "completion": {
       "title": "Restauración completada",

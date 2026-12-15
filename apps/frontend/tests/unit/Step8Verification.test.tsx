@@ -124,11 +124,6 @@ describe("Step8Verification", () => {
     expect(screen.getByRole("button", { name: /finalize/i })).toBeInTheDocument();
   });
 
-  it("shows step 7, not a duplicate of the preceding NTP step's step 6", () => {
-    render(<Step8Verification {...defaultProps} />);
-    expect(screen.getByText("Step 7")).toBeInTheDocument();
-  });
-
   it("renders navigation buttons", () => {
     render(<Step8Verification {...defaultProps} />);
     expect(screen.getByRole("button", { name: /back/i })).toBeInTheDocument();
@@ -171,9 +166,9 @@ describe("Step8Verification", () => {
   });
 
   it.each([
-    [{ language_changed: true }, /Speaker language set/],
-    [{ language_error: "unreadable" }, /Speaker language could not be set/],
-  ])("shows the language step's outcome (%o)", async (extra, expected) => {
+    [{ language_changed: true }, /Speaker language set/, "passed"],
+    [{ language_error: "unreadable" }, /Speaker language could not be set/, "warning"],
+  ])("shows the language step's outcome (%o)", async (extra, expected, tone) => {
     mockSuccessFlow();
     mockFinalizeDevice.mockResolvedValue({ ...(await mockFinalizeDevice()), ...extra });
 
@@ -183,6 +178,8 @@ describe("Step8Verification", () => {
     });
 
     expect(screen.getByText(expected)).toBeInTheDocument();
+    // a failed language is a warning (icon and word), never an error
+    expect(screen.getByText(expected).closest(".verify-check-item")).toHaveClass(tone);
     // A language problem never blocks the setup: the reboot step follows
     expect(screen.getByRole("button", { name: /restart/i })).toBeInTheDocument();
   });

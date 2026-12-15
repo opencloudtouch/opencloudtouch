@@ -24,7 +24,6 @@ import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 
 interface RestoreExecutionProps {
-  readonly stepNumber: number;
   readonly deviceIp: string;
   readonly deviceId: string;
   readonly restoreType: "backup" | "clean";
@@ -55,7 +54,6 @@ const STATUS_ICONS: Record<string, ReactElement> = {
 };
 
 export default function RestoreExecution({
-  stepNumber,
   deviceIp,
   deviceId,
   restoreType,
@@ -113,7 +111,6 @@ export default function RestoreExecution({
 
   return (
     <WizardStep
-      stepNumber={stepNumber}
       title={t("restore.execution.title", "Restoring Device")}
       description={t("restore.execution.description", "Undoing all OCT modifications...")}
       onPrevious={isPending ? undefined : onPrevious}

@@ -56,7 +56,6 @@ export default function Step7NtpPatch({
 
   return (
     <WizardStep
-      stepNumber={6}
       title={t("setup.wizard.step7.title")}
       description={t("setup.wizard.step7.description")}
       onNext={() => onNext(appliedServer)}

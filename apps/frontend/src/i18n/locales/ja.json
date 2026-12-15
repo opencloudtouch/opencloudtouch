@@ -375,11 +375,6 @@
       "description": "セットアップ完了"
     },
     "skip": "スキップ",
-    "stepLabel": "ステップ{{step}}",
-    "stepAriaCompleted": "ステップ{{id}}：{{label}} — {{description}} – 完了",
-    "stepAriaError": "ステップ{{id}}：{{label}} — {{description}} – エラー",
-    "stepAriaInProgress": "ステップ{{id}}：{{label}} — {{description}} – 進行中",
-    "stepAriaPending": "ステップ{{id}}：{{label}} — {{description}} – 保留中",
     "wizard": {
       "step2": {
         "title": "USBドライブを準備",
@@ -689,8 +684,8 @@
         "summaryItem7": "NTPサーバーにパッチを適用 ({{server}})"
       }
     },
-    "trackerCompact": "ステップ {{current}}/{{total}} – {{label}}",
-    "stepAriaSkipped": "ステップ {{id}}: {{label}} — {{description}} – スキップ"
+    "stepOf": "ステップ {{current}} / {{total}}",
+    "backLocked": "この手順が終わると戻れます。"
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "復元を確認しました：スピーカーは再起動し、応答しています。",
       "failed": "スピーカーが想定どおりに戻りませんでした。電源とネットワークを確認してください。",
       "unknown": "再起動が確認できなかったため、結果は不明です。スピーカーをご自身で確認してください。",
-      "checkNow": "今すぐ確認"
+      "checkNow": "今すぐ確認",
+      "unknownTitle": "結果を確認できませんでした"
     },
     "completion": {
       "title": "復元完了",

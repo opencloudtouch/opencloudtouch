@@ -122,7 +122,6 @@ export default function Step2USBPreparation({
 
   return (
     <WizardStep
-      stepNumber={1}
       title={t("setup.wizard.step2.title")}
       description={t("setup.wizard.step2.description")}
       warning={t("setup.wizard.step2.warning")}

@@ -41,7 +41,6 @@ vi.mock("framer-motion", () => ({
 
 describe("RestoreExecution", () => {
   const defaultProps = {
-    stepNumber: 3,
     deviceIp: "192.168.1.100",
     deviceId: "ABC123",
     restoreType: "clean" as const,

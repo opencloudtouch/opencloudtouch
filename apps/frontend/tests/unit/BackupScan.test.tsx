@@ -32,7 +32,6 @@ let mockError: Error | null = null;
 
 describe("BackupScan", () => {
   const defaultProps = {
-    stepNumber: 2,
     deviceIp: "192.168.1.100",
     deviceId: "ABC123",
     onBackupSelected: vi.fn(),

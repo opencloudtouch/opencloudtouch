@@ -375,11 +375,6 @@
       "description": "Configurazione completata"
     },
     "skip": "Salta",
-    "stepLabel": "Passaggio {{step}}",
-    "stepAriaCompleted": "Passaggio {{id}}: {{label}} — {{description}} – completato",
-    "stepAriaError": "Passaggio {{id}}: {{label}} — {{description}} – errore",
-    "stepAriaInProgress": "Passaggio {{id}}: {{label}} — {{description}} – in corso",
-    "stepAriaPending": "Passaggio {{id}}: {{label}} — {{description}} – in attesa",
     "wizard": {
       "step2": {
         "title": "Preparare la chiavetta USB",
@@ -689,8 +684,8 @@
         "summaryItem7": "Server NTP patchato ({{server}})"
       }
     },
-    "trackerCompact": "Passo {{current}} di {{total}} – {{label}}",
-    "stepAriaSkipped": "Passo {{id}}: {{label}} — {{description}} – saltato"
+    "stepOf": "Passo {{current}} di {{total}}",
+    "backLocked": "Potrai tornare indietro appena questo passaggio sarà concluso."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Ripristino confermato: l'altoparlante si è riavviato e risponde.",
       "failed": "L'altoparlante non è tornato come previsto. Controllare alimentazione e rete.",
       "unknown": "Non è stato osservato alcun riavvio, quindi il risultato è sconosciuto. Controllare l'altoparlante.",
-      "checkNow": "Verifica ora"
+      "checkNow": "Verifica ora",
+      "unknownTitle": "Esito non confermato"
     },
     "completion": {
       "title": "Ripristino completato",

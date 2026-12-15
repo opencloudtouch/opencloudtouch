@@ -58,7 +58,7 @@ function report(...codes: string[]): DeviceDiagnosticReport {
 }
 
 const HEALTHY = ["reachable.ok", "identity.ok"];
-const props = { stepNumber: 4, deviceId: "AABBCC", onVerified: vi.fn(), onPrevious: vi.fn() };
+const props = { deviceId: "AABBCC", onVerified: vi.fn(), onPrevious: vi.fn() };
 
 async function emit(state: string) {
   await act(async () => connectionCallback?.({ connection_state: state }));
@@ -111,6 +111,32 @@ describe("RestoreVerification", () => {
 
     expect(await screen.findByText(/outcome is unknown/)).toBeInTheDocument();
     expect(auditLog.mock.calls.map((c) => c[1])).toContain("outcome_unknown");
+  });
+
+  it("offers to check again or to confirm by hand when the outcome is unknown", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    render(<RestoreVerification {...props} restoreType="backup" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    });
+
+    expect(await screen.findByText("Outcome not confirmed")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveAttribute("data-phase", "outcome_unknown");
+    // never green on its own: no way on except the manual confirmation, which is the second choice
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    expect(screen.getByRole("button", { name: /I can see it/ })).toHaveClass("btn-outline");
+
+    diagnose.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    });
+    expect(diagnose).toHaveBeenCalledOnce();
+  });
+
+  it("waits with an indeterminate bar and no remaining time", () => {
+    const { container } = render(<RestoreVerification {...props} restoreType="clean" />);
+    expect(container.querySelector(".wz-progress--indeterminate")).not.toBeNull();
+    expect(container.querySelector(".wz-progress-bar")).not.toHaveAttribute("style");
   });
 
   it("fails when the speaker went offline and did not come back", async () => {

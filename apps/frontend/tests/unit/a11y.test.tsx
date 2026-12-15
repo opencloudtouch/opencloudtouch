@@ -8,9 +8,6 @@ import { MemoryRouter } from "react-router";
 import React from "react";
 import { i18next } from "../../src/i18n";
 import Navigation from "../../src/components/Navigation";
-import ProgressTracker, {
-  type WizardStep as TrackerStep,
-} from "../../src/components/wizard/ProgressTracker";
 
 const mockRestore = vi.fn();
 let mockRestoreData: unknown = null;
@@ -66,33 +63,11 @@ describe("Navigation", () => {
   });
 });
 
-describe("ProgressTracker semantics", () => {
-  const steps: TrackerStep[] = [
-    { id: 1, label: "Auswahl", status: "completed" },
-    { id: 2, label: "Backup", status: "skipped" },
-    { id: 3, label: "Wiederherstellen", status: "pending" },
-  ];
-
-  it("marks only the current step with aria-current and gives each circle an image role with a label", () => {
-    const { container } = render(<ProgressTracker steps={steps} currentStep={3} />);
-    const stepEls = container.querySelectorAll(".progress-step");
-    expect(stepEls[0]).not.toHaveAttribute("aria-current");
-    expect(stepEls[2]).toHaveAttribute("aria-current", "step");
-
-    const circles = container.querySelectorAll(".step-circle");
-    expect(circles).toHaveLength(3);
-    circles.forEach((circle) => {
-      expect(circle).toHaveAttribute("role", "img");
-      expect(circle.getAttribute("aria-label")).toBeTruthy();
-    });
-  });
-});
-
 describe("WizardStep focus management", () => {
   it("moves focus to the step title when a step appears", async () => {
     const { default: WizardStep } = await import("../../src/components/wizard/WizardStep");
     render(
-      <WizardStep stepNumber={1} title="USB-Stick vorbereiten">
+      <WizardStep title="USB-Stick vorbereiten">
         <p>content</p>
       </WizardStep>
     );
@@ -126,7 +101,6 @@ describe("RestoreExecution status icons", () => {
       await import("../../src/components/wizard/RestoreExecution");
     const { container } = render(
       <RestoreExecution
-        stepNumber={3}
         deviceIp="1.2.3.4"
         deviceId="X"
         restoreType="clean"

@@ -375,11 +375,6 @@
       "description": "Setup complete"
     },
     "skip": "Skip",
-    "stepLabel": "Step {{step}}",
-    "stepAriaCompleted": "Step {{id}}: {{label}} — {{description}} – completed",
-    "stepAriaError": "Step {{id}}: {{label}} — {{description}} – error",
-    "stepAriaInProgress": "Step {{id}}: {{label}} — {{description}} – in progress",
-    "stepAriaPending": "Step {{id}}: {{label}} — {{description}} – pending",
     "wizard": {
       "step2": {
         "title": "Prepare USB drive",
@@ -689,8 +684,8 @@
         "summaryItem7": "NTP server patched ({{server}})"
       }
     },
-    "trackerCompact": "Step {{current}} of {{total}} – {{label}}",
-    "stepAriaSkipped": "Step {{id}}: {{label}} — {{description}} – skipped"
+    "stepOf": "Step {{current}} of {{total}}",
+    "backLocked": "Back is possible as soon as this step is finished."
   },
   "restore": {
     "steps": {
@@ -751,7 +746,8 @@
       "succeededBackup": "Restore confirmed: the speaker restarted and answers.",
       "failed": "The speaker did not come back as expected. Check its power and network.",
       "unknown": "No restart was seen, so the outcome is unknown. Check the speaker yourself.",
-      "checkNow": "Check now"
+      "checkNow": "Check now",
+      "unknownTitle": "Outcome not confirmed"
     },
     "completion": {
       "title": "Restore Complete",
