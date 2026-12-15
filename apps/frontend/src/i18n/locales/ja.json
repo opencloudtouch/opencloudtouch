@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "このスピーカーはゾーンマスターのタイマーに従います。",
-    "zone": "（ゾーン：{{count}} 台）",
-    "fading": "– 音量を下げています"
+    "zone": "グループ全体に適用されます（{{count}} 台のスピーカー）。",
+    "fading": "音量が下がっています。「キャンセル」で元に戻ります。"
   },
   "backups": {
     "title": "OCT サーバー上のバックアップ",
@@ -1648,9 +1648,9 @@
     "title": "タイマー",
     "sleep": "スリープタイマー",
     "wake": "オンタイマー",
-    "offIn": "{{time}}後にオフ",
+    "offIn": "{{time}} 後にスリープ",
     "onAt": "{{time}}にオン",
-    "stop": "停止",
+    "stop": "キャンセル",
     "remove": "削除",
     "start": "開始",
     "close": "閉じる",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}}分",
     "customDuration": "時間を指定",
     "timeOfDay": "時刻",
-    "alarmsLink": "毎日鳴らす？アラームを設定"
+    "alarmsLink": "毎日鳴らす？アラームを設定",
+    "fadingPill": "音量ダウン · {{time}}",
+    "customRange": "任意の時間：1〜240 分",
+    "customHint": "数字を入力するか、− と + で変更します（1 分単位）。"
   },
   "connection": {
     "reconnectingTitle": "OCT との接続が切れました",

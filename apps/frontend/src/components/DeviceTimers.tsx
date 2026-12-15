@@ -100,6 +100,7 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
     <div className="sleep-timer" data-testid="sleep-timer">
       <TimerPills
         sleepRemaining={remainingSeconds}
+        sleepFading={!!sleep?.fading}
         wakeAt={wakesAt}
         sleepDisabled={zoneMember || busy}
         wakeDisabled={busy}

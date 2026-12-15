@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "Dieser Lautsprecher folgt dem Timer des Zonen-Masters.",
-    "zone": "(Zone: {{count}} Lautsprecher)",
-    "fading": "– wird leiser"
+    "zone": "Gilt für die ganze Gruppe ({{count}} Lautsprecher).",
+    "fading": "Die Lautstärke sinkt. „Abbrechen“ stellt sie wieder her."
   },
   "backups": {
     "title": "Sicherungen auf dem OCT-Server",
@@ -1646,11 +1646,11 @@
   },
   "timer": {
     "title": "Timer",
-    "sleep": "Aus-Timer",
+    "sleep": "Einschlaf-Timer",
     "wake": "Ein-Timer",
-    "offIn": "Aus in {{time}}",
+    "offIn": "Schläft in {{time}}",
     "onAt": "An um {{time}}",
-    "stop": "Beenden",
+    "stop": "Abbrechen",
     "remove": "Löschen",
     "start": "Start",
     "close": "Schließen",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} Min.",
     "customDuration": "Eigene Dauer",
     "timeOfDay": "Uhrzeit",
-    "alarmsLink": "Täglich? Wecker einrichten"
+    "alarmsLink": "Täglich? Wecker einrichten",
+    "fadingPill": "Leiser · {{time}}",
+    "customRange": "Eigene Dauer: 1 bis 240 Minuten",
+    "customHint": "Zahl direkt eingeben oder mit − und + ändern (1 Minute)."
   },
   "connection": {
     "reconnectingTitle": "Verbindung zu OCT unterbrochen",

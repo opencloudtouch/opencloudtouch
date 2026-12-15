@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "Ten głośnik podąża za timerem mastera strefy.",
-    "zone": "(strefa, głośników: {{count}})",
-    "fading": "– ściszanie"
+    "zone": "Dotyczy całej grupy ({{count}} głośniki).",
+    "fading": "Głośność spada. „Anuluj” ją przywraca."
   },
   "backups": {
     "title": "Kopie zapasowe na serwerze OCT",
@@ -1646,11 +1646,11 @@
   },
   "timer": {
     "title": "Timery",
-    "sleep": "Timer wyłączenia",
+    "sleep": "Wyłącznik czasowy",
     "wake": "Timer włączenia",
-    "offIn": "Wyłączenie za {{time}}",
+    "offIn": "Uśnie za {{time}}",
     "onAt": "Włączenie o {{time}}",
-    "stop": "Zatrzymaj",
+    "stop": "Anuluj",
     "remove": "Usuń",
     "start": "Start",
     "close": "Zamknij",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Własny czas",
     "timeOfDay": "Godzina",
-    "alarmsLink": "Codziennie? Ustaw budzik"
+    "alarmsLink": "Codziennie? Ustaw budzik",
+    "fadingPill": "Ciszej · {{time}}",
+    "customRange": "Własny czas: od 1 do 240 minut",
+    "customHint": "Wpisz liczbę lub zmień ją przyciskami − i + (1 minuta)."
   },
   "connection": {
     "reconnectingTitle": "Utracono połączenie z OCT",

@@ -1759,6 +1759,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T67 — Einschlaf-Timer: neuer Name, eigene Dauer minutengenau, letzte Minute sichtbar
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der „Aus-Timer“ heißt jetzt „Einschlaf-Timer“. Läuft er, steht im geöffneten Timer „Schläft in 29:51“ und der Knopf heißt „Abbrechen“ statt „Beenden“. Die eigene Dauer („…“) hat ein Zahlenfeld (1 bis 240 Minuten), das man direkt eintippen oder mit − und + um je 1 Minute ändern kann. In der letzten Minute bekommt der Timer einen gelben Rahmen, ein Lautsprecher-Symbol und „Leiser · 0:42“; darunter steht „Die Lautstärke sinkt. „Abbrechen“ stellt sie wieder her.“ Bei einer Gruppe steht darunter „Gilt für die ganze Gruppe (2 Lautsprecher).“ |
+| **Altes Verhalten** | „Aus-Timer“, „Aus in …“ und „Beenden“; die eigene Dauer nur in 5-Minuten-Schritten und ohne Eingabefeld; die letzte Minute nur als Zusatz „– wird leiser“. |
+| **Vorher** | Ein Lautsprecher, der gerade einen Sender spielt, Lautstärke niedrig. |
+
+**Schritte**
+1. Auf der Geräteseite „Einschlaf-Timer“ antippen, dann „…“.
+2. Im Zahlenfeld „2“ eintippen, einmal + und einmal − drücken, „Start“ drücken.
+3. Den Timer antippen, danach mit × schließen.
+4. Warten, bis weniger als eine Minute übrig ist.
+5. Den Timer antippen und „Abbrechen“ drücken.
+
+**Erwartet**
+- Schritt 1: das Feld zeigt eine Zahl, darunter „Zahl direkt eingeben oder mit − und + ändern (1 Minute).“
+- Schritt 2: + und − ändern die Zahl um 1; nach „Start“ zeigt der Timer etwa 2:00 und zählt herunter.
+- Schritt 3: „Schläft in 1:5x“, daneben „+15“ und „Abbrechen“.
+- Schritt 4: gelber Rahmen, Lautsprecher-Symbol, „Leiser · 0:5x“, darunter der Satz zur sinkenden Lautstärke; der Lautsprecher wird leiser.
+- Schritt 5: der Timer zeigt wieder „Einschlaf-Timer“, die Lautstärke ist wieder wie vorher, der Lautsprecher spielt weiter.
+
+**Automatisch:** `apps/frontend/tests/unit/TimerPills.test.tsx`, `src/components/DeviceTimers.test.tsx`. Hardware: `tests/hardware-pw/sleep-timer-pills.spec.ts` (Schritte 1 bis 5 über die Oberfläche); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

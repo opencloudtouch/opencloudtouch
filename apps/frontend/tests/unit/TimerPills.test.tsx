@@ -41,14 +41,33 @@ describe("TimerPills", () => {
     expect(screen.getByRole("button", { name: "Sleep timer" })).toBeInTheDocument();
   });
 
-  it("sets a custom sleep duration in 5-minute steps", () => {
+  it("sets a custom sleep duration in 1-minute steps or typed, from 1 to 240", () => {
     const props = base();
     renderPills(props);
     fireEvent.click(screen.getByRole("button", { name: "Sleep timer" }));
     fireEvent.click(screen.getByRole("button", { name: "Custom duration" }));
-    fireEvent.click(screen.getByRole("button", { name: "+5 min" }));
+    const field = screen.getByRole("spinbutton", { name: "Custom duration: 1 to 240 minutes" });
+    expect(field).toHaveAttribute("min", "1");
+    expect(field).toHaveAttribute("max", "240");
+    expect(field).toHaveAccessibleDescription(
+      "Type the number or change it with − and + (1 minute)."
+    );
+    fireEvent.click(screen.getByRole("button", { name: "+1 min" }));
+    expect(field).toHaveValue(46);
+    fireEvent.change(field, { target: { value: "500" } });
+    expect(field).toHaveValue(240);
+    fireEvent.change(field, { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(props.onSleepStart).toHaveBeenCalledWith(50);
+    expect(props.onSleepStart).toHaveBeenCalledWith(7);
+  });
+
+  it("shows the last minute as Quieter with a warning frame, in rest and open", () => {
+    renderPills({ ...base(), sleepRemaining: 42, sleepFading: true });
+    const pill = screen.getByRole("button", { name: "Quieter · 0:42" });
+    expect(pill).toHaveClass("tm-pill--fade");
+    fireEvent.click(pill);
+    expect(screen.getByRole("timer")).toHaveTextContent("Quieter · 0:42");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });
 
   it("shows the countdown, and extends or stops a running sleep timer", () => {
@@ -57,10 +76,10 @@ describe("TimerPills", () => {
     const pill = screen.getByRole("button", { name: /29:52/ });
     expect(pill).toBeInTheDocument();
     fireEvent.click(pill);
-    expect(screen.getByRole("timer")).toHaveTextContent("Off in 29:52");
+    expect(screen.getByRole("timer")).toHaveTextContent("Asleep in 29:52");
     fireEvent.click(screen.getByRole("button", { name: "+15 minutes" }));
     expect(props.onSleepExtend).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(props.onSleepCancel).toHaveBeenCalled();
   });
 

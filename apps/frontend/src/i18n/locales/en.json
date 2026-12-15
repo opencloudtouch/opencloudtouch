@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "This speaker follows the zone master's timer.",
-    "zone": "(zone: {{count}} speakers)",
-    "fading": "– fading out"
+    "zone": "Applies to the whole group ({{count}} speakers).",
+    "fading": "The volume is going down. “Cancel” restores it."
   },
   "backups": {
     "title": "Backups on the OCT server",
@@ -1648,9 +1648,9 @@
     "title": "Timers",
     "sleep": "Sleep timer",
     "wake": "Wake timer",
-    "offIn": "Off in {{time}}",
+    "offIn": "Asleep in {{time}}",
     "onAt": "On at {{time}}",
-    "stop": "Stop",
+    "stop": "Cancel",
     "remove": "Delete",
     "start": "Start",
     "close": "Close",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Custom duration",
     "timeOfDay": "Time of day",
-    "alarmsLink": "Every day? Set up an alarm"
+    "alarmsLink": "Every day? Set up an alarm",
+    "fadingPill": "Quieter · {{time}}",
+    "customRange": "Custom duration: 1 to 240 minutes",
+    "customHint": "Type the number or change it with − and + (1 minute)."
   },
   "connection": {
     "reconnectingTitle": "Connection to OCT lost",

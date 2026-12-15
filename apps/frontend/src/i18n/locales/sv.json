@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "Den här högtalaren följer zonmasterns timer.",
-    "zone": "(zon: {{count}} högtalare)",
-    "fading": "– sänker volymen"
+    "zone": "Gäller hela gruppen ({{count}} högtalare).",
+    "fading": "Volymen sänks. ”Avbryt” återställer den."
   },
   "backups": {
     "title": "Säkerhetskopior på OCT-servern",
@@ -1648,9 +1648,9 @@
     "title": "Timers",
     "sleep": "Insomningstimer",
     "wake": "Väckningstimer",
-    "offIn": "Av om {{time}}",
+    "offIn": "Somnar om {{time}}",
     "onAt": "På kl. {{time}}",
-    "stop": "Stoppa",
+    "stop": "Avbryt",
     "remove": "Ta bort",
     "start": "Starta",
     "close": "Stäng",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Egen längd",
     "timeOfDay": "Tid på dygnet",
-    "alarmsLink": "Varje dag? Lägg till ett larm"
+    "alarmsLink": "Varje dag? Lägg till ett larm",
+    "fadingPill": "Tystare · {{time}}",
+    "customRange": "Egen tid: 1 till 240 minuter",
+    "customHint": "Skriv talet eller ändra det med − och + (1 minut)."
   },
   "connection": {
     "reconnectingTitle": "Anslutningen till OCT bröts",

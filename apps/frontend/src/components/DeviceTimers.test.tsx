@@ -121,7 +121,7 @@ describe("DeviceTimers", () => {
 
     expect(await screen.findByTestId("sleep-timer-hint")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /^\d+:\d\d$/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => expect(cancel).toHaveBeenCalledWith("A"));
     await waitFor(() => expect(screen.queryByTestId("sleep-timer-hint")).toBeNull());
@@ -164,7 +164,7 @@ describe("DeviceTimers", () => {
 
         fireEvent.click(screen.getByTestId("tm-sleep"));
         fireEvent.click(screen.getByTestId("tm-sleep-custom"));
-        for (let i = 0; i < 9; i++) fireEvent.click(screen.getByRole("button", { name: "−5 min" }));
+        fireEvent.change(screen.getByTestId("tm-sleep-minutes"), { target: { value: "1" } });
         fireEvent.click(screen.getByTestId("tm-start"));
         await pass(0);
         expect(screen.getByTestId("tm-sleep")).toHaveTextContent("1:00");

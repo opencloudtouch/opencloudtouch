@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "Questo altoparlante segue il timer del master della zona.",
-    "zone": "(zona: {{count}} altoparlanti)",
-    "fading": "– volume in calo"
+    "zone": "Vale per tutto il gruppo ({{count}} altoparlanti).",
+    "fading": "Il volume si abbassa. «Annulla» lo ripristina."
   },
   "backups": {
     "title": "Backup sul server OCT",
@@ -1648,9 +1648,9 @@
     "title": "Timer",
     "sleep": "Timer di spegnimento",
     "wake": "Timer di accensione",
-    "offIn": "Spegnimento tra {{time}}",
+    "offIn": "Si addormenta tra {{time}}",
     "onAt": "Accensione alle {{time}}",
-    "stop": "Interrompi",
+    "stop": "Annulla",
     "remove": "Elimina",
     "start": "Avvia",
     "close": "Chiudi",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Durata personalizzata",
     "timeOfDay": "Orario",
-    "alarmsLink": "Ogni giorno? Imposta una sveglia"
+    "alarmsLink": "Ogni giorno? Imposta una sveglia",
+    "fadingPill": "Più piano · {{time}}",
+    "customRange": "Durata personalizzata: da 1 a 240 minuti",
+    "customHint": "Digita il numero o modificalo con − e + (1 minuto)."
   },
   "connection": {
     "reconnectingTitle": "Connessione a OCT persa",

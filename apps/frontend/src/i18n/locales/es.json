@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "Este altavoz sigue el temporizador del maestro de la zona.",
-    "zone": "(zona: {{count}} altavoces)",
-    "fading": "– bajando el volumen"
+    "zone": "Se aplica a todo el grupo ({{count}} altavoces).",
+    "fading": "El volumen está bajando. «Cancelar» lo restablece."
   },
   "backups": {
     "title": "Copias de seguridad en el servidor OCT",
@@ -1646,11 +1646,11 @@
   },
   "timer": {
     "title": "Temporizadores",
-    "sleep": "Temporizador de apagado",
+    "sleep": "Temporizador de sueño",
     "wake": "Temporizador de encendido",
-    "offIn": "Apagado en {{time}}",
+    "offIn": "Se duerme en {{time}}",
     "onAt": "Encendido a las {{time}}",
-    "stop": "Detener",
+    "stop": "Cancelar",
     "remove": "Eliminar",
     "start": "Iniciar",
     "close": "Cerrar",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Duración personalizada",
     "timeOfDay": "Hora",
-    "alarmsLink": "¿Todos los días? Configura una alarma"
+    "alarmsLink": "¿Todos los días? Configura una alarma",
+    "fadingPill": "Más bajo · {{time}}",
+    "customRange": "Duración propia: de 1 a 240 minutos",
+    "customHint": "Escribe el número o cámbialo con − y + (1 minuto)."
   },
   "connection": {
     "reconnectingTitle": "Conexión con OCT perdida",

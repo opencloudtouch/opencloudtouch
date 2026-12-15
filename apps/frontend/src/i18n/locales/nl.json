@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "Deze speaker volgt de timer van de zonemaster.",
-    "zone": "(zone: {{count}} speakers)",
-    "fading": "– wordt zachter"
+    "zone": "Geldt voor de hele groep ({{count}} speakers).",
+    "fading": "Het volume gaat omlaag. „Annuleren” zet het terug."
   },
   "backups": {
     "title": "Back-ups op de OCT-server",
@@ -1648,9 +1648,9 @@
     "title": "Timers",
     "sleep": "Slaaptimer",
     "wake": "Inschakeltimer",
-    "offIn": "Uit over {{time}}",
+    "offIn": "Slaapt over {{time}}",
     "onAt": "Aan om {{time}}",
-    "stop": "Stoppen",
+    "stop": "Annuleren",
     "remove": "Verwijderen",
     "start": "Starten",
     "close": "Sluiten",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Eigen duur",
     "timeOfDay": "Tijdstip",
-    "alarmsLink": "Elke dag? Stel een wekker in"
+    "alarmsLink": "Elke dag? Stel een wekker in",
+    "fadingPill": "Zachter · {{time}}",
+    "customRange": "Eigen duur: 1 tot 240 minuten",
+    "customHint": "Typ het getal of wijzig het met − en + (1 minuut)."
   },
   "connection": {
     "reconnectingTitle": "Verbinding met OCT verbroken",

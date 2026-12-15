@@ -1571,8 +1571,8 @@
   },
   "sleepTimer": {
     "zoneMember": "Cette enceinte suit la minuterie du maître de la zone.",
-    "zone": "(zone : {{count}} enceintes)",
-    "fading": "– volume en baisse"
+    "zone": "S’applique à tout le groupe ({{count}} enceintes).",
+    "fading": "Le volume baisse. « Annuler » le rétablit."
   },
   "backups": {
     "title": "Sauvegardes sur le serveur OCT",
@@ -1646,11 +1646,11 @@
   },
   "timer": {
     "title": "Minuteries",
-    "sleep": "Minuterie d’arrêt",
+    "sleep": "Minuterie de sommeil",
     "wake": "Minuterie d’allumage",
-    "offIn": "Arrêt dans {{time}}",
+    "offIn": "S’endort dans {{time}}",
     "onAt": "Allumage à {{time}}",
-    "stop": "Arrêter",
+    "stop": "Annuler",
     "remove": "Supprimer",
     "start": "Démarrer",
     "close": "Fermer",
@@ -1661,7 +1661,10 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Durée personnalisée",
     "timeOfDay": "Heure",
-    "alarmsLink": "Tous les jours ? Créer un réveil"
+    "alarmsLink": "Tous les jours ? Créer un réveil",
+    "fadingPill": "Moins fort · {{time}}",
+    "customRange": "Durée personnalisée : 1 à 240 minutes",
+    "customHint": "Saisissez le nombre ou modifiez-le avec − et + (1 minute)."
   },
   "connection": {
     "reconnectingTitle": "Connexion à OCT perdue",
