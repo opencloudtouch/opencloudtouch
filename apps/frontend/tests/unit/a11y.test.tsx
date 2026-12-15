@@ -24,6 +24,11 @@ vi.mock("../../src/hooks/useRestore", () => ({
   }),
 }));
 
+// RestoreExecution listens for the speaker's restart (plan W7)
+vi.mock("../../src/contexts/DeviceEventContext", () => ({
+  useDeviceEventContext: () => ({ subscribe: () => () => undefined }),
+}));
+
 vi.mock("framer-motion", () => ({
   motion: {
     div: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => (

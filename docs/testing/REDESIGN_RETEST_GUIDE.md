@@ -1638,6 +1638,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T62 — Einrichtungsassistent wartet auf den Lautsprecher statt 100 Sekunden
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach „Gerät jetzt neu starten“ fragt Schritt 7 etwa alle 3 Sekunden bei OCT nach, ob der Lautsprecher antwortet. Weiter geht es erst, wenn er weg war und wieder antwortet (direkt nach dem Befehl antwortet er noch ein paar Sekunden). Wurde der Ausfall verpasst, zählt eine Antwort erst nach 100 Sekunden. Der Balken läuft anfangs schnell und dann immer langsamer, erreicht 100 % nie von selbst und springt auf 100 %, sobald der Lautsprecher antwortet. Darunter steht „Dauert meist etwa eine Minute.“, keine Restzeit. Nach 4 Minuten ohne Antwort erscheint eine Fehlermeldung mit „Erneut prüfen“. Ein Fehler von OCT selbst zählt nicht als „Lautsprecher weg“. Im Wiederherstellungsassistenten zählt jetzt auch ein Neustart, der schon vor „Weiter“ passiert ist. |
+| **Altes Verhalten** | Der Schritt zählte immer 100 Sekunden herunter (große Sekundenzahl, linearer Balken) und fragte den Lautsprecher nie. Manche Lautsprecher waren schon nach einer Minute zurück, andere nach 100 Sekunden noch nicht. Der Wiederherstellungsassistent übersah einen Neustart, der vor „Weiter“ lag, und meldete dann „Ergebnis unbekannt“. |
+| **Vorher** | Ein Lautsprecher, den der Einrichtungsassistent erreicht (wie bei T61), bis Schritt 7 eingerichtet. Für Schritt 4 zusätzlich eine Sicherung auf dem USB-Stick. |
+
+**Schritte**
+1. In Schritt 7 „Geräte-Setup abschließen“ und dann „Gerät jetzt neu starten“ drücken. Mit einer Uhr die Zeit bis „Neustart abgeschlossen“ messen und dabei den Balken beobachten.
+2. Gleich danach „Vollständige Überprüfung starten“ drücken.
+3. Den Einrichtungsassistenten noch einmal bis Schritt 7 durchlaufen. Nach „Gerät jetzt neu starten“ den Netzstecker des Lautsprechers ziehen und erst nach gut 4 Minuten wieder einstecken; etwa eine Minute warten und dann „Erneut prüfen“ drücken.
+4. Den Wiederherstellungsassistenten mit „Aus Backup wiederherstellen“ starten. Wenn die Wiederherstellung fertig ist, etwa 2 Minuten warten und erst dann „Weiter“ drücken.
+
+**Erwartet**
+- Schritt 1: der Balken ist nach etwa 30 Sekunden gut halb voll und wird dann langsamer; es läuft keine Sekundenzahl. „Neustart abgeschlossen“ erscheint kurz nachdem der Lautsprecher wieder da ist (meist nach etwa einer Minute, nicht fest nach 100 Sekunden), der Balken steht dann voll.
+- Schritt 2: die Überprüfung koppelt und prüft ohne Fehler („Alle Checks bestanden!“).
+- Schritt 3: nach 4 Minuten erscheint „Der Lautsprecher antwortet seit 4 Minuten nicht …“ mit „Erneut prüfen“, „Zurück“ ist frei. Nach „Erneut prüfen“ (Lautsprecher wieder da) erscheint „Neustart abgeschlossen“.
+- Schritt 4: die Prüfseite bestätigt die Wiederherstellung gleich („Wiederherstellung bestätigt“), statt bis zum Ablauf zu warten oder „Ergebnis unbekannt“ zu melden.
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „Waiting for the speaker after the restart“, `RestoreExecution.test.tsx` und `RestoreVerification.test.tsx` „plan W7“), Cypress-Mocks (`tests/e2e/support/wizardMocks.ts` `mockSpeakerRestart`). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft, dass der Schritt den Ausfall gesehen hat und der Lautsprecher beim Weitergehen antwortet; noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

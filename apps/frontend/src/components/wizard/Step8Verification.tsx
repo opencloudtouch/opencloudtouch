@@ -2,15 +2,14 @@
  * Step 8: Verification & Test (tracker step 7, "Prüfung")
  *
  * Flow: Finalize → Reboot (mandatory) → Pair account (setMargeAccount) → Post-reboot full verification
- * Props, state machine, API calls, 100 s countdown, check mapping and t() keys unchanged.
- * Markup/classNames/icons only, plus:
+ * After the restart command it asks OCT's diagnosis of the speaker every 3 s and continues once the speaker was gone
+ * and came back (plan W7); the progress bar slows down and never reaches 100 % by itself.
  *  - a three-segment phase indicator at the top (fixed height, never changes size),
  *  - `nextDisabledReason` (new key setup.wizard.step8.nextDisabled),
- *  - a countdown progress bar (aria-hidden, no text),
  *  - results kept in the wizard memory (going back shows them as they were left), Back locked while an action
  *    or the restart wait runs, and "Run verification again" after a passed check (the restart is not repeated).
  */
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   verifyRedirect,
@@ -20,6 +19,7 @@ import {
   verifySetup,
 } from "../../api/wizard";
 import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
+import { getDeviceDiagnosis } from "../../api/diagnostics";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
@@ -74,6 +74,24 @@ const PHASES = [
   { n: 3, key: "setup.wizard.step8.phaseVerify", fallback: "Verify" },
 ];
 
+const POLL_EVERY_S = 3;
+/** Accept an answer without a seen outage only after this long: it still answers a few seconds after the command. */
+const MIN_WAIT_S = 100;
+const GIVE_UP_S = 240;
+
+/** Fast at first, slow towards the end; never 100 % by itself. */
+const restartProgress = (seconds: number) => 95 * (1 - Math.exp(-seconds / 30));
+
+/** True when the speaker answers, false when it does not, null when OCT itself failed (proves nothing). */
+async function speakerAnswers(deviceId: string): Promise<boolean | null> {
+  try {
+    const report = await getDeviceDiagnosis(deviceId);
+    return report.findings.some((f) => f.code === "reachable.ok");
+  } catch {
+    return null;
+  }
+}
+
 interface TestResult {
   domain: string;
   success: boolean;
@@ -97,11 +115,11 @@ export default function Step8Verification({
   const [testResults, setTestResults] = useWizardState<TestResult[]>("verify:dns", []);
   const [allTestsPassed, setAllTestsPassed] = useWizardState("verify:allPassed", false);
 
-  type RebootState = "idle" | "rebooting" | "waiting" | "done" | "error";
+  type RebootState = "idle" | "rebooting" | "waiting" | "done" | "timeout" | "error";
   const [rebootState, setRebootState] = useWizardState<RebootState>("verify:reboot", "idle");
-  const [rebootCountdown, setRebootCountdown] = useState(0);
+  const [rebootSeconds, setRebootSeconds] = useState(0);
+  const [checkingAgain, setCheckingAgain] = useState(false);
   const [rebootError, setRebootError] = useWizardState("verify:rebootError", "");
-  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Finalize & Verify state (Issue #184)
   type SetupPhase =
@@ -198,11 +216,42 @@ export default function Step8Verification({
     return key ? t(key) : check.message;
   };
 
+  // Seconds are counted by the interval (not the clock), so tests and the e2e specs can drive the wait with fake timers
   useEffect(() => {
-    return () => {
-      if (countdownRef.current) clearInterval(countdownRef.current);
+    if (rebootState !== "waiting") return;
+    let seconds = 0;
+    let gone = false;
+    let polling = false;
+    let stopped = false;
+    const stop = (next: RebootState) => {
+      stopped = true;
+      clearInterval(timer);
+      setRebootState(next);
     };
-  }, []);
+    const timer = setInterval(() => {
+      seconds += 1;
+      setRebootSeconds(seconds);
+      if (seconds >= GIVE_UP_S) return stop("timeout");
+      if (seconds % POLL_EVERY_S !== 0 || polling) return;
+      polling = true;
+      void speakerAnswers(deviceId).then((answers) => {
+        polling = false;
+        if (stopped) return;
+        if (answers === false) gone = true;
+        if (answers && (gone || seconds >= MIN_WAIT_S)) stop("done");
+      });
+    }, 1000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [rebootState, deviceId, setRebootState]);
+
+  const handleCheckAgain = async () => {
+    setCheckingAgain(true);
+    if (await speakerAnswers(deviceId)) setRebootState("done");
+    setCheckingAgain(false);
+  };
 
   const handleFinalizeAndVerify = async () => {
     setSetupPhase("finalizing");
@@ -240,18 +289,8 @@ export default function Step8Verification({
     setRebootError("");
     try {
       await rebootDevice({ ip: deviceIp });
+      setRebootSeconds(0);
       setRebootState("waiting");
-      setRebootCountdown(100);
-      countdownRef.current = setInterval(() => {
-        setRebootCountdown((prev) => {
-          if (prev <= 1) {
-            if (countdownRef.current) clearInterval(countdownRef.current);
-            setRebootState("done");
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
     } catch (err) {
       const msg = userErrorMessage(err);
       setRebootError(msg);
@@ -477,14 +516,14 @@ export default function Step8Verification({
 
             {rebootState === "waiting" && (
               <output className="reboot-status reboot-status--waiting">
-                <span className="reboot-countdown" aria-hidden="true">
-                  {rebootCountdown}s
-                </span>
                 <span className="reboot-status-text">{t("setup.wizard.step8.rebootWaiting")}</span>
+                <span className="reboot-status-hint">
+                  {t("setup.wizard.step8.rebootWaitingHint")}
+                </span>
                 <span className="reboot-progress" aria-hidden="true">
                   <span
                     className="reboot-progress-bar"
-                    style={{ width: `${100 - rebootCountdown}%` }}
+                    style={{ width: `${restartProgress(rebootSeconds)}%` }}
                   />
                 </span>
               </output>
@@ -494,7 +533,27 @@ export default function Step8Verification({
               <output className="reboot-status reboot-status--done">
                 <span className="wz-icon">{Icon.CircleCheck()}</span>
                 <span className="reboot-status-text">{t("setup.wizard.step8.rebootDone")}</span>
+                <span className="reboot-progress" aria-hidden="true">
+                  <span className="reboot-progress-bar" style={{ width: "100%" }} />
+                </span>
               </output>
+            )}
+
+            {rebootState === "timeout" && (
+              <div className="reboot-status reboot-status--error" role="alert">
+                <span className="wz-icon">{Icon.CircleX()}</span>
+                <span className="reboot-status-text">{t("setup.wizard.step8.rebootTimeout")}</span>
+                <button
+                  className="btn btn-secondary reboot-retry"
+                  onClick={handleCheckAgain}
+                  disabled={checkingAgain}
+                >
+                  {checkingAgain && <span className="spinner-small" />}
+                  {checkingAgain
+                    ? t("setup.wizard.step8.btnCheckingAgain")
+                    : t("setup.wizard.step8.btnCheckAgain")}
+                </button>
+              </div>
             )}
 
             {rebootState === "error" && (

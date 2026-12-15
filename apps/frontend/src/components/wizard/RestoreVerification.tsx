@@ -5,6 +5,7 @@
  * offline and coming back on the live event stream, then the read-only diagnosis agrees (a
  * clean restore must show the Bose service address again, which a speaker reports only after
  * the reboot). Every state is recorded in the wizard audit log ("restore_operation").
+ * A restart seen by the execution step before "Continue" counts as well (plan W7).
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,7 @@ import { getDeviceDiagnosis } from "../../api/diagnostics";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { createWizardAudit } from "../../hooks/useWizardAudit";
+import { useWizardState } from "../../hooks/useWizardState";
 
 const TIMEOUT_SECONDS = 240;
 
@@ -44,9 +46,12 @@ export default function RestoreVerification({
 }: Readonly<RestoreVerificationProps>) {
   const { t } = useTranslation();
   const { subscribe } = useDeviceEventContext();
-  const [phase, setPhase] = useState<Phase>("waiting_offline");
+  const [restart] = useWizardState<"none" | "gone" | "back">("restore:restart", "none");
+  const [phase, setPhase] = useState<Phase>(
+    restart === "gone" ? "waiting_online" : "waiting_offline"
+  );
   const [elapsed, setElapsed] = useState(0);
-  const rebootSeenRef = useRef(false);
+  const rebootSeenRef = useRef(restart !== "none");
   const auditRef = useRef(createWizardAudit(deviceId));
 
   const record = useCallback((next: Phase) => {
@@ -76,6 +81,11 @@ export default function RestoreVerification({
       record(rebootSeenRef.current ? "failed" : "outcome_unknown");
     }
   }, [deviceId, restoreType, record]);
+
+  // Gone and back before "Continue": nothing more to wait for
+  useEffect(() => {
+    if (restart === "back") void verify();
+  }, [restart, verify]);
 
   useEffect(
     () =>

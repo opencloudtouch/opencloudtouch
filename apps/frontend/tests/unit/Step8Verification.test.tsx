@@ -2,7 +2,7 @@
  * Tests for Step8Verification — finalize, reboot, full verification
  *
  * Tests the Issue #184 flow: finalize device (Sources.xml), mandatory reboot with
- * countdown, account pairing via setMargeAccount (GAP-03), then full verification.
+ * a wait for the speaker to go and come back, account pairing via setMargeAccount (GAP-03), then full verification.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
@@ -23,8 +23,21 @@ vi.mock("../../src/api/wizard", () => ({
   pairAccount: (...args: unknown[]) => mockPairAccount(...args),
 }));
 
+// OCT's diagnosis of the speaker, polled after the restart command (plan W7)
+const mockGetDeviceDiagnosis = vi.fn();
+vi.mock("../../src/api/diagnostics", () => ({
+  getDeviceDiagnosis: (...args: unknown[]) => mockGetDeviceDiagnosis(...args),
+}));
+const diagnosis = (code: string) => ({ device_id: "AABBCCDDEEFF", findings: [{ code }] });
+const GONE = diagnosis("reachable.no_answer");
+const BACK = diagnosis("reachable.ok");
+/** Default restart: gone at the first poll (3 s), back at the second (6 s). */
+const RESTART_MS = 6000;
+
 // Every test starts with a speaker that pairs successfully after the reboot.
 beforeEach(() => {
+  mockGetDeviceDiagnosis.mockReset();
+  mockGetDeviceDiagnosis.mockResolvedValueOnce(GONE).mockResolvedValue(BACK);
   mockPairAccount.mockResolvedValue({
     success: true,
     uuid: "5522049",
@@ -248,7 +261,7 @@ describe("Step8Verification", () => {
 
     // 3. Fast-forward countdown
     await act(async () => {
-      vi.advanceTimersByTime(101000);
+      await vi.advanceTimersByTimeAsync(RESTART_MS);
     });
 
     vi.useRealTimers();
@@ -421,7 +434,7 @@ describe("Step8Verification", () => {
 
     // Fast-forward countdown
     await act(async () => {
-      vi.advanceTimersByTime(101000);
+      await vi.advanceTimersByTimeAsync(RESTART_MS);
     });
 
     // Switch back to real timers so waitFor works
@@ -489,10 +502,98 @@ describe("Step8Verification", () => {
     });
     expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
     await act(async () => {
-      vi.advanceTimersByTime(101000);
+      await vi.advanceTimersByTimeAsync(RESTART_MS);
     });
     vi.useRealTimers();
     expect(screen.getByRole("button", { name: /back/i })).toBeEnabled();
+  });
+
+  // ===================================================================
+  // Waiting for the speaker after the restart (plan W7)
+  // ===================================================================
+
+  async function startRestart() {
+    vi.useFakeTimers();
+    mockSuccessFlow();
+    mockRebootDevice.mockResolvedValue({});
+    render(<Step8Verification {...defaultProps} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /restart device now/i }));
+    });
+  }
+
+  async function advance(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  const restartDone = () => screen.queryByText(/Restart complete/i);
+  const progressWidth = () =>
+    parseFloat((document.querySelector(".reboot-progress-bar") as HTMLElement).style.width);
+
+  it("asks the speaker every 3 seconds and continues once it was gone and came back", async () => {
+    await startRestart();
+    expect(screen.getByText("Usually takes about one minute.")).toBeInTheDocument();
+    await advance(3000);
+    expect(mockGetDeviceDiagnosis).toHaveBeenCalledWith("AABBCCDDEEFF");
+    expect(restartDone()).toBeNull();
+    await advance(3000);
+    expect(mockGetDeviceDiagnosis).toHaveBeenCalledTimes(2);
+    expect(restartDone()).toBeInTheDocument();
+    expect(progressWidth()).toBe(100);
+    vi.useRealTimers();
+  });
+
+  it("does not trust the answers right after the command: without a seen outage it waits 100 seconds", async () => {
+    mockGetDeviceDiagnosis.mockReset();
+    mockGetDeviceDiagnosis.mockResolvedValue(BACK);
+    await startRestart();
+    await advance(99_000);
+    expect(restartDone()).toBeNull();
+    await advance(3000);
+    expect(restartDone()).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it("does not count an error of OCT itself as the speaker being gone", async () => {
+    mockGetDeviceDiagnosis.mockReset();
+    mockGetDeviceDiagnosis.mockRejectedValueOnce(new Error("HTTP 500")).mockResolvedValue(BACK);
+    await startRestart();
+    await advance(6000);
+    expect(restartDone()).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("fills the bar on a slowing curve, never to 100 % by itself, and shows no remaining time", async () => {
+    mockGetDeviceDiagnosis.mockReset();
+    mockGetDeviceDiagnosis.mockResolvedValue(GONE);
+    await startRestart();
+    await advance(30_000);
+    expect(progressWidth()).toBeCloseTo(95 * (1 - Math.exp(-1)), 1);
+    await advance(200_000);
+    expect(progressWidth()).toBeLessThan(95);
+    expect(document.body.textContent).not.toMatch(/\d+\s?s\b/);
+    vi.useRealTimers();
+  });
+
+  it("shows an error after 240 seconds without an answer and checks again on request", async () => {
+    mockGetDeviceDiagnosis.mockReset();
+    mockGetDeviceDiagnosis.mockResolvedValue(GONE);
+    await startRestart();
+    await advance(240_000);
+    expect(screen.getByText(/has not answered/i).closest("[role=alert]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /back/i })).toBeEnabled();
+
+    mockGetDeviceDiagnosis.mockResolvedValue(BACK);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /check again/i }));
+    });
+    expect(restartDone()).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it("shows full verification button after reboot completes", async () => {
@@ -730,7 +831,7 @@ describe("Step8Verification", () => {
 
     // Countdown
     await act(async () => {
-      vi.advanceTimersByTime(101000);
+      await vi.advanceTimersByTimeAsync(RESTART_MS);
     });
     vi.useRealTimers();
 

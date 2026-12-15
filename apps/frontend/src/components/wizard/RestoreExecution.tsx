@@ -1,6 +1,7 @@
 /**
  * RestoreExecution - Step-by-step restore progress view
  * The result is kept in the wizard memory: coming back from the check shows it and does not start the restore again.
+ * The speaker's restart often happens before "Continue": what is seen here goes to the check step (plan W7).
  * New keys (English defaults inline): restore.execution.running_hint, restore.execution.error_hint,
  * restore.execution.failed_title.
  */
@@ -19,6 +20,8 @@ import { useEffect, type ReactElement } from "react";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { useWizardState } from "../../hooks/useWizardState";
+import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
+import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 
 interface RestoreExecutionProps {
   readonly stepNumber: number;
@@ -68,6 +71,18 @@ export default function RestoreExecution({
     null
   );
   const data = runData ?? savedData;
+  const { subscribe } = useDeviceEventContext();
+  const [, setRestart] = useWizardState<"none" | "gone" | "back">("restore:restart", "none");
+
+  useEffect(
+    () =>
+      subscribe("connection", deviceId, (event) => {
+        if (isOfflineConnection(event.connection_state)) setRestart("gone");
+        else if (event.connection_state === "connected")
+          setRestart((seen) => (seen === "gone" ? "back" : seen));
+      }),
+    [deviceId, subscribe, setRestart]
+  );
 
   useEffect(() => {
     if (savedData) return; // finished before: the user came back from the check

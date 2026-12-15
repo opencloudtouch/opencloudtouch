@@ -128,8 +128,20 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     expect(hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim()).toBe(
       sourcesBefore
     );
+    // Plan W7: the step asks OCT's diagnosis and continues only after the speaker was gone and is back
+    const outageSeen = page.waitForResponse(
+      async (r) =>
+        r.url().includes("/api/diagnostics/devices/") &&
+        (await r.text()).includes("reachable.no_answer"),
+      { timeout: BOOT_MS }
+    );
     await restart.click();
+    await expect(page.getByText("Dauert meist etwa eine Minute.")).toBeVisible();
+    await outageSeen;
     await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
+    expect(await speaker(ip, "/info"), "the speaker answers when the step continues").toContain(
+      "<info"
+    );
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
     await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });

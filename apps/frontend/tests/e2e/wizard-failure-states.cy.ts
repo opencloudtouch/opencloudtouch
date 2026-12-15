@@ -15,6 +15,7 @@ import {
   check,
   mockApi,
   mockSetupWizardApi,
+  passRestartWait,
   visitDe,
 } from "./support/wizardMocks";
 
@@ -105,7 +106,7 @@ describe("Wizard verification step", () => {
     visitDe(`/setup-wizard?deviceId=${DEVICE!.device_id}&step=8`);
     cy.get(".finalize-section .btn-primary").click();
     cy.get(".reboot-btn").click();
-    cy.tick(101000);
+    passRestartWait();
     cy.get(".verification-start button").first().click();
   }
 

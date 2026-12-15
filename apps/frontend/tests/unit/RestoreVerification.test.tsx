@@ -8,6 +8,7 @@ import { render, screen, act, fireEvent } from "@testing-library/react";
 import React from "react";
 import RestoreVerification from "../../src/components/wizard/RestoreVerification";
 import type { DeviceDiagnosticReport } from "../../src/api/diagnostics";
+import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -135,5 +136,30 @@ describe("RestoreVerification", () => {
     // the user can still go on after checking the speaker themselves
     fireEvent.click(screen.getByRole("button", { name: /I can see it/ }));
     expect(props.onVerified).toHaveBeenCalled();
+  });
+
+  // Plan W7: the restart often happens before "Continue"; the execution step records what it saw
+  function renderAfterRestart(restart: "gone" | "back") {
+    const memory = new Map<string, unknown>([["restore:restart", restart]]);
+    render(
+      <WizardMemoryContext value={memory}>
+        <RestoreVerification {...props} restoreType="backup" />
+      </WizardMemoryContext>
+    );
+  }
+
+  it("waits for the return when the speaker went away before Continue", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    renderAfterRestart("gone");
+    expect(screen.getByText(/restarting/i)).toBeInTheDocument();
+    await emit("connected");
+    expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+  });
+
+  it("checks at once when the speaker already went away and came back before Continue", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    renderAfterRestart("back");
+    expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+    expect(diagnose).toHaveBeenCalledTimes(1);
   });
 });

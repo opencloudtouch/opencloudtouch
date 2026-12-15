@@ -16,6 +16,7 @@ import {
   mockApi,
   mockRestoreReboot,
   mockSetupWizardApi,
+  passRestartWait,
   visitDe,
 } from "./support/wizardMocks";
 
@@ -221,7 +222,7 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
         cy.get(".reboot-btn").click();
         cy.get(".reboot-status--waiting").should("be.visible");
         assertNoAxeViolations(`verify-countdown@${width}`);
-        cy.tick(101000);
+        passRestartWait();
         cy.get(".verification-test-btn").click();
         cy.get(passed ? ".verification-success" : ".verification-failed")
           .scrollIntoView()

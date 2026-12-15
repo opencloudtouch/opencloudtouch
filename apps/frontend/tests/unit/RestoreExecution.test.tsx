@@ -2,7 +2,7 @@
  * Tests for RestoreExecution component — step-by-step restore progress
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 
@@ -17,6 +17,16 @@ vi.mock("../../src/hooks/useRestore", () => ({
     data: mockRestoreData,
     isPending: mockIsPending,
     error: mockError,
+  }),
+}));
+
+let connectionCallback: ((data: { connection_state: string }) => void) | null = null;
+vi.mock("../../src/contexts/DeviceEventContext", () => ({
+  useDeviceEventContext: () => ({
+    subscribe: (type: string, _id: string, cb: (data: { connection_state: string }) => void) => {
+      if (type === "connection") connectionCallback = cb;
+      return () => undefined;
+    },
   }),
 }));
 
@@ -235,5 +245,24 @@ describe("RestoreExecution", () => {
     expect(screen.getByText(/All steps completed successfully/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
     expect(onComplete).toHaveBeenCalledWith(result.steps);
+  });
+
+  it("records the speaker's restart seen during the restore for the check step (plan W7)", async () => {
+    const { WizardMemoryContext } = await import("../../src/hooks/useWizardState");
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    const memory = new Map<string, unknown>();
+    render(
+      <WizardMemoryContext value={memory}>
+        <RestoreExecution {...defaultProps} />
+      </WizardMemoryContext>
+    );
+    expect(memory.get("restore:restart")).toBe("none");
+    await act(async () => connectionCallback?.({ connection_state: "connected" }));
+    expect(memory.get("restore:restart")).toBe("none");
+    await act(async () => connectionCallback?.({ connection_state: "reconnecting" }));
+    expect(memory.get("restore:restart")).toBe("gone");
+    await act(async () => connectionCallback?.({ connection_state: "connected" }));
+    expect(memory.get("restore:restart")).toBe("back");
   });
 });

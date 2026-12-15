@@ -20,6 +20,7 @@ import {
   mockApi,
   mockRestoreReboot,
   mockSetupWizardApi,
+  passRestartWait,
   visitDe,
 } from "./support/wizardMocks";
 
@@ -412,7 +413,7 @@ describe("Responsive layout", { retries: 0 }, () => {
             statusCode: 200,
             body: verifyBody,
           });
-          // The reboot countdown runs 100 s via setInterval. Fake only the interval timers (not Date or
+          // The wait for the speaker counts seconds via setInterval. Fake only the interval timers (not Date or
           // requestAnimationFrame, which waitForStableLayout and framer-motion need) and tick instead of waiting.
           cy.clock(Date.now(), ["setInterval", "clearInterval"]);
           cy.viewport(width, 800);
@@ -430,7 +431,7 @@ describe("Responsive layout", { retries: 0 }, () => {
           settle();
           assertNoLayoutIssues(`verify-countdown@${width}`);
 
-          cy.tick(101000);
+          passRestartWait();
           cy.get(".verification-test-btn").scrollIntoView().should("be.visible");
           settle();
           assertNoLayoutIssues(`verify-start@${width}`);
