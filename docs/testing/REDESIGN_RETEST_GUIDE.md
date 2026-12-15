@@ -1583,6 +1583,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T60 — Bibliothekssuche: gefundene Ordner öffnen und zurück zu den Treffern
+
+| | |
+|---|---|
+| **Was wurde geändert** | In den Treffern der Suche „Ganze Bibliothek“ öffnet ein Tipp auf den Namen eines Ordners diesen Ordner, wie in der normalen Liste; darin kann man weiter nach unten gehen. „Auswählen“ (oder „Abspielen“) neben dem Ordner bleibt. Über dem geöffneten Ordner steht „Zurück zu den Treffern“: es bringt Suchbegriff, Treffer und die Stelle in der Liste zurück, ohne neu zu suchen. „Nach oben“ führt in den echten übergeordneten Ordner. |
+| **Altes Verhalten** | Ordner in den Treffern ließen sich nur als Ganzes auswählen, nicht öffnen. |
+| **Vorher** | Ein Medienserver mit Suche (zum Beispiel Musik eines Interpreten in mehreren Ordnern). Im Preset-Dialog den Reiter „DLNA“ öffnen und den Medienserver wählen. |
+
+**Schritte**
+1. „Ganze Bibliothek“ wählen und den Namen eines Interpreten eingeben, der als Ordner und als Titel vorkommt.
+2. In den Treffern etwas nach unten scrollen und auf den Namen eines Ordners tippen (nicht auf „Auswählen“).
+3. Im geöffneten Ordner einen Unterordner öffnen.
+4. „Zurück zu den Treffern“ antippen.
+5. Einen Ordner in den Treffern über „Auswählen“ als Preset speichern.
+
+**Erwartet**
+- Schritt 2: die Treffer verschwinden sofort; der Ordner öffnet sich, der Pfad oben zeigt seine echten Elternordner, das Suchfeld ist leer.
+- Schritt 3: der Unterordner öffnet sich wie gewohnt; „Zurück zu den Treffern“ bleibt sichtbar.
+- Schritt 4: Suchbegriff und Treffer sind sofort wieder da, an derselben Stelle der Liste; es erscheint kein „Suche läuft“.
+- Schritt 5: das Preset spielt den ganzen Ordner, wie bisher.
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/DlnaBrowser.test.tsx` „folders among the results“). Ein Hardware-Test fehlt noch; einige Medienserver geben Ordnern in Suchtreffern eigene Kennungen, ob diese sich öffnen lassen, ist an echten Servern zu prüfen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
