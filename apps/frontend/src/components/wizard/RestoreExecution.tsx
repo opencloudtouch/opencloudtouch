@@ -1,6 +1,6 @@
 /**
  * RestoreExecution - Step-by-step restore progress view
- * Props, hooks, effect, handlers, request mapping and t() keys unchanged. JSX/classes/icons only.
+ * The result is kept in the wizard memory: coming back from the check shows it and does not start the restore again.
  * New keys (English defaults inline): restore.execution.running_hint, restore.execution.error_hint,
  * restore.execution.failed_title.
  */
@@ -11,12 +11,14 @@ import { translateStepLabel, translateStepMessage } from "../../utils/restoreMes
 import { useExecuteRestore } from "../../hooks/useRestore";
 import type {
   RestoreWizardRequest,
+  RestoreWizardResponse,
   RestoreStepResponse,
   BackupSetResponse,
 } from "../../api/restore";
 import { useEffect, type ReactElement } from "react";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
+import { useWizardState } from "../../hooks/useWizardState";
 
 interface RestoreExecutionProps {
   readonly stepNumber: number;
@@ -60,9 +62,15 @@ export default function RestoreExecution({
   onRunningChange,
 }: Readonly<RestoreExecutionProps>) {
   const { t } = useTranslation();
-  const { mutate: restore, data, isPending, error } = useExecuteRestore();
+  const { mutate: restore, data: runData, isPending, error } = useExecuteRestore();
+  const [savedData, setSavedData] = useWizardState<RestoreWizardResponse | null>(
+    "restore:result",
+    null
+  );
+  const data = runData ?? savedData;
 
   useEffect(() => {
+    if (savedData) return; // finished before: the user came back from the check
     const request: RestoreWizardRequest = {
       device_ip: deviceIp,
       device_id: deviceId,
@@ -79,8 +87,8 @@ export default function RestoreExecution({
         : null,
       skip_snapshot: false,
     };
-    restore(request);
-  }, [deviceIp, deviceId, restoreType, backupSet, restore]);
+    restore(request, { onSuccess: setSavedData });
+  }, [deviceIp, deviceId, restoreType, backupSet, restore, savedData, setSavedData]);
 
   useEffect(() => {
     onRunningChange?.(isPending);

@@ -2,7 +2,7 @@
  * Tests for RestoreExecution component — step-by-step restore progress
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 
@@ -58,7 +58,8 @@ describe("RestoreExecution", () => {
         restore_type: "clean",
         backup_set: null,
         skip_snapshot: false,
-      })
+      }),
+      expect.objectContaining({ onSuccess: expect.any(Function) })
     );
   });
 
@@ -195,5 +196,44 @@ describe("RestoreExecution", () => {
     expect(screen.getByText(/do not restart the device/i)).toBeInTheDocument();
     unmount();
     expect(onRunningChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("going back from the check shows the finished restore and does not start it again (plan W8)", async () => {
+    const result = {
+      success: true,
+      total_duration_seconds: 8.3,
+      steps: [
+        {
+          name: "config",
+          status: "completed",
+          message: "Done",
+          error: null,
+          duration_seconds: 8.3,
+        },
+      ],
+    };
+    // The mutation reports its result through the onSuccess option, as TanStack Query does
+    mockRestore.mockImplementationOnce((_request, options?: { onSuccess?: (r: unknown) => void }) =>
+      options?.onSuccess?.(result)
+    );
+    const onComplete = vi.fn();
+    const { WizardMemoryContext } = await import("../../src/hooks/useWizardState");
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    const memory = new Map<string, unknown>();
+    const ui = (
+      <WizardMemoryContext value={memory}>
+        <RestoreExecution {...defaultProps} onComplete={onComplete} />
+      </WizardMemoryContext>
+    );
+    const first = render(ui);
+    first.unmount();
+
+    // A fresh mount (the user came back from the check) has no mutation data of its own
+    render(ui);
+    expect(mockRestore).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/All steps completed successfully/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+    expect(onComplete).toHaveBeenCalledWith(result.steps);
   });
 });
