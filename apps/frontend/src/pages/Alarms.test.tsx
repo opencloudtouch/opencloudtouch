@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Alarms from "./Alarms";
 import * as api from "../api/alarms";
+import { i18next } from "../i18n";
 
 vi.mock("../hooks/useDevices", () => ({
   useDevices: () => ({
@@ -185,7 +186,7 @@ describe("Alarms", () => {
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue(list([ALARM]));
     view();
-    expect(await screen.findByRole("alert")).toHaveTextContent("offline");
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("alarms.error.load"));
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByTestId("alarm-item")).toBeInTheDocument();
     expect(load).toHaveBeenCalledTimes(2);
@@ -326,7 +327,7 @@ describe("Alarms", () => {
     view();
     fireEvent.click(await screen.findByTestId("alarm-add"));
     fireEvent.click(screen.getByTestId("alarm-save"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Device not found");
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("alarms.error.save"));
     expect(screen.getByTestId("alarm-form")).toBeInTheDocument();
   });
   describe("focus (SET-01, SET-02)", () => {
@@ -429,7 +430,7 @@ describe("Alarms", () => {
       del.focus();
       fireEvent.click(del);
       fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
-      expect(await screen.findByRole("alert")).toHaveTextContent("offline");
+      expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("alarms.error.delete"));
       expect(document.activeElement).toBe(del);
     });
   });

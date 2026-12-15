@@ -20,7 +20,7 @@ import {
   type Alarm,
   type AlarmIn,
 } from "../api/alarms";
-import { getErrorMessage } from "../api/types";
+import { userErrorMessage } from "../utils/errorMessages";
 import { Icon } from "../components/Icon";
 import "./Diagnostics.css";
 import "./Alarms.css";
@@ -78,6 +78,25 @@ function usePresetNames(deviceId: string): Record<number, string> {
   return names;
 }
 
+type AlarmAction = "load" | "save" | "delete" | "switchOn" | "switchOff";
+
+/**
+ * What failed and what stays as it was, then why and what to do next: all translated, never the
+ * raw server text (WCAG 3.3.1, 3.3.3). The technical detail only goes to the console.
+ */
+const alarmErrorMessage = (t: TFunction, action: AlarmAction, error: unknown) =>
+  `${t(`alarms.error.${action}`)} ${userErrorMessage(error)}`;
+
+/** A new error: alert with an icon, so the state is not told by colour alone. */
+function AlarmError({ text, className }: Readonly<{ text: string; className?: string }>) {
+  return (
+    <p className={`ui-field-error${className ? ` ${className}` : ""}`} role="alert">
+      {Icon.Alert(16)}
+      <span>{text}</span>
+    </p>
+  );
+}
+
 /** "Preset 2 · Radio Paradise", or "Preset 2" while the names are unknown. */
 const presetLabel = (t: TFunction, n: number, names: Record<number, string>) =>
   names[n] ? `${t("alarms.presetN", { n })} · ${names[n]}` : t("alarms.presetN", { n });
@@ -123,7 +142,7 @@ function AlarmForm({
     try {
       await onSave({ ...alarm, time_zone: browserZone() });
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(alarmErrorMessage(t, "save", err));
     } finally {
       setBusy(false);
     }
@@ -269,11 +288,7 @@ function AlarmForm({
           data-testid="alarm-raise"
         />
       </label>
-      {error && (
-        <p className="ui-field-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <AlarmError text={error} />}
       <div className="al-actions">
         <button
           type="submit"
@@ -297,6 +312,10 @@ function AlarmRow({
   alarm,
   deviceName,
   serverZone,
+  enabled,
+  pending,
+  status,
+  error,
   onToggle,
   onEdit,
   onDelete,
@@ -305,6 +324,14 @@ function AlarmRow({
   deviceName: string;
   /** For an alarm without a time zone. */
   serverZone: string;
+  /** State the switch shows: the requested one while a change is pending. */
+  enabled: boolean;
+  /** A change of the switch is on its way to the server. */
+  pending: boolean;
+  /** Text of the row's live region (empty until something happened). */
+  status: string;
+  /** Inline error of the last failed action of this row. */
+  error: string | null;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -316,19 +343,29 @@ function AlarmRow({
     alarm.duration == null
       ? t("alarms.playsUnlimited")
       : t("alarms.playsFor", { minutes: alarm.duration });
+  let hint = enabled ? "alarms.enabledHint.on" : "alarms.enabledHint.off";
+  if (pending) hint = enabled ? "alarms.enabledHint.pendingOn" : "alarms.enabledHint.pendingOff";
   return (
-    <li className={`al-item${alarm.enabled ? "" : " al-item--off"}`} data-testid="alarm-item">
+    <li className={`al-item${enabled ? "" : " al-item--off"}`} data-testid="alarm-item">
       <div className="al-head">
-        <span className="al-time" data-testid="alarm-time-of-day">
-          {time}
+        <span className="al-time-wrap">
+          <span className="al-time" data-testid="alarm-time-of-day">
+            {time}
+          </span>
+          {!enabled && (
+            <span className="ui-badge al-off-badge" data-testid="alarm-off-badge">
+              {t("alarms.offBadge")}
+            </span>
+          )}
         </span>
         <label className="al-switch">
           <span className="al-switch-text">
             <span className="al-switch-label" id={`al-sw-${alarm.id}`}>
               {t("alarms.enabled")}
             </span>
-            <span className="ui-field-hint" id={`al-hint-${alarm.id}`}>
-              {t(alarm.enabled ? "alarms.enabledHint.on" : "alarms.enabledHint.off")}
+            <span className="ui-field-hint al-switch-hint" id={`al-hint-${alarm.id}`}>
+              {pending && <span className="spinner-small" aria-hidden="true" />}
+              {t(hint)}
             </span>
           </span>
           <input
@@ -336,12 +373,19 @@ function AlarmRow({
             role="switch"
             aria-labelledby={`al-sw-${alarm.id}`}
             aria-describedby={`al-hint-${alarm.id}`}
-            checked={alarm.enabled ?? true}
+            checked={enabled}
+            aria-disabled={pending || undefined}
+            aria-busy={pending}
             onChange={onToggle}
             data-testid="alarm-enabled"
           />
         </label>
       </div>
+      {/* mounted empty with the row, filled after a change: announced reliably (WCAG 4.1.3) */}
+      <p className="visually-hidden" role="status">
+        {status}
+      </p>
+      {error && <AlarmError text={error} className="al-row-error" />}
       <div className="al-body">
         {days.length === 0 ? (
           <span className="al-once">{t("alarms.once")}</span>
@@ -417,7 +461,23 @@ export default function Alarms() {
   });
   const [editing, setEditing] = useState<{ id: number | null; alarm: AlarmIn } | null>(null);
   const [deleting, setDeleting] = useState<Alarm | null>(null);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  /** Text of the page's live region: saved or deleted (the form or row that did it is gone). */
+  const [status, setStatus] = useState("");
+  /** Requested switch state per alarm while its change is pending or the list not yet fresh. */
+  const [requested, setRequested] = useState<Record<number, boolean>>({});
+  const [rowStatus, setRowStatus] = useState<Record<number, string>>({});
+  const [rowError, setRowError] = useState<Record<number, string>>({});
+  const setFor = <T,>(
+    setter: (fn: (m: Record<number, T>) => Record<number, T>) => void,
+    id: number,
+    value: T | undefined
+  ) =>
+    setter((m) => {
+      const next = { ...m };
+      if (value === undefined) delete next[id];
+      else next[id] = value;
+      return next;
+    });
   const pageRef = useRef<HTMLDivElement>(null);
   // Focus after an action that removed the focused control: the first of these keys
   // (data-focus-key) that names an enabled control, else the page heading.
@@ -448,7 +508,7 @@ export default function Alarms() {
     // the form stays (busy) until the list is fresh, so the focus can go to the saved alarm's row
     await reload();
     setEditing(null);
-    setStatus({ ok: true, text: t("alarms.saved") });
+    setStatus(t("alarms.saved"));
     requestFocus(`edit-${id}`, "add");
   }
 
@@ -458,19 +518,42 @@ export default function Alarms() {
     requestFocus(id == null ? "add" : `edit-${id}`, "add");
   }
 
-  /** `focusAfter`: where the focus goes once the action succeeded and the list is fresh. */
-  async function run(action: () => Promise<unknown>, done: string, focusAfter?: string) {
-    setStatus(null);
-    let ok = false;
+  /**
+   * The switch shows the requested state at once (optimistic) and is busy until the server
+   * answered and the list is fresh; on failure it goes back and the row shows why. aria-disabled
+   * instead of disabled: the switch keeps the focus.
+   */
+  async function toggle(alarm: Alarm) {
+    if (alarm.id in requested) return;
+    const enabled = !(alarm.enabled ?? true);
+    setFor(setRequested, alarm.id, enabled);
+    setFor(setRowError, alarm.id, undefined);
+    setFor(setRowStatus, alarm.id, "");
     try {
-      await action();
-      ok = true;
-      setStatus({ ok: true, text: done });
+      await updateAlarm(alarm.id, { ...toInput(alarm), enabled });
+      await reload();
+      setFor(setRowStatus, alarm.id, enabled ? t("alarms.switchedOn") : t("alarms.switchedOff"));
     } catch (err) {
-      setStatus({ ok: false, text: getErrorMessage(err) });
+      setFor(setRowError, alarm.id, alarmErrorMessage(t, enabled ? "switchOn" : "switchOff", err));
+    } finally {
+      setFor(setRequested, alarm.id, undefined);
+    }
+  }
+
+  /** On success the focus goes to the row after it; on failure the row stays and shows why. */
+  async function remove(alarm: Alarm) {
+    setStatus("");
+    setFor(setRowError, alarm.id, undefined);
+    const focusAfter = successorOf(alarm);
+    try {
+      await deleteAlarm(alarm.id);
+    } catch (err) {
+      setFor(setRowError, alarm.id, alarmErrorMessage(t, "delete", err));
+      return;
     }
     await reload();
-    if (ok && focusAfter) requestFocus(focusAfter, "add");
+    setStatus(t("alarms.deleted"));
+    requestFocus(focusAfter, "add");
   }
 
   /** The row that takes the focus when `alarm` is deleted: the next one, else the previous one. */
@@ -503,14 +586,6 @@ export default function Alarms() {
       <p className="ui-small" data-testid="alarm-needs-oct">
         {t("alarms.needsOct")}
       </p>
-      {status &&
-        (status.ok ? (
-          <output className="ui-small">{status.text}</output>
-        ) : (
-          <p className="ui-field-error" role="alert">
-            {status.text}
-          </p>
-        ))}
       {editing ? (
         <AlarmForm
           key={editing.id ?? "new"}
@@ -538,13 +613,15 @@ export default function Alarms() {
           </button>
         )
       )}
+      {/* always mounted next to the add button and the form; text set after a save or delete */}
+      <p className="ui-small al-status" role="status" data-testid="alarm-status">
+        {status}
+      </p>
       <section className="dg-section" aria-label={t("alarms.title")}>
         {isLoading && <p className="ui-small">{t("alarms.loading")}</p>}
         {error && (
           <div className="al-error">
-            <p className="ui-field-error" role="alert">
-              {getErrorMessage(error)}
-            </p>
+            <AlarmError text={alarmErrorMessage(t, "load", error)} />
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -580,12 +657,11 @@ export default function Alarms() {
                 alarm={alarm}
                 deviceName={nameOf(alarm.device_id)}
                 serverZone={data?.time_zone ?? ""}
-                onToggle={() =>
-                  void run(
-                    () => updateAlarm(alarm.id, { ...toInput(alarm), enabled: !alarm.enabled }),
-                    alarm.enabled ? t("alarms.switchedOff") : t("alarms.switchedOn")
-                  )
-                }
+                enabled={requested[alarm.id] ?? alarm.enabled ?? true}
+                pending={alarm.id in requested}
+                status={rowStatus[alarm.id] ?? ""}
+                error={rowError[alarm.id] ?? null}
+                onToggle={() => void toggle(alarm)}
                 onEdit={() =>
                   setEditing({
                     id: alarm.id,
@@ -607,8 +683,7 @@ export default function Alarms() {
         onConfirm={() => {
           const target = deleting;
           setDeleting(null);
-          if (target)
-            void run(() => deleteAlarm(target.id), t("alarms.deleted"), successorOf(target));
+          if (target) void remove(target);
         }}
         onCancel={() => setDeleting(null)}
       />

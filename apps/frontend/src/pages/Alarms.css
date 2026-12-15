@@ -176,8 +176,22 @@
   border-radius: var(--border-radius-lg);
   background: var(--color-bg-card);
 }
-.al-item--off .al-body {
-  opacity: 0.55;
+/* switched off: the card recedes by its fills and border, never by dimming text (WCAG 1.4.3);
+   the "Off" badge and the switch say it in words and shape */
+.al-item--off {
+  border-style: dashed;
+  background: transparent;
+}
+.al-item--off .al-chip[data-on="true"] {
+  background: transparent;
+  border-color: var(--color-text-secondary);
+  color: var(--color-text-primary);
+}
+.al-time-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 .al-head {
   display: flex;
@@ -292,4 +306,58 @@
 }
 .al-form .btn[aria-disabled="true"] {
   cursor: progress;
+}
+
+/* switch while its change is on the way: it already shows the requested state */
+.al-switch input[role="switch"][aria-busy="true"] {
+  cursor: progress;
+}
+.al-switch-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.al-status:empty {
+  display: none;
+}
+.al-row-error {
+  margin: 0;
+}
+
+/* Forced colours (Windows contrast themes) drop backgrounds: draw every state with system colours
+   and borders so the switch thumb, chosen weekdays and chosen duration stay apart (WCAG 1.4.11) */
+@media (forced-colors: active) {
+  .al-switch input[role="switch"],
+  .al-chip,
+  .al-dur {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .al-switch input[role="switch"]::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .al-switch input[role="switch"]:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .al-switch input[role="switch"]:checked::before {
+    background: HighlightText;
+  }
+  .al-day-in:checked + .al-chip,
+  .al-chip[data-on="true"],
+  .al-item--off .al-chip[data-on="true"],
+  .al-dur[aria-pressed="true"] {
+    border: 2px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .al-switch input[role="switch"]:focus-visible,
+  .al-day-in:focus-visible + .al-chip,
+  .al-dur:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
