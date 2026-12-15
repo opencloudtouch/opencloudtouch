@@ -1471,7 +1471,9 @@
       "error": "Impossibile caricare la cartella.",
       "serverNotFound": "Server non trovato. Verifica che sia acceso.",
       "serverTimeout": "Il server non ha risposto. Riprova.",
-      "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore."
+      "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore.",
+      "flacNotice": "L'altoparlante riproduce FLAC solo in stereo a 8 o 16 bit fino a 48 kHz. Converti il brano sul server multimediale o scegline un altro.",
+      "loaded": "{{loaded}} voci caricate su {{total}}"
     },
     "search": {
       "clear": "Svuota il campo di ricerca",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Inserisci almeno 2 caratteri.",
       "searching": "Ricerca in corso",
-      "results": "Risultati: {{count}}",
+      "results": "Risultati per «{{term}}»: {{count}}",
       "noResults": "Nessun risultato.",
       "error": "La ricerca non è riuscita.",
       "unsupported": "Questo server non offre una ricerca. Il campo filtra la cartella aperta.",
       "moreHits": "Ci sono altri risultati – affina la ricerca.",
       "partial": "Non tutti i campi hanno risposto in tempo.",
-      "back": "Torna ai risultati",
+      "back": "Risultati di ricerca",
       "off": {
         "title": "La ricerca nella libreria è disattivata",
         "autoSlow": "Nessuna risposta entro {{seconds}} secondi nel test del {{date}}. Il campo filtra la cartella aperta.",
@@ -1498,7 +1500,9 @@
         "user": "L'hai disattivata nelle Impostazioni. Il campo filtra la cartella aperta.",
         "link": "Modifica nelle Impostazioni"
       },
-      "unsupportedTitle": "Nessuna ricerca disponibile"
+      "unsupportedTitle": "Nessuna ricerca disponibile",
+      "up": "Un livello su",
+      "lastOpened": "Aperto per ultimo"
     },
     "album": {
       "open": "Apri vista album"

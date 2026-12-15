@@ -1471,7 +1471,9 @@
       "error": "Nie udało się wczytać folderu.",
       "serverNotFound": "Nie znaleziono serwera. Sprawdź, czy jest włączony.",
       "serverTimeout": "Serwer nie odpowiedział. Spróbuj ponownie.",
-      "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom."
+      "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom.",
+      "flacNotice": "Głośnik odtwarza FLAC tylko jako 8- lub 16-bitowe stereo do 48 kHz. Przekonwertuj utwór na serwerze multimediów lub wybierz inny.",
+      "loaded": "Wczytano {{loaded}} z {{total}} pozycji"
     },
     "search": {
       "clear": "Wyczyść pole wyszukiwania",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Wpisz co najmniej 2 znaki.",
       "searching": "Wyszukiwanie",
-      "results": "Wyniki: {{count}}",
+      "results": "Wyniki dla „{{term}}”: {{count}}",
       "noResults": "Brak wyników.",
       "error": "Wyszukiwanie nie powiodło się.",
       "unsupported": "Ten serwer nie oferuje wyszukiwania. Pole filtruje otwarty folder.",
       "moreHits": "Jest więcej wyników – zawęź wyszukiwanie.",
       "partial": "Nie wszystkie pola odpowiedziały na czas.",
-      "back": "Wróć do wyników",
+      "back": "Wyniki wyszukiwania",
       "off": {
         "title": "Wyszukiwanie w bibliotece jest wyłączone",
         "autoSlow": "Brak odpowiedzi w ciągu {{seconds}} s podczas testu z {{date}}. Pole filtruje otwarty folder.",
@@ -1498,7 +1500,9 @@
         "user": "Wyłączono je w Ustawieniach. Pole filtruje otwarty folder.",
         "link": "Zmień w Ustawieniach"
       },
-      "unsupportedTitle": "Wyszukiwanie niedostępne"
+      "unsupportedTitle": "Wyszukiwanie niedostępne",
+      "up": "Poziom wyżej",
+      "lastOpened": "Ostatnio otwarte"
     },
     "album": {
       "open": "Otwórz widok albumu"

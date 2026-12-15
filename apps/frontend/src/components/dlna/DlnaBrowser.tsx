@@ -125,6 +125,8 @@ interface ActionProps {
   args: SelectArgs;
   rowRef?: (el: HTMLButtonElement | null) => void;
   folderEntry?: boolean;
+  /** The speaker cannot play it: the buttons stay, disabled. */
+  unplayable?: boolean;
 }
 
 function errorCode(error: unknown): string | undefined {
@@ -137,7 +139,14 @@ function errorText(t: TFunction, c: string | undefined, fallback: string) {
 }
 
 /** Select button of preset mode. */
-function SelectAction({ ctx, title, args, rowRef, folderEntry }: Readonly<ActionProps>) {
+function SelectAction({
+  ctx,
+  title,
+  args,
+  rowRef,
+  folderEntry,
+  unplayable,
+}: Readonly<ActionProps>) {
   const { t } = useTranslation();
   return (
     <button
@@ -147,7 +156,7 @@ function SelectAction({ ctx, title, args, rowRef, folderEntry }: Readonly<Action
         title,
       })}
       ref={rowRef}
-      disabled={ctx.busy}
+      disabled={ctx.busy || unplayable}
       onClick={() => ctx.onSelect(...args)}
     >
       {Icon.Check(18)}
@@ -157,7 +166,15 @@ function SelectAction({ ctx, title, args, rowRef, folderEntry }: Readonly<Action
 }
 
 /** Play button (and "Save as preset") of play mode. */
-function PlayActions({ ctx, id, title, args, rowRef, folderEntry }: Readonly<ActionProps>) {
+function PlayActions({
+  ctx,
+  id,
+  title,
+  args,
+  rowRef,
+  folderEntry,
+  unplayable,
+}: Readonly<ActionProps>) {
   const { t } = useTranslation();
   const { locked, onSelect, onSaveAs } = ctx;
   const starting = ctx.rowPlay(id) === "starting";
@@ -171,7 +188,7 @@ function PlayActions({ ctx, id, title, args, rowRef, folderEntry }: Readonly<Act
         // The started button stays focusable (aria-disabled): the focus remains on it.
         aria-disabled={starting || undefined}
         ref={rowRef}
-        disabled={locked && !starting}
+        disabled={(locked && !starting) || unplayable}
         onClick={starting ? undefined : () => onSelect(...args)}
       >
         {starting ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
@@ -182,7 +199,7 @@ function PlayActions({ ctx, id, title, args, rowRef, folderEntry }: Readonly<Act
           type="button"
           className="btn btn-secondary btn-sm"
           aria-label={t("browse.saveLabel", { title })}
-          disabled={locked}
+          disabled={locked || unplayable}
           onClick={() => onSaveAs(...args)}
         >
           {Icon.Save(18)}
@@ -211,7 +228,32 @@ function RowBadge({ ctx, id }: Readonly<{ ctx: RowCtx; id: string }>) {
 function Unplayable({ item }: Readonly<{ item: DlnaItem }>) {
   const { t } = useTranslation();
   if (!isUnsupportedFlac(item)) return null;
-  return <small className="dlb-line dlb-artist">{t("dlna.browser.unplayable")}</small>;
+  return (
+    <small className="dlb-line">
+      <span className="ui-badge ui-badge--warning ui-badge--small">
+        <span className="ui-badge-icon" aria-hidden="true">
+          {Icon.Alert(14)}
+        </span>
+        {t("dlna.browser.unplayable")}
+      </span>
+    </small>
+  );
+}
+
+/** Once below a list that holds a track the speaker cannot play: why, and what to do. */
+function FlacNotice({ items }: Readonly<{ items: DlnaItem[] }>) {
+  const { t } = useTranslation();
+  if (!items.some(isUnsupportedFlac)) return null;
+  return (
+    <output className="wz-status wz-status--warning">
+      <span className="wz-icon" aria-hidden="true">
+        {Icon.Alert(22)}
+      </span>
+      <span className="wz-status-body">
+        <span className="wz-status-text">{t("dlna.browser.flacNotice")}</span>
+      </span>
+    </output>
+  );
 }
 
 function Loading(props: Readonly<{ "aria-busy"?: "true"; "aria-live"?: "polite" }>) {
@@ -256,7 +298,12 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
   // The response names no parent folder: artist and album place the result.
   const where = [item.artist, item.album].filter(Boolean).join(" · ");
   return (
-    <li className="dlb-row" data-play={ctx.rowPlay(item.id)}>
+    <li
+      className="dlb-row"
+      data-play={ctx.rowPlay(item.id)}
+      data-unplayable={isUnsupportedFlac(item) || undefined}
+      data-last-opened={(item.is_container && focused) || undefined}
+    >
       <Cover url={item.album_art_url} />
       {item.is_container ? (
         <button
@@ -267,6 +314,14 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
           onClick={() => onOpen(item.id)}
         >
           {Icon.Folder(18)} {item.title}
+          {focused && (
+            <small className="dlb-opened">
+              {Icon.History(13)} {t("dlna.search.lastOpened")}
+            </small>
+          )}
+          <span className="dlb-chev" aria-hidden="true">
+            {Icon.ChevronRight(18)}
+          </span>
         </button>
       ) : (
         <span className="dlb-title">
@@ -276,7 +331,13 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
           <Unplayable item={item} />
         </span>
       )}
-      <RowAction ctx={ctx} id={item.id} title={item.title} args={[item, item.parent_id]} />
+      <RowAction
+        ctx={ctx}
+        id={item.id}
+        title={item.title}
+        args={[item, item.parent_id]}
+        unplayable={isUnsupportedFlac(item)}
+      />
     </li>
   );
 }
@@ -294,7 +355,11 @@ interface FolderRowProps {
 function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderRowProps>) {
   const { t } = useTranslation();
   return (
-    <li className="dlb-row" data-play={ctx.rowPlay(item.id)}>
+    <li
+      className="dlb-row"
+      data-play={ctx.rowPlay(item.id)}
+      data-unplayable={isUnsupportedFlac(item) || undefined}
+    >
       <Cover url={item.album_art_url} />
       {item.is_container ? (
         <button
@@ -319,6 +384,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
         title={item.title}
         args={[item, objectId, index]}
         rowRef={focused ? focusRow : undefined}
+        unplayable={isUnsupportedFlac(item)}
       />
     </li>
   );
@@ -335,6 +401,8 @@ interface NavProps {
   openFolder: (id: string) => void;
   onBusyChange: (busy: boolean) => void;
   onError: (error: unknown) => void;
+  /** The way up sits in the search bar instead (a folder opened from the results). */
+  hideUp?: boolean;
 }
 
 /** One row: up, the path (never wraps), the album view. Narrow screens hide the middle crumbs. */
@@ -349,13 +417,14 @@ function BrowserNav({
   openFolder,
   onBusyChange,
   onError,
+  hideUp,
 }: Readonly<NavProps>) {
   const { t } = useTranslation();
   const crumbs = [{ object_id: "0", title: serverName }, ...path];
   const allServers = onAllServers && t("dlna.pane.allServers");
   const nav = (
     <nav className="rs-nav" aria-label={t("dlna.browser.breadcrumb")}>
-      {path.length > 0 && (
+      {path.length > 0 && !hideUp && (
         <button
           type="button"
           className="btn btn-ghost btn-icon"
@@ -588,7 +657,8 @@ type SearchQuery = ReturnType<typeof useDlnaSearch>;
 function SearchStatusText({
   tooShort,
   search,
-}: Readonly<{ tooShort: boolean; search: SearchQuery }>) {
+  term,
+}: Readonly<{ tooShort: boolean; search: SearchQuery; term: string }>) {
   const { t } = useTranslation();
   const count = search.data?.items.length ?? 0;
   if (tooShort) return <span className="dlb-empty">{t("dlna.search.minLength")}</span>;
@@ -602,9 +672,7 @@ function SearchStatusText({
   if (search.data && count === 0) {
     return <span className="dlb-empty">{t("dlna.search.noResults")}</span>;
   }
-  return (
-    count > 0 && <span className="visually-hidden">{t("dlna.search.results", { count })}</span>
-  );
+  return count > 0 && <span className="ui-small">{t("dlna.search.results", { count, term })}</span>;
 }
 
 interface SearchViewProps {
@@ -622,7 +690,7 @@ function SearchView({ field, ctx, focusId, onOpen }: Readonly<SearchViewProps>) 
   return (
     <>
       <output>
-        <SearchStatusText tooShort={tooShort} search={search} />
+        <SearchStatusText tooShort={tooShort} search={search} term={field.term} />
       </output>
       {!tooShort && search.isError && !search.data && !unsupported && (
         <RetryAlert
@@ -646,6 +714,7 @@ function SearchView({ field, ctx, focusId, onOpen }: Readonly<SearchViewProps>) 
           ))}
         </ul>
       )}
+      {!tooShort && <FlacNotice items={found} />}
       {!tooShort && search.data?.more_hits && (
         <p className="ui-small">{t("dlna.search.moreHits")}</p>
       )}
@@ -785,6 +854,7 @@ function FolderView({
           ))}
         </ul>
       )}
+      <FlacNotice items={shown} />
     </>
   );
 }
@@ -794,10 +864,19 @@ interface PagerProps {
   code?: string;
   fetchNextPage: () => void;
   isFetchingNextPage: boolean;
+  loaded: number;
+  total?: number | null;
 }
 
 /** Below the list: the next page's progress, its failure and the way to load more. */
-function Pager({ paging, code, fetchNextPage, isFetchingNextPage }: Readonly<PagerProps>) {
+function Pager({
+  paging,
+  code,
+  fetchNextPage,
+  isFetchingNextPage,
+  loaded,
+  total,
+}: Readonly<PagerProps>) {
   const { t } = useTranslation();
   const { hasNextPage, pageFailed, canObserve, sentinelRef } = paging;
   const sentinel = canObserve && !pageFailed;
@@ -820,6 +899,11 @@ function Pager({ paging, code, fetchNextPage, isFetchingNextPage }: Readonly<Pag
           {t("dlna.browser.loadMore")}
         </button>
       )}
+      {hasNextPage && total ? (
+        <p className="ui-small dlb-count" aria-live="polite">
+          {t("dlna.browser.loaded", { loaded, total })}
+        </p>
+      ) : null}
     </>
   );
 }
@@ -1120,6 +1204,8 @@ export default function DlnaBrowser({
   const paging = useFolderPaging(folder, { searchMode, stale, needle, focusId: nav.focusId });
   useScrollToTop(rootRef, nav.toTopRef, stale, folder.data);
 
+  // A folder opened from the search results: the way back and the way up sit side by side.
+  const inOpenedFolder = field.parked !== null && !searchMode;
   const list = uniqueItems(folder.data?.pages);
   const shown = matchItems(list, needle);
   const current = path.at(-1);
@@ -1140,12 +1226,24 @@ export default function DlnaBrowser({
         openFolder={nav.openFolder}
         onBusyChange={setAlbumBusy}
         onError={nav.setAlbumError}
+        hideUp={inOpenedFolder}
       />
       <AlbumError error={nav.albumError} />
-      {field.parked !== null && !searchMode && (
-        <button type="button" className="btn btn-ghost dlb-back" onClick={backToSearch}>
-          {Icon.ArrowLeft(18)} {t("dlna.search.back")}
-        </button>
+      {inOpenedFolder && (
+        <div className="dlb-ctx">
+          <button type="button" className="btn btn-secondary dlb-ret" onClick={backToSearch}>
+            {Icon.Search(18)} {t("dlna.search.back")}
+          </button>
+          {path.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => nav.go(path.slice(0, -1))}
+            >
+              {Icon.ArrowUp(18)} {t("dlna.search.up")}
+            </button>
+          )}
+        </div>
       )}
       {list.length > 0 && <FilterSection serverId={serverId} field={field} />}
       {nav.notice && <ObjectGoneNote />}
@@ -1182,6 +1280,8 @@ export default function DlnaBrowser({
         code={nav.code}
         fetchNextPage={() => void folder.fetchNextPage()}
         isFetchingNextPage={folder.isFetchingNextPage}
+        loaded={list.length}
+        total={folder.data?.pages.at(-1)?.total_matches}
       />
     </div>
   );

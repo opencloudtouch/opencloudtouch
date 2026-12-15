@@ -99,6 +99,14 @@ export const Icon = {
         <path d="M19 12H5" />
       </>
     ),
+  ArrowUp: (s = 18) =>
+    svg(
+      s,
+      <>
+        <path d="m5 12 7-7 7 7" />
+        <path d="M12 19V5" />
+      </>
+    ),
   ArrowRight: (s = 18) =>
     svg(
       s,

@@ -1471,7 +1471,9 @@
       "error": "Não foi possível carregar a pasta.",
       "serverNotFound": "Servidor não encontrado. Verifique se está ligado.",
       "serverTimeout": "O servidor não respondeu. Tente novamente.",
-      "objectGone": "Essa pasta não existe mais. Mostrando o nível superior."
+      "objectGone": "Essa pasta não existe mais. Mostrando o nível superior.",
+      "flacNotice": "O alto-falante toca FLAC apenas em estéreo de 8 ou 16 bits até 48 kHz. Converta a faixa no servidor de mídia ou escolha outra.",
+      "loaded": "{{loaded}} de {{total}} itens carregados"
     },
     "search": {
       "clear": "Limpar campo de busca",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Digite pelo menos 2 caracteres.",
       "searching": "Pesquisando",
-      "results": "Resultados: {{count}}",
+      "results": "Resultados para “{{term}}”: {{count}}",
       "noResults": "Nenhum resultado.",
       "error": "A pesquisa falhou.",
       "unsupported": "Este servidor não oferece busca. O campo filtra a pasta aberta.",
       "moreHits": "Há mais resultados – refine a pesquisa.",
       "partial": "Nem todos os campos responderam a tempo.",
-      "back": "Voltar aos resultados",
+      "back": "Resultados da busca",
       "off": {
         "title": "A busca na biblioteca está desligada",
         "autoSlow": "Sem resposta em {{seconds}} segundos no teste de {{date}}. O campo filtra a pasta aberta.",
@@ -1498,7 +1500,9 @@
         "user": "Você a desligou nas Configurações. O campo filtra a pasta aberta.",
         "link": "Alterar nas Configurações"
       },
-      "unsupportedTitle": "Busca indisponível"
+      "unsupportedTitle": "Busca indisponível",
+      "up": "Subir um nível",
+      "lastOpened": "Aberto por último"
     },
     "album": {
       "open": "Abrir visualização do álbum"

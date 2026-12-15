@@ -1471,7 +1471,9 @@
       "error": "Mappen kunde inte läsas in.",
       "serverNotFound": "Servern hittades inte. Kontrollera att den är påslagen.",
       "serverTimeout": "Servern svarade inte. Försök igen.",
-      "objectGone": "Den mappen finns inte längre. Den översta nivån visas."
+      "objectGone": "Den mappen finns inte längre. Den översta nivån visas.",
+      "flacNotice": "Högtalaren spelar bara FLAC som 8- eller 16-bitars stereo upp till 48 kHz. Konvertera spåret på medieservern eller välj ett annat.",
+      "loaded": "{{loaded}} av {{total}} poster inlästa"
     },
     "search": {
       "clear": "Rensa sökfältet",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Ange minst 2 tecken.",
       "searching": "Söker",
-      "results": "Resultat: {{count}}",
+      "results": "Resultat för ”{{term}}”: {{count}}",
       "noResults": "Inga resultat.",
       "error": "Sökningen misslyckades.",
       "unsupported": "Den här servern erbjuder ingen sökning. Fältet filtrerar den öppna mappen.",
       "moreHits": "Det finns fler träffar – förfina sökningen.",
       "partial": "Alla fält svarade inte i tid.",
-      "back": "Tillbaka till träffarna",
+      "back": "Sökresultat",
       "off": {
         "title": "Biblioteksökningen är avstängd",
         "autoSlow": "Inget svar inom {{seconds}} sekunder vid testet {{date}}. Fältet filtrerar den öppna mappen.",
@@ -1498,7 +1500,9 @@
         "user": "Du stängde av den i Inställningar. Fältet filtrerar den öppna mappen.",
         "link": "Ändra i Inställningar"
       },
-      "unsupportedTitle": "Ingen sökning tillgänglig"
+      "unsupportedTitle": "Ingen sökning tillgänglig",
+      "up": "En nivå upp",
+      "lastOpened": "Senast öppnad"
     },
     "album": {
       "open": "Öppna albumvy"

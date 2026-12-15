@@ -1871,6 +1871,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T72 — Medienserver-Browser: nicht abspielbare Titel, Zähler, Weg zurück zur Suche
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Ein Titel, den der Lautsprecher nicht abspielen kann (hochauflösendes FLAC), steht gedämpft in der Liste, trägt das gelbe Schild „Auf dem Lautsprecher nicht abspielbar“ mit Warndreieck, sein Knopf „Auswählen“/„Abspielen“ ist ausgegraut, und unter der Liste erklärt ein gelb umrandeter Hinweis die Grenze (FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz). (2) Hat ein Ordner mehr als eine Seite, steht unter der Liste „50 von 128 Einträgen geladen“. (3) Die Trefferzahl der Suche ist sichtbar: „Treffer für „blue“: 12“. (4) Wurde ein Ordner aus den Suchergebnissen geöffnet, stehen oben zwei Knöpfe nebeneinander: „Suchergebnisse“ (Lupe, blau umrandet) und „Eine Ebene hoch“ (Pfeil nach oben); der Zurück-Pfeil im Pfad entfällt dann. Beim Zurückkehren trägt der zuletzt geöffnete Ordner „Zuletzt geöffnet“ mit Uhr-Symbol und einen Rahmen. Ordnerzeilen in den Treffern haben am Ende einen Pfeil „>“. |
+| **Altes Verhalten** | (1) Der Knopf war bedienbar; ein Klick zeigte erst danach den Hinweis, dass der Titel nicht gespeichert wird; das Schild war nur ein grauer Text. (2) Kein Zähler. (3) Die Trefferzahl wurde nur vorgelesen. (4) Ein einziger Knopf „Zurück zu den Treffern“ und der Pfeil im Pfad; kein Marker am zuletzt geöffneten Ordner. |
+| **Vorher** | Ein eingerichteter Lautsprecher, ein Medienserver mit Bibliothekssuche und einer FLAC-Datei mit 24 Bit/96 kHz; ein Ordner mit mehr als 50 Einträgen. |
+
+**Schritte**
+1. „Durchsuchen“ > „DLNA“ > den Server öffnen, den Ordner mit der FLAC-Datei öffnen.
+2. Den Ordner mit mehr als 50 Einträgen öffnen und ganz nach unten blättern.
+3. „Ganze Bibliothek“ wählen und nach einem Wort suchen, das auch Ordner trifft.
+4. Einen Ordner aus den Treffern öffnen. Dann „Eine Ebene hoch“, danach „Suchergebnisse“ drücken.
+
+**Erwartet**
+- Schritt 1: die FLAC-Zeile ist gedämpft, trägt das Schild mit Warndreieck, „Auswählen“ ist ausgegraut; unter der Liste steht der gelbe Hinweis mit dem Satz zu 8/16 Bit und 48 kHz. Andere Titel bleiben bedienbar.
+- Schritt 2: unter dem Knopf „Mehr laden“ (oder nach dem Nachladen) steht „N von M Einträgen geladen“; die Zahl wächst mit dem Nachladen.
+- Schritt 3: über den Treffern steht „Treffer für „…“: N“.
+- Schritt 4: im geöffneten Ordner sind „Suchergebnisse“ und „Eine Ebene hoch“ gleich hoch (mindestens 44 px) nebeneinander. „Eine Ebene hoch“ zeigt alle Einträge des Elternordners; „Suchergebnisse“ bleibt dabei stehen. „Suchergebnisse“ bringt dieselbe Trefferliste mit demselben Suchwort und an derselben Stelle zurück, ohne neue Suche; der zuletzt geöffnete Ordner trägt „Zuletzt geöffnet“.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`, `tests/unit/DlnaPane.test.tsx`, Cypress `tests/e2e/dlna-preset.cy.ts`. Hardware: `tests/hardware-pw/dlna-browser-redesign.spec.ts` (nur lesend, deckt Schritt 2 bis 4 ab); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

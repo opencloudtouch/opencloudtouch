@@ -1471,7 +1471,9 @@
       "error": "Le dossier n'a pas pu être chargé.",
       "serverNotFound": "Serveur introuvable. Vérifie qu'il est allumé.",
       "serverTimeout": "Le serveur n'a pas répondu. Réessaie.",
-      "objectGone": "Ce dossier n'existe plus. Affichage du niveau supérieur."
+      "objectGone": "Ce dossier n'existe plus. Affichage du niveau supérieur.",
+      "flacNotice": "L'enceinte lit le FLAC uniquement en stéréo 8 ou 16 bits jusqu'à 48 kHz. Convertis le morceau sur le serveur multimédia ou choisis-en un autre.",
+      "loaded": "{{loaded}} entrées chargées sur {{total}}"
     },
     "search": {
       "clear": "Effacer le champ de recherche",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Saisissez au moins 2 caractères.",
       "searching": "Recherche en cours",
-      "results": "Résultats : {{count}}",
+      "results": "Résultats pour « {{term}} » : {{count}}",
       "noResults": "Aucun résultat.",
       "error": "La recherche a échoué.",
       "unsupported": "Ce serveur ne propose pas de recherche. Le champ filtre le dossier ouvert.",
       "moreHits": "Il y a d'autres résultats – affinez la recherche.",
       "partial": "Tous les champs n'ont pas répondu à temps.",
-      "back": "Retour aux résultats",
+      "back": "Résultats de recherche",
       "off": {
         "title": "La recherche dans la bibliothèque est désactivée",
         "autoSlow": "Aucune réponse en {{seconds}} secondes lors du test du {{date}}. Le champ filtre le dossier ouvert.",
@@ -1498,7 +1500,9 @@
         "user": "Vous l'avez désactivée dans les Réglages. Le champ filtre le dossier ouvert.",
         "link": "Modifier dans les Réglages"
       },
-      "unsupportedTitle": "Aucune recherche disponible"
+      "unsupportedTitle": "Aucune recherche disponible",
+      "up": "Remonter d’un niveau",
+      "lastOpened": "Ouvert en dernier"
     },
     "album": {
       "open": "Ouvrir la vue album"

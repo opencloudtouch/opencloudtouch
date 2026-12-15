@@ -1471,7 +1471,9 @@
       "error": "Der Ordner konnte nicht geladen werden.",
       "serverNotFound": "Server nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
-      "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt."
+      "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt.",
+      "flacNotice": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Wandle den Titel auf dem Medienserver um oder wähle einen anderen.",
+      "loaded": "{{loaded}} von {{total}} Einträgen geladen"
     },
     "search": {
       "clear": "Suchfeld leeren",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Mindestens 2 Zeichen eingeben.",
       "searching": "Suche läuft",
-      "results": "Treffer: {{count}}",
+      "results": "Treffer für „{{term}}“: {{count}}",
       "noResults": "Keine Treffer.",
       "error": "Die Suche ist fehlgeschlagen.",
       "unsupported": "Dieser Server bietet keine Suche an. Das Feld filtert den offenen Ordner.",
       "moreHits": "Mehr Treffer vorhanden – Suche verfeinern.",
       "partial": "Nicht alle Felder haben rechtzeitig geantwortet.",
-      "back": "Zurück zu den Treffern",
+      "back": "Suchergebnisse",
       "off": {
         "title": "Bibliothekssuche ist ausgeschaltet",
         "autoSlow": "Keine Antwort innerhalb von {{seconds}} Sekunden beim Test am {{date}}. Das Feld filtert den offenen Ordner.",
@@ -1498,7 +1500,9 @@
         "user": "Du hast sie in den Einstellungen ausgeschaltet. Das Feld filtert den offenen Ordner.",
         "link": "In den Einstellungen ändern"
       },
-      "unsupportedTitle": "Keine Suche verfügbar"
+      "unsupportedTitle": "Keine Suche verfügbar",
+      "up": "Eine Ebene hoch",
+      "lastOpened": "Zuletzt geöffnet"
     },
     "album": {
       "open": "Albumansicht öffnen"

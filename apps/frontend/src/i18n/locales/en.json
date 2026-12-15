@@ -1471,7 +1471,9 @@
       "error": "The folder could not be loaded.",
       "serverNotFound": "Server not found. Check that it is switched on.",
       "serverTimeout": "The server did not answer. Try again.",
-      "objectGone": "That folder no longer exists. Showing the top level."
+      "objectGone": "That folder no longer exists. Showing the top level.",
+      "flacNotice": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. Convert the track on the media server or choose another one.",
+      "loaded": "{{loaded}} of {{total}} entries loaded"
     },
     "search": {
       "clear": "Clear search field",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Enter at least 2 characters.",
       "searching": "Searching",
-      "results": "Results: {{count}}",
+      "results": "Results for “{{term}}”: {{count}}",
       "noResults": "No results.",
       "error": "The search failed.",
       "unsupported": "This server does not offer a search. The field filters the open folder.",
       "moreHits": "More hits available – refine your search.",
       "partial": "Not every field answered in time.",
-      "back": "Back to results",
+      "back": "Search results",
       "off": {
         "title": "Library search is switched off",
         "autoSlow": "No answer within {{seconds}} seconds when tested on {{date}}. The field filters the open folder.",
@@ -1498,7 +1500,9 @@
         "user": "You switched it off in Settings. The field filters the open folder.",
         "link": "Change in Settings"
       },
-      "unsupportedTitle": "No search available"
+      "unsupportedTitle": "No search available",
+      "up": "One level up",
+      "lastOpened": "Last opened"
     },
     "album": {
       "open": "Open album view"

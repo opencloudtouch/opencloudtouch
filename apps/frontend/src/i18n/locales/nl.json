@@ -1471,7 +1471,9 @@
       "error": "De map kon niet worden geladen.",
       "serverNotFound": "Server niet gevonden. Controleer of hij aan staat.",
       "serverTimeout": "De server antwoordde niet. Probeer het opnieuw.",
-      "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond."
+      "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond.",
+      "flacNotice": "De speaker speelt FLAC alleen af als 8- of 16-bit stereo tot 48 kHz. Zet het nummer op de mediaserver om of kies een ander nummer.",
+      "loaded": "{{loaded}} van {{total}} items geladen"
     },
     "search": {
       "clear": "Zoekveld wissen",
@@ -1483,13 +1485,13 @@
       },
       "minLength": "Voer minstens 2 tekens in.",
       "searching": "Bezig met zoeken",
-      "results": "Resultaten: {{count}}",
+      "results": "Resultaten voor “{{term}}”: {{count}}",
       "noResults": "Geen resultaten.",
       "error": "Het zoeken is mislukt.",
       "unsupported": "Deze server biedt geen zoekfunctie. Het veld filtert de geopende map.",
       "moreHits": "Er zijn meer treffers – verfijn je zoekopdracht.",
       "partial": "Niet elk veld antwoordde op tijd.",
-      "back": "Terug naar resultaten",
+      "back": "Zoekresultaten",
       "off": {
         "title": "Bibliotheek zoeken staat uit",
         "autoSlow": "Geen antwoord binnen {{seconds}} seconden bij de test van {{date}}. Het veld filtert de geopende map.",
@@ -1498,7 +1500,9 @@
         "user": "Je hebt het uitgezet in Instellingen. Het veld filtert de geopende map.",
         "link": "Wijzigen in Instellingen"
       },
-      "unsupportedTitle": "Geen zoekfunctie beschikbaar"
+      "unsupportedTitle": "Geen zoekfunctie beschikbaar",
+      "up": "Een niveau omhoog",
+      "lastOpened": "Laatst geopend"
     },
     "album": {
       "open": "Albumweergave openen"
