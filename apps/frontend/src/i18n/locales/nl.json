@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Mediabibliotheek"
+      "storedMusic": "Mediabibliotheek",
+      "local": "Speelt eigen bron (cd, radio of AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Er is iets misgegaan.",
       "unknownWithCode": "Er is iets misgegaan (code: {{code}}).",
+      "zone_master_plays_local": "De eigen bron van de console kan niet met andere speakers worden gedeeld.",
       "device_not_found": "Het apparaat is niet gevonden.",
       "device_unreachable": "Het apparaat is niet bereikbaar. Controleer of het is ingeschakeld en met het netwerk is verbonden. De actie is niet uitgevoerd. Probeer het opnieuw zodra het weer online is.",
       "not_found": "De gevraagde bron is niet gevonden.",

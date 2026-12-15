@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "メディアライブラリ"
+      "storedMusic": "メディアライブラリ",
+      "local": "本体のソースを再生中（CD、ラジオ、AUX）"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "問題が発生しました。",
       "unknownWithCode": "問題が発生しました（コード: {{code}}）。",
+      "zone_master_plays_local": "本体のソースは他のスピーカーと共有できません。",
       "device_not_found": "デバイスが見つかりません。",
       "device_unreachable": "デバイスに接続できません。電源が入っていて、ネットワークに接続されているか確認してください。 操作は実行されませんでした。オンラインに戻ったら、もう一度お試しください。",
       "not_found": "要求されたリソースが見つかりません。",

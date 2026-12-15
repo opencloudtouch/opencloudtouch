@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Médiathèque"
+      "storedMusic": "Médiathèque",
+      "local": "Joue sa propre source (CD, radio ou AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Une erreur s'est produite.",
       "unknownWithCode": "Une erreur s'est produite (code : {{code}}).",
+      "zone_master_plays_local": "La source propre de la console ne peut pas être partagée avec d'autres enceintes.",
       "device_not_found": "L'appareil est introuvable.",
       "device_unreachable": "L'appareil est injoignable. Vérifiez qu'il est allumé et connecté au réseau. L'action n'a pas été exécutée. Réessayez dès qu'il est de nouveau en ligne.",
       "not_found": "La ressource demandée est introuvable.",

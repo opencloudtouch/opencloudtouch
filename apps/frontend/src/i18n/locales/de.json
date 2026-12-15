@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Mediathek"
+      "storedMusic": "Mediathek",
+      "local": "Spielt eigene Quelle (CD, Radio oder AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Etwas ist schiefgelaufen.",
       "unknownWithCode": "Etwas ist schiefgelaufen (Code: {{code}}).",
+      "zone_master_plays_local": "Die eigene Quelle der Konsole kann nicht mit anderen Lautsprechern geteilt werden.",
       "device_not_found": "Das Gerät wurde nicht gefunden.",
       "device_unreachable": "Das Gerät ist nicht erreichbar. Prüfe, ob es eingeschaltet und mit dem Netzwerk verbunden ist. Die Aktion wurde nicht ausgeführt. Versuche es erneut, sobald es wieder online ist.",
       "not_found": "Die angeforderte Ressource wurde nicht gefunden.",

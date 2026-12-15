@@ -291,3 +291,32 @@ class TestZoneToStatusMasterInjection:
         assert len(result.members) == 2
         master_count = sum(1 for m in result.members if m.role == "master")
         assert master_count == 1
+
+
+class TestMasterListedAsOwnMember:
+    """Wave, 2026-12-15: about 2 minutes after forming, the master listed itself."""
+
+    FRAMES = (
+        '<zone master="WAVE"><member ipaddress="192.168.1.79">TEST</member></zone>',
+        '<zone master="WAVE"><member ipaddress="192.168.1.79">TEST</member>'
+        '<member ipaddress="192.168.1.82">WAVE</member></zone>',
+    )
+
+    @pytest.mark.asyncio
+    async def test_both_frames_give_the_same_zone(self):
+        from xml.etree.ElementTree import fromstring
+
+        from bosesoundtouchapi.models import Zone
+
+        results = []
+        for frame in self.FRAMES:
+            client = _make_client()
+            client._client.GetZoneStatus.return_value = Zone(root=fromstring(frame))
+            results.append(await client.get_zone_status())
+
+        for result in results:
+            assert result is not None
+            assert result.master_id == "WAVE"
+            roles = {m.device_id: m.role for m in result.members}
+            assert roles == {"WAVE": "master", "TEST": "slave"}
+            assert len(result.members) == 2

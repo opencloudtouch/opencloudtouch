@@ -175,6 +175,21 @@ describe("NowPlaying Component", () => {
     });
   });
 
+  describe("Wave console source (LOCAL)", () => {
+    // Wave, 2026-12-15: CD, DAB+, AM/FM and console AUX all report source LOCAL without a play status
+    it("says that the speaker plays its own source and shows no stock picture", () => {
+      const { container } = render(
+        <NowPlaying nowPlaying={{ play_status: "STOP_STATE", source: "LOCAL" }} />
+      );
+
+      expect(screen.getByText("Plays its own source (CD, radio or AUX)")).toBeInTheDocument();
+      expect(screen.queryByText("No station")).not.toBeInTheDocument();
+      expect(container.querySelector(".np-art--none")).toBeInTheDocument();
+      expect(container.querySelector("img")).not.toBeInTheDocument();
+      expect(container.querySelector(".np-track")).not.toBeInTheDocument();
+    });
+  });
+
   describe("Missing Data Handling", () => {
     it('should show "No station" when station not provided', () => {
       const nowPlaying = {

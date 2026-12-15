@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Biblioteka multimediów"
+      "storedMusic": "Biblioteka multimediów",
+      "local": "Odtwarza własne źródło (CD, radio lub AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Coś poszło nie tak.",
       "unknownWithCode": "Coś poszło nie tak (kod: {{code}}).",
+      "zone_master_plays_local": "Własnego źródła konsoli nie można udostępnić innym głośnikom.",
       "device_not_found": "Nie znaleziono urządzenia.",
       "device_unreachable": "Urządzenie jest nieosiągalne. Sprawdź, czy jest włączone i połączone z siecią. Akcja nie została wykonana. Spróbuj ponownie, gdy urządzenie będzie znów online.",
       "not_found": "Nie znaleziono żądanego zasobu.",

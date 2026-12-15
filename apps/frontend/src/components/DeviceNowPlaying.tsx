@@ -48,6 +48,19 @@ export function DeviceNowPlaying({
   presetName,
 }: Readonly<DeviceNowPlayingProps>) {
   const { t } = useTranslation();
+  // The Wave console's own source (CD, DAB+, AM/FM, AUX) reports no play status and no track
+  if (!loading && nowPlaying?.source === "LOCAL") {
+    return (
+      <div className="dnp">
+        <span className="ui-source dnp-icon" aria-hidden="true">
+          {Icon.Speaker(18)}
+        </span>
+        <div className="dnp-text">
+          <span className="dnp-title">{t("player.source.local")}</span>
+        </div>
+      </div>
+    );
+  }
   // Only show if actually playing
   if (loading || nowPlaying?.state !== "PLAY_STATE") {
     return PLACEHOLDER;

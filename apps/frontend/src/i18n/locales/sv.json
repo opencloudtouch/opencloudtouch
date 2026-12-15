@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Mediebibliotek"
+      "storedMusic": "Mediebibliotek",
+      "local": "Spelar egen källa (cd, radio eller AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Något gick fel.",
       "unknownWithCode": "Något gick fel (kod: {{code}}).",
+      "zone_master_plays_local": "Konsolens egen källa kan inte delas med andra högtalare.",
       "device_not_found": "Enheten hittades inte.",
       "device_unreachable": "Enheten kan inte nås. Kontrollera att den är påslagen och ansluten till nätverket. Åtgärden utfördes inte. Försök igen när den är online igen.",
       "not_found": "Den begärda resursen hittades inte.",

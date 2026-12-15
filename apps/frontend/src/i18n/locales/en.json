@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Media library"
+      "storedMusic": "Media library",
+      "local": "Plays its own source (CD, radio or AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Something went wrong.",
       "unknownWithCode": "Something went wrong (code: {{code}}).",
+      "zone_master_plays_local": "The console's own source cannot be shared with other speakers.",
       "device_not_found": "The device was not found.",
       "device_unreachable": "The device is not reachable. Check that it is switched on and connected to the network. The action was not carried out. Try again once it is back online.",
       "not_found": "The requested resource was not found.",

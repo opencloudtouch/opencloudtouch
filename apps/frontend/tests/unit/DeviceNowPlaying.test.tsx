@@ -200,4 +200,13 @@ describe("DeviceNowPlaying", () => {
     render(<DeviceNowPlaying nowPlaying={makePlaying({ source: "STORED_MUSIC", dlna: true })} />);
     expect(screen.queryByText(/Preset/)).not.toBeInTheDocument();
   });
+
+  it("says that a Wave plays its own source although it reports no play status", () => {
+    render(
+      <DeviceNowPlaying
+        nowPlaying={{ source: "LOCAL", state: "STOP_STATE", track: null, artist: null }}
+      />
+    );
+    expect(screen.getByText("Plays its own source (CD, radio or AUX)")).toBeInTheDocument();
+  });
 });

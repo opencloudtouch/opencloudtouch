@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Biblioteca multimedia"
+      "storedMusic": "Biblioteca multimedia",
+      "local": "Reproduce su propia fuente (CD, radio o AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Algo salió mal.",
       "unknownWithCode": "Algo salió mal (código: {{code}}).",
+      "zone_master_plays_local": "La fuente propia de la consola no se puede compartir con otros altavoces.",
       "device_not_found": "No se encontró el dispositivo.",
       "device_unreachable": "No se puede acceder al dispositivo. Comprueba que esté encendido y conectado a la red. No se realizó la acción. Inténtalo de nuevo cuando vuelva a estar en línea.",
       "not_found": "No se encontró el recurso solicitado.",

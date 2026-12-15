@@ -64,7 +64,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Libreria multimediale"
+      "storedMusic": "Libreria multimediale",
+      "local": "Riproduce la propria sorgente (CD, radio o AUX)"
     }
   },
   "presets": {
@@ -815,6 +816,7 @@
     "api": {
       "unknown": "Qualcosa è andato storto.",
       "unknownWithCode": "Qualcosa è andato storto (codice: {{code}}).",
+      "zone_master_plays_local": "La sorgente propria della console non può essere condivisa con altri altoparlanti.",
       "device_not_found": "Il dispositivo non è stato trovato.",
       "device_unreachable": "Il dispositivo non è raggiungibile. Verifica che sia acceso e collegato alla rete. L'azione non è stata eseguita. Riprova quando torna online.",
       "not_found": "La risorsa richiesta non è stata trovata.",

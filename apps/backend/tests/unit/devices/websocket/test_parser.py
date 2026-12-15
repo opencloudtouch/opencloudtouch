@@ -480,3 +480,20 @@ class TestFirmwareErrorEvents:
             assert parse_event(xml) is None
         assert "ERROR_AMP_FAULT" in caplog.text
         assert "Unexpected root element" not in caplog.text
+
+
+def test_wave_console_source_is_local_without_track_fields():
+    """Wave, 2026-12-15: CD, DAB+, AM/FM and console AUX all send this frame (W6)."""
+    xml = (
+        '<updates deviceID="WAVE"><nowPlayingUpdated><nowPlaying deviceID="WAVE" '
+        'source="LOCAL"><ContentItem source="LOCAL" isPresetable="true" />'
+        "</nowPlaying></nowPlayingUpdated></updates>"
+    )
+
+    event = parse_event(xml)
+
+    assert event is not None
+    np = event.now_playing
+    assert np is not None
+    assert np.source == "LOCAL"
+    assert (np.station_name, np.track, np.artist, np.album) == (None,) * 4

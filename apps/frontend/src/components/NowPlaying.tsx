@@ -157,6 +157,8 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
   PANDORA: "player.source.pandora",
   AMAZON: "player.source.amazon",
   STORED_MUSIC: "player.source.storedMusic",
+  // Wave console (CD, DAB+, AM/FM, AUX): the speaker reports one source, no station and no track
+  LOCAL: "player.source.local",
 };
 
 function getSourceLabel(t: (key: string) => string, source?: string): string | null {
@@ -316,14 +318,19 @@ function NowPlayingHeader({
   );
 }
 
+const ART_TILE_ICONS: Record<string, () => ReactElement> = {
+  AUX: () => Icon.Headphones(56),
+  BLUETOOTH: () => Icon.Bluetooth(56),
+  LOCAL: () => Icon.Speaker(56),
+};
+
 function NowPlayingArt({ nowPlaying }: Readonly<{ nowPlaying: NowPlayingData }>) {
-  // AUX has no cover; Bluetooth often has none: a quiet icon tile instead of a stock picture
-  const tile =
-    !nowPlaying.art_url && (nowPlaying.source === "AUX" || nowPlaying.source === "BLUETOOTH");
-  if (tile) {
+  // AUX and the Wave console have no cover; Bluetooth often has none: a quiet icon tile instead of a stock picture
+  const tileIcon = nowPlaying.art_url ? undefined : ART_TILE_ICONS[nowPlaying.source ?? ""];
+  if (tileIcon) {
     return (
       <div className="np-art np-art--none" aria-hidden="true">
-        {nowPlaying.source === "AUX" ? Icon.Headphones(56) : Icon.Bluetooth(56)}
+        {tileIcon()}
       </div>
     );
   }
