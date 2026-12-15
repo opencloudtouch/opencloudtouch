@@ -45,7 +45,6 @@
     },
     "prevTrack": "Traccia precedente",
     "nextTrack": "Traccia successiva",
-    "muteOn": "Riattiva audio",
     "muteOff": "Disattiva audio",
     "prevDevice": "Dispositivo precedente",
     "nextDevice": "Dispositivo successivo",
@@ -75,6 +74,8 @@
     "syncedFromDevice": "Preset caricati con successo dal dispositivo.",
     "keptStoredPresets": "Questo altoparlante usa un altro server, i preset salvati restano invariati.",
     "savedStations": "Preset",
+    "saving": "Salvataggio …",
+    "saveUnchanged": "Il preset resta invariato.",
     "syncFromDevice": "Carica dal dispositivo",
     "syncFromDeviceSyncing": "Sync...",
     "syncFromDeviceTitle": "Sincronizza preset dal dispositivo",
@@ -90,6 +91,11 @@
     "searchLoading": "Ricerca...",
     "searchEmpty": "Nessuna stazione trovata",
     "searchFailed": "Ricerca stazione fallita. Riprovare.",
+    "searchFieldLabel": {
+      "name": "Nome della stazione",
+      "country": "Paese della stazione",
+      "tag": "Genere o parola chiave"
+    },
     "deletePreset": "Elimina preset",
     "confirmDeleteTitle": "Eliminare il preset",
     "confirmDeleteMessage": "Vuoi davvero eliminare il preset {{preset}}?",
@@ -113,12 +119,13 @@
     "manualStreamMode": "URL stream",
     "manualUseStation": "Usa stazione",
     "manualStreamUrlHelp": "Indirizzo HTTP/HTTPS diretto a uno stream audio supportato dal dispositivo SoundTouch. Esempio: https://example.com/live.mp3",
+    "manualStreamUrlLabel": "Indirizzo dello stream (URL)",
     "manualStationNameHelp": "Esempi: SWR3, BBC Radio 1, Radio Paradise",
+    "manualStationNameLabel": "Nome della stazione",
     "manualFaviconHelp": "Indirizzo HTTP/HTTPS diretto a un file immagine. Consigliato: quadrato, da 128×128 a 600×600 px, PNG o JPG/JPEG.",
-    "manualStreamErrorTitle": "Errore stream",
+    "manualFaviconLabel": "URL del logo (facoltativo)",
     "manualStreamUnreachable": "L’URL dello stream non è raggiungibile.",
     "manualStreamSaveFailed": "Impossibile salvare la stazione.",
-    "manualStreamErrorOk": "OK",
     "unknownDevice": "Dispositivo sconosciuto",
     "unknownModel": "Modello sconosciuto",
     "unknownIp": "IP sconosciuto",
@@ -127,6 +134,9 @@
     "searchTypeGroup": "Cerca per",
     "providerGroup": "Sorgente",
     "searchResults": "Risultati della ricerca",
+    "searchResultCount_one": "{{count}} stazione trovata per «{{query}}»",
+    "searchResultCount_other": "{{count}} stazioni trovate per «{{query}}»",
+    "searchResultCountMore": "Almeno {{count}} stazioni trovate per «{{query}}», altre vengono caricate scorrendo",
     "removeDevice": "Rimuovi dispositivo",
     "removeDeviceTitle": "Rimuovere il dispositivo?",
     "removeDeviceOnline": "«{{name}}» è raggiungibile. Viene rimosso da OpenCloudTouch, i suoi preset salvati vengono conservati. Il dispositivo stesso non viene modificato e può essere aggiunto di nuovo con la prossima ricerca.",
@@ -140,8 +150,6 @@
   },
   "settings": {
     "title": "Impostazioni",
-    "loading": "Caricamento impostazioni...",
-    "errorTitle": "Errore di caricamento",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Aggiungi",
@@ -180,6 +188,9 @@
       "levelChanged": "Livello di log impostato su {{level}}",
       "levelError": "Impossibile modificare il livello di log",
       "levelSaving": "Salvataggio del livello di log",
+      "levelHint": "Stabilisce quanto è dettagliato il log del backend. Debug genera molte più voci ed è pensato solo per la risoluzione dei problemi.",
+      "levelLoading": "Caricamento del livello di log...",
+      "levelLoadError": "Impossibile caricare il livello di log.",
       "downloading": "Preparazione...",
       "downloadFailedNetwork": "Impossibile scaricare i log: il server non è raggiungibile. Controlla la connessione e riprova.",
       "downloadFailedHttp": "Impossibile scaricare i log: il server ha risposto con lo stato {{status}}.",
@@ -242,6 +253,7 @@
       },
       "retest": "Testa di nuovo",
       "retestLabel": "Testa di nuovo la ricerca di {{name}}",
+      "retry": "Riprova",
       "testing": "Test in corso …",
       "steps": {
         "label": "Passaggi del test",
@@ -257,13 +269,16 @@
         "kept": "La tua impostazione resta invariata.",
         "failed": "Il test non è riuscito. Riprova."
       },
-      "toggleFailed": "Impossibile salvare l'impostazione. Riprova.",
+      "rescanError": "La ricerca dei server multimediali non è riuscita. Riprova.",
+      "toggleFailedSearch": "Impossibile salvare la ricerca nella libreria. Riprova.",
+      "toggleFailedVisible": "Impossibile salvare «Mostra nella finestra delle sorgenti». Riprova.",
       "empty": {
         "title": "Nessun server multimediale noto finora",
         "text": "I server multimediali compaiono qui non appena OpenCloudTouch li trova nella rete.",
         "action": "Cerca server multimediali"
       },
-      "loadError": "Impossibile caricare i server multimediali"
+      "loadError": "Impossibile caricare i server multimediali",
+      "loading": "Caricamento dei server multimediali"
     }
   },
   "manualIpModal": {
@@ -284,7 +299,6 @@
     "creating": "Creazione...",
     "standby": "Standby",
     "loadingZones": "Caricamento zone...",
-    "errorLoading": "Errore di caricamento",
     "activeZones": "Zone attive",
     "noActiveZones": "Nessuna zona attiva",
     "noActiveZonesHint": "Seleziona almeno 2 dispositivi per creare una zona.",
@@ -299,17 +313,21 @@
     "infoItem4": "Il volume può essere regolato individualmente per ogni dispositivo",
     "infoItem5": "Clicca sul nome della zona per rinominarla",
     "editZone": "Modifica",
+    "editMasterFixed": "{{name}} resta il master durante la modifica. Per cambiare il master, sciogli la zona e creala di nuovo.",
+    "editingBadge": "In modifica",
     "dissolve": "Sciogli",
     "zoneUpdated": "Zona aggiornata",
     "zoneCreated": "Zona creata",
     "zoneCreateFailed": "Impossibile creare la zona",
     "zoneUpdateFailed": "Impossibile aggiornare la zona",
+    "zoneUnchanged": "Nessuna modifica. La zona resta com'è.",
     "zoneDissolved": "Zona sciolta",
     "zoneDissolveFailed": "Impossibile sciogliere la zona",
     "setMaster": "Imposta come master",
     "inZone": "Nella zona",
     "zoneNameEdit": "Modifica nome zona",
-    "clickToEdit": "Clicca per modificare",
+    "zonesLoadFailed": "Impossibile caricare le zone",
+    "zonesLoadFailedHint": "Le zone sugli altoparlanti restano invariate. Ricarica l'elenco.",
     "cancel": "Annulla",
     "masterBadge": "Master",
     "slaveBadge": "Slave",
@@ -320,7 +338,12 @@
     "confirmDissolveMessage": "«{{name}}» verrà sciolta. I dispositivi riprodurranno di nuovo separatamente.",
     "setMasterFor": "Imposta {{name}} come master",
     "masterNow": "{{name}} è ora il master",
-    "masterPromoted": "{{removed}} deselezionato. {{name}} è ora il master"
+    "masterPromoted": "{{removed}} deselezionato. {{name}} è ora il master",
+    "saving": "Salvataggio …",
+    "refreshFailed": "Impossibile aggiornare le zone. Viene mostrato l'ultimo stato caricato.",
+    "notEnoughDevicesTitle": "Dispositivi insufficienti per una zona",
+    "notEnoughDevicesText": "Una zona richiede almeno due dispositivi. Trovati: {{count}}.",
+    "searchDevices": "Cerca dispositivi"
   },
   "setup": {
     "next": "Avanti",
@@ -470,6 +493,8 @@
         "puttyStep4": "Connection → SSH → Auth: attivare 'Allow attempted changes of username'; sotto Host keys rimuovere rsa-sha2-256 e rsa-sha2-512, lasciare solo ssh-rsa",
         "puttyStep5": "Login: Username = root, Password = vuota (premere Invio)",
         "sshPasswordHint": "Password: lasciare vuota (premere Invio)",
+        "sshSaving": "Applicazione dell'impostazione SSH...",
+        "sshSaveFailed": "Impossibile applicare l'impostazione SSH",
         "troubleshootingTitle": "⚠️ Risoluzione dei problemi",
         "troubleshootingItem1": "Verificare che la chiavetta USB sia inserita correttamente",
         "troubleshootingItem2": "Assicurarsi che il file 'remote_services' sia corretto",
@@ -586,8 +611,9 @@
         "rebootHeader": "Riavvio del dispositivo",
         "btnReboot": "Riavvia il dispositivo ora",
         "rebootRebooting": "Invio del comando di riavvio...",
+        "rebootRemaining": "Mancano circa {{seconds}} secondi.",
         "rebootWaiting": "Il dispositivo si riavvia — attendere...",
-        "rebootDone": "Riavvio completato — il dispositivo dovrebbe essere nuovamente raggiungibile.",
+        "rebootDone": "Riavvio completato – il diffusore risponde di nuovo.",
         "btnRetryReboot": "Riprova",
         "btnFinalize": "Finalizza configurazione",
         "finalizing": "Configurazione in corso...",
@@ -633,6 +659,8 @@
         "someFailedMessage": "Le modifiche DNS potrebbero non essere ancora attive. Provare i seguenti passaggi:",
         "btnSkip": "Continua comunque — il dispositivo non sarà contrassegnato come configurato",
         "rebootMandatoryHint": "È necessario un riavvio affinché le modifiche alla configurazione abbiano effetto. Il dispositivo deve riavviarsi prima della verifica.",
+        "rebootChecking": "Verifica se il diffusore risponde di nuovo...",
+        "rebootLate": "Il diffusore non ha ancora risposto. Un riavvio può richiedere un po' più di tempo; la verifica continua.",
         "fullVerifyTitle": "Verifica completa del sistema",
         "fullVerifyItem1": "UUID dell'account visibile nelle informazioni del dispositivo",
         "fullVerifyItem2": "Tutte le sorgenti musicali registrate (AUX, TuneIn, Bluetooth, ...)",
@@ -641,6 +669,7 @@
         "btnRunFullVerify": "Avvia verifica completa",
         "fullVerifying": "Verifica completa del sistema in corso...",
         "btnRetryFullVerify": "Ripeti verifica",
+        "btnRecheckReboot": "Verifica di nuovo",
         "checkNtpServer": "Server NTP impostato su: {{server}}",
         "checkNtpServerWrong": "Il server NTP è impostato su '{{found}}', previsto '{{expected}}'",
         "fullVerifyItem5": "Server NTP configurato sul dispositivo",
@@ -679,7 +708,9 @@
         "btnDone": "Fatto",
         "supportText": "Problemi o domande?",
         "supportLink": "Contatta il supporto →",
-        "summaryItem7": "Server NTP patchato ({{server}})"
+        "summaryItem7": "Server NTP patchato ({{server}})",
+        "finishing": "Salvataggio della configurazione...",
+        "finishErrorTitle": "Impossibile salvare la configurazione come completata"
       },
       "copyCommand": {
         "copied": "Comando copiato",
@@ -716,11 +747,14 @@
       "title": "Ricerca backup",
       "description": "Ricerca di file di backup sulla chiavetta USB...",
       "scanning": "Scansione chiavetta USB...",
-      "error": "Scan failed: {{message}}",
       "no_usb": "Nessuna chiavetta USB rilevata. Inserisci la chiavetta USB e riprova.",
+      "no_backups": "Nessun file di backup trovato sulla chiavetta USB. Verifica che la cartella oct-backup sia sulla chiavetta, poi riprova.",
+      "no_match": "La chiavetta USB non contiene alcun backup di questo altoparlante. Inserisci la chiavetta con il suo backup e riprova, oppure torna indietro e scegli il ripristino pulito.",
       "found": "Backup trovato",
       "legacy": "legacy",
-      "use_backup": "Usa questo backup"
+      "use_backup": "Usa questo backup",
+      "failed": "Impossibile esaminare la chiavetta USB. Verifica che l'altoparlante sia acceso e raggiungibile e che la chiavetta sia inserita, poi riprova.",
+      "problem": "Si è verificato un problema durante l'esame della chiavetta USB. Reinserisci la chiavetta, poi riprova."
     },
     "execution": {
       "title": "Ripristino del dispositivo",
@@ -944,7 +978,10 @@
     "searchingWithCount": "Ricerca... ({{count}} trovato/i)",
     "searchingWithManualIPs": "Ricerca con IP manuali",
     "searchNow": "Cerca dispositivi ora",
+    "searchAgain": "Cerca di nuovo",
     "savedCount": "{{synced}} di {{discovered}} dispositivi salvati...",
+    "saveFailedTitle": "Trovati ma non salvati: {{n}}",
+    "saveFailedHint": "Verificare che i dispositivi siano accesi e raggiungibili, quindi cercare di nuovo.",
     "welcomeTitle": "Benvenuto in OpenCloudTouch",
     "welcomeDescription": "Nessun dispositivo trovato ancora.",
     "step1Title": "Accendi i dispositivi",
@@ -1198,8 +1235,12 @@
   "deviceHeader": {
     "reboot": "Riavvia il dispositivo",
     "sent": "Comando di riavvio inviato",
+    "sending": "Invio...",
     "confirmMessage": "Riavviare {{name}}? Il dispositivo non sarà disponibile per circa 100 secondi.",
     "rebootLocked": "Non disponibile durante il ripristino",
+    "rebootFailed": "Comando di riavvio non riuscito",
+    "rebootLockedBackup": "Non disponibile durante il backup",
+    "rebootLockedRestarting": "Non disponibile durante il riavvio dell'altoparlante",
     "backToDevice": "Torna a {{name}}"
   },
   "a11y": {
@@ -1264,6 +1305,7 @@
     "prStarting": "Avvio…",
     "prFailed": "Avvio non riuscito",
     "presetStarted": "{{name}} è in riproduzione (preset {{n}})",
+    "presetStartingAnn": "{{name}} si sta avviando (preset {{n}})",
     "recentStarted": "{{name}} è in riproduzione",
     "nothingToPlay": "Non hai ancora riprodotto nulla. Avvia un preset, poi «Riproduci» riprenderà da qui.",
     "presetPausedAnn": "{{name}} in pausa",
@@ -1318,7 +1360,6 @@
     "repair": "Ripara",
     "repairing": "Riparazione in corso",
     "renameLabel": "Nome della coppia stereo",
-    "clickToEdit": "Clicca per rinominare",
     "dissolveNeedsBoth": "Per sciogliere la coppia entrambi gli altoparlanti devono essere raggiungibili. {{name}} è offline.",
     "degradedTitle": "Solo un altoparlante è accoppiato",
     "degradedText": "La coppia non funziona correttamente. La riparazione riporta entrambi gli altoparlanti a uno stato pulito. Poi puoi ricreare la coppia stereo.",
@@ -1355,7 +1396,6 @@
       "runningTitle": "Creazione della coppia stereo",
       "runningHint": "Tieni accesi entrambi gli altoparlanti.",
       "backgroundHint": "Puoi chiudere questa finestra. La coppia comparirà con lo stato «In creazione».",
-      "stepAnn": "Passaggio {{n}} di 4: {{label}}",
       "stepsLabel": "Passaggi",
       "successTitle": "La coppia stereo «{{name}}» è attiva",
       "successText": "{{left}} suona a sinistra, {{right}} a destra. Controlla la riproduzione tramite {{left}}.",
@@ -1367,7 +1407,8 @@
       "done": "Fatto",
       "unknownTitle": "Risultato sconosciuto",
       "unknownText": "La coppia stereo potrebbe essere stata creata comunque. Ricarica l'elenco delle coppie stereo e controlla se la coppia compare prima di riprovare.",
-      "reloadList": "Ricarica elenco"
+      "reloadList": "Ricarica elenco",
+      "partOf": "Parte {{n}} di {{total}}: {{label}}"
     },
     "step": {
       "preflight": "Controllo degli altoparlanti",
@@ -1468,7 +1509,16 @@
       "serverTimeout": "Il server non ha risposto. Riprova.",
       "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore.",
       "checking": "Verifica in corso…",
-      "checkingLabel": "Verifica di {{title}} in corso…"
+      "checkingLabel": "Verifica di {{title}} in corso…",
+      "status": {
+        "folder_one": "{{title}}: {{count}} elemento",
+        "folder_other": "{{title}}: {{count}} elementi",
+        "pagesMore": "Pagina {{pages}} caricata, sono disponibili altri elementi.",
+        "pagesAll": "Tutte le {{pages}} pagine sono caricate.",
+        "matches_one": "{{count}} elemento corrisponde al filtro.",
+        "matches_other": "{{count}} elementi corrispondono al filtro.",
+        "loadingMore": "Caricamento di altri elementi"
+      }
     },
     "search": {
       "clear": "Svuota il campo di ricerca",
@@ -1556,14 +1606,14 @@
     "need2": "Update.stu esattamente nella versione firmware dell'altoparlante (mostrata nella pagina Diagnostica quando funzionava).",
     "need3": "Per un SoundTouch 10: un adattatore micro-USB OTG per la presa di servizio.",
     "variantsTitle": "Due varianti",
-    "keepTitle": "Mantieni i dati: Volume meno + Preset 4",
     "keepText": "Riscrive il firmware e mantiene impostazioni, preset e Wi-Fi. Non aiuta se la causa è una configurazione OCT difettosa sull'altoparlante.",
-    "eraseTitle": "Cancella tutto: Volume meno + Preset 1",
+    "keepHeading": "Mantieni i dati: <key>Volume meno</key> + <key>Preset 4</key>",
     "eraseText": "Riscrive il firmware e cancella Wi-Fi, account, preset e impostazioni. Usatela se mantenere i dati non ha aiutato.",
+    "eraseHeading": "Cancella tutto: <key>Volume meno</key> + <key>Preset 1</key>",
     "stepsTitle": "Passi",
     "step1": "Inserire la chiavetta nella presa di servizio dell'altoparlante.",
     "step2": "Staccare l'alimentatore dell'altoparlante.",
-    "step3": "Tenere premuti i tasti della variante scelta e ricollegare l'alimentatore.",
+    "step3Keys": "Tenere premuti i tasti della variante scelta (<key>Volume meno</key> + <key>Preset 4</key> oppure <key>Volume meno</key> + <key>Preset 1</key>) e, senza rilasciarli, ricollegare l'alimentatore.",
     "step4": "Rilasciare i tasti quando le spie cambiano, poi attendere alcuni minuti finché resta accesa solo la spia Wi-Fi.",
     "step5": "Togliere la chiavetta. L'altoparlante è in modalità configurazione con una propria rete Wi-Fi.",
     "riskTitle": "Rischi",
@@ -1585,18 +1635,29 @@
     "create": "Esegui backup ora",
     "createHint": "Un backup contiene gli accessi ai servizi musicali e resta sul server.",
     "created": "Backup creato.",
+    "creating": "Creazione del backup …",
     "none": "Ancora nessun backup.",
     "loading": "Caricamento …",
     "noDevices": "Nessun altoparlante noto.",
     "restore": "Ripristina",
-    "restoreTitle": "Ripristinare questo backup?",
-    "restoreWarning": "L'altoparlante riceve gli indirizzi dei servizi e i file di rete di questo backup e si riavvia (circa 2 minuti). Preset e account sull'altoparlante restano invariati.",
+    "restoreTitleDated": "Ripristinare il backup del {{date}}?",
     "restored": "Ripristinato; l'altoparlante si riavvia.",
-    "restoreFailed": "Ripristino non riuscito; l'altoparlante non è stato riavviato.",
+    "restoreMessageNamed": "{{speaker}} riceve gli indirizzi dei servizi e i file di rete di questo backup. Preset e account sull'altoparlante restano invariati.",
+    "restoreNotice": "{{speaker}} poi si riavvia e non riproduce nulla per circa 2 minuti.",
+    "restoring": "Ripristino …",
     "delete": "Elimina",
-    "deleteTitle": "Eliminare questo backup?",
-    "deleteWarning": "Questo backup viene eliminato dal server.",
-    "deleted": "Backup eliminato."
+    "deleteTitleDated": "Eliminare il backup del {{date}}?",
+    "deleted": "Backup eliminato.",
+    "deleteMessageNamed": "Il backup di {{speaker}} del {{date}} viene eliminato definitivamente dal server OCT.",
+    "deleteNotice": "L'operazione non può essere annullata.",
+    "deleting": "Eliminazione …",
+    "errors": {
+      "load": "Impossibile caricare i backup di {{speaker}}. Verifica che il server OCT sia in esecuzione e riprova.",
+      "create": "Impossibile creare il backup di {{speaker}}. Verifica che l'altoparlante sia acceso e raggiungibile in rete, poi riprova.",
+      "delete": "Impossibile eliminare il backup del {{date}}. Verifica che il server OCT sia in esecuzione e riprova.",
+      "restore": "Impossibile ripristinare il backup del {{date}} su {{speaker}}. Verifica che l'altoparlante sia acceso e raggiungibile in rete, poi riprova.",
+      "restoreNotRestarted": "Impossibile ripristinare il backup del {{date}} su {{speaker}}; l'altoparlante non è stato riavviato. Verifica che sia acceso e raggiungibile in rete, poi riprova."
+    }
   },
   "alarms": {
     "title": "Sveglie",
@@ -1620,7 +1681,9 @@
     "enabled": "Sveglia attiva",
     "enabledHint": {
       "on": "Sveglia l'altoparlante a quest'ora, con il suo volume.",
-      "off": "Disattivata: l'altoparlante non viene svegliato."
+      "off": "Disattivata: l'altoparlante non viene svegliato.",
+      "pendingOn": "Attivazione …",
+      "pendingOff": "Disattivazione …"
     },
     "edit": "Modifica",
     "editAria": "Modifica la sveglia {{time}}",
@@ -1646,12 +1709,24 @@
     "raiseVolume": "Aumenta il volume gradualmente",
     "raiseVolumeHint": "Parte piano e sale fino al volume proprio dell'altoparlante.",
     "playsFor": "suona per {{minutes}} min",
-    "playsUnlimited": "suona fino allo spegnimento"
+    "playsUnlimited": "suona fino allo spegnimento",
+    "error": {
+      "load": "Impossibile caricare le sveglie.",
+      "save": "La sveglia non è stata salvata; i tuoi dati restano.",
+      "delete": "La sveglia non è stata eliminata e resta nell'elenco.",
+      "switchOn": "Impossibile attivare la sveglia, che resta disattivata.",
+      "switchOff": "Impossibile disattivare la sveglia, che resta attiva."
+    },
+    "offBadge": "Disattivata"
   },
   "timer": {
     "title": "Timer",
     "sleep": "Timer di spegnimento",
+    "sleepLeft": "Timer di spegnimento, mancano {{time}}",
+    "sleepUnknown": "Timer di spegnimento, stato sconosciuto",
     "wake": "Timer di accensione",
+    "wakeAt": "Timer di accensione alle {{time}}",
+    "wakeUnknown": "Timer di accensione, stato sconosciuto",
     "offIn": "Spegnimento tra {{time}}",
     "onAt": "Accensione alle {{time}}",
     "stop": "Interrompi",
@@ -1665,7 +1740,8 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Durata personalizzata",
     "timeOfDay": "Orario",
-    "alarmsLink": "Ogni giorno? Imposta una sveglia"
+    "alarmsLink": "Ogni giorno? Imposta una sveglia",
+    "unknownNote": "Impossibile caricare i timer. Un timer in corso potrebbe non essere mostrato."
   },
   "connection": {
     "reconnectingTitle": "Connessione a OCT persa",
@@ -1682,6 +1758,12 @@
     },
     "routeError": {
       "message": "Impossibile visualizzare questa pagina. Riprovare o usare la navigazione per passare a un'altra pagina."
-    }
+    },
+    "connectionRegion": "Stato della connessione",
+    "notificationsRegion": "Notifiche"
+  },
+  "rename": {
+    "button": "Rinomina {{name}}",
+    "hint": "Invio salva, Esc annulla."
   }
 }

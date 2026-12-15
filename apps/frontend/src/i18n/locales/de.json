@@ -45,7 +45,6 @@
     },
     "prevTrack": "Vorheriger Track",
     "nextTrack": "Nächster Track",
-    "muteOn": "Ton an",
     "muteOff": "Stumm",
     "prevDevice": "Vorheriges Gerät",
     "nextDevice": "Nächstes Gerät",
@@ -75,6 +74,8 @@
     "syncedFromDevice": "Presets erfolgreich vom Gerät geladen.",
     "keptStoredPresets": "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.",
     "savedStations": "Presets",
+    "saving": "Wird gespeichert …",
+    "saveUnchanged": "Das Preset bleibt unverändert.",
     "syncFromDevice": "Vom Gerät laden",
     "syncFromDeviceSyncing": "Sync...",
     "syncFromDeviceTitle": "Presets vom Gerät synchronisieren",
@@ -90,6 +91,11 @@
     "searchLoading": "Suche...",
     "searchEmpty": "Keine Sender gefunden",
     "searchFailed": "Sendersuche fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "searchFieldLabel": {
+      "name": "Sendername",
+      "country": "Land des Senders",
+      "tag": "Genre oder Stichwort"
+    },
     "deletePreset": "Preset löschen",
     "confirmDeleteTitle": "Preset löschen",
     "confirmDeleteMessage": "Möchten Sie Preset {{preset}} wirklich löschen?",
@@ -113,12 +119,13 @@
     "manualStreamMode": "Stream-URL",
     "manualUseStation": "Sender verwenden",
     "manualStreamUrlHelp": "Direkte HTTP-/HTTPS-Adresse zu einem vom SoundTouch-Gerät unterstützten Audiostream. Beispiel: https://example.com/live.mp3",
+    "manualStreamUrlLabel": "Stream-Adresse (URL)",
     "manualStationNameHelp": "Beispiele: SWR3, BBC Radio 1, Radio Paradise",
+    "manualStationNameLabel": "Sendername",
     "manualFaviconHelp": "Direkte HTTP-/HTTPS-Adresse zu einer Bilddatei. Empfohlen: quadratisch, 128×128 bis 600×600 px, PNG oder JPG/JPEG.",
-    "manualStreamErrorTitle": "Stream-Fehler",
+    "manualFaviconLabel": "Logo-URL (optional)",
     "manualStreamUnreachable": "Die Stream-URL ist nicht erreichbar.",
     "manualStreamSaveFailed": "Der Sender konnte nicht gespeichert werden.",
-    "manualStreamErrorOk": "OK",
     "unknownDevice": "Unbekanntes Gerät",
     "unknownModel": "Unbekanntes Modell",
     "unknownIp": "Unbekannte IP",
@@ -127,6 +134,9 @@
     "searchTypeGroup": "Suchen nach",
     "providerGroup": "Quelle",
     "searchResults": "Suchergebnisse",
+    "searchResultCount_one": "{{count}} Sender für „{{query}}“ gefunden",
+    "searchResultCount_other": "{{count}} Sender für „{{query}}“ gefunden",
+    "searchResultCountMore": "Mindestens {{count}} Sender für „{{query}}“ gefunden, weitere laden beim Scrollen",
     "removeDevice": "Gerät entfernen",
     "removeDeviceTitle": "Gerät entfernen?",
     "removeDeviceOnline": "„{{name}}“ ist erreichbar. Es wird aus OpenCloudTouch entfernt, die gespeicherten Presets bleiben erhalten. Das Gerät selbst wird nicht verändert und kann bei der nächsten Suche erneut hinzugefügt werden.",
@@ -140,8 +150,6 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "loading": "Einstellungen werden geladen...",
-    "errorTitle": "Fehler beim Laden",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Hinzufügen",
@@ -180,6 +188,9 @@
       "levelChanged": "Log-Level auf {{level}} gesetzt",
       "levelError": "Log-Level konnte nicht geändert werden",
       "levelSaving": "Log-Level wird gespeichert",
+      "levelHint": "Bestimmt, wie ausführlich das Backend protokolliert. Debug erzeugt deutlich mehr Einträge und ist nur für die Fehlersuche gedacht.",
+      "levelLoading": "Log-Level wird geladen...",
+      "levelLoadError": "Das Log-Level konnte nicht geladen werden.",
       "downloading": "Wird erstellt...",
       "downloadFailedNetwork": "Logs konnten nicht heruntergeladen werden: Der Server ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
       "downloadFailedHttp": "Logs konnten nicht heruntergeladen werden: Der Server hat mit Status {{status}} geantwortet.",
@@ -242,6 +253,7 @@
       },
       "retest": "Erneut prüfen",
       "retestLabel": "Bibliothekssuche von {{name}} erneut prüfen",
+      "retry": "Erneut versuchen",
       "testing": "Wird geprüft …",
       "steps": {
         "label": "Prüfschritte",
@@ -257,13 +269,16 @@
         "kept": "Deine Einstellung bleibt unverändert.",
         "failed": "Die Prüfung ist fehlgeschlagen. Versuche es erneut."
       },
-      "toggleFailed": "Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+      "rescanError": "Die Suche nach Medienservern ist fehlgeschlagen. Versuche es erneut.",
+      "toggleFailedSearch": "Bibliothekssuche konnte nicht gespeichert werden. Versuche es erneut.",
+      "toggleFailedVisible": "Im Quellendialog anzeigen konnte nicht gespeichert werden. Versuche es erneut.",
       "empty": {
         "title": "Noch keine Medienserver bekannt",
         "text": "Medienserver erscheinen hier, sobald OpenCloudTouch sie im Netzwerk gefunden hat.",
         "action": "Medienserver suchen"
       },
-      "loadError": "Medienserver konnten nicht geladen werden"
+      "loadError": "Medienserver konnten nicht geladen werden",
+      "loading": "Medienserver werden geladen"
     }
   },
   "manualIpModal": {
@@ -284,7 +299,6 @@
     "creating": "Wird erstellt...",
     "standby": "Standby",
     "loadingZones": "Lade Zonen...",
-    "errorLoading": "Fehler beim Laden",
     "activeZones": "Aktive Zonen",
     "noActiveZones": "Keine aktiven Zonen",
     "noActiveZonesHint": "Wähle mindestens 2 Geräte aus, um eine Zone zu erstellen.",
@@ -299,17 +313,21 @@
     "infoItem4": "Lautstärke kann pro Gerät individuell angepasst werden",
     "infoItem5": "Klicke auf den Zonen-Namen um ihn zu ändern",
     "editZone": "Bearbeiten",
+    "editMasterFixed": "{{name}} bleibt beim Bearbeiten der Master. Um den Master zu wechseln, löse die Zone auf und erstelle sie neu.",
+    "editingBadge": "Wird bearbeitet",
     "dissolve": "Auflösen",
     "zoneUpdated": "Zone aktualisiert",
     "zoneCreated": "Zone erstellt",
     "zoneCreateFailed": "Zone konnte nicht erstellt werden",
     "zoneUpdateFailed": "Zone konnte nicht aktualisiert werden",
+    "zoneUnchanged": "Keine Änderungen. Die Zone bleibt, wie sie ist.",
     "zoneDissolved": "Zone aufgelöst",
     "zoneDissolveFailed": "Zone konnte nicht aufgelöst werden",
     "setMaster": "Als Master setzen",
     "inZone": "In Zone",
     "zoneNameEdit": "Zone-Name bearbeiten",
-    "clickToEdit": "Klick zum Bearbeiten",
+    "zonesLoadFailed": "Zonen konnten nicht geladen werden",
+    "zonesLoadFailedHint": "Die Zonen auf den Lautsprechern bleiben unverändert. Lade die Liste erneut.",
     "cancel": "Abbrechen",
     "masterBadge": "Master",
     "slaveBadge": "Slave",
@@ -320,7 +338,12 @@
     "confirmDissolveMessage": "„{{name}}“ wird aufgelöst. Die Geräte spielen danach wieder einzeln.",
     "setMasterFor": "{{name}} als Master setzen",
     "masterNow": "{{name}} ist jetzt Master",
-    "masterPromoted": "{{removed}} abgewählt. {{name}} ist jetzt Master"
+    "masterPromoted": "{{removed}} abgewählt. {{name}} ist jetzt Master",
+    "saving": "Wird gespeichert …",
+    "refreshFailed": "Zonen konnten nicht aktualisiert werden. Angezeigt wird der zuletzt geladene Stand.",
+    "notEnoughDevicesTitle": "Zu wenige Geräte für eine Zone",
+    "notEnoughDevicesText": "Für eine Zone werden mindestens zwei Geräte benötigt. Gefunden: {{count}}.",
+    "searchDevices": "Geräte suchen"
   },
   "setup": {
     "next": "Weiter",
@@ -470,6 +493,8 @@
         "puttyStep4": "Connection → SSH → Auth: 'Allow attempted changes of username' aktivieren; unter Host keys rsa-sha2-256 und rsa-sha2-512 entfernen, nur ssh-rsa belassen",
         "puttyStep5": "Login: Username = root, Passwort = leer (Enter drücken)",
         "sshPasswordHint": "Passwort: leer lassen (Enter drücken)",
+        "sshSaving": "SSH-Einstellung wird übernommen...",
+        "sshSaveFailed": "Die SSH-Einstellung konnte nicht übernommen werden",
         "troubleshootingTitle": "⚠️ Fehlerbehebung",
         "troubleshootingItem1": "Überprüfen Sie, ob der USB-Stick korrekt eingesteckt ist",
         "troubleshootingItem2": "Stellen Sie sicher, dass die Datei 'remote_services' korrekt ist",
@@ -587,8 +612,11 @@
         "rebootMandatoryHint": "Ein Neustart ist erforderlich, damit die Konfigurationsänderungen wirksam werden. Das Gerät muss vor der Überprüfung neu gestartet werden.",
         "btnReboot": "Gerät jetzt neu starten",
         "rebootRebooting": "Neustart-Befehl wird gesendet...",
+        "rebootRemaining": "Noch etwa {{seconds}} Sekunden.",
         "rebootWaiting": "Gerät startet neu – bitte warten...",
-        "rebootDone": "Neustart abgeschlossen – Gerät sollte wieder erreichbar sein.",
+        "rebootDone": "Neustart abgeschlossen – der Lautsprecher antwortet wieder.",
+        "rebootChecking": "Prüfe, ob der Lautsprecher wieder antwortet...",
+        "rebootLate": "Der Lautsprecher hat sich noch nicht zurückgemeldet. Ein Neustart kann etwas länger dauern, es wird weiter geprüft.",
         "btnRetryReboot": "Erneut versuchen",
         "btnFinalize": "Geräte-Setup abschließen",
         "finalizing": "Gerät wird eingerichtet...",
@@ -633,6 +661,7 @@
         "btnRunFullVerify": "Vollständige Überprüfung starten",
         "fullVerifying": "Vollständige Systemprüfung läuft...",
         "btnRetryFullVerify": "Überprüfung erneut ausführen",
+        "btnRecheckReboot": "Erneut prüfen",
         "resultsTitle": "Test-Ergebnisse",
         "domainInternetRadio": "Internet-Radio",
         "domainStreaming": "Streaming-Services",
@@ -679,7 +708,9 @@
         "btnDone": "Fertig",
         "supportText": "Probleme oder Fragen?",
         "supportLink": "Support kontaktieren →",
-        "summaryItem7": "NTP-Server gepatcht ({{server}})"
+        "summaryItem7": "NTP-Server gepatcht ({{server}})",
+        "finishing": "Einrichtung wird gespeichert...",
+        "finishErrorTitle": "Die Einrichtung konnte nicht als abgeschlossen gespeichert werden"
       },
       "copyCommand": {
         "copied": "Befehl kopiert",
@@ -716,11 +747,14 @@
       "title": "Suche nach Backups",
       "description": "USB-Stick wird nach Backup-Dateien durchsucht...",
       "scanning": "USB-Stick wird durchsucht...",
-      "error": "Scan fehlgeschlagen: {{message}}",
       "no_usb": "Kein USB-Stick erkannt. Bitte USB-Stick einstecken und erneut versuchen.",
+      "no_backups": "Auf dem USB-Stick wurden keine Sicherungsdateien gefunden. Prüfen Sie, ob der Ordner oct-backup auf dem Stick liegt, und versuchen Sie es erneut.",
+      "no_match": "Auf dem USB-Stick liegt keine Sicherung dieses Lautsprechers. Stecken Sie den Stick mit seiner Sicherung ein und versuchen Sie es erneut, oder gehen Sie zurück und wählen Sie die saubere Wiederherstellung.",
       "found": "Backup gefunden",
       "legacy": "Legacy",
-      "use_backup": "Dieses Backup verwenden"
+      "use_backup": "Dieses Backup verwenden",
+      "failed": "Der USB-Stick konnte nicht durchsucht werden. Prüfen Sie, ob der Lautsprecher eingeschaltet und erreichbar ist und der Stick steckt, und versuchen Sie es erneut.",
+      "problem": "Beim Durchsuchen des USB-Sticks ist ein Problem aufgetreten. Stecken Sie den Stick neu ein und versuchen Sie es erneut."
     },
     "execution": {
       "title": "Gerät wird wiederhergestellt",
@@ -944,7 +978,10 @@
     "searchingWithCount": "Suche läuft... ({{count}} gefunden)",
     "searchingWithManualIPs": "Mit manuellen IPs suchen",
     "searchNow": "Jetzt Geräte suchen",
+    "searchAgain": "Erneut suchen",
     "savedCount": "{{synced}} von {{discovered}} Geräten gespeichert...",
+    "saveFailedTitle": "Gefunden, aber nicht gespeichert: {{n}}",
+    "saveFailedHint": "Prüfe, ob die Geräte eingeschaltet und erreichbar sind, und suche dann erneut.",
     "welcomeTitle": "Willkommen bei OpenCloudTouch",
     "welcomeDescription": "Noch keine Geräte gefunden.",
     "step1Title": "Geräte einschalten",
@@ -1198,8 +1235,12 @@
   "deviceHeader": {
     "reboot": "Gerät neu starten",
     "sent": "Neustart-Befehl gesendet",
+    "sending": "Wird gesendet...",
     "confirmMessage": "{{name}} neu starten? Das Gerät ist für ca. 100 Sekunden nicht erreichbar.",
     "rebootLocked": "Während der Wiederherstellung nicht verfügbar",
+    "rebootFailed": "Neustart-Befehl fehlgeschlagen",
+    "rebootLockedBackup": "Nicht verfügbar, solange das Backup läuft",
+    "rebootLockedRestarting": "Nicht verfügbar, solange der Lautsprecher neu startet",
     "backToDevice": "Zurück zu {{name}}"
   },
   "a11y": {
@@ -1264,6 +1305,7 @@
     "prStarting": "Startet…",
     "prFailed": "Start fehlgeschlagen",
     "presetStarted": "{{name}} spielt (Preset {{n}})",
+    "presetStartingAnn": "{{name}} startet (Preset {{n}})",
     "recentStarted": "{{name}} spielt",
     "nothingToPlay": "Noch nichts zuletzt gespielt. Starte ein Preset, dann setzt Play hier fort.",
     "presetPausedAnn": "{{name}} pausiert",
@@ -1318,7 +1360,6 @@
     "repair": "Reparieren",
     "repairing": "Wird repariert",
     "renameLabel": "Name des Stereopaars",
-    "clickToEdit": "Zum Umbenennen anklicken",
     "dissolveNeedsBoth": "Zum Auflösen müssen beide Lautsprecher erreichbar sein. {{name}} ist offline.",
     "degradedTitle": "Nur ein Lautsprecher ist gekoppelt",
     "degradedText": "Das Paar funktioniert nicht richtig. Beim Reparieren werden beide Lautsprecher auf einen sauberen Zustand zurückgesetzt. Danach kannst du das Stereopaar neu erstellen.",
@@ -1355,7 +1396,6 @@
       "runningTitle": "Stereopaar wird erstellt",
       "runningHint": "Lass beide Lautsprecher eingeschaltet.",
       "backgroundHint": "Du kannst das Fenster schließen. Das Paar erscheint dann mit dem Status „Wird erstellt“.",
-      "stepAnn": "Schritt {{n}} von 4: {{label}}",
       "stepsLabel": "Schritte",
       "successTitle": "Stereopaar „{{name}}“ ist aktiv",
       "successText": "{{left}} spielt links, {{right}} rechts. Steuere die Wiedergabe über {{left}}.",
@@ -1367,7 +1407,8 @@
       "done": "Fertig",
       "unknownTitle": "Ergebnis unbekannt",
       "unknownText": "Das Stereopaar wurde vielleicht trotzdem erstellt. Lade die Liste der Stereopaare neu und prüfe, ob das Paar dort erscheint, bevor du es erneut versuchst.",
-      "reloadList": "Liste neu laden"
+      "reloadList": "Liste neu laden",
+      "partOf": "Teil {{n}} von {{total}}: {{label}}"
     },
     "step": {
       "preflight": "Lautsprecher prüfen",
@@ -1468,7 +1509,16 @@
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
       "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt.",
       "checking": "Wird geprüft …",
-      "checkingLabel": "{{title}} wird geprüft …"
+      "checkingLabel": "{{title}} wird geprüft …",
+      "status": {
+        "folder_one": "{{title}}: {{count}} Eintrag",
+        "folder_other": "{{title}}: {{count}} Einträge",
+        "pagesMore": "Seite {{pages}} geladen, weitere Einträge verfügbar.",
+        "pagesAll": "Alle {{pages}} Seiten geladen.",
+        "matches_one": "{{count}} Eintrag passt zum Filter.",
+        "matches_other": "{{count}} Einträge passen zum Filter.",
+        "loadingMore": "Weitere Einträge werden geladen"
+      }
     },
     "search": {
       "clear": "Suchfeld leeren",
@@ -1556,14 +1606,14 @@
     "need2": "Update.stu in genau der Firmware-Version des Lautsprechers (stand auf der Diagnose-Seite, als er noch lief).",
     "need3": "Beim SoundTouch 10: einen Micro-USB-OTG-Adapter für die Service-Buchse.",
     "variantsTitle": "Zwei Varianten",
-    "keepTitle": "Daten behalten: Lautstärke minus + Preset 4",
     "keepText": "Spielt die Firmware neu auf und behält Einstellungen, Presets und WLAN. Hilft nicht, wenn eine fehlerhafte OCT-Konfiguration auf dem Lautsprecher die Ursache ist.",
-    "eraseTitle": "Alles löschen: Lautstärke minus + Preset 1",
+    "keepHeading": "Daten behalten: <key>Lautstärke minus</key> + <key>Preset 4</key>",
     "eraseText": "Spielt die Firmware neu auf und löscht WLAN, Konto, Presets und Einstellungen. Nehmen Sie diese Variante, wenn „Daten behalten“ nicht geholfen hat.",
+    "eraseHeading": "Alles löschen: <key>Lautstärke minus</key> + <key>Preset 1</key>",
     "stepsTitle": "Schritte",
     "step1": "Den Stick in die Service-Buchse des Lautsprechers stecken.",
     "step2": "Das Netzteil des Lautsprechers ziehen.",
-    "step3": "Die Tasten Ihrer Variante gedrückt halten und das Netzteil wieder einstecken.",
+    "step3Keys": "Die Tasten Ihrer Variante gedrückt halten (<key>Lautstärke minus</key> + <key>Preset 4</key> oder <key>Lautstärke minus</key> + <key>Preset 1</key>) und dabei das Netzteil wieder einstecken.",
     "step4": "Die Tasten loslassen, wenn die Anzeigen wechseln, dann einige Minuten warten, bis nur noch die WLAN-Anzeige leuchtet.",
     "step5": "Den Stick abziehen. Der Lautsprecher ist jetzt im Einrichtungsmodus mit eigenem WLAN.",
     "riskTitle": "Risiken",
@@ -1585,18 +1635,29 @@
     "create": "Jetzt sichern",
     "createHint": "Ein Backup enthält Musikdienst-Logins und bleibt auf dem Server.",
     "created": "Sicherung erstellt.",
+    "creating": "Sicherung wird erstellt …",
     "none": "Noch keine Sicherung.",
     "loading": "Wird geladen …",
     "noDevices": "Noch keine Lautsprecher bekannt.",
     "restore": "Wiederherstellen",
-    "restoreTitle": "Sicherung wiederherstellen?",
-    "restoreWarning": "Der Lautsprecher bekommt die Dienstadressen und Netzwerkdateien aus dieser Sicherung zurück und startet neu (etwa 2 Minuten). Presets und Konto auf dem Lautsprecher bleiben, wie sie sind.",
+    "restoreTitleDated": "Sicherung vom {{date}} wiederherstellen?",
     "restored": "Wiederhergestellt; der Lautsprecher startet neu.",
-    "restoreFailed": "Wiederherstellung fehlgeschlagen; am Lautsprecher wurde nichts neu gestartet.",
+    "restoreMessageNamed": "{{speaker}} bekommt die Dienstadressen und Netzwerkdateien aus dieser Sicherung zurück. Presets und Konto auf dem Lautsprecher bleiben, wie sie sind.",
+    "restoreNotice": "{{speaker}} startet danach neu und spielt etwa 2 Minuten lang nichts.",
+    "restoring": "Wird wiederhergestellt …",
     "delete": "Löschen",
-    "deleteTitle": "Sicherung löschen?",
-    "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
-    "deleted": "Sicherung gelöscht."
+    "deleteTitleDated": "Sicherung vom {{date}} löschen?",
+    "deleted": "Sicherung gelöscht.",
+    "deleteMessageNamed": "Die Sicherung von {{speaker}} vom {{date}} wird endgültig vom OCT-Server gelöscht.",
+    "deleteNotice": "Das lässt sich nicht rückgängig machen.",
+    "deleting": "Wird gelöscht …",
+    "errors": {
+      "load": "Die Sicherungen von {{speaker}} konnten nicht geladen werden. Prüfen Sie, ob der OCT-Server läuft, und versuchen Sie es erneut.",
+      "create": "Die Sicherung von {{speaker}} konnte nicht erstellt werden. Prüfen Sie, ob der Lautsprecher eingeschaltet und im Netzwerk erreichbar ist, und versuchen Sie es erneut.",
+      "delete": "Die Sicherung vom {{date}} konnte nicht gelöscht werden. Prüfen Sie, ob der OCT-Server läuft, und versuchen Sie es erneut.",
+      "restore": "Die Sicherung vom {{date}} konnte nicht auf {{speaker}} zurückgespielt werden. Prüfen Sie, ob der Lautsprecher eingeschaltet und im Netzwerk erreichbar ist, und versuchen Sie es erneut.",
+      "restoreNotRestarted": "Die Sicherung vom {{date}} konnte nicht auf {{speaker}} zurückgespielt werden; der Lautsprecher wurde nicht neu gestartet. Prüfen Sie, ob er eingeschaltet und im Netzwerk erreichbar ist, und versuchen Sie es erneut."
+    }
   },
   "alarms": {
     "title": "Wecker",
@@ -1620,7 +1681,9 @@
     "enabled": "Wecker aktiv",
     "enabledHint": {
       "on": "Weckt den Lautsprecher zu dieser Zeit, mit seiner eigenen Lautstärke.",
-      "off": "Aus: Der Lautsprecher wird nicht geweckt."
+      "off": "Aus: Der Lautsprecher wird nicht geweckt.",
+      "pendingOn": "Wird eingeschaltet …",
+      "pendingOff": "Wird ausgeschaltet …"
     },
     "edit": "Bearbeiten",
     "editAria": "Wecker {{time}} bearbeiten",
@@ -1646,12 +1709,24 @@
     "raiseVolume": "Lautstärke langsam erhöhen",
     "raiseVolumeHint": "Startet leise und steigt bis zur eigenen Lautstärke des Lautsprechers.",
     "playsFor": "spielt {{minutes}} Min.",
-    "playsUnlimited": "spielt bis zum Ausschalten"
+    "playsUnlimited": "spielt bis zum Ausschalten",
+    "error": {
+      "load": "Die Wecker konnten nicht geladen werden.",
+      "save": "Der Wecker wurde nicht gespeichert, deine Eingaben bleiben erhalten.",
+      "delete": "Der Wecker wurde nicht gelöscht und bleibt in der Liste.",
+      "switchOn": "Der Wecker konnte nicht eingeschaltet werden und bleibt aus.",
+      "switchOff": "Der Wecker konnte nicht ausgeschaltet werden und bleibt an."
+    },
+    "offBadge": "Aus"
   },
   "timer": {
     "title": "Timer",
     "sleep": "Aus-Timer",
+    "sleepLeft": "Aus-Timer, noch {{time}}",
+    "sleepUnknown": "Aus-Timer, Status unbekannt",
     "wake": "Ein-Timer",
+    "wakeAt": "Ein-Timer um {{time}}",
+    "wakeUnknown": "Ein-Timer, Status unbekannt",
     "offIn": "Aus in {{time}}",
     "onAt": "An um {{time}}",
     "stop": "Beenden",
@@ -1665,7 +1740,8 @@
     "plusMinutes": "+{{value}} Min.",
     "customDuration": "Eigene Dauer",
     "timeOfDay": "Uhrzeit",
-    "alarmsLink": "Täglich? Wecker einrichten"
+    "alarmsLink": "Täglich? Wecker einrichten",
+    "unknownNote": "Die Timer konnten nicht geladen werden. Ein laufender Timer wird eventuell nicht angezeigt."
   },
   "connection": {
     "reconnectingTitle": "Verbindung zu OCT unterbrochen",
@@ -1682,6 +1758,12 @@
     },
     "routeError": {
       "message": "Diese Seite konnte nicht angezeigt werden. Versuchen Sie es erneut oder wechseln Sie über die Navigation zu einer anderen Seite."
-    }
+    },
+    "connectionRegion": "Verbindungsstatus",
+    "notificationsRegion": "Benachrichtigungen"
+  },
+  "rename": {
+    "button": "{{name}} umbenennen",
+    "hint": "Enter speichert, Esc bricht ab."
   }
 }

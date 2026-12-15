@@ -45,7 +45,6 @@
     },
     "prevTrack": "Previous track",
     "nextTrack": "Next track",
-    "muteOn": "Unmute",
     "muteOff": "Mute",
     "prevDevice": "Previous device",
     "nextDevice": "Next device",
@@ -75,6 +74,8 @@
     "syncedFromDevice": "Presets successfully loaded from device.",
     "keptStoredPresets": "This speaker uses another server, the stored presets stay unchanged.",
     "savedStations": "Presets",
+    "saving": "Saving …",
+    "saveUnchanged": "The preset stays unchanged.",
     "syncFromDevice": "Load from device",
     "syncFromDeviceSyncing": "Sync...",
     "syncFromDeviceTitle": "Synchronize presets from device",
@@ -90,6 +91,11 @@
     "searchLoading": "Searching...",
     "searchEmpty": "No stations found",
     "searchFailed": "Station search failed. Please try again.",
+    "searchFieldLabel": {
+      "name": "Station name",
+      "country": "Station country",
+      "tag": "Genre or keyword"
+    },
     "deletePreset": "Delete preset",
     "confirmDeleteTitle": "Delete preset",
     "confirmDeleteMessage": "Do you really want to delete preset {{preset}}?",
@@ -113,12 +119,13 @@
     "manualStreamMode": "Stream URL",
     "manualUseStation": "Use station",
     "manualStreamUrlHelp": "Direct HTTP/HTTPS address to an audio stream supported by the SoundTouch device. Example: https://example.com/live.mp3",
+    "manualStreamUrlLabel": "Stream address (URL)",
     "manualStationNameHelp": "Examples: SWR3, BBC Radio 1, Radio Paradise",
+    "manualStationNameLabel": "Station name",
     "manualFaviconHelp": "Direct HTTP/HTTPS address to an image file. Recommended: square, 128×128 to 600×600 px, PNG or JPG/JPEG.",
-    "manualStreamErrorTitle": "Stream error",
+    "manualFaviconLabel": "Logo URL (optional)",
     "manualStreamUnreachable": "The stream URL is not reachable.",
     "manualStreamSaveFailed": "The station could not be saved.",
-    "manualStreamErrorOk": "OK",
     "unknownDevice": "Unknown device",
     "unknownModel": "Unknown model",
     "unknownIp": "Unknown IP",
@@ -127,6 +134,9 @@
     "searchTypeGroup": "Search by",
     "providerGroup": "Source",
     "searchResults": "Search results",
+    "searchResultCount_one": "{{count}} station found for “{{query}}”",
+    "searchResultCount_other": "{{count}} stations found for “{{query}}”",
+    "searchResultCountMore": "At least {{count}} stations found for “{{query}}”, more load as you scroll",
     "removeDevice": "Remove device",
     "removeDeviceTitle": "Remove device?",
     "removeDeviceOnline": "\"{{name}}\" is reachable. It is removed from OpenCloudTouch, its saved presets are kept. The device itself is not changed and can be added again by the next scan.",
@@ -140,8 +150,6 @@
   },
   "settings": {
     "title": "Settings",
-    "loading": "Loading settings...",
-    "errorTitle": "Error loading",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Add",
@@ -180,6 +188,9 @@
       "levelChanged": "Log level set to {{level}}",
       "levelError": "Could not change log level",
       "levelSaving": "Saving log level",
+      "levelHint": "Sets how much detail the backend logs. Debug produces many more entries and is meant for troubleshooting only.",
+      "levelLoading": "Loading log level...",
+      "levelLoadError": "The log level could not be loaded.",
       "downloading": "Preparing...",
       "downloadFailedNetwork": "Logs could not be downloaded: the server could not be reached. Check your connection and try again.",
       "downloadFailedHttp": "Logs could not be downloaded: the server responded with status {{status}}.",
@@ -242,6 +253,7 @@
       },
       "retest": "Test again",
       "retestLabel": "Test library search of {{name}} again",
+      "retry": "Retry",
       "testing": "Testing …",
       "steps": {
         "label": "Test steps",
@@ -257,13 +269,16 @@
         "kept": "Your setting is unchanged.",
         "failed": "The test failed. Try again."
       },
-      "toggleFailed": "The setting could not be saved. Try again.",
+      "rescanError": "The search for media servers failed. Try again.",
+      "toggleFailedSearch": "Library search could not be saved. Try again.",
+      "toggleFailedVisible": "Show in source dialog could not be saved. Try again.",
       "empty": {
         "title": "No media servers known yet",
         "text": "Media servers appear here once OpenCloudTouch has found them on the network.",
         "action": "Find media servers"
       },
-      "loadError": "Media servers could not be loaded"
+      "loadError": "Media servers could not be loaded",
+      "loading": "Loading media servers"
     }
   },
   "manualIpModal": {
@@ -284,7 +299,6 @@
     "creating": "Creating...",
     "standby": "Standby",
     "loadingZones": "Loading zones...",
-    "errorLoading": "Error loading",
     "activeZones": "Active Zones",
     "noActiveZones": "No active zones",
     "noActiveZonesHint": "Select at least 2 devices to create a zone.",
@@ -299,17 +313,21 @@
     "infoItem4": "Volume can be adjusted individually per device",
     "infoItem5": "Click the zone name to rename it",
     "editZone": "Edit",
+    "editMasterFixed": "{{name}} stays the master while you edit. To change the master, dissolve the zone and create it again.",
+    "editingBadge": "Editing",
     "dissolve": "Dissolve",
     "zoneUpdated": "Zone updated",
     "zoneCreated": "Zone created",
     "zoneCreateFailed": "Zone could not be created",
     "zoneUpdateFailed": "Zone could not be updated",
+    "zoneUnchanged": "No changes. The zone stays as it is.",
     "zoneDissolved": "Zone dissolved",
     "zoneDissolveFailed": "Zone could not be dissolved",
     "setMaster": "Set as master",
     "inZone": "In Zone",
     "zoneNameEdit": "Edit zone name",
-    "clickToEdit": "Click to edit",
+    "zonesLoadFailed": "Zones could not be loaded",
+    "zonesLoadFailedHint": "The zones on the speakers stay unchanged. Load the list again.",
     "cancel": "Cancel",
     "masterBadge": "Master",
     "slaveBadge": "Slave",
@@ -320,7 +338,12 @@
     "confirmDissolveMessage": "“{{name}}” will be dissolved. The devices will play individually again.",
     "setMasterFor": "Set {{name}} as master",
     "masterNow": "{{name}} is now the master",
-    "masterPromoted": "{{removed}} deselected. {{name}} is now the master"
+    "masterPromoted": "{{removed}} deselected. {{name}} is now the master",
+    "saving": "Saving …",
+    "refreshFailed": "Zones could not be refreshed. Showing the last loaded state.",
+    "notEnoughDevicesTitle": "Not enough devices for a zone",
+    "notEnoughDevicesText": "A zone needs at least two devices. Found: {{count}}.",
+    "searchDevices": "Search for devices"
   },
   "setup": {
     "next": "Next",
@@ -470,6 +493,8 @@
         "puttyStep4": "Connection → SSH → Auth: enable 'Allow attempted changes of username'; under Host keys remove rsa-sha2-256 and rsa-sha2-512, keep only ssh-rsa",
         "puttyStep5": "Login: Username = root, Password = empty (press Enter)",
         "sshPasswordHint": "Password: leave empty (press Enter)",
+        "sshSaving": "Applying the SSH setting...",
+        "sshSaveFailed": "The SSH setting could not be applied",
         "troubleshootingTitle": "⚠️ Troubleshooting",
         "troubleshootingItem1": "Check that the USB drive is correctly inserted",
         "troubleshootingItem2": "Make sure the 'remote_services' file is correct",
@@ -587,8 +612,11 @@
         "rebootMandatoryHint": "A reboot is required for the configuration changes to take effect. The device must restart before verification.",
         "btnReboot": "Restart device now",
         "rebootRebooting": "Sending restart command...",
+        "rebootRemaining": "About {{seconds}} seconds left.",
         "rebootWaiting": "Device restarting — please wait...",
-        "rebootDone": "Restart complete — device should be reachable again.",
+        "rebootDone": "Restart complete – the speaker answers again.",
+        "rebootChecking": "Checking whether the speaker answers again...",
+        "rebootLate": "The speaker has not answered yet. A restart can take a little longer; checking continues.",
         "btnRetryReboot": "Retry",
         "btnFinalize": "Finalize Device Setup",
         "finalizing": "Setting up device...",
@@ -633,6 +661,7 @@
         "btnRunFullVerify": "Run Full Verification",
         "fullVerifying": "Running full system verification...",
         "btnRetryFullVerify": "Run Verification Again",
+        "btnRecheckReboot": "Check again",
         "resultsTitle": "Test results",
         "domainInternetRadio": "Internet radio",
         "domainStreaming": "Streaming services",
@@ -679,7 +708,9 @@
         "btnDone": "Done",
         "supportText": "Problems or questions?",
         "supportLink": "Contact support →",
-        "summaryItem7": "NTP server patched ({{server}})"
+        "summaryItem7": "NTP server patched ({{server}})",
+        "finishing": "Saving the setup...",
+        "finishErrorTitle": "The setup could not be saved as complete"
       },
       "copyCommand": {
         "copied": "Command copied",
@@ -716,11 +747,14 @@
       "title": "Scanning for Backups",
       "description": "Searching USB stick for backup files...",
       "scanning": "Scanning USB stick...",
-      "error": "Scan failed: {{message}}",
       "no_usb": "No USB stick detected. Please insert USB stick and retry.",
+      "no_backups": "No backup files were found on the USB stick. Check that the folder oct-backup is on the stick, then try again.",
+      "no_match": "The USB stick holds no backup of this speaker. Plug in the stick with its backup and try again, or go back and choose the clean restore.",
       "found": "Backup found",
       "legacy": "legacy",
-      "use_backup": "Use This Backup"
+      "use_backup": "Use This Backup",
+      "failed": "The USB stick could not be searched. Check that the speaker is switched on and reachable and that the stick is plugged in, then try again.",
+      "problem": "Something went wrong while searching the USB stick. Plug the stick in again, then try again."
     },
     "execution": {
       "title": "Restoring Device",
@@ -944,7 +978,10 @@
     "searchingWithCount": "Searching... ({{count}} found)",
     "searchingWithManualIPs": "Search with manual IPs",
     "searchNow": "Search for devices now",
+    "searchAgain": "Search again",
     "savedCount": "{{synced}} of {{discovered}} devices saved...",
+    "saveFailedTitle": "Found but not saved: {{n}}",
+    "saveFailedHint": "Check that the devices are switched on and reachable, then search again.",
     "welcomeTitle": "Welcome to OpenCloudTouch",
     "welcomeDescription": "No devices found yet.",
     "step1Title": "Turn on devices",
@@ -1198,8 +1235,12 @@
   "deviceHeader": {
     "reboot": "Reboot device",
     "sent": "Reboot command sent",
+    "sending": "Sending...",
     "confirmMessage": "Reboot {{name}}? The device will be unavailable for about 100 seconds.",
     "rebootLocked": "Not available while the restore is running",
+    "rebootFailed": "Reboot command failed",
+    "rebootLockedBackup": "Not available while the backup is running",
+    "rebootLockedRestarting": "Not available while the speaker restarts",
     "backToDevice": "Back to {{name}}"
   },
   "a11y": {
@@ -1264,6 +1305,7 @@
     "prStarting": "Starting…",
     "prFailed": "Could not start",
     "presetStarted": "{{name}} is playing (preset {{n}})",
+    "presetStartingAnn": "{{name}} is starting (preset {{n}})",
     "recentStarted": "{{name}} is playing",
     "nothingToPlay": "Nothing played recently. Start a preset, then Play continues here.",
     "presetPausedAnn": "{{name}} paused",
@@ -1318,7 +1360,6 @@
     "repair": "Repair",
     "repairing": "Repairing",
     "renameLabel": "Stereo pair name",
-    "clickToEdit": "Click to rename",
     "dissolveNeedsBoth": "Both speakers must be reachable to dissolve the pair. {{name}} is offline.",
     "degradedTitle": "Only one speaker is paired",
     "degradedText": "The pair does not work properly. Repairing resets both speakers to a clean state. Afterwards you can create the stereo pair again.",
@@ -1355,7 +1396,6 @@
       "runningTitle": "Creating stereo pair",
       "runningHint": "Keep both speakers switched on.",
       "backgroundHint": "You can close this window. The pair then appears with the status “Creating”.",
-      "stepAnn": "Step {{n}} of 4: {{label}}",
       "stepsLabel": "Steps",
       "successTitle": "Stereo pair “{{name}}” is active",
       "successText": "{{left}} plays left, {{right}} plays right. Control playback through {{left}}.",
@@ -1367,7 +1407,8 @@
       "done": "Done",
       "unknownTitle": "Outcome unknown",
       "unknownText": "The stereo pair may have been created anyway. Reload the list of stereo pairs and check whether the pair appears there before you try again.",
-      "reloadList": "Reload list"
+      "reloadList": "Reload list",
+      "partOf": "Part {{n}} of {{total}}: {{label}}"
     },
     "step": {
       "preflight": "Checking speakers",
@@ -1468,7 +1509,16 @@
       "serverTimeout": "The server did not answer. Try again.",
       "objectGone": "That folder no longer exists. Showing the top level.",
       "checking": "Checking …",
-      "checkingLabel": "Checking {{title}} …"
+      "checkingLabel": "Checking {{title}} …",
+      "status": {
+        "folder_one": "{{title}}: {{count}} entry",
+        "folder_other": "{{title}}: {{count}} entries",
+        "pagesMore": "Page {{pages}} loaded, more entries available.",
+        "pagesAll": "All {{pages}} pages loaded.",
+        "matches_one": "{{count}} entry matches the filter.",
+        "matches_other": "{{count}} entries match the filter.",
+        "loadingMore": "Loading more entries"
+      }
     },
     "search": {
       "clear": "Clear search field",
@@ -1556,14 +1606,14 @@
     "need2": "Update.stu in exactly the speaker's firmware version (shown on the Diagnostics page while it still worked).",
     "need3": "For a SoundTouch 10: a micro-USB OTG adapter for its service socket.",
     "variantsTitle": "Two variants",
-    "keepTitle": "Keep data: Volume minus + Preset 4",
     "keepText": "Writes the firmware again and keeps settings, presets and Wi-Fi. It does not help when a faulty OCT configuration on the speaker is the cause.",
-    "eraseTitle": "Erase everything: Volume minus + Preset 1",
+    "keepHeading": "Keep data: <key>Volume minus</key> + <key>Preset 4</key>",
     "eraseText": "Writes the firmware again and erases Wi-Fi, account, presets and settings. Use it when keeping the data did not help.",
+    "eraseHeading": "Erase everything: <key>Volume minus</key> + <key>Preset 1</key>",
     "stepsTitle": "Steps",
     "step1": "Plug the stick into the speaker's service socket.",
     "step2": "Unplug the speaker's power supply.",
-    "step3": "Hold the keys of your variant and plug the power supply back in.",
+    "step3Keys": "Hold the keys of your variant (<key>Volume minus</key> + <key>Preset 4</key> or <key>Volume minus</key> + <key>Preset 1</key>) and plug the power supply back in while holding them.",
     "step4": "Release the keys when the lights start to change, then wait several minutes until only the Wi-Fi light is on.",
     "step5": "Remove the stick. The speaker is now in setup mode with its own Wi-Fi network.",
     "riskTitle": "Risks",
@@ -1585,18 +1635,29 @@
     "create": "Back up now",
     "createHint": "A backup holds music-service logins; it stays on the server.",
     "created": "Backup created.",
+    "creating": "Creating backup …",
     "none": "No backup yet.",
     "loading": "Loading …",
     "noDevices": "No speakers known yet.",
     "restore": "Restore",
-    "restoreTitle": "Restore this backup?",
-    "restoreWarning": "The speaker gets the service addresses and network files from this backup back and restarts (about 2 minutes). Presets and the account on the speaker stay as they are.",
+    "restoreTitleDated": "Restore the backup from {{date}}?",
     "restored": "Restored; the speaker restarts.",
-    "restoreFailed": "Restore failed; the speaker was not restarted.",
+    "restoreMessageNamed": "{{speaker}} gets the service addresses and network files from this backup back. Presets and the account on the speaker stay as they are.",
+    "restoreNotice": "{{speaker}} then restarts and plays nothing for about 2 minutes.",
+    "restoring": "Restoring …",
     "delete": "Delete",
-    "deleteTitle": "Delete this backup?",
-    "deleteWarning": "This backup is deleted from the server.",
-    "deleted": "Backup deleted."
+    "deleteTitleDated": "Delete the backup from {{date}}?",
+    "deleted": "Backup deleted.",
+    "deleteMessageNamed": "The backup of {{speaker}} from {{date}} is permanently deleted from the OCT server.",
+    "deleteNotice": "This cannot be undone.",
+    "deleting": "Deleting …",
+    "errors": {
+      "load": "The backups of {{speaker}} could not be loaded. Check that the OCT server is running and try again.",
+      "create": "The backup of {{speaker}} could not be created. Check that the speaker is switched on and reachable on the network, then try again.",
+      "delete": "The backup from {{date}} could not be deleted. Check that the OCT server is running and try again.",
+      "restore": "The backup from {{date}} could not be restored to {{speaker}}. Check that the speaker is switched on and reachable on the network, then try again.",
+      "restoreNotRestarted": "The backup from {{date}} could not be restored to {{speaker}}; the speaker was not restarted. Check that it is switched on and reachable on the network, then try again."
+    }
   },
   "alarms": {
     "title": "Alarms",
@@ -1620,7 +1681,9 @@
     "enabled": "Alarm active",
     "enabledHint": {
       "on": "Wakes the speaker at this time, at its own volume.",
-      "off": "Off: the speaker is not woken."
+      "off": "Off: the speaker is not woken.",
+      "pendingOn": "Switching on …",
+      "pendingOff": "Switching off …"
     },
     "edit": "Edit",
     "editAria": "Edit alarm {{time}}",
@@ -1646,12 +1709,24 @@
     "raiseVolume": "Raise volume slowly",
     "raiseVolumeHint": "Starts quietly and rises to the speaker's own volume.",
     "playsFor": "plays {{minutes}} min",
-    "playsUnlimited": "plays until switched off"
+    "playsUnlimited": "plays until switched off",
+    "error": {
+      "load": "The alarms could not be loaded.",
+      "save": "The alarm was not saved; your entries are kept.",
+      "delete": "The alarm was not deleted and stays in the list.",
+      "switchOn": "The alarm could not be switched on and stays off.",
+      "switchOff": "The alarm could not be switched off and stays on."
+    },
+    "offBadge": "Off"
   },
   "timer": {
     "title": "Timers",
     "sleep": "Sleep timer",
+    "sleepLeft": "Sleep timer, {{time}} left",
+    "sleepUnknown": "Sleep timer, state unknown",
     "wake": "Wake timer",
+    "wakeAt": "Wake-up at {{time}}",
+    "wakeUnknown": "Wake timer, state unknown",
     "offIn": "Off in {{time}}",
     "onAt": "On at {{time}}",
     "stop": "Stop",
@@ -1665,7 +1740,8 @@
     "plusMinutes": "+{{value}} min",
     "customDuration": "Custom duration",
     "timeOfDay": "Time of day",
-    "alarmsLink": "Every day? Set up an alarm"
+    "alarmsLink": "Every day? Set up an alarm",
+    "unknownNote": "Could not load the timers. A running timer may not be shown."
   },
   "connection": {
     "reconnectingTitle": "Connection to OCT lost",
@@ -1682,6 +1758,12 @@
     },
     "routeError": {
       "message": "This page could not be displayed. Try again or use the navigation to go to another page."
-    }
+    },
+    "connectionRegion": "Connection status",
+    "notificationsRegion": "Notifications"
+  },
+  "rename": {
+    "button": "Rename {{name}}",
+    "hint": "Enter saves, Esc cancels."
   }
 }

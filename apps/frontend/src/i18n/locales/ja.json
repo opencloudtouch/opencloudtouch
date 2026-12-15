@@ -45,7 +45,6 @@
     },
     "prevTrack": "前のトラック",
     "nextTrack": "次のトラック",
-    "muteOn": "ミュート解除",
     "muteOff": "ミュート",
     "prevDevice": "前のデバイス",
     "nextDevice": "次のデバイス",
@@ -75,6 +74,8 @@
     "syncedFromDevice": "デバイスからプリセットを正常に読み込みました。",
     "keptStoredPresets": "このスピーカーは別のサーバーを使用しているため、保存済みのプリセットは変更されません。",
     "savedStations": "プリセット",
+    "saving": "保存中…",
+    "saveUnchanged": "プリセットは変更されません。",
     "syncFromDevice": "デバイスから読み込む",
     "syncFromDeviceSyncing": "同期中...",
     "syncFromDeviceTitle": "デバイスからプリセットを同期",
@@ -90,6 +91,11 @@
     "searchLoading": "検索中...",
     "searchEmpty": "ステーションが見つかりません",
     "searchFailed": "ステーション検索に失敗しました。もう一度お試しください。",
+    "searchFieldLabel": {
+      "name": "局名",
+      "country": "放送局の国",
+      "tag": "ジャンルまたはキーワード"
+    },
     "deletePreset": "プリセットを削除",
     "confirmDeleteTitle": "プリセットを削除",
     "confirmDeleteMessage": "プリセット {{preset}} を本当に削除しますか？",
@@ -113,12 +119,13 @@
     "manualStreamMode": "ストリームURL",
     "manualUseStation": "局を使用",
     "manualStreamUrlHelp": "SoundTouchデバイスが対応するオーディオストリームへのHTTP/HTTPS直接アドレス。例: https://example.com/live.mp3",
+    "manualStreamUrlLabel": "ストリームのアドレス（URL）",
     "manualStationNameHelp": "例: SWR3、BBC Radio 1、Radio Paradise",
+    "manualStationNameLabel": "局名",
     "manualFaviconHelp": "画像ファイルへのHTTP/HTTPS直接アドレス。推奨: 正方形、128×128～600×600 px、PNGまたはJPG/JPEG。",
-    "manualStreamErrorTitle": "ストリームエラー",
+    "manualFaviconLabel": "ロゴのURL（任意）",
     "manualStreamUnreachable": "ストリームURLにアクセスできません。",
     "manualStreamSaveFailed": "局を保存できませんでした。",
-    "manualStreamErrorOk": "OK",
     "unknownDevice": "不明なデバイス",
     "unknownModel": "不明なモデル",
     "unknownIp": "不明なIP",
@@ -127,6 +134,9 @@
     "searchTypeGroup": "検索対象",
     "providerGroup": "ソース",
     "searchResults": "検索結果",
+    "searchResultCount_one": "「{{query}}」の放送局が{{count}}件見つかりました",
+    "searchResultCount_other": "「{{query}}」の放送局が{{count}}件見つかりました",
+    "searchResultCountMore": "「{{query}}」の放送局が{{count}}件以上見つかりました。スクロールするとさらに読み込まれます",
     "removeDevice": "デバイスを削除",
     "removeDeviceTitle": "デバイスを削除しますか?",
     "removeDeviceOnline": "「{{name}}」は接続可能です。OpenCloudTouch から削除されますが、保存されたプリセットは残ります。デバイス本体は変更されず、次回の検索で再び追加できます。",
@@ -140,8 +150,6 @@
   },
   "settings": {
     "title": "設定",
-    "loading": "設定を読み込んでいます...",
-    "errorTitle": "読み込みエラー",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ 追加",
@@ -180,6 +188,9 @@
       "levelChanged": "ログレベルを{{level}}に設定しました",
       "levelError": "ログレベルを変更できませんでした",
       "levelSaving": "ログレベルを保存中",
+      "levelHint": "バックエンドがどの程度詳しくログを記録するかを設定します。Debug ではエントリが大幅に増えるため、トラブルシューティング専用です。",
+      "levelLoading": "ログレベルを読み込み中...",
+      "levelLoadError": "ログレベルを読み込めませんでした。",
       "downloading": "準備中...",
       "downloadFailedNetwork": "ログをダウンロードできませんでした: サーバーに接続できません。接続を確認して、もう一度お試しください。",
       "downloadFailedHttp": "ログをダウンロードできませんでした: サーバーがステータス {{status}} を返しました。",
@@ -242,6 +253,7 @@
       },
       "retest": "再テスト",
       "retestLabel": "{{name}} のライブラリ検索を再テスト",
+      "retry": "再試行",
       "testing": "テスト中 …",
       "steps": {
         "label": "テストの手順",
@@ -257,13 +269,16 @@
         "kept": "あなたの設定は変更されません。",
         "failed": "テストに失敗しました。もう一度お試しください。"
       },
-      "toggleFailed": "設定を保存できませんでした。もう一度お試しください。",
+      "rescanError": "メディアサーバーの検索に失敗しました。もう一度お試しください。",
+      "toggleFailedSearch": "ライブラリ検索の設定を保存できませんでした。もう一度お試しください。",
+      "toggleFailedVisible": "「ソースの選択画面に表示」の設定を保存できませんでした。もう一度お試しください。",
       "empty": {
         "title": "まだメディアサーバーが見つかっていません",
         "text": "OpenCloudTouch がネットワーク内でメディアサーバーを見つけると、ここに表示されます。",
         "action": "メディアサーバーを探す"
       },
-      "loadError": "メディアサーバーを読み込めませんでした"
+      "loadError": "メディアサーバーを読み込めませんでした",
+      "loading": "メディアサーバーを読み込み中"
     }
   },
   "manualIpModal": {
@@ -284,7 +299,6 @@
     "creating": "作成中...",
     "standby": "スタンバイ",
     "loadingZones": "ゾーンを読み込んでいます...",
-    "errorLoading": "読み込みエラー",
     "activeZones": "アクティブゾーン",
     "noActiveZones": "アクティブゾーンなし",
     "noActiveZonesHint": "ゾーンを作成するには少なくとも2つのデバイスを選択してください。",
@@ -299,17 +313,21 @@
     "infoItem4": "音量はデバイスごとに個別に調整できます",
     "infoItem5": "ゾーン名をクリックして名前を変更",
     "editZone": "編集",
+    "editMasterFixed": "編集中は {{name}} がマスターのままです。マスターを変更するには、ゾーンを解除して作成し直してください。",
+    "editingBadge": "編集中",
     "dissolve": "解散",
     "zoneUpdated": "ゾーンを更新しました",
     "zoneCreated": "ゾーンを作成しました",
     "zoneCreateFailed": "ゾーンを作成できませんでした",
     "zoneUpdateFailed": "ゾーンを更新できませんでした",
+    "zoneUnchanged": "変更はありません。ゾーンはそのままです。",
     "zoneDissolved": "ゾーンを解散しました",
     "zoneDissolveFailed": "ゾーンを解散できませんでした",
     "setMaster": "マスターに設定",
     "inZone": "ゾーン内",
     "zoneNameEdit": "ゾーン名を編集",
-    "clickToEdit": "クリックして編集",
+    "zonesLoadFailed": "ゾーンを読み込めませんでした",
+    "zonesLoadFailedHint": "スピーカー上のゾーンは変更されません。一覧を再読み込みしてください。",
     "cancel": "キャンセル",
     "masterBadge": "マスター",
     "slaveBadge": "スレーブ",
@@ -320,7 +338,12 @@
     "confirmDissolveMessage": "「{{name}}」を解除します。デバイスは再び個別に再生されます。",
     "setMasterFor": "{{name}} をマスターに設定",
     "masterNow": "{{name}} がマスターになりました",
-    "masterPromoted": "{{removed}} の選択を解除しました。{{name}} がマスターになりました"
+    "masterPromoted": "{{removed}} の選択を解除しました。{{name}} がマスターになりました",
+    "saving": "保存中…",
+    "refreshFailed": "ゾーンを更新できませんでした。最後に読み込んだ状態を表示しています。",
+    "notEnoughDevicesTitle": "ゾーンに必要なデバイスが足りません",
+    "notEnoughDevicesText": "ゾーンには少なくとも2台のデバイスが必要です。見つかった台数: {{count}}。",
+    "searchDevices": "デバイスを検索"
   },
   "setup": {
     "next": "次へ",
@@ -470,6 +493,8 @@
         "puttyStep4": "Connection → SSH → Auth：「Allow attempted changes of username」を有効にする；Host keysでrsa-sha2-256とrsa-sha2-512を削除し、ssh-rsaのみ残す",
         "puttyStep5": "Login: Username = root, Password = 空（Enterを押す）",
         "sshPasswordHint": "パスワード：空のままにする（Enterを押す）",
+        "sshSaving": "SSH設定を適用しています...",
+        "sshSaveFailed": "SSH設定を適用できませんでした",
         "troubleshootingTitle": "⚠️ トラブルシューティング",
         "troubleshootingItem1": "USBドライブが正しく挿入されているか確認",
         "troubleshootingItem2": "「remote_services」ファイルが正しいことを確認",
@@ -586,8 +611,9 @@
         "rebootHeader": "デバイスの再起動",
         "btnReboot": "今すぐデバイスを再起動",
         "rebootRebooting": "再起動コマンドを送信中...",
+        "rebootRemaining": "残り約{{seconds}}秒です。",
         "rebootWaiting": "デバイスが再起動しています — お待ちください...",
-        "rebootDone": "再起動完了 — デバイスに再度アクセスできるはずです。",
+        "rebootDone": "再起動完了 – スピーカーが再び応答しています。",
         "btnRetryReboot": "再試行",
         "btnFinalize": "デバイスセットアップを完了",
         "finalizing": "デバイスを設定中...",
@@ -633,6 +659,8 @@
         "someFailedMessage": "DNS変更がまだ有効になっていない可能性があります。次の手順を試してください：",
         "btnSkip": "このまま続行 — デバイスは設定済みとしてマークされません",
         "rebootMandatoryHint": "設定変更を有効にするには再起動が必要です。検証前にデバイスを再起動する必要があります。",
+        "rebootChecking": "スピーカーが再び応答するか確認しています...",
+        "rebootLate": "スピーカーはまだ応答していません。再起動には少し時間がかかることがあります。確認を続けています。",
         "fullVerifyTitle": "完全なシステム検証",
         "fullVerifyItem1": "デバイス情報にアカウントUUIDが表示されている",
         "fullVerifyItem2": "すべての音楽ソースが登録されている（AUX、TuneIn、Bluetooth、...）",
@@ -641,6 +669,7 @@
         "btnRunFullVerify": "完全な検証を開始",
         "fullVerifying": "完全なシステム検証を実行中...",
         "btnRetryFullVerify": "検証を再実行",
+        "btnRecheckReboot": "再確認",
         "checkNtpServer": "NTPサーバーを設定しました: {{server}}",
         "checkNtpServerWrong": "NTPサーバーは '{{found}}' に設定されています（期待値: '{{expected}}'）",
         "fullVerifyItem5": "NTPサーバーがデバイスに設定済み",
@@ -679,7 +708,9 @@
         "btnDone": "完了",
         "supportText": "問題や質問がありますか？",
         "supportLink": "サポートに連絡 →",
-        "summaryItem7": "NTPサーバーにパッチを適用 ({{server}})"
+        "summaryItem7": "NTPサーバーにパッチを適用 ({{server}})",
+        "finishing": "セットアップを保存しています...",
+        "finishErrorTitle": "セットアップを完了として保存できませんでした"
       },
       "copyCommand": {
         "copied": "コマンドをコピーしました",
@@ -716,11 +747,14 @@
       "title": "バックアップを検索中",
       "description": "USBメモリでバックアップファイルを検索中...",
       "scanning": "USBメモリをスキャン中...",
-      "error": "Scan failed: {{message}}",
       "no_usb": "USBメモリが検出されません。USBメモリを挿入して再試行してください。",
+      "no_backups": "USBメモリにバックアップファイルが見つかりませんでした。USBメモリに oct-backup フォルダーがあることを確認して、もう一度お試しください。",
+      "no_match": "USBメモリにこのスピーカーのバックアップがありません。バックアップの入ったUSBメモリを挿してもう一度お試しいただくか、戻ってクリーン復元を選んでください。",
       "found": "バックアップが見つかりました",
       "legacy": "レガシー",
-      "use_backup": "このバックアップを使用"
+      "use_backup": "このバックアップを使用",
+      "failed": "USBメモリを検索できませんでした。スピーカーの電源が入っていて接続でき、USBメモリが挿さっていることを確認して、もう一度お試しください。",
+      "problem": "USBメモリの検索中に問題が発生しました。USBメモリを挿し直して、もう一度お試しください。"
     },
     "execution": {
       "title": "デバイスを復元中",
@@ -944,7 +978,10 @@
     "searchingWithCount": "検索中...（{{count}}台見つかりました）",
     "searchingWithManualIPs": "手動IPで検索",
     "searchNow": "今すぐデバイスを検索",
+    "searchAgain": "再検索",
     "savedCount": "{{discovered}}台中{{synced}}台を保存しました...",
+    "saveFailedTitle": "見つかったが保存されていないデバイス: {{n}}",
+    "saveFailedHint": "デバイスの電源が入っていて接続できることを確認してから、もう一度検索してください。",
     "welcomeTitle": "OpenCloudTouchへようこそ",
     "welcomeDescription": "まだデバイスが見つかりません。",
     "step1Title": "デバイスをオンにする",
@@ -1198,8 +1235,12 @@
   "deviceHeader": {
     "reboot": "デバイスを再起動",
     "sent": "再起動コマンドを送信しました",
+    "sending": "送信中...",
     "confirmMessage": "{{name}}を再起動しますか？デバイスは約100秒間使用できなくなります。",
     "rebootLocked": "復元中は使用できません",
+    "rebootFailed": "再起動コマンドに失敗しました",
+    "rebootLockedBackup": "バックアップ中は使用できません",
+    "rebootLockedRestarting": "スピーカーの再起動中は使用できません",
     "backToDevice": "{{name}} に戻る"
   },
   "a11y": {
@@ -1264,6 +1305,7 @@
     "prStarting": "開始中…",
     "prFailed": "開始できませんでした",
     "presetStarted": "{{name}} を再生中（プリセット {{n}}）",
+    "presetStartingAnn": "{{name}} を開始中（プリセット {{n}}）",
     "recentStarted": "{{name}} を再生中",
     "nothingToPlay": "最近再生したものはまだありません。プリセットを再生すると、ここで「再生」から再開できます。",
     "presetPausedAnn": "{{name}} を一時停止しました",
@@ -1318,7 +1360,6 @@
     "repair": "修復",
     "repairing": "修復中",
     "renameLabel": "ステレオペアの名前",
-    "clickToEdit": "クリックして名前を変更",
     "dissolveNeedsBoth": "ペアを解除するには、両方のスピーカーに接続できる必要があります。{{name}} はオフラインです。",
     "degradedTitle": "片方のスピーカーだけがペアになっています",
     "degradedText": "ペアが正しく動作していません。修復すると、両方のスピーカーが初期の状態に戻ります。その後、ステレオペアを作り直せます。",
@@ -1355,7 +1396,6 @@
       "runningTitle": "ステレオペアを作成中",
       "runningHint": "両方のスピーカーの電源を入れたままにしてください。",
       "backgroundHint": "このウィンドウは閉じても構いません。ペアは「作成中」の状態で表示されます。",
-      "stepAnn": "ステップ {{n}} / 4: {{label}}",
       "stepsLabel": "ステップ",
       "successTitle": "ステレオペア「{{name}}」が有効になりました",
       "successText": "{{left}} が左、{{right}} が右で再生します。再生は {{left}} から操作してください。",
@@ -1367,7 +1407,8 @@
       "done": "完了",
       "unknownTitle": "結果不明",
       "unknownText": "ステレオペアは作成されている可能性があります。もう一度試す前に、ステレオペアの一覧を再読み込みして、ペアが表示されるか確認してください。",
-      "reloadList": "一覧を再読み込み"
+      "reloadList": "一覧を再読み込み",
+      "partOf": "パート {{n}} / {{total}}: {{label}}"
     },
     "step": {
       "preflight": "スピーカーを確認",
@@ -1468,7 +1509,16 @@
       "serverTimeout": "サーバーが応答しませんでした。もう一度お試しください。",
       "objectGone": "そのフォルダーはもう存在しません。最上位を表示しています。",
       "checking": "確認中…",
-      "checkingLabel": "{{title}}を確認中…"
+      "checkingLabel": "{{title}}を確認中…",
+      "status": {
+        "folder_one": "{{title}}: {{count}} 件",
+        "folder_other": "{{title}}: {{count}} 件",
+        "pagesMore": "{{pages}} ページ目を読み込みました。さらに項目があります。",
+        "pagesAll": "全 {{pages}} ページを読み込みました。",
+        "matches_one": "{{count}} 件がフィルターに一致します。",
+        "matches_other": "{{count}} 件がフィルターに一致します。",
+        "loadingMore": "さらに項目を読み込み中"
+      }
     },
     "search": {
       "clear": "検索欄をクリア",
@@ -1556,14 +1606,14 @@
     "need2": "スピーカーと完全に同じファームウェアバージョンの Update.stu（動作中に診断ページに表示されていたもの）。",
     "need3": "SoundTouch 10 の場合：サービス端子用の micro-USB OTG アダプター。",
     "variantsTitle": "2 つの方法",
-    "keepTitle": "データを保持：音量マイナス + プリセット 4",
     "keepText": "ファームウェアを書き直し、設定・プリセット・Wi-Fi を保持します。スピーカー上の不正な OCT 設定が原因の場合は効果がありません。",
-    "eraseTitle": "すべて消去：音量マイナス + プリセット 1",
+    "keepHeading": "データを保持：<key>音量マイナス</key> + <key>プリセット 4</key>",
     "eraseText": "ファームウェアを書き直し、Wi-Fi・アカウント・プリセット・設定を消去します。データ保持で改善しなかった場合に使用します。",
+    "eraseHeading": "すべて消去：<key>音量マイナス</key> + <key>プリセット 1</key>",
     "stepsTitle": "手順",
     "step1": "USB メモリをスピーカーのサービス端子に差し込みます。",
     "step2": "スピーカーの電源アダプターを抜きます。",
-    "step3": "選んだ方法のボタンを押したまま、電源アダプターを差し直します。",
+    "step3Keys": "選んだ方法のボタン（<key>音量マイナス</key> + <key>プリセット 4</key> または <key>音量マイナス</key> + <key>プリセット 1</key>）を押したまま、電源アダプターを差し直します。",
     "step4": "ランプの表示が変わったらボタンを離し、Wi-Fi ランプだけが点灯するまで数分待ちます。",
     "step5": "USB メモリを抜きます。スピーカーは独自の Wi-Fi ネットワークを持つセットアップモードになります。",
     "riskTitle": "リスク",
@@ -1585,18 +1635,29 @@
     "create": "今すぐバックアップ",
     "createHint": "バックアップには音楽サービスのログイン情報が含まれ、サーバー上にだけ保存されます。",
     "created": "バックアップを作成しました。",
+    "creating": "バックアップを作成中…",
     "none": "バックアップはまだありません。",
     "loading": "読み込み中…",
     "noDevices": "スピーカーはまだ登録されていません。",
     "restore": "復元",
-    "restoreTitle": "このバックアップを復元しますか？",
-    "restoreWarning": "スピーカーはこのバックアップのサービスアドレスとネットワークファイルを取り戻し、再起動します（約 2 分）。スピーカーのプリセットとアカウントはそのままです。",
+    "restoreTitleDated": "{{date}} のバックアップを復元しますか？",
     "restored": "復元しました。スピーカーを再起動しています。",
-    "restoreFailed": "復元に失敗しました。スピーカーは再起動されていません。",
+    "restoreMessageNamed": "{{speaker}} はこのバックアップのサービスアドレスとネットワークファイルを取り戻します。スピーカーのプリセットとアカウントはそのままです。",
+    "restoreNotice": "その後 {{speaker}} は再起動し、約 2 分間は何も再生しません。",
+    "restoring": "復元中…",
     "delete": "削除",
-    "deleteTitle": "このバックアップを削除しますか？",
-    "deleteWarning": "このバックアップはサーバーから削除されます。",
-    "deleted": "バックアップを削除しました。"
+    "deleteTitleDated": "{{date}} のバックアップを削除しますか？",
+    "deleted": "バックアップを削除しました。",
+    "deleteMessageNamed": "{{date}} の {{speaker}} のバックアップは OCT サーバーから完全に削除されます。",
+    "deleteNotice": "この操作は元に戻せません。",
+    "deleting": "削除中…",
+    "errors": {
+      "load": "{{speaker}} のバックアップを読み込めませんでした。OCT サーバーが動作していることを確認して、もう一度お試しください。",
+      "create": "{{speaker}} のバックアップを作成できませんでした。スピーカーの電源が入っていてネットワーク上で接続できることを確認して、もう一度お試しください。",
+      "delete": "{{date}} のバックアップを削除できませんでした。OCT サーバーが動作していることを確認して、もう一度お試しください。",
+      "restore": "{{date}} のバックアップを {{speaker}} に復元できませんでした。スピーカーの電源が入っていてネットワーク上で接続できることを確認して、もう一度お試しください。",
+      "restoreNotRestarted": "{{date}} のバックアップを {{speaker}} に復元できませんでした。スピーカーは再起動されていません。電源が入っていてネットワーク上で接続できることを確認して、もう一度お試しください。"
+    }
   },
   "alarms": {
     "title": "アラーム",
@@ -1620,7 +1681,9 @@
     "enabled": "アラームを有効にする",
     "enabledHint": {
       "on": "この時刻に、スピーカー本来の音量で起こします。",
-      "off": "オフ: スピーカーは起こされません。"
+      "off": "オフ: スピーカーは起こされません。",
+      "pendingOn": "オンにしています…",
+      "pendingOff": "オフにしています…"
     },
     "edit": "編集",
     "editAria": "アラーム {{time}} を編集",
@@ -1646,12 +1709,24 @@
     "raiseVolume": "音量を徐々に上げる",
     "raiseVolumeHint": "小さい音で始め、スピーカー本来の音量まで上げます。",
     "playsFor": "{{minutes}}分再生",
-    "playsUnlimited": "オフにするまで再生"
+    "playsUnlimited": "オフにするまで再生",
+    "error": {
+      "load": "アラームを読み込めませんでした。",
+      "save": "アラームは保存されませんでした。入力内容はそのまま残っています。",
+      "delete": "アラームは削除されず、一覧に残っています。",
+      "switchOn": "アラームをオンにできませんでした。オフのままです。",
+      "switchOff": "アラームをオフにできませんでした。オンのままです。"
+    },
+    "offBadge": "オフ"
   },
   "timer": {
     "title": "タイマー",
     "sleep": "スリープタイマー",
+    "sleepLeft": "スリープタイマー、残り{{time}}",
+    "sleepUnknown": "スリープタイマー、状態不明",
     "wake": "オンタイマー",
+    "wakeAt": "オンタイマー {{time}}",
+    "wakeUnknown": "オンタイマー、状態不明",
     "offIn": "{{time}}後にオフ",
     "onAt": "{{time}}にオン",
     "stop": "停止",
@@ -1665,7 +1740,8 @@
     "plusMinutes": "+{{value}}分",
     "customDuration": "時間を指定",
     "timeOfDay": "時刻",
-    "alarmsLink": "毎日鳴らす？アラームを設定"
+    "alarmsLink": "毎日鳴らす？アラームを設定",
+    "unknownNote": "タイマーを読み込めませんでした。動作中のタイマーが表示されない場合があります。"
   },
   "connection": {
     "reconnectingTitle": "OCT との接続が切れました",
@@ -1682,6 +1758,12 @@
     },
     "routeError": {
       "message": "このページを表示できませんでした。もう一度試すか、ナビゲーションから別のページに移動してください。"
-    }
+    },
+    "connectionRegion": "接続状態",
+    "notificationsRegion": "通知"
+  },
+  "rename": {
+    "button": "{{name}} の名前を変更",
+    "hint": "Enter で保存、Esc でキャンセルします。"
   }
 }
