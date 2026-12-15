@@ -86,6 +86,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     station_name,
   });
   const starting = () => i18next.t("browse.starting", { device: "Living Room" });
+  const buffering = () => i18next.t("browse.buffering", { device: "Living Room" });
   const playingOn = () => i18next.t("browse.nowPlayingOn", { device: "Living Room" });
 
   const urlInput = () =>
@@ -177,7 +178,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     rerender(view(playingReport("Some other station")));
     expect(screen.getByText(starting())).toBeInTheDocument();
     rerender(view({ ...playingReport("radio.example"), state: "BUFFERING_STATE" }));
-    expect(screen.getByText(starting())).toBeInTheDocument();
+    expect(screen.getByText(buffering())).toBeInTheDocument();
 
     rerender(view(playingReport("radio.example")));
     expect(screen.getByText(playingOn())).toBeInTheDocument();
@@ -194,7 +195,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     rerender(view(playingReport("radio.example")));
     expect(screen.getByText(starting())).toBeInTheDocument();
     rerender(view({ ...playingReport("radio.example"), state: "BUFFERING_STATE" }));
-    expect(screen.getByText(starting())).toBeInTheDocument();
+    expect(screen.getByText(buffering())).toBeInTheDocument();
     rerender(view(playingReport("radio.example")));
     expect(screen.getByText(playingOn())).toBeInTheDocument();
   });

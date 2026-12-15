@@ -382,6 +382,7 @@ export const Icon = {
         <path d="m4.9 4.9 2.9 2.9" />
       </>
     ),
+  Equalizer: (s = 16) => svg(s, <path d="M4 14v-4M9 19V5M14 16V8M19 13v-2" />),
   /* Stage 5 */
   Radio: (s = 22) =>
     svg(

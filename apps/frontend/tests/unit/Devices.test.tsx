@@ -1684,7 +1684,7 @@ describe("Devices Page", () => {
         );
         return screen.getByTestId("preset-1-play").getAttribute("data-state");
       };
-      expect(report("BUFFERING_STATE")).toBe("starting");
+      expect(report("BUFFERING_STATE")).toBe("buffering");
       expect(report("PLAY_STATE")).toBe("playing");
       expect(report("STOP_STATE")).toBe("playing");
       expect(report("BUFFERING_STATE")).toBe("playing");
@@ -1732,7 +1732,7 @@ describe("Devices Page", () => {
         );
         return screen.getByTestId("preset-2-play").getAttribute("data-state");
       };
-      expect(report("BUFFERING_STATE")).toBe("starting");
+      expect(report("BUFFERING_STATE")).toBe("buffering");
       expect(report("PLAY_STATE")).toBe("playing");
     });
 

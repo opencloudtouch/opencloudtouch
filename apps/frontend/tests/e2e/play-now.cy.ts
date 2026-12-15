@@ -118,7 +118,7 @@ ${queue.splice(0).join("")}`,
       })
     );
     cy.wait(["@stream", "@stream"]);
-    cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+    cy.get('dialog.dlg [role="status"]').should("contain.text", "puffert");
 
     cy.then(() =>
       push("now_playing", {

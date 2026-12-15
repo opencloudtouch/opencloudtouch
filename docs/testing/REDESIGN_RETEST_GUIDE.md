@@ -2211,6 +2211,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T86 — „Puffert…“ zwischen Start und Wiedergabe
+
+| | |
+|---|---|
+| **Was wurde geändert** | Meldet der Lautsprecher nach dem Start „Puffern“, zeigt die Preset-Zeile „Puffert…“ (Balken-Symbol) und der Abspielen-Dialog „<Gerät> puffert …“. „Läuft“ und „Spielt auf <Gerät>“ erscheinen erst, wenn der Lautsprecher selbst spielt. |
+| **Altes Verhalten** | Beide Stellen zeigten bis zum Spielen „Startet…“. |
+| **Vorher** | Lautsprecher online, Lautstärke 1, ein Preset, das nicht gerade läuft. |
+
+**Schritte**
+1. Auf das Preset tippen.
+2. Die Zeile beobachten, bis sie „Läuft“ zeigt.
+3. Im Dialog „Radio suchen“ einen Sender abspielen und das Statusfeld unten beobachten.
+
+**Erwartet**
+- Schritt 2: erst „Startet…“, dann „Puffert…“, dann „Läuft“; nie „Läuft“ vor „Puffert…“.
+- Schritt 3: „Wird auf <Gerät> gestartet …“, dann „<Gerät> puffert …“, dann „Spielt auf <Gerät>“.
+
+**Automatisch:** `tests/unit/useSettledPresetState.test.ts`, `PresetRow.test.tsx`, `RadioSearch.play.test.tsx`, Cypress `preset-row-state`, `play-now`. Hardware: `tests/hardware-pw/preset-buffering.spec.ts`; noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
