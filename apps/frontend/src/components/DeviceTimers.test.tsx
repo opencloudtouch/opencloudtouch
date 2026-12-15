@@ -1,8 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import DeviceTimers from "./DeviceTimers";
 import * as api from "../api/devices";
+import { addTimerPillsKeys } from "../../tests/testUtils/timerPillsI18n";
+
+beforeAll(addTimerPillsKeys);
 
 vi.mock("../contexts/ToastContext", () => ({ useToast: () => ({ show: vi.fn(), hide: vi.fn() }) }));
 
@@ -47,7 +50,9 @@ describe("DeviceTimers", () => {
     fireEvent.click(screen.getByRole("button", { name: "30 min" }));
 
     await waitFor(() => expect(set).toHaveBeenCalledWith("A", 30));
-    expect(await screen.findByRole("button", { name: /^4[45]:\d\d$/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /^Sleep timer, 4[45]:\d\d left$/ })
+    ).toBeInTheDocument();
     // a single speaker without fading: nothing below the pills
     expect(screen.queryByTestId("sleep-timer-hint")).toBeNull();
   });
@@ -162,11 +167,47 @@ describe("DeviceTimers", () => {
     renderTimer();
 
     expect(await screen.findByTestId("sleep-timer-hint")).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: /^\d+:\d\d$/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Sleep timer, \d+:\d\d left$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
 
     await waitFor(() => expect(cancel).toHaveBeenCalledWith("A"));
     await waitFor(() => expect(screen.queryByTestId("sleep-timer-hint")).toBeNull());
+  });
+
+  it("shows a timer it could not read as unknown and reads it again on retry", async () => {
+    const read = vi.spyOn(api, "getSleepTimer").mockRejectedValueOnce(new Error("offline"));
+    renderTimer();
+
+    const pill = await screen.findByRole("button", { name: "Sleep timer, state unknown" });
+    expect(screen.getByRole("button", { name: "Wake timer" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Could not load the timers.");
+
+    const retry = screen.getByRole("button", { name: "Retry" });
+    retry.focus();
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(screen.queryByTestId("tm-retry")).toBeNull());
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(pill).toHaveAccessibleName("Sleep timer");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    // the retry button went away: focus lands on the sleep pill, not on the page
+    expect(document.activeElement).toBe(pill);
+  });
+
+  it("clears the unknown state once a new timer is set", async () => {
+    vi.spyOn(api, "getWakeTimer").mockRejectedValue(new Error("offline"));
+    vi.spyOn(api, "setWakeTimer").mockResolvedValue({
+      device_id: "A",
+      server_time,
+      wakes_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
+    });
+    renderTimer();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Wake timer, state unknown" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 h" }));
+
+    expect(await screen.findByRole("button", { name: /^Wake-up at / })).toBeInTheDocument();
+    expect(screen.queryByTestId("tm-retry")).toBeNull();
   });
 
   describe("countdown", () => {

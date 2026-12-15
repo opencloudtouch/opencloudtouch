@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   cancelSleepTimer,
@@ -35,6 +35,12 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
   /** The timer being saved. The pills stay focusable meanwhile (no native disabled). */
   const [busy, setBusy] = useState<"sleep" | "wake" | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  /** A read failed: the pills say "unknown" instead of "no timer", a timer may still run. */
+  const [sleepUnknown, setSleepUnknown] = useState(false);
+  const [wakeUnknown, setWakeUnknown] = useState(false);
+  /** Bumped by "retry" to read both timers again. */
+  const [reads, setReads] = useState(0);
+  const [reading, setReading] = useState(false);
 
   /** The clock below only ticks while a timer runs, so each timer brings the current time. */
   const showSleep = (timer: SleepTimer) => {
@@ -43,21 +49,40 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
     setSleep(endsAt === null ? null : { ...timer, endsAt });
   };
 
+  const shownDeviceRef = useRef<string | null>(null);
   useEffect(() => {
     let alive = true;
-    setSleep(null);
-    setWakesAt(null);
-    // the controls stay usable when a read fails; setting reports errors
-    getSleepTimer(deviceId)
-      .then((current) => alive && showSleep(current))
-      .catch(() => undefined);
-    getWakeTimer(deviceId)
-      .then((current) => alive && setWakesAt(onBrowserClock(current.wakes_at, current.server_time)))
-      .catch(() => undefined);
+    // another speaker starts from a clean slate; a retry keeps what is shown until the answer arrives
+    if (shownDeviceRef.current !== deviceId) {
+      shownDeviceRef.current = deviceId;
+      setSleep(null);
+      setWakesAt(null);
+      setSleepUnknown(false);
+      setWakeUnknown(false);
+    }
+    setReading(true);
+    // the controls stay usable when a read fails; the pills show the timer as unknown
+    const sleepRead = getSleepTimer(deviceId).then(
+      (current) => {
+        if (!alive) return;
+        setSleepUnknown(false);
+        showSleep(current);
+      },
+      () => alive && setSleepUnknown(true)
+    );
+    const wakeRead = getWakeTimer(deviceId).then(
+      (current) => {
+        if (!alive) return;
+        setWakeUnknown(false);
+        setWakesAt(onBrowserClock(current.wakes_at, current.server_time));
+      },
+      () => alive && setWakeUnknown(true)
+    );
+    void Promise.all([sleepRead, wakeRead]).then(() => alive && setReading(false));
     return () => {
       alive = false;
     };
-  }, [deviceId]);
+  }, [deviceId, reads]);
 
   const running = sleep !== null || wakesAt !== null;
   useEffect(() => {
@@ -84,7 +109,10 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
   }
 
   const startSleep = (minutes: number) =>
-    run("sleep", async () => showSleep(await setSleepTimer(deviceId, minutes)));
+    run("sleep", async () => {
+      showSleep(await setSleepTimer(deviceId, minutes));
+      setSleepUnknown(false);
+    });
   const remainingSeconds = sleep ? Math.max(0, Math.round((sleep.endsAt - now) / 1000)) : null;
 
   // what the pills do not show: why the sleep pill is locked, the zone the timer runs for, the fade
@@ -105,24 +133,31 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
         wakeAt={wakesAt}
         sleepDisabled={zoneMember}
         busy={busy}
+        sleepUnknown={sleepUnknown}
+        wakeUnknown={wakeUnknown}
+        retrying={reading}
+        onRetry={() => setReads((n) => n + 1)}
         onSleepStart={(minutes) => void startSleep(minutes)}
         onSleepExtend={() => void startSleep(Math.ceil((remainingSeconds ?? 0) / 60) + 15)}
         onSleepCancel={() =>
           void run("sleep", async () => {
             await cancelSleepTimer(deviceId);
             setSleep(null);
+            setSleepUnknown(false);
           })
         }
         onWakeStart={(seconds) =>
           void run("wake", async () => {
             const timer = await setWakeTimer(deviceId, seconds);
             setWakesAt(onBrowserClock(timer.wakes_at, timer.server_time));
+            setWakeUnknown(false);
           })
         }
         onWakeCancel={() =>
           void run("wake", async () => {
             await cancelWakeTimer(deviceId);
             setWakesAt(null);
+            setWakeUnknown(false);
           })
         }
         alarmsPath="/alarms"

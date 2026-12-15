@@ -121,10 +121,13 @@ export default function VolumeSlider({
 
   return (
     <div className="vs">
+      {/* a toggle keeps one name; aria-pressed carries the state (no "Unmute, pressed") */}
       <button
+        type="button"
         className={`vs-mute${muted ? " muted" : ""}`}
         onClick={onMuteToggle}
-        aria-label={muted ? t("player.muteOn") : t("player.muteOff")}
+        aria-label={t("player.muteOff")}
+        title={t("player.muteOff")}
         aria-pressed={muted}
       >
         {muted || volume === 0 ? Icon.VolumeX(24) : Icon.Volume2(24)}

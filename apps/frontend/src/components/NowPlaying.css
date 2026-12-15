@@ -71,7 +71,9 @@
 }
 .np-info {
   display: grid;
-  grid-template-rows: var(--np-track-h) var(--np-artist-h); /* two fixed slots: nothing moves when track / artist arrive, and a late track does not shift an artist */
+  /* two reserved slots: nothing moves when track / artist arrive, and a late track does not shift an artist.
+     A minimum, not a fixed height: with larger line height (WCAG 1.4.12) the rows grow instead of clipping. */
+  grid-template-rows: minmax(var(--np-track-h), auto) minmax(var(--np-artist-h), auto);
   row-gap: 2px;
   min-width: 0;
   text-align: center;
@@ -84,14 +86,14 @@
 .np-track {
   grid-row: 1;
   font-size: var(--fs-h3);
-  line-height: var(--np-track-h);
+  line-height: 1.412; /* 24px at 17px; unitless, so it follows a user line-height */
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }
 .np-artist {
   grid-row: 2;
   font-size: var(--fs-body);
-  line-height: var(--np-artist-h);
+  line-height: 1.334; /* 20px at 15px */
   color: var(--color-text-secondary);
 }
 .np-marquee-inner {

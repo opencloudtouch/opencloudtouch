@@ -1,5 +1,6 @@
 /* tm-: sleep / wake timer row under the device name. Two pills; a tap turns the row into that timer's picker.
-   Every control is >= 44px; the row is exactly one control high in both states, so the card does not jump. */
+   Every control is >= 44px; the row is one control high in both states, so the card does not jump. Long labels
+   (es, pt-BR, it on 320-360px) wrap to two lines inside their pill instead of spilling into the neighbour. */
 .tm {
   border: 0;
   min-width: 0;
@@ -21,8 +22,8 @@
   box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  height: var(--touch-target-min);
-  padding: 0 10px;
+  min-height: var(--touch-target-min);
+  padding: 2px 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -34,11 +35,25 @@
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
   transition:
     background var(--motion-base),
     border-color var(--motion-base);
+}
+.tm-pill > svg,
+.tm-pill > .ui-spin {
+  flex: none;
+}
+.tm-label {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* the timer could not be read: a timer may run although none is shown */
+.tm-pill--unknown {
+  border-style: dashed;
 }
 .tm-pill:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--bg-tertiary);
@@ -72,7 +87,7 @@ span.tm-pill--on:hover {
   box-sizing: border-box;
   flex: none;
   min-width: var(--touch-target-min);
-  height: var(--touch-target-min);
+  min-height: var(--touch-target-min);
   padding: 0 4px;
   display: inline-flex;
   align-items: center;
@@ -124,6 +139,25 @@ span.tm-pill--on:hover {
   color: var(--primary-text);
   font-size: var(--fs-md);
   font-weight: var(--font-weight-medium);
+}
+.tm-retry {
+  gap: var(--space-sm);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+.tm-retry[aria-busy="true"] {
+  cursor: progress;
+}
+.tm-note {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-md);
+  color: var(--color-text-secondary);
+}
+.tm-note:not(:empty) {
+  margin-top: var(--space-sm);
 }
 .tm-link:hover {
   text-decoration: underline;

@@ -14,6 +14,13 @@ export interface TimerPillsProps {
   wakeDisabled?: boolean;
   /** The timer whose change is being saved: both pills ignore taps but keep focus, that pill shows a spinner. */
   busy?: Exclude<Open, null> | null;
+  /** The timer could not be read: a timer may run although none is shown. */
+  sleepUnknown?: boolean;
+  wakeUnknown?: boolean;
+  /** Reads the timers again; shown as a button while a timer is unknown. */
+  onRetry?: () => void;
+  /** The timers are being read again. */
+  retrying?: boolean;
   onSleepStart: (minutes: number) => void;
   onSleepExtend: () => void;
   onSleepCancel: () => void;
@@ -107,6 +114,8 @@ function PillRow({
   sleepDisabled,
   wakeDisabled,
   busy,
+  sleepUnknown,
+  wakeUnknown,
   canWake,
   alarmsPath,
   sleepPillRef,
@@ -118,6 +127,8 @@ function PillRow({
   sleepDisabled: boolean;
   wakeDisabled: boolean;
   busy: Exclude<Open, null> | null;
+  sleepUnknown: boolean;
+  wakeUnknown: boolean;
   canWake: boolean;
   alarmsPath: string;
   sleepPillRef: RefObject<HTMLButtonElement | null>;
@@ -131,12 +142,29 @@ function PillRow({
   };
   const icon = (which: Exclude<Open, null>, idle: ReactNode) =>
     busy === which ? <span className="ui-spin">{Icon.Loader(18)}</span> : idle;
+  // A set timer's name says which timer it is, not only "29:51" (the visible text stays part of it).
+  let sleepName: string | undefined;
+  if (sleepRemaining !== null) {
+    sleepName = t("timer.sleepLeft", { time: formatCountdown(sleepRemaining) });
+  } else if (sleepUnknown) {
+    sleepName = t("timer.sleepUnknown");
+  }
+  const wakeClock = wakeAt === null ? null : formatClock(wakeAt, i18n.language);
+  let wakeName: string | undefined;
+  if (wakeClock !== null) {
+    wakeName = t("timer.wakeAt", { time: wakeClock });
+  } else if (wakeUnknown) {
+    wakeName = t("timer.wakeUnknown");
+  }
+  const pillClass = (on: boolean, unknown: boolean) =>
+    `tm-pill${on ? " tm-pill--on" : ""}${!on && unknown ? " tm-pill--unknown" : ""}`;
   return (
     <div className="tm-row">
       <button
         ref={sleepPillRef}
         type="button"
-        className={`tm-pill${sleepRemaining === null ? "" : " tm-pill--on"}`}
+        className={pillClass(sleepRemaining !== null, sleepUnknown)}
+        aria-label={sleepName}
         disabled={sleepDisabled}
         aria-disabled={busy !== null || undefined}
         aria-busy={busy === "sleep" || undefined}
@@ -144,13 +172,16 @@ function PillRow({
         data-testid="tm-sleep"
       >
         {icon("sleep", Icon.Moon(18))}
-        {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
+        <span className="tm-label">
+          {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
+        </span>
       </button>
       {canWake ? (
         <button
           ref={wakePillRef}
           type="button"
-          className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
+          className={pillClass(wakeAt !== null, wakeUnknown)}
+          aria-label={wakeName}
           disabled={wakeDisabled}
           aria-disabled={busy !== null || undefined}
           aria-busy={busy === "wake" || undefined}
@@ -158,12 +189,12 @@ function PillRow({
           data-testid="tm-wake"
         >
           {icon("wake", Icon.Sun(18))}
-          {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
+          <span className="tm-label">{wakeClock ?? t("timer.wake")}</span>
         </button>
       ) : (
         <Link className="tm-pill" to={alarmsPath} data-testid="tm-wake">
           {Icon.Sun(18)}
-          {t("timer.wake")}
+          <span className="tm-label">{t("timer.wake")}</span>
         </Link>
       )}
     </div>
@@ -181,6 +212,10 @@ export default function TimerPills({
   sleepDisabled = false,
   wakeDisabled = false,
   busy = null,
+  sleepUnknown = false,
+  wakeUnknown = false,
+  onRetry,
+  retrying = false,
   onSleepStart,
   onSleepExtend,
   onSleepCancel,
@@ -197,6 +232,18 @@ export default function TimerPills({
   const returnFocusRef = useRef<Open>(null);
   const sleepPillRef = useRef<HTMLButtonElement>(null);
   const wakePillRef = useRef<HTMLButtonElement>(null);
+  const unknown = sleepUnknown || wakeUnknown;
+  const showRetry = unknown && onRetry !== undefined;
+
+  // The retry button goes away once the timers are read: its focus moves to the first usable pill.
+  const retryHadFocusRef = useRef(false);
+  useEffect(() => {
+    if (showRetry || !retryHadFocusRef.current) return;
+    retryHadFocusRef.current = false;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const pill = [sleepPillRef.current, wakePillRef.current].find((el) => el && !el.disabled);
+    pill?.focus();
+  }, [showRetry]);
 
   // Move focus into the picker when it opens, back to the pill that opened it when it closes.
   useEffect(() => {
@@ -340,6 +387,8 @@ export default function TimerPills({
     <fieldset className="tm" aria-label={t("timer.title")} data-testid="timer-pills">
       {open === null ? (
         <PillRow
+          sleepUnknown={sleepUnknown}
+          wakeUnknown={wakeUnknown}
           sleepRemaining={sleepRemaining}
           wakeAt={wakeAt}
           sleepDisabled={sleepDisabled}
@@ -363,6 +412,30 @@ export default function TimerPills({
             </Link>
           )}
         </>
+      )}
+      {/* mounted empty, so the note is announced when a read fails */}
+      <p className="tm-note" role="status">
+        {unknown ? t("timer.unknownNote") : ""}
+      </p>
+      {showRetry && open === null && (
+        <button
+          type="button"
+          className="tm-link tm-retry"
+          aria-disabled={retrying || undefined}
+          aria-busy={retrying || undefined}
+          data-testid="tm-retry"
+          onFocus={() => (retryHadFocusRef.current = true)}
+          onBlur={(e) => {
+            // removal may blur without a target: keep the flag so the effect can move focus
+            if (e.relatedTarget !== null) retryHadFocusRef.current = false;
+          }}
+          onClick={() => {
+            if (!retrying) onRetry();
+          }}
+        >
+          {retrying && <span className="ui-spin">{Icon.Loader(18)}</span>}
+          {t("common.retry")}
+        </button>
       )}
     </fieldset>
   );

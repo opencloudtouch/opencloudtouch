@@ -79,25 +79,24 @@ describe("VolumeSlider Component", () => {
       expect(screen.getByRole("slider")).toHaveClass("muted");
     });
 
-    it("should show unmute label when muted", () => {
+    it.each([
+      [true, "true"],
+      [false, "false"],
+    ])("keeps the name Mute and reports muted=%s only through aria-pressed", (muted, pressed) => {
       render(
-        <VolumeSlider volume={50} onVolumeChange={vi.fn()} muted={true} onMuteToggle={vi.fn()} />
+        <VolumeSlider volume={50} onVolumeChange={vi.fn()} muted={muted} onMuteToggle={vi.fn()} />
       );
-      expect(screen.getByRole("button", { name: "Unmute" })).toBeInTheDocument();
-    });
-
-    it("should show mute label when not muted", () => {
-      render(
-        <VolumeSlider volume={50} onVolumeChange={vi.fn()} muted={false} onMuteToggle={vi.fn()} />
-      );
-      expect(screen.getByRole("button", { name: "Mute" })).toBeInTheDocument();
+      const button = screen.getByRole("button", { name: "Mute" });
+      expect(button).toHaveAttribute("aria-pressed", pressed);
+      expect(button).toHaveAttribute("title", "Mute");
+      expect(screen.queryByRole("button", { name: "Unmute" })).toBeNull();
     });
 
     it("should apply muted CSS class to mute button when muted", () => {
       render(
         <VolumeSlider volume={50} onVolumeChange={vi.fn()} muted={true} onMuteToggle={vi.fn()} />
       );
-      expect(screen.getByRole("button", { name: "Unmute" })).toHaveClass("muted");
+      expect(screen.getByRole("button", { name: "Mute", pressed: true })).toHaveClass("muted");
     });
   });
 
