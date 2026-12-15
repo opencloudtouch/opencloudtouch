@@ -1828,6 +1828,26 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T70 — Wiedergabe-Tasten: „Befehl gesendet.“ statt stiller Annahme
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach einem Druck auf Zurück, Abspielen/Pause oder Weiter steht unter den Tasten „Befehl gesendet.“ mit einem Papierflieger-Symbol in grauer Schrift. OCT erfährt nur, dass der Lautsprecher den Befehl angenommen hat, nicht ob er etwas bewirkt hat; deshalb nie ein Haken und nie „Erfolgreich“. Die Zeile bleibt stehen, bis der Lautsprecher einen neuen Zustand meldet (dann zeigt der Player selbst das Ergebnis). |
+| **Altes Verhalten** | Nach dem Druck kam keine Rückmeldung außer dem kurzen Spinner in der Taste. |
+| **Vorher** | Ein Lautsprecher, der einen Sender spielt, Lautstärke niedrig. |
+
+**Schritte**
+1. Auf der Geräteseite die Pause-Taste drücken.
+2. Warten, bis der Lautsprecher pausiert, dann die Abspielen-Taste drücken.
+
+**Erwartet**
+- Schritt 1: direkt nach dem Druck steht unter den Tasten „Befehl gesendet.“; sobald der Lautsprecher pausiert, wechselt die Taste zu „Abspielen“ und die Zeile verschwindet.
+- Schritt 2: wieder „Befehl gesendet.“, dann spielt der Lautsprecher und die Taste zeigt „Pause“.
+
+**Automatisch:** `apps/frontend/tests/unit/TransportKeys.test.tsx`, `tests/unit/Devices.test.tsx`. Hardware: `tests/hardware-pw/transport-sent.spec.ts`; noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -1811,6 +1811,14 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: "Previous track" }));
       });
       expect(devicesApi.prevTrack).toHaveBeenCalledWith("AABBCC123456");
+      // accepted, not "succeeded": the player shows the result when the speaker reports it
+      expect(screen.getByText(i18next.t("device.commandSent"))).toBeVisible();
+    });
+
+    it("says nothing about a sent command before a key was pressed", async () => {
+      mockNowPlayingState = playing("BLUETOOTH", { station_name: "iPhone", skip_enabled: true });
+      await renderDevices();
+      expect(screen.queryByText(i18next.t("device.commandSent"))).toBeNull();
     });
 
     it("disables previous/next for radio, and a note instead of keys for AUX", async () => {

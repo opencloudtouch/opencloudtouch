@@ -1284,7 +1284,8 @@
       "presets": "Förval"
     },
     "sourceUnreachable": "{{source}} kan inte nås",
-    "sourceFailedKey": "{{source}}, kan inte nås. Försök igen"
+    "sourceFailedKey": "{{source}}, kan inte nås. Försök igen",
+    "commandSent": "Kommando skickat."
   },
   "stereo": {
     "title": "Stereopar",

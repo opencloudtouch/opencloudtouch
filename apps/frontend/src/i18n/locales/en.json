@@ -1284,7 +1284,8 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} not reachable",
-    "sourceFailedKey": "{{source}}, not reachable. Try again"
+    "sourceFailedKey": "{{source}}, not reachable. Try again",
+    "commandSent": "Command sent."
   },
   "stereo": {
     "title": "Stereo pairs",

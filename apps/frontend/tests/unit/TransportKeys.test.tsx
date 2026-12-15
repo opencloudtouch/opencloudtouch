@@ -14,6 +14,13 @@ const base = {
 };
 
 describe("TransportKeys", () => {
+  it("says 'Command sent.' in a status line only after an accepted key", () => {
+    const { rerender } = render(<TransportKeys {...base} />);
+    expect(screen.queryByText("Command sent.")).toBeNull();
+    rerender(<TransportKeys {...base} sent />);
+    expect(screen.getByRole("status")).toHaveTextContent("Command sent.");
+  });
+
   it("shows previous, play and next for sources with tracks", () => {
     const onKey = vi.fn();
     render(<TransportKeys {...base} onKey={onKey} />);

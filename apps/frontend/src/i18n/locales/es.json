@@ -1284,7 +1284,8 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} no disponible",
-    "sourceFailedKey": "{{source}}, no disponible. Reintentar"
+    "sourceFailedKey": "{{source}}, no disponible. Reintentar",
+    "commandSent": "Orden enviada."
   },
   "stereo": {
     "title": "Pares estéreo",

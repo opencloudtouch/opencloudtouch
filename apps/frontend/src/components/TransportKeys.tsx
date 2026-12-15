@@ -21,6 +21,8 @@ interface TransportKeysProps {
   /** Settings the speaker reports; null/absent = not reported, the key stays visible but disabled. */
   shuffle?: string | null;
   repeat?: string | null;
+  /** The speaker accepted the last transport key: "Command sent", never "succeeded". */
+  sent?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export default function TransportKeys({
   onKey,
   shuffle = null,
   repeat = null,
+  sent = false,
 }: Readonly<TransportKeysProps>) {
   const { t } = useTranslation();
 
@@ -150,6 +153,13 @@ export default function TransportKeys({
       {!canPlay && (
         <p id="dv-play-hint" className="dv-keys-note" data-test="dv-play-hint">
           {t("device.nothingToPlay")}
+        </p>
+      )}
+      {sent && (
+        // The player itself shows the result when the speaker reports it; this only says "accepted"
+        <p className="dv-keys-note dv-keys-sent" role="status" data-test="dv-sent">
+          {Icon.Send(16)}
+          {t("device.commandSent")}
         </p>
       )}
     </div>

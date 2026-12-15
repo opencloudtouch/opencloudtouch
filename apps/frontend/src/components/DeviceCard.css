@@ -260,6 +260,16 @@
   flex: 0 0 100%;
   max-width: none;
 }
+/* "Command sent": a paper plane in muted text, never a check mark or green */
+.dv-keys-sent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+.dv-keys-sent svg {
+  flex: none;
+}
 /* off = hollow circle; on = tint + 2px ring + dot (shape cue, not colour alone) */
 .tp-key {
   position: relative;

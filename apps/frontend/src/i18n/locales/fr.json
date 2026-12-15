@@ -1284,7 +1284,8 @@
       "presets": "Préréglages"
     },
     "sourceUnreachable": "{{source}} injoignable",
-    "sourceFailedKey": "{{source}}, injoignable. Réessayer"
+    "sourceFailedKey": "{{source}}, injoignable. Réessayer",
+    "commandSent": "Commande envoyée."
   },
   "stereo": {
     "title": "Paires stéréo",
