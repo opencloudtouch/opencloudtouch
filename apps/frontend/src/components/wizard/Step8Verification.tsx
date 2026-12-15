@@ -9,7 +9,7 @@
  *  - results kept in the wizard memory (going back shows them as they were left), Back locked while an action
  *    or the restart wait runs, and "Run verification again" after a passed check (the restart is not repeated).
  */
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   verifyRedirect,
@@ -19,7 +19,7 @@ import {
   verifySetup,
 } from "../../api/wizard";
 import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
-import { getDeviceDiagnosis } from "../../api/diagnostics";
+import { speakerAnswers, useRestartWait } from "../../hooks/useRestartWait";
 import WizardStep from "./WizardStep";
 import StatusLine from "./StatusLine";
 import { Icon } from "./Icon";
@@ -76,21 +76,6 @@ const PHASES = [
   { n: 3, key: "setup.wizard.step8.phaseVerify", fallback: "Verify" },
 ];
 
-const POLL_EVERY_S = 3;
-/** Accept an answer without a seen outage only after this long: it still answers a few seconds after the command. */
-const MIN_WAIT_S = 100;
-const GIVE_UP_S = 240;
-
-/** True when the speaker answers, false when it does not, null when OCT itself failed (proves nothing). */
-async function speakerAnswers(deviceId: string): Promise<boolean | null> {
-  try {
-    const report = await getDeviceDiagnosis(deviceId);
-    return report.findings.some((f) => f.code === "reachable.ok");
-  } catch {
-    return null;
-  }
-}
-
 interface TestResult {
   domain: string;
   success: boolean;
@@ -117,8 +102,6 @@ export default function Step8Verification({
 
   type RebootState = "idle" | "rebooting" | "waiting" | "done" | "timeout" | "error";
   const [rebootState, setRebootState] = useWizardState<RebootState>("verify:reboot", "idle");
-  // Mirror of what the wait has seen, for the words only: the speaker was gone (the polling itself is unchanged)
-  const [goneSeen, setGoneSeen] = useState(false);
   // Which part of the pairing runs, for the words only: pairing (and the speaker writing its files), then the check
   const [pairStage, setPairStage] = useState<"pairing" | "verifying">("pairing");
   const [checkingAgain, setCheckingAgain] = useState(false);
@@ -221,38 +204,8 @@ export default function Step8Verification({
     return key ? t(key) : check.message;
   };
 
-  // Seconds are counted by the interval (not the clock), so tests and the e2e specs can drive the wait with fake timers
-  useEffect(() => {
-    if (rebootState !== "waiting") return;
-    let seconds = 0;
-    let gone = false;
-    let polling = false;
-    let stopped = false;
-    const stop = (next: RebootState) => {
-      stopped = true;
-      clearInterval(timer);
-      setRebootState(next);
-    };
-    const timer = setInterval(() => {
-      seconds += 1;
-      if (seconds >= GIVE_UP_S) return stop("timeout");
-      if (seconds % POLL_EVERY_S !== 0 || polling) return;
-      polling = true;
-      void speakerAnswers(deviceId).then((answers) => {
-        polling = false;
-        if (stopped) return;
-        if (answers === false) {
-          gone = true;
-          setGoneSeen(true);
-        }
-        if (answers && (gone || seconds >= MIN_WAIT_S)) stop("done");
-      });
-    }, 1000);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
-  }, [rebootState, deviceId, setRebootState]);
+  // The speaker was gone (mirrored for the words only)
+  const goneSeen = useRestartWait(rebootState === "waiting", deviceId, setRebootState);
 
   const handleCheckAgain = async () => {
     setCheckingAgain(true);
@@ -297,7 +250,6 @@ export default function Step8Verification({
     setRebootError("");
     try {
       await rebootDevice({ ip: deviceIp });
-      setGoneSeen(false);
       setRebootState("waiting");
     } catch (err) {
       const msg = userErrorMessage(err);

@@ -72,3 +72,15 @@
   display: flex;
   gap: var(--space-sm);
 }
+.bk-wait {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-tertiary);
+}
+.bk-wait strong {
+  color: var(--color-text-primary);
+}

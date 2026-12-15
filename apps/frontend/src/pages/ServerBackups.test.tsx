@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import ServerBackups from "./ServerBackups";
 import * as api from "../api/backups";
+import * as diagnostics from "../api/diagnostics";
 import { expectNoRawText } from "../../tests/unit/helpers/translatedError";
 
 vi.mock("../hooks/useDevices", () => ({
@@ -65,6 +66,82 @@ describe("ServerBackups", () => {
     );
 
     await waitFor(() => expect(restore).toHaveBeenCalledWith("689E194F7D2F", BACKUP.id));
+  });
+
+  describe("waiting for the restart after a restore", () => {
+    const restored = {
+      success: true,
+      restore_type: "server_backup" as const,
+      steps: [],
+      device_rebooted: true,
+      snapshot_skipped: false,
+      total_duration_seconds: 1,
+    };
+    const found = (reachable: boolean) =>
+      ({ findings: [{ code: reachable ? "reachable.ok" : "reachable.no" }] }) as Awaited<
+        ReturnType<typeof diagnostics.getDeviceDiagnosis>
+      >;
+    const seconds = async (n: number) => {
+      for (let i = 0; i < n; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
+    };
+    const startRestore = async () => {
+      view();
+      fireEvent.click(await screen.findByTestId("backup-restore"));
+      fireEvent.click(
+        within(await screen.findByRole("alertdialog", { hidden: true })).getByRole("button", {
+          name: /wiederherstellen|restore/i,
+        })
+      );
+    };
+
+    beforeEach(() => {
+      // only the interval of the wait is faked: the page and Testing Library keep their real timers
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+      vi.spyOn(api, "restoreBackup").mockResolvedValue(restored);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("shows the steps and says the speaker is back only after the observed restart", async () => {
+      const answers = [false, true];
+      vi.spyOn(diagnostics, "getDeviceDiagnosis").mockImplementation(async () =>
+        found(answers.shift() ?? true)
+      );
+      await startRestore();
+
+      const waiting = await screen.findByTestId("backup-restart");
+      expect(waiting).toHaveTextContent("Backup written back");
+      expect(waiting).toHaveTextContent("Waiting for the speaker to restart");
+      expect(screen.queryByText(/is back/)).toBeNull();
+      expect(screen.getByTestId("backup-restore")).toBeDisabled();
+
+      await seconds(3);
+      expect(screen.getByTestId("backup-restart")).toHaveTextContent("Speaker restarted");
+      expect(screen.queryByText(/is back/)).toBeNull();
+
+      await seconds(3);
+      expect(await screen.findByTestId("backup-status")).toHaveTextContent("Kitchen is back");
+      expect(screen.queryByTestId("backup-restart")).toBeNull();
+      expect(screen.getByTestId("backup-restore")).toBeEnabled();
+    });
+
+    it("offers to check again after 4 minutes and then reports the speaker if it answers", async () => {
+      const diagnosis = vi
+        .spyOn(diagnostics, "getDeviceDiagnosis")
+        .mockRejectedValue(new Error("down"));
+      await startRestore();
+      await screen.findByTestId("backup-restart");
+      await seconds(240);
+
+      expect(await screen.findByTestId("backup-status")).toHaveTextContent(
+        "Kitchen does not answer after 4 minutes"
+      );
+      diagnosis.mockResolvedValue(found(true));
+      fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+      await waitFor(() =>
+        expect(screen.getByTestId("backup-status")).toHaveTextContent("Kitchen is back")
+      );
+    });
   });
 
   it("shows a failed restore as an error", async () => {

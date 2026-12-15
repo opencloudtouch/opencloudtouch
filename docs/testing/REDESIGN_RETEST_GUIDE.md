@@ -2276,6 +2276,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T89 — Sicherung zurückspielen: Schritte beim Neustart, „<Name> ist wieder da“ erst danach
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach „Wiederherstellen“ auf der Seite „Sicherungen auf dem Server“ zeigt die Karte den Neustart in Schritten („Sicherung wurde zurückgeschrieben“, „Lautsprecher hat neu gestartet“, „Warte, bis er wieder verbunden ist“). Die Meldung „<Name> ist wieder da“ kommt erst, wenn OCT den Lautsprecher weg und wieder da gesehen hat. Nach 4 Minuten ohne Antwort steht dort „antwortet nach 4 Minuten nicht“ mit „Erneut prüfen“. |
+| **Altes Verhalten** | Gleich nach der Antwort des Servers stand „Wiederhergestellt; der Lautsprecher startet neu.“, ohne Prüfung, ob er zurückkam. |
+| **Vorher** | Mindestens eine Sicherung des Lautsprechers; Test-Lautsprecher (der Neustart dauert etwa 2 Minuten). |
+
+**Schritte**
+1. Seite „Sicherungen auf dem Server“ öffnen, bei einer Sicherung „Wiederherstellen“ und im Dialog bestätigen.
+2. Die Karte beobachten (Seite offen lassen).
+3. Optional: den Lautsprecher während des Wartens vom Strom trennen und nach 4 Minuten „Erneut prüfen“ drücken.
+
+**Erwartet**
+- Schritt 2: erst „Sicherung wurde zurückgeschrieben“ und „Warte auf den Neustart des Lautsprechers …“; sobald er nicht mehr antwortet „Lautsprecher hat neu gestartet“ und „Warte, bis er wieder verbunden ist …“; die Tasten der Karte sind gesperrt. Erst danach „<Name> ist wieder da“ mit Datum der Sicherung.
+- Schritt 3: nach 4 Minuten die Warnung und „Erneut prüfen“; antwortet er wieder, kommt „<Name> ist wieder da“.
+- Der Balken läuft ohne Prozentangabe (OCT kennt die Restzeit nicht).
+
+**Automatisch:** `src/pages/ServerBackups.test.tsx`, `tests/unit/useRestartWait.test.ts`, `Step8Verification.test.tsx` (derselbe Wartecode wie im Assistenten). Hardware: `tests/hardware-pw/server-backup-restart-wait.spec.ts` (startet den Lautsprecher neu, nur mit `CYPRESS_HW_RESTORE=1`); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

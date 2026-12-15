@@ -9,7 +9,9 @@ import { Link } from "react-router";
 import { Icon } from "../components/Icon";
 import LoadError from "../components/LoadError";
 import ConfirmDialog from "../components/ConfirmDialog";
+import StatusLine from "../components/wizard/StatusLine";
 import { useDevices } from "../hooks/useDevices";
+import { speakerAnswers, useRestartWait } from "../hooks/useRestartWait";
 import {
   createBackup,
   deleteBackup,
@@ -38,6 +40,11 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  // The wait after a restore: the same polling as the setup wizard's restart wait (gone, then back)
+  const [wait, setWait] = useState<"idle" | "waiting" | "done" | "timeout">("idle");
+  const [restoredFrom, setRestoredFrom] = useState<ServerBackup | null>(null);
+  const [checkingAgain, setCheckingAgain] = useState(false);
+  const goneSeen = useRestartWait(wait === "waiting", deviceId, setWait);
   const when = (backup: ServerBackup) =>
     new Date(backup.created_at).toLocaleString(i18n.language, {
       day: "2-digit",
@@ -60,11 +67,13 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     void load();
   }, [load]);
 
-  async function run(action: () => Promise<string>) {
+  async function run(action: () => Promise<string | null>) {
     setBusy(true);
     setStatus(null);
+    setWait("idle");
     try {
-      setStatus({ ok: true, text: await action() });
+      const text = await action();
+      setStatus(text === null ? null : { ok: true, text });
       await load();
     } catch (err) {
       setStatus({ ok: false, text: getErrorMessage(err) });
@@ -103,8 +112,20 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
         const failed = result.steps?.find((s) => s.status === "failed");
         throw new Error(failed?.error || t("backups.restoreFailed"));
       }
+      // Restarted: success is reported only after the wait has seen the speaker come back
+      if (result.device_rebooted) {
+        setRestoredFrom(current.backup);
+        setWait("waiting");
+        return null;
+      }
       return t("backups.restored");
     });
+  }
+
+  async function checkAgain() {
+    setCheckingAgain(true);
+    if (await speakerAnswers(deviceId)) setWait("done");
+    setCheckingAgain(false);
   }
 
   // newest first; the server keeps at most KEEP, so the last one of a full list is the next to go
@@ -116,7 +137,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     <button
       type="button"
       className="btn btn-primary"
-      disabled={busy}
+      disabled={busy || wait === "waiting"}
       aria-busy={creating}
       onClick={() => (full ? setPending({ kind: "create" }) : void create())}
       data-testid="backup-create"
@@ -167,7 +188,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
               <button
                 type="button"
                 className="btn btn-outline"
-                disabled={busy}
+                disabled={busy || wait === "waiting"}
                 onClick={() => setPending({ kind: "restore", backup: b })}
                 data-testid="backup-restore"
               >
@@ -176,7 +197,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
               <button
                 type="button"
                 className="btn btn-danger-outline btn-icon"
-                disabled={busy}
+                disabled={busy || wait === "waiting"}
                 aria-label={t("backups.deleteAria", { when: when(b) })}
                 title={t("backups.delete")}
                 onClick={() => setPending({ kind: "delete", backup: b })}
@@ -235,6 +256,57 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
             <span aria-hidden="true">{status.ok ? Icon.CircleCheck(20) : Icon.CircleX(20)}</span>
             <span>{status.text}</span>
           </div>
+        )}
+        {wait === "waiting" && (
+          <output className="bk-wait" data-testid="backup-restart">
+            <strong>{t("backups.restart.title", { name })}</strong>
+            <ul className="wz-lines">
+              <StatusLine state="done">{t("backups.restart.written")}</StatusLine>
+              {goneSeen && <StatusLine state="done">{t("backups.restart.wasGone")}</StatusLine>}
+              <StatusLine state="run">
+                {goneSeen ? t("backups.restart.waitBack") : t("backups.restart.waitGone")}
+              </StatusLine>
+              {!goneSeen && <StatusLine state="later">{t("backups.restart.thenBack")}</StatusLine>}
+            </ul>
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
+            </span>
+            <span className="ui-small">{t("backups.restart.hint")}</span>
+          </output>
+        )}
+        {wait === "done" && restoredFrom && (
+          <div className="bk-notice" role="status" data-testid="backup-status">
+            <span aria-hidden="true">{Icon.CircleCheck(20)}</span>
+            <div>
+              <b>{t("backups.restart.backTitle", { name })}</b>
+              <span>{t("backups.restart.backBody", { when: when(restoredFrom) })}</span>
+            </div>
+          </div>
+        )}
+        {wait === "timeout" && (
+          <>
+            <div className="wz-status wz-status--warning" role="status" data-testid="backup-status">
+              <span className="wz-icon" aria-hidden="true">
+                {Icon.Alert(22)}
+              </span>
+              <div className="wz-status-body">
+                <strong className="wz-status-title">
+                  {t("backups.restart.timeoutTitle", { name })}
+                </strong>
+                <p>{t("backups.restart.timeoutBody")}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void checkAgain()}
+              disabled={checkingAgain}
+              aria-busy={checkingAgain}
+            >
+              {checkingAgain && <span className="spinner-small" aria-hidden="true" />}
+              {checkingAgain ? t("backups.restart.checking") : t("backups.restart.checkAgain")}
+            </button>
+          </>
         )}
         {list}
         <div className="bk-notice" data-testid="backup-no-download">
