@@ -96,15 +96,12 @@ export default function Toast({
     info: Icon.Info(22),
   };
 
-  // Announced to screen readers: errors/warnings interrupt (alert), success/info wait (<output> = status)
-  const isAlert = type === "error" || type === "warning";
-  const Container = isAlert ? "div" : "output";
-
+  // SHELL-08: the toast is no live region itself. ToastProvider places it into one of two live
+  // regions that are mounted empty at app start (errors/warnings assertive, success/info polite).
   return (
-    <Container
+    <div
       className={`toast toast-${type} toast-visible${action ? " toast--act" : ""}`}
       data-test="toast-notification"
-      role={isAlert ? "alert" : undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -135,6 +132,6 @@ export default function Toast({
       >
         {Icon.X(18)}
       </button>
-    </Container>
+    </div>
   );
 }

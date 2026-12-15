@@ -28,3 +28,7 @@
   color: var(--color-text-secondary);
   font-size: var(--fs-small);
 }
+/* SHELL-08: the region and its two live regions are always mounted; empty they take no room */
+.conn-banner-region {
+  flex: none;
+}

@@ -14,6 +14,7 @@
   padding: 0 var(--space-md);
 }
 .nav-container {
+  flex: 1 1 auto; /* always the free width, so Navigation.tsx can tell whether the labels fit */
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -76,37 +77,93 @@
     padding-inline: var(--space-lg);
   }
 }
-@media (max-width: 360px) {
-  /* five entries and the active label need the room; the code ("DE") still names the language */
+/* SHELL-13: compact layout for phones (375-430 px and up to 600 px). Icon above a short visible label;
+   the links take only the width of their label and share the free room, so the longest locale
+   (pt-BR: "Dispositivos", "Configurações") still fits at 375 px. 8 px between targets (SHELL-14). */
+@media (max-width: 600px) {
   .nav .lang-flag {
     display: none;
   }
+  .nav .lang-selector {
+    min-width: var(--touch-target-min);
+    justify-content: center;
+    padding-inline: 6px;
+  }
   .nav-inner {
-    padding-inline: 8px;
-    gap: var(--space-xs);
+    padding-inline: 6px;
+    gap: var(--space-sm);
   }
   .nav-container {
-    gap: var(--space-xs);
+    justify-content: space-between;
+    gap: var(--space-sm);
   }
   .nav-link {
-    padding-inline: 8px;
+    flex: none;
+    padding-inline: 0;
+    font-size: var(--fs-2xs);
+    font-weight: var(--font-weight-normal);
+    white-space: nowrap;
   }
   .nav-link[aria-current="page"]::after {
-    left: 8px;
-    right: 8px;
+    left: 6px;
+    right: 6px;
   }
-  /* only the active link shows its label; the others keep it for screen readers */
-  .nav-link:not([aria-current="page"]) .nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
+}
+/* SHELL-14: when the labels do not fit (Navigation.tsx measures it, e.g. pt-BR below 375 px), all
+   entries become 44 x 52 px icons, at least 8 px apart; the label stays the accessible name and
+   appears as a tooltip on hover and keyboard focus. */
+.nav--icons .nav-link {
+  flex: none;
+  width: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding-inline: 0;
+}
+.nav--icons .nav-link[aria-current="page"]::after {
+  left: 8px;
+  right: 8px;
+}
+.nav--icons .nav-label {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.nav--icons .nav-link:hover .nav-label,
+.nav--icons .nav-link:focus-visible .nav-label {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 4px var(--space-sm);
+  overflow: visible;
+  clip-path: none;
+  transform: translateX(-50%);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-sm);
+  background: var(--bg-tertiary);
+  box-shadow: var(--elev-modal);
+  color: var(--color-text-primary);
+  font-size: var(--fs-small);
+  font-weight: var(--font-weight-medium);
+}
+/* the first and last entries keep their tooltip inside the screen */
+.nav--icons .nav-link:first-child:hover .nav-label,
+.nav--icons .nav-link:first-child:focus-visible .nav-label {
+  left: 0;
+  transform: none;
+}
+.nav--icons .nav-link:last-child:hover .nav-label,
+.nav--icons .nav-link:last-child:focus-visible .nav-label {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .nav-link {

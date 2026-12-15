@@ -10,7 +10,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import Navigation from "./components/Navigation";
 import EmptyState from "./components/EmptyState";
-import { Icon } from "./components/Icon";
+import DevicesLoadState from "./components/DevicesLoadState";
 import Devices from "./pages/Devices";
 import MultiRoom from "./pages/MultiRoom";
 import Settings from "./pages/Settings";
@@ -24,7 +24,7 @@ import SetupWizard from "./pages/SetupWizard";
 import NotFound from "./pages/NotFound";
 import { Device } from "./api/devices";
 import { useDevices } from "./hooks/useDevices";
-import { useRouteAnnouncer } from "./hooks/useRouteAnnouncer";
+import { focusPageHeading, useRouteAnnouncer } from "./hooks/useRouteAnnouncer";
 import "./ui-base.css";
 import "./app-shell.css";
 
@@ -52,49 +52,6 @@ function useLoadingSeconds(isLoading: boolean): number {
   return loadingSeconds;
 }
 
-function DevicesLoading({
-  loadingSeconds,
-  onRetry,
-}: Readonly<{ loadingSeconds: number; onRetry: () => void }>) {
-  const { t } = useTranslation();
-  let loadingMessage = t("common.loadingTimeout");
-  if (loadingSeconds < 4) loadingMessage = t("common.openCloudTouchLoading");
-  else if (loadingSeconds < 10) loadingMessage = t("common.connectingToServer");
-  return (
-    <div className="app-state" role="status" aria-live="polite" aria-label={t("common.loading")}>
-      <div className="spinner" aria-hidden="true" />
-      <p className="app-state-message">{loadingMessage}</p>
-      {loadingSeconds >= 3 && loadingSeconds < 10 && (
-        <p className="app-state-hint">{t("common.loadingHint")}</p>
-      )}
-      {loadingSeconds >= 8 && (
-        <>
-          <button className="btn btn-secondary" onClick={onRetry}>
-            {Icon.RefreshCw(18)} {t("common.retry")}
-          </button>
-          <p className="app-state-hint">{t("common.retryHint")}</p>
-        </>
-      )}
-    </div>
-  );
-}
-
-function DevicesLoadError({ onRetry }: Readonly<{ onRetry: () => void }>) {
-  const { t } = useTranslation();
-  return (
-    <div className="app-state" role="alert">
-      <div className="app-state-icon" aria-hidden="true">
-        {Icon.Alert(32)}
-      </div>
-      <h1 className="app-state-title">{t("errors.devicesLoadTitle")}</h1>
-      <p className="app-state-message">{t("errors.devicesLoadMessage")}</p>
-      <button className="btn btn-primary" onClick={onRetry} aria-label={t("common.retry")}>
-        {Icon.RefreshCw(18)} {t("common.retry")}
-      </button>
-    </div>
-  );
-}
-
 /**
  * SHELL-01: gate for the device-bound routes (/, /multiroom, /alarms) only. Loading and the
  * device-load error are shown in place of the page, inside the shell; with zero devices the user is
@@ -108,17 +65,32 @@ function DeviceRoute({
   loadingSeconds,
   children,
 }: Readonly<DeviceLoadState & { loadingSeconds: number; children: ReactNode }>) {
-  if (isLoading) {
+  // SHELL-09: after a successful Retry the card (and the focused Retry button) is replaced by the
+  // page; focus then moves to the page heading instead of falling back to <body>
+  const retriedRef = useRef(false);
+  const ready = !isLoading && !error && devices.length > 0;
+  useEffect(() => {
+    if (!ready || !retriedRef.current) return;
+    retriedRef.current = false;
+    const active = document.activeElement;
+    if (active === null || active === document.body) {
+      focusPageHeading(document.getElementById("main-content"));
+    }
+  }, [ready]);
+
+  if (isLoading || error) {
+    // One card for loading and error, so its live regions and the Retry button stay mounted
     return (
       <div className="app-route-state">
-        <DevicesLoading loadingSeconds={loadingSeconds} onRetry={onRetry} />
-      </div>
-    );
-  }
-  if (error) {
-    return (
-      <div className="app-route-state">
-        <DevicesLoadError onRetry={onRetry} />
+        <DevicesLoadState
+          isLoading={isLoading}
+          error={error}
+          loadingSeconds={loadingSeconds}
+          onRetry={() => {
+            retriedRef.current = true;
+            onRetry();
+          }}
+        />
       </div>
     );
   }
@@ -148,7 +120,12 @@ function WelcomeScreen({
         tabIndex={-1}
       >
         {isLoading ? (
-          <DevicesLoading loadingSeconds={loadingSeconds} onRetry={onRetry} />
+          <DevicesLoadState
+            isLoading
+            error={null}
+            loadingSeconds={loadingSeconds}
+            onRetry={onRetry}
+          />
         ) : (
           <EmptyState />
         )}

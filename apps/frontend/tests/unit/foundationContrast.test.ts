@@ -98,3 +98,35 @@ describe("FOUND-03/04 control borders", () => {
     }
   });
 });
+
+describe("FOUND-05 checkbox in forced colours", () => {
+  /** body of `selector` inside the forced-colors block that styles .ui-check */
+  function forcedRule(selector: string): string {
+    // each media block ends at the first unindented closing brace
+    const blocks = uiBase
+      .split("@media (forced-colors: active)")
+      .slice(1)
+      .map((b) => b.slice(0, b.indexOf("\n}")));
+    const block = blocks.find((b) => b.includes(".ui-check {"));
+    if (!block) throw new Error("no forced-colors block for .ui-check");
+    return rule(block, selector);
+  }
+
+  it("draws the box itself with system colours (no forced Canvas on the fill and the tick)", () => {
+    const box = forcedRule(".ui-check");
+    expect(box).toMatch(/forced-color-adjust:\s*none/);
+    expect(box).toMatch(/border-color:\s*CanvasText/);
+    expect(box).toMatch(/background:\s*Canvas\b/);
+  });
+
+  it("a checked box differs from an unchecked one: Highlight fill and a HighlightText tick", () => {
+    const checked = forcedRule(".ui-check:checked");
+    expect(checked).toMatch(/background:\s*Highlight\b/);
+    expect(checked).toMatch(/border-color:\s*Highlight\b/);
+    const tick = forcedRule(".ui-check::after");
+    expect(tick).toMatch(/background:\s*HighlightText/);
+    // the tick stays hidden (opacity 0) unless checked: the base rules decide that
+    expect(rule(uiBase, ".ui-check::after")).toMatch(/opacity:\s*0/);
+    expect(rule(uiBase, ".ui-check:checked::after")).toMatch(/opacity:\s*1/);
+  });
+});

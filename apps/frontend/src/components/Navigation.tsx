@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Link, NavLink, useLocation, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import LanguageSelector from "./LanguageSelector";
@@ -6,9 +7,44 @@ import { useScrollbarGutter } from "../hooks/useScrollbarGutter";
 import { getLastDeviceId } from "../utils/lastDevice";
 import "./Navigation.css";
 
+/**
+ * SHELL-13/14: true when the five labelled entries do not fit the free width of the container (for
+ * example pt-BR on a 360 px phone). The entries then show icons only, with the label as tooltip.
+ * Decided by measuring, not by a breakpoint, so it holds for every locale and font. The width the
+ * labels needed is kept, so the labels come back once the container is wide enough again; a new
+ * language measures afresh.
+ */
+function useLabelsOverflow(containerRef: RefObject<HTMLElement | null>, language: string): boolean {
+  // The language whose labels did not fit, and the width they needed
+  const [overflow, setOverflow] = useState<{ language: string; needed: number } | null>(null);
+  const iconOnly = overflow?.language === language;
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      if (!iconOnly) {
+        if (el.scrollWidth > el.clientWidth) setOverflow({ language, needed: el.scrollWidth });
+      } else if (overflow && el.clientWidth >= overflow.needed) {
+        setOverflow(null);
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    el.querySelectorAll(".nav-link").forEach((link) => observer.observe(link));
+    return () => observer.disconnect();
+  }, [containerRef, language, iconOnly, overflow]);
+
+  return iconOnly;
+}
+
 export default function Navigation() {
   const [searchParams] = useSearchParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const iconOnly = useLabelsOverflow(containerRef, i18n.language);
   useScrollbarGutter();
   const { pathname } = useLocation();
   // Diagnostics and Licenses belong to "About": the entry stays active on them
@@ -27,9 +63,9 @@ export default function Navigation() {
   };
 
   return (
-    <nav className="nav" aria-label={t("nav.ariaLabel")}>
+    <nav className={`nav${iconOnly ? " nav--icons" : ""}`} aria-label={t("nav.ariaLabel")}>
       <div className="nav-inner">
-        <div className="nav-container">
+        <div className="nav-container" ref={containerRef}>
           <NavLink to={withDevice("/")} className="nav-link">
             <span className="nav-icon" aria-hidden="true">
               {Icon.Radio(22)}

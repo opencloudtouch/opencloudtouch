@@ -868,6 +868,35 @@ fieldset.ui-chips {
   cursor: not-allowed;
   opacity: 0.6;
 }
+/* FOUND-05: in forced colours the accent fill and the masked tick would both turn into Canvas, so a
+   checked box looked unchecked. Use system colours: checked = Highlight box with a HighlightText tick. */
+@media (forced-colors: active) {
+  .ui-check {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+  .ui-check:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  .ui-check::after {
+    forced-color-adjust: none;
+    background: HighlightText;
+  }
+  .ui-check:focus-visible {
+    outline-color: CanvasText;
+  }
+  .ui-check:disabled {
+    border-color: GrayText;
+  }
+  .ui-check:disabled:checked {
+    background: GrayText;
+  }
+  .ui-check:disabled:checked::after {
+    background: Canvas;
+  }
+}
 
 /* <output> (implicit role=status) is inline by default; the status lines were blocks */
 output.ui-small {

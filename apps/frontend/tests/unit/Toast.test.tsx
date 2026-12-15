@@ -150,21 +150,20 @@ describe("Toast Component", () => {
   });
 
   describe("screen reader announcements", () => {
-    it("announces errors and warnings as alerts", () => {
-      const { unmount } = render(<Toast message="Failed!" type="error" />);
-      expect(screen.getByRole("alert")).toHaveTextContent("Failed!");
-      unmount();
-      render(<Toast message="Careful" type="warning" />);
-      expect(screen.getByRole("alert")).toHaveTextContent("Careful");
-    });
-
-    it("announces success and info politely as status", () => {
-      const { unmount } = render(<Toast message="Saved" type="success" />);
-      expect(screen.getByRole("status")).toHaveTextContent("Saved");
-      unmount();
-      render(<Toast message="FYI" type="info" />);
-      expect(screen.getByRole("status")).toHaveTextContent("FYI");
-    });
+    // SHELL-08: the toast is mounted into an existing live region by ToastProvider
+    // (tests/unit/contexts/ToastContext.lifecycle.test.tsx); it is no live region itself.
+    it.each(["error", "warning", "success", "info"] as const)(
+      "is not a freshly mounted live region itself (%s)",
+      (type) => {
+        render(<Toast message="Message" type={type} />);
+        const toast = screen.getByText("Message").closest(".toast");
+        expect(toast?.tagName).toBe("DIV");
+        expect(toast).not.toHaveAttribute("role");
+        expect(toast).not.toHaveAttribute("aria-live");
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      }
+    );
   });
 
   describe("persistent toast with an action", () => {
@@ -244,7 +243,7 @@ describe("Toast Component", () => {
     it("pauses while hovered and resumes with the remaining time", () => {
       const onClose = vi.fn();
       render(<Toast message="Saved" type="success" duration={2000} onClose={onClose} />);
-      const toast = screen.getByRole("status");
+      const toast = screen.getByText("Saved").closest(".toast") as HTMLElement;
       act(() => {
         vi.advanceTimersByTime(1500);
       });

@@ -1,4 +1,5 @@
 import { createContext, use, useState, useCallback, useMemo, useRef, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import Toast from "../components/Toast";
 
 /**
@@ -16,6 +17,10 @@ import Toast from "../components/Toast";
  * Timing: without a duration the toast stays long enough to read (>= 6 s, longer for long
  * messages); it pauses on hover and focus. Error toasts and toasts with an action stay until
  * the user closes them.
+ *
+ * Screen readers (SHELL-08): a labelled region with two live regions is mounted empty together with
+ * the provider. Errors and warnings go into the assertive one, success and info into the polite one,
+ * so the announcement is a change of an existing live region, never a freshly mounted one.
  */
 
 export type ToastType = "info" | "success" | "warning" | "error";
@@ -53,7 +58,13 @@ interface ToastProviderProps {
   children: ReactNode;
 }
 
+/** Errors and warnings interrupt; success and info wait. */
+function isAssertive(type: ToastType): boolean {
+  return type === "error" || type === "warning";
+}
+
 export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
+  const { t } = useTranslation();
   const [toast, setToast] = useState<ToastData | null>(null);
   const nextIdRef = useRef(0);
 
@@ -77,21 +88,30 @@ export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
 
   const value = useMemo(() => ({ show, hide }), [show, hide]);
 
+  const renderToast = (current: ToastData) => (
+    <Toast
+      key={current.id}
+      message={current.message}
+      type={current.type}
+      duration={current.duration}
+      persistent={current.persistent}
+      action={current.action}
+      onDismiss={current.onDismiss}
+      onClose={() => closeToast(current.id)}
+    />
+  );
+
   return (
     <ToastContext value={value}>
       {children}
-      {toast && (
-        <Toast
-          key={toast.id}
-          message={toast.message}
-          type={toast.type}
-          duration={toast.duration}
-          persistent={toast.persistent}
-          action={toast.action}
-          onDismiss={toast.onDismiss}
-          onClose={() => closeToast(toast.id)}
-        />
-      )}
+      <section className="toast-region" aria-label={t("shell.notificationsRegion")}>
+        <div aria-live="polite" data-testid="toast-live-polite">
+          {toast && !isAssertive(toast.type) && renderToast(toast)}
+        </div>
+        <div aria-live="assertive" data-testid="toast-live-assertive">
+          {toast && isAssertive(toast.type) && renderToast(toast)}
+        </div>
+      </section>
     </ToastContext>
   );
 }

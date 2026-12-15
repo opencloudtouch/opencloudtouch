@@ -1,0 +1,20 @@
+/* SHELL-09: the live regions of the device-list card stay mounted; an empty one adds no gap */
+.app-state.devices-load-state {
+  gap: 0;
+}
+.devices-load-state > * + * {
+  margin-top: var(--space-md);
+}
+.devices-load-state > :empty {
+  margin-top: 0;
+}
+.devices-load-state-live {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+}
+/* busy: Retry keeps focus (aria-disabled instead of native disabled) */
+.devices-load-state .btn[aria-disabled="true"] {
+  cursor: progress;
+}
