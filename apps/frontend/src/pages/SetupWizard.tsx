@@ -586,15 +586,18 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             <ProgressTracker steps={restoreTrackerSteps} currentStep={restoreStep} />
           )}
           <AnimatePresence mode="wait">
-            <motion.div
-              key={`${deviceId}-${currentStep}`}
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              transition={{ duration: 0.3 }}
-            >
-              {renderStep()}
-            </motion.div>
+            {/* Only with the speaker: a step without it would be replaced at once and act without an address while it fades out */}
+            {selectedDevice && (
+              <motion.div
+                key={`${deviceId}-${currentStep}`}
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -50 }}
+                transition={{ duration: 0.3 }}
+              >
+                {renderStep()}
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
       </WizardMemoryContext>

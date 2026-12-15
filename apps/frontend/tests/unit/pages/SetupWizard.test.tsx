@@ -176,19 +176,26 @@ vi.mock("../../../src/components/wizard/Step6HostsModification", () => ({
   ),
 }));
 
+/** Every speaker address the NTP step was rendered with. */
+const ntpStepIps: string[] = [];
 vi.mock("../../../src/components/wizard/Step7NtpPatch", () => ({
   default: ({
+    deviceIp,
     onNext,
     onPrevious,
   }: {
+    deviceIp: string;
     onNext: (server: string | null) => void;
     onPrevious: () => void;
-  }) => (
-    <div data-testid="step7-ntp">
-      <button onClick={() => onNext(null)}>NTP weiter</button>
-      <button onClick={onPrevious}>NTP zurück</button>
-    </div>
-  ),
+  }) => {
+    ntpStepIps.push(deviceIp);
+    return (
+      <div data-testid="step7-ntp">
+        <button onClick={() => onNext(null)}>NTP weiter</button>
+        <button onClick={onPrevious}>NTP zurück</button>
+      </div>
+    );
+  },
 }));
 
 vi.mock("../../../src/components/wizard/Step8Verification", async () => {
@@ -549,6 +556,16 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       click(/hosts weiter/i);
       click(/ntp weiter/i);
       expect(await screen.findByTestId("verify-passed")).toHaveTextContent("passed");
+    });
+
+    it("renders a step opened by link only once the speaker is known", async () => {
+      // A step without the speaker was replaced a moment later; while it faded out it sent requests without an address
+      ntpStepIps.length = 0;
+      mockSearchParams = new URLSearchParams("deviceId=ST30-001&step=7");
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await screen.findByTestId("step7-ntp");
+      expect(ntpStepIps.length).toBeGreaterThan(0);
+      expect(ntpStepIps.every((ip) => ip === mockDevice.ip)).toBe(true);
     });
 
     it("forgets the results when another speaker is chosen", async () => {
