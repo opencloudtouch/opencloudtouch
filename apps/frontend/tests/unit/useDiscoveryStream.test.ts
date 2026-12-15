@@ -434,4 +434,48 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     expect(result.current.error).toBe("Connection lost");
     expect(es!.close).toHaveBeenCalled();
   });
+
+  describe("DEV-11: cancelling a running search", () => {
+    it("closes the stream and marks the search as cancelled", () => {
+      const { result } = renderHook(() => useDiscoveryStream(), { wrapper: QueryWrapper });
+      act(() => result.current.startDiscovery());
+      const es = ControllableEventSource.instances.at(-1)!;
+
+      act(() => result.current.cancelDiscovery());
+
+      expect(es.close).toHaveBeenCalled();
+      expect(result.current.isDiscovering).toBe(false);
+      expect(result.current.cancelled).toBe(true);
+      expect(result.current.completed).toBe(false);
+    });
+
+    it("refetches the device list when devices were already saved before the cancel", () => {
+      const queryClient = createTestQueryClient();
+      const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+      const { result } = renderHook(() => useDiscoveryStream(), {
+        wrapper: createQueryWrapper(queryClient),
+      });
+      act(() => result.current.startDiscovery());
+      const es = ControllableEventSource.instances.at(-1)!;
+      act(() =>
+        es.emit("device_synced", JSON.stringify({ device_id: "D1", name: "A", ip: "10.0.0.1" }))
+      );
+
+      act(() => result.current.cancelDiscovery());
+
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["devices"] });
+    });
+
+    it("does nothing without a running search and a new search clears the flag", () => {
+      const { result } = renderHook(() => useDiscoveryStream(), { wrapper: QueryWrapper });
+      act(() => result.current.cancelDiscovery());
+      expect(result.current.cancelled).toBe(false);
+
+      act(() => result.current.startDiscovery());
+      act(() => result.current.cancelDiscovery());
+      act(() => result.current.startDiscovery());
+      expect(result.current.cancelled).toBe(false);
+      expect(result.current.isDiscovering).toBe(true);
+    });
+  });
 });

@@ -39,6 +39,7 @@ let mockDiscoveryState = {
   devicesFound: [] as { device_id: string; name: string }[],
   failedIps: [] as string[],
   completed: false,
+  cancelled: false,
   error: null as string | null,
   errorKind: null as "failed" | "alreadyRunning" | null,
   stats: { discovered: 0, synced: 0, failed: 0 },
@@ -99,6 +100,7 @@ describe("EmptyState Component", () => {
       devicesFound: [],
       failedIps: [],
       completed: false,
+      cancelled: false,
       error: null,
       errorKind: null,
       stats: { discovered: 0, synced: 0, failed: 0 },
@@ -218,7 +220,7 @@ describe("EmptyState Component", () => {
       fireEvent.click(
         within(resultRegion()).getByRole("button", { name: "Add device IPs manually" })
       );
-      expect(await screen.findByText("Manual IP Configuration")).toBeInTheDocument();
+      expect(await screen.findByText("Manual IP configuration")).toBeInTheDocument();
     });
 
     it("lists devices that were found but could not be saved", () => {
@@ -242,6 +244,60 @@ describe("EmptyState Component", () => {
       expect(resultRegion()).toHaveTextContent("Error during device search. Please try again.");
       fireEvent.click(screen.getByRole("button", { name: i18next.t("discovery.searchAgain") }));
       expect(mockStartDiscovery).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("DEV-11: expected duration and a way to stop the search", () => {
+    const resultRegion = () =>
+      document.querySelector<HTMLElement>('[data-test="discovery-result"]')!;
+    const cancelButton = () =>
+      document.querySelector<HTMLButtonElement>('[data-test="discovery-cancel"]');
+
+    it("offers no stop button while no search runs", () => {
+      renderWithProviders(<EmptyState />);
+      expect(cancelButton()).toBeNull();
+    });
+
+    it("tells in the status region how long the search takes", () => {
+      mockDiscoveryState = { ...mockDiscoveryState, isDiscovering: true };
+      renderWithProviders(<EmptyState />);
+      expect(within(resultRegion()).getByText(i18next.t("discovery.duration"))).toBeInTheDocument();
+    });
+
+    it("keeps the duration visible while found devices are listed", () => {
+      mockDiscoveryState = {
+        ...mockDiscoveryState,
+        isDiscovering: true,
+        devicesFound: [{ device_id: "a", name: "Küche" }],
+        stats: { discovered: 1, synced: 1, failed: 0 },
+      };
+      renderWithProviders(<EmptyState />);
+      expect(resultRegion()).toHaveTextContent(i18next.t("discovery.duration"));
+      expect(resultRegion()).toHaveTextContent("Küche");
+    });
+
+    it("stops the search and moves the focus back to the search button", () => {
+      mockDiscoveryState = { ...mockDiscoveryState, isDiscovering: true };
+      renderWithProviders(<EmptyState />);
+
+      const stop = cancelButton()!;
+      expect(stop).toHaveAccessibleName(i18next.t("discovery.stopSearch"));
+      stop.focus();
+      fireEvent.click(stop);
+
+      expect(mockCancelDiscovery).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toHaveAttribute("data-test", "discover-button");
+    });
+
+    it("says in the page that the search was stopped and offers to search again", () => {
+      mockDiscoveryState = { ...mockDiscoveryState, cancelled: true };
+      renderWithProviders(<EmptyState />);
+
+      expect(resultRegion()).toHaveTextContent(i18next.t("discovery.cancelled"));
+      expect(
+        screen.getByRole("button", { name: i18next.t("discovery.searchAgain") })
+      ).toBeInTheDocument();
+      expect(cancelButton()).toBeNull();
     });
   });
 
@@ -272,7 +328,7 @@ describe("EmptyState Component", () => {
       fireEvent.click(manualAddButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Manual IP Configuration")).toBeInTheDocument();
+        expect(screen.getByText("Manual IP configuration")).toBeInTheDocument();
       });
     });
 
@@ -299,7 +355,9 @@ describe("EmptyState Component", () => {
       fireEvent.click(saveButton);
 
       await waitFor(() => {
-        expect(screen.getAllByText(/Invalid format:/).length).toBeGreaterThan(0);
+        expect(
+          screen.getAllByText(/These entries are not valid IP addresses:/).length
+        ).toBeGreaterThan(0);
       });
     });
 
@@ -337,7 +395,7 @@ describe("EmptyState Component", () => {
 
       // Success message
       await waitFor(() => {
-        expect(screen.getByText("IP addresses saved!")).toBeInTheDocument();
+        expect(screen.getByText("IP addresses saved.")).toBeInTheDocument();
       });
     });
 
@@ -352,7 +410,7 @@ describe("EmptyState Component", () => {
       fireEvent.click(manualAddButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Manual IP Configuration")).toBeInTheDocument();
+        expect(screen.getByText("Manual IP configuration")).toBeInTheDocument();
       });
 
       // Click cancel
@@ -360,7 +418,7 @@ describe("EmptyState Component", () => {
       fireEvent.click(cancelButton);
 
       await waitFor(() => {
-        expect(screen.queryByText("Manual IP Configuration")).not.toBeInTheDocument();
+        expect(screen.queryByText("Manual IP configuration")).not.toBeInTheDocument();
       });
     });
   });

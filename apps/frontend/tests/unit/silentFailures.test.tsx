@@ -98,18 +98,15 @@ describe("RemoveDevice reports a failed removal", () => {
     return onRemoved;
   };
 
-  it("shows a translated error toast and keeps the device", async () => {
+  it("shows a translated error in the dialog and keeps the device", async () => {
     mockDelete.mockRejectedValue(new Error("Simulated RAW failure text"));
     const onRemoved = open();
     fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.removeDeviceConfirm") }));
 
-    await waitFor(() =>
-      expect(mockShow).toHaveBeenCalledWith(
-        i18next.t("presets.removeDeviceFailed", { name: "Werkstatt" }),
-        "error",
-        expect.any(Number)
-      )
-    );
+    // DEV-24: the failure stays in the open dialog instead of a toast
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(i18next.t("presets.removeDeviceFailed", { name: "Werkstatt" }));
+    expect(alert).not.toHaveTextContent("Simulated RAW");
     expect(JSON.stringify(mockShow.mock.calls)).not.toContain("Simulated RAW");
     expect(onRemoved).not.toHaveBeenCalled();
   });

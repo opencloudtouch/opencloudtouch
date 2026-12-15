@@ -119,9 +119,7 @@ describe("Device Offline Display", () => {
       cy.reload();
       cy.wait("@nowPlaying503", { timeout: 10000 });
 
-      cy.get('[role="alert"]', { timeout: 10000 })
-        .should("be.visible")
-        .and("have.attr", "data-testid", "device-offline-banner");
+      cy.get('[data-testid="device-offline-banner"]', { timeout: 10000 }).should("be.visible");
     });
   });
 

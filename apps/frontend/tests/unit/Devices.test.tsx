@@ -650,7 +650,7 @@ describe("Devices Page", () => {
       });
 
       await act(async () => {
-        fireEvent.click(screen.getByLabelText("Power on/off"));
+        fireEvent.click(screen.getByTestId("power-button"));
       });
 
       // The device's own SSE push can be delayed or missed entirely, so the
@@ -2361,7 +2361,7 @@ describe("Devices Page", () => {
       expect(aux).toHaveAttribute("aria-disabled", "true");
       expect(aux).toHaveAttribute("aria-describedby", "dv-slave-hint");
       expect(document.getElementById("dv-slave-hint")).toHaveTextContent(
-        "The source is set by master Wohnzimmer."
+        "The source is set by the main speaker Wohnzimmer."
       );
       expect(screen.getByRole("button", { name: "Pause" })).toBeDisabled();
     });
@@ -2410,7 +2410,7 @@ describe("Devices Page", () => {
         expect(q("device-name")).toHaveTextContent("Office Stereo");
         expect(q("device-model")).toHaveTextContent("2× SoundTouch 10");
         expect(q("device-ip")).toHaveTextContent("10.0.0.5");
-        expect(q("device-stereo")).toHaveTextContent("L/R Stereo");
+        expect(q("device-stereo")).toHaveTextContent("L/R stereo");
       });
 
       it("lists both speakers instead of a partner line", async () => {
@@ -2677,5 +2677,197 @@ describe("Devices Page", () => {
         expect(alert).toHaveClass("wz-status--warning");
       }
     );
+  });
+
+  describe("Batch 3 device card fixes (DEV-05, DEV-06, DEV-16, DEV-24)", () => {
+    beforeEach(() => {
+      clearDeviceDataCache();
+      _resetOfflineStore();
+    });
+    afterEach(() => {
+      _resetOfflineStore();
+    });
+
+    const page = (devices = mockDevices, onRemoveDevice?: (id: string) => void) => (
+      <MemoryRouter>
+        <Devices devices={devices} onRemoveDevice={onRemoveDevice} />
+      </MemoryRouter>
+    );
+    const renderPage = async (onRemoveDevice?: (id: string) => void) => {
+      let view!: ReturnType<typeof render>;
+      await act(async () => {
+        view = render(page(mockDevices, onRemoveDevice));
+      });
+      return view;
+    };
+    const pageStatus = () => document.querySelector<HTMLElement>('.dv-device > [role="status"]')!;
+
+    describe("DEV-05: standby text stays readable", () => {
+      it("keeps the standby title and hint outside every inert or dimmed wrapper", async () => {
+        mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+        await renderPage();
+
+        const title = screen.getByText(i18next.t("device.standbyTitle"), {
+          selector: ".np-station",
+        });
+        const hint = screen.getByText(i18next.t("device.standbyHint"));
+        for (const el of [title, hint]) {
+          expect(el.closest("[inert]")).toBeNull();
+          expect(el.closest(".dv-inert")).toBeNull();
+        }
+      });
+
+      it("still locks the source switch in standby", async () => {
+        mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+        await renderPage();
+
+        expect(screen.getByRole("button", { name: "AUX" }).closest("[inert]")).not.toBeNull();
+      });
+    });
+
+    describe("DEV-06: on and standby differ by more than a tint", () => {
+      it("names the action of the power button while the speaker plays", async () => {
+        mockNowPlayingState = { source: "TUNEIN", state: "PLAY_STATE" };
+        await renderPage();
+
+        const power = screen.getByTestId("power-button");
+        expect(power).toHaveAccessibleName(i18next.t("device.powerSwitchToStandby"));
+        expect(power).not.toHaveAttribute("aria-pressed");
+        expect(power).toHaveClass("rp-power--on");
+      });
+
+      it("names the action of the power button in standby", async () => {
+        mockNowPlayingState = { source: "STANDBY", state: "STOP_STATE" };
+        await renderPage();
+
+        const power = screen.getByTestId("power-button");
+        expect(power).toHaveAccessibleName(i18next.t("device.powerSwitchOn"));
+        expect(power).not.toHaveAttribute("aria-pressed");
+        expect(power).toHaveClass("rp-power--off");
+      });
+    });
+
+    describe("DEV-16: the offline banner does not interrupt on every switch", () => {
+      it("shows a static banner, without an alert, for a device that is already offline", async () => {
+        markDeviceOffline("DDEEFF789012");
+        await renderPage();
+        await act(async () => {
+          fireEvent.click(screen.getByText("Device 2"));
+        });
+
+        const banner = screen.getByTestId("device-offline-banner");
+        expect(banner).not.toHaveAttribute("role");
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(pageStatus()).toBeEmptyDOMElement();
+      });
+
+      it("announces politely once when the shown device goes offline", async () => {
+        const view = await renderPage();
+        expect(pageStatus()).toBeEmptyDOMElement();
+
+        markDeviceOffline("AABBCC123456");
+        await act(async () => {
+          view.rerender(page());
+        });
+
+        expect(screen.getByTestId("device-offline-banner")).toBeInTheDocument();
+        expect(pageStatus()).toHaveTextContent(i18next.t("errors.offlineTitle"));
+        expect(pageStatus()).toHaveTextContent("Living Room");
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      });
+
+      it("puts the offline banner before the timer row", async () => {
+        markDeviceOffline("AABBCC123456");
+        await renderPage();
+
+        const banner = screen.getByTestId("device-offline-banner");
+        const timers = screen.getByTestId("timer-pills");
+        expect(
+          banner.compareDocumentPosition(timers) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+      });
+    });
+
+    describe("DEV-24: the remove confirmation waits for the request", () => {
+      const openAndConfirm = async () => {
+        fireEvent.click(screen.getByRole("button", { name: /remove device/i }));
+        const dialog = await screen.findByRole("alertdialog");
+        await act(async () => {
+          fireEvent.click(within(dialog).getByTestId("confirm-dialog-confirm"));
+        });
+        return dialog;
+      };
+
+      it("stays open with a busy confirm and sends a single request", async () => {
+        let resolve!: () => void;
+        vi.mocked(deleteDeviceById).mockReturnValueOnce(
+          new Promise<void>((r) => {
+            resolve = r;
+          })
+        );
+        const onRemoveDevice = vi.fn();
+        await renderPage(onRemoveDevice);
+
+        const dialog = await openAndConfirm();
+        const confirm = within(dialog).getByTestId("confirm-dialog-confirm");
+        expect(screen.getByRole("alertdialog")).toBe(dialog);
+        expect(confirm).toHaveAttribute("aria-busy", "true");
+        expect(confirm).toHaveAttribute("aria-disabled", "true");
+        expect(confirm).not.toBeDisabled();
+        expect(confirm).toHaveTextContent(i18next.t("presets.removeDeviceRemoving"));
+
+        fireEvent.click(confirm);
+        fireEvent.click(within(dialog).getByTestId("confirm-dialog-cancel"));
+        expect(deleteDeviceById).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+        await act(async () => {
+          resolve();
+        });
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+        expect(onRemoveDevice).toHaveBeenCalledWith("AABBCC123456");
+      });
+
+      it("shows a failure inside the open dialog and retries from there", async () => {
+        vi.mocked(deleteDeviceById).mockRejectedValueOnce(new Error("boom"));
+        const onRemoveDevice = vi.fn();
+        await renderPage(onRemoveDevice);
+
+        const dialog = await openAndConfirm();
+
+        const alert = await within(dialog).findByRole("alert");
+        expect(alert).toHaveTextContent(
+          i18next.t("presets.removeDeviceFailed", { name: "Living Room" })
+        );
+        const confirm = within(dialog).getByTestId("confirm-dialog-confirm");
+        expect(confirm).toHaveTextContent(i18next.t("common.retry"));
+        expect(confirm).not.toHaveAttribute("aria-busy");
+        expect(mockShowToast).not.toHaveBeenCalledWith(
+          expect.anything(),
+          "error",
+          expect.anything()
+        );
+        expect(onRemoveDevice).not.toHaveBeenCalled();
+
+        await act(async () => {
+          fireEvent.click(confirm);
+        });
+        await waitFor(() => expect(onRemoveDevice).toHaveBeenCalledWith("AABBCC123456"));
+        expect(deleteDeviceById).toHaveBeenCalledTimes(2);
+      });
+
+      it("clears an old failure when the dialog is opened again", async () => {
+        vi.mocked(deleteDeviceById).mockRejectedValueOnce(new Error("boom"));
+        await renderPage();
+        const dialog = await openAndConfirm();
+        await within(dialog).findByRole("alert");
+
+        fireEvent.click(within(dialog).getByTestId("confirm-dialog-cancel"));
+        await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole("button", { name: /remove device/i }));
+        const again = await screen.findByRole("alertdialog");
+        expect(within(again).queryByRole("alert")).not.toBeInTheDocument();
+      });
+    });
   });
 });

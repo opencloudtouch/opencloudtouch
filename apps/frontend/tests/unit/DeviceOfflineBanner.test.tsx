@@ -22,4 +22,10 @@ describe("DeviceOfflineBanner", () => {
     render(<DeviceOfflineBanner />);
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
+
+  it("is a static notice without a live role when announce is false (DEV-16)", () => {
+    render(<DeviceOfflineBanner deviceName="Wohnzimmer" announce={false} />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByTestId("device-offline-banner")).not.toHaveAttribute("role");
+  });
 });

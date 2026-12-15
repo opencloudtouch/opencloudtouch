@@ -145,6 +145,16 @@
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
 }
+.es-scan-hint {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.es-progress .es-scan-hint {
+  text-align: left;
+}
 .es-progress-stats {
   margin: 0;
   font-size: var(--fs-md);

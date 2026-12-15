@@ -343,6 +343,23 @@ export default function Devices({
     setPendingStart(null);
   }, [deviceId]);
 
+  // The offline banner itself is static (no alert role): only a device that goes offline while it is shown is
+  // announced, never a device that was already offline when the user swiped to it
+  const offlineSeenRef = useRef({ id: deviceId, offline: deviceOffline });
+  const offlineName = currentDevice?.name;
+  useEffect(() => {
+    const prev = offlineSeenRef.current;
+    offlineSeenRef.current = { id: deviceId, offline: deviceOffline };
+    if (prev.id !== deviceId || prev.offline || !deviceOffline) return;
+    setAnnouncement(
+      `${t("errors.offlineTitle")}. ${
+        offlineName
+          ? t("errors.offlineDetail", { name: offlineName })
+          : t("errors.offlineDetailNoName")
+      }`
+    );
+  }, [deviceId, deviceOffline, offlineName, t]);
+
   const handleDeviceChange = useCallback(
     (index: number) => {
       setSelectedId(devices[index]?.device_id);
@@ -749,10 +766,9 @@ export default function Devices({
             {!deviceOffline && (
               <div className="dv-body">
                 <div className="dv-main">
-                  <div
-                    className={`lc-np si-np-wrap${isStandby ? " dv-inert" : ""}`}
-                    inert={isStandby}
-                  >
+                  {/* In standby only the source switch is locked (inert, dimmed, inside StandbyCard); the title and
+                      the hint stay readable at full contrast */}
+                  <div className="lc-np si-np-wrap">
                     {isStandby ? (
                       <StandbyCard sourceSwitch={sourceSwitch} />
                     ) : (

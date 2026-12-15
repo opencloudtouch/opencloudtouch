@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useManualIPs } from "../hooks/useSettings";
@@ -28,12 +28,15 @@ export default function EmptyState() {
     isDiscovering,
     devicesFound,
     completed,
+    cancelled,
     failedIps,
     error: discoveryError,
     errorKind: discoveryErrorKind,
     stats,
     startDiscovery,
+    cancelDiscovery,
   } = useDiscoveryStream();
+  const discoverRef = useRef<HTMLButtonElement>(null);
 
   const hasManualIPs = manualIPs.length > 0;
 
@@ -47,6 +50,12 @@ export default function EmptyState() {
     startDiscovery();
   };
 
+  // The stop button disappears with the search: the focus goes back to the search button
+  const handleCancel = () => {
+    cancelDiscovery();
+    discoverRef.current?.focus();
+  };
+
   // Navigate when devices found (must be in useEffect, not render phase)
   useEffect(() => {
     if (completed && devicesFound.length > 0) {
@@ -55,7 +64,7 @@ export default function EmptyState() {
   }, [completed, devicesFound.length, navigate]);
 
   // The outcome of a search stays on the page (not only in a toast) until the next search
-  const searched = completed || !!discoveryError;
+  const searched = completed || cancelled || !!discoveryError;
   let discoverLabel = t("discovery.searchNow");
   if (isDiscovering) discoverLabel = t("discovery.searchingWithCount", { count: stats.synced });
   else if (searched) discoverLabel = t("discovery.searchAgain");
@@ -63,9 +72,16 @@ export default function EmptyState() {
 
   const saveFailures = Math.max(stats.failed, failedIps.length);
   let result: ReactNode = null;
-  if (isDiscovering && devicesFound.length > 0) {
+  if (isDiscovering && devicesFound.length === 0) {
+    result = (
+      <p className="es-scan-hint" data-test="discovery-duration">
+        {t("discovery.duration")}
+      </p>
+    );
+  } else if (isDiscovering) {
     result = (
       <div className="es-progress" data-test="discovery-progress">
+        <p className="es-scan-hint">{t("discovery.duration")}</p>
         <p className="es-progress-stats">
           {t("discovery.savedCount", { synced: stats.synced, discovered: stats.discovered })}
         </p>
@@ -98,6 +114,17 @@ export default function EmptyState() {
         </span>
         <div className="wz-status-body">
           <p>{alreadyRunning ? t("discovery.alreadyRunning") : t("discovery.failed")}</p>
+        </div>
+      </div>
+    );
+  } else if (cancelled) {
+    result = (
+      <div className="wz-status" data-test="discovery-cancelled">
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.Info(20)}
+        </span>
+        <div className="wz-status-body">
+          <p>{t("discovery.cancelled")}</p>
         </div>
       </div>
     );
@@ -198,6 +225,7 @@ export default function EmptyState() {
         <div className="es-actions">
           {/* One primary action: the search; the manual setup is secondary */}
           <button
+            ref={discoverRef}
             className="btn btn-primary es-cta"
             onClick={handleDiscovery}
             aria-disabled={isDiscovering || undefined}
@@ -216,6 +244,18 @@ export default function EmptyState() {
           <div className="es-result" role="status" data-test="discovery-result">
             {result}
           </div>
+
+          {isDiscovering && (
+            <button
+              type="button"
+              className="btn btn-ghost es-cta"
+              onClick={handleCancel}
+              data-test="discovery-cancel"
+            >
+              {Icon.X(20)}
+              {t("discovery.stopSearch")}
+            </button>
+          )}
 
           <button
             className="btn btn-secondary es-cta"

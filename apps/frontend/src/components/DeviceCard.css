@@ -96,9 +96,15 @@
   min-width: 0;
 }
 
-/* standby: everything under the header except the power button is dimmed (the wrappers also carry inert) */
+/* standby: the source switch and the volume are dimmed (their wrappers also carry inert); the standby title and
+   hint are not, they explain the state at full contrast */
 .dv-inert {
   opacity: 0.6;
+}
+/* the locked source switch in the standby card: a flex item of the header like the switch itself */
+.np-header > .dv-inert {
+  display: flex;
+  flex: none;
 }
 
 /* Playback: previous, play and next on top; shuffle and repeat centred in the two gaps below, so the

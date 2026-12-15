@@ -90,6 +90,8 @@ export interface DiscoveryState {
   /** Addresses of the devices that were found but could not be saved (kept after completion). */
   failedIps: string[];
   completed: boolean;
+  /** The user stopped the search before it completed (kept until the next search). */
+  cancelled: boolean;
   error: string | null;
   /** "alreadyRunning": the backend refused because a scan is running; "failed": anything else. */
   errorKind: "failed" | "alreadyRunning" | null;
@@ -119,6 +121,7 @@ export function useDiscoveryStream() {
     devicesFound: [],
     failedIps: [],
     completed: false,
+    cancelled: false,
     error: null,
     errorKind: null,
     stats: { discovered: 0, synced: 0, failed: 0 },
@@ -137,6 +140,7 @@ export function useDiscoveryStream() {
       devicesFound: [],
       failedIps: [],
       completed: false,
+      cancelled: false,
       error: null,
       errorKind: null,
       stats: { discovered: 0, synced: 0, failed: 0 },
@@ -255,17 +259,22 @@ export function useDiscoveryStream() {
     };
   }, [queryClient]);
 
+  /** Stops listening to a running search. Devices the backend already saved are fetched, so they are not lost. */
   const cancelDiscovery = useCallback(() => {
-    if (eventSourceRef.current) {
-      eventSourceRef.current.close();
-      eventSourceRef.current = null;
-    }
+    if (!eventSourceRef.current) return;
+    eventSourceRef.current.close();
+    eventSourceRef.current = null;
 
     setState((prev) => ({
       ...prev,
       isDiscovering: false,
+      cancelled: true,
     }));
-  }, []);
+
+    if (devicesFoundRef.current.length > 0) {
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
+    }
+  }, [queryClient]);
 
   // Cleanup on unmount
   useEffect(() => {

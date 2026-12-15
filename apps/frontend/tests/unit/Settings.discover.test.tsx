@@ -34,6 +34,7 @@ function makeDiscoveryState(overrides: Partial<DiscoveryState> = {}): DiscoveryS
     errorKind: null,
     stats: { discovered: 0, synced: 0, failed: 0 },
     failedIps: [],
+    cancelled: false,
     ...overrides,
   };
 }

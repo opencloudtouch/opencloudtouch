@@ -51,6 +51,10 @@
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
 }
+/* a failed removal is shown in the dialog, under the device it concerns */
+.dm-error {
+  margin: 0 0 12px;
+}
 @media (max-width: 380px) {
   .dm-who {
     flex-wrap: wrap;

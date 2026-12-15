@@ -4,14 +4,23 @@ import "./DeviceOfflineBanner.css";
 
 interface DeviceOfflineBannerProps {
   deviceName?: string;
+  /**
+   * true (default): the banner replaces content after a failed request and is an alert.
+   * false: a static notice that stays while the device is shown (the device card); the page announces a
+   * device that goes offline while it is shown, so swiping to an offline device does not interrupt.
+   */
+  announce?: boolean;
 }
 
-export default function DeviceOfflineBanner({ deviceName }: Readonly<DeviceOfflineBannerProps>) {
+export default function DeviceOfflineBanner({
+  deviceName,
+  announce = true,
+}: Readonly<DeviceOfflineBannerProps>) {
   const { t } = useTranslation();
   return (
     <div
       className="wz-status wz-status--warning dob"
-      role="alert"
+      role={announce ? "alert" : undefined}
       data-testid="device-offline-banner"
     >
       <span className="wz-icon" aria-hidden="true">

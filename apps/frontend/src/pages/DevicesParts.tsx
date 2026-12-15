@@ -150,16 +150,18 @@ export function CardHead({
   onPower: () => void;
 }>) {
   const { t } = useTranslation();
+  // The name says what a press does (no ambiguous "on/off" + pressed); the look differs by fill, not only by hue
+  const powerLabel = isStandby ? t("device.powerSwitchOn") : t("device.powerSwitchToStandby");
   return (
     <div className="rp-card-head">
       <button
         className={`rp-power ${isStandby ? "rp-power--off" : "rp-power--on"}`}
         onClick={onPower}
         disabled={powerDisabled}
-        aria-label={t("player.powerButton")}
-        aria-pressed={!isStandby}
+        aria-label={powerLabel}
         aria-busy={powerLoading}
-        title={t("player.powerButton")}
+        title={powerLabel}
+        data-testid="power-button"
       >
         {powerLoading ? <span className="ui-spin">{Icon.Loader(22)}</span> : Icon.Power(22)}
       </button>
@@ -181,16 +183,21 @@ export function CardHead({
   );
 }
 
-/** The card while the speaker is in standby. */
+/**
+ * The card while the speaker is in standby. Only the source switch is locked (inert and dimmed); the title
+ * and the hint explain the state and stay readable for everyone, at full contrast.
+ */
 export function StandbyCard({ sourceSwitch }: Readonly<{ sourceSwitch: ReactNode }>) {
   const { t } = useTranslation();
   return (
-    <div className="np np--empty-card">
+    <div className="np np--empty-card" data-test="standby-card">
       <div className="np-header si-head">
         <div className="si-b-left">
           <div className="np-station si-label">{t("device.standbyTitle")}</div>
         </div>
-        {sourceSwitch}
+        <div className="dv-inert" inert data-test="standby-source-switch">
+          {sourceSwitch}
+        </div>
       </div>
       <div className="np-art lc-ph-art">
         <div className="lc-ph-empty">
@@ -334,14 +341,15 @@ export function CardNotices({
       {deviceRole && !offline && (
         <ZoneRow role={deviceRole} isZoneMember={isZoneMember} masterName={masterName} />
       )}
+      {/* the reason why the card is empty comes first, before the timers */}
+      {offline && (
+        <motion.div initial={{ y: -10 }} animate={{ y: 0 }} transition={{ duration: 0.3 }}>
+          <DeviceOfflineBanner deviceName={device?.name} announce={false} />
+        </motion.div>
+      )}
       {sleepTimer}
       {stereoPairId !== null && !offline && (
         <StereoRow deviceName={device?.name} partnerName={partnerName} />
-      )}
-      {offline && (
-        <motion.div initial={{ y: -10 }} animate={{ y: 0 }} transition={{ duration: 0.3 }}>
-          <DeviceOfflineBanner deviceName={device?.name} />
-        </motion.div>
       )}
     </>
   );
