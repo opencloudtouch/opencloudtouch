@@ -103,6 +103,11 @@
   vertical-align: -3px;
   color: var(--color-danger);
 }
+.ab-sample {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+} /* SET-19: the committed placeholder list is labelled as example data */
 .ab-thanks {
   margin: 0;
   text-align: center;

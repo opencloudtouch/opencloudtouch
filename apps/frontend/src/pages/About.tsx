@@ -36,10 +36,13 @@ function NewTabHint() {
 
 // The list of the last visit: the Supporters block must not pop in (and push the page down) on every visit
 let supportersCache: Supporter[] | null = null;
+// The committed placeholder CSV marks itself with an extra `sample` header column; the real export has none
+let supportersSampleCache = false;
 
 /** Test helper: forget the supporters kept across page visits. */
 export function _resetSupportersCache() {
   supportersCache = null;
+  supportersSampleCache = false;
 }
 
 export default function About() {
@@ -62,6 +65,7 @@ export default function About() {
 
   const [supporters, setSupporters] = useState<Supporter[]>(() => supportersCache ?? []);
   const [supportersLoading, setSupportersLoading] = useState(supportersCache === null);
+  const [supportersSample, setSupportersSample] = useState(supportersSampleCache);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo>({ available: false });
   const [updateLoading, setUpdateLoading] = useState(true);
   // a failed check must never read as "up to date"
@@ -91,7 +95,12 @@ export default function About() {
           text = text.substring(1);
         }
 
-        const lines = text.trim().split("\n").slice(1); // Skip header
+        const [header = "", ...lines] = text.trim().split("\n");
+        supportersSampleCache = header
+          .split(",")
+          .map((col) => col.trim().toLowerCase())
+          .includes("sample");
+        setSupportersSample(supportersSampleCache);
 
         if (lines.length === 0 || lines[0] === "") {
           supportersCache = [];
@@ -316,6 +325,12 @@ export default function About() {
               ]}
             />
           </h2>
+          {supportersSample && (
+            <p className="ui-small ab-sample">
+              <span className="ui-badge">{t("about.sampleBadge")}</span>{" "}
+              <span>{t("about.sampleNote")}</span>
+            </p>
+          )}
           <p className="ui-small ab-thanks">{thanks}</p>
           <ul className="ui-card ab-cloud">
             {supporters.map((supporter, index) => {

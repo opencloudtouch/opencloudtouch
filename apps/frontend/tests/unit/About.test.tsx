@@ -113,6 +113,39 @@ describe("About page", () => {
     });
   });
 
+  describe("sample supporters list (SET-19)", () => {
+    it("labels the committed sample list as example data and keeps the names", async () => {
+      setupHealthMock();
+      const sample =
+        "\uFEFFname,type,amount,monthlyAmount,firstSupportDate,sample\nElvis Presley,one-time,30,0,2026-05-26\n";
+      mockFetchWith({ ok: true, text: () => Promise.resolve(sample) });
+      render(
+        <MemoryRouter>
+          <QueryWrapper>
+            <About />
+          </QueryWrapper>
+        </MemoryRouter>
+      );
+      expect(await screen.findByText("Elvis Presley")).toBeTruthy();
+      expect(screen.getByText(i18n.t("about.sampleBadge"))).toBeTruthy();
+      expect(screen.getByText(i18n.t("about.sampleNote"))).toBeTruthy();
+    });
+
+    it("shows no example-data label for a real supporters list", async () => {
+      setupHealthMock();
+      mockFetchWith({ ok: true, text: () => Promise.resolve(CSV_DATA) });
+      render(
+        <MemoryRouter>
+          <QueryWrapper>
+            <About />
+          </QueryWrapper>
+        </MemoryRouter>
+      );
+      expect(await screen.findByText("Alice")).toBeTruthy();
+      expect(screen.queryByText(i18n.t("about.sampleBadge"))).toBeNull();
+    });
+  });
+
   it("shows the supporters of the last visit at once, without the placeholder", async () => {
     setupHealthMock();
     mockFetchWith({ ok: true, text: () => Promise.resolve(CSV_DATA) });

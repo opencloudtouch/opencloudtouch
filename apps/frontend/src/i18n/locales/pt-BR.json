@@ -933,7 +933,9 @@
     "trademarkText1": "O OpenCloudTouch <0>não é afiliado à Bose Corporation</0>. Bose® e SoundTouch® são marcas registradas da Bose Corporation.",
     "trademarkText2": "Este software usa as APIs locais publicamente documentadas dos dispositivos Bose SoundTouch®. Veja detalhes em <0>TRADEMARK.md</0>.",
     "runningSince": "Em execução desde {{time}}",
-    "updateCheckFailed": "Não foi possível verificar se há atualizações."
+    "updateCheckFailed": "Não foi possível verificar se há atualizações.",
+    "sampleBadge": "Dados de exemplo",
+    "sampleNote": "Esta lista é um espaço reservado para imagens compiladas por conta própria. Os nomes não são apoiadores reais."
   },
   "discovery": {
     "alreadyRunning": "Busca de dispositivos já está em andamento. Aguarde...",

@@ -1,4 +1,4 @@
-﻿name,type,amount,monthlyAmount,firstSupportDate
+﻿name,type,amount,monthlyAmount,firstSupportDate,sample
 Elvis Presley,one-time,30,0,2026-05-26
 Freddie Mercury,one-time,23.3,0,2026-05-28
 John Lennon,one-time,23.2,0,2026-05-20
