@@ -1,6 +1,6 @@
 /**
  * BackupScan - Display scan results and backup set selection
- * Props, hooks, effect, handlers and t() keys unchanged. JSX/classes/icons only.
+ * Every failure is a translated, full sentence with a next step and a Retry in place.
  */
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
@@ -11,6 +11,38 @@ import type { ScanBackupsResponse, BackupSetResponse } from "../../api/restore";
 import { useEffect } from "react";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
+import type { TFunction } from "i18next";
+
+/**
+ * The scan answers with English text only (no code yet), so the known cases are recognised by
+ * their wording and every case gets a translated, full sentence with a next step. Unknown text is
+ * kept only as technical detail.
+ */
+function scanProblemMessage(t: TFunction, raw: string): { message: string; technical?: string } {
+  if (/no backup files/i.test(raw)) {
+    return {
+      message: t(
+        "restore.backup_scan.no_backups",
+        "No backup files were found on the USB stick. Check that the folder oct-backup is on the stick, then try again."
+      ),
+    };
+  }
+  if (/no matching backup/i.test(raw)) {
+    return {
+      message: t(
+        "restore.backup_scan.no_match",
+        "The USB stick holds no backup of this speaker. Plug in the stick with its backup and try again, or go back and choose the clean restore."
+      ),
+    };
+  }
+  return {
+    message: t(
+      "restore.backup_scan.problem",
+      "Something went wrong while searching the USB stick. Plug the stick in again, then try again."
+    ),
+    technical: raw,
+  };
+}
 
 interface BackupScanProps {
   readonly stepNumber: number;
@@ -35,6 +67,10 @@ export default function BackupScan({
   }, [deviceIp, deviceId, scan]);
 
   const scanResult = data as ScanBackupsResponse | undefined;
+  const retryScan = () => scan({ device_ip: deviceIp, device_id: deviceId });
+  const scanProblem =
+    scanResult?.error && scanResult.usb_mounted ? scanProblemMessage(t, scanResult.error) : null;
+  const errorCause = error ? userErrorMessage(error) : null;
   // A corrupt or empty archive must not be restored: the button stays disabled until another backup is chosen
   const hasInvalidFile =
     scanResult?.selected_set?.files.some((f) => f.validation_status === "invalid") ?? false;
@@ -66,14 +102,15 @@ export default function BackupScan({
           </span>
           <div className="wz-status-body">
             <p>
-              {t("restore.backup_scan.error", "Scan failed: {{message}}", {
-                message: userErrorMessage(error),
-              })}
+              {t(
+                "restore.backup_scan.failed",
+                "The USB stick could not be searched. Check that the speaker is switched on and reachable and that the stick is plugged in, then try again."
+              )}
             </p>
-            <button
-              className="btn btn-secondary"
-              onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
-            >
+            {errorCause && errorCause !== t("errors.unknown") && (
+              <p className="ui-small">{errorCause}</p>
+            )}
+            <button type="button" className="btn btn-secondary" onClick={retryScan}>
               {Icon.Rotate(16)} {t("common.retry", "Retry")}
             </button>
           </div>
@@ -92,23 +129,30 @@ export default function BackupScan({
                 "No USB stick detected. Please insert USB stick and retry."
               )}
             </p>
-            <button
-              className="btn btn-secondary"
-              onClick={() => scan({ device_ip: deviceIp, device_id: deviceId })}
-            >
+            <button type="button" className="btn btn-secondary" onClick={retryScan}>
               {Icon.Rotate(16)} {t("common.retry", "Retry")}
             </button>
           </div>
         </div>
       )}
 
-      {scanResult?.error && scanResult.usb_mounted && (
-        <div className="backup-scan__warning wz-status wz-status--warning" role="alert">
+      {scanProblem && (
+        <div className="backup-scan__warning wz-status wz-status--warning">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert()}
           </span>
           <div className="wz-status-body">
-            <p>{scanResult.error}</p>
+            {/* only the sentence is announced; the technical detail stays behind the disclosure */}
+            <p role="alert">{scanProblem.message}</p>
+            {scanProblem.technical && (
+              <details>
+                <summary>{t("errors.errorDetails", "Error details")}</summary>
+                <code className="ui-mono ui-small">{scanProblem.technical}</code>
+              </details>
+            )}
+            <button type="button" className="btn btn-secondary" onClick={retryScan}>
+              {Icon.Rotate(16)} {t("common.retry", "Retry")}
+            </button>
           </div>
         </div>
       )}

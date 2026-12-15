@@ -40,3 +40,12 @@
   align-items: flex-start;
   gap: var(--space-sm);
 }
+.bk-details summary {
+  cursor: pointer;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.bk-details code {
+  display: block;
+  margin-top: var(--space-xs);
+}

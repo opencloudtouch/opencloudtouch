@@ -4,12 +4,20 @@
  * the procedure needs the user's hands on the speaker (keys at power-on). Evidence: research
  * RECOVERY.md (U-Boot sweup from a FAT stick, verified on a SoundTouch 10 on 2026-11-24).
  */
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
 import "./Diagnostics.css";
+import "./EmergencyRecovery.css";
 
-const STEPS = ["step1", "step2", "step3", "step4", "step5"] as const;
+/** step3 names the key combinations, so it uses the marked-up variant of the text */
+const STEPS = ["step1", "step2", "step3Keys", "step4", "step5"] as const;
+/** keys in a text are written as <key>…</key> and shown as emphasised key caps */
+const KEY_COMPONENTS = { key: <kbd className="em-key" /> };
+
+function KeyText({ i18nKey }: Readonly<{ i18nKey: string }>) {
+  return <Trans i18nKey={`emergency.${i18nKey}`} components={KEY_COMPONENTS} />;
+}
 const NEEDS = ["need1", "need2", "need3"] as const;
 
 function Section({
@@ -67,16 +75,28 @@ export default function EmergencyRecovery() {
       </Section>
 
       <Section id="em-variants" title={k("variantsTitle")}>
-        <h3 className="ui-h3">{k("keepTitle")}</h3>
+        <h3 className="ui-h3">
+          <KeyText i18nKey="keepHeading" />
+        </h3>
         <p>{k("keepText")}</p>
-        <h3 className="ui-h3">{k("eraseTitle")}</h3>
+        <h3 className="ui-h3">
+          <KeyText i18nKey="eraseHeading" />
+        </h3>
         <p>{k("eraseText")}</p>
       </Section>
 
       <Section id="em-steps" title={k("stepsTitle")}>
-        <ol aria-label={k("stepsTitle")}>
-          {STEPS.map((key) => (
-            <li key={key}>{k(key)}</li>
+        {/* index.css removes list markers, so the order is shown with explicit number discs */}
+        <ol className="em-steps" aria-label={k("stepsTitle")}>
+          {STEPS.map((key, index) => (
+            <li key={key} className="em-step">
+              <span className="em-step-num" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>
+                <KeyText i18nKey={key} />
+              </span>
+            </li>
           ))}
         </ol>
       </Section>

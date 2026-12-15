@@ -1,0 +1,35 @@
+/* em-: emergency recovery guide */
+.em-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.em-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+.em-step-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(var(--primary-rgb), 0.12);
+  border: 1px solid var(--primary-color);
+  color: var(--primary-text);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--fs-small);
+  line-height: 1;
+}
+.em-key {
+  font-family: inherit;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}

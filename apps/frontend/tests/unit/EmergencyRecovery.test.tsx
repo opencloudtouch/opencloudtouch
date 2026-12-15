@@ -2,14 +2,18 @@
  * EmergencyRecovery (Milestone 4, task 18): the USB emergency update as a guide only.
  * OCT never runs it, ships no firmware and never contacts a speaker from this page.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import "@testing-library/jest-dom";
 import EmergencyRecovery from "../../src/pages/EmergencyRecovery";
+import { addRecoveryStrings } from "./helpers/recoveryI18nFixture";
 
 describe("EmergencyRecovery", () => {
   const fetchSpy = vi.fn();
+  beforeAll(() => {
+    addRecoveryStrings();
+  });
   beforeEach(() => {
     fetchSpy.mockReset();
     vi.stubGlobal("fetch", fetchSpy);
@@ -26,8 +30,12 @@ describe("EmergencyRecovery", () => {
   it("explains both key variants and what keeping the data cannot fix", () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Emergency recovery");
-    expect(screen.getByText(/Volume minus \+ Preset 4/)).toBeInTheDocument();
-    expect(screen.getByText(/Volume minus \+ Preset 1/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Keep data: Volume minus \+ Preset 4/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Erase everything: Volume minus \+ Preset 1/ })
+    ).toBeInTheDocument();
     expect(screen.getByText(/does not help when a faulty OCT configuration/)).toBeInTheDocument();
   });
 
@@ -55,5 +63,25 @@ describe("EmergencyRecovery", () => {
     renderPage();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("numbers the five steps visibly", () => {
+    renderPage();
+    const steps = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(steps.map((li) => li.querySelector(".em-step-num")?.textContent)).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+    ]);
+  });
+
+  it("emphasises the key combinations in the variants and in the key step", () => {
+    renderPage();
+    const keepKeys = screen.getByRole("heading", { name: /Keep data/ }).querySelectorAll("kbd");
+    expect(Array.from(keepKeys).map((k) => k.textContent)).toEqual(["Volume minus", "Preset 4"]);
+    const steps = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
+    expect(steps[2]?.querySelectorAll("kbd")).toHaveLength(4);
   });
 });

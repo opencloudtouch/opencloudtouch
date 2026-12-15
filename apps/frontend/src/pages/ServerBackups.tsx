@@ -3,7 +3,7 @@
  * holds the speaker's settings and service logins, so it is only listed here, never offered
  * for download. A restore writes back what OCT's setup changed and restarts the speaker.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
@@ -16,79 +16,167 @@ import {
   restoreBackup,
   type ServerBackup,
 } from "../api/backups";
-import { getErrorMessage } from "../api/types";
+import {
+  backupFailure,
+  formatBackupDate,
+  RestoreStepFailure,
+  type BackupAction,
+  type BackupFailure,
+} from "../utils/serverBackupMessages";
 import "./Diagnostics.css";
 import "./ServerBackups.css";
 
-type Pending = { kind: "restore" | "delete"; backup: ServerBackup } | null;
+type DialogKind = "restore" | "delete";
+type Pending = { kind: DialogKind; backup: ServerBackup } | null;
+/** Where focus goes once an action has finished; undefined keeps it where it is. */
+type FocusTarget = "heading" | "retry" | undefined;
+interface Failure extends BackupFailure {
+  /** Retry repeats the action; restore and delete go through their confirmation again. */
+  retry: () => void;
+}
+
+/** A failure: translated sentence as the alert, translated cause and speaker text as secondary detail. */
+function FailureNotice({
+  failure,
+  retryRef,
+  testId,
+}: Readonly<{
+  failure: Failure;
+  retryRef?: React.Ref<HTMLButtonElement>;
+  testId?: string;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <div className="bk-error">
+      <p className="ui-field-error" role="alert" data-testid={testId}>
+        {failure.message}
+      </p>
+      {failure.cause && <p className="ui-small">{failure.cause}</p>}
+      {failure.technical && (
+        <details className="bk-details">
+          <summary>{t("errors.errorDetails")}</summary>
+          <code className="ui-mono ui-small" data-testid="backup-error-technical">
+            {failure.technical}
+          </code>
+        </details>
+      )}
+      <button
+        ref={retryRef}
+        type="button"
+        className="btn btn-secondary btn-sm"
+        onClick={failure.retry}
+      >
+        {t("common.retry")}
+      </button>
+    </div>
+  );
+}
 
 function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: string }>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [backups, setBackups] = useState<ServerBackup[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [loadError, setLoadError] = useState<Failure | null>(null);
+  const [busy, setBusy] = useState<"create" | DialogKind | null>(null);
+  const [success, setSuccess] = useState("");
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const [focusTarget, setFocusTarget] = useState<{ to: FocusTarget } | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const busyRef = useRef(false);
+
+  const dateOf = (b: ServerBackup) => formatBackupDate(b.created_at, i18n.language);
 
   const load = useCallback(async () => {
     try {
       setBackups(await listBackups(deviceId));
       setLoadError(null);
     } catch (err) {
-      setLoadError(getErrorMessage(err));
+      setLoadError({
+        ...backupFailure(t, "load", err, { speaker: name }),
+        retry: () => void load(),
+      });
     }
-  }, [deviceId]);
+  }, [deviceId, name, t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function run(action: () => Promise<string>) {
-    setBusy(true);
-    setStatus(null);
+  // Runs after the confirm dialog has closed (and its focus return to a removed or stale opener),
+  // so the focus always ends on a named element of this section, never on <body>.
+  useEffect(() => {
+    if (!focusTarget?.to) return;
+    (focusTarget.to === "retry" ? retryRef : headingRef).current?.focus();
+  }, [focusTarget]);
+
+  async function run(
+    kind: "create" | DialogKind,
+    action: () => Promise<string>,
+    failureOf: (err: unknown) => Failure
+  ): Promise<FocusTarget> {
+    if (busyRef.current) return undefined;
+    busyRef.current = true;
+    setBusy(kind);
+    setSuccess("");
+    setFailure(null);
     try {
-      setStatus({ ok: true, text: await action() });
+      const text = await action();
+      setSuccess(text);
       await load();
+      return "heading";
     } catch (err) {
-      setStatus({ ok: false, text: getErrorMessage(err) });
+      setFailure(failureOf(err));
+      return "retry";
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      setBusy(null);
     }
+  }
+
+  function create() {
+    void run(
+      "create",
+      async () => {
+        await createBackup(deviceId);
+        return t("backups.created");
+      },
+      (err) => ({ ...backupFailure(t, "create", err, { speaker: name }), retry: create })
+    );
   }
 
   async function confirm() {
     const current = pending;
+    if (!current || busyRef.current) return;
+    const { kind, backup } = current;
+    const context = { speaker: name, date: dateOf(backup) };
+    const action: BackupAction = kind;
+    const target = await run(
+      kind,
+      async () => {
+        if (kind === "delete") {
+          await deleteBackup(deviceId, backup.id);
+          return t("backups.deleted");
+        }
+        const result = await restoreBackup(deviceId, backup.id);
+        if (!result.success) {
+          const failed = result.steps?.find((s) => s.status === "failed");
+          throw new RestoreStepFailure(failed?.error ?? undefined, result.device_rebooted);
+        }
+        return t("backups.restored");
+      },
+      (err) => ({
+        ...backupFailure(t, action, err, context),
+        retry: () => setPending({ kind, backup }),
+      })
+    );
     setPending(null);
-    if (!current) return;
-    if (current.kind === "delete") {
-      await run(async () => {
-        await deleteBackup(deviceId, current.backup.id);
-        return t("backups.deleted");
-      });
-      return;
-    }
-    await run(async () => {
-      const result = await restoreBackup(deviceId, current.backup.id);
-      if (!result.success) {
-        const failed = result.steps?.find((s) => s.status === "failed");
-        throw new Error(failed?.error || t("backups.restoreFailed"));
-      }
-      return t("backups.restored");
-    });
+    setFocusTarget({ to: target });
   }
 
   let list: ReactNode;
   if (loadError) {
-    list = (
-      <div className="bk-error">
-        <p className="ui-field-error" role="alert">
-          {loadError}
-        </p>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void load()}>
-          {t("common.retry")}
-        </button>
-      </div>
-    );
+    list = <FailureNotice failure={loadError} />;
   } else if (backups === null) {
     list = <p className="ui-small">{t("backups.loading")}</p>;
   } else if (backups.length === 0) {
@@ -113,11 +201,12 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
               </li>
             </ul>
             <div className="bk-actions">
+              {/* busy: aria-disabled, never disabled, so a focused button keeps its focus */}
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
-                disabled={busy}
-                onClick={() => setPending({ kind: "restore", backup: b })}
+                aria-disabled={busy ? true : undefined}
+                onClick={() => !busy && setPending({ kind: "restore", backup: b })}
                 data-testid="backup-restore"
               >
                 {t("backups.restore")}
@@ -125,8 +214,8 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
               <button
                 type="button"
                 className="btn btn-danger-outline btn-sm"
-                disabled={busy}
-                onClick={() => setPending({ kind: "delete", backup: b })}
+                aria-disabled={busy ? true : undefined}
+                onClick={() => !busy && setPending({ kind: "delete", backup: b })}
                 data-testid="backup-delete"
               >
                 {t("backups.delete")}
@@ -138,37 +227,31 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     );
   }
 
+  const isRestore = pending?.kind === "restore";
+  const pendingContext = pending ? { speaker: name, date: dateOf(pending.backup) } : undefined;
+
   return (
     <section className="dg-section" aria-labelledby={`bk-${deviceId}`} data-testid="device-backups">
-      <h2 id={`bk-${deviceId}`} className="ui-h2">
+      <h2 id={`bk-${deviceId}`} className="ui-h2" ref={headingRef} tabIndex={-1}>
         {name}
       </h2>
       <div className="ui-card">
         <button
           type="button"
           className="btn btn-primary btn-sm"
-          disabled={busy}
-          aria-busy={busy}
-          onClick={() =>
-            void run(async () => {
-              await createBackup(deviceId);
-              return t("backups.created");
-            })
-          }
+          aria-disabled={busy ? true : undefined}
+          aria-busy={busy === "create" || undefined}
+          onClick={() => !busy && create()}
           data-testid="backup-create"
         >
-          {t("backups.create")}
+          {busy === "create" && <span className="spinner-small" aria-hidden="true" />}
+          {busy === "create" ? t("backups.creating") : t("backups.create")}
         </button>
-        {status &&
-          (status.ok ? (
-            <output className="ui-small" data-testid="backup-status">
-              {status.text}
-            </output>
-          ) : (
-            <p className="ui-field-error" role="alert" data-testid="backup-status">
-              {status.text}
-            </p>
-          ))}
+        {/* mounted empty, so the result is announced when the text arrives */}
+        <output className="ui-small" data-testid="backup-status">
+          {success}
+        </output>
+        {failure && <FailureNotice failure={failure} retryRef={retryRef} />}
         <p className="ui-field-hint" data-testid="backup-create-hint">
           {t("backups.createHint")}
         </p>
@@ -176,15 +259,34 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
       </div>
       <ConfirmDialog
         open={pending !== null}
-        title={pending?.kind === "restore" ? t("backups.restoreTitle") : t("backups.deleteTitle")}
-        message={
-          pending?.kind === "restore" ? t("backups.restoreWarning") : t("backups.deleteWarning")
+        title={
+          isRestore
+            ? t("backups.restoreTitleDated", pendingContext)
+            : t("backups.deleteTitleDated", pendingContext)
         }
-        confirmLabel={pending?.kind === "restore" ? t("backups.restore") : t("backups.delete")}
+        message={
+          isRestore
+            ? t("backups.restoreMessageNamed", pendingContext)
+            : t("backups.deleteMessageNamed", pendingContext)
+        }
+        confirmLabel={isRestore ? t("backups.restore") : t("backups.delete")}
         destructive
+        pending={busy === "restore" || busy === "delete"}
+        pendingLabel={isRestore ? t("backups.restoring") : t("backups.deleting")}
         onConfirm={() => void confirm()}
-        onCancel={() => setPending(null)}
-      />
+        onCancel={() => {
+          if (!busyRef.current) setPending(null);
+        }}
+      >
+        <p className="wz-status wz-status--warning" role="note">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert()}
+          </span>
+          <span>
+            {isRestore ? t("backups.restoreNotice", pendingContext) : t("backups.deleteNotice")}
+          </span>
+        </p>
+      </ConfirmDialog>
     </section>
   );
 }

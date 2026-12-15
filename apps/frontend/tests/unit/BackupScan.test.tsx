@@ -2,7 +2,7 @@
  * Tests for BackupScan component — scan results display
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 
@@ -67,7 +67,56 @@ describe("BackupScan", () => {
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     render(<BackupScan {...defaultProps} />);
     expectNoRawText(document, "Connection refused");
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    // a full sentence with a next step, not the fragment "Scan failed: ..."
+    expect(alert).toHaveTextContent(/USB stick could not be searched.*try again/);
+    expect(alert).not.toHaveTextContent(/Scan failed:/);
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(mockScan).toHaveBeenCalledTimes(2);
+  });
+
+  it("translates 'no backup files' from the scan and offers a retry", async () => {
+    mockScanData = {
+      usb_mounted: true,
+      selected_set: null,
+      all_sets: [],
+      error: "No backup files found in /media/sda1/oct-backup/.",
+    };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/No backup files were found/);
+    expectNoRawText(document, "/media/sda1");
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(mockScan).toHaveBeenCalledTimes(2);
+  });
+
+  it("translates 'no matching backup' and points to the clean restore", async () => {
+    mockScanData = {
+      usb_mounted: true,
+      selected_set: null,
+      all_sets: [],
+      error:
+        "No matching backup found for device ABC123. Please provide the correct backup or choose Clean Restore.",
+    };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/no backup of this speaker.*clean restore/);
+    expectNoRawText(document, "Please provide");
+  });
+
+  it("shows an unknown scan error as a translated sentence, the raw text only as details", async () => {
+    mockScanData = {
+      usb_mounted: true,
+      selected_set: null,
+      all_sets: [],
+      error: "tar: short read",
+    };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(/Something went wrong while searching the USB stick/);
+    expect(alert).not.toHaveTextContent("short read");
+    expect(screen.getByRole("group")).toHaveTextContent("tar: short read");
     expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
   });
 
