@@ -27,7 +27,7 @@ test.skip(
 );
 test.setTimeout(180000);
 
-async function speaker(ip: string, path: string, body?: string): Promise<string> {
+async function speaker(ip: string | undefined, path: string, body?: string): Promise<string> {
   const res = await fetch(`http://${ip}:8090${path}`, {
     method: body === undefined ? "GET" : "POST",
     body,
