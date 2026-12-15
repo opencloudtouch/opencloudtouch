@@ -716,22 +716,33 @@
       "scanning": "Escaneando pen drive...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Nenhum pen drive detectado. Insira o pen drive e tente novamente.",
-      "found": "Backup encontrado",
       "legacy": "legado",
-      "use_backup": "Usar este backup",
-      "choose_set": "Backup de"
+      "groupLabel": "Backup para restaurar",
+      "pickTitle": "Escolher um backup",
+      "singleTitle": "Backup",
+      "newest": "Mais recente",
+      "dateOnly": "Só a data",
+      "timeNotStored": "Hora não salva",
+      "unusable": "Inutilizável",
+      "usedAsIs": "Este backup será usado",
+      "preRestore": "Criado antes de uma restauração",
+      "noneUsableTitle": "Nenhum backup utilizável",
+      "noneUsable": "Escolha a restauração limpa; ela não precisa de backup."
     },
     "execution": {
       "title": "Restaurando dispositivo",
       "description": "Desfazendo todas as modificações do OCT...",
       "running": "Restauração em andamento...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continuar",
       "running_hint": "Isso pode levar vários minutos (geralmente 8 a 9). Mantenha esta página aberta e não desconecte o dispositivo.",
       "running_warning": "Não reinicie o dispositivo nem desligue a energia enquanto a restauração está em andamento.",
       "error_hint": "Volte e tente novamente.",
-      "failed_title": "Restauração incompleta"
+      "failed_title": "Restauração incompleta",
+      "doneTitle": "Resultado da restauração",
+      "doneFromBackup": "Do backup de {{when}}. Voltar não executa nada de novo.",
+      "doneClean": "Voltar não executa nada de novo.",
+      "logSummary": "Registro ({{count}})"
     },
     "verification": {
       "title": "Aguardando dispositivo",

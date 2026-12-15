@@ -716,22 +716,33 @@
       "scanning": "Skannar USB-minne...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Inget USB-minne upptäckt. Sätt in USB-minnet och försök igen.",
-      "found": "Säkerhetskopia hittad",
       "legacy": "äldre",
-      "use_backup": "Använd denna säkerhetskopia",
-      "choose_set": "Säkerhetskopia från"
+      "groupLabel": "Säkerhetskopia att återställa",
+      "pickTitle": "Välj en säkerhetskopia",
+      "singleTitle": "Säkerhetskopia",
+      "newest": "Senaste",
+      "dateOnly": "Endast datum",
+      "timeNotStored": "Tiden är inte sparad",
+      "unusable": "Kan inte användas",
+      "usedAsIs": "Den här säkerhetskopian används",
+      "preRestore": "Skapad före en återställning",
+      "noneUsableTitle": "Ingen användbar säkerhetskopia",
+      "noneUsable": "Välj ren återställning, den behöver ingen säkerhetskopia."
     },
     "execution": {
       "title": "Återställer enhet",
       "description": "Ångrar alla OCT-ändringar...",
       "running": "Återställning pågår...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Fortsätt",
       "running_hint": "Det kan ta flera minuter (oftast 8 till 9). Lämna den här sidan öppen och koppla inte bort enheten.",
       "running_warning": "Starta inte om enheten och koppla inte bort strömmen medan återställningen pågår.",
       "error_hint": "Gå tillbaka och försök igen.",
-      "failed_title": "Återställningen är ofullständig"
+      "failed_title": "Återställningen är ofullständig",
+      "doneTitle": "Resultat av återställningen",
+      "doneFromBackup": "Från säkerhetskopian från {{when}}. Att gå tillbaka kör ingenting igen.",
+      "doneClean": "Att gå tillbaka kör ingenting igen.",
+      "logSummary": "Logg ({{count}})"
     },
     "verification": {
       "title": "Väntar på enhet",

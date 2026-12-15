@@ -18,6 +18,7 @@ import {
   type ServerBackup,
 } from "../api/backups";
 import { getErrorMessage } from "../api/types";
+import { formatBytes } from "../utils/formatBytes";
 import "./Diagnostics.css";
 import "./ServerBackups.css";
 
@@ -28,11 +29,6 @@ type Pending =
   | { kind: "restore" | "delete"; backup: ServerBackup }
   | { kind: "create"; backup?: undefined }
   | null;
-
-const size = (bytes: number, language: string) =>
-  bytes < 1024 * 1024
-    ? `${(bytes / 1024).toFixed(0)} KB`
-    : `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(bytes / 1024 / 1024)} MB`;
 
 function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: string }>) {
   const { t, i18n } = useTranslation();
@@ -161,7 +157,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
           <li key={b.id} className="bk-item" data-testid="backup-row">
             <ul className="bk-facts" data-testid="backup-item">
               <li className="bk-fact--main">{when(b)}</li>
-              <li>{size(b.size, i18n.language)}</li>
+              <li>{formatBytes(b.size, i18n.language)}</li>
               <li>
                 <code title={b.sha256}>{b.sha256.slice(0, 12)}</code>
               </li>

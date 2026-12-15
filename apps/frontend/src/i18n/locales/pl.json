@@ -716,22 +716,33 @@
       "scanning": "Skanowanie pamięci USB...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Nie wykryto pamięci USB. Włóż pamięć USB i spróbuj ponownie.",
-      "found": "Znaleziono kopię zapasową",
       "legacy": "starszy",
-      "use_backup": "Użyj tej kopii zapasowej",
-      "choose_set": "Kopia zapasowa z"
+      "groupLabel": "Kopia zapasowa do przywrócenia",
+      "pickTitle": "Wybierz kopię zapasową",
+      "singleTitle": "Kopia zapasowa",
+      "newest": "Najnowsza",
+      "dateOnly": "Tylko data",
+      "timeNotStored": "Godzina nie została zapisana",
+      "unusable": "Nie do użycia",
+      "usedAsIs": "Ta kopia zapasowa zostanie użyta",
+      "preRestore": "Utworzona przed przywracaniem",
+      "noneUsableTitle": "Brak użytecznej kopii zapasowej",
+      "noneUsable": "Wybierz czyste przywracanie, które nie wymaga kopii zapasowej."
     },
     "execution": {
       "title": "Przywracanie urządzenia",
       "description": "Cofanie wszystkich modyfikacji OCT...",
       "running": "Przywracanie w toku...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Kontynuuj",
       "running_hint": "Może to potrwać kilka minut (zwykle 8–9). Pozostaw tę stronę otwartą i nie odłączaj urządzenia.",
       "running_warning": "Nie uruchamiaj ponownie urządzenia i nie odłączaj zasilania podczas przywracania.",
       "error_hint": "Wróć i spróbuj ponownie.",
-      "failed_title": "Przywracanie niekompletne"
+      "failed_title": "Przywracanie niekompletne",
+      "doneTitle": "Wynik przywracania",
+      "doneFromBackup": "Z kopii zapasowej z {{when}}. Powrót nie uruchamia niczego ponownie.",
+      "doneClean": "Powrót nie uruchamia niczego ponownie.",
+      "logSummary": "Dziennik ({{count}})"
     },
     "verification": {
       "title": "Oczekiwanie na urządzenie",

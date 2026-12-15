@@ -716,22 +716,33 @@
       "scanning": "Escaneando memoria USB...",
       "error": "Scan failed: {{message}}",
       "no_usb": "No se detectó memoria USB. Inserta la memoria USB e inténtalo de nuevo.",
-      "found": "Copia de seguridad encontrada",
       "legacy": "antiguo",
-      "use_backup": "Usar esta copia de seguridad",
-      "choose_set": "Copia de seguridad del"
+      "groupLabel": "Copia de seguridad para restaurar",
+      "pickTitle": "Elegir una copia de seguridad",
+      "singleTitle": "Copia de seguridad",
+      "newest": "Más reciente",
+      "dateOnly": "Solo fecha",
+      "timeNotStored": "Hora no guardada",
+      "unusable": "No utilizable",
+      "usedAsIs": "Se usará esta copia de seguridad",
+      "preRestore": "Creada antes de una restauración",
+      "noneUsableTitle": "Ninguna copia utilizable",
+      "noneUsable": "Elige la restauración limpia; no necesita copia de seguridad."
     },
     "execution": {
       "title": "Restaurando dispositivo",
       "description": "Deshaciendo todas las modificaciones de OCT...",
       "running": "Restauración en progreso...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continuar",
       "running_hint": "Esto puede tardar varios minutos (normalmente de 8 a 9). Mantén esta página abierta y no desconectes el dispositivo.",
       "running_warning": "No reinicies el dispositivo ni lo desconectes de la corriente mientras se realiza la restauración.",
       "error_hint": "Vuelve atrás e inténtalo de nuevo.",
-      "failed_title": "Restauración incompleta"
+      "failed_title": "Restauración incompleta",
+      "doneTitle": "Resultado de la restauración",
+      "doneFromBackup": "De la copia de seguridad del {{when}}. Al volver atrás no se ejecuta nada de nuevo.",
+      "doneClean": "Al volver atrás no se ejecuta nada de nuevo.",
+      "logSummary": "Registro ({{count}})"
     },
     "verification": {
       "title": "Esperando al dispositivo",

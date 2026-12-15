@@ -718,6 +718,12 @@
 .wz-radio--off {
   cursor: not-allowed;
 }
+.wz-radio--static {
+  cursor: default;
+}
+.wz-radio--static .wz-icon {
+  color: var(--primary-text);
+}
 .wz-radio--off .wz-radio-title {
   color: var(--color-text-secondary);
 }

@@ -142,7 +142,7 @@ describe("Responsive layout", { retries: 0 }, () => {
         cy.get(".wizard-btn-next").click();
         cy.get(".backup-scan__result").should("be.visible");
         cy.contains(
-          ".backup-scan__mismatch",
+          ".wz-radio-sub",
           "Erwartete Pfade mit opt/Bose/ wurden im Archiv nicht gefunden"
         ).should("exist");
         settle();

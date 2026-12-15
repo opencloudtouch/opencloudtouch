@@ -170,6 +170,27 @@ describe("RestoreExecution", () => {
     expect(container.textContent).toContain("8.3s");
   });
 
+  it("names the backup the restore came from", async () => {
+    mockRestoreData = { success: true, total_duration_seconds: 1, steps: [] };
+    const { default: RestoreExecution } =
+      await import("../../src/components/wizard/RestoreExecution");
+    render(
+      <RestoreExecution
+        {...defaultProps}
+        restoreType="backup"
+        backupSet={{
+          device_id: "ABC123",
+          backup_date: "20261211-081400",
+          files: [],
+          is_legacy: false,
+          is_match: true,
+        }}
+      />
+    );
+    expect(screen.getByText("Restore result")).toBeInTheDocument();
+    expect(screen.getByText(/From the backup of 12\/11\/2026, 08:14 AM UTC/)).toBeInTheDocument();
+  });
+
   it("shows failed step with the translated message only", async () => {
     mockRestoreData = {
       success: false,
@@ -241,7 +262,10 @@ describe("RestoreExecution", () => {
     // A fresh mount (the user came back from the check) has no mutation data of its own
     render(ui);
     expect(mockRestore).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/All steps completed successfully/)).toBeInTheDocument();
+    // the result as it was left, with the log open and a promise that nothing runs again
+    expect(screen.getByText("Restore Complete")).toBeInTheDocument();
+    expect(screen.getByText(/Going back does not run anything again/)).toBeInTheDocument();
+    expect(screen.getByText("Log (1)").closest("details")).toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
     expect(onComplete).toHaveBeenCalledWith(result.steps);
   });

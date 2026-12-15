@@ -716,22 +716,33 @@
       "scanning": "USB-Stick wird durchsucht...",
       "error": "Scan fehlgeschlagen: {{message}}",
       "no_usb": "Kein USB-Stick erkannt. Bitte USB-Stick einstecken und erneut versuchen.",
-      "found": "Backup gefunden",
       "legacy": "Legacy",
-      "use_backup": "Dieses Backup verwenden",
-      "choose_set": "Backup vom"
+      "groupLabel": "Sicherung zum Wiederherstellen",
+      "pickTitle": "Sicherung wählen",
+      "singleTitle": "Sicherung",
+      "newest": "Neueste",
+      "dateOnly": "Nur Datum",
+      "timeNotStored": "Uhrzeit nicht gespeichert",
+      "unusable": "Nicht nutzbar",
+      "usedAsIs": "Diese Sicherung wird verwendet",
+      "preRestore": "Vor einer Wiederherstellung angelegt",
+      "noneUsableTitle": "Keine nutzbare Sicherung",
+      "noneUsable": "Wähle die saubere Wiederherstellung, sie braucht keine Sicherung."
     },
     "execution": {
       "title": "Gerät wird wiederhergestellt",
       "description": "Alle OCT-Änderungen werden rückgängig gemacht...",
       "running": "Wiederherstellung läuft...",
       "error": "Wiederherstellung fehlgeschlagen: {{message}}",
-      "success": "Alle Schritte erfolgreich abgeschlossen! Gesamt: {{time}}s",
       "continue": "Weiter",
       "running_hint": "Dieser Vorgang kann mehrere Minuten dauern (meist 8 bis 9). Lassen Sie diese Seite geöffnet und trennen Sie das Gerät nicht.",
       "running_warning": "Starten Sie das Gerät während der Wiederherstellung nicht neu und trennen Sie es nicht vom Strom.",
       "error_hint": "Gehen Sie zurück und versuchen Sie es erneut.",
-      "failed_title": "Wiederherstellung unvollständig"
+      "failed_title": "Wiederherstellung unvollständig",
+      "doneTitle": "Ergebnis der Wiederherstellung",
+      "doneFromBackup": "Aus der Sicherung vom {{when}}. Beim Zurückgehen wird nichts erneut ausgeführt.",
+      "doneClean": "Beim Zurückgehen wird nichts erneut ausgeführt.",
+      "logSummary": "Protokoll ({{count}})"
     },
     "verification": {
       "title": "Warte auf Gerät",

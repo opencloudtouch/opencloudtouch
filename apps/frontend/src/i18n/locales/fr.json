@@ -716,22 +716,33 @@
       "scanning": "Analyse de la clé USB...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Aucune clé USB détectée. Veuillez insérer la clé USB et réessayer.",
-      "found": "Sauvegarde trouvée",
       "legacy": "ancien",
-      "use_backup": "Utiliser cette sauvegarde",
-      "choose_set": "Sauvegarde du"
+      "groupLabel": "Sauvegarde à restaurer",
+      "pickTitle": "Choisir une sauvegarde",
+      "singleTitle": "Sauvegarde",
+      "newest": "La plus récente",
+      "dateOnly": "Date seule",
+      "timeNotStored": "Heure non enregistrée",
+      "unusable": "Inutilisable",
+      "usedAsIs": "Cette sauvegarde sera utilisée",
+      "preRestore": "Créée avant une restauration",
+      "noneUsableTitle": "Aucune sauvegarde utilisable",
+      "noneUsable": "Choisissez la restauration propre ; elle n'a pas besoin de sauvegarde."
     },
     "execution": {
       "title": "Restauration de l'appareil",
       "description": "Annulation de toutes les modifications OCT...",
       "running": "Restauration en cours...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continuer",
       "running_hint": "Cela peut prendre plusieurs minutes (en général 8 à 9). Gardez cette page ouverte et ne débranchez pas l'appareil.",
       "running_warning": "Ne redémarrez pas l'appareil et ne le débranchez pas pendant la restauration.",
       "error_hint": "Revenez en arrière et réessayez.",
-      "failed_title": "Restauration incomplète"
+      "failed_title": "Restauration incomplète",
+      "doneTitle": "Résultat de la restauration",
+      "doneFromBackup": "À partir de la sauvegarde du {{when}}. Revenir en arrière ne relance rien.",
+      "doneClean": "Revenir en arrière ne relance rien.",
+      "logSummary": "Journal ({{count}})"
     },
     "verification": {
       "title": "En attente de l'appareil",

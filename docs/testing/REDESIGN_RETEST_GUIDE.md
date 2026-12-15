@@ -2041,6 +2041,33 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T79 — Sicherung wählen: Wahlzeilen mit Datum und Uhrzeit, Hinweis bei unbrauchbarer Sicherung
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Beim Wiederherstellen aus einer Sicherung auf dem USB-Stick stehen mehrere Sicherungen als Wahlzeilen untereinander (56 px hoch): oben Datum und Uhrzeit (in UTC, wie sie im Dateinamen stehen), darunter Größe und Hinweise; die neueste ist vorgewählt und trägt „Neueste“. (2) Eine alte Sicherung nur mit Datum zeigt „Nur Datum“ und „Uhrzeit nicht gespeichert“, ohne erfundene Uhrzeit. (3) Eine beschädigte Sicherung ist nicht wählbar: „Nicht nutzbar“ und der Grund in Worten darunter. (4) Gibt es nur eine nutzbare Sicherung, gibt es nichts zu wählen: eine Zeile sagt „Diese Sicherung wird verwendet“. (5) Ist keine nutzbar, steht ein gelber Hinweis mit dem Weg zur sauberen Wiederherstellung und „Weiter“ ist gesperrt. (6) Geht man von der Prüfung zurück, zeigt der Schritt „Ergebnis der Wiederherstellung“ mit „Wiederherstellung abgeschlossen“, der verwendeten Sicherung und einem aufklappbaren „Protokoll (n)“; es wird nichts erneut ausgeführt. |
+| **Altes Verhalten** | Ein Aufklappmenü mit „YYYY-MM-DD HH:MM:SS UTC“, darunter eine Dateiliste mit Dateinamen; der Knopf hieß „Dieses Backup verwenden“ und war bei beschädigter Sicherung gesperrt; beim Zurückgehen stand „Alle Schritte erfolgreich abgeschlossen! Gesamt: 8.3s“. |
+| **Vorher** | Testgerät mit USB-Stick, der mindestens zwei Sicherungen hält (eine davon gern von Hand beschädigt oder ohne Uhrzeit im Namen); nur der Stick wird gelesen. |
+
+**Schritte**
+1. Wiederherstellen öffnen, „Aus Backup wiederherstellen“ wählen, „Weiter“.
+2. Die Liste ansehen, eine andere Sicherung antippen, mit den Pfeiltasten zwischen den Zeilen wechseln.
+3. Eine Sicherung mit beschädigtem Archiv ansehen (falls vorhanden).
+4. Nur mit einer Sicherung auf dem Stick wiederholen.
+5. Optional, nur am Testgerät: bis zur Prüfung gehen und dort „Zurück“ drücken.
+
+**Erwartet**
+- Schritt 2: die neueste Sicherung ist vorgewählt und getaggt; die Auswahl wandert mit dem Tippen und den Pfeiltasten; es gibt nur einen Tabstopp in der Liste.
+- Schritt 3: die Zeile ist grau, trägt „Nicht nutzbar“ und nennt den Grund; sie lässt sich nicht wählen.
+- Schritt 4: keine Wahl, eine Zeile „Diese Sicherung wird verwendet“.
+- Schritt 5: das Ergebnis steht da wie verlassen, mit dem Datum der Sicherung; es startet nichts neu.
+
+**Nicht Teil dieses Eintrags:** die Uhrzeit pro Protokollzeile (die Schnittstelle liefert für die Wiederherstellungsschritte nur die Dauer, keine Zeit); „Protokoll“ zeigt deshalb Symbol, Schritt, Meldung und Dauer.
+
+**Automatisch:** `apps/frontend/tests/unit/BackupScan.test.tsx`, `RestoreExecution.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `responsive.cy.ts`, `a11y-wizard.cy.ts`. Hardware: `tests/hardware-pw/backup-picker.spec.ts` (nur lesend, drückt nach dem Scan nie „Weiter“); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

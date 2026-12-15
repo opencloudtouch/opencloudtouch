@@ -716,22 +716,33 @@
       "scanning": "USBメモリをスキャン中...",
       "error": "Scan failed: {{message}}",
       "no_usb": "USBメモリが検出されません。USBメモリを挿入して再試行してください。",
-      "found": "バックアップが見つかりました",
       "legacy": "レガシー",
-      "use_backup": "このバックアップを使用",
-      "choose_set": "バックアップの日時"
+      "groupLabel": "復元するバックアップ",
+      "pickTitle": "バックアップを選ぶ",
+      "singleTitle": "バックアップ",
+      "newest": "最新",
+      "dateOnly": "日付のみ",
+      "timeNotStored": "時刻は保存されていません",
+      "unusable": "使用不可",
+      "usedAsIs": "このバックアップを使います",
+      "preRestore": "復元の前に作成",
+      "noneUsableTitle": "使えるバックアップがありません",
+      "noneUsable": "クリーン復元を選んでください。バックアップは不要です。"
     },
     "execution": {
       "title": "デバイスを復元中",
       "description": "すべてのOCT変更を元に戻しています...",
       "running": "復元中...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "続行",
       "running_hint": "この処理には数分かかる場合があります(通常8〜9分)。このページを開いたままにし、デバイスを取り外さないでください。",
       "running_warning": "復元中はデバイスを再起動したり、電源を切ったりしないでください。",
       "error_hint": "前の画面に戻って、もう一度お試しください。",
-      "failed_title": "復元が完了していません"
+      "failed_title": "復元が完了していません",
+      "doneTitle": "復元の結果",
+      "doneFromBackup": "{{when}}のバックアップから。戻っても何も再実行されません。",
+      "doneClean": "戻っても何も再実行されません。",
+      "logSummary": "ログ（{{count}}）"
     },
     "verification": {
       "title": "デバイスを待機中",

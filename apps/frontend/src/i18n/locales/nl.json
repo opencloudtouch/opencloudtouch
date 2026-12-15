@@ -716,22 +716,33 @@
       "scanning": "USB-stick scannen...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Geen USB-stick gedetecteerd. Steek de USB-stick in en probeer opnieuw.",
-      "found": "Back-up gevonden",
       "legacy": "verouderd",
-      "use_backup": "Deze back-up gebruiken",
-      "choose_set": "Back-up van"
+      "groupLabel": "Back-up om te herstellen",
+      "pickTitle": "Kies een back-up",
+      "singleTitle": "Back-up",
+      "newest": "Nieuwste",
+      "dateOnly": "Alleen datum",
+      "timeNotStored": "Tijd niet opgeslagen",
+      "unusable": "Niet bruikbaar",
+      "usedAsIs": "Deze back-up wordt gebruikt",
+      "preRestore": "Gemaakt vóór een herstel",
+      "noneUsableTitle": "Geen bruikbare back-up",
+      "noneUsable": "Kies het schone herstel; daarvoor is geen back-up nodig."
     },
     "execution": {
       "title": "Apparaat herstellen",
       "description": "Alle OCT-aanpassingen ongedaan maken...",
       "running": "Herstel bezig...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Doorgaan",
       "running_hint": "Dit kan enkele minuten duren (meestal 8 tot 9). Laat deze pagina open en koppel het apparaat niet los.",
       "running_warning": "Herstart het apparaat niet en haal de stroom er niet af tijdens het herstel.",
       "error_hint": "Ga terug en probeer het opnieuw.",
-      "failed_title": "Herstel onvolledig"
+      "failed_title": "Herstel onvolledig",
+      "doneTitle": "Resultaat van het herstel",
+      "doneFromBackup": "Uit de back-up van {{when}}. Teruggaan voert niets opnieuw uit.",
+      "doneClean": "Teruggaan voert niets opnieuw uit.",
+      "logSummary": "Logboek ({{count}})"
     },
     "verification": {
       "title": "Wachten op apparaat",

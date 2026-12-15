@@ -716,22 +716,33 @@
       "scanning": "Scanning USB stick...",
       "error": "Scan failed: {{message}}",
       "no_usb": "No USB stick detected. Please insert USB stick and retry.",
-      "found": "Backup found",
       "legacy": "legacy",
-      "use_backup": "Use This Backup",
-      "choose_set": "Backup from"
+      "groupLabel": "Backup to restore from",
+      "pickTitle": "Choose a backup",
+      "singleTitle": "Backup",
+      "newest": "Newest",
+      "dateOnly": "Date only",
+      "timeNotStored": "Time not stored",
+      "unusable": "Not usable",
+      "usedAsIs": "This backup will be used",
+      "preRestore": "Taken before a restore",
+      "noneUsableTitle": "No usable backup",
+      "noneUsable": "Choose the clean restore; it needs no backup."
     },
     "execution": {
       "title": "Restoring Device",
       "description": "Undoing all OCT modifications...",
       "running": "Restore in progress...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continue",
       "running_hint": "This can take several minutes (usually 8 to 9). Keep this page open and do not disconnect the device.",
       "running_warning": "Do not restart the device and do not remove its power while the restore is running.",
       "error_hint": "Go back and try again.",
-      "failed_title": "Restore incomplete"
+      "failed_title": "Restore incomplete",
+      "doneTitle": "Restore result",
+      "doneFromBackup": "From the backup of {{when}}. Going back does not run anything again.",
+      "doneClean": "Going back does not run anything again.",
+      "logSummary": "Log ({{count}})"
     },
     "verification": {
       "title": "Waiting for Device",

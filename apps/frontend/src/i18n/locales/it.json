@@ -716,22 +716,33 @@
       "scanning": "Scansione chiavetta USB...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Nessuna chiavetta USB rilevata. Inserisci la chiavetta USB e riprova.",
-      "found": "Backup trovato",
       "legacy": "legacy",
-      "use_backup": "Usa questo backup",
-      "choose_set": "Backup del"
+      "groupLabel": "Backup da ripristinare",
+      "pickTitle": "Scegli un backup",
+      "singleTitle": "Backup",
+      "newest": "Più recente",
+      "dateOnly": "Solo data",
+      "timeNotStored": "Ora non salvata",
+      "unusable": "Non utilizzabile",
+      "usedAsIs": "Verrà usato questo backup",
+      "preRestore": "Creato prima di un ripristino",
+      "noneUsableTitle": "Nessun backup utilizzabile",
+      "noneUsable": "Scegli il ripristino pulito: non richiede un backup."
     },
     "execution": {
       "title": "Ripristino del dispositivo",
       "description": "Annullamento di tutte le modifiche OCT...",
       "running": "Ripristino in corso...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continua",
       "running_hint": "Può richiedere diversi minuti (di solito 8-9). Tieni aperta questa pagina e non scollegare il dispositivo.",
       "running_warning": "Non riavviare il dispositivo e non scollegarlo dall'alimentazione durante il ripristino.",
       "error_hint": "Torna indietro e riprova.",
-      "failed_title": "Ripristino incompleto"
+      "failed_title": "Ripristino incompleto",
+      "doneTitle": "Esito del ripristino",
+      "doneFromBackup": "Dal backup del {{when}}. Tornando indietro non viene rieseguito nulla.",
+      "doneClean": "Tornando indietro non viene rieseguito nulla.",
+      "logSummary": "Registro ({{count}})"
     },
     "verification": {
       "title": "In attesa del dispositivo",
