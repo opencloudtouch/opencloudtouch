@@ -1447,7 +1447,9 @@
       "removeAnyway": "Ta bort ändå",
       "removeFailed": "Servern kunde inte tas bort. Försök igen.",
       "hidden": "Dolda mediaservrar: {{count}}",
-      "hiddenManage": "Visa i inställningarna"
+      "hiddenManage": "Visa i inställningarna",
+      "pending": "Väntar",
+      "unavailableHint": "Kontrollera att servern är påslagen och nåbar."
     },
     "browser": {
       "unplayable": "Kan inte spelas upp på högtalaren",

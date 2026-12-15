@@ -1447,7 +1447,9 @@
       "removeAnyway": "それでも削除",
       "removeFailed": "サーバーを削除できませんでした。もう一度お試しください。",
       "hidden": "非表示のメディアサーバー: {{count}}",
-      "hiddenManage": "設定で表示する"
+      "hiddenManage": "設定で表示する",
+      "pending": "保留中",
+      "unavailableHint": "サーバーの電源が入っていて接続できるか確認してください。"
     },
     "browser": {
       "unplayable": "スピーカーで再生できません",

@@ -1447,7 +1447,9 @@
       "removeAnyway": "Retirer quand même",
       "removeFailed": "Le serveur n'a pas pu être retiré. Réessaie.",
       "hidden": "Serveurs multimédias masqués : {{count}}",
-      "hiddenManage": "Afficher dans les réglages"
+      "hiddenManage": "Afficher dans les réglages",
+      "pending": "En attente",
+      "unavailableHint": "Vérifie que le serveur est allumé et joignable."
     },
     "browser": {
       "unplayable": "Illisible sur l'enceinte",

@@ -1447,7 +1447,9 @@
       "removeAnyway": "Usuń mimo to",
       "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie.",
       "hidden": "Ukryte serwery multimediów: {{count}}",
-      "hiddenManage": "Pokaż w ustawieniach"
+      "hiddenManage": "Pokaż w ustawieniach",
+      "pending": "Oczekuje",
+      "unavailableHint": "Sprawdź, czy serwer jest włączony i osiągalny."
     },
     "browser": {
       "unplayable": "Nie do odtworzenia na głośniku",

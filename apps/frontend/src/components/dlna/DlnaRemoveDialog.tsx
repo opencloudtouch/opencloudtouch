@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../ConfirmDialog";
+import { Icon } from "../Icon";
 import { useDisableNativeServer } from "../../hooks/useDlna";
 import { isApiErrorInstance } from "../../api/types";
 
@@ -20,7 +21,9 @@ export default function DlnaRemoveDialog({
 }: Readonly<Props>) {
   const { t } = useTranslation();
   const disable = useDisableNativeServer(deviceId);
-  const [notice, setNotice] = useState<string | null>(null);
+  // Slot warning of the first attempt: shown next to the effect text, in a bordered notice.
+  const [slotsNotice, setSlotsNotice] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [force, setForce] = useState(false);
 
   const remove = async () => {
@@ -32,9 +35,9 @@ export default function DlnaRemoveDialog({
         isApiErrorInstance(e) && e.code === "dlna_native_slots_affected" ? e.extra?.slots : null;
       if (Array.isArray(slots)) {
         setForce(true);
-        setNotice(t("dlna.servers.removeSlots", { slots: slots.join(", ") }));
+        setSlotsNotice(t("dlna.servers.removeSlots", { slots: slots.join(", ") }));
       } else {
-        setNotice(t("dlna.servers.removeFailed"));
+        setFailed(true);
       }
     }
   };
@@ -44,10 +47,21 @@ export default function DlnaRemoveDialog({
       open
       destructive
       title={t("dlna.servers.removeTitle", { name: serverName })}
-      message={notice ?? t("dlna.servers.removeText")}
+      message={failed ? t("dlna.servers.removeFailed") : t("dlna.servers.removeText")}
       confirmLabel={force ? t("dlna.servers.removeAnyway") : t("dlna.servers.remove")}
       onConfirm={() => void remove()}
       onCancel={onClose}
-    />
+    >
+      {slotsNotice && (
+        <div className="wz-status wz-status--warning">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert(22)}
+          </span>
+          <div className="wz-status-body">
+            <span className="wz-status-text">{slotsNotice}</span>
+          </div>
+        </div>
+      )}
+    </ConfirmDialog>
   );
 }

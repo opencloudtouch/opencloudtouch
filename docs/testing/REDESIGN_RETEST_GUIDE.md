@@ -1848,6 +1848,29 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T71 — Medienserver-Liste: eine Karte je Server mit Adresse und Zustands-Schild
+
+| | |
+|---|---|
+| **Was wurde geändert** | Im Dialog „Durchsuchen“ > DLNA ist jeder Medienserver eine eigene Karte: Symbol, Name, die Adresse in Schreibmaschinenschrift und rechts ein Schild mit Symbol und Wort: „Bereit“ (grün, Haken), „Nicht eingerichtet“ (grau, ohne Symbol), „Nicht verfügbar“ (rot, Kreuz) oder „Ausstehend“ (gelb, Uhr). Unter „Nicht verfügbar“ steht „Prüfe, ob der Server eingeschaltet und erreichbar ist.“ und unter der Liste der Knopf „Erneut suchen“. Unter „Ausstehend“ steht der Satz, dass der Server verfügbar wird, sobald der Lautsprecher wieder erreichbar ist, und „Einrichten“ bleibt bedienbar. Der Dialog „Entfernen“ zeigt den Satz, dass der Server von allen Lautsprechern entfernt wird, und – wenn Presets ihn noch nutzen – die Plätze in einem gelb umrandeten Hinweis. |
+| **Altes Verhalten** | Eine schmale Zeile je Server: Name und Zustand als Text, ohne Adresse und ohne Symbol; „Ausstehend“ war der lange Satz selbst; beim Entfernen mit Presets ersetzte der Hinweis auf die Plätze den Satz über die Folgen. |
+| **Vorher** | Ein Lautsprecher mit mindestens einem Medienserver im Netzwerk; für die Zustände „Nicht verfügbar“ und „Nicht eingerichtet“ ein Server, der ausgeschaltet bzw. noch nicht eingerichtet ist. |
+
+**Schritte**
+1. Auf der Geräteseite „Durchsuchen“ öffnen und „DLNA“ wählen.
+2. Warten, bis „Weitere Medienserver werden gesucht …“ verschwunden ist, und die Karten ansehen.
+3. Einen Server ausschalten, „Erneut suchen“ drücken.
+4. Bei einem eingerichteten Server „Entfernen“ drücken, dann „Abbrechen“.
+
+**Erwartet**
+- Schritt 2: jede Karte zeigt Name, Adresse und ein Schild mit Symbol und Wort (außer „Nicht eingerichtet“, das nur ein Wort trägt); „Öffnen“ bzw. „Einrichten“ ist der kräftige Knopf, „Entfernen“ der rot umrandete.
+- Schritt 3: der ausgeschaltete Server zeigt „Nicht verfügbar“ mit dem Satz „Prüfe, ob der Server eingeschaltet und erreichbar ist.“; „Erneut suchen“ steht unter der Liste und startet die Suche neu.
+- Schritt 4: der Dialog „… entfernen?“ nennt die Folgen (von allen Lautsprechern entfernt, Presets bleiben), der Fokus liegt auf „Abbrechen“.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaServerList.test.tsx`, `tests/unit/DlnaRemoveDialog.test.tsx`, Cypress `tests/e2e/dlna-server-list.cy.ts`. Hardware: `tests/hardware-pw/dlna-servers-cards.spec.ts` (nur lesend); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -1447,7 +1447,9 @@
       "removeAnyway": "Trotzdem entfernen",
       "removeFailed": "Der Server konnte nicht entfernt werden. Versuche es erneut.",
       "hidden": "Ausgeblendete Medienserver: {{count}}",
-      "hiddenManage": "In den Einstellungen anzeigen"
+      "hiddenManage": "In den Einstellungen anzeigen",
+      "pending": "Ausstehend",
+      "unavailableHint": "Prüfe, ob der Server eingeschaltet und erreichbar ist."
     },
     "browser": {
       "unplayable": "Auf dem Lautsprecher nicht abspielbar",

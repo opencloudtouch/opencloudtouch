@@ -1447,7 +1447,9 @@
       "removeAnyway": "Quitar de todos modos",
       "removeFailed": "No se pudo quitar el servidor. Inténtalo de nuevo.",
       "hidden": "Servidores multimedia ocultos: {{count}}",
-      "hiddenManage": "Mostrar en los ajustes"
+      "hiddenManage": "Mostrar en los ajustes",
+      "pending": "Pendiente",
+      "unavailableHint": "Comprueba que el servidor esté encendido y accesible."
     },
     "browser": {
       "unplayable": "No se puede reproducir en el altavoz",

@@ -1447,7 +1447,9 @@
       "removeAnyway": "Remove anyway",
       "removeFailed": "The server could not be removed. Try again.",
       "hidden": "Hidden media servers: {{count}}",
-      "hiddenManage": "Show in settings"
+      "hiddenManage": "Show in settings",
+      "pending": "Pending",
+      "unavailableHint": "Check that the server is switched on and reachable."
     },
     "browser": {
       "unplayable": "Not playable on the speaker",

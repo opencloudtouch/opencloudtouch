@@ -1447,7 +1447,9 @@
       "removeAnyway": "Toch verwijderen",
       "removeFailed": "De server kon niet worden verwijderd. Probeer het opnieuw.",
       "hidden": "Verborgen mediaservers: {{count}}",
-      "hiddenManage": "Tonen in de instellingen"
+      "hiddenManage": "Tonen in de instellingen",
+      "pending": "In afwachting",
+      "unavailableHint": "Controleer of de server aan staat en bereikbaar is."
     },
     "browser": {
       "unplayable": "Niet af te spelen op de speaker",

@@ -1447,7 +1447,9 @@
       "removeAnyway": "Rimuovi comunque",
       "removeFailed": "Impossibile rimuovere il server. Riprova.",
       "hidden": "Media server nascosti: {{count}}",
-      "hiddenManage": "Mostra nelle impostazioni"
+      "hiddenManage": "Mostra nelle impostazioni",
+      "pending": "In attesa",
+      "unavailableHint": "Verifica che il server sia acceso e raggiungibile."
     },
     "browser": {
       "unplayable": "Non riproducibile sul diffusore",
