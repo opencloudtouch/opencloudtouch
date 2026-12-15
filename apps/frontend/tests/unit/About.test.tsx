@@ -117,7 +117,7 @@ describe("About page", () => {
     it("labels the committed sample list as example data and keeps the names", async () => {
       setupHealthMock();
       const sample =
-        "\uFEFFname,type,amount,monthlyAmount,firstSupportDate,sample\nElvis Presley,one-time,30,0,2026-05-26\n";
+        "\uFEFFname,type,amount,monthlyAmount,firstSupportDate,sample\nMira Klangfeld,one-time,30,0,2026-05-26\n";
       mockFetchWith({ ok: true, text: () => Promise.resolve(sample) });
       render(
         <MemoryRouter>
@@ -126,7 +126,7 @@ describe("About page", () => {
           </QueryWrapper>
         </MemoryRouter>
       );
-      expect(await screen.findByText("Elvis Presley")).toBeTruthy();
+      expect(await screen.findByText("Mira Klangfeld")).toBeTruthy();
       expect(screen.getByText(i18n.t("about.sampleBadge"))).toBeTruthy();
       expect(screen.getByText(i18n.t("about.sampleNote"))).toBeTruthy();
     });
@@ -365,7 +365,7 @@ describe("About page", () => {
     setupHealthMock();
     const realCsv = [
       "name,type,amount,monthlyAmount,firstSupportDate",
-      "Elvis Presley,one-time,30,0,2026-05-26",
+      "Mira Klangfeld,one-time,30,0,2026-05-26",
       "Freddie Mercury,one-time,23.3,0,2026-05-28",
       "John Lennon,one-time,23.2,0,2026-05-20",
       "Paul McCartney,one-time,21.47,0,2026-06-01",
@@ -409,7 +409,7 @@ describe("About page", () => {
     );
 
     const expectedOrder = [
-      "Elvis Presley",
+      "Mira Klangfeld",
       "Freddie Mercury",
       "John Lennon",
       "Paul McCartney",

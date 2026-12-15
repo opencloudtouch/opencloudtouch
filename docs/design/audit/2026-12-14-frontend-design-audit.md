@@ -674,7 +674,7 @@ Ordered by risk to users. Effort: S < 1 day, M 1–3 days, L > 3 days.
 Answered by the maintainer on 2026-12-14:
 
 1. **Restore idempotency:** the backend rejects a parallel restore for the same device using a client run id. The OpenAPI change is accepted.
-2. **Supporters list (SET-19):** self-built images keep the sample list unchanged (including the real musicians' names), with a visible "example data" label.
+2. **Supporters list (SET-19):** self-built images keep a sample list with invented names (no real people), with a visible "example data" label.
 3. **Zone master (ZONE-02):** the master stays fixed when a zone is edited. The UI stops suggesting a master change and stops the false success message.
 4. **Rules vs DS conflicts:** the Design System is changed as proposed in §4.8.
 5. **Token vocabulary:** `--text-*`/`--surface-*` stay; `--color-*` is migrated.
@@ -799,7 +799,7 @@ Status of each finding in the fix phase. Unit tests and lint/typecheck pass for 
 | ZONE-06  | done    | `06ecf7c` | real device / AT open                                                                                   |
 | ZONE-07  | done    | `06ecf7c` | real device / AT open                                                                                   |
 | ZONE-15  | done    | `06ecf7c` | link fixed; sticky bar covering focused checkboxes remains; real device / AT open                       |
-| SET-19   | done    | `3b8496d` | sample list kept, labelled as example data; real device / AT open                                       |
+| SET-19   | done    | `3b8496d` | sample list with invented names, labelled as example data; real device / AT open                        |
 
 Supporting commits: `0154239` (translations for all 10 locales), `2a40248` (test alignment).
 
