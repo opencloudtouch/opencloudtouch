@@ -1662,6 +1662,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T63 — Medienserver: eigene Meldungen für fehlende Dateien, stumme und verschwundene Server
+
+| | |
+|---|---|
+| **Was wurde geändert** | Kann der Lautsprecher einen Titel vom Medienserver nicht spielen, nennt die Meldung auf der Geräteseite jetzt die Ursache: „Datei nicht auf dem Medienserver“ (Datei gelöscht oder verschoben), „Medienserver antwortet nicht“ (Server nimmt die Anfrage an, schickt aber keine Musik), „Datei kann nicht abgespielt werden“ (beschädigte Datei), außerdem „Lautsprecher beschäftigt“, „Wiedergabe stockt“ und „Stream-Adresse nicht nutzbar“. Schickt der Lautsprecher zu einem Tipp mehrere Fehler, zählt der erste. Neu: verschwindet der Medienserver während ein Titel läuft, erscheint nach etwa 20 Sekunden „Medienserver nicht mehr erreichbar“. Das normale Ende einer Liste bleibt still. |
+| **Altes Verhalten** | Fehlende Datei, stummer Server und die übrigen neuen Fälle zeigten nur „Wiedergabe konnte nicht starten“; eine beschädigte Datei zeigte „Inhalt nicht unterstützt“. Verschwand der Server während der Wiedergabe, zeigte OCT gar nichts, wie am Ende einer Liste. |
+| **Vorher** | Ein Test-Medienserver, der am Lautsprecher eingerichtet ist, mit drei kurzen Titeln (unter 5 Minuten): einer Datei, die man nach dem Einlesen löscht, einer abgeschnittenen MP3-Datei und einem normalen Titel. Die Geräteseite des Lautsprechers ist offen, Lautstärke niedrig. |
+
+**Schritte**
+1. Auf dem Server die erste Datei löschen (der Server darf die Liste nicht neu einlesen). In OCT diesen Titel über „Durchsuchen“ abspielen.
+2. Die abgeschnittene MP3-Datei abspielen.
+3. Den normalen Titel abspielen und nach etwa 20 Sekunden den Medienserver beenden (Programm schließen oder Netzwerkkabel ziehen). Etwa 30 Sekunden warten.
+4. Den Server wieder starten, den normalen Titel abspielen und bis zum Ende laufen lassen (nur dieser eine Titel in der Liste).
+
+**Erwartet**
+- Schritt 1: nach wenigen Sekunden erscheint „Datei nicht auf dem Medienserver“ (nicht „Wiedergabe konnte nicht starten“).
+- Schritt 2: es erscheint „Datei kann nicht abgespielt werden“ als gelber Hinweis.
+- Schritt 3: die Musik hört auf; nach etwa 20 Sekunden erscheint „Medienserver nicht mehr erreichbar“ als rote Meldung.
+- Schritt 4: am Ende des Titels erscheint keine Meldung.
+
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/devices/test_state.py` „media server lost“, `websocket/test_parser.py`, `test_dlna_client.py`; `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/hooks/useSourceError.test.ts`). Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft gelöschte Datei und stummen Server; noch nicht gelaufen (keine Gerätefreigabe). Schritt 3 und 4 nur von Hand; ob der Lautsprecher die Position des Titels so meldet, wie OCT sie liest, ist am Gerät noch zu prüfen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ### T64 — Einrichtungsassistent: Zusammenfassung zeigt, was wirklich passiert ist
 
 | | |
