@@ -48,6 +48,7 @@ Two quality gates apply to every contributor. The full criteria live in [docs/DE
 ## Design
 
 - Every UI decision follows [docs/design/DESIGN_RULES.md](docs/design/DESIGN_RULES.md): colours, type, spacing, controls, states, components, pages and wizards. Read it before you design and tick its review checklist in the PR; a deviation needs a written reason.
+- **Design first.** Every new user-visible function starts with a design request: a prompt for the maintainer that fully describes the function and all of its states (empty, loading, success, warning, error, offline, disabled and any others it has), leaving placement and look to the designer. The maintainer takes it to the designer and mirrors the result back. Build the frontend only from the delivered draft; backend and API work may go first.
 - New or changed components are added to the OpenCloudTouch Design System (README and preview) in the same change.
 
 ## Git workflow
