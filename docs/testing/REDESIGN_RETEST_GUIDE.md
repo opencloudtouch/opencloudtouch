@@ -1709,6 +1709,29 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T65 — Wave: CD, DAB+, Radio und AUX der Konsole als eigene Quelle
+
+| | |
+|---|---|
+| **Was wurde geändert** | Spielt die Konsole des Wave SoundTouch CD, DAB+, AM/FM oder ihren eigenen AUX-Eingang, meldet der Lautsprecher nur „eigene Quelle“ (`LOCAL`), ohne Sender und ohne Titel. OCT zeigt dann auf der Geräteseite, in der Gerätekarte unter „Multiroom“ und in einer Zone „Spielt eigene Quelle (CD, Radio oder AUX)“ mit einem Lautsprecher-Symbol statt eines Platzhalterbilds. Will man mit dem Wave als Hauptlautsprecher eine Zone bilden oder Lautsprecher hinzufügen, lehnt OCT das ab und meldet „Die eigene Quelle der Konsole kann nicht mit anderen Lautsprechern geteilt werden.“, weil am Gerät festgestellt wurde, dass bei den anderen Lautsprechern kein Ton ankommt. |
+| **Altes Verhalten** | Die Geräteseite zeigte „Kein Sender“ und ein zufälliges Platzhalterbild, die Gerätekarte blieb leer. Die Zone ließ sich bilden; die anderen Lautsprecher meldeten dieselbe Quelle, blieben aber stumm. |
+| **Vorher** | Ein Wave SoundTouch mit CD im Laufwerk und ein zweiter Lautsprecher, beide in OCT eingerichtet. Lautstärke niedrig. |
+
+**Schritte**
+1. Am Wave mit der Fernbedienung der Konsole die CD starten. In OCT die Geräteseite des Wave öffnen.
+2. Nacheinander DAB+, FM und den AUX-Eingang der Konsole wählen und jeweils auf die Geräteseite schauen.
+3. Wieder die CD starten. In OCT „Multiroom“ öffnen, den Wave und den zweiten Lautsprecher auswählen (der Wave ist Hauptlautsprecher, Stern) und „Zone erstellen“ drücken.
+4. Am Wave eine Internetradio-Voreinstellung starten und Schritt 3 wiederholen; danach die Zone wieder auflösen.
+
+**Erwartet**
+- Schritt 1 und 2: oben auf der Karte steht „Spielt eigene Quelle (CD, Radio oder AUX)“, darunter kein Titel und kein Interpret, statt eines Bilds ein ruhiges Lautsprecher-Symbol.
+- Schritt 3: in der Gerätekarte des Wave steht „Spielt eigene Quelle (CD, Radio oder AUX)“; nach „Zone erstellen“ erscheint die rote Meldung „Die eigene Quelle der Konsole kann nicht mit anderen Lautsprechern geteilt werden.“ und es entsteht keine Zone.
+- Schritt 4: die Zone entsteht wie bisher, beide Lautsprecher spielen das Radio.
+
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/zones/test_zone_service.py` „TestLocalSourceMaster“, `test_client_adapter_zones.py` „TestMasterListedAsOwnMember“, `websocket/test_parser.py`; `apps/frontend/tests/unit/NowPlaying.test.tsx` „Wave console source“, `DeviceNowPlaying.test.tsx`, `useZoneBuilder.test.ts`). Hardware: `tests/hardware-pw/wave-local-source.spec.ts` liest nur (Geräteseite zeigt den Text, während eine CD läuft); noch nicht gelaufen (keine Gerätefreigabe). Schritt 3 und 4 nur von Hand.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
