@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import StereoPairCard from "../../src/components/StereoPairCard";
 import type { StereoPair } from "../../src/api/stereoPairs";
+import { registerZonesBatch2I18n } from "./helpers/zonesBatch2I18n";
+
+registerZonesBatch2I18n();
 
 /** The components carry Cypress-style `data-test` attributes (not `data-testid`). */
 const byTest = (name: string): HTMLElement => {
@@ -63,6 +66,31 @@ describe("StereoPairCard", () => {
     expect(h.onRename).toHaveBeenCalledTimes(1);
   });
 
+  it("uses the shared rename pattern: named button, hint, focus back to the button", () => {
+    const h = handlers();
+    render(<StereoPairCard pair={pair()} busy={false} {...h} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename Office" }));
+    const input = screen.getByRole("textbox", { name: "Stereo pair name" });
+    expect(input).toHaveAccessibleDescription("Enter saves, Esc cancels.");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename Office" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename Office" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "  " } });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    expect(h.onRename).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rename Office" }));
+  });
+
+  it("keeps the rename button focusable while the pair is busy", () => {
+    render(<StereoPairCard pair={pair()} busy {...handlers()} />);
+
+    const rename = screen.getByRole("button", { name: "Rename Office" });
+    expect(rename).not.toBeDisabled();
+    expect(rename).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("disables dissolve with a visible reason when a member is offline", () => {
     const members = pair().members.map((m) =>
       m.role === "RIGHT" ? { ...m, reachable: false } : m
@@ -80,7 +108,10 @@ describe("StereoPairCard", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("Only one speaker is paired");
     expect(screen.queryByRole("button", { name: "Dissolve" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Office/ })).toBeDisabled();
+    const rename = screen.getByRole("button", { name: "Rename Office" });
+    expect(rename).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(rename);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     const repair = screen.getByRole("button", { name: "Repair" });
     expect(repair).not.toHaveClass("btn-primary");
     fireEvent.click(repair);

@@ -185,16 +185,13 @@
   width: 24px;
   height: 24px;
 }
-.sp-op-icon .wz-spinner {
-  width: 20px;
-  height: 20px;
+.sp-run-status {
+  display: block;
+  font-size: var(--fs-body);
+  color: var(--color-text-primary);
 }
-.sp-ring {
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
-  border: 2px dashed var(--ui-control-border);
-  border-radius: 50%;
+.sp-run-status:empty {
+  display: none;
 }
 .sp-op-label {
   font-size: var(--fs-body);
@@ -202,18 +199,12 @@
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
-.sp-op--waiting .sp-op-label {
-  color: var(--color-text-secondary);
-}
 .sp-op--done .sp-op-icon {
   color: var(--color-success);
 }
 .sp-op--failed .sp-op-icon,
 .sp-op--failed .sp-op-state {
   color: var(--danger-text);
-}
-.sp-op--running .sp-op-label {
-  font-weight: var(--font-weight-bold);
 }
 .sp-op-state {
   min-width: 7.5em;
@@ -237,9 +228,6 @@
   }
   .sp-stepline-seg--on {
     background: Highlight;
-  }
-  .sp-ring {
-    border-color: CanvasText;
   }
 }
 

@@ -257,10 +257,10 @@ function SidesStep({
   );
 }
 
+/** One progress indication for the running operation: the bar plus its visible text (DESIGN_RULES §3) */
 function RunningPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
   const { t } = useTranslation();
   const doneCount = create.steps.filter((s) => s.state === "done").length;
-  const current = create.steps.find((s) => s.state === "running");
   return (
     <>
       <div className="sp-run-head">
@@ -274,19 +274,23 @@ function RunningPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
       <progress
         className="sp-bar"
         aria-label={t("stereo.dlg.runningTitle", "Stereopaar wird erstellt")}
-        max={STEP_KEYS.length}
+        max={create.steps.length || STEP_KEYS.length}
         value={doneCount}
       />
-      <output className="visually-hidden">
-        {current
-          ? t("stereo.dlg.stepAnn", "Schritt {{n}} von 4: {{label}}", {
-              n: STEP_KEYS.indexOf(current.key) + 1,
-              label: t(`stereo.step.${current.key}`, STEP_DEFAULTS[current.key]),
-            })
-          : ""}
-      </output>
     </>
   );
+}
+
+/** "Teil 2 von 4: …": a distinct word from the dialog's "Schritt 3 von 3" */
+function runningText(t: TFunction, create: StereoPairCreate): string {
+  if (create.phase !== "running") return "";
+  const current = create.steps.find((s) => s.state === "running");
+  if (!current) return "";
+  return t("stereo.dlg.partOf", "Teil {{n}} von {{total}}: {{label}}", {
+    n: create.steps.indexOf(current) + 1,
+    total: create.steps.length,
+    label: t(`stereo.step.${current.key}`, STEP_DEFAULTS[current.key]),
+  });
 }
 
 function SucceededPanel({ create }: Readonly<{ create: StereoPairCreate }>) {
@@ -371,26 +375,29 @@ function FailedPanel({
 
 function RunStep({ create, degraded }: Readonly<{ create: StereoPairCreate; degraded: boolean }>) {
   const { t } = useTranslation();
+  const results = create.steps.filter((s) => s.state === "done" || s.state === "failed");
   return (
     <div className="sp-run">
       {create.phase === "running" && <RunningPanel create={create} />}
+      {/* mounted with the run step and empty outside "running", so each new sub-step is announced */}
+      <output className="sp-run-status">{runningText(t, create)}</output>
       {create.phase === "succeeded" && <SucceededPanel create={create} />}
       {create.phase === "failed" && <FailedPanel create={create} degraded={degraded} />}
 
-      <ol className="sp-ops" aria-label={t("stereo.dlg.stepsLabel", "Schritte")}>
-        {create.steps.map((s) => (
-          <li key={s.key} className={`sp-op sp-op--${s.state}`}>
-            <span className="sp-op-icon" aria-hidden="true">
-              {s.state === "running" && <span className="wz-spinner" />}
-              {s.state === "done" && Icon.CircleCheck(22)}
-              {s.state === "failed" && Icon.CircleX(22)}
-              {s.state === "waiting" && <span className="sp-ring" />}
-            </span>
-            <span className="sp-op-label">{t(`stereo.step.${s.key}`, STEP_DEFAULTS[s.key])}</span>
-            <span className="sp-op-state">{t(`stereo.stepState.${s.state}`, s.state)}</span>
-          </li>
-        ))}
-      </ol>
+      {/* sub-results only once they exist: no placeholders for waiting steps, no per-row spinner */}
+      {results.length > 0 && (
+        <ol className="sp-ops" aria-label={t("stereo.dlg.stepsLabel", "Schritte")}>
+          {results.map((s) => (
+            <li key={s.key} className={`sp-op sp-op--${s.state}`}>
+              <span className="sp-op-icon" aria-hidden="true">
+                {s.state === "done" ? Icon.CircleCheck(22) : Icon.CircleX(22)}
+              </span>
+              <span className="sp-op-label">{t(`stereo.step.${s.key}`, STEP_DEFAULTS[s.key])}</span>
+              <span className="sp-op-state">{t(`stereo.stepState.${s.state}`, s.state)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       {create.phase === "running" && (
         <p className="sp-reason">

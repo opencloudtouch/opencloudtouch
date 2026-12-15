@@ -126,6 +126,38 @@
   font-size: var(--fs-xl);
   font-weight: var(--font-weight-bold);
 }
+/* visible keyboard hint under the rename field (InlineRename) */
+.zn-name-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-small);
+  font-weight: normal;
+  color: var(--color-text-secondary);
+}
+.zn-name[aria-disabled="true"] {
+  cursor: default;
+}
+.zn-name[aria-disabled="true"]:hover {
+  background: none;
+}
+/* the zone whose members are being edited in the builder below */
+.zn--editing {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 1px var(--primary-color);
+}
+/* builder heading receives focus after "Edit"; like the page h1 it is no control */
+#mr-select-title:focus,
+#mr-zones-title:focus {
+  outline: none;
+}
+.mr-edit-note {
+  margin: 0 0 12px;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.mr-partial {
+  margin-bottom: 16px;
+}
 
 /* zone now playing: the standard .np laid out as a compact row */
 .zn-np--standby {
@@ -451,6 +483,9 @@ fieldset.mr-grid {
   }
 }
 @media (forced-colors: active) {
+  .zn--editing {
+    outline: 2px solid Highlight;
+  }
   .mr-dev--selected {
     border: 2px solid Highlight;
   }

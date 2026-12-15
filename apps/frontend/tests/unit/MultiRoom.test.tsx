@@ -14,9 +14,12 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode, HTMLAttributes } from "react";
 import MultiRoom from "../../src/pages/MultiRoom";
 import type { ZoneInfo } from "../../src/api/zones";
+import { MemoryRouter } from "react-router";
 import { registerZonesI18n } from "./helpers/zonesI18n";
+import { registerZonesBatch2I18n } from "./helpers/zonesBatch2I18n";
 
 registerZonesI18n();
+registerZonesBatch2I18n();
 
 // ---- Mock framer-motion ----
 vi.mock("framer-motion", () => ({
@@ -152,12 +155,23 @@ describe("MultiRoom - Zone Creation", () => {
     mockZonesState = { zones: [], isLoading: false, error: null };
   });
 
-  test("should show empty device grid when no devices available", () => {
-    render(<MultiRoom devices={[]} />);
+  test("shows an empty state with a way to find devices when fewer than two exist", () => {
+    render(
+      <MemoryRouter>
+        <MultiRoom devices={mockDevices.slice(0, 1)} />
+      </MemoryRouter>
+    );
 
     expect(screen.getByText(/Multi-Room Zones/i)).toBeInTheDocument();
     expect(screen.getByText(/Create New Zone/i)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(screen.getByText("Not enough devices for a zone")).toBeInTheDocument();
+    expect(screen.getByText("A zone needs at least two devices. Found: 1.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Search for devices" })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
   });
 
   test("should display all available devices for selection", () => {
@@ -473,18 +487,50 @@ describe("MultiRoom - Zone Name Editing (STORY-1009)", () => {
     mockZonesState = { zones: [MOCK_ZONE], isLoading: false, error: null };
   });
 
-  test("should show editable zone name button", () => {
+  test("names the rename button after the zone (not only in a title)", () => {
     render(<MultiRoom devices={mockDevices} />);
 
-    const nameButton = screen.getByTitle("Click to edit");
-    expect(nameButton).toBeInTheDocument();
+    const nameButton = screen.getByRole("button", { name: "Rename Living Room zone" });
+    expect(nameButton).toHaveTextContent("Living Room zone");
+  });
+
+  test("returns focus to the rename button after Enter and after Esc", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+
+    await user.click(screen.getByRole("button", { name: "Rename Living Room zone" }));
+    const input = screen.getByRole("textbox", { name: /Edit zone name/i });
+    expect(input).toHaveAccessibleDescription("Enter saves, Esc cancels.");
+    await user.type(input, "{Escape}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Rename Living Room zone" })
+    );
+    expect(mockSetZoneName).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Rename Living Room zone" }));
+    await user.clear(screen.getByRole("textbox", { name: /Edit zone name/i }));
+    await user.type(screen.getByRole("textbox", { name: /Edit zone name/i }), "Den{Enter}");
+    expect(mockSetZoneName).toHaveBeenCalledWith("ST10-001", "Den");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Rename Living Room zone" })
+    );
+  });
+
+  test("an empty name keeps the current one", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+
+    await user.click(screen.getByRole("button", { name: "Rename Living Room zone" }));
+    await user.clear(screen.getByRole("textbox", { name: /Edit zone name/i }));
+    await user.keyboard("{Enter}");
+    expect(mockSetZoneName).not.toHaveBeenCalled();
   });
 
   test("should switch to input on zone name click", async () => {
     const user = userEvent.setup();
     render(<MultiRoom devices={mockDevices} />);
 
-    const nameButton = screen.getByTitle("Click to edit");
+    const nameButton = screen.getByRole("button", { name: "Rename Living Room zone" });
     await user.click(nameButton);
 
     const input = screen.getByRole("textbox", { name: /Edit zone name/i });
@@ -495,7 +541,7 @@ describe("MultiRoom - Zone Name Editing (STORY-1009)", () => {
     const user = userEvent.setup();
     render(<MultiRoom devices={mockDevices} />);
 
-    const nameButton = screen.getByTitle("Click to edit");
+    const nameButton = screen.getByRole("button", { name: "Rename Living Room zone" });
     await user.click(nameButton);
 
     const input = screen.getByRole("textbox", { name: /Edit zone name/i });
@@ -522,8 +568,39 @@ describe("MultiRoom - Loading & Error States", () => {
     mockZonesState = { zones: [], isLoading: false, error: "Network Error" };
     render(<MultiRoom devices={mockDevices} />);
 
-    expect(screen.getByText(/Error loading/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Zones could not be loaded");
     expect(screen.getByText("Network Error")).toBeInTheDocument();
+  });
+
+  test("a load error keeps the zone builder and the stereo section (ZONE-14)", () => {
+    mockZonesState = { zones: [], isLoading: false, error: "Network Error" };
+    render(<MultiRoom devices={mockDevices} />);
+
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+    expect(screen.getByRole("heading", { name: /create new zone/i })).toBeInTheDocument();
+    expect(document.querySelector('[data-test="stereo-section"]')).not.toBeNull();
+    expect(screen.queryByText(/No active zones/i)).not.toBeInTheDocument();
+  });
+
+  test("loading zones keeps the zone builder and the stereo section", () => {
+    mockZonesState = { zones: [], isLoading: true, error: null };
+    render(<MultiRoom devices={mockDevices} />);
+
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+    expect(document.querySelector('[data-test="stereo-section"]')).not.toBeNull();
+  });
+
+  test("a failed refresh keeps the cached zones and offers Retry", () => {
+    mockZonesState = { zones: [MOCK_ZONE], isLoading: false, error: "Network Error" };
+    render(<MultiRoom devices={mockDevices} />);
+
+    expect(screen.getByRole("button", { name: "Rename Living Room zone" })).toBeInTheDocument();
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent(
+      "Zones could not be refreshed. Showing the last loaded state."
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mockRefetch).toHaveBeenCalled();
   });
 
   test("error state offers Retry that refetches the zones", () => {
@@ -814,11 +891,12 @@ describe("MultiRoom - DeviceCard Stale Devices", () => {
     const staleDate = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
     const devicesWithStale = [
       { device_id: "ST10-001", name: "Living Room", model: "SoundTouch 10", last_seen: staleDate },
+      { device_id: "ST30-002", name: "Schlafzimmer", model: "SoundTouch 30" },
     ];
 
     render(<MultiRoom devices={devicesWithStale} />);
 
-    const card = screen.getByRole("checkbox").closest(".mr-dev")!;
+    const card = screen.getByRole("checkbox", { name: "Living Room" }).closest(".mr-dev")!;
     expect(card.className).toContain("mr-dev--stale");
   });
 
@@ -826,6 +904,7 @@ describe("MultiRoom - DeviceCard Stale Devices", () => {
     const recentDate = new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString();
     const devicesRecent = [
       { device_id: "ST10-001", name: "Living Room", model: "SoundTouch 10", last_seen: recentDate },
+      { device_id: "ST30-002", name: "Schlafzimmer", model: "SoundTouch 30" },
     ];
 
     render(<MultiRoom devices={devicesRecent} />);
@@ -836,6 +915,7 @@ describe("MultiRoom - DeviceCard Stale Devices", () => {
   test("should NOT show stale badge for devices without last_seen", () => {
     const devicesNoLastSeen = [
       { device_id: "ST10-001", name: "Living Room", model: "SoundTouch 10" },
+      { device_id: "ST30-002", name: "Schlafzimmer", model: "SoundTouch 30" },
     ];
 
     render(<MultiRoom devices={devicesNoLastSeen} />);
@@ -897,5 +977,114 @@ describe("MultiRoom - DeviceCard Master/Slave Interaction", () => {
 
     // 2 selected → ★ button on slave
     expect(screen.getByTitle("Set as master")).toBeInTheDocument();
+  });
+});
+
+describe("MultiRoom - Editing a zone keeps its master (ZONE-02, ZONE-13)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetZoneName.mockImplementation((_, defaultName: string) => defaultName);
+    mockZonesState = { zones: [MOCK_ZONE], isLoading: false, error: null };
+  });
+
+  const startEdit = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+  };
+
+  test("Edit moves focus to the builder heading that names the zone", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+
+    await startEdit(user);
+
+    const heading = screen.getByRole("heading", { name: "Edit zone: Living Room zone" });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.getByText("Editing")).toBeInTheDocument();
+  });
+
+  test("offers no master change and keeps the master selected while editing", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+    await startEdit(user);
+
+    expect(screen.queryByRole("button", { name: /as master/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Living Room stays the master while you edit. To change the master, dissolve the zone and create it again."
+      )
+    ).toBeInTheDocument();
+    const master = screen.getByRole("checkbox", { name: "Living Room" });
+    expect(master).toBeChecked();
+    await user.click(master);
+    expect(master).toBeChecked();
+    expect(screen.getByTestId("mr-master-status")).not.toHaveTextContent(/is now the master/);
+  });
+
+  test("takes the master from the member role, not the member order", async () => {
+    const user = userEvent.setup();
+    mockZonesState = {
+      zones: [{ ...MOCK_ZONE, members: [MOCK_ZONE.members[1]!, MOCK_ZONE.members[0]!] }],
+      isLoading: false,
+      error: null,
+    };
+    render(<MultiRoom devices={mockDevices} />);
+    await startEdit(user);
+
+    await user.click(screen.getByRole("checkbox", { name: "Küche" }));
+    await user.click(screen.getByRole("button", { name: "Update Zone" }));
+
+    await waitFor(() => expect(mockAddMembers).toHaveBeenCalledWith("ST10-001", ["ST10-003"]));
+  });
+
+  test("Update without changes sends nothing and shows no success toast", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+    await startEdit(user);
+
+    await user.click(screen.getByRole("button", { name: "Update Zone" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("mr-master-status")).toHaveTextContent(
+        "No changes. The zone stays as it is."
+      )
+    );
+    expect(mockAddMembers).not.toHaveBeenCalled();
+    expect(mockRemoveMembers).not.toHaveBeenCalled();
+    expect(mockShowToast).not.toHaveBeenCalledWith("Zone updated", "success");
+  });
+
+  test("while updating the button says Saving, keeps focus and ignores clicks", async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => {};
+    mockAddMembers.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+    render(<MultiRoom devices={mockDevices} />);
+    await startEdit(user);
+    await user.click(screen.getByRole("checkbox", { name: "Küche" }));
+
+    await user.click(screen.getByRole("button", { name: "Update Zone" }));
+    const busy = screen.getByRole("button", { name: "Saving …" });
+    expect(busy).not.toBeDisabled();
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(document.activeElement).toBe(busy);
+    await user.click(busy);
+    expect(mockAddMembers).toHaveBeenCalledTimes(1);
+
+    release();
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Zone updated", "success"));
+    // the bar is gone: focus moves to the edited zone's Edit button
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit" }))
+    );
+  });
+
+  test("Cancel returns focus to the zone's Edit button", async () => {
+    const user = userEvent.setup();
+    render(<MultiRoom devices={mockDevices} />);
+    await startEdit(user);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByRole("heading", { name: /create new zone/i })).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit" }));
   });
 });

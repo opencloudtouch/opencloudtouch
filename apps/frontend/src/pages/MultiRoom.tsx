@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Device } from "../components/DeviceSwiper";
@@ -9,6 +10,7 @@ import type { ZoneInfo } from "../api/zones";
 import VolumeSlider from "../components/VolumeSlider";
 import NowPlaying from "../components/NowPlaying";
 import ConfirmDialog from "../components/ConfirmDialog";
+import InlineRename from "../components/InlineRename";
 import { DeviceNowPlaying } from "../components/DeviceNowPlaying";
 import { getCachedDeviceData } from "../utils/deviceDataCache";
 import StereoPairSection from "../components/StereoPairSection";
@@ -85,6 +87,8 @@ interface DeviceCardProps {
   inEditZone: boolean;
   inPair: boolean;
   stale: boolean;
+  /** editing a zone: the master stays fixed, so no "make master" and the master cannot be deselected */
+  masterFixed: boolean;
   onToggle: () => void;
   onSetMaster: (deviceId: string) => void;
 }
@@ -98,6 +102,7 @@ function DeviceCard({
   inEditZone,
   inPair,
   stale,
+  masterFixed,
   onToggle,
   onSetMaster,
 }: Readonly<DeviceCardProps>) {
@@ -108,12 +113,12 @@ function DeviceCard({
   const badgesId = `${checkId}-badges`;
   const inOtherZone = inZone && !isSelected && !inEditZone;
   const showSlave = isSelected && !isMaster;
-  const blocked = inOtherZone || inPair;
+  const blocked = inOtherZone || inPair || (masterFixed && isMaster);
   const hasBadges = stale || isMaster || showSlave || inOtherZone || inPair;
 
   return (
     <motion.div
-      className={`mr-dev${isSelected ? " mr-dev--selected" : ""}${blocked ? " mr-dev--zone" : ""}${stale ? " mr-dev--stale" : ""}`}
+      className={`mr-dev${isSelected ? " mr-dev--selected" : ""}${blocked && !isMaster ? " mr-dev--zone" : ""}${stale ? " mr-dev--stale" : ""}`}
       initial={false}
       animate={{ y: 0 }}
       transition={{ delay: Math.min(index, 6) * 0.05 }}
@@ -190,7 +195,7 @@ function DeviceCard({
           }
         />
       </div>
-      {showSlave && (
+      {showSlave && !masterFixed && (
         <button
           type="button"
           className="btn btn-ghost btn-icon mr-star"
@@ -211,84 +216,16 @@ function DeviceCard({
   );
 }
 
-// ---- Editable Zone Name ----
-
-function EditableZoneName({
-  name,
-  onSave,
-}: Readonly<{
-  name: string;
-  onSave: (newName: string) => void;
-}>) {
-  const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(name);
-  // Esc cancels the edit; the blur that follows the unmount must not save the draft.
-  const cancelledRef = useRef(false);
-
-  const handleSave = () => {
-    setEditing(false);
-    if (cancelledRef.current) {
-      cancelledRef.current = false;
-      return;
-    }
-    if (draft.trim() !== name) {
-      onSave(draft.trim());
-    }
-  };
-
-  if (editing) {
-    return (
-      <h3 className="zn-title">
-        <input
-          className="ui-input zn-name-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              handleSave();
-            } else if (e.key === "Escape") {
-              cancelledRef.current = true;
-              setDraft(name);
-              setEditing(false);
-            }
-          }}
-          maxLength={30}
-          autoFocus // NOSONAR S9379: focus follows the user's explicit "rename" action, not page load
-          aria-label={t("multiroom.zoneNameEdit")}
-        />
-      </h3>
-    );
-  }
-
-  return (
-    <h3 className="zn-title">
-      <button
-        type="button"
-        className="zn-name"
-        onClick={() => {
-          cancelledRef.current = false;
-          setDraft(name);
-          setEditing(true);
-        }}
-        title={t("multiroom.clickToEdit")}
-      >
-        <span className="zn-name-text">{name}</span>
-        <span className="zn-name-icon" aria-hidden="true">
-          {Icon.Pencil(16)}
-        </span>
-      </button>
-    </h3>
-  );
-}
-
 export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<MultiRoomProps>) {
   const { t } = useTranslation();
   const [dissolving, setDissolving] = useState<{ masterId: string; name: string } | null>(null);
-  // Master changes (explicit, or implicit when the master is deselected) are announced in a live region
-  // that is mounted empty with the page.
+  // Master changes (explicit, or implicit when the master is deselected) and an update without changes are
+  // announced in a live region that is mounted empty with the page.
   const [masterAnnouncement, setMasterAnnouncement] = useState("");
+  // Focus target once the next render has the element: after Edit, Cancel and a finished create/update the
+  // control that had focus is gone or no longer relevant.
+  const [pendingFocus, setPendingFocus] = useState<string | null>(null);
+  const builderHeadingRef = useRef<HTMLHeadingElement>(null);
   const {
     zones,
     isLoading,
@@ -296,6 +233,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
     refetch,
     selectedDevices,
     editingZone,
+    editMasterId,
     operationLoading,
     handleDeviceToggle,
     handleSetMaster,
@@ -314,7 +252,43 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
     zoneDissolveFailed: t("multiroom.zoneDissolveFailed"),
   });
 
-  const handleCreateZone = () => createZoneAction();
+  useEffect(() => {
+    if (!pendingFocus) return;
+    const target =
+      pendingFocus === "builder"
+        ? builderHeadingRef.current
+        : document.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(pendingFocus)}"]`);
+    // the edited zone may be gone (dissolved elsewhere): fall back to the builder heading
+    (target ?? builderHeadingRef.current)?.focus();
+    if (pendingFocus === "builder") {
+      builderHeadingRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+    setPendingFocus(null);
+  }, [pendingFocus]);
+
+  const handleCreateZone = async () => {
+    if (operationLoading) return;
+    const editedMasterId = editMasterId;
+    const outcome = await createZoneAction();
+    if (outcome === "unchanged") setMasterAnnouncement(t("multiroom.zoneUnchanged"));
+    if (outcome === "updated" || outcome === "unchanged") {
+      setPendingFocus(`edit-${editedMasterId}`);
+    } else if (outcome === "created") {
+      setPendingFocus("zones-heading");
+    }
+  };
+
+  const startEdit = (zone: ZoneInfo) => {
+    setMasterAnnouncement("");
+    handleEditZone(zone);
+    setPendingFocus("builder");
+  };
+
+  const stopEdit = () => {
+    const editedMasterId = editMasterId;
+    cancelEdit();
+    setPendingFocus(`edit-${editedMasterId}`);
+  };
   const handleDissolveZone = (masterId: string) => dissolveZoneAction(masterId);
 
   const getDeviceById = (deviceId: string): Device | undefined => {
@@ -325,9 +299,10 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
     getDeviceById(deviceId)?.name || t("multiroom.unknownDevice");
 
   const toggleDevice = (deviceId: string) => {
+    if (deviceId === editMasterId) return;
     const [master, nextMaster] = selectedDevices;
     // Deselecting the master promotes the next selected device: say so instead of changing it silently
-    if (deviceId === master && nextMaster !== undefined) {
+    if (!editMasterId && deviceId === master && nextMaster !== undefined) {
       setMasterAnnouncement(
         t("multiroom.masterPromoted", {
           removed: deviceName(deviceId),
@@ -370,54 +345,66 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
   const getDefaultZoneName = (zone: ZoneInfo): string =>
     t("multiroom.defaultZoneName", { name: getMasterName(zone) });
 
-  // ---- Loading State ----
-  if (isLoading && zones.length === 0) {
-    return (
-      <div className="mr">
-        <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
-        <output className="ui-card mr-loading">
-          <span className="wz-spinner" aria-hidden="true" />
-          <span>{t("multiroom.loadingZones")}</span>
-        </output>
-        <div className="ui-card zn zn--skeleton" aria-hidden="true">
-          <div className="zn-head">
-            <span className="ui-skeleton zn-sk-icon" />
-            <span className="ui-skeleton zn-sk-line" />
-          </div>
-          <span className="ui-skeleton zn-sk-block" />
-        </div>
-      </div>
-    );
-  }
+  let zoneActionLabel = t("multiroom.createZone");
+  if (operationLoading)
+    zoneActionLabel = editingZone ? t("multiroom.saving") : t("multiroom.creating");
+  else if (editingZone) zoneActionLabel = t("multiroom.updateZone");
 
-  // ---- Error State ----
-  if (error && zones.length === 0) {
-    return (
-      <div className="mr">
-        <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
+  const zonesLoading = isLoading && zones.length === 0;
+  const zonesFailed = !!error && zones.length === 0 && !zonesLoading;
+  const editMasterName = editMasterId ? deviceName(editMasterId) : "";
+
+  return (
+    <div className="mr">
+      <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
+
+      {/* Zone list states: scoped to the list, the builder and the stereo pairs below stay usable */}
+      {zonesLoading && (
+        <>
+          <output className="ui-card mr-loading">
+            <span className="wz-spinner" aria-hidden="true" />
+            <span>{t("multiroom.loadingZones")}</span>
+          </output>
+          <div className="ui-card zn zn--skeleton" aria-hidden="true">
+            <div className="zn-head">
+              <span className="ui-skeleton zn-sk-icon" />
+              <span className="ui-skeleton zn-sk-line" />
+            </div>
+            <span className="ui-skeleton zn-sk-block" />
+          </div>
+        </>
+      )}
+
+      {zonesFailed && (
         <div className="wz-status wz-status--error" role="alert">
           <span className="wz-icon" aria-hidden="true">
             {Icon.CircleX(24)}
           </span>
           <div className="wz-status-body">
-            <h2 className="wz-status-title">{t("multiroom.errorLoading")}</h2>
+            <h2 className="wz-status-title">{t("multiroom.zonesLoadFailed")}</h2>
             <p>{error}</p>
+            <p>{t("multiroom.zonesLoadFailedHint")}</p>
             <button type="button" className="btn btn-outline" onClick={() => void refetch()}>
               {t("common.retry")}
             </button>
           </div>
         </div>
-      </div>
-    );
-  }
+      )}
 
-  let zoneActionLabel = t("multiroom.createZone");
-  if (operationLoading) zoneActionLabel = t("multiroom.creating");
-  else if (editingZone) zoneActionLabel = t("multiroom.updateZone");
-
-  return (
-    <div className="mr">
-      <h1 className="ui-h1">{t("multiroom.pageTitle")}</h1>
+      {/* A failed refresh keeps the last loaded zones: say that they may be outdated */}
+      {error && zones.length > 0 && (
+        <div className="wz-status wz-status--warning mr-partial" role="alert">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert(24)}
+          </span>
+          <div className="wz-status-body">
+            <p>{t("multiroom.refreshFailed")}</p>
+            <button type="button" className="btn btn-outline" onClick={() => void refetch()}>
+              {t("common.retry")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Active Zones */}
       {zones.length > 0 && (
@@ -427,17 +414,18 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
           initial={false}
           animate={{ y: 0 }}
         >
-          <h2 id="mr-zones-title" className="ui-h2">
+          <h2 id="mr-zones-title" className="ui-h2" tabIndex={-1} data-focus-key="zones-heading">
             {t("multiroom.activeZones")}
           </h2>
           <div className="mr-zones">
             {zones.map((zone) => {
               const zoneName = getZoneName(zone.master_id, getDefaultZoneName(zone));
+              const beingEdited = editingZone?.master_id === zone.master_id;
 
               return (
                 <motion.div
                   key={zone.master_id}
-                  className="ui-card zn"
+                  className={`ui-card zn${beingEdited ? " zn--editing" : ""}`}
                   initial={false}
                   animate={{ scale: 1 }}
                   transition={{ duration: 0.2 }}
@@ -446,10 +434,20 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
                     <span className="zn-icon" aria-hidden="true">
                       {Icon.Music(22)}
                     </span>
-                    <EditableZoneName
+                    <InlineRename
                       name={zoneName}
+                      inputLabel={t("multiroom.zoneNameEdit")}
+                      maxLength={30}
                       onSave={(name) => setZoneName(zone.master_id, name)}
                     />
+                    {beingEdited && (
+                      <span className="ui-badge ui-badge--info ui-badge--small">
+                        <span className="ui-badge-icon" aria-hidden="true">
+                          {Icon.Pencil(14)}
+                        </span>
+                        {t("multiroom.editingBadge")}
+                      </span>
+                    )}
                   </div>
 
                   {/* Now Playing (STORY-1012) */}
@@ -489,8 +487,9 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      onClick={() => handleEditZone(zone)}
+                      onClick={() => startEdit(zone)}
                       disabled={operationLoading}
+                      data-focus-key={`edit-${zone.master_id}`}
                     >
                       {Icon.Pencil(18)}
                       <span>{t("multiroom.editZone")}</span>
@@ -513,7 +512,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
       )}
 
       {/* Empty State */}
-      {zones.length === 0 && (
+      {zones.length === 0 && !zonesLoading && !zonesFailed && (
         <motion.div className="wz-status mr-info" initial={false} animate={{ y: 0 }}>
           <span className="wz-icon" aria-hidden="true">
             {Icon.Info(24)}
@@ -533,7 +532,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
         animate={{ y: 0 }}
         transition={{ delay: 0.2 }}
       >
-        <h2 id="mr-select-title" className="ui-h2">
+        <h2 id="mr-select-title" className="ui-h2" ref={builderHeadingRef} tabIndex={-1}>
           {editingZone
             ? t("multiroom.editTitle", {
                 name: getZoneName(editingZone.master_id, getDefaultZoneName(editingZone)),
@@ -541,32 +540,55 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
             : t("multiroom.newTitle")}
         </h2>
 
-        <fieldset className="mr-grid" aria-labelledby="mr-select-title">
-          {devices.map((device, index) => {
-            const inZone = isDeviceInZone(device.device_id);
-            const isSelected = selectedDevices.includes(device.device_id);
-            const isMaster = selectedDevices[0] === device.device_id;
-            const inEditZone =
-              editingZone?.members.some((m) => m.device_id === device.device_id) ?? false;
-            const stale = isDeviceStale(device);
+        {editingZone && (
+          <p className="mr-edit-note">{t("multiroom.editMasterFixed", { name: editMasterName })}</p>
+        )}
 
-            return (
-              <DeviceCard
-                key={device.device_id}
-                device={device}
-                index={index}
-                isSelected={isSelected}
-                isMaster={isMaster}
-                inZone={inZone}
-                inEditZone={inEditZone}
-                inPair={device.stereo_pair_id != null}
-                stale={stale}
-                onToggle={() => toggleDevice(device.device_id)}
-                onSetMaster={setMaster}
-              />
-            );
-          })}
-        </fieldset>
+        {devices.length < 2 ? (
+          <div className="wz-status mr-info" data-testid="mr-too-few-devices">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.Info(24)}
+            </span>
+            <div className="wz-status-body">
+              <h3 className="mr-info-title">{t("multiroom.notEnoughDevicesTitle")}</h3>
+              <p>{t("multiroom.notEnoughDevicesText", { count: devices.length })}</p>
+              <Link className="btn btn-secondary" to="/settings">
+                {Icon.Search(18)}
+                <span>{t("multiroom.searchDevices")}</span>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <fieldset className="mr-grid" aria-labelledby="mr-select-title">
+            {devices.map((device, index) => {
+              const inZone = isDeviceInZone(device.device_id);
+              const isSelected = selectedDevices.includes(device.device_id);
+              const isMaster = editMasterId
+                ? editMasterId === device.device_id
+                : selectedDevices[0] === device.device_id;
+              const inEditZone =
+                editingZone?.members.some((m) => m.device_id === device.device_id) ?? false;
+              const stale = isDeviceStale(device);
+
+              return (
+                <DeviceCard
+                  key={device.device_id}
+                  device={device}
+                  index={index}
+                  isSelected={isSelected}
+                  isMaster={isMaster}
+                  inZone={inZone}
+                  inEditZone={inEditZone}
+                  inPair={device.stereo_pair_id != null}
+                  stale={stale}
+                  masterFixed={editMasterId !== null}
+                  onToggle={() => toggleDevice(device.device_id)}
+                  onSetMaster={setMaster}
+                />
+              );
+            })}
+          </fieldset>
+        )}
         <output className="visually-hidden" data-testid="mr-master-status">
           {masterAnnouncement}
         </output>
@@ -582,8 +604,10 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={handleCreateZone}
-                disabled={selectedDevices.length < 2 || operationLoading}
+                onClick={() => void handleCreateZone()}
+                disabled={selectedDevices.length < 2}
+                // busy: keeps its focus, further clicks are ignored in the handler
+                aria-disabled={operationLoading || undefined}
                 aria-busy={operationLoading || undefined}
               >
                 {operationLoading ? (
@@ -594,7 +618,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
                 <span>{zoneActionLabel}</span>
               </button>
               {editingZone && (
-                <button type="button" className="btn btn-secondary" onClick={cancelEdit}>
+                <button type="button" className="btn btn-secondary" onClick={stopEdit}>
                   {t("multiroom.cancel")}
                 </button>
               )}

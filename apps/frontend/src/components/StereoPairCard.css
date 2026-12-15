@@ -129,12 +129,7 @@
 .sp-degraded .mr-info-title {
   margin: 0 0 4px;
 }
-.sp-card .zn-name:disabled {
-  cursor: default;
-}
-.sp-card .zn-name:disabled .zn-name-icon {
-  display: none;
-}
+/* renaming locked (creating, busy, degraded): InlineRename uses aria-disabled and drops the pencil itself */
 
 /* device card: partner row under the header (re-uses dv-zone-row) */
 .sp-devrow {

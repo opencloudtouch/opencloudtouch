@@ -5,8 +5,10 @@ import StereoPairCreateDialog from "../../src/components/StereoPairCreateDialog"
 import type { Device } from "../../src/api/devices";
 import type { StereoPairCreate } from "../../src/hooks/useStereoPairCreate";
 import { registerZonesI18n } from "./helpers/zonesI18n";
+import { registerZonesBatch2I18n } from "./helpers/zonesBatch2I18n";
 
 registerZonesI18n();
+registerZonesBatch2I18n();
 
 const waiting = [
   { key: "preflight", state: "waiting" },
@@ -119,7 +121,48 @@ describe("StereoPairCreateDialog", () => {
     expect(screen.getByRole("button", { name: "Create stereo pair" })).toBeEnabled();
   });
 
-  it("step 3 shows the four steps while running and lets the user continue in the background", () => {
+  it("step 3 shows one progress indication with visible text while running (ZONE-08)", () => {
+    const create: StereoPairCreate = {
+      ...idle(),
+      phase: "running",
+      steps: waiting.map((s, i) => ({
+        ...s,
+        state: i === 0 ? "done" : i === 1 ? "running" : "waiting",
+      })),
+    };
+    renderDialog(create, speakers());
+
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    const status = screen.getByText("Part 2 of 4: Setting up the left speaker");
+    expect(status.closest("output")).not.toBeNull();
+    expect(status.closest(".visually-hidden")).toBeNull();
+    // no per-row spinner and no placeholder rings for steps that have not run
+    expect(document.querySelector(".sp-ops .wz-spinner")).toBeNull();
+    expect(document.querySelector(".sp-ring")).toBeNull();
+    expect(screen.queryByText("Waiting")).not.toBeInTheDocument();
+    // only the sub-result that exists is listed
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("listitem")).toHaveTextContent("Checking speakers");
+  });
+
+  it("step 3 lists the finished and failed sub-steps after a failure", () => {
+    const create: StereoPairCreate = {
+      ...idle(),
+      phase: "failed",
+      error: { code: "stereo_pair_marge_failed", message: "raw" },
+      steps: waiting.map((s, i) => ({
+        ...s,
+        state: i === 0 ? "done" : i === 1 ? "failed" : "waiting",
+      })),
+    };
+    renderDialog(create, speakers());
+
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[1]).toHaveTextContent("Failed");
+  });
+
+  it("step 3 lets the user continue in the background while running", () => {
     const onClose = vi.fn();
     const create: StereoPairCreate = {
       ...idle(),
@@ -131,7 +174,6 @@ describe("StereoPairCreateDialog", () => {
     };
     renderDialog(create, speakers(), { onClose });
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
     fireEvent.click(screen.getAllByRole("button", { name: "Continue in background" }).at(-1)!);
     expect(onClose).toHaveBeenCalled();
@@ -284,7 +326,10 @@ describe("StereoPairCreateDialog", () => {
     const onClose = vi.fn();
     renderDialog(create, speakers(), { onClose });
 
-    expect(screen.getByRole("status")).toHaveTextContent(
+    // the run-status region stays mounted (empty) next to the success result
+    const statuses = screen.getAllByRole("status");
+    expect(statuses.filter((el) => el.textContent !== "")).toHaveLength(1);
+    expect(statuses.find((el) => el.textContent !== "")).toHaveTextContent(
       "Speaker A plays left, Speaker B plays right"
     );
     fireEvent.click(screen.getByRole("button", { name: "Done" }));

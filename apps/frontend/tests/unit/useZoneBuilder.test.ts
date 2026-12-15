@@ -126,4 +126,77 @@ describe("useZoneBuilder", () => {
     expect(mockDissolveZone).toHaveBeenCalledWith("master-1");
     expect(mockRemoveZoneName).toHaveBeenCalledWith("master-1");
   });
+
+  describe("edit mode keeps the master fixed (ZONE-02)", () => {
+    // Members deliberately listed slave first: the master comes from the role, not the order
+    const zone = {
+      master_id: "m",
+      master_ip: "1",
+      is_master: true,
+      members: [
+        { device_id: "s1", ip_address: "2", role: "slave" as const, name: "S1" },
+        { device_id: "m", ip_address: "1", role: "master" as const, name: "M" },
+      ],
+    };
+    const editHook = async () => {
+      const { useZoneBuilder } = await import("../../src/hooks/useZoneBuilder");
+      const hook = renderHook(() => useZoneBuilder());
+      act(() => hook.result.current.handleEditZone(zone));
+      return hook;
+    };
+
+    it("takes the master from the member role and puts it first", async () => {
+      const { result } = await editHook();
+      expect(result.current.selectedDevices[0]).toBe("m");
+      expect(result.current.editMasterId).toBe("m");
+    });
+
+    it("ignores deselecting the master and set-master while editing", async () => {
+      const { result } = await editHook();
+      act(() => result.current.handleDeviceToggle("m"));
+      act(() => result.current.handleDeviceToggle("s2"));
+      act(() => result.current.handleSetMaster("s2"));
+      expect(result.current.selectedDevices).toEqual(["m", "s1", "s2"]);
+    });
+
+    it("adds and removes members on the fixed master and reports the update", async () => {
+      const { result } = await editHook();
+      act(() => result.current.handleDeviceToggle("s1"));
+      act(() => result.current.handleDeviceToggle("s2"));
+      let outcome: unknown;
+      await act(async () => {
+        outcome = await result.current.handleCreateZone();
+      });
+      expect(mockRemoveMembers).toHaveBeenCalledWith("m", ["s1"]);
+      expect(mockAddMembers).toHaveBeenCalledWith("m", ["s2"]);
+      expect(mockShowToast).toHaveBeenCalledWith("Zone aktualisiert", "success");
+      expect(outcome).toBe("updated");
+    });
+
+    it("shows no success toast when nothing changed", async () => {
+      const { result } = await editHook();
+      let outcome: unknown;
+      await act(async () => {
+        outcome = await result.current.handleCreateZone();
+      });
+      expect(mockAddMembers).not.toHaveBeenCalled();
+      expect(mockRemoveMembers).not.toHaveBeenCalled();
+      expect(mockShowToast).not.toHaveBeenCalledWith("Zone aktualisiert", "success");
+      expect(outcome).toBe("unchanged");
+      expect(result.current.editingZone).toBeNull();
+    });
+
+    it("ignores a second update while one is running", async () => {
+      const { result } = await editHook();
+      act(() => result.current.handleDeviceToggle("s2"));
+      let release: () => void = () => {};
+      mockAddMembers.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+      await act(async () => {
+        void result.current.handleCreateZone();
+        void result.current.handleCreateZone();
+        release();
+      });
+      expect(mockAddMembers).toHaveBeenCalledTimes(1);
+    });
+  });
 });

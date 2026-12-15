@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { StereoPair, StereoRole } from "../api/stereoPairs";
 import { Icon } from "./Icon";
+import InlineRename from "./InlineRename";
 import "./StereoPairCard.css";
 
 /** Square tile with the channel letter. Decorative: the word "Links" / "Rechts" always sits next to it. */
@@ -53,79 +54,6 @@ function StatusChip({ status }: Readonly<{ status: StereoPair["status"] }>) {
   );
 }
 
-/** Zone-name editing pattern (click the name, Enter saves, Esc cancels). */
-function EditablePairName({
-  name,
-  disabled,
-  onSave,
-}: Readonly<{ name: string; disabled: boolean; onSave: (name: string) => void }>) {
-  const { t } = useTranslation();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(name);
-  const cancelledRef = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (editing) inputRef.current?.focus();
-  }, [editing]);
-
-  const handleSave = () => {
-    setEditing(false);
-    if (cancelledRef.current) {
-      cancelledRef.current = false;
-      return;
-    }
-    const next = draft.trim();
-    if (next && next !== name) onSave(next);
-  };
-
-  if (editing) {
-    return (
-      <h3 className="zn-title">
-        <input
-          ref={inputRef}
-          className="ui-input zn-name-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              handleSave();
-            } else if (e.key === "Escape") {
-              cancelledRef.current = true;
-              setDraft(name);
-              setEditing(false);
-            }
-          }}
-          maxLength={40}
-          aria-label={t("stereo.renameLabel", "Name des Stereopaars")}
-        />
-      </h3>
-    );
-  }
-
-  return (
-    <h3 className="zn-title">
-      <button
-        type="button"
-        className="zn-name"
-        disabled={disabled}
-        onClick={() => {
-          cancelledRef.current = false;
-          setDraft(name);
-          setEditing(true);
-        }}
-        title={t("stereo.clickToEdit", "Zum Umbenennen anklicken")}
-      >
-        <span className="zn-name-text">{name}</span>
-        <span className="zn-name-icon" aria-hidden="true">
-          {Icon.Pencil(16)}
-        </span>
-      </button>
-    </h3>
-  );
-}
-
 export interface StereoPairCardProps {
   pair: StereoPair;
   /** an action (rename, dissolve, repair) of this pair is running */
@@ -164,7 +92,13 @@ export default function StereoPairCard({
         <span className="zn-icon" aria-hidden="true">
           {Icon.Speaker(22)}
         </span>
-        <EditablePairName name={pair.name} disabled={locked || degraded} onSave={onRename} />
+        <InlineRename
+          name={pair.name}
+          inputLabel={t("stereo.renameLabel", "Name des Stereopaars")}
+          maxLength={40}
+          disabled={locked || degraded}
+          onSave={onRename}
+        />
       </div>
 
       <div className="sp-chips">
