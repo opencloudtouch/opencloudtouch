@@ -426,3 +426,45 @@ async def test_mock_register_remove_roundtrip():
             await client.store_native_preset(9, ITEM)
     finally:
         client._media_servers.clear()
+
+
+ERROR_1024 = (
+    '<errors deviceID="000000000000"><error value="1024" '
+    'name="SOURCE_ALREADY_EXISTS" severity="Unknown">exists</error></errors>'
+)
+
+
+async def test_register_already_existing_1024_is_success(adapter, http, caplog):
+    http.post.return_value = _response(ERROR_1024, 500)
+
+    with caplog.at_level("INFO"):
+        await adapter.register_media_server(UDN, "Library")
+
+    assert any("1024" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize(
+    ("call", "method"),
+    [
+        (lambda a: a.store_native_preset(1, ITEM), "post"),
+        (lambda a: a.register_media_server(UDN, "Library"), "post"),
+        (lambda a: a.get_source_list(), "get"),
+    ],
+)
+async def test_speaker_error_answer_is_logged_with_value_name_and_text(
+    adapter, http, caplog, call, method
+):
+    """GAP-37: an unknown code is logged so that a later capture can name it."""
+    error = (
+        '<errors deviceID="000000000000"><error value="4242" name="SOME_NEW_ERROR" '
+        'severity="Unknown">speaker text</error></errors>'
+    )
+    getattr(http, method).return_value = _response(error, 500)
+
+    with caplog.at_level("WARNING"), pytest.raises(DeviceConnectionError):
+        await call(adapter)
+
+    message = " ".join(r.getMessage() for r in caplog.records)
+    assert "4242" in message
+    assert "SOME_NEW_ERROR" in message
+    assert "speaker text" in message
