@@ -159,4 +159,36 @@ describe("RestoreVerification", () => {
     expect(stages).toHaveTextContent(/Speaker restarts: done/);
     expect(stages).toHaveTextContent(/Speaker is connected again: in progress/);
   });
+  it("uses an offline already seen while the restore ran (REC-06)", async () => {
+    render(
+      <RestoreVerification
+        {...props}
+        restoreType="backup"
+        rebootObservation={{ offlineSeen: true, backOnline: false }}
+      />
+    );
+    const stages = screen.getByRole("list", { name: "Verification stages" });
+    expect(stages).toHaveTextContent(/Speaker restarts: done/);
+    expect(stages).toHaveTextContent(/Speaker is connected again: in progress/);
+    // the speaker comes back while the step is open: a backup restore is confirmed, not unknown
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    await emit("connected");
+    expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+    expect(auditLog.mock.calls.map((c) => c[1])).toContain("succeeded");
+  });
+
+  it("verifies at once when the full reboot happened before the step mounted (REC-06)", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    render(
+      <RestoreVerification
+        {...props}
+        restoreType="backup"
+        rebootObservation={{ offlineSeen: true, backOnline: true }}
+      />
+    );
+    await act(async () => undefined);
+    expect(diagnose).toHaveBeenCalledTimes(1);
+    expect(auditLog.mock.calls.map((c) => c[1])).toEqual(["wait_online", "verify", "succeeded"]);
+    expect(auditLog.mock.calls.map((c) => c[1])).not.toContain("outcome_unknown");
+  });
 });

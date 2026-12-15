@@ -9,6 +9,9 @@
  * The waiting time is shown as what it is: a clock up to the timeout (native <progress>), next to a
  * step-wise status. A manual "device is back" after a failed or unknown outcome is logged as
  * "manual_override" and reported as unconfirmed, never as a confirmed restore.
+ *
+ * The reboot is watched from the moment the restore request is sent (useRestoreRebootWatch in the
+ * wizard, REC-06): an offline (and return) seen before this step mounted is taken over on mount.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +22,7 @@ import { getDeviceDiagnosis } from "../../api/diagnostics";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { createWizardAudit } from "../../hooks/useWizardAudit";
+import type { RebootObservation } from "../../hooks/useRestoreRebootWatch";
 
 const TIMEOUT_SECONDS = 240;
 
@@ -47,6 +51,8 @@ interface RestoreVerificationProps {
   readonly restoreType: "backup" | "clean";
   readonly onVerified: (outcome: RestoreOutcome) => void;
   readonly onPrevious: () => void;
+  /** What the wizard saw of the reboot since the restore request was sent (REC-06). */
+  readonly rebootObservation?: RebootObservation;
 }
 
 export default function RestoreVerification({
@@ -55,6 +61,7 @@ export default function RestoreVerification({
   restoreType,
   onVerified,
   onPrevious,
+  rebootObservation,
 }: Readonly<RestoreVerificationProps>) {
   const { t } = useTranslation();
   const { subscribe } = useDeviceEventContext();
@@ -107,6 +114,21 @@ export default function RestoreVerification({
       }),
     [deviceId, subscribe, record, verify]
   );
+
+  // Take over a reboot seen before this step mounted; only once per mount (StrictMode-safe).
+  const initialObservationRef = useRef(rebootObservation);
+  const takenOverRef = useRef(false);
+  useEffect(() => {
+    const seen = initialObservationRef.current;
+    if (takenOverRef.current || !seen?.offlineSeen) return;
+    takenOverRef.current = true;
+    if (!rebootSeenRef.current) {
+      rebootSeenRef.current = true;
+      setRebootSeen(true);
+      record("waiting_online");
+    }
+    if (seen.backOnline) void verify();
+  }, [record, verify]);
 
   const waiting = phase === "waiting_offline" || phase === "waiting_online" || phase === "not_yet";
   useEffect(() => {

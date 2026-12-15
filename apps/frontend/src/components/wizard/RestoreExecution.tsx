@@ -11,9 +11,19 @@ import "./RestoreSteps.css";
 import { translateStepLabel, translateStepMessage } from "../../utils/restoreMessages";
 import type { RestoreStepResponse, RestoreWizardResponse } from "../../api/restore";
 import { isApiErrorInstance } from "../../api/types";
-import { useEffect, useRef, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useWarnBeforeUnload } from "../../hooks/useWarnBeforeUnload";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
+
+/** A restore usually takes 8 to 9 minutes; the time-based progress fills up to 9 minutes. */
+const EXPECTED_SECONDS = 540;
+
+/** Seconds as m:ss, e.g. 65 -> "1:05". */
+function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 /** HTTP statuses from a gateway or proxy: the request may still be running on the server. */
 const UNKNOWN_OUTCOME_STATUSES = new Set([408, 502, 503, 504]);
@@ -39,6 +49,11 @@ interface RestoreExecutionProps {
   /** Ask for a new (confirmed) restore run. */
   readonly onRetry: () => void;
   readonly onPrevious: () => void;
+  /**
+   * When the restore request was sent (epoch ms, e.g. the mutation's submittedAt). Without it the
+   * clock starts when the step shows the running restore.
+   */
+  readonly startedAt?: number;
 }
 
 // English fallback labels; the UI translates them via restore.step_labels.<name>
@@ -69,8 +84,11 @@ export default function RestoreExecution({
   onCheckDevice,
   onRetry,
   onPrevious,
+  startedAt,
 }: Readonly<RestoreExecutionProps>) {
   const { t } = useTranslation();
+  useWarnBeforeUnload(isPending);
+  const elapsed = useElapsedSeconds(isPending, startedAt);
   const progressRef = useRef<HTMLDivElement>(null);
   const retryRequestedRef = useRef(false);
 
@@ -135,12 +153,33 @@ export default function RestoreExecution({
                 "Do not restart the device and do not remove its power while the restore is running."
               )}
             </p>
-            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
-              <span className="wz-progress-bar" />
-            </span>
           </div>
         )}
       </div>
+      {/* outside the live region: the clock changes every second */}
+      {isPending && (
+        <div className="restore-execution__clock">
+          <progress
+            className="restore-execution__time"
+            max={EXPECTED_SECONDS}
+            value={Math.min(elapsed, EXPECTED_SECONDS)}
+            aria-labelledby="restore-execution-elapsed"
+          />
+          <p id="restore-execution-elapsed" className="ui-small">
+            {t("restore.execution.elapsed", "{{elapsed}} elapsed, usually 8 to 9 minutes", {
+              elapsed: formatClock(elapsed),
+            })}
+          </p>
+          {elapsed > EXPECTED_SECONDS && (
+            <p className="ui-small">
+              {t(
+                "restore.execution.overtime",
+                "This takes longer than usual. Keep this page open, the speaker may still be working."
+              )}
+            </p>
+          )}
+        </div>
+      )}
 
       {error && !isPending && unknownOutcome && (
         <div className="restore-execution__error wz-status wz-status--warning" role="alert">
@@ -264,4 +303,27 @@ export default function RestoreExecution({
       )}
     </WizardStep>
   );
+}
+
+/** Whole seconds since `startedAt` (or since `active` became true), ticking once a second. */
+function useElapsedSeconds(active: boolean, startedAt: number | undefined): number {
+  const [elapsed, setElapsed] = useState(() =>
+    startedAt && startedAt > 0 ? secondsSince(startedAt) : 0
+  );
+  useEffect(() => {
+    if (!active) return;
+    const start = startedAt && startedAt > 0 ? startedAt : Date.now();
+    const tick = () => setElapsed(secondsSince(start));
+    const first = setTimeout(tick, 0); // a new run (retry) does not show the old time for a second
+    const timer = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [active, startedAt]);
+  return elapsed;
+}
+
+function secondsSince(start: number): number {
+  return Math.max(0, Math.floor((Date.now() - start) / 1000));
 }

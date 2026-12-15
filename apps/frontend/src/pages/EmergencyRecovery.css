@@ -33,3 +33,35 @@
   color: var(--color-text-primary);
   white-space: nowrap;
 }
+
+/* Two variants: equal-weight cards side by side from tablet width; erasing is marked as dangerous */
+.em-variants {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+}
+@media (min-width: 601px) {
+  .em-variants {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.em-variant h3 {
+  margin: 0 0 var(--space-sm);
+}
+.em-variant p {
+  margin: 0;
+}
+.em-variant--danger {
+  border: 2px solid var(--color-danger);
+}
+.em-variant-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+.em-variant-icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+  color: var(--color-danger);
+}

@@ -33,10 +33,10 @@ describe("RestoreChoice", () => {
 
   it("renders title, description, both restore options, and their descriptions", () => {
     render(<RestoreChoice {...defaultProps} />);
-    expect(screen.getByText("Choose Restore Type")).toBeInTheDocument();
+    expect(screen.getByText("Choose restore type")).toBeInTheDocument();
     expect(screen.getByText("Select how you want to restore the device.")).toBeInTheDocument();
-    expect(screen.getByText("Clean Restore")).toBeInTheDocument();
-    expect(screen.getByText("Restore from Backup")).toBeInTheDocument();
+    expect(screen.getByText("Clean restore")).toBeInTheDocument();
+    expect(screen.getByText("Restore from backup")).toBeInTheDocument();
     expect(screen.getByText("Remove all OCT modifications. No backup needed.")).toBeInTheDocument();
     expect(screen.getByText("Restore original config files from USB backup.")).toBeInTheDocument();
   });
@@ -44,14 +44,14 @@ describe("RestoreChoice", () => {
   it("calls onCleanRestore when clean option is clicked", () => {
     const onClean = vi.fn();
     render(<RestoreChoice {...defaultProps} onCleanRestore={onClean} />);
-    fireEvent.click(screen.getByText("Clean Restore"));
+    fireEvent.click(screen.getByText("Clean restore"));
     expect(onClean).toHaveBeenCalledOnce();
   });
 
   it("calls onBackupRestore when backup option is clicked", () => {
     const onBackup = vi.fn();
     render(<RestoreChoice {...defaultProps} onBackupRestore={onBackup} />);
-    fireEvent.click(screen.getByText("Restore from Backup"));
+    fireEvent.click(screen.getByText("Restore from backup"));
     expect(onBackup).toHaveBeenCalledOnce();
   });
 });

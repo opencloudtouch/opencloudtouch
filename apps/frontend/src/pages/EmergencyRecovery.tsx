@@ -74,16 +74,32 @@ export default function EmergencyRecovery() {
         </ul>
       </Section>
 
-      <Section id="em-variants" title={k("variantsTitle")}>
-        <h3 className="ui-h3">
-          <KeyText i18nKey="keepHeading" />
-        </h3>
-        <p>{k("keepText")}</p>
-        <h3 className="ui-h3">
-          <KeyText i18nKey="eraseHeading" />
-        </h3>
-        <p>{k("eraseText")}</p>
-      </Section>
+      {/* DS EmergencyGuide: two cards of equal weight; the destructive one has a danger border,
+          a warning icon and "Alles löschen" in its title (REC-15) */}
+      <section className="dg-section" aria-labelledby="em-variants">
+        <h2 id="em-variants" className="ui-h2">
+          {k("variantsTitle")}
+        </h2>
+        <div className="em-variants">
+          <div className="ui-card em-variant">
+            <h3 className="ui-h3">
+              <KeyText i18nKey="keepHeading" />
+            </h3>
+            <p>{k("keepText")}</p>
+          </div>
+          <div className="ui-card em-variant em-variant--danger">
+            <h3 className="ui-h3 em-variant-title">
+              <span className="em-variant-icon" aria-hidden="true">
+                {Icon.Alert(20)}
+              </span>
+              <span>
+                <KeyText i18nKey="eraseHeading" />
+              </span>
+            </h3>
+            <p>{k("eraseText")}</p>
+          </div>
+        </div>
+      </section>
 
       <Section id="em-steps" title={k("stepsTitle")}>
         {/* index.css removes list markers, so the order is shown with explicit number discs */}
@@ -101,9 +117,18 @@ export default function EmergencyRecovery() {
         </ol>
       </Section>
 
-      <Section id="em-risk" title={k("riskTitle")}>
-        <p>{k("risk")}</p>
-      </Section>
+      {/* DS EmergencyGuide: risks (with "do not unplug") are a warning notice after the steps (REC-16) */}
+      <section className="dg-section" aria-labelledby="em-risk">
+        <h2 id="em-risk" className="ui-h2">
+          {k("riskTitle")}
+        </h2>
+        <p className="wz-status wz-status--warning" role="note">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert()}
+          </span>
+          <span>{k("risk")}</span>
+        </p>
+      </section>
 
       <Section id="em-after" title={k("afterTitle")}>
         <p>{k("after")}</p>

@@ -53,7 +53,7 @@ describe("EmergencyRecovery", () => {
     renderPage();
     const steps = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
     expect(steps).toHaveLength(5);
-    expect(screen.getByRole("link", { name: /Diagnostics/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /diagnostics/i })).toHaveAttribute(
       "href",
       "/diagnostics"
     );
@@ -83,5 +83,31 @@ describe("EmergencyRecovery", () => {
     expect(Array.from(keepKeys).map((k) => k.textContent)).toEqual(["Volume minus", "Preset 4"]);
     const steps = within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem");
     expect(steps[2]?.querySelectorAll("kbd")).toHaveLength(4);
+  });
+  it("shows the two variants as separate cards and marks erasing as dangerous (REC-15)", () => {
+    renderPage();
+    const keepCard = screen.getByRole("heading", { name: /Keep data/ }).closest(".em-variant");
+    const eraseCard = screen
+      .getByRole("heading", { name: /Erase everything/ })
+      .closest(".em-variant");
+    expect(keepCard).not.toBeNull();
+    expect(eraseCard).not.toBeNull();
+    expect(keepCard).not.toBe(eraseCard);
+    expect(keepCard).not.toHaveClass("em-variant--danger");
+    expect(eraseCard).toHaveClass("em-variant--danger");
+    expect(eraseCard?.querySelector("svg")).not.toBeNull();
+    expect(keepCard?.querySelector("svg")).toBeNull();
+  });
+
+  it("shows the risks, including do-not-unplug, as a warning notice after the steps (REC-16)", () => {
+    renderPage();
+    const notice = screen.getByText(/Do not unplug the speaker/).closest(".wz-status");
+    expect(notice).toHaveClass("wz-status--warning");
+    expect(notice).toHaveAttribute("role", "note");
+    expect(notice?.querySelector(".wz-icon svg")).not.toBeNull();
+    const steps = screen.getByRole("list", { name: "Steps" });
+    expect(
+      steps.compareDocumentPosition(notice as Node) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 });

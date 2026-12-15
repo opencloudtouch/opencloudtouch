@@ -41,16 +41,16 @@ describe("RestoreCompletion", () => {
   ];
 
   it.each([
-    { title: "renders title", restoreType: "clean", text: "Restore Complete" },
+    { title: "renders title", restoreType: "clean", text: "Restore complete" },
     {
       title: "shows clean restore summary for clean type",
       restoreType: "clean",
-      text: "Clean Restore Summary",
+      text: "Clean restore summary",
     },
     {
       title: "shows backup restore summary for backup type",
       restoreType: "backup",
-      text: "Backup Restore Summary",
+      text: "Backup restore summary",
     },
   ] as const)("$title", ({ restoreType, text }) => {
     render(

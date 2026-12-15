@@ -137,6 +137,19 @@
   color: var(--text-primary);
 }
 
+/* time-based progress against the usual 8 to 9 minutes (native <progress>, outside the live region) */
+.restore-execution__clock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-sm);
+}
+.restore-execution__clock p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
 /* result list */
 .restore-execution__steps {
   display: flex;
@@ -270,6 +283,12 @@
 .restore-execution__step--in_progress .restore-execution__icon svg {
   animation: spin 1.2s linear infinite;
 }
+/* REC-18: no spinning icon under reduced motion; colour and border still mark the running step */
+@media (prefers-reduced-motion: reduce) {
+  .restore-execution__step--in_progress .restore-execution__icon svg {
+    animation: none;
+  }
+}
 .restore-execution__step--pending .restore-execution__label,
 .restore-execution__step--pending .restore-execution__message {
   color: var(--color-text-secondary);
@@ -312,6 +331,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
 }
+.restore-execution__time,
 .restore-verification__progress {
   appearance: none;
   display: block;
@@ -323,14 +343,17 @@
   color: var(--primary-color);
   overflow: hidden;
 }
+.restore-execution__time::-webkit-progress-bar,
 .restore-verification__progress::-webkit-progress-bar {
   background: var(--border-color);
   border-radius: 3px;
 }
+.restore-execution__time::-webkit-progress-value,
 .restore-verification__progress::-webkit-progress-value {
   background: var(--primary-color);
   border-radius: 3px;
 }
+.restore-execution__time::-moz-progress-bar,
 .restore-verification__progress::-moz-progress-bar {
   background: var(--primary-color);
   border-radius: 3px;
@@ -479,6 +502,7 @@
   .backup-scan__warning,
   .restore-execution__progress,
   .restore-execution__error,
+  .restore-execution__clock,
   .restore-verification__countdown,
   .restore-verification__timeout,
   .restore-verification__online,

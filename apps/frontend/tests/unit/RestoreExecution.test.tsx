@@ -1,8 +1,8 @@
 /**
  * Tests for RestoreExecution component — step-by-step restore progress
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, waitFor, fireEvent, act } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 
@@ -230,5 +230,52 @@ describe("RestoreExecution", () => {
     render(<RestoreExecution {...props()} />);
     expect(screen.getByRole("alert")).toHaveTextContent(/may be only partly restored/);
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+  describe("long run (REC-05)", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("shows the elapsed time against the expected 8 to 9 minutes as a determinate progress", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-15T10:00:00Z"));
+      mockIsPending = true;
+      const { default: RestoreExecution } =
+        await import("../../src/components/wizard/RestoreExecution");
+      render(<RestoreExecution {...props()} startedAt={Date.now() - 65_000} />);
+      const bar = screen.getByRole("progressbar", { name: /1:05 .*8 to 9 minutes/ });
+      expect(bar).toHaveAttribute("max", "540");
+      expect(bar).toHaveAttribute("value", "65");
+      await act(async () => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(screen.getByRole("progressbar", { name: /2:05/ })).toHaveAttribute("value", "125");
+      expect(screen.queryByText(/longer than usual/)).toBeNull();
+    });
+
+    it("says so when the run takes longer than usual", async () => {
+      vi.useFakeTimers();
+      mockIsPending = true;
+      const { default: RestoreExecution } =
+        await import("../../src/components/wizard/RestoreExecution");
+      render(<RestoreExecution {...props()} startedAt={Date.now() - 600_000} />);
+      expect(screen.getByText(/longer than usual/)).toBeInTheDocument();
+      expect(screen.getByRole("progressbar")).toHaveAttribute("value", "540");
+    });
+
+    it("warns before the page is left or reloaded while the restore runs", async () => {
+      mockIsPending = true;
+      const { default: RestoreExecution } =
+        await import("../../src/components/wizard/RestoreExecution");
+      const { rerender } = render(<RestoreExecution {...props()} />);
+      const running = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(running);
+      expect(running.defaultPrevented).toBe(true);
+
+      mockIsPending = false;
+      mockError = new Error("boom");
+      rerender(<RestoreExecution {...props()} />);
+      const finished = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(finished);
+      expect(finished.defaultPrevented).toBe(false);
+    });
   });
 });
