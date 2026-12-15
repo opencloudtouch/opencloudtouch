@@ -297,7 +297,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       const volumes = (backupData as Record<string, unknown>).volumes as
         | Array<Record<string, unknown>>
         | undefined;
-      const firstPath = volumes?.find((v) => v.backup_path)?.backup_path as string | undefined;
+      const firstPath = volumes?.find((v) => v.path)?.path as string | undefined;
       if (firstPath) {
         // Show directory, not individual file
         const dir = firstPath.substring(0, firstPath.lastIndexOf("/"));

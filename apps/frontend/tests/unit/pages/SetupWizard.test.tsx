@@ -81,9 +81,31 @@ vi.mock("../../../src/components/wizard/Step3PowerCycle", () => ({
 }));
 
 vi.mock("../../../src/components/wizard/Step4Backup", () => ({
-  default: ({ onNext }: { onNext: () => void }) => (
+  default: ({
+    onNext,
+    onBackupComplete,
+  }: {
+    onNext: () => void;
+    onBackupComplete: (data: unknown) => void;
+  }) => (
     <div data-testid="step4-backup">
       <button onClick={onNext}>Step4 weiter</button>
+      <button
+        onClick={() =>
+          // the shape the server sends (step4_backup.py): each volume carries "path"
+          onBackupComplete({
+            success: true,
+            volumes: [
+              {
+                volume: "rootfs",
+                path: "/media/usb1/oct-backup/soundtouch-ST30001-20261215-103000-rootfs.tar",
+              },
+            ],
+          })
+        }
+      >
+        Backup fertig
+      </button>
     </div>
   ),
 }));
@@ -141,8 +163,9 @@ vi.mock("../../../src/components/wizard/Step8Verification", () => ({
 }));
 
 vi.mock("../../../src/components/wizard/Step9Completion", () => ({
-  default: ({ onFinish }: { onFinish: () => void }) => (
+  default: ({ onFinish, backupPath }: { onFinish: () => void; backupPath: string | null }) => (
     <div data-testid="step9-completion">
+      <span data-testid="step9-backup-path">{backupPath}</span>
       <button onClick={onFinish}>Fertig</button>
     </div>
   ),
@@ -336,6 +359,34 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       await waitFor(() => expect(screen.getByTestId("step8-verify")).toBeInTheDocument());
       // Verification octIp should still be the default (from getServerInfo mock: "192.168.1.50")
       expect(screen.getByTestId("step8-oct-ip")).toHaveTextContent("192.168.1.50");
+    });
+  });
+
+  // -- Backup path in the summary --
+
+  describe("backup path in the summary", () => {
+    it("shows the folder of the backup the server reports, not a placeholder", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
+      await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /power weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step4-backup")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /backup fertig/i }));
+      fireEvent.click(screen.getByRole("button", { name: /step4 weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step5-config")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /config weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step6-hosts")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /hosts weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step7-ntp")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /ntp weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step8-verify")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /verify weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step9-completion")).toBeInTheDocument());
+
+      expect(screen.getByTestId("step9-backup-path")).toHaveTextContent("/media/usb1/oct-backup");
+      expect(screen.getByTestId("step9-backup-path")).not.toHaveTextContent("USB:/oct-backup");
     });
   });
 
