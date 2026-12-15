@@ -28,9 +28,16 @@ function mergeDevices(old: Device[] | undefined, found: Device[]): Device[] {
 }
 
 /** State reducer: one more device counted under `key`. */
-const countStat = (key: "discovered" | "failed") => (prev: DiscoveryState) => ({
+const countStat = (key: "discovered") => (prev: DiscoveryState) => ({
   ...prev,
   stats: { ...prev.stats, [key]: prev.stats[key] + 1 },
+});
+
+/** State reducer: a device that was found but could not be saved; its address is kept for the result. */
+const addFailed = (ip: string | undefined) => (prev: DiscoveryState) => ({
+  ...prev,
+  failedIps: ip && !prev.failedIps.includes(ip) ? [...prev.failedIps, ip] : prev.failedIps,
+  stats: { ...prev.stats, failed: prev.stats.failed + 1 },
 });
 
 const addSynced = (device: Device) => (prev: DiscoveryState) => ({
@@ -80,6 +87,8 @@ export interface DiscoveryEvent {
 export interface DiscoveryState {
   isDiscovering: boolean;
   devicesFound: Device[];
+  /** Addresses of the devices that were found but could not be saved (kept after completion). */
+  failedIps: string[];
   completed: boolean;
   error: string | null;
   /** "alreadyRunning": the backend refused because a scan is running; "failed": anything else. */
@@ -108,6 +117,7 @@ export function useDiscoveryStream() {
   const [state, setState] = useState<DiscoveryState>({
     isDiscovering: false,
     devicesFound: [],
+    failedIps: [],
     completed: false,
     error: null,
     errorKind: null,
@@ -125,6 +135,7 @@ export function useDiscoveryStream() {
     setState({
       isDiscovering: true,
       devicesFound: [],
+      failedIps: [],
       completed: false,
       error: null,
       errorKind: null,
@@ -173,11 +184,11 @@ export function useDiscoveryStream() {
 
     // Handle device_failed event
     eventSource.addEventListener("device_failed", (e: MessageEvent) => {
-      const data = safeParse<unknown>(e.data, "device_failed");
+      const data = safeParse<{ ip?: unknown }>(e.data, "device_failed");
       if (!data) return;
       console.warn("[SSE] Device failed:", data);
 
-      setState(countStat("failed"));
+      setState(addFailed(typeof data.ip === "string" ? data.ip : undefined));
     });
 
     // Handle completed event

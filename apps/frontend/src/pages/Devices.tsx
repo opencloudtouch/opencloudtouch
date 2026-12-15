@@ -262,6 +262,8 @@ export default function Devices({
   // The device whose Play found neither a recent item nor a last preset: Play stays off until a source plays
   const [nothingToPlay, setNothingToPlay] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  // The preset the user started or resumed: "is playing" is announced only once its row really plays
+  const [pendingStart, setPendingStart] = useState<{ deviceId: string; num: number } | null>(null);
   const [keyAnswer, setKeyAnswer] = useState<KeyAnswer | null>(null);
   const { shuffle, repeat } = readKeyModes(keyAnswer, npState);
 
@@ -338,6 +340,7 @@ export default function Devices({
     setSwitching(null);
     setSwitchFailed(null);
     setAnnouncement("");
+    setPendingStart(null);
   }, [deviceId]);
 
   const handleDeviceChange = useCallback(
@@ -370,6 +373,22 @@ export default function Devices({
     if (num === failedPreset) return "failed";
     return settled.stateOf(num);
   };
+
+  // The outcome of a start is never assumed: announce it when the row turns playing, or failed after the timeout
+  const pendingNum = pendingStart && pendingStart.deviceId === deviceId ? pendingStart.num : null;
+  const pendingState = pendingNum === null ? null : presetState(pendingNum);
+  const pendingTimedOut = pendingNum !== null && settled.timedOut === pendingNum;
+  useEffect(() => {
+    if (pendingNum === null) return;
+    const name = presets[pendingNum]?.station_name ?? "";
+    if (pendingState === "playing") {
+      setAnnouncement(t("device.presetStarted", { n: pendingNum, name }));
+      setPendingStart(null);
+    } else if (pendingTimedOut) {
+      setAnnouncement(t("device.presetFailedAnn", { n: pendingNum, name }));
+      setPendingStart(null);
+    }
+  }, [pendingNum, pendingState, pendingTimedOut, presets, t]);
 
   // A preset started somewhere else (device button, app) becomes the "last preset" as well
   const runningPreset = PRESET_NUMBERS.find((n) => presetState(n) === "playing") ?? null;
@@ -464,17 +483,19 @@ export default function Devices({
     setFailedPreset(null);
     // "starting" lasts until the speaker plays the preset, not until the request returns
     settled.start(num);
+    setPendingStart({ deviceId, num });
+    setAnnouncement(t("device.presetStartingAnn", { n: num, name }));
     try {
       await playPresetAPI(deviceId, num);
       if (!isCurrent(deviceId)) return true;
       setLastPreset(num);
-      setAnnouncement(t("device.presetStarted", { n: num, name }));
       await refreshNowPlaying();
       return true;
     } catch (err) {
       console.error("Failed to play preset:", err);
       if (isCurrent(deviceId)) {
         settled.stop();
+        setPendingStart(null);
         setFailedPreset(num);
         setAnnouncement("");
       }
@@ -499,11 +520,9 @@ export default function Devices({
       try {
         await togglePlayPause(deviceId);
         if (!isCurrent(deviceId)) return;
-        setAnnouncement(
-          state === "playing"
-            ? t("device.presetPausedAnn", { name })
-            : t("device.presetStarted", { n: num, name })
-        );
+        // A resume is announced as playing once the row plays again (see pendingStart)
+        if (state === "playing") setAnnouncement(t("device.presetPausedAnn", { name }));
+        else setPendingStart({ deviceId, num });
         await refreshNowPlaying();
       } catch (err) {
         console.error("Failed to toggle playback:", err);

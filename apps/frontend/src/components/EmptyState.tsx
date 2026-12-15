@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { useToast } from "../contexts/ToastContext";
 import { useManualIPs } from "../hooks/useSettings";
 import { useDiscoveryStream } from "../hooks/useDiscoveryStream";
 import LanguageSelector from "./LanguageSelector";
@@ -19,7 +18,6 @@ import "./EmptyState.css";
 export default function EmptyState() {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { show: showToast } = useToast();
   const [showModal, setShowModal] = useState(false);
 
   // React Query hooks
@@ -30,6 +28,7 @@ export default function EmptyState() {
     isDiscovering,
     devicesFound,
     completed,
+    failedIps,
     error: discoveryError,
     errorKind: discoveryErrorKind,
     stats,
@@ -42,7 +41,9 @@ export default function EmptyState() {
     setShowModal(true);
   };
 
+  // Busy pattern: the button keeps the focus while the search runs (aria-disabled, not disabled)
   const handleDiscovery = () => {
+    if (isDiscovering) return;
     startDiscovery();
   };
 
@@ -53,27 +54,94 @@ export default function EmptyState() {
     }
   }, [completed, devicesFound.length, navigate]);
 
-  // Show error toast (must be in useEffect, not render phase)
-  useEffect(() => {
-    if (discoveryError) {
-      const isAlreadyRunning = discoveryErrorKind === "alreadyRunning";
-      showToast(
-        isAlreadyRunning ? t("discovery.alreadyRunning") : t("discovery.failed"),
-        isAlreadyRunning ? "info" : "error"
-      );
-    }
-  }, [discoveryError, discoveryErrorKind, showToast, t]);
-
-  // Show completion toast if no devices found (must be in useEffect, not render phase)
-  useEffect(() => {
-    if (completed && devicesFound.length === 0 && !discoveryError) {
-      showToast(t("discovery.noDevicesNetwork"), "warning");
-    }
-  }, [completed, devicesFound.length, discoveryError, showToast, t]);
-
+  // The outcome of a search stays on the page (not only in a toast) until the next search
+  const searched = completed || !!discoveryError;
   let discoverLabel = t("discovery.searchNow");
   if (isDiscovering) discoverLabel = t("discovery.searchingWithCount", { count: stats.synced });
+  else if (searched) discoverLabel = t("discovery.searchAgain");
   else if (hasManualIPs) discoverLabel = t("discovery.searchingWithManualIPs");
+
+  const saveFailures = Math.max(stats.failed, failedIps.length);
+  let result: ReactNode = null;
+  if (isDiscovering && devicesFound.length > 0) {
+    result = (
+      <div className="es-progress" data-test="discovery-progress">
+        <p className="es-progress-stats">
+          {t("discovery.savedCount", { synced: stats.synced, discovered: stats.discovered })}
+        </p>
+        <ul className="es-found">
+          {devicesFound.map((device) => (
+            <li key={device.device_id} className="es-found-item">
+              <span className="es-found-icon" role="img" aria-label={t("discovery.deviceSaved")}>
+                {Icon.Check(18)}
+              </span>
+              <div className="es-found-info">
+                <div className="es-found-name">{device.name}</div>
+                <div className="es-found-meta">
+                  {device.model} • <span className="ui-mono">{device.ip}</span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  } else if (!isDiscovering && discoveryError) {
+    const alreadyRunning = discoveryErrorKind === "alreadyRunning";
+    result = (
+      <div
+        className={alreadyRunning ? "wz-status" : "wz-status wz-status--error"}
+        data-test="discovery-error"
+      >
+        <span className="wz-icon" aria-hidden="true">
+          {alreadyRunning ? Icon.Info(20) : Icon.CircleX(20)}
+        </span>
+        <div className="wz-status-body">
+          <p>{alreadyRunning ? t("discovery.alreadyRunning") : t("discovery.failed")}</p>
+        </div>
+      </div>
+    );
+  } else if (completed && devicesFound.length === 0 && saveFailures > 0) {
+    result = (
+      <div className="wz-status wz-status--error" data-test="discovery-save-failed">
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.CircleX(20)}
+        </span>
+        <div className="wz-status-body">
+          <p className="wz-status-title">{t("discovery.saveFailedTitle", { n: saveFailures })}</p>
+          {failedIps.length > 0 && (
+            <ul className="es-failed">
+              {failedIps.map((ip) => (
+                <li key={ip} className="ui-mono">
+                  {ip}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="wz-status-text">{t("discovery.saveFailedHint")}</p>
+        </div>
+      </div>
+    );
+  } else if (completed && devicesFound.length === 0) {
+    result = (
+      <div className="wz-status wz-status--warning" data-test="discovery-none-found">
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.Info(20)}
+        </span>
+        <div className="wz-status-body">
+          <p>{t("discovery.noDevicesNetwork")}</p>
+          <button
+            type="button"
+            className="inline-link-button es-result-link"
+            onClick={handleOpenModal}
+            data-test="result-manual-add-button"
+          >
+            {t("discovery.helpManualAdd")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="es" data-test="empty-state">
@@ -128,10 +196,11 @@ export default function EmptyState() {
         </ol>
 
         <div className="es-actions">
+          {/* One primary action: the search; the manual setup is secondary */}
           <button
-            className="btn btn-outline es-cta es-cta--primary"
+            className="btn btn-primary es-cta"
             onClick={handleDiscovery}
-            disabled={isDiscovering}
+            aria-disabled={isDiscovering || undefined}
             aria-busy={isDiscovering}
             data-test="discover-button"
           >
@@ -143,36 +212,13 @@ export default function EmptyState() {
             {discoverLabel}
           </button>
 
-          {/* Progressive discovery results */}
-          {isDiscovering && devicesFound.length > 0 && (
-            <div className="es-progress" data-test="discovery-progress" aria-live="polite">
-              <p className="es-progress-stats">
-                {t("discovery.savedCount", { synced: stats.synced, discovered: stats.discovered })}
-              </p>
-              <ul className="es-found">
-                {devicesFound.map((device) => (
-                  <li key={device.device_id} className="es-found-item">
-                    <span
-                      className="es-found-icon"
-                      role="img"
-                      aria-label={t("discovery.deviceSaved")}
-                    >
-                      {Icon.Check(18)}
-                    </span>
-                    <div className="es-found-info">
-                      <div className="es-found-name">{device.name}</div>
-                      <div className="es-found-meta">
-                        {device.model} • <span className="ui-mono">{device.ip}</span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {/* Progress and outcome of the search: mounted empty, so every change is announced */}
+          <div className="es-result" role="status" data-test="discovery-result">
+            {result}
+          </div>
 
           <button
-            className="btn btn-outline es-cta es-cta--secondary"
+            className="btn btn-secondary es-cta"
             onClick={() => navigate("/setup-wizard")}
             data-test="setup-wizard-button"
           >

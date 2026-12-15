@@ -166,14 +166,47 @@ describe("useSettledPresetState", () => {
     expect(view.result.current.stateOf(1)).toBe("starting");
   });
 
-  it("a start ends after the timeout and then shows the speaker's state", () => {
+  it("a start that times out shows failed instead of falling back to idle", () => {
     const { view, wait, seen } = setup({ matched: null, state: "STOP_STATE" });
     act(() => view.result.current.start(1));
     wait(START_TIMEOUT_MS - 1);
     expect(view.result.current.stateOf(1)).toBe("starting");
+    expect(view.result.current.timedOut).toBeNull();
     wait(1);
+    expect(view.result.current.stateOf(1)).toBe("failed");
+    expect(view.result.current.timedOut).toBe(1);
+    expect(seen).toEqual(["starting", "failed"]);
+    // only the timed out row is affected
+    expect(view.result.current.stateOf(2)).toBe("idle");
+  });
+
+  it("a timed out preset that plays late shows playing", () => {
+    const { view, wait, props } = setup({ matched: null, state: "STOP_STATE" });
+    act(() => view.result.current.start(1));
+    wait(START_TIMEOUT_MS);
+    expect(view.result.current.stateOf(1)).toBe("failed");
+    view.rerender({ ...props, matched: 1, state: "PLAY_STATE" });
+    expect(view.result.current.stateOf(1)).toBe("playing");
+    expect(view.result.current.timedOut).toBeNull();
+  });
+
+  it("a new start (retry) or stop clears the timed out state", () => {
+    const { view, wait } = setup({ matched: null, state: "STOP_STATE" });
+    act(() => view.result.current.start(1));
+    wait(START_TIMEOUT_MS);
+    act(() => view.result.current.start(1));
+    expect(view.result.current.stateOf(1)).toBe("starting");
+    wait(START_TIMEOUT_MS);
+    act(() => view.result.current.stop());
     expect(view.result.current.stateOf(1)).toBe("idle");
-    expect(seen.at(-1)).toBe("idle");
+  });
+
+  it("a timed out state does not carry over to another device", () => {
+    const { view, wait, props } = setup({ matched: null, state: "STOP_STATE" });
+    act(() => view.result.current.start(1));
+    wait(START_TIMEOUT_MS);
+    view.rerender({ ...props, deviceId: "other-device" });
+    expect(view.result.current.stateOf(1)).toBe("idle");
   });
 
   it("a new source error ends the start, one shown before the click does not", () => {

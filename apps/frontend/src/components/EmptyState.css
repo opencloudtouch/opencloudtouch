@@ -96,7 +96,7 @@
   overflow-wrap: anywhere;
 }
 
-/* two identical outline CTAs; only the primary one turns solid blue on hover */
+/* one primary CTA (search, .btn-primary) and one secondary (manual setup, .btn-secondary) */
 .es-actions {
   width: 100%;
   display: flex;
@@ -110,20 +110,27 @@
   min-height: 48px;
   text-align: center;
 }
-.es-cta--primary:hover:not(:disabled) {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
+.es-cta[aria-disabled="true"] {
+  cursor: progress;
 }
-.es-cta--primary:hover:not(:disabled) .spinner-small {
-  border-top-color: var(--color-text-primary);
+
+/* the search result stays mounted (live region); empty it takes no room in the column */
+.es-result {
+  width: 100%;
+  text-align: left;
 }
-.es-cta--secondary:hover:not(:disabled) {
-  background: var(--bg-tertiary);
+.es-result:empty {
+  margin-top: -12px;
 }
-.es-cta .spinner-small {
-  border-color: rgba(var(--primary-rgb), 0.35);
-  border-top-color: var(--primary-text);
+.es-failed {
+  margin: var(--space-xs) 0;
+  padding-left: 1.2em;
+  font-size: var(--fs-md);
+  color: var(--text-primary);
+}
+.es-result-link {
+  align-self: flex-start;
+  margin-top: var(--space-xs);
 }
 
 .es-progress {

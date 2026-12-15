@@ -13,10 +13,10 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import { i18next } from "../../src/i18n";
 import { BrowserRouter } from "react-router";
 import React from "react";
-import * as ToastContextModule from "../../src/contexts/ToastContext";
 import { ToastProvider } from "../../src/contexts/ToastContext";
 import EmptyState from "../../src/components/EmptyState";
 import { QueryWrapper } from "../utils/reactQueryTestUtils";
@@ -37,6 +37,7 @@ const mockCancelDiscovery = vi.fn();
 let mockDiscoveryState = {
   isDiscovering: false,
   devicesFound: [] as { device_id: string; name: string }[],
+  failedIps: [] as string[],
   completed: false,
   error: null as string | null,
   errorKind: null as "failed" | "alreadyRunning" | null,
@@ -96,6 +97,7 @@ describe("EmptyState Component", () => {
     mockDiscoveryState = {
       isDiscovering: false,
       devicesFound: [],
+      failedIps: [],
       completed: false,
       error: null,
       errorKind: null,
@@ -184,9 +186,75 @@ describe("EmptyState Component", () => {
 
       renderWithProviders(<EmptyState />);
 
-      // Button should be disabled while discovering
+      // Busy pattern: aria-disabled keeps the focus on the button; a click does nothing
       const discoverButton = screen.getByRole("button", { name: /Searching.../i });
-      expect(discoverButton).toBeDisabled();
+      expect(discoverButton).toHaveAttribute("aria-disabled", "true");
+      expect(discoverButton).not.toBeDisabled();
+      fireEvent.click(discoverButton);
+      expect(mockStartDiscovery).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("DEV-09: the search result stays on the page", () => {
+    const resultRegion = () =>
+      document.querySelector<HTMLElement>('[data-test="discovery-result"]')!;
+
+    it("mounts an empty status region before any search", () => {
+      renderWithProviders(<EmptyState />);
+      expect(resultRegion()).toHaveAttribute("role", "status");
+      expect(resultRegion()).toBeEmptyDOMElement();
+    });
+
+    it("shows 'no devices found' with a manual IP action after an empty search", async () => {
+      mockDiscoveryState = { ...mockDiscoveryState, completed: true };
+      renderWithProviders(<EmptyState />);
+
+      expect(resultRegion()).toHaveTextContent(
+        "No devices found. Check if your devices are powered on and on the same network."
+      );
+      expect(
+        screen.getByRole("button", { name: i18next.t("discovery.searchAgain") })
+      ).toBeInTheDocument();
+      fireEvent.click(
+        within(resultRegion()).getByRole("button", { name: "Add device IPs manually" })
+      );
+      expect(await screen.findByText("Manual IP Configuration")).toBeInTheDocument();
+    });
+
+    it("lists devices that were found but could not be saved", () => {
+      mockDiscoveryState = {
+        ...mockDiscoveryState,
+        completed: true,
+        failedIps: ["192.168.1.50"],
+        stats: { discovered: 1, synced: 0, failed: 1 },
+      };
+      renderWithProviders(<EmptyState />);
+
+      expect(resultRegion()).toHaveTextContent(i18next.t("discovery.saveFailedTitle", { n: 1 }));
+      expect(resultRegion()).toHaveTextContent("192.168.1.50");
+      expect(resultRegion()).toHaveTextContent(i18next.t("discovery.saveFailedHint"));
+    });
+
+    it("shows a failed search in the page and offers to search again", () => {
+      mockDiscoveryState = { ...mockDiscoveryState, error: "Connection lost", errorKind: "failed" };
+      renderWithProviders(<EmptyState />);
+
+      expect(resultRegion()).toHaveTextContent("Error during device search. Please try again.");
+      fireEvent.click(screen.getByRole("button", { name: i18next.t("discovery.searchAgain") }));
+      expect(mockStartDiscovery).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("DEV-10: one primary action", () => {
+    it("the search is the only primary button, manual setup is secondary", () => {
+      renderWithProviders(<EmptyState />);
+
+      const search = screen.getByRole("button", { name: /Search for devices now/i });
+      const setup = screen.getByRole("button", { name: "Set up device manually" });
+      expect(search).toHaveClass("btn-primary");
+      expect(setup).toHaveClass("btn-secondary");
+      expect(setup).not.toHaveClass("btn-primary");
+      expect(document.querySelectorAll(".es .btn-primary")).toHaveLength(1);
     });
   });
 
@@ -302,13 +370,7 @@ describe("EmptyState Component", () => {
   // ---------------------------------------------------------------------------
 
   describe("BUG-16: 409 Conflict → info toast (not error)", () => {
-    it("shows info toast when discovery is already in progress", async () => {
-      const mockShowToast = vi.fn();
-      const useToastSpy = vi.spyOn(ToastContextModule, "useToast").mockReturnValue({
-        show: mockShowToast,
-        hide: vi.fn(),
-      });
-
+    it("shows an info (not an error) when discovery is already in progress", () => {
       // Set error state to simulate 409 conflict response
       mockDiscoveryState.error = "Discovery already in progress";
       mockDiscoveryState.errorKind = "alreadyRunning";
@@ -316,21 +378,10 @@ describe("EmptyState Component", () => {
 
       renderWithProviders(<EmptyState />);
 
-      // The useEffect fires with discoveryError and must call showToast with
-      // the "info" type (not "error") — this is BUG-16's actual assertion,
-      // not just "the component didn't crash".
-      await waitFor(() => {
-        expect(mockShowToast).toHaveBeenCalledWith(
-          "Device search already running. Please wait...",
-          "info"
-        );
-      });
-
-      // vi.clearAllMocks() (in this file's beforeEach and the global
-      // afterEach) clears call history but not the mocked implementation, so
-      // restore it explicitly to avoid leaking a fake useToast into later
-      // tests that rely on the real ToastProvider.
-      useToastSpy.mockRestore();
+      // DEV-09: the outcome is shown in the page's status region instead of a toast
+      const box = document.querySelector('[data-test="discovery-error"]')!;
+      expect(box).toHaveTextContent("Device search already running. Please wait...");
+      expect(box).not.toHaveClass("wz-status--error");
     });
   });
 

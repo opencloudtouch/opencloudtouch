@@ -278,6 +278,33 @@ describe("useDiscoveryStream - BUG-35: SSE URL must not be localhost", () => {
     expect(result.current.stats.failed).toBe(1);
   });
 
+  it("keeps the addresses of devices that failed to save after completion (DEV-09)", () => {
+    const { result } = renderHook(() => useDiscoveryStream(), {
+      wrapper: QueryWrapper,
+    });
+
+    act(() => {
+      result.current.startDiscovery();
+    });
+    const es = ControllableEventSource.instances[ControllableEventSource.instances.length - 1];
+
+    act(() => {
+      es!.emit("device_failed", JSON.stringify({ ip: "10.0.0.5", error: "timeout" }));
+      es!.emit("device_failed", JSON.stringify({ ip: "10.0.0.5", error: "timeout" }));
+      es!.emit("device_failed", JSON.stringify({ error: "no address" }));
+      es!.emit("completed", JSON.stringify({ discovered: 2, synced: 0, failed: 2 }));
+    });
+
+    expect(result.current.completed).toBe(true);
+    expect(result.current.failedIps).toEqual(["10.0.0.5"]);
+
+    // A new search starts with an empty result
+    act(() => {
+      result.current.startDiscovery();
+    });
+    expect(result.current.failedIps).toEqual([]);
+  });
+
   it("sets the error message from a well-formed error event and closes the connection", () => {
     const { result } = renderHook(() => useDiscoveryStream(), {
       wrapper: QueryWrapper,

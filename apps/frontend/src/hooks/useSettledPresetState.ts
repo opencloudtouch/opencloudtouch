@@ -3,7 +3,7 @@ import type { PresetRowState } from "../components/PresetRow";
 
 /** A restart (repeat, next track) passes STOP/BUFFERING for about 1-2 s: "playing" holds this long. */
 export const PAUSE_SETTLE_MS = 3000;
-/** "starting" ends at the latest after this; then the speaker's report applies. */
+/** "starting" ends at the latest after this; the row then shows "failed" until the preset plays or is retried. */
 export const START_TIMEOUT_MS = 20000;
 
 interface Settle {
@@ -17,6 +17,8 @@ interface Settle {
   /** The speaker reported BUFFERING since the start. Only a PLAY_STATE after it ends "starting": a
    * DLNA preset sends an early PLAY before its BUFFERING (measured on an ST10, 2026-12-10). */
   buffered: boolean;
+  /** The preset whose start ran into START_TIMEOUT_MS without playing: shown as "failed". */
+  timedOut: number | null;
 }
 
 const fresh = (id: string | undefined): Settle => ({
@@ -25,6 +27,7 @@ const fresh = (id: string | undefined): Settle => ({
   blocked: false,
   starting: null,
   buffered: false,
+  timedOut: null,
 });
 
 /**
@@ -50,6 +53,8 @@ export function useSettledPresetState(
   if (next.starting !== null && !next.buffered && playState === "BUFFERING_STATE")
     next = { ...next, buffered: true };
   if (playing && next.buffered && next.starting === matched) next = { ...next, starting: null };
+  // A late start still counts: the speaker plays the preset that timed out
+  if (playing && next.timedOut === matched) next = { ...next, timedOut: null };
   if (next !== stored) setStored(next);
 
   const pausing = next.held !== null && (playState === "STOP_STATE" || playState === "PAUSE_STATE");
@@ -62,7 +67,14 @@ export function useSettledPresetState(
   const starting = next.starting;
   useEffect(() => {
     if (starting === null) return;
-    const timer = setTimeout(() => setStored((s) => ({ ...s, starting: null })), START_TIMEOUT_MS);
+    // The outcome is never assumed: a start that did not reach PLAY_STATE in time shows "failed"
+    const timer = setTimeout(
+      () =>
+        setStored((s) =>
+          s.starting === null ? s : { ...s, starting: null, timedOut: s.starting }
+        ),
+      START_TIMEOUT_MS
+    );
     return () => clearTimeout(timer);
   }, [starting]);
 
@@ -77,14 +89,16 @@ export function useSettledPresetState(
         ...(s.id === deviceId ? s : fresh(deviceId)),
         starting: num,
         buffered: false,
+        timedOut: null,
       })),
     [deviceId]
   );
-  const stop = useCallback(() => setStored((s) => ({ ...s, starting: null })), []);
+  const stop = useCallback(() => setStored((s) => ({ ...s, starting: null, timedOut: null })), []);
   const release = useCallback(() => setStored((s) => ({ ...s, held: null, blocked: true })), []);
 
   const stateOf = (num: number): PresetRowState => {
     if (num === next.starting) return "starting";
+    if (num === next.timedOut) return "failed";
     if (num !== matched) return "idle";
     if (playState === "PLAY_STATE" || num === next.held) return "playing";
     if (playState === "BUFFERING_STATE") return "starting";
@@ -93,5 +107,5 @@ export function useSettledPresetState(
     return "idle";
   };
 
-  return { stateOf, start, stop, release };
+  return { stateOf, start, stop, release, timedOut: next.timedOut };
 }

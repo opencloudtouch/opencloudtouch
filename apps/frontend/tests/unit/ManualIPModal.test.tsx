@@ -109,4 +109,60 @@ describe("ManualIPModal", () => {
       expect(screen.getByText(i18next.t("manualIpModal.saveError"))).toBeInTheDocument()
     );
   });
+  describe("validation (DEV-13)", () => {
+    const textarea = () => screen.getByRole("textbox");
+    const errorText = (ips: string) => i18next.t("manualIpModal.invalidFormat", { ips });
+
+    it("does not validate on every keystroke", () => {
+      render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+      fireEvent.change(textarea(), { target: { value: "192." } });
+      expect(screen.queryByText(errorText("192."))).not.toBeInTheDocument();
+      expect(textarea()).not.toHaveAttribute("aria-invalid");
+    });
+
+    it("validates on blur and links the single error to the field", () => {
+      render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+      fireEvent.change(textarea(), { target: { value: "192." } });
+      fireEvent.blur(textarea());
+
+      expect(screen.getAllByText(errorText("192."))).toHaveLength(1);
+      expect(textarea()).toHaveAttribute("aria-invalid", "true");
+      const errorId = document.querySelector('[data-test="modal-validation-error"]')!.id;
+      expect(textarea().getAttribute("aria-describedby")!.split(" ")).toContain(errorId);
+    });
+
+    it("on Save shows the error once, does not save and focuses the field", () => {
+      render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+      fireEvent.change(textarea(), { target: { value: "192." } });
+      fireEvent.blur(textarea());
+      const save = screen.getByRole("button", { name: i18next.t("manualIpModal.save") });
+      save.focus();
+      fireEvent.click(save);
+
+      expect(screen.getAllByText(errorText("192."))).toHaveLength(1);
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(mockMutateAsync).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(textarea());
+      expect(textarea()).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("clears the error as soon as the input is valid again", () => {
+      render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+      fireEvent.change(textarea(), { target: { value: "192." } });
+      fireEvent.blur(textarea());
+      fireEvent.change(textarea(), { target: { value: "192.168.1.5" } });
+
+      expect(screen.queryByText(errorText("192."))).not.toBeInTheDocument();
+      expect(textarea()).not.toHaveAttribute("aria-invalid");
+    });
+
+    it("keeps the shown error unchanged while the input is still invalid", () => {
+      render(<ManualIPModal isOpen={true} onClose={mockOnClose} />);
+      fireEvent.change(textarea(), { target: { value: "192." } });
+      fireEvent.blur(textarea());
+      fireEvent.change(textarea(), { target: { value: "192.1" } });
+
+      expect(screen.getByText(errorText("192."))).toBeInTheDocument();
+    });
+  });
 });

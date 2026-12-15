@@ -4,7 +4,7 @@
  * Validates IP format and persists via the settings API.
  * Stage 5: markup moved onto the shared Modal (native <dialog>).
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useManualIPs, useSetManualIPs } from "../hooks/useSettings";
 import { getApiErrorMessage } from "../utils/apiErrors";
@@ -19,12 +19,23 @@ interface ManualIPModalProps {
   onClose: () => void;
 }
 
+const IP_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/;
+
+/** The entries of the field (comma or newline separated), without blanks. */
+function parseIps(value: string): string[] {
+  return value
+    .split(/[,\n]/)
+    .map((ip) => ip.trim())
+    .filter((ip) => ip.length > 0);
+}
+
 export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModalProps>) {
   const { t } = useTranslation();
   const [ipList, setIpList] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const { data: manualIPs = [] } = useManualIPs();
   const setManualIPs = useSetManualIPs();
@@ -39,43 +50,36 @@ export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModa
     }
   }, [isOpen]); // eslint-disable-line @eslint-react/exhaustive-deps
 
-  // REFACT-135: Real-time validation as user types
-  const handleIpListChange = (value: string) => {
-    setIpList(value);
-    setValidationError(null);
-
-    const ips = value
-      .split(/[,\n]/)
-      .map((ip) => ip.trim())
-      .filter((ip) => ip.length > 0);
-
-    if (ips.length > 0) {
-      const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
-      const invalidIPs = ips.filter((ip) => !ipRegex.test(ip));
-      if (invalidIPs.length > 0) {
-        setValidationError(t("manualIpModal.invalidFormat", { ips: invalidIPs.join(", ") }));
-      }
-    }
+  /** The validation message for the value, null when every entry is a valid address. */
+  const validate = (value: string): string | null => {
+    const invalidIPs = parseIps(value).filter((ip) => !IP_REGEX.test(ip));
+    return invalidIPs.length > 0
+      ? t("manualIpModal.invalidFormat", { ips: invalidIPs.join(", ") })
+      : null;
   };
 
+  // Validation runs on blur and on Save, never per keystroke: typing "192." must not report an error.
+  // A shown error only disappears while typing once the input is valid again.
+  const handleIpListChange = (value: string) => {
+    setIpList(value);
+    if (validationError && validate(value) === null) setValidationError(null);
+  };
+
+  const handleBlur = () => setValidationError(validate(ipList));
+
   const handleSaveIPs = async () => {
+    if (setManualIPs.isPending) return;
     setError(null);
     setSuccess(false);
 
-    // Parse IPs (comma or newline separated)
-    const ips = ipList
-      .split(/[,\n]/)
-      .map((ip) => ip.trim())
-      .filter((ip) => ip.length > 0);
-
-    // Basic IP validation
-    const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
-    const invalidIPs = ips.filter((ip) => !ipRegex.test(ip));
-
-    if (invalidIPs.length > 0) {
-      setError(t("manualIpModal.invalidFormat", { ips: invalidIPs.join(", ") }));
+    const invalid = validate(ipList);
+    if (invalid) {
+      // One error, under the field: the field gets the focus so it is read with its error
+      setValidationError(invalid);
+      textareaRef.current?.focus();
       return;
     }
+    const ips = parseIps(ipList);
 
     try {
       await setManualIPs.mutateAsync(ips);
@@ -122,8 +126,10 @@ export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModa
 
         <div className="ui-field">
           <textarea
+            ref={textareaRef}
             value={ipList}
             onChange={(e) => handleIpListChange(e.target.value)}
+            onBlur={handleBlur}
             placeholder={t("manualIpModal.placeholder")}
             rows={6}
             maxLength={600}
@@ -137,19 +143,20 @@ export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModa
             spellCheck={false}
           />
 
-          {/* REFACT-135: Real-time validation feedback */}
-          {validationError && (
-            <div
-              id="ip-validation-error"
-              className="ui-field-error modal-validation-error"
-              role="alert"
-              aria-live="polite"
-              data-test="modal-validation-error"
-            >
-              {Icon.CircleX(16)}
-              <span>{validationError}</span>
-            </div>
-          )}
+          {/* The only place of the validation error; mounted empty so a new error is announced */}
+          <div
+            id="ip-validation-error"
+            className={validationError ? "ui-field-error modal-validation-error" : undefined}
+            role="alert"
+            data-test="modal-validation-error"
+          >
+            {validationError && (
+              <>
+                {Icon.CircleX(16)}
+                <span>{validationError}</span>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="wz-status" id="manual-ip-hint">
@@ -196,7 +203,8 @@ export default function ManualIPModal({ isOpen, onClose }: Readonly<ManualIPModa
         <button
           className="btn btn-primary"
           onClick={handleSaveIPs}
-          disabled={setManualIPs.isPending}
+          // Busy pattern: aria-disabled keeps the focus on the button while the save runs
+          aria-disabled={setManualIPs.isPending || undefined}
           aria-busy={setManualIPs.isPending}
           data-test="save-button"
         >

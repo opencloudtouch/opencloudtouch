@@ -17,6 +17,7 @@ import { render, screen, fireEvent, waitFor, act, within } from "@testing-librar
 import { i18next } from "../../src/i18n";
 import { MemoryRouter } from "react-router";
 import Devices from "../../src/pages/Devices";
+import { START_TIMEOUT_MS } from "../../src/hooks/useSettledPresetState";
 import { deleteDeviceById } from "../../src/api/devices";
 import { dissolveStereoPair } from "../../src/api/stereoPairs";
 import { markDeviceOffline, _resetOfflineStore } from "../../src/api/offlineDeviceStore";
@@ -1877,6 +1878,106 @@ describe("Devices Page", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Preset 1 (SWR3) could not be started. Tap it to try again."
       );
+    });
+
+    // The page's own status region (mounted empty, outside the keyed card)
+    const pageStatus = () => document.querySelector<HTMLElement>('.dv-device > [role="status"]')!;
+    const rerenderWith = (view: ReturnType<typeof render>, np: Record<string, unknown> | null) => {
+      mockNowPlayingState = np;
+      view.rerender(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+    };
+
+    it("announces a preset as playing only when its row reaches playing (PLAY-05)", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      const view = render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      await waitFor(() => expect(screen.getByTestId("preset-1-play")).toBeInTheDocument());
+      expect(pageStatus()).toHaveTextContent("");
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("preset-1-play"));
+      });
+      // The request returned, the row still says starting: no "is playing" yet
+      expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "starting");
+      expect(pageStatus()).not.toHaveTextContent("is playing");
+      expect(pageStatus().textContent).not.toBe("");
+
+      rerenderWith(view, {
+        source: "INTERNET_RADIO",
+        state: "BUFFERING_STATE",
+        station_name: "SWR3",
+      });
+      expect(pageStatus()).not.toHaveTextContent("is playing");
+
+      rerenderWith(view, { source: "INTERNET_RADIO", state: "PLAY_STATE", station_name: "SWR3" });
+      expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "playing");
+      await waitFor(() => expect(pageStatus()).toHaveTextContent("SWR3 is playing (preset 1)"));
+    });
+
+    it("a resumed preset is announced as playing only once the speaker plays (PLAY-05)", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      mockNowPlayingState = {
+        source: "INTERNET_RADIO",
+        state: "PAUSE_STATE",
+        station_name: "SWR3",
+      };
+      const view = render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "paused")
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("preset-1-play"));
+      });
+      expect(devicesApi.togglePlayPause).toHaveBeenCalledTimes(1);
+      expect(pageStatus()).not.toHaveTextContent("is playing");
+
+      rerenderWith(view, { source: "INTERNET_RADIO", state: "PLAY_STATE", station_name: "SWR3" });
+      await waitFor(() => expect(pageStatus()).toHaveTextContent("SWR3 is playing (preset 1)"));
+    });
+
+    it("a start that times out shows and announces failed, not idle (PLAY-06)", async () => {
+      vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+      await renderDevices();
+      await waitFor(() => expect(screen.getByTestId("preset-1-play")).toBeInTheDocument());
+
+      vi.useFakeTimers();
+      try {
+        await act(async () => {
+          fireEvent.click(screen.getByTestId("preset-1-play"));
+        });
+        expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "starting");
+        act(() => vi.advanceTimersByTime(START_TIMEOUT_MS));
+      } finally {
+        vi.useRealTimers();
+      }
+
+      expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "failed");
+      await waitFor(() =>
+        expect(pageStatus()).toHaveTextContent(
+          "Preset 1 (SWR3) could not be started. Tap it to try again."
+        )
+      );
+      // A polite announcement, not an alert
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+      // Tapping the failed row retries the start
+      vi.mocked(devicesApi.playPreset).mockClear();
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("preset-1-play"));
+      });
+      expect(devicesApi.playPreset).toHaveBeenCalledWith("AABBCC123456", 1);
+      expect(screen.getByTestId("preset-1-play")).toHaveAttribute("data-state", "starting");
     });
 
     it("shows previous and next for Bluetooth and sends the keys", async () => {
