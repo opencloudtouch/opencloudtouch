@@ -1,6 +1,6 @@
 /**
  * Step 5: Config Modification (tracker step 4, "Verbindung")
- * Logic, props, API calls and t() keys unchanged. Markup/classNames/icons only.
+ * Address, detection and result live in the wizard memory; the change can be applied again, Back is locked while it runs.
  * Additive attributes on #oct-url: inputMode, autoCapitalize, spellCheck, aria-invalid.
  */
 import { useState, useEffect } from "react";
@@ -20,6 +20,7 @@ import "./wizard-base.css";
 import "./Step5ConfigModification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
 import { isApiErrorInstance } from "../../api/types";
+import { useWizardState } from "../../hooks/useWizardState";
 
 interface Step5Props {
   deviceId: string;
@@ -63,20 +64,28 @@ export default function Step5ConfigModification({
   onStrategyDetected,
 }: Readonly<Step5Props>) {
   const { t } = useTranslation();
-  const [customUrl, setCustomUrl] = useState(octUrl);
+  // Address, detection and result live in the wizard memory: going back shows them as they were left
+  const [customUrl, setCustomUrl] = useWizardState("config:url", octUrl);
   const [validationError, setValidationError] = useState("");
   const [modifying, setModifying] = useState(false);
-  const [modifyData, setModifyData] = useState<ModifyConfigResponse | null>(null);
-  const [error, setError] = useState("");
+  const [modifyData, setModifyData] = useWizardState<ModifyConfigResponse | null>(
+    "config:result",
+    null
+  );
+  const [error, setError] = useWizardState("config:error", "");
   const [showDiff, setShowDiff] = useState(false);
-  const [strategy, setStrategy] = useState<DetectStrategyResponse | null>(null);
-  const [detecting, setDetecting] = useState(true);
+  const [strategy, setStrategy] = useWizardState<DetectStrategyResponse | null>(
+    "config:strategy",
+    null
+  );
+  const [detecting, setDetecting] = useState(strategy === null);
   const [dnsWarning, setDnsWarning] = useState<ValidateHostnameResponse | null>(null);
-  const [serverIp, setServerIp] = useState<string | null>(null);
+  const [serverIp, setServerIp] = useWizardState<string | null>("config:serverIp", null);
   const [bypassDnsCheck, setBypassDnsCheck] = useState(false);
 
-  // Auto-detect strategy and fill server URL on mount
+  // Auto-detect strategy and fill server URL on the first visit (a later visit keeps what the user typed)
   useEffect(() => {
+    if (strategy) return;
     const init = async () => {
       setDetecting(true);
       try {
@@ -267,7 +276,10 @@ export default function Step5ConfigModification({
       warning={strategy?.proxy_available ? undefined : t("setup.wizard.step5.warningNoProxy")}
       onNext={onNext}
       onPrevious={onPrevious}
-      isNextDisabled={detecting || (!strategy?.proxy_available && !modifyData?.success)}
+      isPreviousDisabled={modifying}
+      isNextDisabled={
+        detecting || modifying || (!strategy?.proxy_available && !modifyData?.success)
+      }
       nextDisabledReason={
         detecting
           ? t("setup.wizard.step5.nextDisabledDetecting")
@@ -418,7 +430,7 @@ export default function Step5ConfigModification({
             </div>
 
             <button
-              className="btn btn-primary config-modify-btn"
+              className={`btn ${modifyData?.success ? "btn-secondary" : "btn-primary"} config-modify-btn`}
               onClick={() => handleModifyConfig()}
               disabled={modifying || !customUrl}
             >
@@ -429,7 +441,10 @@ export default function Step5ConfigModification({
                 </>
               ) : (
                 <>
-                  {Icon.Settings(20)} {t("setup.wizard.step5.btnApply")}
+                  {Icon.Settings(20)}{" "}
+                  {modifyData?.success
+                    ? t("setup.wizard.step5.btnApplyAgain")
+                    : t("setup.wizard.step5.btnApply")}
                 </>
               )}
             </button>

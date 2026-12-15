@@ -1,7 +1,8 @@
 /**
  * Step 4: Backup Creation (tracker step 3)
- * Creates the backup via the API (Next stays `isNextDisabled={creating}`). The action button stays visible until a
- * backup succeeded: after a failure it turns into a "Retry" button, so the attempt can be repeated without leaving the step.
+ * Creates the backup via the API (Back and Next are locked while it runs). The action button always stays visible:
+ * after a failure it turns into "Retry", after a success into the secondary "Create another backup".
+ * The result lives in the wizard memory, so going back shows it as it was left.
  * While `error` is set a warning hint is shown above the action bar (key setup.wizard.step4.nextWarning).
  * The failed state also recolours Next via `.wizard-step:has(.backup-error)` in Step4Backup.css.
  */
@@ -13,6 +14,7 @@ import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step4Backup.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import { useWizardState } from "../../hooks/useWizardState";
 
 /** Format seconds into human-readable "Xm Ys" / "Xs" using i18n */
 function formatDuration(
@@ -47,8 +49,9 @@ export default function Step4Backup({
 }: Readonly<Step4Props>) {
   const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
-  const [backupData, setBackupData] = useState<BackupResponse | null>(null);
-  const [error, setError] = useState("");
+  const [backupData, setBackupData] = useWizardState<BackupResponse | null>("backup:data", null);
+  const [error, setError] = useWizardState("backup:error", "");
+  const done = Boolean(backupData?.success);
 
   const handleCreateBackup = async () => {
     setCreating(true);
@@ -74,6 +77,10 @@ export default function Step4Backup({
     }
   };
 
+  let backupButtonLabel = t("setup.wizard.step4.btnCreate");
+  if (error) backupButtonLabel = t("common.retry");
+  else if (done) backupButtonLabel = t("setup.wizard.step4.btnCreateAgain");
+
   return (
     <WizardStep
       stepNumber={3}
@@ -82,34 +89,33 @@ export default function Step4Backup({
       warning={t("setup.wizard.step4.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
+      isPreviousDisabled={creating}
       isNextDisabled={creating}
     >
       <div className="backup">
-        {/* Backup Action: shown until a backup succeeded, so a failed attempt can be repeated */}
-        {!backupData?.success && (
-          <div className="backup-selection">
-            <h3 className="backup-title">{t("setup.wizard.step4.sectionTitle")}</h3>
-            <p className="backup-info">{t("setup.wizard.step4.backupInfo")}</p>
+        {/* Backup Action: always shown, so a failed attempt can be retried and a finished one repeated
+            (a new backup never overwrites an earlier one) */}
+        <div className="backup-selection">
+          <h3 className="backup-title">{t("setup.wizard.step4.sectionTitle")}</h3>
+          <p className="backup-info">{t("setup.wizard.step4.backupInfo")}</p>
 
-            <button
-              className="btn btn-primary backup-create-btn"
-              onClick={handleCreateBackup}
-              disabled={creating}
-            >
-              {creating ? (
-                <>
-                  <span className="spinner-small" />
-                  {t("setup.wizard.step4.btnCreating")}
-                </>
-              ) : (
-                <>
-                  {error ? Icon.Rotate() : Icon.Save()}{" "}
-                  {error ? t("common.retry") : t("setup.wizard.step4.btnCreate")}
-                </>
-              )}
-            </button>
-          </div>
-        )}
+          <button
+            className={`btn ${done ? "btn-secondary" : "btn-primary"} backup-create-btn`}
+            onClick={handleCreateBackup}
+            disabled={creating}
+          >
+            {creating ? (
+              <>
+                <span className="spinner-small" />
+                {t("setup.wizard.step4.btnCreating")}
+              </>
+            ) : (
+              <>
+                {error ? Icon.Rotate() : Icon.Save()} {backupButtonLabel}
+              </>
+            )}
+          </button>
+        </div>
 
         {/* Backup Progress/Error */}
         {creating && (

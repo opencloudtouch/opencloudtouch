@@ -62,7 +62,8 @@ describe("Setup Wizard — NTP step (#469)", () => {
       .should("deep.equal", { device_ip: DEVICE_IP, ntp_server: "ntp.example.local" });
 
     cy.get(".ntp-success").should("be.visible");
-    cy.get("#ntp-server").should("not.exist");
+    // The field stays, so the server can be applied again (plan W8)
+    cy.get(".ntp-patch-btn").should("contain.text", "Apply NTP server again");
     // Skipping after a successful patch would discard it, so Skip is gone.
     cy.contains("button", /skip/i).should("not.exist");
     cy.contains("button", /^next/i).should("not.be.disabled").click();

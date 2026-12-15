@@ -1,6 +1,6 @@
 /**
  * Step 7: NTP Server Patch (optional, skippable), tracker step 6 "NTP"
- * Props, hooks, API call and t() keys unchanged. Markup/classNames/icons only.
+ * Server and result live in the wizard memory; the server can be applied again, Back is locked while it runs.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,21 +10,32 @@ import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step7NtpPatch.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import { useWizardState } from "../../hooks/useWizardState";
 
 interface Step7Props {
   readonly deviceIp: string;
   readonly onNext: (ntpServer: string | null) => void;
   readonly onPrevious: () => void;
+  /** Called after every patch attempt: the speaker needs a new restart and check. */
+  readonly onPatched?: () => void;
 }
 
 const DEFAULT_NTP_SERVER = "pool.ntp.org";
 
-export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly<Step7Props>) {
+export default function Step7NtpPatch({
+  deviceIp,
+  onNext,
+  onPrevious,
+  onPatched,
+}: Readonly<Step7Props>) {
   const { t } = useTranslation();
-  const [ntpServer, setNtpServer] = useState(DEFAULT_NTP_SERVER);
+  const [ntpServer, setNtpServer] = useWizardState("ntp:server", DEFAULT_NTP_SERVER);
   const [patching, setPatching] = useState(false);
-  const [result, setResult] = useState<PatchNtpResponse | null>(null);
-  const [error, setError] = useState("");
+  const [result, setResult] = useWizardState<PatchNtpResponse | null>("ntp:result", null);
+  const [error, setError] = useWizardState("ntp:error", "");
+  // The server the speaker got: the field may be edited afterwards without applying it
+  const [appliedServer, setAppliedServer] = useWizardState<string | null>("ntp:applied", null);
+  const done = Boolean(result?.success);
 
   const handlePatch = async () => {
     setPatching(true);
@@ -33,11 +44,13 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
       const trimmed = ntpServer.trim();
       const res = await patchNtp({ device_ip: deviceIp, ntp_server: trimmed });
       setResult(res);
-      if (!res.success) setError(t("errors.unknown"));
+      if (res.success) setAppliedServer(trimmed);
+      else setError(t("errors.unknown"));
     } catch (err) {
       setError(userErrorMessage(err));
     } finally {
       setPatching(false);
+      onPatched?.();
     }
   };
 
@@ -46,10 +59,11 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
       stepNumber={6}
       title={t("setup.wizard.step7.title")}
       description={t("setup.wizard.step7.description")}
-      onNext={() => onNext(ntpServer.trim())}
+      onNext={() => onNext(appliedServer)}
       onPrevious={onPrevious}
-      onSkip={result?.success ? undefined : () => onNext(null)}
-      isNextDisabled={!result?.success}
+      isPreviousDisabled={patching}
+      onSkip={done ? undefined : () => onNext(null)}
+      isNextDisabled={patching || !done}
       nextDisabledReason={t("setup.wizard.step7.nextDisabled")}
     >
       <div className="ntp-patch">
@@ -60,42 +74,41 @@ export default function Step7NtpPatch({ deviceIp, onNext, onPrevious }: Readonly
           <span className="ntp-optional-text">{t("setup.wizard.step7.optionalNotice")}</span>
         </output>
 
-        {!result?.success && (
-          <div className="ntp-input-group wz-field">
-            <label htmlFor="ntp-server" className="ntp-label wz-label">
-              {t("setup.wizard.step7.serverLabel")}
-            </label>
-            <input
-              id="ntp-server"
-              type="text"
-              className="ntp-input"
-              value={ntpServer}
-              onChange={(e) => setNtpServer(e.target.value)}
-              placeholder={DEFAULT_NTP_SERVER}
-              inputMode="url"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-            <small className="ntp-hint wz-hint">{t("setup.wizard.step7.serverHint")}</small>
+        <div className="ntp-input-group wz-field">
+          <label htmlFor="ntp-server" className="ntp-label wz-label">
+            {t("setup.wizard.step7.serverLabel")}
+          </label>
+          <input
+            id="ntp-server"
+            type="text"
+            className="ntp-input"
+            value={ntpServer}
+            onChange={(e) => setNtpServer(e.target.value)}
+            placeholder={DEFAULT_NTP_SERVER}
+            inputMode="url"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+          <small className="ntp-hint wz-hint">{t("setup.wizard.step7.serverHint")}</small>
 
-            <button
-              className="btn btn-primary ntp-patch-btn"
-              onClick={handlePatch}
-              disabled={patching || !ntpServer.trim()}
-            >
-              {patching ? (
-                <>
-                  <span className="spinner-small" />
-                  {t("setup.wizard.step7.btnPatching")}
-                </>
-              ) : (
-                <>
-                  {Icon.Clock(20)} {t("setup.wizard.step7.btnPatch")}
-                </>
-              )}
-            </button>
-          </div>
-        )}
+          <button
+            className={`btn ${done ? "btn-secondary" : "btn-primary"} ntp-patch-btn`}
+            onClick={handlePatch}
+            disabled={patching || !ntpServer.trim()}
+          >
+            {patching ? (
+              <>
+                <span className="spinner-small" />
+                {t("setup.wizard.step7.btnPatching")}
+              </>
+            ) : (
+              <>
+                {Icon.Clock(20)}{" "}
+                {done ? t("setup.wizard.step7.btnPatchAgain") : t("setup.wizard.step7.btnPatch")}
+              </>
+            )}
+          </button>
+        </div>
 
         {error && (
           <div className="ntp-error wz-status wz-status--error" role="alert">

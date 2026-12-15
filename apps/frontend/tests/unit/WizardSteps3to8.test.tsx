@@ -5,10 +5,11 @@
  * covers the useTranslation / t() calls added in the i18n migration.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
+import { render, screen, act, waitFor, fireEvent } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 import { i18next } from "../../src/i18n";
+import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 
 // Mock the wizard API to prevent async state updates during render
 vi.mock("../../src/api/wizard", () => ({
@@ -536,5 +537,277 @@ describe("Step9Completion — render", () => {
     expect(screen.getByText("No backup created")).toBeInTheDocument();
     expect(screen.getByText(/No backup of your device was created/i)).toBeInTheDocument();
     expect(screen.queryByText("/backup/remote_services.bak")).not.toBeInTheDocument();
+  });
+});
+
+// ------------------------------------------------------------------
+// Going back and forth (plan W8): each step comes back as it was left, its action can be repeated,
+// and Back is locked while the action runs.
+// ------------------------------------------------------------------
+describe("wizard steps keep their result when the user comes back", () => {
+  const api = async () => {
+    const mod = await import("../../src/api/wizard");
+    const mocked = (fn: unknown) => fn as ReturnType<typeof vi.fn>;
+    return {
+      checkPorts: mocked(mod.checkPorts),
+      createBackup: mocked(mod.createBackup),
+      detectStrategy: mocked(mod.detectStrategy),
+      modifyConfig: mocked(mod.modifyConfig),
+      validateHostname: mocked(mod.validateHostname),
+      modifyHosts: mocked(mod.modifyHosts),
+      patchNtp: mocked(mod.patchNtp),
+    };
+  };
+  /** Renders a step inside the wizard memory; `unmount` stands for leaving the step. */
+  const renderInWizard = (memory: Map<string, unknown>, ui: React.ReactElement) =>
+    render(<WizardMemoryContext value={memory}>{ui}</WizardMemoryContext>);
+  const click = async (name: RegExp) => {
+    await act(async () => {
+      screen.getByRole("button", { name }).click();
+    });
+  };
+
+  it("Step 2 (start and SSH) keeps the check and the choice, and can check again", async () => {
+    const { checkPorts } = await api();
+    checkPorts.mockResolvedValue({ success: true, has_ssh: true, message: "ok" });
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
+    const ui = (
+      <Step3
+        deviceIp="192.168.1.1"
+        deviceName="SoundTouch 10"
+        onSSHDecision={vi.fn()}
+        onPrevious={vi.fn()}
+      />
+    );
+    const memory = new Map<string, unknown>();
+    const first = renderInWizard(memory, ui);
+    await click(/Check now/i);
+    await click(/Enable SSH permanently/i);
+    first.unmount();
+
+    renderInWizard(memory, ui);
+    expect(screen.getByText(/SSH available/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Enable SSH permanently/i })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+    checkPorts.mockClear();
+    await click(/Check again/i);
+    expect(checkPorts).toHaveBeenCalledTimes(1);
+  });
+
+  it("Step 2 locks Back and Next while the check runs", async () => {
+    const { checkPorts } = await api();
+    checkPorts.mockResolvedValueOnce({ success: true, has_ssh: true, message: "ok" });
+    const { default: Step3 } = await import("../../src/components/wizard/Step3PowerCycle");
+    renderInWizard(
+      new Map(),
+      <Step3
+        deviceIp="192.168.1.1"
+        deviceName="SoundTouch 10"
+        onSSHDecision={vi.fn()}
+        onPrevious={vi.fn()}
+      />
+    );
+    await click(/Check now/i);
+    await click(/Enable SSH permanently/i);
+    checkPorts.mockReturnValueOnce(new Promise(() => {}));
+    await click(/Check again/i);
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+  });
+
+  const backupResult = {
+    success: true,
+    message: "OK",
+    volumes: [
+      {
+        volume: "rootfs",
+        path: "/media/usb1/oct-backup/ST-20261215-103000-rootfs.tar",
+        size_mb: 1,
+        duration_seconds: 2,
+      },
+    ],
+    total_size_mb: 1,
+    total_duration_seconds: 2,
+  };
+  const backupStep = async () => {
+    const { default: Step4 } = await import("../../src/components/wizard/Step4Backup");
+    return (
+      <Step4
+        deviceId="device-1"
+        deviceIp="192.168.1.1"
+        deviceName="SoundTouch 10"
+        onNext={vi.fn()}
+        onPrevious={vi.fn()}
+        onBackupComplete={vi.fn()}
+      />
+    );
+  };
+
+  it("Step 3 (backup) keeps the result and files, and can create another backup", async () => {
+    const { createBackup } = await api();
+    createBackup.mockResolvedValue(backupResult);
+    const ui = await backupStep();
+    const memory = new Map<string, unknown>();
+    const first = renderInWizard(memory, ui);
+    await click(/create backup/i);
+    first.unmount();
+
+    renderInWizard(memory, ui);
+    expect(screen.getByText("/media/usb1/oct-backup/ST-20261215-103000-rootfs.tar")).toBeVisible();
+    createBackup.mockClear();
+    await click(/create another backup/i);
+    expect(createBackup).toHaveBeenCalledTimes(1);
+  });
+
+  it("Step 3 locks Back while the backup runs", async () => {
+    const { createBackup } = await api();
+    createBackup.mockReturnValue(new Promise(() => {}));
+    renderInWizard(new Map(), await backupStep());
+    await click(/create backup/i);
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+  });
+
+  const configStep = async () => {
+    const { default: Step5 } = await import("../../src/components/wizard/Step5ConfigModification");
+    return (
+      <Step5
+        deviceId="device-1"
+        deviceIp="192.168.1.1"
+        octUrl="http://192.168.1.50:7777"
+        onNext={vi.fn()}
+        onPrevious={vi.fn()}
+        onConfigModified={vi.fn()}
+      />
+    );
+  };
+  const reachableHost = {
+    resolvable: true,
+    resolved_ip: "192.168.1.60",
+    matches_expected: null,
+    oct_reachable: true,
+    error: null,
+    oct_error: null,
+  };
+
+  it("Step 4 (configuration) keeps the typed address and the result, and can apply again", async () => {
+    const { modifyConfig, validateHostname, detectStrategy } = await api();
+    validateHostname.mockResolvedValue(reachableHost);
+    modifyConfig.mockResolvedValue({
+      success: true,
+      old_url: "https://streaming.bose.com",
+      new_url: "http://192.168.1.60:7777",
+      backup_path: null,
+      diff: null,
+    });
+    const ui = await configStep();
+    const memory = new Map<string, unknown>();
+    const first = renderInWizard(memory, ui);
+    const input = await screen.findByLabelText(/Server URL/i);
+    fireEvent.change(input, { target: { value: "192.168.1.60" } });
+    await click(/Apply configuration/i);
+    expect(modifyConfig).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    detectStrategy.mockClear();
+    renderInWizard(memory, ui);
+    expect(detectStrategy).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Server URL/i)).toHaveValue("192.168.1.60");
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+    await click(/Apply configuration again/i);
+    expect(modifyConfig).toHaveBeenCalledTimes(2);
+  });
+
+  it("Step 4 locks Back while the change runs", async () => {
+    const { modifyConfig, validateHostname } = await api();
+    validateHostname.mockResolvedValue(reachableHost);
+    modifyConfig.mockReturnValue(new Promise(() => {}));
+    renderInWizard(new Map(), await configStep());
+    await screen.findByLabelText(/Server URL/i);
+    await click(/Apply configuration/i);
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+  });
+
+  const hostsStep = async () => {
+    const { default: Step6 } = await import("../../src/components/wizard/Step6HostsModification");
+    return (
+      <Step6
+        deviceId="device-1"
+        deviceIp="192.168.1.1"
+        octIp="192.168.1.50"
+        onNext={vi.fn()}
+        onPrevious={vi.fn()}
+        onHostsModified={vi.fn()}
+      />
+    );
+  };
+
+  it("Step 5 (hosts) keeps the options and the result, and can change the file again", async () => {
+    const { modifyHosts } = await api();
+    modifyHosts.mockResolvedValue({ success: true, diff: "+ bmx.bose.com", backup_path: null });
+    const ui = await hostsStep();
+    const memory = new Map<string, unknown>();
+    const first = renderInWizard(memory, ui);
+    fireEvent.click(screen.getByLabelText("update.bose.com"));
+    await click(/Modify hosts file now/i);
+    first.unmount();
+
+    renderInWizard(memory, ui);
+    expect(screen.getByLabelText("update.bose.com")).toBeChecked();
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+    modifyHosts.mockClear();
+    await click(/Modify hosts file again/i);
+    expect(modifyHosts).toHaveBeenCalledWith(expect.objectContaining({ include_optional: true }));
+  });
+
+  it("Step 5 locks Back while the change runs", async () => {
+    const { modifyHosts } = await api();
+    modifyHosts.mockReturnValue(new Promise(() => {}));
+    renderInWizard(new Map(), await hostsStep());
+    await click(/Modify hosts file now/i);
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
+  });
+
+  it("Step 6 (time server) keeps the server and the result, and can apply it again", async () => {
+    const { patchNtp } = await api();
+    patchNtp.mockResolvedValue({ success: true, message: "NTP server set to time.example" });
+    const onPatched = vi.fn();
+    const onNext = vi.fn();
+    const { default: Step7 } = await import("../../src/components/wizard/Step7NtpPatch");
+    const ui = (
+      <Step7 deviceIp="192.168.1.1" onNext={onNext} onPrevious={vi.fn()} onPatched={onPatched} />
+    );
+    const memory = new Map<string, unknown>();
+    const first = renderInWizard(memory, ui);
+    fireEvent.change(screen.getByLabelText(/NTP server/i), { target: { value: "time.example" } });
+    await click(/Apply NTP server/i);
+    expect(onPatched).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    renderInWizard(memory, ui);
+    expect(screen.getByText("NTP server set to time.example")).toBeInTheDocument();
+    expect(screen.getByLabelText(/NTP server/i)).toHaveValue("time.example");
+    await click(/Apply NTP server again/i);
+    expect(patchNtp).toHaveBeenLastCalledWith({
+      device_ip: "192.168.1.1",
+      ntp_server: "time.example",
+    });
+    expect(onPatched).toHaveBeenCalledTimes(2);
+    await click(/next/i);
+    expect(onNext).toHaveBeenCalledWith("time.example");
+  });
+
+  it("Step 6 locks Back while the change runs", async () => {
+    const { patchNtp } = await api();
+    patchNtp.mockReturnValue(new Promise(() => {}));
+    const { default: Step7 } = await import("../../src/components/wizard/Step7NtpPatch");
+    renderInWizard(
+      new Map(),
+      <Step7 deviceIp="192.168.1.1" onNext={vi.fn()} onPrevious={vi.fn()} />
+    );
+    await click(/Apply NTP server/i);
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled();
   });
 });

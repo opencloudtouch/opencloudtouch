@@ -1,12 +1,13 @@
 /**
  * Step 2: USB Preparation (tracker step 1)
- * Logic, props, API call and t() keys unchanged. Markup/classNames/icons only.
+ * The checkboxes and the chosen platform live in the wizard memory, so going back shows them as they were left.
  */
 import { useState, useEffect } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
 import { getModelInstructions, type ModelInstructions } from "../../api/setup";
+import { useWizardState } from "../../hooks/useWizardState";
 import "./wizard-base.css";
 import "./Step2USBPreparation.css";
 
@@ -52,8 +53,10 @@ export default function Step2USBPreparation({
   onPrevious,
 }: Readonly<Step2Props>) {
   const { t, i18n } = useTranslation();
-  const [platform, setPlatform] = useState<Platform>(detectPlatform);
-  const [usbReady, setUsbReady] = useState(false);
+  const [platform, setPlatform] = useWizardState<Platform>("usb:platform", detectPlatform());
+  const [fat32Checked, setFat32Checked] = useWizardState("usb:fat32", false);
+  const [fileChecked, setFileChecked] = useWizardState("usb:fileEmpty", false);
+  const [usbReady, setUsbReady] = useWizardState("usb:ready", false);
   const [instructions, setInstructions] = useState<ModelInstructions | null>(null);
 
   useEffect(() => {
@@ -271,11 +274,21 @@ export default function Step2USBPreparation({
           </h3>
           <div className="usb-checklist">
             <label className="usb-checklist-item">
-              <input type="checkbox" className="ui-check" />
+              <input
+                type="checkbox"
+                className="ui-check"
+                checked={fat32Checked}
+                onChange={(e) => setFat32Checked(e.target.checked)}
+              />
               <span>{t("setup.wizard.step2.checkFat32")}</span>
             </label>
             <label className="usb-checklist-item">
-              <input type="checkbox" className="ui-check" />
+              <input
+                type="checkbox"
+                className="ui-check"
+                checked={fileChecked}
+                onChange={(e) => setFileChecked(e.target.checked)}
+              />
               <span>{t("setup.wizard.step2.checkFileEmpty")}</span>
             </label>
             <label className="usb-checklist-item">

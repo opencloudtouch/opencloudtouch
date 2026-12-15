@@ -6,7 +6,9 @@
  * Markup/classNames/icons only, plus:
  *  - a three-segment phase indicator at the top (fixed height, never changes size),
  *  - `nextDisabledReason` (new key setup.wizard.step8.nextDisabled),
- *  - a countdown progress bar (aria-hidden, no text).
+ *  - a countdown progress bar (aria-hidden, no text),
+ *  - results kept in the wizard memory (going back shows them as they were left), Back locked while an action
+ *    or the restart wait runs, and "Run verification again" after a passed check (the restart is not repeated).
  */
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +25,7 @@ import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step8Verification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import { useWizardState } from "../../hooks/useWizardState";
 
 interface Step8Props {
   readonly deviceIp: string;
@@ -90,13 +93,14 @@ export default function Step8Verification({
   onSkip,
 }: Readonly<Step8Props>) {
   const { t, i18n } = useTranslation();
-  const [testResults, setTestResults] = useState<TestResult[]>([]);
-  const [allTestsPassed, setAllTestsPassed] = useState(false);
+  // Results live in the wizard memory (keys "verify:*"); the wizard forgets them when steps 4 to 6 change the speaker
+  const [testResults, setTestResults] = useWizardState<TestResult[]>("verify:dns", []);
+  const [allTestsPassed, setAllTestsPassed] = useWizardState("verify:allPassed", false);
 
   type RebootState = "idle" | "rebooting" | "waiting" | "done" | "error";
-  const [rebootState, setRebootState] = useState<RebootState>("idle");
+  const [rebootState, setRebootState] = useWizardState<RebootState>("verify:reboot", "idle");
   const [rebootCountdown, setRebootCountdown] = useState(0);
-  const [rebootError, setRebootError] = useState("");
+  const [rebootError, setRebootError] = useWizardState("verify:rebootError", "");
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Finalize & Verify state (Issue #184)
@@ -108,10 +112,18 @@ export default function Step8Verification({
     | "post_reboot_verify"
     | "done"
     | "error";
-  const [setupPhase, setSetupPhase] = useState<SetupPhase>("idle");
-  const [finalizeResult, setFinalizeResult] = useState<FinalizeResponse | null>(null);
-  const [verifyChecks, setVerifyChecks] = useState<VerifyCheck[]>([]);
-  const [setupError, setSetupError] = useState("");
+  const [setupPhase, setSetupPhase] = useWizardState<SetupPhase>("verify:phase", "idle");
+  const [finalizeResult, setFinalizeResult] = useWizardState<FinalizeResponse | null>(
+    "verify:finalize",
+    null
+  );
+  const [verifyChecks, setVerifyChecks] = useWizardState<VerifyCheck[]>("verify:checks", []);
+  const [setupError, setSetupError] = useWizardState("verify:error", "");
+  const busy =
+    setupPhase === "finalizing" ||
+    setupPhase === "post_reboot_verify" ||
+    rebootState === "rebooting" ||
+    rebootState === "waiting";
 
   const formatBmxHostPort = (bmxUrl: string | undefined): string | null => {
     if (!bmxUrl) return null;
@@ -346,6 +358,7 @@ export default function Step8Verification({
       warning={t("setup.wizard.step8.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
+      isPreviousDisabled={busy}
       isNextDisabled={!allTestsPassed}
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}
     >
@@ -637,6 +650,13 @@ export default function Step8Verification({
                 <div className="success-icon">{Icon.PartyPopper(28)}</div>
                 <h3 className="success-title">{t("setup.wizard.step8.allPassedTitle")}</h3>
                 <p className="success-message">{t("setup.wizard.step8.allPassedMessage")}</p>
+                <button
+                  className="btn btn-secondary verification-retry-btn"
+                  onClick={handleFullVerification}
+                >
+                  {Icon.Rotate()}{" "}
+                  {t("setup.wizard.step8.btnRetryFullVerify", "Run Verification Again")}
+                </button>
               </output>
             ) : (
               <div className="verification-failed wz-result wz-result--warning" role="alert">

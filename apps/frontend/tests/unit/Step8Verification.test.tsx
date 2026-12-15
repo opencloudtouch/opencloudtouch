@@ -50,6 +50,7 @@ vi.mock("framer-motion", () => ({
 import Step8Verification from "../../src/components/wizard/Step8Verification";
 import { i18next } from "../../src/i18n";
 import { expectNoRawText } from "./helpers/translatedError";
+import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 
 const defaultProps = {
   deviceIp: "192.168.1.100",
@@ -395,12 +396,16 @@ describe("Step8Verification", () => {
   // ===================================================================
 
   /** Helper: finalize + reboot + countdown to reach verification phase */
-  async function reachVerificationPhase() {
+  async function reachVerificationPhase(memory?: Map<string, unknown>) {
     vi.useFakeTimers();
     mockSuccessFlow();
     mockRebootDevice.mockResolvedValue({});
 
-    render(<Step8Verification {...defaultProps} />);
+    const view = render(
+      <WizardMemoryContext value={memory ?? null}>
+        <Step8Verification {...defaultProps} />
+      </WizardMemoryContext>
+    );
 
     // Finalize
     await act(async () => {
@@ -421,7 +426,74 @@ describe("Step8Verification", () => {
 
     // Switch back to real timers so waitFor works
     vi.useRealTimers();
+    return view;
   }
+
+  // ===================================================================
+  // Going back and forth (plan W8)
+  // ===================================================================
+
+  it("comes back with the restart done and the check passed, and can run the check again", async () => {
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
+    const memory = new Map<string, unknown>();
+    const first = await reachVerificationPhase(memory);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /run full verification/i }));
+    });
+    await screen.findByText(/All checks passed/i);
+    first.unmount();
+
+    render(
+      <WizardMemoryContext value={memory}>
+        <Step8Verification {...defaultProps} />
+      </WizardMemoryContext>
+    );
+    expect(screen.getByText(/All checks passed/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /finalize/i })).not.toBeInTheDocument();
+
+    mockPairAccount.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /run verification again/i }));
+    });
+    await waitFor(() => expect(mockPairAccount).toHaveBeenCalledTimes(1));
+    // The check is repeated, the restart is not
+    expect(mockRebootDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("locks Back while the setup runs", async () => {
+    mockFinalizeDevice.mockReturnValue(new Promise(() => {}));
+    render(<Step8Verification {...defaultProps} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+  });
+
+  it("locks Back during the restart wait", async () => {
+    vi.useFakeTimers();
+    mockSuccessFlow();
+    mockRebootDevice.mockResolvedValue({});
+    render(<Step8Verification {...defaultProps} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /restart device now/i }));
+    });
+    expect(screen.getByRole("button", { name: /back/i })).toBeDisabled();
+    await act(async () => {
+      vi.advanceTimersByTime(101000);
+    });
+    vi.useRealTimers();
+    expect(screen.getByRole("button", { name: /back/i })).toBeEnabled();
+  });
 
   it("shows full verification button after reboot completes", async () => {
     await reachVerificationPhase();

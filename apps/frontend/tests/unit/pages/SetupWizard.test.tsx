@@ -27,12 +27,13 @@ const renderWizard = (ui: React.ReactElement) =>
 // a stable mock so we can assert what it was called with (precedent:
 // NotFound.test.tsx / EmptyState.test.tsx do the same per-file override).
 const mockNavigate = vi.fn();
+let mockSearchParams = new URLSearchParams();
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {
     ...actual,
     useNavigate: () => mockNavigate,
-    useSearchParams: () => [new URLSearchParams(), vi.fn()],
+    useSearchParams: () => [mockSearchParams, vi.fn()],
   };
 });
 
@@ -80,15 +81,41 @@ vi.mock("../../../src/components/wizard/Step3PowerCycle", () => ({
   ),
 }));
 
-vi.mock("../../../src/components/wizard/Step4Backup", () => ({
-  default: ({
-    onNext,
-    onBackupComplete,
-  }: {
-    onNext: () => void;
-    onBackupComplete: (data: unknown) => void;
-  }) => (
-    <div data-testid="step4-backup">
+// The backup step keeps a counter in the wizard memory, so tests can see whether its state survives
+vi.mock("../../../src/components/wizard/Step4Backup", async () => {
+  const { useWizardState } = await import("../../../src/hooks/useWizardState");
+  return {
+    default: function Step4Mock({
+      onNext,
+      onPrevious,
+      onBackupComplete,
+    }: {
+      onNext: () => void;
+      onPrevious: () => void;
+      onBackupComplete: (data: unknown) => void;
+    }) {
+      const [count, setCount] = useWizardState("backup:count", 0);
+      return (
+        <div data-testid="step4-backup">
+          <span data-testid="backup-count">{count}</span>
+          <button onClick={() => setCount(count + 1)}>Backup zählen</button>
+          <button onClick={onPrevious}>Step4 zurück</button>
+          <Step4Buttons onNext={onNext} onBackupComplete={onBackupComplete} />
+        </div>
+      );
+    },
+  };
+});
+
+function Step4Buttons({
+  onNext,
+  onBackupComplete,
+}: {
+  onNext: () => void;
+  onBackupComplete: (data: unknown) => void;
+}) {
+  return (
+    <div>
       <button onClick={onNext}>Step4 weiter</button>
       <button
         onClick={() =>
@@ -107,13 +134,23 @@ vi.mock("../../../src/components/wizard/Step4Backup", () => ({
         Backup fertig
       </button>
     </div>
-  ),
-}));
+  );
+}
 
 vi.mock("../../../src/components/wizard/Step5ConfigModification", () => ({
-  default: ({ onNext }: { onNext: () => void }) => (
+  default: ({
+    onNext,
+    onPrevious,
+    onConfigModified,
+  }: {
+    onNext: () => void;
+    onPrevious: () => void;
+    onConfigModified: (data: unknown) => void;
+  }) => (
     <div data-testid="step5-config">
       <button onClick={onNext}>Config weiter</button>
+      <button onClick={onPrevious}>Config zurück</button>
+      <button onClick={() => onConfigModified({ success: true })}>Config anwenden</button>
     </div>
   ),
 }));
@@ -121,13 +158,16 @@ vi.mock("../../../src/components/wizard/Step5ConfigModification", () => ({
 vi.mock("../../../src/components/wizard/Step6HostsModification", () => ({
   default: ({
     onNext,
+    onPrevious,
     onHostsModified,
   }: {
     onNext: () => void;
+    onPrevious: () => void;
     onHostsModified: (data: unknown, ip: string) => void;
   }) => (
     <div data-testid="step6-hosts">
       <button onClick={onNext}>Hosts weiter</button>
+      <button onClick={onPrevious}>Hosts zurück</button>
       <button onClick={() => onHostsModified({ success: true }, "10.0.0.42")}>
         Hosts modify with IP
       </button>
@@ -137,30 +177,48 @@ vi.mock("../../../src/components/wizard/Step6HostsModification", () => ({
 }));
 
 vi.mock("../../../src/components/wizard/Step7NtpPatch", () => ({
-  default: ({ onNext }: { onNext: (server: string | null) => void }) => (
+  default: ({
+    onNext,
+    onPrevious,
+  }: {
+    onNext: (server: string | null) => void;
+    onPrevious: () => void;
+  }) => (
     <div data-testid="step7-ntp">
       <button onClick={() => onNext(null)}>NTP weiter</button>
+      <button onClick={onPrevious}>NTP zurück</button>
     </div>
   ),
 }));
 
-vi.mock("../../../src/components/wizard/Step8Verification", () => ({
-  default: ({
-    onNext,
-    onSkip,
-    octIp,
-  }: {
-    onNext: () => void;
-    onSkip?: () => void;
-    octIp?: string;
-  }) => (
-    <div data-testid="step8-verify">
-      <button onClick={onNext}>Verify weiter</button>
-      {onSkip && <button onClick={onSkip}>Verify überspringen</button>}
-      {octIp && <span data-testid="step8-oct-ip">{octIp}</span>}
-    </div>
-  ),
-}));
+vi.mock("../../../src/components/wizard/Step8Verification", async () => {
+  const { useWizardState } = await import("../../../src/hooks/useWizardState");
+  return {
+    default: function Step8Mock({
+      onNext,
+      onPrevious,
+      onSkip,
+      octIp,
+    }: {
+      onNext: () => void;
+      onPrevious: () => void;
+      onSkip?: () => void;
+      octIp?: string;
+    }) {
+      const [passed, setPassed] = useWizardState("verify:passed", false);
+      return (
+        <div data-testid="step8-verify">
+          <span data-testid="verify-passed">{passed ? "passed" : "open"}</span>
+          <button onClick={() => setPassed(true)}>Verify bestehen</button>
+          <button onClick={onPrevious}>Verify zurück</button>
+          <button onClick={onNext}>Verify weiter</button>
+          {onSkip && <button onClick={onSkip}>Verify überspringen</button>}
+          {octIp && <span data-testid="step8-oct-ip">{octIp}</span>}
+        </div>
+      );
+    },
+  };
+});
 
 vi.mock("../../../src/components/wizard/Step9Completion", () => ({
   default: ({ onFinish, backupPath }: { onFinish: () => void; backupPath: string | null }) => (
@@ -217,6 +275,7 @@ const mockDevices: Device[] = [mockDevice];
 describe("SetupWizard (pages/SetupWizard)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSearchParams = new URLSearchParams();
   });
 
   // -- Empty State --
@@ -419,6 +478,101 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/?device=ST30-001");
     });
   });
+  // -- Going back and forth (plan W8) --
+
+  describe("going back shows each step as it was left", () => {
+    const click = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+    const reachBackupStep = async () => {
+      click(/setup wählen/i);
+      await screen.findByTestId("step2-usb-preparation");
+      click(/usb prep weiter/i);
+      await screen.findByTestId("step3-power-cycle");
+      click(/power weiter/i);
+      await screen.findByTestId("step4-backup");
+    };
+    const reachVerifyStep = async () => {
+      await reachBackupStep();
+      click(/step4 weiter/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      await screen.findByTestId("step8-verify");
+    };
+
+    it("keeps the result of a step when the user goes forward and back", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachBackupStep();
+      click(/backup zählen/i);
+      click(/step4 weiter/i);
+      await screen.findByTestId("step5-config");
+      click(/config zurück/i);
+      expect(await screen.findByTestId("backup-count")).toHaveTextContent("1");
+    });
+
+    it("resets the check when the configuration is changed again", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify bestehen/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config anwenden/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-passed")).toHaveTextContent("open");
+    });
+
+    it("resets the check when the hosts file is changed again", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify bestehen/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts modify with ip/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-passed")).toHaveTextContent("open");
+    });
+
+    it("keeps the check when only another backup is made", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify bestehen/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config zurück/i);
+      click(/backup fertig/i);
+      click(/step4 weiter/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-passed")).toHaveTextContent("passed");
+    });
+
+    it("forgets the results when another speaker is chosen", async () => {
+      const other: Device = { ...mockDevice, device_id: "ST10-002", name: "Kitchen" };
+      const { rerender } = renderWizard(<SetupWizard devices={[mockDevice, other]} />);
+      await reachBackupStep();
+      click(/backup zählen/i);
+      expect(screen.getByTestId("backup-count")).toHaveTextContent("1");
+
+      mockSearchParams = new URLSearchParams("deviceId=ST10-002");
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <SetupWizard devices={[mockDevice, other]} />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("device-info-header")).toHaveTextContent("Kitchen")
+      );
+      expect(screen.getByTestId("backup-count")).toHaveTextContent("0");
+    });
+  });
+
   describe("device list refresh and back link", () => {
     it("refreshes the device list when the wizard is left", () => {
       const spy = vi.spyOn(queryClient, "invalidateQueries");
