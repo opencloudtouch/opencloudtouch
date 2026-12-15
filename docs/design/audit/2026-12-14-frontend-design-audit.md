@@ -799,6 +799,7 @@ Status of each finding in the fix phase. Unit tests and lint/typecheck pass for 
 | ZONE-06  | done    | `06ecf7c` | real device / AT open                                                                                   |
 | ZONE-07  | done    | `06ecf7c` | real device / AT open                                                                                   |
 | ZONE-15  | done    | `06ecf7c` | link fixed; sticky bar covering focused checkboxes remains; real device / AT open                       |
+| SET-19   | done    | `3b8496d` | sample list kept, labelled as example data; real device / AT open                                       |
 
 Supporting commits: `0154239` (translations for all 10 locales), `2a40248` (test alignment).
 
