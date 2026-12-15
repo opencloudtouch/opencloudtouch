@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StereoPair, StereoRole } from "../api/stereoPairs";
 import { Icon } from "./Icon";
@@ -86,6 +86,22 @@ export default function StereoPairCard({
   const degraded = pair.status === "degraded";
   const locked = creating || busy;
 
+  // The degraded notice is static. Only a transition into "degraded" while the card is shown is announced,
+  // through a status region that is mounted empty with the card (not on load, not on every refresh).
+  const [degradedAnnouncement, setDegradedAnnouncement] = useState("");
+  const previousStatusRef = useRef(pair.status);
+  useEffect(() => {
+    const previous = previousStatusRef.current;
+    previousStatusRef.current = pair.status;
+    if (pair.status !== "degraded") {
+      setDegradedAnnouncement("");
+    } else if (previous !== "degraded") {
+      setDegradedAnnouncement(
+        t("stereo.degradedNow", "{{name}}: Nur ein Lautsprecher ist gekoppelt", { name: pair.name })
+      );
+    }
+  }, [pair.status, pair.name, t]);
+
   return (
     <article className={`ui-card sp-card sp-card--${pair.status}`} data-test="stereo-pair">
       <div className="sp-card-head">
@@ -156,7 +172,7 @@ export default function StereoPairCard({
       )}
 
       {degraded && (
-        <div className="wz-status wz-status--warning sp-degraded" role="alert">
+        <div className="wz-status wz-status--warning sp-degraded">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert(22)}
           </span>
@@ -208,6 +224,9 @@ export default function StereoPairCard({
           )}
         </div>
       )}
+      <output className="visually-hidden" data-test="stereo-degraded-status">
+        {degradedAnnouncement}
+      </output>
       {offline && !degraded && !creating && (
         <p id={reasonId} className="sp-reason">
           {t(

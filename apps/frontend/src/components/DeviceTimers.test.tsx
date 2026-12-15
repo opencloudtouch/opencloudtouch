@@ -120,7 +120,7 @@ describe("DeviceTimers", () => {
     expect(screen.getByRole("button", { name: "Wake timer" })).toBeEnabled();
     // the reason is visible text next to the locked pill, not only a tooltip
     expect(screen.getByTestId("sleep-timer-hint")).toHaveTextContent(
-      "This speaker follows the zone master's timer."
+      "This speaker follows the timer of the zone's main speaker."
     );
   });
 

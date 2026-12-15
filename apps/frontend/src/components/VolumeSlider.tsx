@@ -8,6 +8,8 @@ interface VolumeSliderProps {
   onVolumeChange: (volume: number) => void;
   muted: boolean;
   onMuteToggle: () => void;
+  /** Names the slider and the mute button after this device, e.g. when several sliders share a view */
+  deviceName?: string;
 }
 
 const ACCENT_COLOR = "var(--primary-text)"; // design token, same blue as links and active chips
@@ -23,8 +25,11 @@ export default function VolumeSlider({
   onVolumeChange,
   muted,
   onMuteToggle,
+  deviceName,
 }: Readonly<VolumeSliderProps>) {
   const { t } = useTranslation();
+  const muteLabel = deviceName ? t("player.muteOf", { name: deviceName }) : t("player.muteOff");
+  const sliderLabel = deviceName ? t("a11y.volumeOf", { name: deviceName }) : t("a11y.volume");
   const trackRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
@@ -126,8 +131,8 @@ export default function VolumeSlider({
         type="button"
         className={`vs-mute${muted ? " muted" : ""}`}
         onClick={onMuteToggle}
-        aria-label={t("player.muteOff")}
-        title={t("player.muteOff")}
+        aria-label={muteLabel}
+        title={muteLabel}
         aria-pressed={muted}
       >
         {muted || volume === 0 ? Icon.VolumeX(24) : Icon.Volume2(24)}
@@ -143,7 +148,7 @@ export default function VolumeSlider({
         aria-valuenow={volume}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={t("a11y.volume")}
+        aria-label={sliderLabel}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft" || e.key === "ArrowDown") {

@@ -26,7 +26,10 @@ interface MultiRoomProps {
 
 // ---- Zone Volume per Member ----
 
-function ZoneMemberVolume({ deviceId }: Readonly<{ deviceId: string }>) {
+function ZoneMemberVolume({
+  deviceId,
+  deviceName,
+}: Readonly<{ deviceId: string; deviceName: string }>) {
   const { show: showToast } = useToast();
   const { volume, muted, setDeviceVolume, toggleMute } = useVolume(deviceId, (message) =>
     showToast(message, "error")
@@ -38,6 +41,7 @@ function ZoneMemberVolume({ deviceId }: Readonly<{ deviceId: string }>) {
         onVolumeChange={setDeviceVolume}
         muted={muted}
         onMuteToggle={toggleMute}
+        deviceName={deviceName}
       />
     </div>
   );
@@ -206,7 +210,7 @@ function DeviceCard({
           title={t("multiroom.setMaster")}
           aria-label={t("multiroom.setMasterFor", {
             name: device.name,
-            defaultValue: "{{name}} als Master setzen",
+            defaultValue: "{{name}} als Hauptlautsprecher festlegen",
           })}
         >
           {Icon.Star(20)}
@@ -307,7 +311,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
         t("multiroom.masterPromoted", {
           removed: deviceName(deviceId),
           name: deviceName(nextMaster),
-          defaultValue: "{{removed}} abgewählt. {{name}} ist jetzt Master",
+          defaultValue: "{{removed}} abgewählt. {{name}} ist jetzt der Hauptlautsprecher",
         })
       );
     } else {
@@ -320,7 +324,7 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
     setMasterAnnouncement(
       t("multiroom.masterNow", {
         name: deviceName(deviceId),
-        defaultValue: "{{name}} ist jetzt Master",
+        defaultValue: "{{name}} ist jetzt der Hauptlautsprecher",
       })
     );
     handleSetMaster(deviceId);
@@ -455,31 +459,36 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
 
                   {/* Zone Members with Volume (STORY-1007) */}
                   <div className="zn-members">
-                    {zone.members.map((member) => (
-                      <div key={member.device_id} className={`zn-member zn-member--${member.role}`}>
-                        <div className="zn-member-head">
-                          <span
-                            className={`ui-badge ui-badge--small${member.role === "master" ? " ui-badge--info" : ""}`}
-                          >
+                    {zone.members.map((member) => {
+                      const memberName =
+                        member.name ||
+                        getDeviceById(member.device_id)?.name ||
+                        t("multiroom.unknownDevice");
+                      return (
+                        <div
+                          key={member.device_id}
+                          className={`zn-member zn-member--${member.role}`}
+                        >
+                          <div className="zn-member-head">
                             <span
-                              className={`ui-badge-icon${member.role === "master" ? " mr-fill" : ""}`}
-                              aria-hidden="true"
+                              className={`ui-badge ui-badge--small${member.role === "master" ? " ui-badge--info" : ""}`}
                             >
-                              {member.role === "master" ? Icon.Star(14) : Icon.Speaker(14)}
+                              <span
+                                className={`ui-badge-icon${member.role === "master" ? " mr-fill" : ""}`}
+                                aria-hidden="true"
+                              >
+                                {member.role === "master" ? Icon.Star(14) : Icon.Speaker(14)}
+                              </span>
+                              {member.role === "master"
+                                ? t("multiroom.masterBadge")
+                                : t("multiroom.slaveBadge")}
                             </span>
-                            {member.role === "master"
-                              ? t("multiroom.masterBadge")
-                              : t("multiroom.slaveBadge")}
-                          </span>
-                          <span className="zn-member-name">
-                            {member.name ||
-                              getDeviceById(member.device_id)?.name ||
-                              t("multiroom.unknownDevice")}
-                          </span>
+                            <span className="zn-member-name">{memberName}</span>
+                          </div>
+                          <ZoneMemberVolume deviceId={member.device_id} deviceName={memberName} />
                         </div>
-                        <ZoneMemberVolume deviceId={member.device_id} />
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Zone Actions */}
@@ -597,8 +606,8 @@ export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<Mul
           <motion.div className="mr-bar" initial={false} animate={{ y: 0 }}>
             <output className="mr-bar-count">
               {selectedDevices.length < 2
-                ? t("multiroom.selectedCountMin", { count: selectedDevices.length })
-                : t("multiroom.selectedCount", { count: selectedDevices.length })}
+                ? t("multiroom.selectedDevicesMin", { count: selectedDevices.length })
+                : t("multiroom.selectedDevices", { count: selectedDevices.length })}
             </output>
             <div className="mr-bar-actions">
               <button

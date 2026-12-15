@@ -3,8 +3,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import StereoPairCard from "../../src/components/StereoPairCard";
 import type { StereoPair } from "../../src/api/stereoPairs";
 import { registerZonesBatch2I18n } from "./helpers/zonesBatch2I18n";
+import { registerZonesBatch3I18n } from "./helpers/zonesBatch3I18n";
 
 registerZonesBatch2I18n();
+registerZonesBatch3I18n();
 
 /** The components carry Cypress-style `data-test` attributes (not `data-testid`). */
 const byTest = (name: string): HTMLElement => {
@@ -106,7 +108,7 @@ describe("StereoPairCard", () => {
     const h = handlers();
     render(<StereoPairCard pair={pair({ status: "degraded" })} busy={false} {...h} />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Only one speaker is paired");
+    expect(screen.getByText("Only one speaker is paired")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Dissolve" })).not.toBeInTheDocument();
     const rename = screen.getByRole("button", { name: "Rename Office" });
     expect(rename).toHaveAttribute("aria-disabled", "true");
@@ -116,6 +118,35 @@ describe("StereoPairCard", () => {
     expect(repair).not.toHaveClass("btn-primary");
     fireEvent.click(repair);
     expect(h.onRepair).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a degraded pair as a static warning without announcing it on load (ZONE-05)", () => {
+    const { rerender } = render(
+      <StereoPairCard pair={pair({ status: "degraded" })} busy={false} {...handlers()} />
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(byTest("stereo-degraded-status")).toBeEmptyDOMElement();
+
+    // a refresh with the same state announces nothing either
+    rerender(<StereoPairCard pair={pair({ status: "degraded" })} busy={false} {...handlers()} />);
+    expect(byTest("stereo-degraded-status")).toBeEmptyDOMElement();
+  });
+
+  it("announces a pair once when it newly becomes degraded (ZONE-05)", () => {
+    const { rerender } = render(<StereoPairCard pair={pair()} busy={false} {...handlers()} />);
+
+    const status = byTest("stereo-degraded-status");
+    expect(status.tagName).toBe("OUTPUT"); // implicit role="status"
+    expect(status).toBeEmptyDOMElement();
+
+    rerender(<StereoPairCard pair={pair({ status: "degraded" })} busy={false} {...handlers()} />);
+    expect(byTest("stereo-degraded-status")).toBe(status);
+    expect(status).toHaveTextContent("Office: only one speaker is paired");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(<StereoPairCard pair={pair()} busy={false} {...handlers()} />);
+    expect(status).toBeEmptyDOMElement();
   });
 
   it("keeps the busy repair button focusable and ignores clicks while it runs", () => {

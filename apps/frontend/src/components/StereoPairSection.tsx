@@ -173,7 +173,7 @@ export default function StereoPairSection({
         </h2>
         <button
           type="button"
-          className="btn btn-primary sp-create"
+          className="btn btn-secondary sp-create"
           onClick={() => setDialogOpen(true)}
           disabled={!canCreate}
           aria-describedby={canCreate ? undefined : noteId}

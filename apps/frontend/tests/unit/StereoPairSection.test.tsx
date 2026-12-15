@@ -123,6 +123,14 @@ describe("StereoPairSection", () => {
     expect(screen.getByRole("button", { name: /Create stereo pair/ })).toBeEnabled();
   });
 
+  it("keeps its create button secondary: the page has one primary action (ZONE-10)", () => {
+    renderSection([st10("A"), st10("B")]);
+
+    const create = screen.getByRole("button", { name: /Create stereo pair/ });
+    expect(create).not.toHaveClass("btn-primary");
+    expect(create).toHaveClass("btn-secondary");
+  });
+
   it("lists existing pairs", () => {
     pairsState.pairs = [pair];
     renderSection([st10("A"), st10("B")]);

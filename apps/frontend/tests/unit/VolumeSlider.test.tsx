@@ -14,6 +14,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import VolumeSlider from "../../src/components/VolumeSlider";
+import { registerZonesBatch3I18n } from "./helpers/zonesBatch3I18n";
+
+registerZonesBatch3I18n();
 
 describe("VolumeSlider Component", () => {
   describe("Volume Display & Controls", () => {
@@ -106,6 +109,23 @@ describe("VolumeSlider Component", () => {
         <VolumeSlider volume={50} onVolumeChange={vi.fn()} muted={false} onMuteToggle={vi.fn()} />
       );
       expect(screen.getByRole("slider", { name: "Volume" })).toBeInTheDocument();
+    });
+
+    it("names the slider and the mute button after the device when deviceName is given (ZONE-03)", () => {
+      render(
+        <VolumeSlider
+          volume={50}
+          onVolumeChange={vi.fn()}
+          muted={false}
+          onMuteToggle={vi.fn()}
+          deviceName="Küche"
+        />
+      );
+      expect(screen.getByRole("slider", { name: "Küche volume" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Mute Küche" })).toHaveAttribute(
+        "title",
+        "Mute Küche"
+      );
     });
 
     it("should have tabIndex 0 for keyboard access", () => {
