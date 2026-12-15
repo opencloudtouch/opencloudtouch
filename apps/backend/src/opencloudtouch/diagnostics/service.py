@@ -165,9 +165,9 @@ class DiagnosticsService:
             ]
         findings.append(self._live_connection(device_id))
         findings.append(self._capabilities(device))
-        error = self._state_manager.last_error(device_id)
-        if error is not None:
-            findings.append(self._device_error(error))
+        last_error = self._state_manager.last_error(device_id)
+        if last_error is not None:
+            findings.append(self._device_error(last_error))
         unmatched = self._marge.unmatched_caller(device.ip) if self._marge else None
         if unmatched:
             findings.append(self._unmatched_sync(unmatched))

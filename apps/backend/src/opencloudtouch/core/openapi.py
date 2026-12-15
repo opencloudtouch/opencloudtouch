@@ -27,7 +27,8 @@ def install_error_schemas(
             return app.openapi_schema
         schema = original()
         schemas = schema.setdefault("components", {}).setdefault("schemas", {})
-        for model in (ErrorDetail, ErrorItem, *extra_models):
+        models: tuple[type[BaseModel], ...] = (ErrorDetail, ErrorItem, *extra_models)
+        for model in models:
             model_schema = model.model_json_schema(
                 ref_template=_REF_TEMPLATE, mode="serialization"
             )

@@ -1,7 +1,7 @@
 """Alarm API (Milestone 13): alarms are kept by OCT, the speaker has none."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any, NoReturn
 
 from fastapi import APIRouter, Depends
 
@@ -14,10 +14,12 @@ from opencloudtouch.core.exceptions import DeviceNotFoundError, raise_coded
 router = APIRouter(prefix="/api/alarms", tags=["Alarms"])
 
 Alarms = Annotated[AlarmService, Depends(get_alarm_service)]
-_NOT_FOUND = {404: {"description": "Alarm or speaker not found"}}
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"description": "Alarm or speaker not found"}
+}
 
 
-def _alarm_not_found(alarm_id: int):
+def _alarm_not_found(alarm_id: int) -> NoReturn:
     raise_coded(404, error_codes.NOT_FOUND, f"Alarm not found: {alarm_id}")
 
 

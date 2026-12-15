@@ -105,6 +105,7 @@ class AlarmRepository(BaseRepository):
             ),
         )
         await self._conn.commit()
+        assert cursor.lastrowid is not None  # set by the INSERT above
         return Alarm(id=cursor.lastrowid, **data.model_dump())
 
     async def update(self, alarm_id: int, data: AlarmIn) -> bool:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -17,7 +17,7 @@ from opencloudtouch.diagnostics.service import (
 )
 
 router = APIRouter(prefix="/api/diagnostics", tags=["diagnostics"])
-_NOT_FOUND = {404: {"description": "Device not found"}}
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"description": "Device not found"}}
 
 
 def get_diagnostics_service(request: Request) -> DiagnosticsService:
