@@ -1605,7 +1605,6 @@
     "intro": "OCT può salvare sul server le impostazioni di un altoparlante.",
     "linkHint": "Backup sul server OCT",
     "create": "Esegui backup ora",
-    "createHint": "Un backup contiene gli accessi ai servizi musicali e resta sul server.",
     "created": "Backup creato.",
     "none": "Ancora nessun backup.",
     "loading": "Caricamento …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Eliminare questo backup?",
     "deleteWarning": "Questo backup viene eliminato dal server.",
     "deleted": "Backup eliminato.",
-    "loadError": "Impossibile caricare i backup. I backup salvati non sono cambiati."
+    "loadError": "Impossibile caricare i backup. I backup salvati non sono cambiati.",
+    "keepHint": "OCT conserva gli ultimi {{count}} backup per altoparlante.",
+    "keepFull": "L'elenco è pieno: facendo un backup viene eliminato il più vecchio.",
+    "newest": "Più recente",
+    "noDownloadTitle": "Nessun download",
+    "noDownload": "I backup contengono gli accessi ai servizi musicali. Restano sul server OCT e si possono ripristinare solo qui.",
+    "deleteAria": "Elimina backup {{when}}",
+    "creating": "Backup di {{name}} …",
+    "createTitle": "Creare un nuovo backup?",
+    "createFull": "Restano {{count}} backup. Il più vecchio viene eliminato: {{when}}.",
+    "createAndDelete": "Esegui backup ed elimina il più vecchio",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Sveglie",

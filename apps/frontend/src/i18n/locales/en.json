@@ -1605,7 +1605,6 @@
     "intro": "OCT can back up a speaker's settings on the server.",
     "linkHint": "Backups on the OCT server",
     "create": "Back up now",
-    "createHint": "A backup holds music-service logins; it stays on the server.",
     "created": "Backup created.",
     "none": "No backup yet.",
     "loading": "Loading …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Delete this backup?",
     "deleteWarning": "This backup is deleted from the server.",
     "deleted": "Backup deleted.",
-    "loadError": "The backups could not be loaded. Saved backups are unchanged."
+    "loadError": "The backups could not be loaded. Saved backups are unchanged.",
+    "keepHint": "OCT keeps the newest {{count}} backups per speaker.",
+    "keepFull": "The list is full: the oldest is deleted when backing up.",
+    "newest": "Newest",
+    "noDownloadTitle": "No download",
+    "noDownload": "Backups hold music-service logins. They stay on the OCT server and can only be restored here.",
+    "deleteAria": "Delete backup {{when}}",
+    "creating": "Backing up {{name}} …",
+    "createTitle": "Create a new backup?",
+    "createFull": "{{count}} backups stay. The oldest is deleted: {{when}}.",
+    "createAndDelete": "Back up and delete oldest",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Alarms",

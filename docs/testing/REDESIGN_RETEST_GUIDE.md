@@ -1963,6 +1963,32 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T76 — Server-Sicherungen: fünf behalten, Datum mit Uhrzeit, kein Download, Bestätigungen
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Unter „Jetzt sichern“ (Hauptknopf mit Diskettensymbol) steht „OCT behält die neuesten 5 Sicherungen pro Lautsprecher.“; ist die Liste voll, kommt „Die Liste ist voll: Beim Sichern wird die älteste gelöscht.“ dazu. Bei voller Liste fragt ein Dialog „Neue Sicherung anlegen?“ und nennt die älteste („… Die älteste wird dabei gelöscht: 28.11.2026, 12:30“); der Knopf heißt „Sichern und älteste löschen“. (2) Jede Zeile zeigt Datum mit Uhrzeit, Größe und den Anfang der Prüfsumme; die neueste trägt das Schild „Neueste“. Die Liste ist nach Datum sortiert. (3) „Löschen“ ist ein roter Papierkorb-Knopf mit dem Namen „Sicherung <Datum> löschen“. (4) Ein dauerhafter Hinweis mit Schloss „Kein Download“ erklärt, warum es keinen Download gibt. (5) Der Dialog zum Wiederherstellen nennt die gewählte Sicherung („11.12.2026, 08:14 · Küche“), das Risiko steht in einem gelb umrandeten Kasten („… startet neu (etwa 2 Minuten)“), der rote Knopf heißt „Wiederherstellen“, der Fokus liegt auf „Abbrechen“; das Löschen nennt ebenfalls Datum und Lautsprecher. (6) Während des Sicherns dreht sich ein Spinner im Knopf („Sichere Küche …“). (7) Ohne Sicherung: Diskettensymbol, „Noch keine Sicherung.“ und der einzige Knopf „Jetzt sichern“. Ergebnisse stehen als Kasten mit Haken oder Kreuz. |
+| **Altes Verhalten** | Zeitangabe wie vom Browser, „Löschen“ als Textknopf, der Hinweis zu den Anmeldungen stand als Satz unter dem Knopf, kein Hinweis auf die Grenze von fünf, Bestätigungen ohne Datum, Ergebnis nur als Text. |
+| **Vorher** | Ein eingerichteter Lautsprecher; für Schritt 2 fünf Sicherungen (fünfmal „Jetzt sichern“). |
+
+**Schritte**
+1. Einstellungen > Wiederherstellung > „Server-Sicherungen“ öffnen. Ohne Sicherung: den Leerzustand ansehen.
+2. „Jetzt sichern“ drücken; auf den Spinner im Knopf achten.
+3. Das bis fünf Sicherungen wiederholen, danach „Jetzt sichern“ drücken und im Dialog „Abbrechen“ wählen.
+4. Bei einer Sicherung „Wiederherstellen“ drücken und „Abbrechen“ wählen (nicht bestätigen). Dann den Papierkorb drücken und „Abbrechen“ wählen.
+
+**Erwartet**
+- Schritt 1: Leerzustand mit Symbol, Satz und dem einen Knopf; der Hinweis „Kein Download“ steht dauerhaft unter der Liste.
+- Schritt 2: „Sichere … “ nur im Knopf, danach Kasten „Sicherung erstellt.“ mit Haken; die Zeile erscheint oben mit „Neueste“.
+- Schritt 3: bei fünf Einträgen steht die Zeile „Die Liste ist voll …“; der Dialog nennt das Datum der ältesten; „Abbrechen“ ändert nichts, nur „Sichern und älteste löschen“ legt an und entfernt die älteste.
+- Schritt 4: der Dialog nennt Datum und Lautsprecher, das Risiko steht gelb umrandet, der Fokus liegt auf „Abbrechen“; nichts geschieht ohne Bestätigung. Alle Knöpfe sind mindestens 44 px hoch.
+
+**Nicht Teil dieses Eintrags:** die Anzeige „Küche ist wieder da“ erst nach dem beobachteten Neustart, der Fortschrittsbalken und „Erneut prüfen“ nach vier Minuten; das Wiederherstellen meldet weiter „Wiederhergestellt; der Lautsprecher startet neu.“ (siehe T37).
+
+**Automatisch:** `apps/frontend/src/pages/ServerBackups.test.tsx`. Hardware: `tests/hardware-pw/server-backup-list.spec.ts` (nur lesend: öffnet und bricht den Wiederherstellen-Dialog ab); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -1605,7 +1605,6 @@
     "intro": "OCT peut sauvegarder les réglages d'une enceinte sur le serveur.",
     "linkHint": "Sauvegardes sur le serveur OCT",
     "create": "Sauvegarder maintenant",
-    "createHint": "Une sauvegarde contient des identifiants de services musicaux ; elle reste sur le serveur.",
     "created": "Sauvegarde créée.",
     "none": "Aucune sauvegarde.",
     "loading": "Chargement …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Supprimer cette sauvegarde ?",
     "deleteWarning": "Cette sauvegarde est supprimée du serveur.",
     "deleted": "Sauvegarde supprimée.",
-    "loadError": "Les sauvegardes n'ont pas pu être chargées. Les sauvegardes enregistrées sont inchangées."
+    "loadError": "Les sauvegardes n'ont pas pu être chargées. Les sauvegardes enregistrées sont inchangées.",
+    "keepHint": "OCT conserve les {{count}} sauvegardes les plus récentes par enceinte.",
+    "keepFull": "La liste est pleine : la plus ancienne est supprimée lors d'une sauvegarde.",
+    "newest": "La plus récente",
+    "noDownloadTitle": "Pas de téléchargement",
+    "noDownload": "Les sauvegardes contiennent des identifiants de services musicaux. Elles restent sur le serveur OCT et ne peuvent être restaurées qu'ici.",
+    "deleteAria": "Supprimer la sauvegarde {{when}}",
+    "creating": "Sauvegarde de {{name}} …",
+    "createTitle": "Créer une nouvelle sauvegarde ?",
+    "createFull": "{{count}} sauvegardes sont conservées. La plus ancienne est supprimée : {{when}}.",
+    "createAndDelete": "Sauvegarder et supprimer la plus ancienne",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Réveils",

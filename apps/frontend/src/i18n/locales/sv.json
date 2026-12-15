@@ -1605,7 +1605,6 @@
     "intro": "OCT kan säkerhetskopiera en högtalares inställningar på servern.",
     "linkHint": "Säkerhetskopior på OCT-servern",
     "create": "Säkerhetskopiera nu",
-    "createHint": "En säkerhetskopia innehåller inloggningar till musiktjänster och stannar på servern.",
     "created": "Säkerhetskopia skapad.",
     "none": "Ingen säkerhetskopia ännu.",
     "loading": "Laddar …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Ta bort den här säkerhetskopian?",
     "deleteWarning": "Säkerhetskopian tas bort från servern.",
     "deleted": "Säkerhetskopian borttagen.",
-    "loadError": "Säkerhetskopiorna kunde inte laddas. Sparade säkerhetskopior är oförändrade."
+    "loadError": "Säkerhetskopiorna kunde inte laddas. Sparade säkerhetskopior är oförändrade.",
+    "keepHint": "OCT behåller de {{count}} senaste säkerhetskopiorna per högtalare.",
+    "keepFull": "Listan är full: vid säkerhetskopiering tas den äldsta bort.",
+    "newest": "Senaste",
+    "noDownloadTitle": "Ingen nedladdning",
+    "noDownload": "Säkerhetskopior innehåller inloggningar till musiktjänster. De stannar på OCT-servern och kan bara återställas här.",
+    "deleteAria": "Ta bort säkerhetskopia {{when}}",
+    "creating": "Säkerhetskopierar {{name}} …",
+    "createTitle": "Skapa en ny säkerhetskopia?",
+    "createFull": "{{count}} säkerhetskopior finns kvar. Den äldsta tas bort: {{when}}.",
+    "createAndDelete": "Säkerhetskopiera och ta bort äldsta",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Larm",

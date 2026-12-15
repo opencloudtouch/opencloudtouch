@@ -1605,7 +1605,6 @@
     "intro": "OCT kann die Einstellungen eines Lautsprechers auf dem Server sichern.",
     "linkHint": "Sicherungen auf dem OCT-Server",
     "create": "Jetzt sichern",
-    "createHint": "Ein Backup enthält Musikdienst-Logins und bleibt auf dem Server.",
     "created": "Sicherung erstellt.",
     "none": "Noch keine Sicherung.",
     "loading": "Wird geladen …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Sicherung löschen?",
     "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
     "deleted": "Sicherung gelöscht.",
-    "loadError": "Die Sicherungen konnten nicht geladen werden. Gespeicherte Sicherungen sind unverändert."
+    "loadError": "Die Sicherungen konnten nicht geladen werden. Gespeicherte Sicherungen sind unverändert.",
+    "keepHint": "OCT behält die neuesten {{count}} Sicherungen pro Lautsprecher.",
+    "keepFull": "Die Liste ist voll: Beim Sichern wird die älteste gelöscht.",
+    "newest": "Neueste",
+    "noDownloadTitle": "Kein Download",
+    "noDownload": "Sicherungen enthalten Anmeldungen bei Musikdiensten. Sie bleiben auf dem OCT-Server und lassen sich nur hier zurückspielen.",
+    "deleteAria": "Sicherung {{when}} löschen",
+    "creating": "Sichere {{name}} …",
+    "createTitle": "Neue Sicherung anlegen?",
+    "createFull": "Es bleiben {{count}} Sicherungen. Die älteste wird dabei gelöscht: {{when}}.",
+    "createAndDelete": "Sichern und älteste löschen",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Wecker",

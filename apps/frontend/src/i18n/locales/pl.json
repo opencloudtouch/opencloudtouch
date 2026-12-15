@@ -1605,7 +1605,6 @@
     "intro": "OCT może zapisać ustawienia głośnika na serwerze.",
     "linkHint": "Kopie zapasowe na serwerze OCT",
     "create": "Utwórz kopię teraz",
-    "createHint": "Kopia zawiera dane logowania do usług muzycznych i zostaje na serwerze.",
     "created": "Kopia utworzona.",
     "none": "Brak kopii.",
     "loading": "Wczytywanie …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Usunąć tę kopię?",
     "deleteWarning": "Ta kopia zostanie usunięta z serwera.",
     "deleted": "Kopia usunięta.",
-    "loadError": "Nie udało się wczytać kopii zapasowych. Zapisane kopie nie zostały zmienione."
+    "loadError": "Nie udało się wczytać kopii zapasowych. Zapisane kopie nie zostały zmienione.",
+    "keepHint": "OCT zachowuje {{count}} najnowszych kopii zapasowych na głośnik.",
+    "keepFull": "Lista jest pełna: przy tworzeniu kopii najstarsza zostanie usunięta.",
+    "newest": "Najnowsza",
+    "noDownloadTitle": "Brak pobierania",
+    "noDownload": "Kopie zawierają dane logowania do usług muzycznych. Pozostają na serwerze OCT i można je przywrócić tylko tutaj.",
+    "deleteAria": "Usuń kopię {{when}}",
+    "creating": "Tworzę kopię {{name}} …",
+    "createTitle": "Utworzyć nową kopię?",
+    "createFull": "Zostaje {{count}} kopii. Najstarsza zostanie usunięta: {{when}}.",
+    "createAndDelete": "Utwórz i usuń najstarszą",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Budziki",

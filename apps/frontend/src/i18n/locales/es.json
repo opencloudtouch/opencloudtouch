@@ -1605,7 +1605,6 @@
     "intro": "OCT puede guardar en el servidor los ajustes de un altavoz.",
     "linkHint": "Copias de seguridad en el servidor OCT",
     "create": "Crear copia ahora",
-    "createHint": "Una copia contiene inicios de sesión de servicios de música y se queda en el servidor.",
     "created": "Copia creada.",
     "none": "Aún no hay copias.",
     "loading": "Cargando …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "¿Eliminar esta copia?",
     "deleteWarning": "Esta copia se elimina del servidor.",
     "deleted": "Copia eliminada.",
-    "loadError": "No se pudieron cargar las copias de seguridad. Las copias guardadas no han cambiado."
+    "loadError": "No se pudieron cargar las copias de seguridad. Las copias guardadas no han cambiado.",
+    "keepHint": "OCT conserva las {{count}} copias más recientes por altavoz.",
+    "keepFull": "La lista está llena: al hacer una copia se elimina la más antigua.",
+    "newest": "Más reciente",
+    "noDownloadTitle": "Sin descarga",
+    "noDownload": "Las copias contienen inicios de sesión de servicios de música. Permanecen en el servidor de OCT y solo se pueden restaurar aquí.",
+    "deleteAria": "Eliminar copia {{when}}",
+    "creating": "Copiando {{name}} …",
+    "createTitle": "¿Crear una copia nueva?",
+    "createFull": "Se conservan {{count}} copias. Se elimina la más antigua: {{when}}.",
+    "createAndDelete": "Copiar y eliminar la más antigua",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Alarmas",

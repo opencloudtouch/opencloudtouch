@@ -21,15 +21,35 @@ import { getErrorMessage } from "../api/types";
 import "./Diagnostics.css";
 import "./ServerBackups.css";
 
-type Pending = { kind: "restore" | "delete"; backup: ServerBackup } | null;
+/** OCT keeps this many backups per speaker (the server deletes the older ones). */
+const KEEP = 5;
+
+type Pending =
+  | { kind: "restore" | "delete"; backup: ServerBackup }
+  | { kind: "create"; backup?: undefined }
+  | null;
+
+const size = (bytes: number, language: string) =>
+  bytes < 1024 * 1024
+    ? `${(bytes / 1024).toFixed(0)} KB`
+    : `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(bytes / 1024 / 1024)} MB`;
 
 function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: string }>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [backups, setBackups] = useState<ServerBackup[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const when = (backup: ServerBackup) =>
+    new Date(backup.created_at).toLocaleString(i18n.language, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
 
   const load = useCallback(async () => {
     try {
@@ -57,10 +77,23 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     }
   }
 
+  async function create() {
+    setCreating(true);
+    await run(async () => {
+      await createBackup(deviceId);
+      return t("backups.created");
+    });
+    setCreating(false);
+  }
+
   async function confirm() {
     const current = pending;
     setPending(null);
     if (!current) return;
+    if (current.kind === "create") {
+      await create();
+      return;
+    }
     if (current.kind === "delete") {
       await run(async () => {
         await deleteBackup(deviceId, current.backup.id);
@@ -78,6 +111,34 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     });
   }
 
+  // newest first; the server keeps at most KEEP, so the last one of a full list is the next to go
+  const sorted = [...(backups ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const full = sorted.length >= KEEP;
+  const oldest = sorted.at(-1);
+
+  const createButton = (
+    <button
+      type="button"
+      className="btn btn-primary"
+      disabled={busy}
+      aria-busy={creating}
+      onClick={() => (full ? setPending({ kind: "create" }) : void create())}
+      data-testid="backup-create"
+    >
+      {creating ? (
+        <>
+          <span className="spinner-small" aria-hidden="true" />
+          {t("backups.creating", { name })}
+        </>
+      ) : (
+        <>
+          {Icon.Save(16)}
+          {t("backups.create")}
+        </>
+      )}
+    </button>
+  );
+
   let list: ReactNode;
   if (loadError) {
     list = <LoadError message={t("backups.loadError")} onRetry={() => void load()} />;
@@ -87,27 +148,29 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     list = (
       <div className="ui-state" data-testid="backup-empty">
         <div className="ui-state-icon" aria-hidden="true">
-          {Icon.Server(32)}
+          {Icon.Save(32)}
         </div>
         <h3>{t("backups.none")}</h3>
+        {createButton}
       </div>
     );
   } else {
     list = (
       <ul className="bk-list" data-testid="backup-list">
-        {backups.map((b) => (
-          <li key={b.id} className="bk-item">
+        {sorted.map((b, index) => (
+          <li key={b.id} className="bk-item" data-testid="backup-row">
             <ul className="bk-facts" data-testid="backup-item">
-              <li className="bk-fact--main">{new Date(b.created_at).toLocaleString()}</li>
-              <li>{(b.size / 1024).toFixed(0)} KB</li>
+              <li className="bk-fact--main">{when(b)}</li>
+              <li>{size(b.size, i18n.language)}</li>
               <li>
                 <code title={b.sha256}>{b.sha256.slice(0, 12)}</code>
               </li>
             </ul>
+            {index === 0 && <span className="ui-badge ui-badge--info">{t("backups.newest")}</span>}
             <div className="bk-actions">
               <button
                 type="button"
-                className="btn btn-outline btn-sm"
+                className="btn btn-outline"
                 disabled={busy}
                 onClick={() => setPending({ kind: "restore", backup: b })}
                 data-testid="backup-restore"
@@ -116,12 +179,14 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
               </button>
               <button
                 type="button"
-                className="btn btn-danger-outline btn-sm"
+                className="btn btn-danger-outline btn-icon"
                 disabled={busy}
+                aria-label={t("backups.deleteAria", { when: when(b) })}
+                title={t("backups.delete")}
                 onClick={() => setPending({ kind: "delete", backup: b })}
                 data-testid="backup-delete"
               >
-                {t("backups.delete")}
+                {Icon.Trash(18)}
               </button>
             </div>
           </li>
@@ -130,53 +195,76 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
     );
   }
 
+  let dialog = {
+    title: t("backups.deleteTitle"),
+    message: t("backups.deleteWarning"),
+    confirmLabel: t("backups.delete"),
+    destructive: true,
+    notice: false,
+  };
+  if (pending?.kind === "restore") {
+    dialog = {
+      title: t("backups.restoreTitle"),
+      message: t("backups.restoreWarning"),
+      confirmLabel: t("backups.restore"),
+      destructive: true,
+      notice: true,
+    };
+  } else if (pending?.kind === "create") {
+    dialog = {
+      title: t("backups.createTitle"),
+      message: t("backups.createFull", { count: KEEP, when: oldest ? when(oldest) : "" }),
+      confirmLabel: t("backups.createAndDelete"),
+      destructive: false,
+      notice: true,
+    };
+  }
+
   return (
     <section className="dg-section" aria-labelledby={`bk-${deviceId}`} data-testid="device-backups">
       <h2 id={`bk-${deviceId}`} className="ui-h2">
         {name}
       </h2>
       <div className="ui-card">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={busy}
-          aria-busy={busy}
-          onClick={() =>
-            void run(async () => {
-              await createBackup(deviceId);
-              return t("backups.created");
-            })
-          }
-          data-testid="backup-create"
-        >
-          {t("backups.create")}
-        </button>
-        {status &&
-          (status.ok ? (
-            <output className="ui-small" data-testid="backup-status">
-              {status.text}
-            </output>
-          ) : (
-            <p className="ui-field-error" role="alert" data-testid="backup-status">
-              {status.text}
-            </p>
-          ))}
+        {!(backups?.length === 0 && !loadError) && createButton}
         <p className="ui-field-hint" data-testid="backup-create-hint">
-          {t("backups.createHint")}
+          {t("backups.keepHint", { count: KEEP })} {full && t("backups.keepFull")}
         </p>
+        {status && (
+          <div
+            className={`bk-notice${status.ok ? "" : " bk-notice--error"}`}
+            role={status.ok ? "status" : "alert"}
+            data-testid="backup-status"
+          >
+            <span aria-hidden="true">{status.ok ? Icon.CircleCheck(20) : Icon.CircleX(20)}</span>
+            <span>{status.text}</span>
+          </div>
+        )}
         {list}
+        <div className="bk-notice" data-testid="backup-no-download">
+          <span aria-hidden="true">{Icon.Lock(20)}</span>
+          <div>
+            <b>{t("backups.noDownloadTitle")}</b>
+            <span>{t("backups.noDownload")}</span>
+          </div>
+        </div>
       </div>
       <ConfirmDialog
         open={pending !== null}
-        title={pending?.kind === "restore" ? t("backups.restoreTitle") : t("backups.deleteTitle")}
-        message={
-          pending?.kind === "restore" ? t("backups.restoreWarning") : t("backups.deleteWarning")
-        }
-        confirmLabel={pending?.kind === "restore" ? t("backups.restore") : t("backups.delete")}
-        destructive
+        title={dialog.title}
+        message={dialog.message}
+        confirmLabel={dialog.confirmLabel}
+        destructive={dialog.destructive}
+        notice={dialog.notice}
         onConfirm={() => void confirm()}
         onCancel={() => setPending(null)}
-      />
+      >
+        {pending?.backup && (
+          <p className="dlg-text bk-target">
+            {t("backups.target", { when: when(pending.backup), name })}
+          </p>
+        )}
+      </ConfirmDialog>
     </section>
   );
 }

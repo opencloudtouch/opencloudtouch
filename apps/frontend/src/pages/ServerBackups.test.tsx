@@ -119,7 +119,116 @@ describe("ServerBackups", () => {
     view();
     expect(await screen.findByTestId("backup-delete")).toHaveClass("btn-danger-outline");
     expect(screen.getByTestId("backup-restore")).not.toHaveClass("btn-danger-outline");
-    expect(screen.getByTestId("backup-create-hint")).toHaveTextContent("music-service logins");
+    expect(screen.getByTestId("backup-create-hint")).toHaveTextContent(
+      "OCT keeps the newest 5 backups per speaker."
+    );
+  });
+
+  it("explains the missing download in a permanent notice with a lock", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    view();
+    const notice = await screen.findByTestId("backup-no-download");
+    expect(notice).toHaveTextContent("No download");
+    expect(notice).toHaveTextContent("music-service logins");
+    expect(notice).toHaveTextContent("stay on the OCT server");
+    expect(notice.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: /download/i })).toBeNull();
+  });
+
+  it("deletes with an icon button that names its backup, after a confirmation naming it", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    const remove = vi.spyOn(api, "deleteBackup").mockResolvedValue();
+    view();
+    const button = await screen.findByTestId("backup-delete");
+    expect(button).toHaveAccessibleName(/^Delete backup 12\D0?7\D2026/);
+    expect(button).not.toHaveTextContent(/\w/);
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("alertdialog", { hidden: true });
+    expect(dialog).toHaveTextContent("Delete this backup?");
+    expect(dialog).toHaveTextContent(/2026.* · Kitchen/);
+    fireEvent.click(within(dialog).getByTestId("confirm-dialog-confirm"));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("689E194F7D2F", BACKUP.id));
+  });
+
+  it("names the chosen backup in the restore confirmation, with the risk in its own notice", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    view();
+    fireEvent.click(await screen.findByTestId("backup-restore"));
+    const dialog = await screen.findByRole("alertdialog", { hidden: true });
+    expect(dialog).toHaveTextContent(/2026.* · Kitchen/);
+    const risk = within(dialog).getByTestId("dialog-notice");
+    expect(risk).toHaveTextContent("restarts (about 2 minutes)");
+    expect(risk.querySelector("svg")).not.toBeNull();
+    expect(within(dialog).getByTestId("confirm-dialog-confirm")).toHaveClass("btn-danger");
+    expect(within(dialog).getByTestId("confirm-dialog-cancel")).toHaveFocus();
+  });
+
+  const FIVE = [5, 4, 3, 2, 1].map((n) => ({
+    ...BACKUP,
+    id: `id${n}`,
+    created_at: `2026-12-0${n}T12:00:00+00:00`,
+  }));
+
+  it("marks the newest backup and sorts the list newest first", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([...FIVE].reverse());
+    view();
+    const items = await screen.findAllByTestId("backup-item");
+    expect(items).toHaveLength(5);
+    const rows = screen.getAllByTestId("backup-row");
+    expect(rows[0]).toHaveTextContent("Newest");
+    expect(rows[0]).toHaveTextContent(/12\D0?5\D2026/);
+    expect(rows[4]).not.toHaveTextContent("Newest");
+  });
+
+  it("asks before a backup that deletes the oldest one, and names that one", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue(FIVE);
+    const create = vi.spyOn(api, "createBackup").mockResolvedValue(BACKUP);
+    view();
+    expect(await screen.findByTestId("backup-create-hint")).toHaveTextContent(
+      "The list is full: the oldest is deleted when backing up."
+    );
+    fireEvent.click(screen.getByTestId("backup-create"));
+    const dialog = await screen.findByRole("alertdialog", { hidden: true });
+    expect(dialog).toHaveTextContent("Create a new backup?");
+    expect(dialog).toHaveTextContent(/5 backups stay\. The oldest is deleted: .*12\D0?1\D2026/);
+    expect(create).not.toHaveBeenCalled();
+    expect(within(dialog).getByTestId("confirm-dialog-confirm")).toHaveTextContent(
+      "Back up and delete oldest"
+    );
+    fireEvent.click(within(dialog).getByTestId("confirm-dialog-confirm"));
+    await waitFor(() => expect(create).toHaveBeenCalledWith("689E194F7D2F"));
+  });
+
+  it("shows one spinner in the button that started the backup", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    let done: (b: typeof BACKUP) => void = () => {};
+    vi.spyOn(api, "createBackup").mockReturnValue(new Promise((resolve) => (done = resolve)));
+    view();
+    fireEvent.click(await screen.findByTestId("backup-create"));
+    const button = await screen.findByRole("button", { name: "Backing up Kitchen …" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.querySelector(".spinner-small")).not.toBeNull();
+    done(BACKUP);
+    expect(await screen.findByRole("button", { name: "Back up now" })).toBeEnabled();
+  });
+
+  it("puts the one backup button into the empty state", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([]);
+    view();
+    const empty = await screen.findByTestId("backup-empty");
+    expect(empty.querySelector("svg")).not.toBeNull();
+    expect(screen.getAllByTestId("backup-create")).toHaveLength(1);
+    expect(within(empty).getByTestId("backup-create")).toBeInTheDocument();
+  });
+
+  it("shows a result with an icon where the action was", async () => {
+    vi.spyOn(api, "listBackups").mockResolvedValue([BACKUP]);
+    vi.spyOn(api, "createBackup").mockResolvedValue(BACKUP);
+    view();
+    fireEvent.click(await screen.findByTestId("backup-create"));
+    const status = await screen.findByTestId("backup-status");
+    expect(status).toHaveTextContent("Backup created.");
+    expect(status.querySelector("svg")).not.toBeNull();
   });
 
   it("lists date, size and checksum as separate facts", async () => {

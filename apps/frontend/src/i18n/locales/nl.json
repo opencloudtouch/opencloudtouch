@@ -1605,7 +1605,6 @@
     "intro": "OCT kan de instellingen van een luidspreker op de server back-uppen.",
     "linkHint": "Back-ups op de OCT-server",
     "create": "Nu back-uppen",
-    "createHint": "Een back-up bevat inloggegevens van muziekdiensten en blijft op de server.",
     "created": "Back-up gemaakt.",
     "none": "Nog geen back-up.",
     "loading": "Laden …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Deze back-up verwijderen?",
     "deleteWarning": "Deze back-up wordt van de server verwijderd.",
     "deleted": "Back-up verwijderd.",
-    "loadError": "De back-ups konden niet worden geladen. Opgeslagen back-ups zijn ongewijzigd."
+    "loadError": "De back-ups konden niet worden geladen. Opgeslagen back-ups zijn ongewijzigd.",
+    "keepHint": "OCT bewaart de nieuwste {{count}} back-ups per speaker.",
+    "keepFull": "De lijst is vol: bij het maken van een back-up wordt de oudste verwijderd.",
+    "newest": "Nieuwste",
+    "noDownloadTitle": "Geen download",
+    "noDownload": "Back-ups bevatten inloggegevens van muziekdiensten. Ze blijven op de OCT-server en kunnen alleen hier worden hersteld.",
+    "deleteAria": "Back-up {{when}} verwijderen",
+    "creating": "Back-up van {{name}} …",
+    "createTitle": "Nieuwe back-up maken?",
+    "createFull": "Er blijven {{count}} back-ups. De oudste wordt verwijderd: {{when}}.",
+    "createAndDelete": "Back-up maken en oudste verwijderen",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Wekkers",

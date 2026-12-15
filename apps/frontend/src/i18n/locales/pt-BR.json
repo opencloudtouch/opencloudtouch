@@ -1605,7 +1605,6 @@
     "intro": "O OCT pode fazer backup das configurações de um alto-falante no servidor.",
     "linkHint": "Backups no servidor OCT",
     "create": "Fazer backup agora",
-    "createHint": "Um backup contém logins de serviços de música e fica no servidor.",
     "created": "Backup criado.",
     "none": "Ainda não há backup.",
     "loading": "Carregando …",
@@ -1619,7 +1618,18 @@
     "deleteTitle": "Excluir este backup?",
     "deleteWarning": "Este backup é excluído do servidor.",
     "deleted": "Backup excluído.",
-    "loadError": "Não foi possível carregar os backups. Os backups salvos não foram alterados."
+    "loadError": "Não foi possível carregar os backups. Os backups salvos não foram alterados.",
+    "keepHint": "O OCT mantém os {{count}} backups mais recentes por alto-falante.",
+    "keepFull": "A lista está cheia: ao fazer um backup, o mais antigo é excluído.",
+    "newest": "Mais recente",
+    "noDownloadTitle": "Sem download",
+    "noDownload": "Os backups contêm logins de serviços de música. Eles ficam no servidor OCT e só podem ser restaurados aqui.",
+    "deleteAria": "Excluir backup {{when}}",
+    "creating": "Fazendo backup de {{name}} …",
+    "createTitle": "Criar um novo backup?",
+    "createFull": "Ficam {{count}} backups. O mais antigo é excluído: {{when}}.",
+    "createAndDelete": "Fazer backup e excluir o mais antigo",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Alarmes",
