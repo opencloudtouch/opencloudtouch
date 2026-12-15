@@ -1204,6 +1204,34 @@
         "title": "La cartella non può essere riprodotta per intero",
         "body": "Questa cartella non può essere riprodotta per intero: il suo primo elemento non è un brano. Scegli una cartella che inizi con dei brani."
       },
+      "fileMissing": {
+        "title": "File non trovato sul media server",
+        "body": "Il media server non ha più questo file. Potrebbe essere stato spostato, rinominato o eliminato. Aggiorna la libreria o scegli un altro elemento."
+      },
+      "serverNoAnswer": {
+        "title": "Il media server non risponde",
+        "body": "Il media server ha accettato la richiesta ma non ha inviato musica. Verifica che il server sia attivo e non sovraccarico, poi riprova."
+      },
+      "brokenFile": {
+        "title": "Impossibile riprodurre il file",
+        "body": "Questo file sembra danneggiato o incompleto. Scegli un altro file o sostituiscilo sul media server."
+      },
+      "busy": {
+        "title": "Altoparlante occupato",
+        "body": "L'altoparlante non ha potuto elaborare la richiesta in questo momento. Attendi un attimo e riprova."
+      },
+      "underrun": {
+        "title": "Riproduzione interrotta",
+        "body": "La musica arrivava troppo lentamente, quindi l'altoparlante si è fermato. Verifica la rete e la sorgente, poi riprova."
+      },
+      "badPlaylist": {
+        "title": "Indirizzo dello stream non utilizzabile",
+        "body": "L'altoparlante non è riuscito a leggere la playlist dietro questo indirizzo di stream. Scegli un altro stream di questa stazione."
+      },
+      "serverLost": {
+        "title": "Media server non più raggiungibile",
+        "body": "Il media server non è più raggiungibile, quindi la riproduzione si è fermata. Verifica che il server sia attivo e nella stessa rete, poi riavvia la musica."
+      },
       "generic": {
         "title": "Impossibile avviare la riproduzione",
         "body": "L'altoparlante non è riuscito a riprodurre questo elemento. Riprova o scegline un altro."

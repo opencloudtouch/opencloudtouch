@@ -1204,6 +1204,34 @@
         "title": "Map kan niet in zijn geheel worden afgespeeld",
         "body": "Deze map kan niet in zijn geheel worden afgespeeld: het eerste item is geen nummer. Kies een map die met nummers begint."
       },
+      "fileMissing": {
+        "title": "Bestand niet gevonden op de mediaserver",
+        "body": "De mediaserver heeft dit bestand niet meer. Het is misschien verplaatst, hernoemd of verwijderd. Vernieuw de bibliotheek of kies een ander item."
+      },
+      "serverNoAnswer": {
+        "title": "Mediaserver antwoordt niet",
+        "body": "De mediaserver heeft het verzoek aangenomen, maar stuurt geen muziek. Controleer of de server draait en niet overbelast is en probeer het opnieuw."
+      },
+      "brokenFile": {
+        "title": "Bestand kan niet worden afgespeeld",
+        "body": "Dit bestand lijkt beschadigd of onvolledig. Kies een ander bestand of vervang het op de mediaserver."
+      },
+      "busy": {
+        "title": "Speaker bezet",
+        "body": "De speaker kon het verzoek nu niet verwerken. Wacht even en probeer het opnieuw."
+      },
+      "underrun": {
+        "title": "Afspelen gestopt",
+        "body": "De muziek kwam te langzaam binnen, daarom is de speaker gestopt. Controleer het netwerk en de bron en probeer het opnieuw."
+      },
+      "badPlaylist": {
+        "title": "Streamadres niet bruikbaar",
+        "body": "De speaker kon de afspeellijst achter dit streamadres niet lezen. Kies een andere stream van deze zender."
+      },
+      "serverLost": {
+        "title": "Mediaserver niet meer bereikbaar",
+        "body": "De mediaserver is niet meer bereikbaar, daarom is het afspelen gestopt. Controleer of de server draait en in hetzelfde netwerk zit en start de muziek opnieuw."
+      },
       "generic": {
         "title": "Afspelen kon niet starten",
         "body": "De speaker kon dit item niet afspelen. Probeer het opnieuw of kies een ander item."

@@ -1204,6 +1204,34 @@
         "title": "La carpeta no se puede reproducir entera",
         "body": "Esta carpeta no se puede reproducir entera: su primer elemento no es una canción. Elige una carpeta que empiece con canciones."
       },
+      "fileMissing": {
+        "title": "Archivo no encontrado en el servidor multimedia",
+        "body": "El servidor multimedia ya no tiene este archivo. Puede que se haya movido, renombrado o eliminado. Actualiza la biblioteca o elige otro elemento."
+      },
+      "serverNoAnswer": {
+        "title": "El servidor multimedia no responde",
+        "body": "El servidor multimedia aceptó la solicitud pero no envió música. Comprueba que el servidor esté en marcha y no esté sobrecargado, y vuelve a intentarlo."
+      },
+      "brokenFile": {
+        "title": "No se puede reproducir el archivo",
+        "body": "Este archivo parece estar dañado o incompleto. Elige otro archivo o sustitúyelo en el servidor multimedia."
+      },
+      "busy": {
+        "title": "Altavoz ocupado",
+        "body": "El altavoz no pudo procesar la solicitud en este momento. Espera un momento y vuelve a intentarlo."
+      },
+      "underrun": {
+        "title": "Reproducción interrumpida",
+        "body": "La música llegó demasiado despacio y el altavoz se detuvo. Comprueba la red y la fuente, y vuelve a intentarlo."
+      },
+      "badPlaylist": {
+        "title": "Dirección de stream no utilizable",
+        "body": "El altavoz no pudo leer la lista de reproducción de esta dirección de stream. Elige otro stream de esta emisora."
+      },
+      "serverLost": {
+        "title": "El servidor multimedia ya no está disponible",
+        "body": "El servidor multimedia ya no está disponible, por lo que la reproducción se detuvo. Comprueba que el servidor esté en marcha y en la misma red, y vuelve a iniciar la música."
+      },
       "generic": {
         "title": "No se pudo iniciar la reproducción",
         "body": "El altavoz no pudo reproducir este elemento. Inténtalo de nuevo o elige otro."

@@ -1662,6 +1662,29 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T64 — Einrichtungsassistent: Zusammenfassung zeigt, was wirklich passiert ist
+
+| | |
+|---|---|
+| **Was wurde geändert** | In Schritt 7 heißt die Zeile zu `Sources.xml` jetzt „Sources.xml geprüft: OCT legt sie nur an, wenn sie fehlt, und ändert eine vorhandene nie“ (konnte OCT sie nicht prüfen: „Sources.xml konnte nicht geprüft werden“). Die Zeile „SystemConfigurationDB.xml vorhanden“ entfällt, weil OCT die Datei in diesem Schritt weder prüft noch schreibt. In der Zusammenfassung am Ende steht „SSH dauerhaft aktiviert“ oder „SSH aktiviert, nicht dauerhaft“, je nach Wahl in Schritt 2, und „Vollständiges Backup erstellt“ nur, wenn das Backup in Schritt 3 gelungen ist. |
+| **Altes Verhalten** | „Sources.xml vorhanden“ las sich, als hätte OCT die Datei geschrieben. „SystemConfigurationDB.xml vorhanden“, „SSH aktiviert“ und „Vollständiges Backup erstellt“ standen immer mit Häkchen da, auch ohne Prüfung, ohne dauerhaftes SSH oder bei übersprungenem Backup. |
+| **Vorher** | Ein Lautsprecher, den der Einrichtungsassistent erreicht (wie bei T61). |
+
+**Schritte**
+1. Den Einrichtungsassistenten starten. In Schritt 2 „Nicht dauerhaft halten“ wählen, in Schritt 3 kein Backup anlegen und „Weiter“ drücken.
+2. Schritte 4 bis 6 ausführen, in Schritt 7 „Geräte-Setup abschließen“ drücken und die Liste darunter lesen.
+3. Neu starten, prüfen lassen und mit „Weiter“ zur Zusammenfassung gehen.
+4. Den Assistenten noch einmal durchlaufen, diesmal „SSH dauerhaft aktivieren“ wählen und in Schritt 3 das Backup anlegen; wieder bis zur Zusammenfassung gehen.
+
+**Erwartet**
+- Schritt 2: die Liste zeigt „Sources.xml geprüft: OCT legt sie nur an, wenn sie fehlt, und ändert eine vorhandene nie“; eine Zeile zu `SystemConfigurationDB.xml` gibt es nicht.
+- Schritt 3: die Zusammenfassung zeigt „SSH aktiviert, nicht dauerhaft“ und keine Zeile „Vollständiges Backup erstellt“; darunter steht der Hinweis „Kein Backup erstellt“.
+- Schritt 4: die Zusammenfassung zeigt „SSH dauerhaft aktiviert“ und „Vollständiges Backup erstellt“.
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „plan W9“, `WizardSteps3to8.test.tsx` „summary shows what really happened“). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft die Zeile zu `Sources.xml` und die Zusammenfassung (SSH nicht dauerhaft, kein Backup); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

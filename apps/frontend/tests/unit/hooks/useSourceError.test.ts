@@ -20,12 +20,10 @@ describe("useSourceError", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("stores the code and a new error replaces the old one", () => {
+  it("stores the code", () => {
     const { result } = renderHook(() => useSourceError("D1"));
     act(() => subs.source_error!({ device_id: "D1", code: 1608 }));
     expect(result.current.error).toEqual({ code: 1608 });
-    act(() => subs.source_error!({ device_id: "D1", code: 1602 }));
-    expect(result.current.error).toEqual({ code: 1602 });
   });
 
   it("keeps the flag of a speaker that is not set up for OCT", () => {
@@ -67,6 +65,32 @@ describe("useSourceError", () => {
     act(() => subs.source_error!({ device_id: "D1", code: 1036 }));
     act(() => subs.source_error!({ device_id: "D1", code: 0, name: "INVALID_SOURCE" }));
     expect(result.current.error).toEqual({ code: 1036 });
+  });
+
+  it("keeps the first specific code of one press", () => {
+    const { result } = renderHook(() => useSourceError("D1"));
+    act(() => subs.source_error!({ device_id: "D1", code: 3101 }));
+    act(() => subs.source_error!({ device_id: "D1", code: 1651 }));
+    expect(result.current.error).toEqual({ code: 3101 });
+  });
+
+  it("a specific error of a later press replaces the shown one", () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useSourceError("D1"));
+      act(() => subs.source_error!({ device_id: "D1", code: 3101 }));
+      vi.advanceTimersByTime(5001);
+      act(() => subs.source_error!({ device_id: "D1", code: 1608 }));
+      expect(result.current.error).toEqual({ code: 1608 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the name of the lost media server", () => {
+    const { result } = renderHook(() => useSourceError("D1"));
+    act(() => subs.source_error!({ device_id: "D1", code: 0, name: "MEDIA_SERVER_LOST" }));
+    expect(result.current.error).toEqual({ code: 0, name: "MEDIA_SERVER_LOST" });
   });
 
   it("a specific error replaces a shown INVALID_SOURCE", () => {

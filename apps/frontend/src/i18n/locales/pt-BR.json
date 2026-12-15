@@ -1204,6 +1204,34 @@
         "title": "A pasta não pode ser reproduzida inteira",
         "body": "Esta pasta não pode ser reproduzida inteira: o primeiro item não é uma música. Escolha uma pasta que comece com músicas."
       },
+      "fileMissing": {
+        "title": "Arquivo não encontrado no servidor de mídia",
+        "body": "O servidor de mídia não tem mais este arquivo. Ele pode ter sido movido, renomeado ou excluído. Atualize a biblioteca ou escolha outro item."
+      },
+      "serverNoAnswer": {
+        "title": "O servidor de mídia não responde",
+        "body": "O servidor de mídia aceitou a solicitação, mas não enviou música. Verifique se o servidor está em execução e não está sobrecarregado e tente novamente."
+      },
+      "brokenFile": {
+        "title": "Não é possível reproduzir o arquivo",
+        "body": "Este arquivo parece estar danificado ou incompleto. Escolha outro arquivo ou substitua-o no servidor de mídia."
+      },
+      "busy": {
+        "title": "Alto-falante ocupado",
+        "body": "O alto-falante não conseguiu processar a solicitação agora. Aguarde um momento e tente novamente."
+      },
+      "underrun": {
+        "title": "Reprodução interrompida",
+        "body": "A música chegou devagar demais, por isso o alto-falante parou. Verifique a rede e a fonte e tente novamente."
+      },
+      "badPlaylist": {
+        "title": "Endereço do stream não utilizável",
+        "body": "O alto-falante não conseguiu ler a playlist deste endereço de stream. Escolha outro stream desta estação."
+      },
+      "serverLost": {
+        "title": "Servidor de mídia não está mais acessível",
+        "body": "O servidor de mídia não está mais acessível, por isso a reprodução parou. Verifique se o servidor está em execução e na mesma rede e inicie a música novamente."
+      },
       "generic": {
         "title": "Não foi possível iniciar a reprodução",
         "body": "O alto-falante não conseguiu reproduzir este item. Tente novamente ou escolha outro."

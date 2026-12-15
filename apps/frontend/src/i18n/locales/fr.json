@@ -1204,6 +1204,34 @@
         "title": "Le dossier ne peut pas être lu en entier",
         "body": "Ce dossier ne peut pas être lu en entier : son premier élément n'est pas un titre. Choisis un dossier qui commence par des titres."
       },
+      "fileMissing": {
+        "title": "Fichier introuvable sur le serveur multimédia",
+        "body": "Le serveur multimédia n'a plus ce fichier. Il a peut-être été déplacé, renommé ou supprimé. Actualisez la bibliothèque ou choisissez un autre élément."
+      },
+      "serverNoAnswer": {
+        "title": "Le serveur multimédia ne répond pas",
+        "body": "Le serveur multimédia a accepté la demande mais n'a envoyé aucune musique. Vérifiez que le serveur fonctionne et n'est pas surchargé, puis réessayez."
+      },
+      "brokenFile": {
+        "title": "Impossible de lire le fichier",
+        "body": "Ce fichier semble endommagé ou incomplet. Choisissez un autre fichier ou remplacez-le sur le serveur multimédia."
+      },
+      "busy": {
+        "title": "Enceinte occupée",
+        "body": "L'enceinte n'a pas pu traiter la demande pour le moment. Patientez un instant et réessayez."
+      },
+      "underrun": {
+        "title": "Lecture interrompue",
+        "body": "La musique arrivait trop lentement, l'enceinte s'est donc arrêtée. Vérifiez le réseau et la source, puis réessayez."
+      },
+      "badPlaylist": {
+        "title": "Adresse de flux inutilisable",
+        "body": "L'enceinte n'a pas pu lire la playlist derrière cette adresse de flux. Choisissez un autre flux de cette station."
+      },
+      "serverLost": {
+        "title": "Serveur multimédia injoignable",
+        "body": "Le serveur multimédia n'est plus joignable, la lecture s'est donc arrêtée. Vérifiez que le serveur fonctionne et se trouve sur le même réseau, puis relancez la musique."
+      },
       "generic": {
         "title": "La lecture n'a pas pu démarrer",
         "body": "L'enceinte n'a pas pu lire cet élément. Réessaie ou choisis-en un autre."

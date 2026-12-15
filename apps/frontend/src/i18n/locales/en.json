@@ -1204,6 +1204,34 @@
         "title": "Folder cannot be played as a whole",
         "body": "This folder cannot be played as a whole: its first item is not a song. Choose a folder with songs first."
       },
+      "fileMissing": {
+        "title": "File not found on the media server",
+        "body": "The media server no longer has this file. It may have been moved, renamed or deleted. Refresh the library or choose another item."
+      },
+      "serverNoAnswer": {
+        "title": "Media server does not answer",
+        "body": "The media server accepted the request but sent no music. Check that the server is running and not overloaded, then try again."
+      },
+      "brokenFile": {
+        "title": "File cannot be played",
+        "body": "This file seems to be damaged or incomplete. Choose another file or replace it on the media server."
+      },
+      "busy": {
+        "title": "Speaker busy",
+        "body": "The speaker could not process the request right now. Wait a moment and try again."
+      },
+      "underrun": {
+        "title": "Playback stalled",
+        "body": "The music arrived too slowly, so the speaker stopped. Check the network and the source, then try again."
+      },
+      "badPlaylist": {
+        "title": "Stream address not usable",
+        "body": "The speaker could not read the playlist behind this stream address. Choose another stream of this station."
+      },
+      "serverLost": {
+        "title": "Media server no longer reachable",
+        "body": "The media server is no longer reachable, so playback stopped. Make sure the server is running and in the same network, then start the music again."
+      },
       "generic": {
         "title": "Playback could not start",
         "body": "The speaker could not play this item. Try again or choose another one."

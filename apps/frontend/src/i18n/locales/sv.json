@@ -1204,6 +1204,34 @@
         "title": "Mappen kan inte spelas upp i sin helhet",
         "body": "Den här mappen kan inte spelas upp i sin helhet: det första objektet är ingen låt. Välj en mapp som börjar med låtar."
       },
+      "fileMissing": {
+        "title": "Filen finns inte på mediaservern",
+        "body": "Mediaservern har inte längre den här filen. Den kan ha flyttats, bytt namn eller tagits bort. Uppdatera biblioteket eller välj ett annat objekt."
+      },
+      "serverNoAnswer": {
+        "title": "Mediaservern svarar inte",
+        "body": "Mediaservern tog emot begäran men skickade ingen musik. Kontrollera att servern är igång och inte överbelastad och försök igen."
+      },
+      "brokenFile": {
+        "title": "Filen kan inte spelas upp",
+        "body": "Den här filen verkar vara skadad eller ofullständig. Välj en annan fil eller ersätt den på mediaservern."
+      },
+      "busy": {
+        "title": "Högtalaren är upptagen",
+        "body": "Högtalaren kunde inte behandla begäran just nu. Vänta en stund och försök igen."
+      },
+      "underrun": {
+        "title": "Uppspelningen stannade",
+        "body": "Musiken kom fram för långsamt, så högtalaren stoppade. Kontrollera nätverket och källan och försök igen."
+      },
+      "badPlaylist": {
+        "title": "Strömadressen går inte att använda",
+        "body": "Högtalaren kunde inte läsa spellistan bakom den här strömadressen. Välj en annan ström för den här stationen."
+      },
+      "serverLost": {
+        "title": "Mediaservern går inte längre att nå",
+        "body": "Mediaservern går inte längre att nå, så uppspelningen stoppades. Kontrollera att servern är igång och i samma nätverk och starta musiken igen."
+      },
       "generic": {
         "title": "Uppspelningen kunde inte starta",
         "body": "Högtalaren kunde inte spela upp det här objektet. Försök igen eller välj ett annat."

@@ -1204,6 +1204,34 @@
         "title": "Nie można odtworzyć całego folderu",
         "body": "Tego folderu nie można odtworzyć w całości: jego pierwszy element nie jest utworem. Wybierz folder, który zaczyna się od utworów."
       },
+      "fileMissing": {
+        "title": "Nie znaleziono pliku na serwerze multimediów",
+        "body": "Serwer multimediów nie ma już tego pliku. Mógł zostać przeniesiony, zmieniony lub usunięty. Odśwież bibliotekę lub wybierz inny element."
+      },
+      "serverNoAnswer": {
+        "title": "Serwer multimediów nie odpowiada",
+        "body": "Serwer multimediów przyjął żądanie, ale nie wysłał muzyki. Sprawdź, czy serwer działa i nie jest przeciążony, a następnie spróbuj ponownie."
+      },
+      "brokenFile": {
+        "title": "Nie można odtworzyć pliku",
+        "body": "Ten plik wydaje się uszkodzony lub niekompletny. Wybierz inny plik lub zastąp go na serwerze multimediów."
+      },
+      "busy": {
+        "title": "Głośnik zajęty",
+        "body": "Głośnik nie mógł teraz przetworzyć żądania. Poczekaj chwilę i spróbuj ponownie."
+      },
+      "underrun": {
+        "title": "Odtwarzanie przerwane",
+        "body": "Muzyka docierała zbyt wolno, więc głośnik się zatrzymał. Sprawdź sieć i źródło, a następnie spróbuj ponownie."
+      },
+      "badPlaylist": {
+        "title": "Adres strumienia nie nadaje się do użycia",
+        "body": "Głośnik nie mógł odczytać playlisty pod tym adresem strumienia. Wybierz inny strumień tej stacji."
+      },
+      "serverLost": {
+        "title": "Serwer multimediów jest już niedostępny",
+        "body": "Serwer multimediów jest już niedostępny, więc odtwarzanie zostało zatrzymane. Sprawdź, czy serwer działa i jest w tej samej sieci, a następnie uruchom muzykę ponownie."
+      },
       "generic": {
         "title": "Nie udało się rozpocząć odtwarzania",
         "body": "Głośnik nie mógł odtworzyć tego elementu. Spróbuj ponownie lub wybierz inny."

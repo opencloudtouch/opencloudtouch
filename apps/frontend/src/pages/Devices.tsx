@@ -706,8 +706,9 @@ export default function Devices({
                   </div>
                   {sourceError && (
                     <SourceErrorAlert
-                      key={sourceError.code}
+                      key={`${sourceError.code}-${sourceError.name ?? ""}`}
                       code={sourceError.code}
+                      name={sourceError.name}
                       onDismiss={dismissSourceError}
                     />
                   )}

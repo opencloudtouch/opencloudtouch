@@ -1204,6 +1204,34 @@
         "title": "Ordner kann nicht als Ganzes abgespielt werden",
         "body": "Dieser Ordner kann nicht als Ganzes abgespielt werden: Sein erstes Element ist kein Titel. Wähle einen Ordner, der mit Titeln beginnt."
       },
+      "fileMissing": {
+        "title": "Datei nicht auf dem Medienserver",
+        "body": "Der Medienserver hat diese Datei nicht mehr. Vielleicht wurde sie verschoben, umbenannt oder gelöscht. Aktualisiere die Bibliothek oder wähle ein anderes Element."
+      },
+      "serverNoAnswer": {
+        "title": "Medienserver antwortet nicht",
+        "body": "Der Medienserver hat die Anfrage angenommen, aber keine Musik gesendet. Prüfe, ob der Server läuft und nicht überlastet ist, und versuche es erneut."
+      },
+      "brokenFile": {
+        "title": "Datei kann nicht abgespielt werden",
+        "body": "Diese Datei scheint beschädigt oder unvollständig zu sein. Wähle eine andere Datei oder ersetze sie auf dem Medienserver."
+      },
+      "busy": {
+        "title": "Lautsprecher beschäftigt",
+        "body": "Der Lautsprecher konnte die Anfrage gerade nicht verarbeiten. Warte einen Moment und versuche es erneut."
+      },
+      "underrun": {
+        "title": "Wiedergabe stockt",
+        "body": "Die Musik kam zu langsam an, deshalb hat der Lautsprecher gestoppt. Prüfe das Netzwerk und die Quelle und versuche es erneut."
+      },
+      "badPlaylist": {
+        "title": "Stream-Adresse nicht nutzbar",
+        "body": "Der Lautsprecher konnte die Playlist hinter dieser Stream-Adresse nicht lesen. Wähle einen anderen Stream dieses Senders."
+      },
+      "serverLost": {
+        "title": "Medienserver nicht mehr erreichbar",
+        "body": "Der Medienserver ist nicht mehr erreichbar, deshalb wurde die Wiedergabe gestoppt. Prüfe, ob der Server läuft und im selben Netzwerk ist, und starte die Musik erneut."
+      },
       "generic": {
         "title": "Wiedergabe konnte nicht starten",
         "body": "Der Lautsprecher konnte dieses Element nicht abspielen. Versuche es erneut oder wähle ein anderes."
