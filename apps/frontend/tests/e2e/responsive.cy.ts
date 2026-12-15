@@ -33,6 +33,9 @@ const PAGES = [
   { name: "firmware", path: "/firmware" },
   { name: "settings", path: "/settings" },
   { name: "diagnostics", path: "/diagnostics" },
+  { name: "alarms", path: "/alarms" },
+  { name: "server-backups", path: "/recovery/backups" },
+  { name: "emergency-recovery", path: "/recovery/emergency" },
   { name: "about", path: "/about" },
   { name: "licenses", path: "/licenses" },
 ];

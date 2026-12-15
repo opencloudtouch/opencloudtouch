@@ -1989,6 +1989,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T77 — Notfall-Anleitung: Hinweis zuerst, zwei Varianten als Karten, Risiken als Warnkasten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Direkt nach dem Einleitungssatz steht ein blauer Hinweis mit „i“-Symbol: „OCT führt diesen Vorgang nicht aus und stellt keine Firmware bereit. Alle Schritte machen Sie selbst am Lautsprecher.“ (vorher gelb mit Warndreieck). (2) „Zwei Varianten“ sind zwei gleich große Karten nebeneinander (auf dem Handy untereinander): „Daten behalten: Lautstärke minus + Preset 4“ und „Alles löschen: Lautstärke minus + Preset 1“; die zweite hat einen roten Rand und einen Papierkorb. (3) Die Schritte tragen runde Nummern, jede Zeile mindestens 44 px hoch. (4) „Risiken“ ist ein gelb umrandeter Kasten mit Warndreieck nach den Schritten, nicht mehr eine eigene Karte. (5) „Diagnose öffnen“ ist ein blauer Knopf, der einzige Handlungsknopf; der Link zu den Server-Sicherungen steht ganz unten. |
+| **Altes Verhalten** | Gelber Hinweis, die Varianten als zwei Überschriften mit Text in einer Karte, Schritte als einfache nummerierte Liste, Risiken als Karte, „Diagnose öffnen“ als Textlink. |
+| **Vorher** | Ein Browser, kein Lautsprecher nötig. |
+
+**Schritte**
+1. Auf „Diagnose“ den ruhigen Link „Lautsprecher startet nicht mehr? Notfall-Wiederherstellung“ öffnen.
+2. Von oben nach unten lesen: Hinweis, Wann das passt, Welche Lautsprecher, Was Sie brauchen, Zwei Varianten, Schritte, Risiken, Danach.
+3. Bei 375 px Breite wiederholen.
+4. „Diagnose öffnen“ drücken.
+
+**Erwartet**
+- Schritt 2: der blaue Hinweis ist das Erste nach dem Einleitungssatz; „Alles löschen“ ist als einzige Karte rot umrandet; fünf nummerierte Schritte; der gelbe Risikokasten nennt „Nicht vom Strom trennen, solange die Anzeigen wechseln“.
+- Schritt 3: die Karten stehen untereinander, nichts läuft über den Rand, „Diagnose öffnen“ ist mindestens 44 px hoch.
+- Schritt 4: die Diagnose-Seite öffnet sich; die Anleitung hat keinen Lautsprecher angesprochen.
+
+**Nicht Teil dieses Eintrags:** der geführte Ablauf („Schritt 3 von 5“, „Erledigt, weiter“, Risiko vor dem Schritt). Die Vorlage nennt dafür weder den Einstieg noch die Texte der anderen Schritte; die Seite bleibt die statische Übersicht.
+
+**Automatisch:** `apps/frontend/tests/unit/EmergencyRecovery.test.tsx`, Cypress `tests/e2e/responsive.cy.ts` (320 bis 1280 px, jetzt auch Wecker, Server-Sicherungen und diese Seite). Hardware: `tests/hardware-pw/emergency-guide.spec.ts` (nur lesend, statische Seite); noch nicht gelaufen (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
