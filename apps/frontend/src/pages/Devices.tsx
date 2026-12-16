@@ -257,8 +257,6 @@ export default function Devices({
   const [nothingToPlay, setNothingToPlay] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [keyAnswer, setKeyAnswer] = useState<KeyAnswer | null>(null);
-  // A transport key the speaker accepted: "Command sent" until the speaker reports a new state
-  const [sentFor, setSentFor] = useState<{ np: typeof npState } | null>(null);
   const { shuffle, repeat } = readKeyModes(keyAnswer, npState);
 
   const source = npState?.source;
@@ -621,7 +619,6 @@ export default function Devices({
         if (isPlaying) settled.release();
         await togglePlayPause(deviceId);
       }
-      if (key !== "SHUFFLE" && key !== "REPEAT") setSentFor({ np: npState });
     } catch (err) {
       console.error(`[Devices] Key ${key} failed:`, err);
       showCommandError(err, () => handleKey(key));
@@ -761,7 +758,6 @@ export default function Devices({
                     onKey={handleKey}
                     shuffle={shuffle}
                     repeat={repeat}
-                    sent={sentFor?.np === npState}
                   />
 
                   <div

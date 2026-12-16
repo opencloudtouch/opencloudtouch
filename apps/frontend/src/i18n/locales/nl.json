@@ -1330,8 +1330,7 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} niet bereikbaar",
-    "sourceFailedKey": "{{source}}, niet bereikbaar. Opnieuw proberen",
-    "commandSent": "Opdracht verzonden."
+    "sourceFailedKey": "{{source}}, niet bereikbaar. Opnieuw proberen"
   },
   "stereo": {
     "title": "Stereoparen",

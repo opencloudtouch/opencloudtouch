@@ -1330,8 +1330,7 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} nicht erreichbar",
-    "sourceFailedKey": "{{source}}, nicht erreichbar. Erneut versuchen",
-    "commandSent": "Befehl gesendet."
+    "sourceFailedKey": "{{source}}, nicht erreichbar. Erneut versuchen"
   },
   "stereo": {
     "title": "Stereopaare",

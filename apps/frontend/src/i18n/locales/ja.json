@@ -1330,8 +1330,7 @@
       "presets": "プリセット"
     },
     "sourceUnreachable": "{{source}}に接続できません",
-    "sourceFailedKey": "{{source}}に接続できません。もう一度試す",
-    "commandSent": "コマンドを送信しました。"
+    "sourceFailedKey": "{{source}}に接続できません。もう一度試す"
   },
   "stereo": {
     "title": "ステレオペア",

@@ -1330,8 +1330,7 @@
       "presets": "Presety"
     },
     "sourceUnreachable": "{{source}} niedostępne",
-    "sourceFailedKey": "{{source}}, niedostępne. Spróbuj ponownie",
-    "commandSent": "Polecenie wysłane."
+    "sourceFailedKey": "{{source}}, niedostępne. Spróbuj ponownie"
   },
   "stereo": {
     "title": "Pary stereo",

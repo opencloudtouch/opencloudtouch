@@ -1330,8 +1330,7 @@
       "presets": "Preset"
     },
     "sourceUnreachable": "{{source}} non raggiungibile",
-    "sourceFailedKey": "{{source}}, non raggiungibile. Riprova",
-    "commandSent": "Comando inviato."
+    "sourceFailedKey": "{{source}}, non raggiungibile. Riprova"
   },
   "stereo": {
     "title": "Coppie stereo",

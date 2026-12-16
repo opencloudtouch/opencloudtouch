@@ -1794,7 +1794,7 @@ describe("Devices Page", () => {
       );
     });
 
-    it("sends previous and next for a source with tracks and says the command was sent", async () => {
+    it("sends previous and next for a source with tracks", async () => {
       mockNowPlayingState = playing("STORED_MUSIC", {
         station_name: "Album",
         skip_enabled: true,
@@ -1811,14 +1811,6 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: "Previous track" }));
       });
       expect(devicesApi.prevTrack).toHaveBeenCalledWith("AABBCC123456");
-      // accepted, not "succeeded": the player shows the result when the speaker reports it
-      expect(screen.getByText(i18next.t("device.commandSent"))).toBeVisible();
-    });
-
-    it("says nothing about a sent command before a key was pressed", async () => {
-      mockNowPlayingState = playing("STORED_MUSIC", { station_name: "Album", skip_enabled: true });
-      await renderDevices();
-      expect(screen.queryByText(i18next.t("device.commandSent"))).toBeNull();
     });
 
     it("disables previous/next for radio, and dashed keys with a note for AUX", async () => {

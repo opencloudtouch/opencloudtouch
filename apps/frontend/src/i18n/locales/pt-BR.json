@@ -1330,8 +1330,7 @@
       "presets": "Presets"
     },
     "sourceUnreachable": "{{source}} inacessível",
-    "sourceFailedKey": "{{source}}, inacessível. Tentar novamente",
-    "commandSent": "Comando enviado."
+    "sourceFailedKey": "{{source}}, inacessível. Tentar novamente"
   },
   "stereo": {
     "title": "Pares estéreo",
