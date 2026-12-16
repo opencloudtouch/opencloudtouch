@@ -67,6 +67,20 @@ describe("DeviceTimers", () => {
     expect(hint).not.toHaveTextContent(/\d+:\d\d/);
   });
 
+  it("shows the fade in the last minute although the timer was read before it", async () => {
+    vi.spyOn(api, "getSleepTimer").mockResolvedValue({
+      device_id: "A",
+      server_time,
+      ends_at: new Date(Date.parse(server_time) + 50_000).toISOString(),
+      fading: false,
+      devices: ["A"],
+    });
+    renderTimer();
+
+    expect(await screen.findByTestId("sleep-timer-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("tm-sleep")).toHaveTextContent(/\D+ 0:\d\d/);
+  });
+
   it("locks only the sleep pill on a zone member", () => {
     renderTimer(true);
     expect(screen.getByRole("button", { name: "Sleep timer" })).toBeDisabled();
