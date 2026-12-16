@@ -2315,6 +2315,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T92 — TuneIn-Preset spielt auch nach einem Neustart des Lautsprechers
+
+| | |
+|---|---|
+| **Was wurde geändert** | Beim Abgleich nach dem Neustart bekommt der Lautsprecher die Kennung des TuneIn-Senders wieder mit. |
+| **Altes Verhalten** | Das Preset spielte nach dem Speichern, nach einem Neustart lud es nur noch endlos. |
+| **Vorher** | TuneIn ist in der Sendersuche wählbar; ein freier Preset-Platz. |
+
+**Schritte**
+1. Einen TuneIn-Sender auf den freien Platz speichern und abspielen.
+2. Den Lautsprecher vom Strom trennen, wieder anschließen und etwa 2 Minuten warten.
+3. Dasselbe Preset noch einmal abspielen.
+
+**Erwartet**
+- Schritt 1 und 3: der Sender spielt nach wenigen Sekunden.
+- Ein TuneIn-Preset, das schon vor dieser Änderung verstummt ist, muss einmal neu gespeichert werden.
+
+**Automatisch:** `apps/backend/tests/unit/marge/test_xml_builder.py`, `test_marge_dlna_import.py`. Hardware: mit dieser Änderung noch nicht gelaufen (Stand 2026-12-16).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

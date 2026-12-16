@@ -80,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The setup summary shows the real backup folder, and SSH and the backup only as they were really set up
 - Media servers are searched on the configured LAN interface (`OCT_DISCOVERY_INTERFACE`), so a host with several network adapters finds them
 - Setting up a media server no longer reports "not available" while the speaker is still contacting it: OCT waits up to 15 seconds until it is ready
+- TuneIn presets keep playing after a speaker restart: the preset sync now carries the station id, and a TuneIn preset another app stored on the speaker keeps its own id
 - Wave SoundTouch: while the console plays its own source (CD, radio or AUX), OCT says so instead of "No station", and refuses a zone with it as master, because the members would stay silent (409 `zone_master_plays_local`)
 
 ### Security

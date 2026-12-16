@@ -26,7 +26,7 @@ from opencloudtouch.marge.source_repository import (
 )
 from opencloudtouch.marge.xml_builder import source_name_for_id
 from opencloudtouch.presets.models import Preset
-from opencloudtouch.presets.parser import preset_from_content_item
+from opencloudtouch.presets.parser import orion_station, preset_from_content_item
 from opencloudtouch.presets.repository import PresetRepository
 from opencloudtouch.recents.models import RecentPlay
 from opencloudtouch.recents.repository import RecentsRepository
@@ -323,13 +323,20 @@ class MargeService:
             if imported:
                 return await self._preset_repo.set_preset(imported)
         station_url, art = _station_from_location(source, location, name)
-        same_station = existing is not None and existing.station_url == station_url
+        # A TuneIn station has no stream URL: only its id tells which station it is
+        tunein_id = None if station_url else orion_station(location).get("tuneinId")
+        same_station = (
+            existing is not None
+            and existing.station_url == station_url
+            and (not tunein_id or existing.station_uuid == tunein_id)
+        )
+        slot_uuid = existing.station_uuid if existing else f"marge_{slot}"
         kept_art = existing.station_favicon if existing and same_station else None
         return await self._preset_repo.set_preset(
             Preset(
                 device_id=device_id,
                 preset_number=slot,
-                station_uuid=(existing.station_uuid if existing else f"marge_{slot}"),
+                station_uuid=tunein_id or slot_uuid,
                 station_name=name,
                 station_url=station_url,
                 station_homepage=existing.station_homepage if existing else None,
