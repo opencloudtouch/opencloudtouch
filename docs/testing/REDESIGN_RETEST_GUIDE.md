@@ -2296,6 +2296,25 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T90 — Medienserver-Suche auf einem Rechner mit mehreren Netzwerkanschlüssen
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT sucht Medienserver jetzt über denselben Netzwerkanschluss, über den es auch die Lautsprecher sucht (Einstellung `OCT_DISCOVERY_INTERFACE`, sonst der Anschluss zum Router). |
+| **Altes Verhalten** | Bei mehreren Anschlüssen (zum Beispiel VPN, virtuelle Maschinen, Docker) suchte OCT über irgendeinen davon und fand dann keinen Medienserver. |
+| **Vorher** | OCT läuft auf einem Rechner mit mehr als einem Netzwerkanschluss; im Heimnetz läuft mindestens ein Medienserver. |
+
+**Schritte**
+1. OCT neu starten.
+2. Bei einem Lautsprecher einen leeren Preset-Platz antippen und „Medienserver“ wählen.
+
+**Erwartet**
+- Schritt 2: der Medienserver aus dem Heimnetz steht in der Liste.
+
+**Automatisch:** `apps/backend/tests/unit/dlna/test_discovery.py`. Hardware: `tests/hardware-pw/dlna-browser-redesign.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
