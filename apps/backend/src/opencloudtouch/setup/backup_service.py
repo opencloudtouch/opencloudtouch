@@ -154,9 +154,7 @@ class SoundTouchBackupService:
 
         # Never overwrite an earlier backup (it may hold the speaker's original state), e.g. two backups
         # in the same second or a repeated backup with the legacy names: refuse instead.
-        exists = await self.ssh.execute(
-            f"ls -d {' '.join(paths.values())} 2>/dev/null"
-        )
+        exists = await self.ssh.execute(f"ls -d {' '.join(paths.values())} 2>/dev/null")
         if exists.output.strip():
             error = (
                 "Backup file already exists, nothing was overwritten: "
@@ -172,9 +170,7 @@ class SoundTouchBackupService:
         results: List[BackupResult] = []
         for volume in volumes:
             try:
-                result = await self._backup_volume(
-                    volume, backup_dir, device_id, stamp
-                )
+                result = await self._backup_volume(volume, backup_dir, device_id, stamp)
                 if volume is VolumeType.CONFIG and not result.success:
                     # optional: the restore falls back to the rootfs archive, the backup stays valid
                     self.logger.warning("Config archive not created: %s", result.error)

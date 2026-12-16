@@ -365,9 +365,7 @@ class DeviceStateManager:
             )
         await self.publish(event)
 
-    def _apply_now_playing(
-        self, event: DeviceEvent, np: NowPlayingInfo
-    ) -> str | None:
+    def _apply_now_playing(self, event: DeviceEvent, np: NowPlayingInfo) -> str | None:
         """Log and store a now_playing event; the error name when it failed silently."""
         logger.debug(
             "ws.now_playing %s source=%s station=%s artist=%s track=%s state=%s",
