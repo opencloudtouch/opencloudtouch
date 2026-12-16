@@ -1658,7 +1658,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: nach 4 Minuten erscheint „Der Lautsprecher antwortet seit 4 Minuten nicht …“ mit „Erneut prüfen“, „Zurück“ ist frei. Nach „Erneut prüfen“ (Lautsprecher wieder da) erscheint „Neustart abgeschlossen“.
 - Schritt 4: die Prüfseite bestätigt die Wiederherstellung gleich („Wiederherstellung bestätigt“), statt bis zum Ablauf zu warten oder „Ergebnis unbekannt“ zu melden.
 
-**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „Waiting for the speaker after the restart“, `RestoreExecution.test.tsx` und `RestoreVerification.test.tsx` „plan W7“), Cypress-Mocks (`tests/e2e/support/wizardMocks.ts` `mockSpeakerRestart`). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft, dass der Schritt den Ausfall gesehen hat und der Lautsprecher beim Weitergehen antwortet; noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „Waiting for the speaker after the restart“, `RestoreExecution.test.tsx` und `RestoreVerification.test.tsx` „plan W7“), Cypress-Mocks (`tests/e2e/support/wizardMocks.ts` `mockSpeakerRestart`). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft, dass der Schritt den Ausfall gesehen hat und der Lautsprecher beim Weitergehen antwortet; grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1682,7 +1682,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: die Musik hört auf; nach etwa 20 Sekunden erscheint „Medienserver nicht mehr erreichbar“ als rote Meldung.
 - Schritt 4: am Ende des Titels erscheint keine Meldung.
 
-**Automatisch:** Unit-Tests (`apps/backend/tests/unit/devices/test_state.py` „media server lost“, `websocket/test_parser.py`, `test_dlna_client.py`; `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/hooks/useSourceError.test.ts`). Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft gelöschte Datei und stummen Server; noch nicht gelaufen (keine Gerätefreigabe). Schritt 3 und 4 nur von Hand; ob der Lautsprecher die Position des Titels so meldet, wie OCT sie liest, ist am Gerät noch zu prüfen.
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/devices/test_state.py` „media server lost“, `websocket/test_parser.py`, `test_dlna_client.py`; `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/hooks/useSourceError.test.ts`). Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft gelöschte Datei und stummen Server; nicht gelaufen, braucht vorbereitete Testdateien (Stand 2026-12-16). Schritt 3 und 4 nur von Hand; ob der Lautsprecher die Position des Titels so meldet, wie OCT sie liest, ist am Gerät noch zu prüfen.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1705,7 +1705,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: die Zusammenfassung zeigt „SSH aktiviert, nicht dauerhaft“ und keine Zeile „Vollständiges Backup erstellt“; darunter steht der Hinweis „Kein Backup erstellt“.
 - Schritt 4: die Zusammenfassung zeigt „SSH dauerhaft aktiviert“ und „Vollständiges Backup erstellt“.
 
-**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „plan W9“, `WizardSteps3to8.test.tsx` „summary shows what really happened“). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft die Zeile zu `Sources.xml` und die Zusammenfassung (SSH nicht dauerhaft, kein Backup); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „plan W9“, `WizardSteps3to8.test.tsx` „summary shows what really happened“). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft die Zeile zu `Sources.xml` und die Zusammenfassung (SSH nicht dauerhaft, kein Backup); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1728,7 +1728,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: in der Gerätekarte des Wave steht „Spielt eigene Quelle (CD, Radio oder AUX)“; nach „Zone erstellen“ erscheint die rote Meldung „Die eigene Quelle der Konsole kann nicht mit anderen Lautsprechern geteilt werden.“ und es entsteht keine Zone.
 - Schritt 4: die Zone entsteht wie bisher, beide Lautsprecher spielen das Radio.
 
-**Automatisch:** Unit-Tests (`apps/backend/tests/unit/zones/test_zone_service.py` „TestLocalSourceMaster“, `test_client_adapter_zones.py` „TestMasterListedAsOwnMember“, `websocket/test_parser.py`; `apps/frontend/tests/unit/NowPlaying.test.tsx` „Wave console source“, `DeviceNowPlaying.test.tsx`, `useZoneBuilder.test.ts`). Hardware: `tests/hardware-pw/wave-local-source.spec.ts` liest nur (Geräteseite zeigt den Text, während eine CD läuft); noch nicht gelaufen (keine Gerätefreigabe). Schritt 3 und 4 nur von Hand.
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/zones/test_zone_service.py` „TestLocalSourceMaster“, `test_client_adapter_zones.py` „TestMasterListedAsOwnMember“, `websocket/test_parser.py`; `apps/frontend/tests/unit/NowPlaying.test.tsx` „Wave console source“, `DeviceNowPlaying.test.tsx`, `useZoneBuilder.test.ts`). Hardware: `tests/hardware-pw/wave-local-source.spec.ts` liest nur (Geräteseite zeigt den Text, während eine CD läuft); nicht gelaufen, braucht die Wave (Stand 2026-12-16). Schritt 3 und 4 nur von Hand.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1755,7 +1755,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 5: der Medienserver-Eintrag hat keinen Speichern-Knopf (ein Medienserver-Titel lässt sich von hier noch nicht als Preset speichern), Abspielen geht.
 - Schritt 6: „Noch nichts gespielt.“ mit einem Satz, was hier erscheint, und ohne Knopf.
 
-**Automatisch:** Backend `apps/backend/tests/unit/devices/test_play.py` (Liste und Abspielen eines Eintrags), Frontend `tests/unit/RecentsSection.test.tsx`, `tests/unit/formatPlayedAt.test.ts`, `tests/unit/api/devices.test.ts`. Hardware: `tests/hardware-pw/recently-played.spec.ts` (Liste sichtbar, Tipp spielt, Zeile zeigt „Läuft“); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** Backend `apps/backend/tests/unit/devices/test_play.py` (Liste und Abspielen eines Eintrags), Frontend `tests/unit/RecentsSection.test.tsx`, `tests/unit/formatPlayedAt.test.ts`, `tests/unit/api/devices.test.ts`. Hardware: `tests/hardware-pw/recently-played.spec.ts` (Liste sichtbar, Tipp spielt, Zeile zeigt „Läuft“); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1781,7 +1781,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 4: gelber Rahmen, Lautsprecher-Symbol, „Leiser · 0:5x“, darunter der Satz zur sinkenden Lautstärke; der Lautsprecher wird leiser.
 - Schritt 5: der Timer zeigt wieder „Einschlaf-Timer“, die Lautstärke ist wieder wie vorher, der Lautsprecher spielt weiter.
 
-**Automatisch:** `apps/frontend/tests/unit/TimerPills.test.tsx`, `src/components/DeviceTimers.test.tsx`. Hardware: `tests/hardware-pw/sleep-timer-pills.spec.ts` (Schritte 1 bis 5 über die Oberfläche); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/TimerPills.test.tsx`, `src/components/DeviceTimers.test.tsx`. Hardware: `tests/hardware-pw/sleep-timer-pills.spec.ts` (Schritte 1 bis 5 über die Oberfläche); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1803,7 +1803,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: darunter steht gelb „Gespeicherte Presets bleiben unverändert“ und „… hat nicht geantwortet …“ mit „Erneut versuchen“; die Preset-Liste ist unverändert, keine rote Box.
 - Schritt 3: wie Schritt 1.
 
-**Automatisch:** `apps/frontend/tests/unit/Devices.test.tsx` („Preset Assignment Flow“), Cypress `tests/e2e/preset-sync-kept.cy.ts`. Hardware: `tests/hardware-pw/preset-import-gate.spec.ts` prüft den gelben Hinweis bei einem fremden Server; noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/Devices.test.tsx` („Preset Assignment Flow“), Cypress `tests/e2e/preset-sync-kept.cy.ts`. Hardware: `tests/hardware-pw/preset-import-gate.spec.ts` prüft den gelben Hinweis bei einem fremden Server; nicht gelaufen, braucht Docker (Stand 2026-12-16).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1824,7 +1824,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: rote Meldung, oben das Schild „Fehler“ mit Kreuz und daneben der Name des Lautsprechers, darunter der Grund in Fettschrift („Format nicht unterstützt“ bzw. „Datei nicht auf dem Medienserver“) und ein Satz, was zu tun ist.
 - Schritt 3: die Meldung verschwindet.
 
-**Automatisch:** `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/Devices.test.tsx`, Cypress `tests/e2e/device-card.cy.ts`. Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft zusätzlich „Fehler“ und den Namen; noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/Devices.test.tsx`, Cypress `tests/e2e/device-card.cy.ts`. Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft zusätzlich „Fehler“ und den Namen; nicht gelaufen, braucht vorbereitete Testdateien (Stand 2026-12-16).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1847,7 +1847,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: der ausgeschaltete Server zeigt „Nicht verfügbar“ mit dem Satz „Prüfe, ob der Server eingeschaltet und erreichbar ist.“; „Erneut suchen“ steht unter der Liste und startet die Suche neu.
 - Schritt 4: der Dialog „… entfernen?“ nennt die Folgen (von allen Lautsprechern entfernt, Presets bleiben), der Fokus liegt auf „Abbrechen“.
 
-**Automatisch:** `apps/frontend/tests/unit/DlnaServerList.test.tsx`, `tests/unit/DlnaRemoveDialog.test.tsx`, Cypress `tests/e2e/dlna-server-list.cy.ts`. Hardware: `tests/hardware-pw/dlna-servers-cards.spec.ts` (nur lesend); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/DlnaServerList.test.tsx`, `tests/unit/DlnaRemoveDialog.test.tsx`, Cypress `tests/e2e/dlna-server-list.cy.ts`. Hardware: `tests/hardware-pw/dlna-servers-cards.spec.ts` (nur lesend); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1871,7 +1871,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: über den Treffern steht „Treffer für „…“: N“.
 - Schritt 4: im geöffneten Ordner sind „Suchergebnisse“ und „Eine Ebene hoch“ gleich hoch (mindestens 44 px) nebeneinander. „Eine Ebene hoch“ zeigt alle Einträge des Elternordners; „Suchergebnisse“ bleibt dabei stehen. „Suchergebnisse“ bringt dieselbe Trefferliste mit demselben Suchwort und an derselben Stelle zurück, ohne neue Suche; der zuletzt geöffnete Ordner trägt „Zuletzt geöffnet“.
 
-**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`, `tests/unit/DlnaPane.test.tsx`, Cypress `tests/e2e/dlna-preset.cy.ts`. Hardware: `tests/hardware-pw/dlna-browser-redesign.spec.ts` (nur lesend, deckt Schritt 2 bis 4 ab); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`, `tests/unit/DlnaPane.test.tsx`, Cypress `tests/e2e/dlna-preset.cy.ts`. Hardware: `tests/hardware-pw/dlna-browser-redesign.spec.ts` (nur lesend, deckt Schritt 2 bis 4 ab); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1892,7 +1892,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 1 und 2: je eine Karte mit rotem Symbol, einem Satz („… konnten nicht geladen werden. … unverändert.“) und dem Knopf „Erneut versuchen“; kein englischer oder technischer Fehlertext; nirgends eine leere Liste („Noch kein Wecker“, „Noch keine Sicherung“).
 - Schritt 3: die Daten erscheinen, die Karte verschwindet.
 
-**Automatisch:** `apps/frontend/tests/unit/components/LoadError.test.tsx`, `src/pages/Alarms.test.tsx`, `Diagnostics.test.tsx`, `ServerBackups.test.tsx`, `tests/unit/MultiRoom.test.tsx`. Hardware: `tests/hardware-pw/load-error.spec.ts` (nur lesend); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/components/LoadError.test.tsx`, `src/pages/Alarms.test.tsx`, `Diagnostics.test.tsx`, `ServerBackups.test.tsx`, `tests/unit/MultiRoom.test.tsx`. Hardware: `tests/hardware-pw/load-error.spec.ts` (nur lesend); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1916,7 +1916,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: der einmalige Wecker trägt das Schild mit Datum, der andere die Tage; beide nennen Lautstärke und Lautsprecher.
 - Schritt 4: kein „Löschen“ auf der Karte; der Dialog nennt Zeit, Tage, Preset und Lautsprecher; der Wecker verschwindet erst nach der Bestätigung; keine Meldung (ruhig).
 
-**Automatisch:** `apps/frontend/src/pages/Alarms.test.tsx`. Hardware: `tests/hardware-pw/alarm-editor.spec.ts` (schreibt nur einen Wecker auf OCT und löscht ihn wieder); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/src/pages/Alarms.test.tsx`. Hardware: `tests/hardware-pw/alarm-editor.spec.ts` (schreibt nur einen Wecker auf OCT und löscht ihn wieder); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1939,7 +1939,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: jeder Befund trägt ein Symbol und ein Schild mit einem Wort; Befunde mit Hinweis oder Problem zeigen „Auswirkung“ und „Nächster Schritt“; „In Ordnung“ ist eine Zeile ohne diese beiden. Ein nicht lesbarer Befund sagt „Nicht bekannt.“ und „Erneut prüfen, sobald der Lautsprecher erreichbar ist.“ Über der Liste steht „Geprüft vor … · Der Bericht enthält keine IP-Adressen, Seriennummern oder Konto-IDs.“; „Bericht exportieren“ erscheint nach der Prüfung.
 - Schritt 4: der Dialog nennt die Wirkung und dass eine eingestellte Sprache nie geändert wird; „Abbrechen“ ändert nichts am Lautsprecher.
 
-**Automatisch:** `apps/frontend/tests/unit/DeviceDiagnosis.test.tsx`, `src/pages/Diagnostics.test.tsx`. Hardware: `tests/hardware-pw/diagnosis-findings.spec.ts` (nur lesend); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/DeviceDiagnosis.test.tsx`, `src/pages/Diagnostics.test.tsx`. Hardware: `tests/hardware-pw/diagnosis-findings.spec.ts` (nur lesend); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1965,7 +1965,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** die Anzeige „Küche ist wieder da“ erst nach dem beobachteten Neustart, der Fortschrittsbalken und „Erneut prüfen“ nach vier Minuten; das Wiederherstellen meldet weiter „Wiederhergestellt; der Lautsprecher startet neu.“ (siehe T37).
 
-**Automatisch:** `apps/frontend/src/pages/ServerBackups.test.tsx`. Hardware: `tests/hardware-pw/server-backup-list.spec.ts` (nur lesend: öffnet und bricht den Wiederherstellen-Dialog ab); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/src/pages/ServerBackups.test.tsx`. Hardware: `tests/hardware-pw/server-backup-list.spec.ts` (nur lesend: öffnet und bricht den Wiederherstellen-Dialog ab); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1990,7 +1990,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** der geführte Ablauf („Schritt 3 von 5“, „Erledigt, weiter“, Risiko vor dem Schritt). Die Vorlage nennt dafür weder den Einstieg noch die Texte der anderen Schritte; die Seite bleibt die statische Übersicht.
 
-**Automatisch:** `apps/frontend/tests/unit/EmergencyRecovery.test.tsx`, Cypress `tests/e2e/responsive.cy.ts` (320 bis 1280 px, jetzt auch Wecker, Server-Sicherungen und diese Seite). Hardware: `tests/hardware-pw/emergency-guide.spec.ts` (nur lesend, statische Seite); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/EmergencyRecovery.test.tsx`, Cypress `tests/e2e/responsive.cy.ts` (320 bis 1280 px, jetzt auch Wecker, Server-Sicherungen und diese Seite). Hardware: `tests/hardware-pw/emergency-guide.spec.ts` (nur lesend, statische Seite); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2017,7 +2017,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** das Gruppieren der acht Einrichtungsschritte in fünf Abschnitte (die Vorlage zeigt „von 5“; der Ablauf hat acht Schritte, der Streifen zeigt sie alle).
 
-**Automatisch:** `apps/frontend/tests/unit/ProgressTracker.test.tsx`, `WizardStep.test.tsx`, `RestoreChoice.test.tsx`, `RestoreVerification.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-frame.spec.ts` (nur lesend, drückt nie „Weiter“); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/ProgressTracker.test.tsx`, `WizardStep.test.tsx`, `RestoreChoice.test.tsx`, `RestoreVerification.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-frame.spec.ts` (nur lesend, drückt nie „Weiter“); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2044,7 +2044,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** die Uhrzeit pro Protokollzeile (die Schnittstelle liefert für die Wiederherstellungsschritte nur die Dauer, keine Zeit); „Protokoll“ zeigt deshalb Symbol, Schritt, Meldung und Dauer.
 
-**Automatisch:** `apps/frontend/tests/unit/BackupScan.test.tsx`, `RestoreExecution.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `responsive.cy.ts`, `a11y-wizard.cy.ts`. Hardware: `tests/hardware-pw/backup-picker.spec.ts` (nur lesend, drückt nach dem Scan nie „Weiter“); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/BackupScan.test.tsx`, `RestoreExecution.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `responsive.cy.ts`, `a11y-wizard.cy.ts`. Hardware: `tests/hardware-pw/backup-picker.spec.ts` (nur lesend, drückt nach dem Scan nie „Weiter“); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2070,7 +2070,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** die Anzeige, welcher Schritt wiederholt wurde („Du hast „Konfiguration“ erneut ausgeführt“): der Hinweis sagt allgemein „einen früheren Schritt“, weil der Assistent nicht festhält, welcher es war; die Zeilen der Vorlage („Erreichbarkeit“, „Kopplung an OCT“) heißen hier wie die drei Abschnitte der Prüfung (Einrichten, Neustart, Prüfen).
 
-**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, `Step8Verification.test.tsx`, `pages/SetupWizard.test.tsx`, `WizardStep.test.tsx`. Hardware: `tests/hardware-pw/wizard-revisit.spec.ts` (schreibt ein Backup auf den USB-Stick des Geräts, braucht die Gerätefreigabe); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, `Step8Verification.test.tsx`, `pages/SetupWizard.test.tsx`, `WizardStep.test.tsx`. Hardware: `tests/hardware-pw/wizard-revisit.spec.ts` (schreibt ein Backup auf den USB-Stick des Geräts, braucht die Gerätefreigabe); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2094,7 +2094,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** Der Assistent hat „Überprüfung & Test“ als einen Schritt mit Neustart, Kopplung und Prüfung; die Vorlage zeigt den Neustart als eigene Seite mit eigener Überschrift. Die Phasen stehen deshalb innerhalb des Schritts. Die Kopplung kommt in T82.
 
-**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`, Cypress `tests/e2e/a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die neuen Texte erweitert, startet das Testgerät neu); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`, Cypress `tests/e2e/a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die neuen Texte erweitert, startet das Testgerät neu); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2118,7 +2118,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** (a) Der blaue Hinweis „Kam von einem anderen OCT: Seine 6 Presets und seine Medienserver sind unverändert“. Die Antwort der Kopplung sagt nicht, ob der Lautsprecher von einem anderen OCT kam, und nennt keine Preset-Zahl; ohne diese Daten bleibt der Hinweis weg. (b) Die Vorlage zeigt „gekoppelt“ und „wartet auf die Dateien“ als zwei getrennte Phasen; die Schnittstelle liefert beides in einem Aufruf, deshalb steht es in einer Zeile.
 
-**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die Ergebnis-Zeile erweitert, koppelt das Testgerät); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die Ergebnis-Zeile erweitert, koppelt das Testgerät); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2143,7 +2143,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Nicht Teil dieses Eintrags:** (a) Der Zeitpunkt des Backups („14.12.2026, 08:14“): die Antwort der Sicherung liefert keinen Zeitpunkt, die Zeile nennt deshalb den Ablageort. (b) Die Vorlage nennt „Schritt 5 von 5“; der Assistent hat 8 Schritte, der Streifen bleibt bei „Schritt 8 von 8“. (c) Ob die Quellen-Datei schon vorhanden war, meldet die Antwort nicht: die Zeile beschreibt nur die Regel. (d) Die zweistufige Fassung der Vorlage („Verstanden, abschließen“ vor der Zusammenfassung) ist auf Wunsch des Maintainers zurückgebaut.
 
-**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, Cypress `wizard-ui-rendering` und `wizard-i18n`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (prüft Zusammenfassung, Hinweis und automatischen Wechsel); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, Cypress `wizard-ui-rendering` und `wizard-i18n`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (prüft Zusammenfassung, Hinweis und automatischen Wechsel); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2164,7 +2164,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: der Haken erscheint, der Fokusrahmen ist beim Tabben sichtbar.
 - Schritt 3: nach zwei gewählten Lautsprechern sind die übrigen Kästchen gesperrt; „Weiter“ wird aktiv.
 
-**Automatisch:** `tests/unit/StereoPairCreateDialog.test.tsx`, Cypress `stereo-pair-card`. Hardware: `tests/hardware-pw/checkbox-stereo-dialog.spec.ts` (nur lesend, legt kein Paar an); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `tests/unit/StereoPairCreateDialog.test.tsx`, Cypress `stereo-pair-card`. Hardware: `tests/hardware-pw/checkbox-stereo-dialog.spec.ts` (nur lesend, legt kein Paar an); ausgelassen, braucht zwei freie SoundTouch 10 (Stand 2026-12-16).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2185,7 +2185,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: der Haken erscheint, der Fokusrahmen ist sichtbar, die Auswahlleiste unten zeigt die Anzahl.
 - Schritt 3: der Haken verschwindet, die Anzahl sinkt.
 
-**Automatisch:** `tests/unit/MultiRoom.test.tsx`, Cypress `app-states`. Hardware: `tests/hardware-pw/checkbox-multiroom.spec.ts` (nur lesend, legt keine Zone an); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `tests/unit/MultiRoom.test.tsx`, Cypress `app-states`. Hardware: `tests/hardware-pw/checkbox-multiroom.spec.ts` (nur lesend, legt keine Zone an); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2206,7 +2206,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: erst „Startet…“, dann „Puffert…“, dann „Läuft“; nie „Läuft“ vor „Puffert…“.
 - Schritt 3: „Wird auf <Gerät> gestartet …“, dann „<Gerät> puffert …“, dann „Spielt auf <Gerät>“.
 
-**Automatisch:** `tests/unit/useSettledPresetState.test.ts`, `PresetRow.test.tsx`, `RadioSearch.play.test.tsx`, Cypress `preset-row-state`, `play-now`. Hardware: `tests/hardware-pw/preset-buffering.spec.ts`; noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `tests/unit/useSettledPresetState.test.ts`, `PresetRow.test.tsx`, `RadioSearch.play.test.tsx`, Cypress `preset-row-state`, `play-now`. Hardware: `tests/hardware-pw/preset-buffering.spec.ts`; grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2228,7 +2228,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: der Knopf zeigt „Wird geprüft …“, danach „<Adresse> wurde hinzugefügt“. Antwortet er nicht, steht „<Adresse> antwortet weiterhin nicht“ und der Knopf bleibt.
 - Das Ereignis der Suche enthält nur die Adresse, keinen Namen; der Name erscheint erst, wenn das Backend ihn mitschickt.
 
-**Automatisch:** `tests/unit/UnreachableDevices.test.tsx`, `useDiscoveryStream.test.ts`, `EmptyState.test.tsx`, `Settings.discover.test.tsx`, Cypress `device-discovery`. Hardware: `tests/hardware-pw/discovery-unreachable.spec.ts`; noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `tests/unit/UnreachableDevices.test.tsx`, `useDiscoveryStream.test.ts`, `EmptyState.test.tsx`, `Settings.discover.test.tsx`, Cypress `device-discovery`. Hardware: `tests/hardware-pw/discovery-unreachable.spec.ts`; grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2250,7 +2250,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: Antippen sendet nichts; die Tasten sind fokussierbar und lesen den Hinweis vor.
 - **Offen:** Im Standby bleibt „Wiedergabe“ aktiv (startet das zuletzt Gespielte); das war Bestandsverhalten und wurde nicht geändert. Der Zustand „nicht verfügbar, aber wählbar“ (z. B. Bluetooth ohne Telefon) ist nicht gebaut, die API liefert keinen Zustand je Quelle.
 
-**Automatisch:** `tests/unit/TransportKeys.test.tsx`, `Devices.test.tsx`, Cypress `device-card`. Hardware: `tests/hardware-pw/transport-inert.spec.ts`; noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `tests/unit/TransportKeys.test.tsx`, `Devices.test.tsx`, Cypress `device-card`. Hardware: `tests/hardware-pw/transport-inert.spec.ts`; ausgelassen, braucht AUX oder Bluetooth (Stand 2026-12-16).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2272,7 +2272,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: nach 4 Minuten die Warnung und „Erneut prüfen“; antwortet er wieder, kommt „<Name> ist wieder da“.
 - Der Balken läuft ohne Prozentangabe (OCT kennt die Restzeit nicht).
 
-**Automatisch:** `src/pages/ServerBackups.test.tsx`, `tests/unit/useRestartWait.test.ts`, `Step8Verification.test.tsx` (derselbe Wartecode wie im Assistenten). Hardware: `tests/hardware-pw/server-backup-restart-wait.spec.ts` (startet den Lautsprecher neu, nur mit `CYPRESS_HW_RESTORE=1`); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `src/pages/ServerBackups.test.tsx`, `tests/unit/useRestartWait.test.ts`, `Step8Verification.test.tsx` (derselbe Wartecode wie im Assistenten). Hardware: `tests/hardware-pw/server-backup-restart-wait.spec.ts` (startet den Lautsprecher neu, nur mit `CYPRESS_HW_RESTORE=1`); grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
