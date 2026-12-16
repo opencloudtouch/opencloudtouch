@@ -1682,7 +1682,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: die Musik hört auf; nach etwa 20 Sekunden erscheint „Medienserver nicht mehr erreichbar“ als rote Meldung.
 - Schritt 4: am Ende des Titels erscheint keine Meldung.
 
-**Automatisch:** Unit-Tests (`apps/backend/tests/unit/devices/test_state.py` „media server lost“, `websocket/test_parser.py`, `test_dlna_client.py`; `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/hooks/useSourceError.test.ts`). Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft gelöschte Datei und stummen Server; nicht gelaufen, braucht vorbereitete Testdateien (Stand 2026-12-16). Schritt 3 und 4 nur von Hand; ob der Lautsprecher die Position des Titels so meldet, wie OCT sie liest, ist am Gerät noch zu prüfen.
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/devices/test_state.py` „media server lost“, `websocket/test_parser.py`, `test_dlna_client.py`; `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/hooks/useSourceError.test.ts`). Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft gelöschte Datei und stummen Server; grün am 2026-12-16 auf dem Testgerät. Schritt 3 und 4 nur von Hand; ob der Lautsprecher die Position des Titels so meldet, wie OCT sie liest, ist am Gerät noch zu prüfen.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1803,7 +1803,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: darunter steht gelb „Gespeicherte Presets bleiben unverändert“ und „… hat nicht geantwortet …“ mit „Erneut versuchen“; die Preset-Liste ist unverändert, keine rote Box.
 - Schritt 3: wie Schritt 1.
 
-**Automatisch:** `apps/frontend/tests/unit/Devices.test.tsx` („Preset Assignment Flow“), Cypress `tests/e2e/preset-sync-kept.cy.ts`. Hardware: `tests/hardware-pw/preset-import-gate.spec.ts` prüft den gelben Hinweis bei einem fremden Server; nicht gelaufen, braucht Docker (Stand 2026-12-16).
+**Automatisch:** `apps/frontend/tests/unit/Devices.test.tsx` („Preset Assignment Flow“), Cypress `tests/e2e/preset-sync-kept.cy.ts`. Hardware: `tests/hardware-pw/preset-import-gate.spec.ts` prüft den gelben Hinweis bei einem fremden Server; grün am 2026-12-16 auf dem Testgerät gegen eine lokale OCT ohne Docker; mit Docker noch nicht gelaufen.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1824,7 +1824,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: rote Meldung, oben das Schild „Fehler“ mit Kreuz und daneben der Name des Lautsprechers, darunter der Grund in Fettschrift („Format nicht unterstützt“ bzw. „Datei nicht auf dem Medienserver“) und ein Satz, was zu tun ist.
 - Schritt 3: die Meldung verschwindet.
 
-**Automatisch:** `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/Devices.test.tsx`, Cypress `tests/e2e/device-card.cy.ts`. Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft zusätzlich „Fehler“ und den Namen; nicht gelaufen, braucht vorbereitete Testdateien (Stand 2026-12-16).
+**Automatisch:** `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/Devices.test.tsx`, Cypress `tests/e2e/device-card.cy.ts`. Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft zusätzlich „Fehler“ und den Namen; grün am 2026-12-16 auf dem Testgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2164,7 +2164,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: der Haken erscheint, der Fokusrahmen ist beim Tabben sichtbar.
 - Schritt 3: nach zwei gewählten Lautsprechern sind die übrigen Kästchen gesperrt; „Weiter“ wird aktiv.
 
-**Automatisch:** `tests/unit/StereoPairCreateDialog.test.tsx`, Cypress `stereo-pair-card`. Hardware: `tests/hardware-pw/checkbox-stereo-dialog.spec.ts` (nur lesend, legt kein Paar an); ausgelassen, braucht zwei freie SoundTouch 10 (Stand 2026-12-16).
+**Automatisch:** `tests/unit/StereoPairCreateDialog.test.tsx`, Cypress `stereo-pair-card`. Hardware: `tests/hardware-pw/checkbox-stereo-dialog.spec.ts` (nur lesend, legt kein Paar an); grün am 2026-12-16 mit Testgerät und Zweitgerät.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2250,7 +2250,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: Antippen sendet nichts; die Tasten sind fokussierbar und lesen den Hinweis vor.
 - **Offen:** Im Standby bleibt „Wiedergabe“ aktiv (startet das zuletzt Gespielte); das war Bestandsverhalten und wurde nicht geändert. Der Zustand „nicht verfügbar, aber wählbar“ (z. B. Bluetooth ohne Telefon) ist nicht gebaut, die API liefert keinen Zustand je Quelle.
 
-**Automatisch:** `tests/unit/TransportKeys.test.tsx`, `Devices.test.tsx`, Cypress `device-card`. Hardware: `tests/hardware-pw/transport-inert.spec.ts`; ausgelassen, braucht AUX oder Bluetooth (Stand 2026-12-16).
+**Automatisch:** `tests/unit/TransportKeys.test.tsx`, `Devices.test.tsx`, Cypress `device-card`. Hardware: `tests/hardware-pw/transport-inert.spec.ts`; grün am 2026-12-16 auf dem Testgerät mit AUX; Bluetooth nicht geprüft.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
