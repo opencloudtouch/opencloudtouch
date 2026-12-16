@@ -91,7 +91,6 @@ docs/*
 !docs/plans/
 !docs/MARGE-SPEAKER-CALLS.md
 !docs/testing/
-!docs/firmware/
 .specify/
 specs/
 
