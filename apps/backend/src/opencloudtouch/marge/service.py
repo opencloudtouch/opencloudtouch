@@ -66,6 +66,32 @@ def _account_of_same_item(existing: Preset | None, location: str) -> str | None:
     return None
 
 
+def _station_preset(
+    device_id: str,
+    slot: int,
+    source: str,
+    location: str,
+    name: str,
+    existing: Preset | None,
+    artwork: str | None,
+) -> Preset:
+    """Preset for a station; the same station keeps the artwork and tab of the slot."""
+    station_url, art = _station_from_location(source, location, name)
+    same_station = existing is not None and existing.station_url == station_url
+    kept_art = existing.station_favicon if existing and same_station else None
+    return Preset(
+        device_id=device_id,
+        preset_number=slot,
+        station_uuid=existing.station_uuid if existing else f"marge_{slot}",
+        station_name=name,
+        station_url=station_url,
+        station_homepage=existing.station_homepage if existing else None,
+        station_favicon=art or artwork or kept_art,
+        source=source,
+        source_tab=existing.source_tab if existing and same_station else None,
+    )
+
+
 def _import_stored_music(
     device_id: str,
     slot: int,
@@ -322,21 +348,8 @@ class MargeService:
             )
             if imported:
                 return await self._preset_repo.set_preset(imported)
-        station_url, art = _station_from_location(source, location, name)
-        same_station = existing is not None and existing.station_url == station_url
-        kept_art = existing.station_favicon if existing and same_station else None
         return await self._preset_repo.set_preset(
-            Preset(
-                device_id=device_id,
-                preset_number=slot,
-                station_uuid=(existing.station_uuid if existing else f"marge_{slot}"),
-                station_name=name,
-                station_url=station_url,
-                station_homepage=existing.station_homepage if existing else None,
-                station_favicon=art or artwork or kept_art,
-                source=source,
-                source_tab=existing.source_tab if existing and same_station else None,
-            )
+            _station_preset(device_id, slot, source, location, name, existing, artwork)
         )
 
     async def _stored_source(
