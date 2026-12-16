@@ -43,7 +43,11 @@ test("the backup step keeps its result on Back and offers a repeat as second cho
 
   // Back and forward again: the result is still there and nothing runs again
   await back.click();
-  await page.getByRole("button", { name: "Weiter" }).click();
+  // The SSH step asks again because the test entered the wizard behind it
+  await page.getByRole("button", { name: "Jetzt prüfen" }).click();
+  await expect(page.getByText("SSH verfügbar!")).toBeVisible({ timeout: 60000 });
+  await page.getByRole("button", { name: "Nicht dauerhaft halten" }).click();
+  await page.getByRole("button", { name: "Weiter", exact: true }).click();
   await expect(page.getByText("Backup erfolgreich erstellt!")).toBeVisible();
   await expect(page.getByRole("button", { name: "Weiteres Backup erstellen" })).toBeVisible();
 });
