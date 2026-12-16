@@ -2295,6 +2295,26 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T91 — Medienserver einrichten: OCT wartet, bis der Lautsprecher ihn erreicht hat
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach „Einrichten“ wartet OCT bis zu 15 Sekunden, bis der Medienserver bereit ist, und sieht nicht nur einmal nach. |
+| **Altes Verhalten** | Manchmal erschien „… ist nicht verfügbar“, obwohl der Server kurz danach „Bereit“ war. |
+| **Vorher** | Ein Medienserver im Heimnetz, der auf dem Lautsprecher noch nicht eingerichtet ist. |
+
+**Schritte**
+1. Bei einem Lautsprecher „Durchsuchen“ und „DLNA“ wählen und beim Medienserver „Einrichten“ antippen.
+2. Den Server wieder entfernen, ausschalten und gleich noch einmal „Einrichten“ antippen, solange er noch in der Liste steht.
+
+**Erwartet**
+- Schritt 1: nach kurzer Zeit „… ist eingerichtet.“, die Karte zeigt „Bereit“.
+- Schritt 2: nach etwa 15 Sekunden „… ist nicht verfügbar“.
+
+**Automatisch:** `apps/backend/tests/unit/dlna/test_native_service.py`. Hardware: `tests/hardware-pw/household-media-server.spec.ts`; mit dieser Änderung noch nicht gelaufen (Stand 2026-12-16).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
