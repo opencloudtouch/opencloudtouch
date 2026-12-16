@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "Do głośników",
-        "notReplacedTitle": "Czego OCT nie zastępuje",
         "notReplacedNoticeTitle": "Dwie usługi nadal łączą się z internetem",
         "notReplacedNotice": "Asystent głosowy Alexa i statystyki użycia głośnika nadal działają bez zmian przez serwery w internecie.",
         "routerTitle": "Jeśli tego nie chcesz",
         "routerBody": "Zablokuj te dwa połączenia głośnika w routerze (filtr według urządzenia). OCT nie zrobi tego za Ciebie.",
-        "btnUnderstood": "Rozumiem, zakończ",
         "doneTitle": "{{device}} jest skonfigurowany",
         "stateDone": "Gotowe",
         "stateSkipped": "Pominięto",

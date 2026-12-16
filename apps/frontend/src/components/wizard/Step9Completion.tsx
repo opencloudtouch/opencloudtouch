@@ -1,8 +1,8 @@
 /**
- * Last step in two stages: first what OCT does not replace (the user passes it with "Understood, finish"),
- * then a summary of only what really happened. A row never claims more than was observed.
+ * Last step on one screen: a summary of only what really happened, plus what OCT does not replace.
+ * A row never claims more than was observed. Its single button reports the wizard done.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
@@ -17,8 +17,6 @@ interface Step9Props {
   /** NTP server applied in the (optional, skippable) NTP step — null if skipped. */
   ntpServer: string | null;
   onFinish: () => void;
-  /** Back from the "does not replace" stage to the verification step. */
-  onPrevious?: () => void;
 }
 
 type RowState = "done" | "skipped" | "temporary" | "notSet";
@@ -48,47 +46,16 @@ export default function Step9Completion({
   backupPath,
   ntpServer,
   onFinish,
-  onPrevious,
 }: Readonly<Step9Props>) {
   const { t } = useTranslation();
-  const [finished, setFinished] = useState(false);
 
   // Results of the earlier steps, kept in the wizard memory
   const [sshPermanent] = useWizardState<boolean | null>("power:sshDecision", null);
   const [backup] = useWizardState<BackupResponse | null>("backup:data", null);
   const [finalize] = useWizardState<FinalizeResponse | null>("verify:finalize", null);
 
-  if (!finished) {
-    return (
-      <WizardStep
-        key="notReplaced"
-        title={t("setup.wizard.step9.notReplacedTitle")}
-        onPrevious={onPrevious}
-        onNext={() => setFinished(true)}
-        nextLabel={t("setup.wizard.step9.btnUnderstood")}
-      >
-        <div className="wz-status" role="status">
-          <span className="wz-icon" aria-hidden="true">
-            {Icon.Globe(22)}
-          </span>
-          <div className="wz-status-body">
-            <strong className="wz-status-title">
-              {t("setup.wizard.step9.notReplacedNoticeTitle")}
-            </strong>
-            <p className="wz-status-text">{t("setup.wizard.step9.notReplacedNotice")}</p>
-          </div>
-        </div>
-        <div className="wz-repeat">
-          <h3 className="wz-sum-heading">{t("setup.wizard.step9.routerTitle")}</h3>
-          <p className="wz-repeat-cost">{t("setup.wizard.step9.routerBody")}</p>
-        </div>
-      </WizardStep>
-    );
-  }
-
   return (
     <WizardStep
-      key="summary"
       title={t("setup.wizard.step9.doneTitle", { device: deviceName })}
       onNext={onFinish}
       nextLabel={t("setup.wizard.step9.btnDone")}
@@ -140,6 +107,21 @@ export default function Step9Completion({
           {" · "}
           {t("setup.wizard.step9.sourceBody")}
         </span>
+      </div>
+      <div className="wz-status" role="status">
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.Globe(22)}
+        </span>
+        <div className="wz-status-body">
+          <strong className="wz-status-title">
+            {t("setup.wizard.step9.notReplacedNoticeTitle")}
+          </strong>
+          <p className="wz-status-text">{t("setup.wizard.step9.notReplacedNotice")}</p>
+        </div>
+      </div>
+      <div className="wz-repeat">
+        <h3 className="wz-sum-heading">{t("setup.wizard.step9.routerTitle")}</h3>
+        <p className="wz-repeat-cost">{t("setup.wizard.step9.routerBody")}</p>
       </div>
     </WizardStep>
   );

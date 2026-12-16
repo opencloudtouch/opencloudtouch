@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "Zu den Lautsprechern",
-        "notReplacedTitle": "Was OCT nicht ersetzt",
         "notReplacedNoticeTitle": "Zwei Dienste sprechen weiter mit dem Internet",
         "notReplacedNotice": "Der Sprachassistent Alexa und die Nutzungsstatistik des Lautsprechers laufen unverändert über Server im Internet.",
         "routerTitle": "Wenn du das nicht willst",
         "routerBody": "Sperre diese beiden Verbindungen des Lautsprechers im Router (Filter nach Gerät). OCT kann das nicht für dich tun.",
-        "btnUnderstood": "Verstanden, abschließen",
         "doneTitle": "{{device}} ist eingerichtet",
         "stateDone": "Erledigt",
         "stateSkipped": "Übersprungen",

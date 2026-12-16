@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "Naar de speakers",
-        "notReplacedTitle": "Wat OCT niet vervangt",
         "notReplacedNoticeTitle": "Twee diensten blijven met internet praten",
         "notReplacedNotice": "De spraakassistent Alexa en de gebruiksstatistieken van de speaker lopen ongewijzigd via servers op internet.",
         "routerTitle": "Als je dat niet wilt",
         "routerBody": "Blokkeer deze twee verbindingen van de speaker in je router (filter per apparaat). OCT kan dat niet voor je doen.",
-        "btnUnderstood": "Begrepen, afronden",
         "doneTitle": "{{device}} is ingesteld",
         "stateDone": "Klaar",
         "stateSkipped": "Overgeslagen",

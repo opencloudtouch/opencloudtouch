@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "Till högtalarna",
-        "notReplacedTitle": "Det OCT inte ersätter",
         "notReplacedNoticeTitle": "Två tjänster pratar fortfarande med internet",
         "notReplacedNotice": "Röstassistenten Alexa och högtalarens användningsstatistik går fortfarande oförändrat via servrar på internet.",
         "routerTitle": "Om du inte vill det",
         "routerBody": "Blockera de två anslutningarna för högtalaren i routern (filter per enhet). OCT kan inte göra det åt dig.",
-        "btnUnderstood": "Uppfattat, slutför",
         "doneTitle": "{{device}} är konfigurerad",
         "stateDone": "Klart",
         "stateSkipped": "Hoppades över",

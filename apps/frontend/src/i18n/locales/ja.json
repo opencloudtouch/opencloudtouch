@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "スピーカー一覧へ",
-        "notReplacedTitle": "OCTが置き換えないもの",
         "notReplacedNoticeTitle": "2つのサービスはインターネットと通信し続けます",
         "notReplacedNotice": "音声アシスタントAlexaとスピーカーの利用統計は、これまでどおりインターネット上のサーバー経由で動作します。",
         "routerTitle": "これを望まない場合",
         "routerBody": "ルーターでスピーカーのこの2つの接続をブロックしてください(機器ごとのフィルター)。OCTでは代わりに行えません。",
-        "btnUnderstood": "了解、完了する",
         "doneTitle": "{{device}}の設定が完了しました",
         "stateDone": "完了",
         "stateSkipped": "スキップ",

@@ -2142,30 +2142,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T83 — Abschluss: erst „Was OCT nicht ersetzt“, dann die ehrliche Zusammenfassung
+### T83 — Abschluss: ein Bildschirm mit der ehrlichen Zusammenfassung und dem Hinweis, was OCT nicht ersetzt
 
 | | |
 |---|---|
-| **Was wurde geändert** | Der letzte Schritt hat zwei Stufen. Stufe 1: Titel „Was OCT nicht ersetzt“, blauer Hinweis „Zwei Dienste sprechen weiter mit dem Internet“ (Alexa und Nutzungsstatistik), darunter ein Feld „Wenn du das nicht willst“ (beide Verbindungen im Router sperren). Knöpfe: „Zurück“ und „Verstanden, abschließen“. Stufe 2: Titel „<Gerät> ist eingerichtet“, pro Tatsache eine Zeile mit Symbol und fettem Wort (Erledigt, Übersprungen, Vorübergehend, Nicht gesetzt): SSH, Backup (mit Ablageort), Zeitserver, Sprache; dazu die Zeile „Quellen-Datei“. Ein Knopf: „Zu den Lautsprechern“. |
+| **Was wurde geändert** | Der letzte Schritt ist ein einziger Bildschirm. Titel „<Gerät> ist eingerichtet“, pro Tatsache eine Zeile mit Symbol und fettem Wort (Erledigt, Übersprungen, Vorübergehend, Nicht gesetzt): SSH, Backup (mit Ablageort), Zeitserver, Sprache; dazu die Zeile „Quellen-Datei“. Darunter der blaue Hinweis „Zwei Dienste sprechen weiter mit dem Internet“ (Alexa und Nutzungsstatistik) und das Feld „Wenn du das nicht willst“ (beide Verbindungen im Router sperren). Ein einziger Knopf: „Zu den Lautsprechern“; kein „Zurück“. |
 | **Altes Verhalten** | Eine Seite „Einrichtung abgeschlossen!“ mit Konfetti-Symbol, Haken-Liste, Backup-Karte, drei „Nächste Schritte“, Support-Link und dem Knopf „Fertig“, der den Abschluss meldete und nach einer halben Sekunde automatisch zur Startseite sprang (dieses Verhalten des Knopfes gilt weiter). |
 | **Vorher** | Testgerät im Einrichtungsassistenten bis zur erfolgreichen Überprüfung (T82). |
 
 **Schritte**
 1. Nach der Überprüfung „Weiter“ drücken.
-2. Den Hinweis lesen, „Zurück“ drücken, dann wieder „Weiter“.
-3. „Verstanden, abschließen“ drücken.
-4. Die Zeilen der Zusammenfassung lesen und mit dem vergleichen, was du im Assistenten gewählt hast (SSH dauerhaft oder nicht, Backup gemacht oder übersprungen, Zeitserver gesetzt oder übersprungen).
-5. „Zu den Lautsprechern“ drücken.
+2. Die Zeilen der Zusammenfassung lesen und mit dem vergleichen, was du im Assistenten gewählt hast (SSH dauerhaft oder nicht, Backup gemacht oder übersprungen, Zeitserver gesetzt oder übersprungen).
+3. Den blauen Hinweis und das Feld „Wenn du das nicht willst“ auf demselben Bildschirm lesen.
+4. „Zu den Lautsprechern“ drücken.
 
 **Erwartet**
-- Schritt 2: „Zurück“ führt zur Überprüfung, ohne dass sie neu startet.
-- Schritt 3: Die Zusammenfassung erscheint; der Assistent springt nicht von selbst weg, und der Server erfährt noch nichts vom Abschluss (das Gerät gilt noch nicht als eingerichtet).
-- Schritt 4: Jede Zeile stimmt mit deiner Wahl überein. Ein übersprungenes Backup heißt „Übersprungen · Kein Backup erstellt.“, kein Zustand steht nur als Farbe da. Gerätesprache erscheint nur, wenn der Assistent sie gesetzt oder sein Setzen gescheitert ist.
-- Schritt 5: Der Abschluss geht an den Server, und nach etwa einer halben Sekunde öffnet sich die Lautsprecher-Liste von selbst; das Gerät gilt als eingerichtet.
+- Schritt 1: Zusammenfassung und Hinweis stehen zusammen auf einem Bildschirm; es gibt nur den Knopf „Zu den Lautsprechern“.
+- Schritt 2: Jede Zeile stimmt mit deiner Wahl überein. Ein übersprungenes Backup heißt „Übersprungen · Kein Backup erstellt.“, kein Zustand steht nur als Farbe da. Gerätesprache erscheint nur, wenn der Assistent sie gesetzt oder sein Setzen gescheitert ist.
+- Schritt 4: Der Abschluss geht an den Server, und nach etwa einer halben Sekunde öffnet sich die Lautsprecher-Liste von selbst; das Gerät gilt als eingerichtet.
 
-**Nicht Teil dieses Eintrags:** (a) Der Zeitpunkt des Backups („14.12.2026, 08:14“): die Antwort der Sicherung liefert keinen Zeitpunkt, die Zeile nennt deshalb den Ablageort. (b) Die Vorlage nennt „Schritt 5 von 5“; der Assistent hat 8 Schritte, der Streifen bleibt bei „Schritt 8 von 8“. (c) Ob die Quellen-Datei schon vorhanden war, meldet die Antwort nicht: die Zeile beschreibt nur die Regel. (d) Die Fertig-Meldung an den Server und der automatische Wechsel zur Startseite (nach 0,5 s) gehören wie früher zum letzten Knopf („Zu den Lautsprechern“, früher „Fertig“); „Verstanden, abschließen“ wechselt nur zur Zusammenfassung.
+**Nicht Teil dieses Eintrags:** (a) Der Zeitpunkt des Backups („14.12.2026, 08:14“): die Antwort der Sicherung liefert keinen Zeitpunkt, die Zeile nennt deshalb den Ablageort. (b) Die Vorlage nennt „Schritt 5 von 5“; der Assistent hat 8 Schritte, der Streifen bleibt bei „Schritt 8 von 8“. (c) Ob die Quellen-Datei schon vorhanden war, meldet die Antwort nicht: die Zeile beschreibt nur die Regel. (d) Die zweistufige Fassung der Vorlage („Verstanden, abschließen“ vor der Zusammenfassung) ist auf Wunsch des Maintainers zurückgebaut.
 
-**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, Cypress `wizard-ui-rendering` und `wizard-i18n`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die Zusammenfassung erweitert); noch nicht gelaufen (keine Gerätefreigabe).
+**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, Cypress `wizard-ui-rendering` und `wizard-i18n`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (prüft Zusammenfassung, Hinweis und automatischen Wechsel); noch nicht gelaufen (keine Gerätefreigabe).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

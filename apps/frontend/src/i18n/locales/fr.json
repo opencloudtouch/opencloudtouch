@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "Vers les enceintes",
-        "notReplacedTitle": "Ce qu'OCT ne remplace pas",
         "notReplacedNoticeTitle": "Deux services continuent de parler à internet",
         "notReplacedNotice": "L'assistant vocal Alexa et les statistiques d'utilisation de l'enceinte passent toujours, inchangés, par des serveurs sur internet.",
         "routerTitle": "Si vous ne le souhaitez pas",
         "routerBody": "Bloquez ces deux connexions de l'enceinte dans votre routeur (filtre par appareil). OCT ne peut pas le faire pour vous.",
-        "btnUnderstood": "Compris, terminer",
         "doneTitle": "{{device}} est configurée",
         "stateDone": "Fait",
         "stateSkipped": "Ignoré",

@@ -187,8 +187,8 @@ describe("Wizard i18n — English (default)", () => {
       `/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`
     );
     cy.wait("@getDevices");
-    cy.contains("What OCT does not replace").should("exist");
-    cy.contains("Was OCT nicht ersetzt").should("not.exist");
+    cy.contains("Wohnzimmer is set up").should("exist");
+    cy.contains("Wohnzimmer ist eingerichtet").should("not.exist");
   });
 
   it("navigation bar renders English labels", () => {
@@ -244,7 +244,7 @@ describe("Wizard i18n — German (language switch)", () => {
       `/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`
     );
     cy.wait("@getDevices");
-    cy.contains("Was OCT nicht ersetzt").should("exist");
+    cy.contains("Wohnzimmer ist eingerichtet").should("exist");
   });
 });
 

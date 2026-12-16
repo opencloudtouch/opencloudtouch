@@ -371,8 +371,7 @@ describe("Wizard Step 9 — Completion (emoji rendering)", () => {
     cy.get(".wz-status .wz-icon svg").should("exist");
   });
 
-  it("finishing leads to the summary whose rows render SVG icons and one primary button", () => {
-    cy.contains("button", /Verstanden, abschließen|Understood, finish/).click();
+  it("the same screen shows the summary rows with SVG icons and one primary button", () => {
     cy.get(".wz-sum-list .wz-sum-icon svg").should("exist");
     cy.get(".wizard-btn-next")
       .invoke("text")

@@ -550,7 +550,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             backupPath={backupPath || null}
             ntpServer={ntpServer}
             onFinish={handleComplete}
-            onPrevious={handlePrevious}
           />
         );
 

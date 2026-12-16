@@ -500,11 +500,11 @@ describe("Step7NtpPatch — render", () => {
 // ------------------------------------------------------------------
 // Step 8 — Completion
 // ------------------------------------------------------------------
-describe("Step9Completion — two stages", () => {
+describe("Step9Completion — one screen", () => {
   const renderStep = async (
     props: { backupPath?: string | null; ntpServer?: string | null } = {},
     memory = new Map<string, unknown>(),
-    handlers: { onFinish?: () => void; onPrevious?: () => void } = {}
+    onFinish: () => void = vi.fn()
   ) => {
     const { default: Step9 } = await import("../../src/components/wizard/Step9Completion");
     render(
@@ -513,43 +513,26 @@ describe("Step9Completion — two stages", () => {
           deviceName="SoundTouch 10"
           backupPath={props.backupPath ?? null}
           ntpServer={props.ntpServer ?? null}
-          onFinish={handlers.onFinish ?? vi.fn()}
-          onPrevious={handlers.onPrevious}
+          onFinish={onFinish}
         />
       </WizardMemoryContext>
     );
   };
-  const finish = async () => {
-    await act(async () => {
-      screen.getByRole("button", { name: "Understood, finish" }).click();
-    });
-  };
   const rows = () =>
     [...document.querySelectorAll(".wz-sum-list .wz-sum-text")].map((e) => e.textContent);
 
-  it("first says what OCT does not replace, with Back and the finish button", async () => {
-    const onPrevious = vi.fn();
+  it("shows the summary and what OCT does not replace together, with one button and no Back", async () => {
     const onFinish = vi.fn();
-    await renderStep({}, new Map(), { onPrevious, onFinish });
+    await renderStep({}, new Map(), onFinish);
 
-    expect(screen.getByRole("heading", { name: "What OCT does not replace" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "SoundTouch 10 is set up" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/Alexa/);
     expect(screen.getByText("If you do not want that")).toBeInTheDocument();
-    expect(onFinish).not.toHaveBeenCalled();
-    screen.getByRole("button", { name: /back/i }).click();
-    expect(onPrevious).toHaveBeenCalledTimes(1);
-  });
-
-  it("'Understood, finish' only moves to the summary and reports nothing to the server", async () => {
-    const onFinish = vi.fn();
-    await renderStep({}, new Map(), { onFinish });
-    await finish();
-
-    expect(onFinish).not.toHaveBeenCalled();
-    expect(screen.getByRole("heading", { name: "SoundTouch 10 is set up" })).toBeInTheDocument();
+    expect(screen.getByText(/never changes an existing one/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "To the speakers" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/never changes an existing one/)).toBeInTheDocument();
+    expect(onFinish).not.toHaveBeenCalled();
   });
 
   it("names permanent SSH, the backup with its path and the NTP server when they happened", async () => {
@@ -561,7 +544,6 @@ describe("Step9Completion — two stages", () => {
         ["verify:finalize", { language_changed: true }],
       ])
     );
-    await finish();
 
     expect(rows()).toEqual([
       "Done · SSH stays on permanently.",
@@ -580,7 +562,6 @@ describe("Step9Completion — two stages", () => {
         ["verify:finalize", { language_error: "x" }],
       ])
     );
-    await finish();
 
     expect(rows()).toEqual([
       "Temporary · SSH was only open for the setup and is not kept permanently.",
@@ -592,14 +573,12 @@ describe("Step9Completion — two stages", () => {
 
   it("leaves out the SSH and language rows when nothing is known about them", async () => {
     await renderStep();
-    await finish();
     expect(rows()).toEqual(["Skipped · No backup created.", "Skipped · Time server not set."]);
   });
 
-  it("the last button sends the completion once; the wizard navigates afterwards", async () => {
+  it("the button sends the completion once; the wizard navigates afterwards", async () => {
     const onFinish = vi.fn();
-    await renderStep({}, new Map(), { onFinish });
-    await finish();
+    await renderStep({}, new Map(), onFinish);
     await act(async () => {
       screen.getByRole("button", { name: "To the speakers" }).click();
     });

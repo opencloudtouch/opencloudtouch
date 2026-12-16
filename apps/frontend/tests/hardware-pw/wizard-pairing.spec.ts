@@ -159,9 +159,8 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await expect(page.getByText("Der Lautsprecher hat seine Dateien geschrieben.")).toBeVisible();
     // Plan W9: the summary shows the SSH choice and no backup, because step 3 was skipped
     await page.getByRole("button", { name: "Weiter" }).click();
-    // WizardSummary (T83): first what OCT does not replace, then the honest summary
-    await expect(page.getByRole("heading", { name: "Was OCT nicht ersetzt" })).toBeVisible();
-    await page.getByRole("button", { name: "Verstanden, abschließen" }).click();
+    // WizardSummary (T83): one screen with the honest summary and what OCT does not replace
+    await expect(page.getByText("Zwei Dienste sprechen weiter mit dem Internet")).toBeVisible();
     const summary = page.locator(".wz-sum-list");
     await expect(summary).toContainText("Vorübergehend · SSH war nur für die Einrichtung offen");
     await expect(summary).toContainText("Übersprungen · Kein Backup erstellt.");

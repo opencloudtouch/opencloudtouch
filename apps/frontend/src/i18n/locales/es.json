@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "A los altavoces",
-        "notReplacedTitle": "Lo que OCT no sustituye",
         "notReplacedNoticeTitle": "Dos servicios siguen hablando con internet",
         "notReplacedNotice": "El asistente de voz Alexa y las estadísticas de uso del altavoz siguen funcionando sin cambios a través de servidores en internet.",
         "routerTitle": "Si no lo quieres",
         "routerBody": "Bloquea las dos conexiones del altavoz en tu router (filtro por dispositivo). OCT no puede hacerlo por ti.",
-        "btnUnderstood": "Entendido, terminar",
         "doneTitle": "{{device}} está configurado",
         "stateDone": "Hecho",
         "stateSkipped": "Omitido",

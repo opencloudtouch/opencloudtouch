@@ -674,12 +674,10 @@
       },
       "step9": {
         "btnDone": "Agli speaker",
-        "notReplacedTitle": "Cosa OCT non sostituisce",
         "notReplacedNoticeTitle": "Due servizi continuano a parlare con internet",
         "notReplacedNotice": "L'assistente vocale Alexa e le statistiche d'uso dello speaker continuano a passare, invariati, da server su internet.",
         "routerTitle": "Se non lo vuoi",
         "routerBody": "Blocca queste due connessioni dello speaker nel router (filtro per dispositivo). OCT non può farlo per te.",
-        "btnUnderstood": "Capito, concludi",
         "doneTitle": "{{device}} è configurato",
         "stateDone": "Fatto",
         "stateSkipped": "Saltato",
