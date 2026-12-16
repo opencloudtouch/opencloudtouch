@@ -3,7 +3,7 @@
  * (re-test guide T84).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
- * CYPRESS_OCT_URL. Read only: the dialog is opened and a box is ticked, but "Weiter" is never
+ * CYPRESS_OCT_URL, and while OCT has no two free SoundTouch 10. Read only: the dialog is opened and a box is ticked, but "Weiter" is never
  * pressed, so no pair is created and no speaker is written.
  */
 import { expect, test } from "@playwright/test";
@@ -16,7 +16,17 @@ test.skip(!oct, "needs CYPRESS_OCT_URL");
 
 test("the pick boxes are 22 px design-system boxes inside a 44 px target", async ({ page }) => {
   await page.goto(`${oct}/multiroom`);
-  await page.locator(".sp-create").click();
+  const create = page.locator(".sp-create");
+  await expect(create).toBeVisible();
+  const usable = await expect(create)
+    .toBeEnabled({ timeout: 20000 })
+    .then(() => true)
+    .catch(() => false);
+  test.skip(
+    !usable && (await page.locator(".sp-reason").isVisible()),
+    "needs two free SoundTouch 10 on this OCT"
+  );
+  await create.click();
   const box = page.locator("dialog .sp-pick input.ui-check:not(:disabled)").first();
   await expect(box).toBeVisible();
   const size = await box.boundingBox();

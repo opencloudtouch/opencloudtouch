@@ -3,7 +3,7 @@
  * list or raw error text (re-test guide T73).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
- * CYPRESS_OCT_URL. Read only: the browser fails the first request of each list, nothing on OCT or
+ * CYPRESS_OCT_URL. Read only: the browser fails the requests of each list until Retry, nothing on OCT or
  * a speaker is written; the retry reads the real data.
  */
 import { expect, test } from "@playwright/test";
@@ -25,16 +25,16 @@ const PAGES = [
 
 for (const { path, api, sentence } of PAGES) {
   test(`${path}: a failed load names what failed and Retry reloads`, async ({ page }) => {
-    let failed = false;
+    let failing = true;
     await page.route(api, (route) => {
-      if (failed) return route.continue();
-      failed = true;
+      if (!failing) return route.continue();
       return route.fulfill({ status: 500, body: "internal secret detail" });
     });
     await page.goto(`${oct}${path}`);
     const alert = page.getByRole("alert").filter({ hasText: sentence });
     await expect(alert).toBeVisible();
     await expect(page.getByText("internal secret detail")).toHaveCount(0);
+    failing = false;
     await alert.getByRole("button", { name: "Erneut versuchen" }).click();
     await expect(alert).toHaveCount(0);
   });

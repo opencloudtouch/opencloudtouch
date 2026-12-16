@@ -140,7 +140,10 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     );
     await restart.click();
     // RebootWait (T81): the phases in words, one spinner, no countdown, Back locked with its reason
-    await expect(page.getByText("Wartet, bis der Lautsprecher nicht mehr antwortet")).toBeVisible();
+    // OCT waits 10 s before the restart so the speaker can write its files
+    await expect(page.getByText("Wartet, bis der Lautsprecher nicht mehr antwortet")).toBeVisible({
+      timeout: 30000,
+    });
     await expect(page.getByText(/meist etwa eine Minute, manchmal bis zu zwei/)).toBeVisible();
     await expect(page.locator(".reboot-status--waiting .wz-spinner")).toHaveCount(1);
     await expect(page.getByText("Während des Neustarts nicht möglich.")).toBeVisible();

@@ -27,7 +27,7 @@ test("the backup step keeps its result on Back and offers a repeat as second cho
   page,
 }) => {
   await page.goto(`${oct}/setup-wizard?deviceId=${deviceId}&step=4`);
-  await expect(page.getByRole("heading", { name: "Backup erstellen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Backup erstellen", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Backup jetzt erstellen" }).click();
   // while it runs: one spinner line, Back and Next locked, and the reason beside them
