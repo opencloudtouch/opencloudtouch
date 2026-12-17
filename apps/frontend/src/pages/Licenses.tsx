@@ -3,6 +3,7 @@ import { useTranslation, Trans } from "react-i18next";
 import { Icon } from "../components/Icon";
 import BackToAbout from "../components/BackToAbout";
 import "./Licenses.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 /**
  * Licenses Component
@@ -111,6 +112,7 @@ function LicenseGroup({
 
 export default function Licenses() {
   const { t } = useTranslation();
+  usePageTitle(t("about.licensesTitle"));
 
   return (
     <div className="lic">

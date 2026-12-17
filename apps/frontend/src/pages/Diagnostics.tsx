@@ -12,6 +12,7 @@ import BackToAbout from "../components/BackToAbout";
 import DeviceDiagnosis from "../components/DeviceDiagnosis";
 import "./Diagnostics.css";
 import { userErrorMessage } from "../utils/errorMessages";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 type Presence = "green" | "yellow" | "red";
 
@@ -85,6 +86,7 @@ function Row({
 
 export default function Diagnostics() {
   const { t } = useTranslation();
+  usePageTitle(t("diagnostics.title"));
   const { show: showToast } = useToast();
   const [data, setData] = useState<DiagnosticsResponse | null>(null);
   const [loading, setLoading] = useState(true);

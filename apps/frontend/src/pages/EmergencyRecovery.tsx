@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
 import "./Diagnostics.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 const STEPS = ["step1", "step2", "step3", "step4", "step5"] as const;
 const NEEDS = ["need1", "need2", "need3"] as const;
@@ -29,6 +30,7 @@ function Section({
 
 export default function EmergencyRecovery() {
   const { t } = useTranslation();
+  usePageTitle(t("emergency.title"));
   const k = (key: string) => t(`emergency.${key}`);
 
   return (

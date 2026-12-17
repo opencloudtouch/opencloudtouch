@@ -1160,6 +1160,7 @@
   },
   "a11y": {
     "skipToContent": "Ga naar inhoud",
+    "pageTitle": "{{page}} – OpenCloudTouch",
     "selectLanguage": "Taal kiezen",
     "deviceSelection": "Apparaatselectie",
     "switchToDevice": "Overschakelen naar {{name}}",

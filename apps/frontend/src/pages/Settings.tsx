@@ -11,6 +11,7 @@ import type { Device } from "../api/devices";
 import { Icon } from "../components/Icon";
 import MediaServerSearchSettings from "../components/MediaServerSearchSettings";
 import "./Settings.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 /** Why the log download failed; only the kind and a numeric status reach the UI, never the raw error text. */
 type DownloadFailure = { kind: "network" } | { kind: "http"; status: number } | { kind: "unknown" };
@@ -32,6 +33,7 @@ const MAX_TOAST_DEVICES = 4;
 
 export default function Settings() {
   const { t } = useTranslation();
+  usePageTitle(t("settings.title"));
   const [newIP, setNewIP] = useState("");
   const [error, setError] = useState("");
   const ipId = useId();

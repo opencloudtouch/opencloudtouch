@@ -24,6 +24,7 @@ import { getErrorMessage } from "../api/types";
 import { Icon } from "../components/Icon";
 import "./Diagnostics.css";
 import "./Alarms.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const PRESETS = [1, 2, 3, 4, 5, 6];
@@ -391,6 +392,7 @@ function AlarmRow({
 
 export default function Alarms() {
   const { t } = useTranslation();
+  usePageTitle(t("alarms.title"));
   const queryClient = useQueryClient();
   const { data: devices = [] } = useDevices();
   const { data, isLoading, error, refetch } = useQuery({

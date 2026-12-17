@@ -15,6 +15,7 @@ import StereoPairSection from "../components/StereoPairSection";
 import { Icon } from "../components/Icon";
 import "./MultiRoom.css";
 import { useToast } from "../contexts/ToastContext";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 interface MultiRoomProps {
   readonly devices?: Device[];
@@ -275,6 +276,7 @@ function EditableZoneName({
 
 export default function MultiRoom({ devices = [], onDevicesStale }: Readonly<MultiRoomProps>) {
   const { t } = useTranslation();
+  usePageTitle(t("multiroom.pageTitle"));
   const [dissolving, setDissolving] = useState<{ masterId: string; name: string } | null>(null);
   const {
     zones,

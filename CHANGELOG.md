@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The meaningless `uuid_was_collision` field of the setup wizard finalize response (`POST /api/setup/wizard/finalize`); no client reads it
 
 ### Fixed
+- Every page names itself in the browser tab in the chosen language, e.g. "Alarms – OpenCloudTouch"; before, every page had the same English title "OpenCloudTouch - Device Bridge" (WCAG 2.4.2)
 - Welcome screen (no device yet): it shows the notice that OCT cannot be reached like every other page
 - Device search: one speaker that accepts no connection no longer fails the whole search ("Fehler bei der Gerätesuche"). The speakers are read at the same time with a limit of 8 seconds each, and the search reports the unreachable one as failed. Opening a connection to a speaker no longer stops OCT for up to 12 seconds; this also affected alarms, timers, presets, zones, media servers and the setup wizard
 - Presets: OCT no longer overwrites or clears its stored presets from a speaker whose margeURL points at another Marge server or whose `/info` cannot be read; the import logs one line and keeps the stored presets (GET presets, POST sync and the presetsUpdated event); "Vom Gerät laden" then shows a hint that the stored presets stay unchanged instead of the success message (`kept_stored_presets` in the POST sync response).

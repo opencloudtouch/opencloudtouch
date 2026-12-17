@@ -1160,6 +1160,7 @@
   },
   "a11y": {
     "skipToContent": "Przejdź do treści",
+    "pageTitle": "{{page}} – OpenCloudTouch",
     "selectLanguage": "Wybierz język",
     "deviceSelection": "Wybór urządzenia",
     "switchToDevice": "Przełącz na {{name}}",
