@@ -94,9 +94,9 @@ describe("Device card", () => {
 
   it("enables previous/next when the speaker allows skipping", () => {
     mockDeviceCard({
-      source: "BLUETOOTH",
+      source: "STORED_MUSIC",
       state: "PLAY_STATE",
-      station_name: "iPhone",
+      station_name: "Album",
       track: "Song",
       artist: "Band",
       skip_enabled: true,
@@ -107,6 +107,20 @@ describe("Device card", () => {
     cy.get('[data-test="dv-PREV_TRACK"]').should("be.visible");
     cy.get('[data-test="dv-NEXT_TRACK"]').click();
     cy.wait("@key").its("request.url").should("include", "key=NEXT_TRACK");
+  });
+
+  it("shows the keys dashed and aria-disabled on Bluetooth and AUX, with the reason", () => {
+    for (const [source, hint] of [
+      ["BLUETOOTH", "Bluetooth: Die Wiedergabe-Tasten haben hier keine Wirkung"],
+      ["AUX", "AUX: Die Wiedergabe-Tasten haben hier keine Wirkung"],
+    ]) {
+      mockDeviceCard({ source, state: "PLAY_STATE", station_name: "iPhone", skip_enabled: true });
+      visitDe(`/?device=${DEVICE.device_id}`);
+      for (const key of ["PREV_TRACK", "PLAY_PAUSE", "NEXT_TRACK"]) {
+        cy.get(`[data-test="dv-${key}"]`).should("have.attr", "aria-disabled", "true");
+      }
+      cy.get('[data-test="dv-inert-hint"]').should("contain.text", hint);
+    }
   });
 
   it("shows previous/next disabled for radio", () => {
@@ -243,7 +257,7 @@ describe("Device card", () => {
 
       cy.get('[data-testid="source-error"]', { timeout: 10000 })
         .should("be.visible")
-        .and("have.class", "wz-status--warning")
+        .and("have.class", "wz-status--error")
         .and("contain.text", "Inhalt nicht unterstützt")
         .and("contain.text", "Format nicht unterstützt")
         .and("not.contain.text", String(code));

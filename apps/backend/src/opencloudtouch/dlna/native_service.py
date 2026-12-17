@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from enum import Enum
+from time import monotonic
 
 from defusedxml import ElementTree
 
@@ -129,6 +130,7 @@ class DlnaNativeService:
                 )
             # No re-register and no re-pair loop: waiting is all that can help.
             waited = 0.0
+            deadline = monotonic() + self._ready_timeout
             while udn.lower() not in await self._listed(client):
                 if waited >= self._ready_timeout:
                     break
@@ -136,7 +138,17 @@ class DlnaNativeService:
                 waited += self._poll_interval
         finally:
             await client.close()
+        # The speaker lists a server before it has contacted it. A state read can be slow
+        # itself, so the clock counts as well as the pauses.
         state = await self.read_state(device_id, udn)
+        while (
+            state is not NativeState.READY
+            and waited < self._ready_timeout
+            and monotonic() < deadline
+        ):
+            await self._sleep(self._poll_interval)
+            waited += self._poll_interval
+            state = await self.read_state(device_id, udn)
         # Registered here but not picked up: this speaker failed, a restart will not help.
         return NativeState.UNAVAILABLE if state is NativeState.PENDING else state
 

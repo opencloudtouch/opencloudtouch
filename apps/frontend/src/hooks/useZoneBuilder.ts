@@ -3,6 +3,8 @@ import { useZones } from "./useZones";
 import { useZoneNames } from "./useZoneNames";
 import { useToast } from "../contexts/ToastContext";
 import type { ZoneInfo } from "../api/zones";
+import { isApiErrorInstance } from "../api/types";
+import { i18next } from "../i18n";
 
 interface ZoneBuilderMessages {
   zoneCreated?: string;
@@ -85,8 +87,11 @@ export function useZoneBuilder(messages?: ZoneBuilderMessages) {
       setSelectedDevices([]);
       setEditingZone(null);
       showToast(editingZone ? zoneUpdated : zoneCreated, "success");
-    } catch {
-      showToast(editingZone ? zoneUpdateFailed : zoneCreateFailed, "error");
+    } catch (err) {
+      // The master plays the Wave console's own source: the speaker would form the zone, but no member hears it
+      const playsLocal = isApiErrorInstance(err) && err.code === "zone_master_plays_local";
+      const failed = editingZone ? zoneUpdateFailed : zoneCreateFailed;
+      showToast(playsLocal ? i18next.t("errors.api.zone_master_plays_local") : failed, "error");
     } finally {
       setOperationLoading(false);
     }

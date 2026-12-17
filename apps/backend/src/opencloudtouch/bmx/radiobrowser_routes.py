@@ -10,11 +10,11 @@ Endpoint:
 
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from opencloudtouch.bmx.models import BmxAudio, BmxPlaybackResponse, BmxStream
-from opencloudtouch.bmx.tunein import get_oct_base_url
+from opencloudtouch.core.base_url import bind_request_base, oct_base_url
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.radio.adapter import get_radio_adapter
 from opencloudtouch.radio.providers.radiobrowser import (
@@ -25,7 +25,7 @@ from opencloudtouch.radio.providers.radiobrowser import (
 
 logger = logging.getLogger(__name__)
 
-radiobrowser_router = APIRouter(tags=["bmx"])
+radiobrowser_router = APIRouter(tags=["bmx"], dependencies=[Depends(bind_request_base)])
 
 
 @radiobrowser_router.get("/bmx/radiobrowser/v1/playback/station/{uuid}")
@@ -79,7 +79,7 @@ async def bmx_radiobrowser_playback(uuid: str) -> JSONResponse:
         getattr(station, "bitrate", "?"),
     )
 
-    base_url = get_oct_base_url()
+    base_url = oct_base_url()
     reporting_url = f"{base_url}/bmx/radiobrowser/v1/reporting/station/{uuid}"
 
     stream = BmxStream(

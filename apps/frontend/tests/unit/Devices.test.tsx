@@ -439,7 +439,7 @@ describe("Devices Page", () => {
   });
 
   describe("Preset Assignment Flow", () => {
-    it("shows the success toast only after the sync from the device worked", async () => {
+    it("shows the success notice under the button only after the sync from the device worked", async () => {
       await act(async () => {
         render(
           <MemoryRouter>
@@ -454,10 +454,12 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.syncedFromDevice"), "success");
+      expect(await screen.findByText(i18next.t("presets.syncedTitle"))).toBeVisible();
+      expect(screen.getByTestId("sync-result").closest("[role=status]")).not.toBeNull();
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it("shows the kept-presets hint instead of success when the speaker uses another server", async () => {
+    it("says that the stored presets stay unchanged when the speaker uses another server", async () => {
       vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({
         message: "Synced 0",
         kept_stored_presets: true,
@@ -476,14 +478,17 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.keptStoredPresets"), "info");
-      expect(mockShowToast).not.toHaveBeenCalledWith(
-        i18next.t("presets.syncedFromDevice"),
-        "success"
-      );
+      expect(await screen.findByText(i18next.t("presets.keptTitle"))).toBeVisible();
+      expect(screen.queryByText(i18next.t("presets.syncedTitle"))).toBeNull();
+      // retrying a speaker of another server changes nothing: no retry
+      expect(
+        within(screen.getByTestId("sync-result")).queryByRole("button", {
+          name: i18next.t("common.retry"),
+        })
+      ).toBeNull();
     });
 
-    it("does not show the success toast when the sync from the device fails", async () => {
+    it("offers a retry and no success when the speaker cannot be read", async () => {
       await act(async () => {
         render(
           <MemoryRouter>
@@ -491,6 +496,7 @@ describe("Devices Page", () => {
           </MemoryRouter>
         );
       });
+      await presetsLoaded();
       mockShowToast.mockClear();
       vi.mocked(presetsApi.syncPresetsFromDevice).mockRejectedValue(new Error("sync failed"));
 
@@ -498,10 +504,14 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).not.toHaveBeenCalledWith(
-        i18next.t("presets.syncedFromDevice"),
-        "success"
-      );
+      expect(await screen.findByText(i18next.t("presets.keptTitle"))).toBeVisible();
+      expect(screen.queryByText(i18next.t("presets.syncedTitle"))).toBeNull();
+      expect(screen.queryByTestId("error-message")).toBeNull();
+      expect(
+        within(screen.getByTestId("sync-result")).getByRole("button", {
+          name: i18next.t("common.retry"),
+        })
+      ).toBeVisible();
     });
 
     it("should open radio search modal when clicking assign button", async () => {
@@ -1674,7 +1684,7 @@ describe("Devices Page", () => {
         );
         return screen.getByTestId("preset-1-play").getAttribute("data-state");
       };
-      expect(report("BUFFERING_STATE")).toBe("starting");
+      expect(report("BUFFERING_STATE")).toBe("buffering");
       expect(report("PLAY_STATE")).toBe("playing");
       expect(report("STOP_STATE")).toBe("playing");
       expect(report("BUFFERING_STATE")).toBe("playing");
@@ -1722,7 +1732,7 @@ describe("Devices Page", () => {
         );
         return screen.getByTestId("preset-2-play").getAttribute("data-state");
       };
-      expect(report("BUFFERING_STATE")).toBe("starting");
+      expect(report("BUFFERING_STATE")).toBe("buffering");
       expect(report("PLAY_STATE")).toBe("playing");
     });
 
@@ -1784,9 +1794,9 @@ describe("Devices Page", () => {
       );
     });
 
-    it("shows previous and next for Bluetooth and sends the keys", async () => {
-      mockNowPlayingState = playing("BLUETOOTH", {
-        station_name: "iPhone",
+    it("sends previous and next for a source with tracks", async () => {
+      mockNowPlayingState = playing("STORED_MUSIC", {
+        station_name: "Album",
         skip_enabled: true,
         skip_previous_enabled: true,
       });
@@ -1803,7 +1813,7 @@ describe("Devices Page", () => {
       expect(devicesApi.prevTrack).toHaveBeenCalledWith("AABBCC123456");
     });
 
-    it("disables previous/next for radio, and a note instead of keys for AUX", async () => {
+    it("disables previous/next for radio, and dashed keys with a note for AUX", async () => {
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
       const { unmount } = render(
         <MemoryRouter>
@@ -1820,8 +1830,25 @@ describe("Devices Page", () => {
           <Devices devices={mockDevices} />
         </MemoryRouter>
       );
+      expect(screen.getByRole("button", { name: "Pause" })).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
+      expect(screen.getByText(/^AUX: the playback keys have no effect here/)).toBeInTheDocument();
+    });
+
+    it("shows the three keys inert on Bluetooth, with the reason", async () => {
+      mockNowPlayingState = playing("BLUETOOTH");
+      render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      for (const name of ["Previous track", "Pause", "Next track"]) {
+        expect(screen.getByRole("button", { name })).toHaveAttribute("aria-disabled", "true");
+      }
       expect(
-        screen.getByText("Playback is controlled on the connected device.")
+        screen.getByText(/^Bluetooth: the playback keys have no effect here/)
       ).toBeInTheDocument();
     });
 
@@ -1832,7 +1859,7 @@ describe("Devices Page", () => {
       );
 
     it("enables previous and next only as far as the speaker allows", async () => {
-      mockNowPlayingState = playing("BLUETOOTH", {
+      mockNowPlayingState = playing("STORED_MUSIC", {
         skip_enabled: true,
         skip_previous_enabled: false,
       });
@@ -2478,7 +2505,7 @@ describe("Devices Page", () => {
         await renderDevices();
         const alert = screen.getByTestId("source-error");
         expect(alert).toHaveTextContent(i18next.t("devices.sourceError.badFormat.title"));
-        expect(alert).toHaveClass("wz-status--warning");
+        expect(alert).toHaveClass("wz-status--error");
       }
     );
   });

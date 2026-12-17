@@ -28,6 +28,7 @@ def _service(other_zone):
         return_value=SimpleNamespace(master_id="M1", members=[], is_master=True)
     )
     client.add_zone_members = AsyncMock()
+    client.get_now_playing = AsyncMock(return_value=SimpleNamespace(source="STANDBY"))
     service = ZoneService(device_repo, zone_repo, client_factory=lambda url: client)
     service._enrich_zone_status = lambda status, devices: status
     return service, zone_repo

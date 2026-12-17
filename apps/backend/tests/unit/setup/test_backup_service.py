@@ -8,6 +8,7 @@ Covers:
 - Graceful failure when archive is empty
 """
 
+import re
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -195,6 +196,7 @@ class TestBackupAll:
         mock_ssh.execute.side_effect = [
             _ok("/media/sda1"),  # find_usb_mount
             _ok(),  # mkdir
+            _ok(),  # no earlier backup with these names
             _ok(),
             _ok("61341696"),  # rootfs
             _ok(),  # tar config
@@ -218,6 +220,7 @@ class TestBackupAll:
         mock_ssh.execute.side_effect = [
             _ok("/media/sda1"),
             _ok(),
+            _ok(),  # no earlier backup with these names
             _ok(),
             _ok("61341696"),
             _ok(),  # tar config
@@ -237,6 +240,7 @@ class TestBackupAll:
         mock_ssh.execute.side_effect = [
             _ok("/media/sda1"),
             _ok(),
+            _ok(),  # no earlier backup with these names
             _fail("No space left"),
             _ok("0"),  # rootfs fails
             _ok(),  # tar config
@@ -259,6 +263,7 @@ class TestBackupAll:
         mock_ssh.execute.side_effect = [
             _ok("/media/sda1"),
             _ok(),
+            _ok(),  # no earlier backup with these names
             _ok(),
             _ok("61341696"),
             _ok(),  # tar config
@@ -277,7 +282,7 @@ class TestBackupAll:
 
     async def test_exception_in_volume_captured_as_failure(self, service, mock_ssh):
         """RuntimeError during backup → BackupResult(success=False)."""
-        find_and_mkdir = [_ok("/media/sda1"), _ok()]
+        find_and_mkdir = [_ok("/media/sda1"), _ok(), _ok()]
         mock_ssh.execute.side_effect = find_and_mkdir + [Exception("SSH disconnected")]
 
         results = await service.backup_all()
@@ -294,6 +299,7 @@ class TestBackupAll:
         mock_ssh.execute.side_effect = [
             _ok("/media/sda1"),  # find_usb_mount
             _fail("mkdir: /media/sda1/oct-backup: File exists"),  # mkdir fails
+            _ok(),  # no earlier backup with these names
             _ok(),  # tar rootfs
             _ok("61341696"),  # wc -c rootfs
             _ok(),  # tar config
@@ -377,6 +383,7 @@ class TestConfigArchive:
         mock_ssh.execute.side_effect = [
             _ok("/media/sda1"),
             _ok(),
+            _ok(),  # no earlier backup with these names
             _ok(),
             _ok("61341696"),  # rootfs
             _fail("tar: can't open"),
@@ -402,6 +409,7 @@ class TestConfigArchive:
         mock_ssh.execute.side_effect = [
             _ok("/media/sda1"),
             _ok(),
+            _ok(),  # no earlier backup with these names
             _ok(),
             _ok("1"),
             _ok(),
@@ -415,3 +423,62 @@ class TestConfigArchive:
         results = await service.backup_all()
 
         assert [r.volume for r in results][:2] == [VolumeType.ROOTFS, VolumeType.CONFIG]
+
+
+class TestBackupNamesWithTime:
+    """W8A: a second backup on the same day must not overwrite the first one."""
+
+    @staticmethod
+    def _run_ok(exists_output: str = "") -> list[CommandResult]:
+        # find_usb_mount, mkdir, existence check, then tar + size for 4 volumes
+        return [_ok("/media/sda1"), _ok(), _ok(exists_output)] + [
+            _ok(),
+            _ok("1024"),
+        ] * 4
+
+    async def test_two_backups_on_one_day_get_distinct_names(self, service, mock_ssh):
+        from datetime import UTC, datetime
+        from unittest.mock import patch
+
+        paths = []
+        for moment in (
+            datetime(2026, 12, 15, 9, 0, 0, tzinfo=UTC),
+            datetime(2026, 12, 15, 17, 45, 30, tzinfo=UTC),
+        ):
+            mock_ssh.execute.side_effect = self._run_ok()
+            with patch("opencloudtouch.setup.backup_service.datetime") as clock:
+                clock.now.return_value = moment
+                results = await service.backup_all(device_id="ABC123")
+            paths.append([r.backup_path for r in results])
+
+        assert paths[0][0] == (
+            "/media/sda1/oct-backup/soundtouch-ABC123-20261215-090000-rootfs.tar"
+        )
+        assert paths[1][0] == (
+            "/media/sda1/oct-backup/soundtouch-ABC123-20261215-174530-rootfs.tar"
+        )
+        assert not set(paths[0]) & set(paths[1])
+
+    async def test_all_volumes_of_one_backup_share_one_time(self, service, mock_ssh):
+        mock_ssh.execute.side_effect = self._run_ok()
+
+        results = await service.backup_all(device_id="ABC123")
+
+        stamps = {
+            re.search(r"-(\d{8}-\d{6})-", r.backup_path).group(1) for r in results
+        }
+        assert len(stamps) == 1
+
+    async def test_existing_file_is_never_overwritten(self, service, mock_ssh):
+        mock_ssh.execute.side_effect = [
+            _ok("/media/sda1"),
+            _ok(),
+            _ok("/media/sda1/oct-backup/soundtouch-ABC123-20261215-090000-rootfs.tar"),
+        ]
+
+        results = await service.backup_all(device_id="ABC123")
+
+        commands = [c[0][0] for c in mock_ssh.execute.await_args_list]
+        assert not any("tar cf" in c for c in commands)
+        assert results and all(not r.success for r in results)
+        assert "already exists" in results[0].error

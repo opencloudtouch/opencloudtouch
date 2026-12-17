@@ -324,6 +324,9 @@ class TestVerifyNoOCTBlock:
             mock_ssh_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
             result = await service.verify_setup(
+                "192.168.1.100", "AABBCCDDEEFF", "192.168.1.50", hosts_expected=True
+            )
+            omitted = await service.verify_setup(
                 "192.168.1.100", "AABBCCDDEEFF", "192.168.1.50"
             )
 
@@ -331,6 +334,8 @@ class TestVerifyNoOCTBlock:
             c for c in result["checks"] if c["name"] == "hosts_oct_block"
         )
         assert hosts_check["passed"] is False
+        # Without the redirect expected and without an OCT block the checks are left out.
+        assert not any(c["name"].startswith("hosts_") for c in omitted["checks"])
 
 
 class TestVerifyMissingDomains:

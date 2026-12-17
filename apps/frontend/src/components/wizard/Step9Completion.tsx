@@ -1,12 +1,13 @@
 /**
- * Step 9: Completion (tracker step 8, "Fertig")
- * Props, hooks, handlers and t() keys unchanged. Markup/classNames/icons only.
- * The Done button stays inside the content (WizardStep gets no onNext/onPrevious, so its action bar is empty and hidden by CSS).
+ * Last step on one screen: a summary of only what really happened, plus what OCT does not replace.
+ * A row never claims more than was observed. Its single button reports the wizard done.
  */
-import { useNavigate } from "react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import { Icon } from "./Icon";
+import { useWizardState } from "../../hooks/useWizardState";
+import type { BackupResponse, FinalizeResponse } from "../../api/wizard";
 import "./wizard-base.css";
 import "./Step9Completion.css";
 
@@ -18,144 +19,109 @@ interface Step9Props {
   onFinish: () => void;
 }
 
+type RowState = "done" | "skipped" | "temporary" | "notSet";
+
+const ROW_ICON = { done: "Check", skipped: "X", temporary: "Clock", notSet: "Alert" } as const;
+
+function SummaryRow({ state, children }: Readonly<{ state: RowState; children: ReactNode }>) {
+  const { t } = useTranslation();
+  return (
+    <li className={`wz-sum wz-sum--${state}`}>
+      <span className="wz-sum-icon" aria-hidden="true">
+        {Icon[ROW_ICON[state]](20)}
+      </span>
+      <span className="wz-sum-text">
+        <strong>
+          {t(`setup.wizard.step9.state${state.charAt(0).toUpperCase()}${state.slice(1)}`)}
+        </strong>
+        {" · "}
+        {children}
+      </span>
+    </li>
+  );
+}
+
 export default function Step9Completion({
   deviceName,
   backupPath,
   ntpServer,
   onFinish,
 }: Readonly<Step9Props>) {
-  const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const handleGoHome = () => {
-    onFinish();
-    void navigate("/");
-  };
-
-  const summaryItems = [
-    t("setup.wizard.step9.summaryItem1"),
-    t("setup.wizard.step9.summaryItem2"),
-    t("setup.wizard.step9.summaryItem3"),
-    t("setup.wizard.step9.summaryItem4"),
-    t("setup.wizard.step9.summaryItem5"),
-    t("setup.wizard.step9.summaryItem6"),
-  ];
-  if (ntpServer) {
-    summaryItems.push(t("setup.wizard.step9.summaryItem7", { server: ntpServer }));
-  }
+  // Results of the earlier steps, kept in the wizard memory
+  const [sshPermanent] = useWizardState<boolean | null>("power:sshDecision", null);
+  const [backup] = useWizardState<BackupResponse | null>("backup:data", null);
+  const [finalize] = useWizardState<FinalizeResponse | null>("verify:finalize", null);
 
   return (
     <WizardStep
-      stepNumber={8}
-      title={t("setup.wizard.step9.title")}
-      description={t("setup.wizard.step9.description")}
+      title={t("setup.wizard.step9.doneTitle", { device: deviceName })}
+      onNext={onFinish}
+      nextLabel={t("setup.wizard.step9.btnDone")}
     >
-      <div className="completion">
-        <div className="completion-hero">
-          <div className="completion-icon" aria-hidden="true">
-            {Icon.PartyPopper(36)}
-          </div>
-          <h2 className="completion-title">{t("setup.wizard.step9.heroTitle")}</h2>
-          <p className="completion-message">
-            {t("setup.wizard.step9.heroMessage", { device: deviceName })}
-          </p>
-        </div>
-
-        {/* Summary */}
-        <div className="completion-summary">
-          <h3 className="summary-title">{t("setup.wizard.step9.summaryTitle")}</h3>
-          <ul className="summary-list">
-            {summaryItems.map((item) => (
-              <li key={item} className="summary-item">
-                <span className="summary-icon" aria-hidden="true">
-                  {Icon.Check(18)}
-                </span>
-                <span className="summary-text">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Backup Info */}
-        <div
-          className={`completion-backup-info ${backupPath ? "completion-backup-info--ok" : "completion-backup-info--missing"}`}
-        >
-          <div className="backup-info-icon" aria-hidden="true">
-            {backupPath ? Icon.HardDrive(24) : Icon.Alert(24)}
-          </div>
-          <div className="backup-info-content">
-            {backupPath ? (
-              <>
-                <strong>{t("setup.wizard.step9.backupTitle")}</strong>
-                <code
-                  className="backup-info-path"
-                  tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
-                >
-                  {backupPath}
-                </code>
-                <p className="backup-info-note">{t("setup.wizard.step9.backupNote")}</p>
-              </>
-            ) : (
-              <>
-                <strong>{t("setup.wizard.step9.noBackupTitle")}</strong>
-                <p className="backup-info-warning">{t("setup.wizard.step9.noBackupWarning")}</p>
-              </>
+      <ul className="wz-sum-list">
+        {sshPermanent !== null && (
+          <SummaryRow state={sshPermanent ? "done" : "temporary"}>
+            {t(
+              sshPermanent
+                ? "setup.wizard.step9.rowSshPermanent"
+                : "setup.wizard.step9.rowSshTemporary"
             )}
-          </div>
+          </SummaryRow>
+        )}
+        <SummaryRow state={backup?.success ? "done" : "skipped"}>
+          {backup?.success
+            ? t("setup.wizard.step9.rowBackup")
+            : t("setup.wizard.step9.rowBackupNone")}
+          {backup?.success && backupPath && (
+            <>
+              {" "}
+              <code
+                className="wz-mono"
+                tabIndex={0} // NOSONAR(S6845): keyboard-focusable so scrollable content can be scrolled
+              >
+                {backupPath}
+              </code>
+            </>
+          )}
+        </SummaryRow>
+        <SummaryRow state={ntpServer ? "done" : "skipped"}>
+          {ntpServer
+            ? t("setup.wizard.step9.rowNtp", { server: ntpServer })
+            : t("setup.wizard.step9.rowNtpNone")}
+        </SummaryRow>
+        {finalize?.language_changed && (
+          <SummaryRow state="done">{t("setup.wizard.step9.rowLanguage")}</SummaryRow>
+        )}
+        {!finalize?.language_changed && finalize?.language_error && (
+          <SummaryRow state="notSet">{t("setup.wizard.step9.rowLanguageNone")}</SummaryRow>
+        )}
+      </ul>
+      <div className="wz-sum-source">
+        <span className="wz-sum-icon wz-sum-icon--info" aria-hidden="true">
+          {Icon.Info(20)}
+        </span>
+        <span className="wz-sum-text">
+          <strong>{t("setup.wizard.step9.sourceTitle")}</strong>
+          {" · "}
+          {t("setup.wizard.step9.sourceBody")}
+        </span>
+      </div>
+      <div className="wz-status" role="status">
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.Globe(22)}
+        </span>
+        <div className="wz-status-body">
+          <strong className="wz-status-title">
+            {t("setup.wizard.step9.notReplacedNoticeTitle")}
+          </strong>
+          <p className="wz-status-text">{t("setup.wizard.step9.notReplacedNotice")}</p>
         </div>
-
-        {/* Next Steps */}
-        <div className="completion-next-steps">
-          <h3 className="next-steps-title">{t("setup.wizard.step9.nextTitle")}</h3>
-          <div className="next-steps-list">
-            <div className="next-step-item">
-              <div className="next-step-number">1</div>
-              <div className="next-step-content">
-                <strong>{t("setup.wizard.step9.nextStep1Title")}</strong>
-                <p>{t("setup.wizard.step9.nextStep1Desc")}</p>
-              </div>
-            </div>
-            <div className="next-step-item">
-              <div className="next-step-number">2</div>
-              <div className="next-step-content">
-                <strong>{t("setup.wizard.step9.nextStep2Title")}</strong>
-                <p>{t("setup.wizard.step9.nextStep2Desc")}</p>
-              </div>
-            </div>
-            <div className="next-step-item">
-              <div className="next-step-number">3</div>
-              <div className="next-step-content">
-                <strong>{t("setup.wizard.step9.nextStep3Title")}</strong>
-                <p>{t("setup.wizard.step9.nextStep3Desc")}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="completion-actions">
-          <button
-            className="btn btn-primary wizard-btn-next completion-btn-done"
-            onClick={handleGoHome}
-          >
-            {t("setup.wizard.step9.btnDone")}
-          </button>
-        </div>
-
-        {/* Support Link */}
-        <div className="completion-support">
-          <p>
-            {t("setup.wizard.step9.supportText")}{" "}
-            <a
-              href="https://github.com/opencloudtouch/opencloudtouch/issues"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="completion-support-link"
-            >
-              {t("setup.wizard.step9.supportLink")}
-            </a>
-          </p>
-        </div>
+      </div>
+      <div className="wz-repeat">
+        <h3 className="wz-sum-heading">{t("setup.wizard.step9.routerTitle")}</h3>
+        <p className="wz-repeat-cost">{t("setup.wizard.step9.routerBody")}</p>
       </div>
     </WizardStep>
   );

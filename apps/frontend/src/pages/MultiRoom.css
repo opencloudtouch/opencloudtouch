@@ -310,60 +310,18 @@ fieldset.mr-grid {
   color: var(--primary-text);
 }
 
+/* the design-system box (ui-check, 22 px) centred in the 44 px column; ::before widens the hit area to 44 px */
 .mr-dev-check {
   position: relative;
   z-index: 1;
   grid-column: 1;
   grid-row: 1;
-  -webkit-appearance: none;
-  appearance: none;
-  width: var(--touch-target-min);
-  height: var(--touch-target-min);
-  margin: 0;
-  border-radius: var(--border-radius-sm);
-  background: transparent;
-  cursor: pointer;
+  margin: 11px;
 }
 .mr-dev-check::before {
   content: "";
   position: absolute;
-  inset: 10px;
-  box-sizing: border-box;
-  border: 2px solid var(--ui-control-border);
-  border-radius: 6px;
-  background: var(--color-bg-dark);
-  transition:
-    background var(--motion-base),
-    border-color var(--motion-base);
-}
-.mr-dev-check::after {
-  content: "";
-  position: absolute;
-  inset: 14px;
-  background: var(--color-text-primary);
-  opacity: 0;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-.mr-dev-check:checked::before {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-.mr-dev-check:checked::after {
-  opacity: 1;
-}
-.mr-dev-check:disabled {
-  cursor: not-allowed;
-}
-.mr-dev-check:disabled::before {
-  border-style: dashed;
-  opacity: 0.6;
-}
-.mr-dev-check:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 0;
+  inset: -11px;
 }
 
 /* selection bar: sticks to the bottom of the scrolling <main>, so create/update is never far below the fold */

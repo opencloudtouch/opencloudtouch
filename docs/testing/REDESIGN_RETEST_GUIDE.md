@@ -1559,6 +1559,808 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T59 — Zwei Sicherungen an einem Tag: keine überschreibt die andere
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Sicherung im Einrichtungsassistenten trägt jetzt Datum und Uhrzeit (UTC) im Namen, zum Beispiel `soundtouch-<Gerät>-20261215-174500-rootfs.tar`. Eine vorhandene Datei wird nie überschrieben; gäbe es den Namen schon, bricht die Sicherung mit einer Meldung ab. Die Wiederherstellung zeigt jede Sicherung des Lautsprechers mit Datum und Uhrzeit zur Auswahl, ältere Sicherungen nur mit Datum. Die Zusammenfassung am Ende des Assistenten nennt den echten Ordner der Sicherung. |
+| **Altes Verhalten** | Der Name trug nur das Datum. Eine zweite Sicherung am selben Tag ersetzte die erste, damit konnte der Originalzustand des Lautsprechers verloren gehen. Die Wiederherstellung bot nur die neueste Sicherung an. Die Zusammenfassung zeigte immer `USB:/oct-backup`. |
+| **Vorher** | Ein Lautsprecher mit USB-Stick, den der Einrichtungsassistent erreicht. Auf dem Stick darf schon eine ältere Sicherung liegen. |
+
+**Schritte**
+1. Den Einrichtungsassistenten starten und bis zum Schritt „Backup erstellen“ gehen; das Backup anlegen.
+2. Den Assistenten zu Ende führen und in der Zusammenfassung den „Backup-Speicherort“ lesen.
+3. Den Assistenten am selben Tag noch einmal starten und wieder eine Sicherung anlegen.
+4. Den Wiederherstellungsassistenten starten, „Aus Backup wiederherstellen“ wählen und warten, bis die Suche fertig ist.
+5. In der Auswahl „Backup vom“ die ältere Sicherung wählen und die Dateiliste ansehen. Danach mit „Zurück“ abbrechen, ohne wiederherzustellen.
+
+**Erwartet**
+- Schritt 2: der Ordner ist der echte Ordner auf dem Stick (zum Beispiel `/media/sda1/oct-backup`), nicht `USB:/oct-backup`.
+- Schritt 4: die Auswahl zeigt beide Sicherungen von heute mit Datum und Uhrzeit (neueste zuerst) und ältere Sicherungen nur mit Datum.
+- Schritt 5: die Dateinamen in der Liste tragen die Uhrzeit der gewählten Sicherung; beide Sicherungen sind noch da.
+
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/setup/test_backup_service.py` „TestBackupNamesWithTime“, `test_restore_service.py` „TestBackupSetsWithTime“, `apps/frontend/tests/unit/BackupScan.test.tsx`, `tests/unit/pages/SetupWizard.test.tsx` „backup path in the summary“). Ein Hardware-Test fehlt noch (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T60 — Bibliothekssuche: gefundene Ordner öffnen und zurück zu den Treffern
+
+| | |
+|---|---|
+| **Was wurde geändert** | In den Treffern der Suche „Ganze Bibliothek“ öffnet ein Tipp auf den Namen eines Ordners diesen Ordner, wie in der normalen Liste; darin kann man weiter nach unten gehen. „Auswählen“ (oder „Abspielen“) neben dem Ordner bleibt. Über dem geöffneten Ordner steht „Zurück zu den Treffern“: es bringt Suchbegriff, Treffer und die Stelle in der Liste zurück, ohne neu zu suchen. „Nach oben“ führt in den echten übergeordneten Ordner. |
+| **Altes Verhalten** | Ordner in den Treffern ließen sich nur als Ganzes auswählen, nicht öffnen. |
+| **Vorher** | Ein Medienserver mit Suche (zum Beispiel Musik eines Interpreten in mehreren Ordnern). Im Preset-Dialog den Reiter „DLNA“ öffnen und den Medienserver wählen. |
+
+**Schritte**
+1. „Ganze Bibliothek“ wählen und den Namen eines Interpreten eingeben, der als Ordner und als Titel vorkommt.
+2. In den Treffern etwas nach unten scrollen und auf den Namen eines Ordners tippen (nicht auf „Auswählen“).
+3. Im geöffneten Ordner einen Unterordner öffnen.
+4. „Zurück zu den Treffern“ antippen.
+5. Einen Ordner in den Treffern über „Auswählen“ als Preset speichern.
+
+**Erwartet**
+- Schritt 2: die Treffer verschwinden sofort; der Ordner öffnet sich, der Pfad oben zeigt seine echten Elternordner, das Suchfeld ist leer.
+- Schritt 3: der Unterordner öffnet sich wie gewohnt; „Zurück zu den Treffern“ bleibt sichtbar.
+- Schritt 4: Suchbegriff und Treffer sind sofort wieder da, an derselben Stelle der Liste; es erscheint kein „Suche läuft“.
+- Schritt 5: das Preset spielt den ganzen Ordner, wie bisher.
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/DlnaBrowser.test.tsx` „folders among the results“). Ein Hardware-Test fehlt noch; einige Medienserver geben Ordnern in Suchtreffern eigene Kennungen, ob diese sich öffnen lassen, ist an echten Servern zu prüfen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T61 — Einrichtungsassistent: „Zurück“ zeigt jeden Schritt so, wie man ihn verlassen hat
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jeder Schritt des Einrichtungsassistenten behält sein Ergebnis, wenn man mit „Zurück“ und „Weiter“ hin und her geht: Häkchen und Betriebssystem (USB), Prüfung und SSH-Wahl, Backup mit Dateien, eingegebene Adresse, Hosts-Optionen, Zeitserver, Neustart und Prüfung. Ein fertiger Schritt bietet seine Aktion noch einmal an: „Erneut prüfen“, „Weiteres Backup erstellen“, „Konfiguration erneut ändern“, „Hosts-Datei erneut ändern“, „NTP-Server erneut anwenden“, „Überprüfung erneut ausführen“. Solange eine Aktion läuft (auch während der Neustart-Wartezeit), ist „Zurück“ gesperrt. Wer Schritt 4, 5 oder 6 noch einmal ausführt, muss danach neu starten: Schritt 7 beginnt dann von vorn. Ein anderer Lautsprecher beginnt leer. Im Wiederherstellungsassistenten zeigt „Zurück“ von der Prüfung das fertige Ergebnis der Wiederherstellung, statt sie neu zu starten. |
+| **Altes Verhalten** | Jeder Schritt vergaß beim Verlassen alles: nach „Zurück“ standen Häkchen, Prüfung, Backup und Eingaben wieder am Anfang, Weiter war oft gesperrt. Nach einem Erfolg verschwanden die Knöpfe für Backup, Hosts und Zeitserver. Im Wiederherstellungsassistenten startete „Zurück“ von der Prüfung die ganze Wiederherstellung noch einmal. |
+| **Vorher** | Ein Lautsprecher mit USB-Stick, den der Einrichtungsassistent erreicht (wie bei T59). Für den letzten Teil eine Sicherung auf dem Stick. |
+
+**Schritte**
+1. Den Einrichtungsassistenten starten. In Schritt 1 alle Häkchen setzen und ein anderes Betriebssystem wählen, „Weiter“, dann „Zurück“.
+2. In Schritt 2 „Jetzt prüfen“ und „SSH dauerhaft aktivieren“ wählen, „Weiter“, dann „Zurück“.
+3. In Schritt 3 das Backup anlegen. Während es läuft, auf „Zurück“ achten. Danach „Weiter“ und „Zurück“, dann „Weiteres Backup erstellen“.
+4. Schritt 4 bis 6 ausführen (in Schritt 4 die Adresse ändern), in Schritt 7 einrichten, neu starten und prüfen lassen.
+5. Mit „Zurück“ bis Schritt 6 gehen und wieder vor bis Schritt 7.
+6. Mit „Zurück“ bis Schritt 5 gehen, „Hosts-Datei erneut ändern“ drücken und vor bis Schritt 7 gehen.
+7. Den Wiederherstellungsassistenten starten, „Aus Backup wiederherstellen“ wählen, die Wiederherstellung laufen lassen, „Weiter“ und auf der Prüfseite „Zurück“ drücken.
+
+**Erwartet**
+- Schritt 1: Häkchen und Betriebssystem sind noch gesetzt, „Weiter“ ist frei.
+- Schritt 2: das Prüfergebnis („SSH verfügbar!“) und die Wahl stehen noch da, „Erneut prüfen“ ist da.
+- Schritt 3: „Zurück“ ist gesperrt, solange das Backup läuft. Nach „Zurück“ stehen Ergebnis und Dateiliste noch da. „Weiteres Backup erstellen“ legt eine zweite Sicherung an; die erste bleibt auf dem Stick (siehe T59).
+- Schritt 4: in Schritt 7 ist „Zurück“ während Einrichtung, Neustart-Wartezeit und Prüfung gesperrt.
+- Schritt 5: Schritt 6 und 7 zeigen ihr Ergebnis; Schritt 7 startet nichts von selbst und bietet „Überprüfung erneut ausführen“.
+- Schritt 6: Schritt 7 beginnt von vorn („Geräte-Setup abschließen“), weil ein neuer Neustart nötig ist.
+- Schritt 7: die Seite zeigt das fertige Ergebnis der Wiederherstellung; sie startet nicht noch einmal (kein „Wiederherstellung läuft“).
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/WizardSteps3to8.test.tsx` „wizard steps keep their result when the user comes back“, `Step2USBPreparation.test.tsx`, `Step8Verification.test.tsx` „Going back and forth“, `RestoreExecution.test.tsx`, `tests/unit/pages/SetupWizard.test.tsx` „going back shows each step as it was left“). Ein Hardware-Test fehlt noch (keine Gerätefreigabe).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T62 — Einrichtungsassistent wartet auf den Lautsprecher statt 100 Sekunden
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach „Gerät jetzt neu starten“ fragt Schritt 7 etwa alle 3 Sekunden bei OCT nach, ob der Lautsprecher antwortet. Weiter geht es erst, wenn er weg war und wieder antwortet (direkt nach dem Befehl antwortet er noch ein paar Sekunden). Wurde der Ausfall verpasst, zählt eine Antwort erst nach 100 Sekunden. Der Balken läuft anfangs schnell und dann immer langsamer, erreicht 100 % nie von selbst und springt auf 100 %, sobald der Lautsprecher antwortet. Darunter steht „Dauert meist etwa eine Minute.“, keine Restzeit. Nach 4 Minuten ohne Antwort erscheint eine Fehlermeldung mit „Erneut prüfen“. Ein Fehler von OCT selbst zählt nicht als „Lautsprecher weg“. Im Wiederherstellungsassistenten zählt jetzt auch ein Neustart, der schon vor „Weiter“ passiert ist. |
+| **Altes Verhalten** | Der Schritt zählte immer 100 Sekunden herunter (große Sekundenzahl, linearer Balken) und fragte den Lautsprecher nie. Manche Lautsprecher waren schon nach einer Minute zurück, andere nach 100 Sekunden noch nicht. Der Wiederherstellungsassistent übersah einen Neustart, der vor „Weiter“ lag, und meldete dann „Ergebnis unbekannt“. |
+| **Vorher** | Ein Lautsprecher, den der Einrichtungsassistent erreicht (wie bei T61), bis Schritt 7 eingerichtet. Für Schritt 4 zusätzlich eine Sicherung auf dem USB-Stick. |
+
+**Schritte**
+1. In Schritt 7 „Geräte-Setup abschließen“ und dann „Gerät jetzt neu starten“ drücken. Mit einer Uhr die Zeit bis „Neustart abgeschlossen“ messen und dabei den Balken beobachten.
+2. Gleich danach „Vollständige Überprüfung starten“ drücken.
+3. Den Einrichtungsassistenten noch einmal bis Schritt 7 durchlaufen. Nach „Gerät jetzt neu starten“ den Netzstecker des Lautsprechers ziehen und erst nach gut 4 Minuten wieder einstecken; etwa eine Minute warten und dann „Erneut prüfen“ drücken.
+4. Den Wiederherstellungsassistenten mit „Aus Backup wiederherstellen“ starten. Wenn die Wiederherstellung fertig ist, etwa 2 Minuten warten und erst dann „Weiter“ drücken.
+
+**Erwartet**
+- Schritt 1: der Balken ist nach etwa 30 Sekunden gut halb voll und wird dann langsamer; es läuft keine Sekundenzahl. „Neustart abgeschlossen“ erscheint kurz nachdem der Lautsprecher wieder da ist (meist nach etwa einer Minute, nicht fest nach 100 Sekunden), der Balken steht dann voll.
+- Schritt 2: die Überprüfung koppelt und prüft ohne Fehler („Alle Checks bestanden!“).
+- Schritt 3: nach 4 Minuten erscheint „Der Lautsprecher antwortet seit 4 Minuten nicht …“ mit „Erneut prüfen“, „Zurück“ ist frei. Nach „Erneut prüfen“ (Lautsprecher wieder da) erscheint „Neustart abgeschlossen“.
+- Schritt 4: die Prüfseite bestätigt die Wiederherstellung gleich („Wiederherstellung bestätigt“), statt bis zum Ablauf zu warten oder „Ergebnis unbekannt“ zu melden.
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „Waiting for the speaker after the restart“, `RestoreExecution.test.tsx` und `RestoreVerification.test.tsx` „plan W7“), Cypress-Mocks (`tests/e2e/support/wizardMocks.ts` `mockSpeakerRestart`). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft, dass der Schritt den Ausfall gesehen hat und der Lautsprecher beim Weitergehen antwortet; grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T63 — Medienserver: eigene Meldungen für fehlende Dateien, stumme und verschwundene Server
+
+| | |
+|---|---|
+| **Was wurde geändert** | Kann der Lautsprecher einen Titel vom Medienserver nicht spielen, nennt die Meldung auf der Geräteseite jetzt die Ursache: „Datei nicht auf dem Medienserver“ (Datei gelöscht oder verschoben), „Medienserver antwortet nicht“ (Server nimmt die Anfrage an, schickt aber keine Musik), „Datei kann nicht abgespielt werden“ (beschädigte Datei), außerdem „Lautsprecher beschäftigt“, „Wiedergabe stockt“ und „Stream-Adresse nicht nutzbar“. Schickt der Lautsprecher zu einem Tipp mehrere Fehler, zählt der erste. Neu: verschwindet der Medienserver während ein Titel läuft, erscheint nach etwa 20 Sekunden „Medienserver nicht mehr erreichbar“. Das normale Ende einer Liste bleibt still. |
+| **Altes Verhalten** | Fehlende Datei, stummer Server und die übrigen neuen Fälle zeigten nur „Wiedergabe konnte nicht starten“; eine beschädigte Datei zeigte „Inhalt nicht unterstützt“. Verschwand der Server während der Wiedergabe, zeigte OCT gar nichts, wie am Ende einer Liste. |
+| **Vorher** | Ein Test-Medienserver, der am Lautsprecher eingerichtet ist, mit drei kurzen Titeln (unter 5 Minuten): einer Datei, die man nach dem Einlesen löscht, einer abgeschnittenen MP3-Datei und einem normalen Titel. Die Geräteseite des Lautsprechers ist offen, Lautstärke niedrig. |
+
+**Schritte**
+1. Auf dem Server die erste Datei löschen (der Server darf die Liste nicht neu einlesen). In OCT diesen Titel über „Durchsuchen“ abspielen.
+2. Die abgeschnittene MP3-Datei abspielen.
+3. Den normalen Titel abspielen und nach etwa 20 Sekunden den Medienserver beenden (Programm schließen oder Netzwerkkabel ziehen). Etwa 30 Sekunden warten.
+4. Den Server wieder starten, den normalen Titel abspielen und bis zum Ende laufen lassen (nur dieser eine Titel in der Liste).
+
+**Erwartet**
+- Schritt 1: nach wenigen Sekunden erscheint „Datei nicht auf dem Medienserver“ (nicht „Wiedergabe konnte nicht starten“).
+- Schritt 2: es erscheint „Datei kann nicht abgespielt werden“ als gelber Hinweis.
+- Schritt 3: die Musik hört auf; nach etwa 20 Sekunden erscheint „Medienserver nicht mehr erreichbar“ als rote Meldung.
+- Schritt 4: am Ende des Titels erscheint keine Meldung.
+
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/devices/test_state.py` „media server lost“, `websocket/test_parser.py`, `test_dlna_client.py`; `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/hooks/useSourceError.test.ts`). Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft gelöschte Datei und stummen Server; grün am 2026-12-16 auf dem Testgerät. Schritt 3 und 4 nur von Hand; ob der Lautsprecher die Position des Titels so meldet, wie OCT sie liest, ist am Gerät noch zu prüfen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T64 — Einrichtungsassistent: Zusammenfassung zeigt, was wirklich passiert ist
+
+| | |
+|---|---|
+| **Was wurde geändert** | In Schritt 7 heißt die Zeile zu `Sources.xml` jetzt „Sources.xml geprüft: OCT legt sie nur an, wenn sie fehlt, und ändert eine vorhandene nie“ (konnte OCT sie nicht prüfen: „Sources.xml konnte nicht geprüft werden“). Die Zeile „SystemConfigurationDB.xml vorhanden“ entfällt, weil OCT die Datei in diesem Schritt weder prüft noch schreibt. In der Zusammenfassung am Ende steht „SSH dauerhaft aktiviert“ oder „SSH aktiviert, nicht dauerhaft“, je nach Wahl in Schritt 2, und „Vollständiges Backup erstellt“ nur, wenn das Backup in Schritt 3 gelungen ist. |
+| **Altes Verhalten** | „Sources.xml vorhanden“ las sich, als hätte OCT die Datei geschrieben. „SystemConfigurationDB.xml vorhanden“, „SSH aktiviert“ und „Vollständiges Backup erstellt“ standen immer mit Häkchen da, auch ohne Prüfung, ohne dauerhaftes SSH oder bei übersprungenem Backup. |
+| **Vorher** | Ein Lautsprecher, den der Einrichtungsassistent erreicht (wie bei T61). |
+
+**Schritte**
+1. Den Einrichtungsassistenten starten. In Schritt 2 „Nicht dauerhaft halten“ wählen, in Schritt 3 kein Backup anlegen und „Weiter“ drücken.
+2. Schritte 4 bis 6 ausführen, in Schritt 7 „Geräte-Setup abschließen“ drücken und die Liste darunter lesen.
+3. Neu starten, prüfen lassen und mit „Weiter“ zur Zusammenfassung gehen.
+4. Den Assistenten noch einmal durchlaufen, diesmal „SSH dauerhaft aktivieren“ wählen und in Schritt 3 das Backup anlegen; wieder bis zur Zusammenfassung gehen.
+
+**Erwartet**
+- Schritt 2: die Liste zeigt „Sources.xml geprüft: OCT legt sie nur an, wenn sie fehlt, und ändert eine vorhandene nie“; eine Zeile zu `SystemConfigurationDB.xml` gibt es nicht.
+- Schritt 3: die Zusammenfassung zeigt „SSH aktiviert, nicht dauerhaft“ und keine Zeile „Vollständiges Backup erstellt“; darunter steht der Hinweis „Kein Backup erstellt“.
+- Schritt 4: die Zusammenfassung zeigt „SSH dauerhaft aktiviert“ und „Vollständiges Backup erstellt“.
+
+**Automatisch:** Unit-Tests (`apps/frontend/tests/unit/Step8Verification.test.tsx` „plan W9“, `WizardSteps3to8.test.tsx` „summary shows what really happened“). Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` prüft die Zeile zu `Sources.xml` und die Zusammenfassung (SSH nicht dauerhaft, kein Backup); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T65 — Wave: CD, DAB+, Radio und AUX der Konsole als eigene Quelle
+
+| | |
+|---|---|
+| **Was wurde geändert** | Spielt die Konsole des Wave SoundTouch CD, DAB+, AM/FM oder ihren eigenen AUX-Eingang, meldet der Lautsprecher nur „eigene Quelle“ (`LOCAL`), ohne Sender und ohne Titel. OCT zeigt dann auf der Geräteseite, in der Gerätekarte unter „Multiroom“ und in einer Zone „Spielt eigene Quelle (CD, Radio oder AUX)“ mit einem Lautsprecher-Symbol statt eines Platzhalterbilds. Will man mit dem Wave als Hauptlautsprecher eine Zone bilden oder Lautsprecher hinzufügen, lehnt OCT das ab und meldet „Die eigene Quelle der Konsole kann nicht mit anderen Lautsprechern geteilt werden.“, weil am Gerät festgestellt wurde, dass bei den anderen Lautsprechern kein Ton ankommt. |
+| **Altes Verhalten** | Die Geräteseite zeigte „Kein Sender“ und ein zufälliges Platzhalterbild, die Gerätekarte blieb leer. Die Zone ließ sich bilden; die anderen Lautsprecher meldeten dieselbe Quelle, blieben aber stumm. |
+| **Vorher** | Ein Wave SoundTouch mit CD im Laufwerk und ein zweiter Lautsprecher, beide in OCT eingerichtet. Lautstärke niedrig. |
+
+**Schritte**
+1. Am Wave mit der Fernbedienung der Konsole die CD starten. In OCT die Geräteseite des Wave öffnen.
+2. Nacheinander DAB+, FM und den AUX-Eingang der Konsole wählen und jeweils auf die Geräteseite schauen.
+3. Wieder die CD starten. In OCT „Multiroom“ öffnen, den Wave und den zweiten Lautsprecher auswählen (der Wave ist Hauptlautsprecher, Stern) und „Zone erstellen“ drücken.
+4. Am Wave eine Internetradio-Voreinstellung starten und Schritt 3 wiederholen; danach die Zone wieder auflösen.
+
+**Erwartet**
+- Schritt 1 und 2: oben auf der Karte steht „Spielt eigene Quelle (CD, Radio oder AUX)“, darunter kein Titel und kein Interpret, statt eines Bilds ein ruhiges Lautsprecher-Symbol.
+- Schritt 3: in der Gerätekarte des Wave steht „Spielt eigene Quelle (CD, Radio oder AUX)“; nach „Zone erstellen“ erscheint die rote Meldung „Die eigene Quelle der Konsole kann nicht mit anderen Lautsprechern geteilt werden.“ und es entsteht keine Zone.
+- Schritt 4: die Zone entsteht wie bisher, beide Lautsprecher spielen das Radio.
+
+**Automatisch:** Unit-Tests (`apps/backend/tests/unit/zones/test_zone_service.py` „TestLocalSourceMaster“, `test_client_adapter_zones.py` „TestMasterListedAsOwnMember“, `websocket/test_parser.py`; `apps/frontend/tests/unit/NowPlaying.test.tsx` „Wave console source“, `DeviceNowPlaying.test.tsx`, `useZoneBuilder.test.ts`). Hardware: `tests/hardware-pw/wave-local-source.spec.ts` liest nur (Geräteseite zeigt den Text, während eine CD läuft); nicht gelaufen, braucht die Wave (Stand 2026-12-16). Schritt 3 und 4 nur von Hand.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T66 — Gerätekarte: „Zuletzt gespielt“ unter den Presets
+
+| | |
+|---|---|
+| **Was wurde geändert** | Unter den sechs Presets steht jetzt der Abschnitt „Zuletzt gespielt“ mit dem, was dieser Lautsprecher über OCT gespielt hat (höchstens 50 Einträge, neueste oben). Jede Zeile zeigt Bild oder Quellen-Symbol, Namen und darunter Quelle in Worten und Zeit („Internetradio · vor 5 Min.“, „Mediathek · Gestern, 21:40“). Ein Tipp auf die Zeile spielt den Eintrag; der Eintrag, der gerade läuft, hat einen blauen Rahmen und „Läuft“ statt der Zeit. Bei Internetradio speichert der Knopf mit dem Disketten-Symbol am Zeilenende den Sender auf ein Preset. Zuerst stehen 10 Einträge da, „Mehr anzeigen“ zeigt 10 weitere; oben rechts steht „10 von 50“. |
+| **Altes Verhalten** | Die Gerätekarte zeigte nichts Zuletzt-Gespieltes; nur die Play-Taste setzte den letzten Sender fort. |
+| **Vorher** | Ein in OCT eingerichteter Lautsprecher mit mindestens zwei Internetradio-Presets und, wenn vorhanden, einem Medienserver-Preset. Lautstärke niedrig. |
+
+**Schritte**
+1. Auf der Geräteseite nacheinander zwei Internetradio-Presets und, falls vorhanden, ein Medienserver-Preset starten, jeweils ein paar Sekunden warten.
+2. Unter den Presets zum Abschnitt „Zuletzt gespielt“ scrollen.
+3. Auf den zweiten Eintrag der Liste tippen und warten, bis er spielt.
+4. Beim Internetradio-Eintrag den Knopf mit dem Disketten-Symbol am Zeilenende drücken, ein freies Preset wählen.
+5. Beim Medienserver-Eintrag (falls vorhanden) nach diesem Knopf schauen.
+6. Bei einem Lautsprecher, der noch nie über OCT gespielt hat, den Abschnitt ansehen.
+
+**Erwartet**
+- Schritt 2: die gespielten Sender stehen dort, der zuletzt gestartete oben mit blauem Rahmen und „Läuft · Internetradio“; die anderen mit Quelle und Zeit. Oben rechts steht „2 von 50“ (bzw. die Anzahl), darunter der Hinweis, dass die letzten 50 Einträge bleiben.
+- Schritt 3: der Lautsprecher spielt den Eintrag; danach steht er oben und trägt „Läuft“.
+- Schritt 4: das gewählte Preset zeigt danach den Sender.
+- Schritt 5: der Medienserver-Eintrag hat keinen Speichern-Knopf (ein Medienserver-Titel lässt sich von hier noch nicht als Preset speichern), Abspielen geht.
+- Schritt 6: „Noch nichts gespielt.“ mit einem Satz, was hier erscheint, und ohne Knopf.
+
+**Automatisch:** Backend `apps/backend/tests/unit/devices/test_play.py` (Liste und Abspielen eines Eintrags), Frontend `tests/unit/RecentsSection.test.tsx`, `tests/unit/formatPlayedAt.test.ts`, `tests/unit/api/devices.test.ts`. Hardware: `tests/hardware-pw/recently-played.spec.ts` (Liste sichtbar, Tipp spielt, Zeile zeigt „Läuft“); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T67 — Einschlaf-Timer: neuer Name, eigene Dauer minutengenau, letzte Minute sichtbar
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der „Aus-Timer“ heißt jetzt „Einschlaf-Timer“. Läuft er, steht im geöffneten Timer „Schläft in 29:51“ und der Knopf heißt „Abbrechen“ statt „Beenden“. Die eigene Dauer („…“) hat ein Zahlenfeld (1 bis 240 Minuten), das man direkt eintippen oder mit − und + um je 1 Minute ändern kann. In der letzten Minute bekommt der Timer einen gelben Rahmen, ein Lautsprecher-Symbol und „Leiser · 0:42“; darunter steht „Die Lautstärke sinkt. „Abbrechen“ stellt sie wieder her.“ Bei einer Gruppe steht darunter „Gilt für die ganze Gruppe (2 Lautsprecher).“ |
+| **Altes Verhalten** | „Aus-Timer“, „Aus in …“ und „Beenden“; die eigene Dauer nur in 5-Minuten-Schritten und ohne Eingabefeld; die letzte Minute nur als Zusatz „– wird leiser“. |
+| **Vorher** | Ein Lautsprecher, der gerade einen Sender spielt, Lautstärke niedrig. |
+
+**Schritte**
+1. Auf der Geräteseite „Einschlaf-Timer“ antippen, dann „…“.
+2. Im Zahlenfeld „2“ eintippen, einmal + und einmal − drücken, „Start“ drücken.
+3. Den Timer antippen, danach mit × schließen.
+4. Warten, bis weniger als eine Minute übrig ist.
+5. Den Timer antippen und „Abbrechen“ drücken.
+
+**Erwartet**
+- Schritt 1: das Feld zeigt eine Zahl, darunter „Zahl direkt eingeben oder mit − und + ändern (1 Minute).“
+- Schritt 2: + und − ändern die Zahl um 1; nach „Start“ zeigt der Timer etwa 2:00 und zählt herunter.
+- Schritt 3: „Schläft in 1:5x“, daneben „+15“ und „Abbrechen“.
+- Schritt 4: gelber Rahmen, Lautsprecher-Symbol, „Leiser · 0:5x“, darunter der Satz zur sinkenden Lautstärke; der Lautsprecher wird leiser.
+- Schritt 5: der Timer zeigt wieder „Einschlaf-Timer“, die Lautstärke ist wieder wie vorher, der Lautsprecher spielt weiter.
+
+**Automatisch:** `apps/frontend/tests/unit/TimerPills.test.tsx`, `src/components/DeviceTimers.test.tsx`. Hardware: `tests/hardware-pw/sleep-timer-pills.spec.ts` (Schritte 1 bis 5 über die Oberfläche); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T68 — „Presets vom Lautsprecher laden“: Ergebnis direkt unter dem Knopf
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Knopf „Vom Gerät laden“ oben rechts heißt jetzt „Presets vom Lautsprecher laden“ und steht mit Download-Symbol über der Preset-Liste; darunter sagt eine Zeile, dass ein Preset in OCT mit gleicher Nummer ersetzt wird. Während des Ladens zeigt der Knopf selbst einen Spinner und „Presets werden geladen …“. Das Ergebnis steht danach direkt unter dem Knopf statt in einer kurzen Einblendung: grün „Presets übernommen“, oder gelb „Gespeicherte Presets bleiben unverändert“ mit dem Grund (Lautsprecher zeigt auf einen anderen OCT-Server, oder er hat nicht geantwortet). Nur wenn er nicht geantwortet hat, gibt es „Erneut versuchen“. |
+| **Altes Verhalten** | Kleiner Knopf „Vom Gerät laden“ neben dem Titel; das Ergebnis erschien nur als Einblendung unten, ein Fehler als rote Box über der Liste. |
+| **Vorher** | Ein in OCT eingerichteter, eingeschalteter Lautsprecher, der diesen OCT nutzt. |
+
+**Schritte**
+1. Auf der Geräteseite „Presets vom Lautsprecher laden“ drücken.
+2. Den Lautsprecher vom Strom trennen, eine Minute warten, den Knopf noch einmal drücken.
+3. Den Lautsprecher wieder einstecken, warten, bis er im Netz ist, dann „Erneut versuchen“ drücken.
+
+**Erwartet**
+- Schritt 1: der Knopf zeigt kurz den Spinner und „Presets werden geladen …“, danach steht darunter „Presets übernommen“ mit dem Namen des Lautsprechers; die Preset-Liste zeigt die Tasten des Lautsprechers.
+- Schritt 2: darunter steht gelb „Gespeicherte Presets bleiben unverändert“ und „… hat nicht geantwortet …“ mit „Erneut versuchen“; die Preset-Liste ist unverändert, keine rote Box.
+- Schritt 3: wie Schritt 1.
+
+**Automatisch:** `apps/frontend/tests/unit/Devices.test.tsx` („Preset Assignment Flow“), Cypress `tests/e2e/preset-sync-kept.cy.ts`. Hardware: `tests/hardware-pw/preset-import-gate.spec.ts` prüft den gelben Hinweis bei einem fremden Server; grün am 2026-12-16 auf dem Testgerät gegen eine lokale OCT ohne Docker; mit Docker noch nicht gelaufen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T69 — Wiedergabe-Meldung: „Fehler“ oder „Warnung“ und der Name des Lautsprechers
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Meldung unter dem Player, wenn eine Wiedergabe scheitert, beginnt jetzt mit einem Schild „Fehler“ (rot, Kreuz) oder „Warnung“ (gelb, Dreieck) und dem Namen des Lautsprechers. „Fehler“ heißt: es spielt nichts, du musst etwas tun (Datei fehlt, Medienserver antwortet nicht, Format nicht unterstützt, beschädigte Datei, Quelle nicht verfügbar, unbekannter Fehler). „Warnung“ heißt: nichts ist kaputt, warten oder erneut versuchen hilft (Lautsprecher beschäftigt, Wiedergabe stockt, Ordner enthält nur Unterordner). Ein Screenreader liest einen Fehler sofort vor, eine Warnung höflich. |
+| **Altes Verhalten** | Kein Schild und kein Name; ein nicht unterstütztes Format, eine beschädigte Datei und „Quelle nicht verfügbar“ waren gelb (Warnung). |
+| **Vorher** | Ein eingerichteter Lautsprecher und ein Medienserver mit einer hochauflösenden FLAC-Datei (24 Bit/96 kHz) oder einem Titel, dessen Datei gelöscht wurde. |
+
+**Schritte**
+1. Über „Abspielen“ die FLAC-Datei (oder den gelöschten Titel) auf dem Lautsprecher starten.
+2. Bis zu 30 Sekunden warten und die Meldung unter dem Player lesen.
+3. Die Meldung mit × schließen.
+
+**Erwartet**
+- Schritt 2: rote Meldung, oben das Schild „Fehler“ mit Kreuz und daneben der Name des Lautsprechers, darunter der Grund in Fettschrift („Format nicht unterstützt“ bzw. „Datei nicht auf dem Medienserver“) und ein Satz, was zu tun ist.
+- Schritt 3: die Meldung verschwindet.
+
+**Automatisch:** `apps/frontend/tests/unit/SourceErrorAlert.test.tsx`, `tests/unit/Devices.test.tsx`, Cypress `tests/e2e/device-card.cy.ts`. Hardware: `tests/hardware-pw/media-server-errors.spec.ts` prüft zusätzlich „Fehler“ und den Namen; grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T71 — Medienserver-Liste: eine Karte je Server mit Adresse und Zustands-Schild
+
+| | |
+|---|---|
+| **Was wurde geändert** | Im Dialog „Durchsuchen“ > DLNA ist jeder Medienserver eine eigene Karte: Symbol, Name, die Adresse in Schreibmaschinenschrift und rechts ein Schild mit Symbol und Wort: „Bereit“ (grün, Haken), „Nicht eingerichtet“ (grau, ohne Symbol), „Nicht verfügbar“ (rot, Kreuz) oder „Ausstehend“ (gelb, Uhr). Unter „Nicht verfügbar“ steht „Prüfe, ob der Server eingeschaltet und erreichbar ist.“ und unter der Liste der Knopf „Erneut suchen“. Unter „Ausstehend“ steht der Satz, dass der Server verfügbar wird, sobald der Lautsprecher wieder erreichbar ist, und „Einrichten“ bleibt bedienbar. Der Dialog „Entfernen“ zeigt den Satz, dass der Server von allen Lautsprechern entfernt wird, und – wenn Presets ihn noch nutzen – die Plätze in einem gelb umrandeten Hinweis. |
+| **Altes Verhalten** | Eine schmale Zeile je Server: Name und Zustand als Text, ohne Adresse und ohne Symbol; „Ausstehend“ war der lange Satz selbst; beim Entfernen mit Presets ersetzte der Hinweis auf die Plätze den Satz über die Folgen. |
+| **Vorher** | Ein Lautsprecher mit mindestens einem Medienserver im Netzwerk; für die Zustände „Nicht verfügbar“ und „Nicht eingerichtet“ ein Server, der ausgeschaltet bzw. noch nicht eingerichtet ist. |
+
+**Schritte**
+1. Auf der Geräteseite „Durchsuchen“ öffnen und „DLNA“ wählen.
+2. Warten, bis „Weitere Medienserver werden gesucht …“ verschwunden ist, und die Karten ansehen.
+3. Einen Server ausschalten, „Erneut suchen“ drücken.
+4. Bei einem eingerichteten Server „Entfernen“ drücken, dann „Abbrechen“.
+
+**Erwartet**
+- Schritt 2: jede Karte zeigt Name, Adresse und ein Schild mit Symbol und Wort (außer „Nicht eingerichtet“, das nur ein Wort trägt); „Öffnen“ bzw. „Einrichten“ ist der kräftige Knopf, „Entfernen“ der rot umrandete.
+- Schritt 3: der ausgeschaltete Server zeigt „Nicht verfügbar“ mit dem Satz „Prüfe, ob der Server eingeschaltet und erreichbar ist.“; „Erneut suchen“ steht unter der Liste und startet die Suche neu.
+- Schritt 4: der Dialog „… entfernen?“ nennt die Folgen (von allen Lautsprechern entfernt, Presets bleiben), der Fokus liegt auf „Abbrechen“.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaServerList.test.tsx`, `tests/unit/DlnaRemoveDialog.test.tsx`, Cypress `tests/e2e/dlna-server-list.cy.ts`. Hardware: `tests/hardware-pw/dlna-servers-cards.spec.ts` (nur lesend); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T72 — Medienserver-Browser: nicht abspielbare Titel, Zähler, Weg zurück zur Suche
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Ein Titel, den der Lautsprecher nicht abspielen kann (hochauflösendes FLAC), steht gedämpft in der Liste, trägt das gelbe Schild „Auf dem Lautsprecher nicht abspielbar“ mit Warndreieck, sein Knopf „Auswählen“/„Abspielen“ ist ausgegraut, und unter der Liste erklärt ein gelb umrandeter Hinweis die Grenze (FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz). (2) Hat ein Ordner mehr als eine Seite, steht unter der Liste „50 von 128 Einträgen geladen“. (3) Die Trefferzahl der Suche ist sichtbar: „Treffer für „blue“: 12“. (4) Wurde ein Ordner aus den Suchergebnissen geöffnet, stehen oben zwei Knöpfe nebeneinander: „Suchergebnisse“ (Lupe, blau umrandet) und „Eine Ebene hoch“ (Pfeil nach oben); der Zurück-Pfeil im Pfad entfällt dann. Beim Zurückkehren trägt der zuletzt geöffnete Ordner „Zuletzt geöffnet“ mit Uhr-Symbol und einen Rahmen. Ordnerzeilen in den Treffern haben am Ende einen Pfeil „>“. |
+| **Altes Verhalten** | (1) Der Knopf war bedienbar; ein Klick zeigte erst danach den Hinweis, dass der Titel nicht gespeichert wird; das Schild war nur ein grauer Text. (2) Kein Zähler. (3) Die Trefferzahl wurde nur vorgelesen. (4) Ein einziger Knopf „Zurück zu den Treffern“ und der Pfeil im Pfad; kein Marker am zuletzt geöffneten Ordner. |
+| **Vorher** | Ein eingerichteter Lautsprecher, ein Medienserver mit Bibliothekssuche und einer FLAC-Datei mit 24 Bit/96 kHz; ein Ordner mit mehr als 50 Einträgen. |
+
+**Schritte**
+1. „Durchsuchen“ > „DLNA“ > den Server öffnen, den Ordner mit der FLAC-Datei öffnen.
+2. Den Ordner mit mehr als 50 Einträgen öffnen und ganz nach unten blättern.
+3. „Ganze Bibliothek“ wählen und nach einem Wort suchen, das auch Ordner trifft.
+4. Einen Ordner aus den Treffern öffnen. Dann „Eine Ebene hoch“, danach „Suchergebnisse“ drücken.
+
+**Erwartet**
+- Schritt 1: die FLAC-Zeile ist gedämpft, trägt das Schild mit Warndreieck, „Auswählen“ ist ausgegraut; unter der Liste steht der gelbe Hinweis mit dem Satz zu 8/16 Bit und 48 kHz. Andere Titel bleiben bedienbar.
+- Schritt 2: unter dem Knopf „Mehr laden“ (oder nach dem Nachladen) steht „N von M Einträgen geladen“; die Zahl wächst mit dem Nachladen.
+- Schritt 3: über den Treffern steht „Treffer für „…“: N“.
+- Schritt 4: im geöffneten Ordner sind „Suchergebnisse“ und „Eine Ebene hoch“ gleich hoch (mindestens 44 px) nebeneinander. „Eine Ebene hoch“ zeigt alle Einträge des Elternordners; „Suchergebnisse“ bleibt dabei stehen. „Suchergebnisse“ bringt dieselbe Trefferliste mit demselben Suchwort und an derselben Stelle zurück, ohne neue Suche; der zuletzt geöffnete Ordner trägt „Zuletzt geöffnet“.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`, `tests/unit/DlnaPane.test.tsx`, Cypress `tests/e2e/dlna-preset.cy.ts`. Hardware: `tests/hardware-pw/dlna-browser-redesign.spec.ts` (nur lesend, deckt Schritt 2 bis 4 ab); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T73 — Ladefehler: ein Satz, ein Symbol, „Erneut versuchen“
+
+| | |
+|---|---|
+| **Was wurde geändert** | Schlägt das Laden von Wecker, Diagnose, Server-Sicherungen oder Zonen fehl, erscheint immer dieselbe Karte: ein rotes Symbol, ein Satz, was fehlgeschlagen ist und dass die gespeicherten Daten unverändert sind („Die Wecker konnten nicht geladen werden. Gespeicherte Wecker sind unverändert.“), und der Knopf „Erneut versuchen“. |
+| **Altes Verhalten** | Die Seiten zeigten den rohen Fehlertext des Servers (z. B. „Server unreachable“) und unterschiedlich gestaltete Fehlerblöcke; die Zonen hatten eine Überschrift „Error loading“ plus Rohtext. |
+| **Vorher** | OCT läuft, mindestens ein Lautsprecher bekannt. Zum Auslösen des Fehlers OCT kurz anhalten und die Seite neu laden (oder im Browser die Netzwerkverbindung kappen). |
+
+**Schritte**
+1. OCT anhalten, dann „Wecker“ im Menü öffnen (Seite neu laden).
+2. Dasselbe mit „Diagnose“, „Server-Sicherungen“ (Einstellungen > Wiederherstellung) und „Multi-Room“.
+3. OCT wieder starten und „Erneut versuchen“ drücken.
+
+**Erwartet**
+- Schritt 1 und 2: je eine Karte mit rotem Symbol, einem Satz („… konnten nicht geladen werden. … unverändert.“) und dem Knopf „Erneut versuchen“; kein englischer oder technischer Fehlertext; nirgends eine leere Liste („Noch kein Wecker“, „Noch keine Sicherung“).
+- Schritt 3: die Daten erscheinen, die Karte verschwindet.
+
+**Automatisch:** `apps/frontend/tests/unit/components/LoadError.test.tsx`, `src/pages/Alarms.test.tsx`, `Diagnostics.test.tsx`, `ServerBackups.test.tsx`, `tests/unit/MultiRoom.test.tsx`. Hardware: `tests/hardware-pw/load-error.spec.ts` (nur lesend); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T74 — Wecker-Seite: Einmalig/Wochentage, Löschen im Editor, Datum des einmaligen Weckers
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) „Neuer Wecker“ steht neben dem Seitentitel; der Hinweis „Wecker klingeln nur, solange OCT läuft.“ steht am Seitenende. Neben der Zeitzone-Zeile ist eine Uhr. (2) Im Editor (Überschrift „Neuer Wecker“ / „Wecker bearbeiten“) wählst du unter „Wiederholen“ zwischen „Einmalig“ und „Wochentage“. Bei „Wochentage“ erscheinen sieben runde Tasten Mo–So (gefüllt = gewählt), vorbelegt Mo–Fr; ohne Tag ist Speichern gesperrt („Wähle mindestens einen Wochentag.“). Bei „Einmalig“ stehen keine Tage da, sondern eine Zeile: „Klingelt einmal, am Do., 16.12. um 07:15. Danach schaltet sich der Wecker aus.“ (3) Die Dauer „unbegrenzt“ heißt „Ohne“ (vorgelesen: „Ohne Dauer, bis zum Ausschalten“). (4) „Wecker löschen“ (rot umrandet) steht am Ende des Editors, nicht mehr auf der Karte; der Dialog nennt den Wecker („Wecker 06:30 löschen?“, „Mo, Di, Mi, Do, Fr, Preset 1 · Radio Paradise auf Schlafzimmer. Der Wecker klingelt danach nicht mehr.“), der Knopf heißt „Wecker löschen“, der Fokus liegt auf „Abbrechen“. (5) Die Karte zeigt einen einmaligen Wecker als Schild „Einmalig · Do., 16.12.“, nennt immer die Lautstärke („Lautstärke langsam erhöhen“ oder „Sofort mit Lautstärke des Lautsprechers“) und zeigt den Lautsprecher mit Symbol. Der Leerzustand hat eine Glocke. |
+| **Altes Verhalten** | Der Knopf stand unter dem Text, sieben Kästchen-Tasten ohne Auswahl „Einmalig“ (kein Tag = einmalig, unsichtbar), „∞“ für die Dauer, „Löschen“ auf jeder Karte, ein allgemeiner Löschtext. |
+| **Vorher** | Ein eingerichteter Lautsprecher mit Presets; Handy (375 px) und Desktop. |
+
+**Schritte**
+1. „Wecker“ öffnen. „Neuer Wecker“ drücken; „Einmalig“ ist gewählt. Uhrzeit ändern und die Zeile lesen.
+2. „Wochentage“ drücken, einen Tag abwählen; alle Tage abwählen.
+3. Als Wochentag-Wecker für heute plus 12 Stunden speichern; danach einen einmaligen Wecker anlegen.
+4. Den Wecker mit „Bearbeiten“ öffnen, „Wecker löschen“ drücken, im Dialog „Abbrechen“, dann erneut löschen und bestätigen.
+
+**Erwartet**
+- Schritt 1: die Zeile nennt den heutigen Tag, wenn die Uhrzeit noch vor dir liegt, sonst den morgigen; die Tage fehlen.
+- Schritt 2: Mo–Fr sind gefüllt; ohne Tag erscheint der Satz in Rot, „Speichern“ ist grau. Die Tasten sind mindestens 44 px groß, vier und drei Tasten auf dem Handy.
+- Schritt 3: der einmalige Wecker trägt das Schild mit Datum, der andere die Tage; beide nennen Lautstärke und Lautsprecher.
+- Schritt 4: kein „Löschen“ auf der Karte; der Dialog nennt Zeit, Tage, Preset und Lautsprecher; der Wecker verschwindet erst nach der Bestätigung; keine Meldung (ruhig).
+
+**Automatisch:** `apps/frontend/src/pages/Alarms.test.tsx`. Hardware: `tests/hardware-pw/alarm-editor.spec.ts` (schreibt nur einen Wecker auf OCT und löscht ihn wieder); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T75 — Geräteprüfung: Bewertung mit Wort, Auswirkung, nächster Schritt, „nur lesen“
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) „Gerät prüfen“ ist der Hauptknopf der Prüfung (44 px). Darunter steht mit Lupe: „Die Prüfung liest nur und ändert nichts am Lautsprecher. Sie repariert nichts von selbst.“ (2) Jeder Befund ist eine Karte mit Symbol, Thema (z. B. „Dienst-Adresse“), Titel und einem Schild mit Wort: „In Ordnung“, „Hinweis“, „Problem“ oder „Unbekannt“; Rand und Symbol folgen der Bewertung. (3) Auswirkung und nächster Schritt stehen als zwei Zeilen mit fettem Stichwort („**Auswirkung** · …“). (4) Befunde „In Ordnung“ sind eine einzige Zeile: fettes Thema, eine Tatsache. (5) Unter den Knöpfen steht „Geprüft vor 2 Minuten · Der Bericht enthält keine IP-Adressen, Seriennummern oder Konto-IDs.“ |
+| **Altes Verhalten** | Das Schild hieß „OK“ und „Warnung“, kein Thema, kein Symbol vor dem Befund, „Auswirkung:“ mit Doppelpunkt, Prüfzeit als Datum und Uhrzeit, kein Hinweis auf „nur lesen“ und auf den geschwärzten Bericht. |
+| **Vorher** | Ein Lautsprecher, bei dem mindestens ein Befund „Hinweis“ oder „Problem“ ist (z. B. Sprache nicht eingestellt); danach auch einer ohne Auffälligkeit. |
+
+**Schritte**
+1. „Diagnose“ (Über OpenCloudTouch) öffnen. Die Zeile „nur lesen“ lesen.
+2. Beim Lautsprecher „Gerät prüfen“ drücken; während der Prüfung steht auf dem Knopf „Prüfe …“ mit Spinner.
+3. Die Liste lesen: Reihenfolge Problem, Hinweis, Unbekannt, In Ordnung.
+4. Bei „Sprache nicht eingestellt“ „Sprache einstellen“ drücken und „Abbrechen“ wählen.
+
+**Erwartet**
+- Schritt 1: die Zeile mit Lupe ist da, bevor geprüft wird.
+- Schritt 3: jeder Befund trägt ein Symbol und ein Schild mit einem Wort; Befunde mit Hinweis oder Problem zeigen „Auswirkung“ und „Nächster Schritt“; „In Ordnung“ ist eine Zeile ohne diese beiden. Ein nicht lesbarer Befund sagt „Nicht bekannt.“ und „Erneut prüfen, sobald der Lautsprecher erreichbar ist.“ Über der Liste steht „Geprüft vor … · Der Bericht enthält keine IP-Adressen, Seriennummern oder Konto-IDs.“; „Bericht exportieren“ erscheint nach der Prüfung.
+- Schritt 4: der Dialog nennt die Wirkung und dass eine eingestellte Sprache nie geändert wird; „Abbrechen“ ändert nichts am Lautsprecher.
+
+**Automatisch:** `apps/frontend/tests/unit/DeviceDiagnosis.test.tsx`, `src/pages/Diagnostics.test.tsx`. Hardware: `tests/hardware-pw/diagnosis-findings.spec.ts` (nur lesend); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T76 — Server-Sicherungen: fünf behalten, Datum mit Uhrzeit, kein Download, Bestätigungen
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Unter „Jetzt sichern“ (Hauptknopf mit Diskettensymbol) steht „OCT behält die neuesten 5 Sicherungen pro Lautsprecher.“; ist die Liste voll, kommt „Die Liste ist voll: Beim Sichern wird die älteste gelöscht.“ dazu. Bei voller Liste fragt ein Dialog „Neue Sicherung anlegen?“ und nennt die älteste („… Die älteste wird dabei gelöscht: 28.11.2026, 12:30“); der Knopf heißt „Sichern und älteste löschen“. (2) Jede Zeile zeigt Datum mit Uhrzeit, Größe und den Anfang der Prüfsumme; die neueste trägt das Schild „Neueste“. Die Liste ist nach Datum sortiert. (3) „Löschen“ ist ein roter Papierkorb-Knopf mit dem Namen „Sicherung <Datum> löschen“. (4) Ein dauerhafter Hinweis mit Schloss „Kein Download“ erklärt, warum es keinen Download gibt. (5) Der Dialog zum Wiederherstellen nennt die gewählte Sicherung („11.12.2026, 08:14 · Küche“), das Risiko steht in einem gelb umrandeten Kasten („… startet neu (etwa 2 Minuten)“), der rote Knopf heißt „Wiederherstellen“, der Fokus liegt auf „Abbrechen“; das Löschen nennt ebenfalls Datum und Lautsprecher. (6) Während des Sicherns dreht sich ein Spinner im Knopf („Sichere Küche …“). (7) Ohne Sicherung: Diskettensymbol, „Noch keine Sicherung.“ und der einzige Knopf „Jetzt sichern“. Ergebnisse stehen als Kasten mit Haken oder Kreuz. |
+| **Altes Verhalten** | Zeitangabe wie vom Browser, „Löschen“ als Textknopf, der Hinweis zu den Anmeldungen stand als Satz unter dem Knopf, kein Hinweis auf die Grenze von fünf, Bestätigungen ohne Datum, Ergebnis nur als Text. |
+| **Vorher** | Ein eingerichteter Lautsprecher; für Schritt 2 fünf Sicherungen (fünfmal „Jetzt sichern“). |
+
+**Schritte**
+1. Einstellungen > Wiederherstellung > „Server-Sicherungen“ öffnen. Ohne Sicherung: den Leerzustand ansehen.
+2. „Jetzt sichern“ drücken; auf den Spinner im Knopf achten.
+3. Das bis fünf Sicherungen wiederholen, danach „Jetzt sichern“ drücken und im Dialog „Abbrechen“ wählen.
+4. Bei einer Sicherung „Wiederherstellen“ drücken und „Abbrechen“ wählen (nicht bestätigen). Dann den Papierkorb drücken und „Abbrechen“ wählen.
+
+**Erwartet**
+- Schritt 1: Leerzustand mit Symbol, Satz und dem einen Knopf; der Hinweis „Kein Download“ steht dauerhaft unter der Liste.
+- Schritt 2: „Sichere … “ nur im Knopf, danach Kasten „Sicherung erstellt.“ mit Haken; die Zeile erscheint oben mit „Neueste“.
+- Schritt 3: bei fünf Einträgen steht die Zeile „Die Liste ist voll …“; der Dialog nennt das Datum der ältesten; „Abbrechen“ ändert nichts, nur „Sichern und älteste löschen“ legt an und entfernt die älteste.
+- Schritt 4: der Dialog nennt Datum und Lautsprecher, das Risiko steht gelb umrandet, der Fokus liegt auf „Abbrechen“; nichts geschieht ohne Bestätigung. Alle Knöpfe sind mindestens 44 px hoch.
+
+**Nicht Teil dieses Eintrags:** die Anzeige „Küche ist wieder da“ erst nach dem beobachteten Neustart, der Fortschrittsbalken und „Erneut prüfen“ nach vier Minuten; das Wiederherstellen meldet weiter „Wiederhergestellt; der Lautsprecher startet neu.“ (siehe T37).
+
+**Automatisch:** `apps/frontend/src/pages/ServerBackups.test.tsx`. Hardware: `tests/hardware-pw/server-backup-list.spec.ts` (nur lesend: öffnet und bricht den Wiederherstellen-Dialog ab); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T77 — Notfall-Anleitung: Hinweis zuerst, zwei Varianten als Karten, Risiken als Warnkasten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Direkt nach dem Einleitungssatz steht ein blauer Hinweis mit „i“-Symbol: „OCT führt diesen Vorgang nicht aus und stellt keine Firmware bereit. Alle Schritte machen Sie selbst am Lautsprecher.“ (vorher gelb mit Warndreieck). (2) „Zwei Varianten“ sind zwei gleich große Karten nebeneinander (auf dem Handy untereinander): „Daten behalten: Lautstärke minus + Preset 4“ und „Alles löschen: Lautstärke minus + Preset 1“; die zweite hat einen roten Rand und einen Papierkorb. (3) Die Schritte tragen runde Nummern, jede Zeile mindestens 44 px hoch. (4) „Risiken“ ist ein gelb umrandeter Kasten mit Warndreieck nach den Schritten, nicht mehr eine eigene Karte. (5) „Diagnose öffnen“ ist ein blauer Knopf, der einzige Handlungsknopf; der Link zu den Server-Sicherungen steht ganz unten. |
+| **Altes Verhalten** | Gelber Hinweis, die Varianten als zwei Überschriften mit Text in einer Karte, Schritte als einfache nummerierte Liste, Risiken als Karte, „Diagnose öffnen“ als Textlink. |
+| **Vorher** | Ein Browser, kein Lautsprecher nötig. |
+
+**Schritte**
+1. Auf „Diagnose“ den ruhigen Link „Lautsprecher startet nicht mehr? Notfall-Wiederherstellung“ öffnen.
+2. Von oben nach unten lesen: Hinweis, Wann das passt, Welche Lautsprecher, Was Sie brauchen, Zwei Varianten, Schritte, Risiken, Danach.
+3. Bei 375 px Breite wiederholen.
+4. „Diagnose öffnen“ drücken.
+
+**Erwartet**
+- Schritt 2: der blaue Hinweis ist das Erste nach dem Einleitungssatz; „Alles löschen“ ist als einzige Karte rot umrandet; fünf nummerierte Schritte; der gelbe Risikokasten nennt „Nicht vom Strom trennen, solange die Anzeigen wechseln“.
+- Schritt 3: die Karten stehen untereinander, nichts läuft über den Rand, „Diagnose öffnen“ ist mindestens 44 px hoch.
+- Schritt 4: die Diagnose-Seite öffnet sich; die Anleitung hat keinen Lautsprecher angesprochen.
+
+**Nicht Teil dieses Eintrags:** der geführte Ablauf („Schritt 3 von 5“, „Erledigt, weiter“, Risiko vor dem Schritt). Die Vorlage nennt dafür weder den Einstieg noch die Texte der anderen Schritte; die Seite bleibt die statische Übersicht.
+
+**Automatisch:** `apps/frontend/tests/unit/EmergencyRecovery.test.tsx`, Cypress `tests/e2e/responsive.cy.ts` (320 bis 1280 px, jetzt auch Wecker, Server-Sicherungen und diese Seite). Hardware: `tests/hardware-pw/emergency-guide.spec.ts` (nur lesend, statische Seite); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T78 — Einrichtungsassistent: Fortschrittsstreifen, Wahlzeilen und Grund für gesperrtes „Zurück“
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Der Fortschritt ist ein Streifen aus Segmenten oben in der Karte (erledigte Segmente blau) mit der Ansage „Schritt 4 von 8“ (beim Wiederherstellen „… von 5“); die Kreise mit Nummern und der „Schritt n“-Hinweis über dem Titel entfallen. (2) Die Karte ist auf dem Computer 560 px breit. (3) Beim Wiederherstellen sind „Saubere Wiederherstellung“ und „Aus Backup wiederherstellen“ zwei Wahlzeilen mit Kreis links (56 px hoch); die saubere ist vorgewählt, erst „Weiter“ startet. (4) Prüfung nach dem Wiederherstellen, Ergebnis unklar: Überschrift „Ergebnis nicht bestätigt“, Knopf „Erneut prüfen“ und „Gerät ist zurück, ich kann es sehen“ als zweite Wahl; der Balken beim Warten zeigt keinen Fortschritt mehr, sondern läuft nur gleichmäßig. (5) Ist „Zurück“ gesperrt, steht der Grund mit Schloss-Symbol darunter. (6) Die Sprache, die nicht gesetzt werden konnte, hat ein Warndreieck statt eines roten Kreuzes. |
+| **Altes Verhalten** | Zahlenkreise mit Linien, Karte über die ganze Seitenbreite; zwei große Karten, die beim Antippen sofort losliefen; beim unklaren Ergebnis nur „Gerät ist zurück …“ als Hauptknopf; der Balken füllte sich nach der Uhr bis zu den 4 Minuten; „Zurück“ war ohne Begründung grau. |
+| **Vorher** | Test-OCT mit einem Lautsprecher; kein Lautsprecher wird verändert, wenn Sie nur bis zur Wahl gehen. |
+
+**Schritte**
+1. Auf dem Computer „Einrichtung“ → „Wiederherstellen“ öffnen (oder `/setup-wizard?mode=restore`).
+2. Oben den Streifen und darunter die zwei Wahlzeilen ansehen. Die zweite Zeile antippen, danach die erste.
+3. Bei 375 px Breite wiederholen.
+4. Im Einrichten (nicht im Wiederherstellen) bis „Backup“ gehen, ein Backup starten und währenddessen „Zurück“ ansehen.
+5. Optional, nur am Testgerät: Wiederherstellen starten, bis „Prüfung“ gehen und warten.
+
+**Erwartet**
+- Schritt 2: Streifen mit fünf Segmenten, das erste blau; die Wahlzeilen sind mindestens 56 px hoch, die gewählte hat einen blauen Rand und einen gefüllten Kreis; es startet nichts, bevor Sie „Weiter“ drücken.
+- Schritt 3: die Karte füllt die Breite, nichts läuft über den Rand.
+- Schritt 4: „Zurück“ ist gesperrt und darunter steht „Zurück ist möglich, sobald der Schritt fertig ist.“ mit Schloss.
+- Schritt 5: wird der Neustart nicht gesehen, erscheint „Ergebnis nicht bestätigt“ mit „Erneut prüfen“ und „Gerät ist zurück, ich kann es sehen“; es wird nie von allein grün.
+
+**Nicht Teil dieses Eintrags:** das Gruppieren der acht Einrichtungsschritte in fünf Abschnitte (die Vorlage zeigt „von 5“; der Ablauf hat acht Schritte, der Streifen zeigt sie alle).
+
+**Automatisch:** `apps/frontend/tests/unit/ProgressTracker.test.tsx`, `WizardStep.test.tsx`, `RestoreChoice.test.tsx`, `RestoreVerification.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-frame.spec.ts` (nur lesend, drückt nie „Weiter“); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T79 — Sicherung wählen: Wahlzeilen mit Datum und Uhrzeit, Hinweis bei unbrauchbarer Sicherung
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Beim Wiederherstellen aus einer Sicherung auf dem USB-Stick stehen mehrere Sicherungen als Wahlzeilen untereinander (56 px hoch): oben Datum und Uhrzeit (in UTC, wie sie im Dateinamen stehen), darunter Größe und Hinweise; die neueste ist vorgewählt und trägt „Neueste“. (2) Eine alte Sicherung nur mit Datum zeigt „Nur Datum“ und „Uhrzeit nicht gespeichert“, ohne erfundene Uhrzeit. (3) Eine beschädigte Sicherung ist nicht wählbar: „Nicht nutzbar“ und der Grund in Worten darunter. (4) Gibt es nur eine nutzbare Sicherung, gibt es nichts zu wählen: eine Zeile sagt „Diese Sicherung wird verwendet“. (5) Ist keine nutzbar, steht ein gelber Hinweis mit dem Weg zur sauberen Wiederherstellung und „Weiter“ ist gesperrt. (6) Geht man von der Prüfung zurück, zeigt der Schritt „Ergebnis der Wiederherstellung“ mit „Wiederherstellung abgeschlossen“, der verwendeten Sicherung und einem aufklappbaren „Protokoll (n)“; es wird nichts erneut ausgeführt. |
+| **Altes Verhalten** | Ein Aufklappmenü mit „YYYY-MM-DD HH:MM:SS UTC“, darunter eine Dateiliste mit Dateinamen; der Knopf hieß „Dieses Backup verwenden“ und war bei beschädigter Sicherung gesperrt; beim Zurückgehen stand „Alle Schritte erfolgreich abgeschlossen! Gesamt: 8.3s“. |
+| **Vorher** | Testgerät mit USB-Stick, der mindestens zwei Sicherungen hält (eine davon gern von Hand beschädigt oder ohne Uhrzeit im Namen); nur der Stick wird gelesen. |
+
+**Schritte**
+1. Wiederherstellen öffnen, „Aus Backup wiederherstellen“ wählen, „Weiter“.
+2. Die Liste ansehen, eine andere Sicherung antippen, mit den Pfeiltasten zwischen den Zeilen wechseln.
+3. Eine Sicherung mit beschädigtem Archiv ansehen (falls vorhanden).
+4. Nur mit einer Sicherung auf dem Stick wiederholen.
+5. Optional, nur am Testgerät: bis zur Prüfung gehen und dort „Zurück“ drücken.
+
+**Erwartet**
+- Schritt 2: die neueste Sicherung ist vorgewählt und getaggt; die Auswahl wandert mit dem Tippen und den Pfeiltasten; es gibt nur einen Tabstopp in der Liste.
+- Schritt 3: die Zeile ist grau, trägt „Nicht nutzbar“ und nennt den Grund; sie lässt sich nicht wählen.
+- Schritt 4: keine Wahl, eine Zeile „Diese Sicherung wird verwendet“.
+- Schritt 5: das Ergebnis steht da wie verlassen, mit dem Datum der Sicherung; es startet nichts neu.
+
+**Nicht Teil dieses Eintrags:** die Uhrzeit pro Protokollzeile (die Schnittstelle liefert für die Wiederherstellungsschritte nur die Dauer, keine Zeit); „Protokoll“ zeigt deshalb Symbol, Schritt, Meldung und Dauer.
+
+**Automatisch:** `apps/frontend/tests/unit/BackupScan.test.tsx`, `RestoreExecution.test.tsx`, Cypress `tests/e2e/restore-wizard.cy.ts`, `responsive.cy.ts`, `a11y-wizard.cy.ts`. Hardware: `tests/hardware-pw/backup-picker.spec.ts` (nur lesend, drückt nach dem Scan nie „Weiter“); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T80 — Zurück zu einem fertigen Schritt: Ergebnis bleibt, Wiederholen als zweite Wahl mit Kosten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Der Knopf, mit dem man einen fertigen Schritt wiederholt („Weiteres Backup erstellen“, „Konfiguration erneut anwenden“, „Hosts-Datei erneut ändern“, „NTP-Server erneut setzen“), ist ein Rahmenknopf in einem ruhigen Kasten; der einzige blaue Knopf bleibt „Weiter“. (2) Direkt unter dem Wiederholen-Knopf steht, was es kostet: „Der Schritt „Prüfung“ beginnt danach von vorn.“ (bei den drei Schritten, die den Lautsprecher ändern; beim Backup steht nichts, denn es setzt die Prüfung nicht zurück). (3) Läuft die Aktion, sind „Zurück“ und „Weiter“ gesperrt und der Grund steht darunter („Zurück ist möglich, sobald der Schritt fertig ist.“); beim Backup gibt es nur noch einen Spinner. (4) Wurde nach einer begonnenen Prüfung ein früherer Schritt wiederholt, öffnet „Überprüfung & Test“ mit dem Hinweis „Prüfung beginnt von vorn“, drei Zeilen „… noch nicht geprüft“ (mit Fragezeichen-Symbol, keine leeren Punkte) und dem Knopf „Prüfung starten“. |
+| **Altes Verhalten** | Der Wiederholen-Knopf war ein grauer Zweitknopf ohne Kasten und ohne Hinweis auf die Folgen; „Zurück“ war beim Lauf grau ohne Begründung; die Prüfung öffnete nach einer Wiederholung leer mit „Geräte-Setup abschließen“, ohne zu sagen, dass sie neu beginnt. |
+| **Vorher** | Testgerät im Einrichtungsassistenten, USB-Stick im Gerät; die Schritte bis zur Konfiguration sind durchlaufen. |
+
+**Schritte**
+1. Im Schritt „Backup“ ein Backup erstellen und während des Laufs „Zurück“ ansehen.
+2. Nach dem Ende: „Zurück“, dann wieder „Weiter“. Den Knopf „Weiteres Backup erstellen“ ansehen.
+3. Im Schritt „Konfiguration“ die Konfiguration anwenden, dann den Knopf „Konfiguration erneut anwenden“ ansehen.
+4. Bis zur Prüfung gehen, sie starten (nur bis zum Neustart), zurück zur Konfiguration, sie erneut anwenden und wieder bis zur Prüfung gehen.
+
+**Erwartet**
+- Schritt 1: „Zurück“ und „Weiter“ sind gesperrt, darunter steht der Grund mit Schloss; nur ein Spinner.
+- Schritt 2: das Ergebnis steht da wie verlassen, es startet nichts neu; der Wiederholen-Knopf ist ein Rahmenknopf im Kasten, ohne Kostenzeile.
+- Schritt 3: der Kasten nennt unter dem Knopf, dass die Prüfung danach von vorn beginnt.
+- Schritt 4: die Prüfung zeigt „Prüfung beginnt von vorn“, dreimal „noch nicht geprüft“ und den Knopf „Prüfung starten“.
+
+**Nicht Teil dieses Eintrags:** die Anzeige, welcher Schritt wiederholt wurde („Du hast „Konfiguration“ erneut ausgeführt“): der Hinweis sagt allgemein „einen früheren Schritt“, weil der Assistent nicht festhält, welcher es war; die Zeilen der Vorlage („Erreichbarkeit“, „Kopplung an OCT“) heißen hier wie die drei Abschnitte der Prüfung (Einrichten, Neustart, Prüfen).
+
+**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, `Step8Verification.test.tsx`, `pages/SetupWizard.test.tsx`, `WizardStep.test.tsx`. Hardware: `tests/hardware-pw/wizard-revisit.spec.ts` (schreibt ein Backup auf den USB-Stick des Geräts, braucht die Gerätefreigabe); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T81 — Neustart abwarten: Phasen in Worten, kein Countdown, ein Spinner, Meldung nach 4 Minuten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Nach „Gerät jetzt neu starten“ stehen die Phasen untereinander: „Neustart ausgelöst“ (Haken), „Wartet, bis der Lautsprecher nicht mehr antwortet“ (der eine Spinner, fett), „Danach: wartet, bis er wieder antwortet“ (Uhr). Ist der Lautsprecher weg, wird die erste Phase zu „Der Lautsprecher war weg“ (Haken) und die zweite läuft. (2) Der Balken zeigt keinen Fortschritt mehr, sondern gleitet nur gleichmäßig (bei „Bewegung reduzieren“ steht er still). (3) Ein Satz sagt die Erwartung: „Das dauert meist etwa eine Minute, manchmal bis zu zwei. Diese Seite offen lassen.“ (4) „Zurück“ ist gesperrt, mit dem Grund „Während des Neustarts nicht möglich.“ (5) Wieder da: grüner Hinweis „„Küche“ antwortet wieder“. (6) Nach 4 Minuten ohne Antwort: gelber Hinweis mit Strom und WLAN als Prüfpunkte und „Nichts wurde zurückgesetzt“; „Erneut prüfen“ ist der einzige blaue Knopf. |
+| **Altes Verhalten** | Ein Satz „Gerät startet neu – bitte warten …“ mit einem gelben Balken, der sich nach einer Kurve füllte und so einen Fortschritt vortäuschte; „Dauert meist etwa eine Minute.“; nach 4 Minuten ein roter Streifen mit grauem Knopf. |
+| **Vorher** | Testgerät im Einrichtungsassistenten, bis „Gerät jetzt neu starten“ (Schritt „Überprüfung & Test“). |
+
+**Schritte**
+1. „Gerät jetzt neu starten“ drücken und die Anzeige beobachten, bis der Lautsprecher wieder antwortet.
+2. Währenddessen „Zurück“ ansehen.
+3. Optional: den Strom des Testgeräts nach dem Neustart-Befehl trennen und 4 Minuten warten; danach wieder anschließen und „Erneut prüfen“ drücken.
+
+**Erwartet**
+- Schritt 1: die Phasen wechseln von „wartet, bis nicht mehr antwortet“ zu „wartet, bis wieder antwortet“; es gibt nur einen drehenden Spinner, keine Prozentzahl und keine Restzeit; am Ende „… antwortet wieder“.
+- Schritt 2: „Zurück“ ist grau und darunter steht der Grund.
+- Schritt 3: nach 4 Minuten erscheint der gelbe Hinweis; nach „Erneut prüfen“ wird er grün.
+
+**Nicht Teil dieses Eintrags:** Der Assistent hat „Überprüfung & Test“ als einen Schritt mit Neustart, Kopplung und Prüfung; die Vorlage zeigt den Neustart als eigene Seite mit eigener Überschrift. Die Phasen stehen deshalb innerhalb des Schritts. Die Kopplung kommt in T82.
+
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`, Cypress `tests/e2e/a11y-wizard.cy.ts`, `responsive.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die neuen Texte erweitert, startet das Testgerät neu); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T82 — Kopplung: zwei Zeilen, ein Spinner, „OCT schreibt keine Dateien“, Ergebnis in Worten
+
+| | |
+|---|---|
+| **Was wurde geändert** | (1) Nach „Vollständige Überprüfung starten“ steht eine Liste: „Neustart abgeschlossen“ (Haken), „„Küche“ wird an OCT gekoppelt“ (der eine Spinner, fett); danach „An OCT gekoppelt“ (Haken) und die Prüfung läuft als nächste Zeile. Ein ruhiger Balken gleitet, ohne Restzeit. (2) Darunter: „Der Lautsprecher schreibt seine Dateien selbst. OCT schreibt keine Dateien auf ihn.“ (3) „Zurück“ ist gesperrt, Grund: „Zurück ist möglich, sobald die Kopplung fertig ist.“ (4) Am Ende steht ein grüner Hinweis „„Küche“ ist an OCT gekoppelt“ / „Der Lautsprecher hat seine Dateien geschrieben.“ über den Prüfergebnissen. |
+| **Altes Verhalten** | Ein Spinner mit „Vollständige Systemprüfung läuft …“, ohne Hinweis auf die Kopplung; „Zurück“ ohne Begründung. |
+| **Vorher** | Testgerät im Einrichtungsassistenten nach dem Neustart (T81). |
+
+**Schritte**
+1. „Vollständige Überprüfung starten“ drücken und die Liste beobachten.
+2. Währenddessen „Zurück“ ansehen.
+3. Nach dem Ende den grünen Hinweis lesen.
+
+**Erwartet**
+- Schritt 1: die Zeilen wechseln von „wird gekoppelt“ zu „gekoppelt“, dann läuft die Prüfung; nur ein drehender Spinner.
+- Schritt 2: „Zurück“ ist gesperrt und darunter steht der Grund.
+- Schritt 3: der Hinweis nennt das Gerät und sagt, dass der Lautsprecher seine Dateien geschrieben hat.
+
+**Nicht Teil dieses Eintrags:** (a) Der blaue Hinweis „Kam von einem anderen OCT: Seine 6 Presets und seine Medienserver sind unverändert“. Die Antwort der Kopplung sagt nicht, ob der Lautsprecher von einem anderen OCT kam, und nennt keine Preset-Zahl; ohne diese Daten bleibt der Hinweis weg. (b) Die Vorlage zeigt „gekoppelt“ und „wartet auf die Dateien“ als zwei getrennte Phasen; die Schnittstelle liefert beides in einem Aufruf, deshalb steht es in einer Zeile.
+
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (um die Ergebnis-Zeile erweitert, koppelt das Testgerät); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T83 — Abschluss: ein Bildschirm mit der ehrlichen Zusammenfassung und dem Hinweis, was OCT nicht ersetzt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der letzte Schritt ist ein einziger Bildschirm. Titel „<Gerät> ist eingerichtet“, pro Tatsache eine Zeile mit Symbol und fettem Wort (Erledigt, Übersprungen, Vorübergehend, Nicht gesetzt): SSH, Backup (mit Ablageort), Zeitserver, Sprache; dazu die Zeile „Quellen-Datei“. Darunter der blaue Hinweis „Zwei Dienste sprechen weiter mit dem Internet“ (Alexa und Nutzungsstatistik) und das Feld „Wenn du das nicht willst“ (beide Verbindungen im Router sperren). Ein einziger Knopf: „Zu den Lautsprechern“; kein „Zurück“. |
+| **Altes Verhalten** | Eine Seite „Einrichtung abgeschlossen!“ mit Konfetti-Symbol, Haken-Liste, Backup-Karte, drei „Nächste Schritte“, Support-Link und dem Knopf „Fertig“, der den Abschluss meldete und nach einer halben Sekunde automatisch zur Startseite sprang (dieses Verhalten des Knopfes gilt weiter). |
+| **Vorher** | Testgerät im Einrichtungsassistenten bis zur erfolgreichen Überprüfung (T82). |
+
+**Schritte**
+1. Nach der Überprüfung „Weiter“ drücken.
+2. Die Zeilen der Zusammenfassung lesen und mit dem vergleichen, was du im Assistenten gewählt hast (SSH dauerhaft oder nicht, Backup gemacht oder übersprungen, Zeitserver gesetzt oder übersprungen).
+3. Den blauen Hinweis und das Feld „Wenn du das nicht willst“ auf demselben Bildschirm lesen.
+4. „Zu den Lautsprechern“ drücken.
+
+**Erwartet**
+- Schritt 1: Zusammenfassung und Hinweis stehen zusammen auf einem Bildschirm; es gibt nur den Knopf „Zu den Lautsprechern“.
+- Schritt 2: Jede Zeile stimmt mit deiner Wahl überein. Ein übersprungenes Backup heißt „Übersprungen · Kein Backup erstellt.“, kein Zustand steht nur als Farbe da. Gerätesprache erscheint nur, wenn der Assistent sie gesetzt oder sein Setzen gescheitert ist.
+- Schritt 4: Der Abschluss geht an den Server, und nach etwa einer halben Sekunde öffnet sich die Lautsprecher-Liste von selbst; das Gerät gilt als eingerichtet.
+
+**Nicht Teil dieses Eintrags:** (a) Der Zeitpunkt des Backups („14.12.2026, 08:14“): die Antwort der Sicherung liefert keinen Zeitpunkt, die Zeile nennt deshalb den Ablageort. (b) Die Vorlage nennt „Schritt 5 von 5“; der Assistent hat 8 Schritte, der Streifen bleibt bei „Schritt 8 von 8“. (c) Ob die Quellen-Datei schon vorhanden war, meldet die Antwort nicht: die Zeile beschreibt nur die Regel. (d) Die zweistufige Fassung der Vorlage („Verstanden, abschließen“ vor der Zusammenfassung) ist auf Wunsch des Maintainers zurückgebaut.
+
+**Automatisch:** `apps/frontend/tests/unit/WizardSteps3to8.test.tsx`, Cypress `wizard-ui-rendering` und `wizard-i18n`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` (prüft Zusammenfassung, Hinweis und automatischen Wechsel); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T84 — Auswahlkästchen im Stereopaar-Dialog im Stil des Design-Systems
+
+| | |
+|---|---|
+| **Was wurde geändert** | Im Dialog „Stereopaar anlegen“ (Schritt 1, Lautsprecher wählen) haben die Kästchen die Gestalt des Design-Systems: 22 px großes Kästchen mit Haken und Fokusrahmen, die Trefferfläche bleibt 44 px. Gesperrte Lautsprecher bleiben gesperrt. |
+| **Altes Verhalten** | Eigene Kästchen mit gestricheltem Rand für gesperrte Zeilen. |
+| **Vorher** | Mindestens zwei stereofähige Lautsprecher in OCT. |
+
+**Schritte**
+1. Seite „Multiroom“ öffnen, „Stereopaar anlegen“ drücken.
+2. Ein Kästchen mit der Maus anklicken, dann mit Tab zum nächsten springen und die Leertaste drücken.
+3. Zwei Lautsprecher wählen, einen dritten versuchen.
+
+**Erwartet**
+- Schritt 2: der Haken erscheint, der Fokusrahmen ist beim Tabben sichtbar.
+- Schritt 3: nach zwei gewählten Lautsprechern sind die übrigen Kästchen gesperrt; „Weiter“ wird aktiv.
+
+**Automatisch:** `tests/unit/StereoPairCreateDialog.test.tsx`, Cypress `stereo-pair-card`. Hardware: `tests/hardware-pw/checkbox-stereo-dialog.spec.ts` (nur lesend, legt kein Paar an); grün am 2026-12-16 mit Testgerät und Zweitgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T85 — Auswahlkästchen auf der Multiroom-Seite im Stil des Design-Systems
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Kästchen vor den Lautsprechern auf der Seite „Multiroom“ haben die Gestalt des Design-Systems (22 px Kästchen mit Haken, sichtbarer Fokusrahmen, Trefferfläche 44 px). Lautsprecher, die schon in einer Zone sind, bleiben gesperrt. |
+| **Altes Verhalten** | Eigene Kästchen mit gestricheltem Rand für gesperrte Zeilen. |
+| **Vorher** | Mindestens zwei Lautsprecher in OCT. |
+
+**Schritte**
+1. Seite „Multiroom“ öffnen.
+2. Ein Kästchen anklicken, mit Tab zum nächsten springen und die Leertaste drücken.
+3. Einen Lautsprecher abwählen.
+
+**Erwartet**
+- Schritt 2: der Haken erscheint, der Fokusrahmen ist sichtbar, die Auswahlleiste unten zeigt die Anzahl.
+- Schritt 3: der Haken verschwindet, die Anzahl sinkt.
+
+**Automatisch:** `tests/unit/MultiRoom.test.tsx`, Cypress `app-states`. Hardware: `tests/hardware-pw/checkbox-multiroom.spec.ts` (nur lesend, legt keine Zone an); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T86 — „Puffert…“ zwischen Start und Wiedergabe
+
+| | |
+|---|---|
+| **Was wurde geändert** | Meldet der Lautsprecher nach dem Start „Puffern“, zeigt die Preset-Zeile „Puffert…“ (Balken-Symbol) und der Abspielen-Dialog „<Gerät> puffert …“. „Läuft“ und „Spielt auf <Gerät>“ erscheinen erst, wenn der Lautsprecher selbst spielt. |
+| **Altes Verhalten** | Beide Stellen zeigten bis zum Spielen „Startet…“. |
+| **Vorher** | Lautsprecher online, Lautstärke 1, ein Preset, das nicht gerade läuft. |
+
+**Schritte**
+1. Auf das Preset tippen.
+2. Die Zeile beobachten, bis sie „Läuft“ zeigt.
+3. Im Dialog „Radio suchen“ einen Sender abspielen und das Statusfeld unten beobachten.
+
+**Erwartet**
+- Schritt 2: erst „Startet…“, dann „Puffert…“, dann „Läuft“; nie „Läuft“ vor „Puffert…“.
+- Schritt 3: „Wird auf <Gerät> gestartet …“, dann „<Gerät> puffert …“, dann „Spielt auf <Gerät>“.
+
+**Automatisch:** `tests/unit/useSettledPresetState.test.ts`, `PresetRow.test.tsx`, `RadioSearch.play.test.tsx`, Cypress `preset-row-state`, `play-now`. Hardware: `tests/hardware-pw/preset-buffering.spec.ts`; grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T87 — Lautsprecher, der bei der Suche nicht lesbar war: Name, Adresse, „Erneut prüfen“
+
+| | |
+|---|---|
+| **Was wurde geändert** | Findet die Suche einen Lautsprecher, den sie nicht lesen kann, zeigt eine Warnung unter der Suche seine Adresse (und den Namen, falls bekannt) und „<Adresse> erneut prüfen“. Der Knopf prüft nur diesen einen Lautsprecher. Gefundene Lautsprecher bleiben benutzbar. |
+| **Altes Verhalten** | Der Fehlschlag wurde nur gezählt; der Nutzer sah nicht, welcher Lautsprecher fehlte. |
+| **Vorher** | OCT läuft; ein Lautsprecher im Netz, der bei der Suche nicht antwortet (z. B. kurz vom Strom getrennt). |
+
+**Schritte**
+1. Auf der Seite „Einstellungen“ „Jetzt suchen“ drücken (oder auf dem Willkommensbildschirm die Suche starten).
+2. Nach dem Ende der Suche die Warnung ansehen.
+3. Den Lautsprecher wieder einschalten und „<Adresse> erneut prüfen“ drücken.
+
+**Erwartet**
+- Schritt 2: „1 Lautsprecher nicht erreichbar“ mit der Adresse in Festschrift und dem Knopf; die anderen Lautsprecher sind unverändert.
+- Schritt 3: der Knopf zeigt „Wird geprüft …“, danach „<Adresse> wurde hinzugefügt“. Antwortet er nicht, steht „<Adresse> antwortet weiterhin nicht“ und der Knopf bleibt.
+- Das Ereignis der Suche enthält nur die Adresse, keinen Namen; der Name erscheint erst, wenn das Backend ihn mitschickt.
+
+**Automatisch:** `tests/unit/UnreachableDevices.test.tsx`, `useDiscoveryStream.test.ts`, `EmptyState.test.tsx`, `Settings.discover.test.tsx`, Cypress `device-discovery`. Hardware: `tests/hardware-pw/discovery-unreachable.spec.ts`; grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T88 — AUX und Bluetooth: Wiedergabe-Tasten bleiben, gestrichelt und ohne Wirkung
+
+| | |
+|---|---|
+| **Was wurde geändert** | Bei AUX und Bluetooth bleiben „Zurück“, „Wiedergabe“ und „Weiter“ an ihrem Platz, gestrichelt und gesperrt (`aria-disabled`); darunter steht mit Info-Symbol, warum („AUX: Die Wiedergabe-Tasten haben hier keine Wirkung. Steuere das Gerät am AUX-Eingang.“, bei Bluetooth „… am Telefon.“). |
+| **Altes Verhalten** | Bei AUX ersetzte ein Hinweis die Tasten (der Kartenaufbau sprang); bei Bluetooth waren die Tasten aktiv. |
+| **Vorher** | Lautsprecher mit AUX-Eingang oder gekoppeltem Telefon (Bluetooth). |
+
+**Schritte**
+1. Am Lautsprecher (oder über die Quellenwahl der Karte) AUX wählen und die Karte ansehen.
+2. Dasselbe mit Bluetooth.
+3. Die drei Tasten antippen und mit Tab ansteuern.
+
+**Erwartet**
+- Schritt 1 und 2: die Tasten sind gestrichelt und an derselben Stelle wie bei Radio; der Hinweis nennt die Quelle.
+- Schritt 3: Antippen sendet nichts; die Tasten sind fokussierbar und lesen den Hinweis vor.
+- **Offen:** Im Standby bleibt „Wiedergabe“ aktiv (startet das zuletzt Gespielte); das war Bestandsverhalten und wurde nicht geändert. Der Zustand „nicht verfügbar, aber wählbar“ (z. B. Bluetooth ohne Telefon) ist nicht gebaut, die API liefert keinen Zustand je Quelle.
+
+**Automatisch:** `tests/unit/TransportKeys.test.tsx`, `Devices.test.tsx`, Cypress `device-card`. Hardware: `tests/hardware-pw/transport-inert.spec.ts`; grün am 2026-12-16 auf dem Testgerät mit AUX; Bluetooth nicht geprüft.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T89 — Sicherung zurückspielen: Schritte beim Neustart, „<Name> ist wieder da“ erst danach
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach „Wiederherstellen“ auf der Seite „Sicherungen auf dem Server“ zeigt die Karte den Neustart in Schritten („Sicherung wurde zurückgeschrieben“, „Lautsprecher hat neu gestartet“, „Warte, bis er wieder verbunden ist“). Die Meldung „<Name> ist wieder da“ kommt erst, wenn OCT den Lautsprecher weg und wieder da gesehen hat. Nach 4 Minuten ohne Antwort steht dort „antwortet nach 4 Minuten nicht“ mit „Erneut prüfen“. |
+| **Altes Verhalten** | Gleich nach der Antwort des Servers stand „Wiederhergestellt; der Lautsprecher startet neu.“, ohne Prüfung, ob er zurückkam. |
+| **Vorher** | Mindestens eine Sicherung des Lautsprechers; Test-Lautsprecher (der Neustart dauert etwa 2 Minuten). |
+
+**Schritte**
+1. Seite „Sicherungen auf dem Server“ öffnen, bei einer Sicherung „Wiederherstellen“ und im Dialog bestätigen.
+2. Die Karte beobachten (Seite offen lassen).
+3. Optional: den Lautsprecher während des Wartens vom Strom trennen und nach 4 Minuten „Erneut prüfen“ drücken.
+
+**Erwartet**
+- Schritt 2: erst „Sicherung wurde zurückgeschrieben“ und „Warte auf den Neustart des Lautsprechers …“; sobald er nicht mehr antwortet „Lautsprecher hat neu gestartet“ und „Warte, bis er wieder verbunden ist …“; die Tasten der Karte sind gesperrt. Erst danach „<Name> ist wieder da“ mit Datum der Sicherung.
+- Schritt 3: nach 4 Minuten die Warnung und „Erneut prüfen“; antwortet er wieder, kommt „<Name> ist wieder da“.
+- Der Balken läuft ohne Prozentangabe (OCT kennt die Restzeit nicht).
+
+**Automatisch:** `src/pages/ServerBackups.test.tsx`, `tests/unit/useRestartWait.test.ts`, `Step8Verification.test.tsx` (derselbe Wartecode wie im Assistenten). Hardware: `tests/hardware-pw/server-backup-restart-wait.spec.ts` (startet den Lautsprecher neu, nur mit `CYPRESS_HW_RESTORE=1`); grün am 2026-12-16 auf dem Testgerät.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T90 — Medienserver-Suche auf einem Rechner mit mehreren Netzwerkanschlüssen
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT sucht Medienserver jetzt über denselben Netzwerkanschluss, über den es auch die Lautsprecher sucht (Einstellung `OCT_DISCOVERY_INTERFACE`, sonst der Anschluss zum Router). |
+| **Altes Verhalten** | Bei mehreren Anschlüssen (zum Beispiel VPN, virtuelle Maschinen, Docker) suchte OCT über irgendeinen davon und fand dann keinen Medienserver. |
+| **Vorher** | OCT läuft auf einem Rechner mit mehr als einem Netzwerkanschluss; im Heimnetz läuft mindestens ein Medienserver. |
+
+**Schritte**
+1. OCT neu starten.
+2. Bei einem Lautsprecher einen leeren Preset-Platz antippen und „Medienserver“ wählen.
+
+**Erwartet**
+- Schritt 2: der Medienserver aus dem Heimnetz steht in der Liste.
+
+**Automatisch:** `apps/backend/tests/unit/dlna/test_discovery.py`. Hardware: `tests/hardware-pw/dlna-browser-redesign.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T91 — Medienserver einrichten: OCT wartet, bis der Lautsprecher ihn erreicht hat
+
+| | |
+|---|---|
+| **Was wurde geändert** | Nach „Einrichten“ wartet OCT bis zu 15 Sekunden, bis der Medienserver bereit ist, und sieht nicht nur einmal nach. |
+| **Altes Verhalten** | Manchmal erschien „… ist nicht verfügbar“, obwohl der Server kurz danach „Bereit“ war. |
+| **Vorher** | Ein Medienserver im Heimnetz, der auf dem Lautsprecher noch nicht eingerichtet ist. |
+
+**Schritte**
+1. Bei einem Lautsprecher „Durchsuchen“ und „DLNA“ wählen und beim Medienserver „Einrichten“ antippen.
+2. Den Server wieder entfernen, ausschalten und gleich noch einmal „Einrichten“ antippen, solange er noch in der Liste steht.
+
+**Erwartet**
+- Schritt 1: nach kurzer Zeit „… ist eingerichtet.“, die Karte zeigt „Bereit“.
+- Schritt 2: nach etwa 15 Sekunden „… ist nicht verfügbar“.
+
+**Automatisch:** `apps/backend/tests/unit/dlna/test_native_service.py`. Hardware: `tests/hardware-pw/household-media-server.spec.ts`; mit dieser Änderung noch nicht gelaufen (Stand 2026-12-16).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T92 — TuneIn-Preset spielt auch nach einem Neustart des Lautsprechers
+
+| | |
+|---|---|
+| **Was wurde geändert** | Beim Abgleich nach dem Neustart bekommt der Lautsprecher die Kennung des TuneIn-Senders wieder mit. |
+| **Altes Verhalten** | Das Preset spielte nach dem Speichern, nach einem Neustart lud es nur noch endlos. |
+| **Vorher** | TuneIn ist in der Sendersuche wählbar; ein freier Preset-Platz. |
+
+**Schritte**
+1. Einen TuneIn-Sender auf den freien Platz speichern und abspielen.
+2. Den Lautsprecher vom Strom trennen, wieder anschließen und etwa 2 Minuten warten.
+3. Dasselbe Preset noch einmal abspielen.
+
+**Erwartet**
+- Schritt 1 und 3: der Sender spielt nach wenigen Sekunden.
+- Ein TuneIn-Preset, das schon vor dieser Änderung verstummt ist, muss einmal neu gespeichert werden.
+
+**Automatisch:** `apps/backend/tests/unit/marge/test_xml_builder.py`, `test_marge_dlna_import.py`. Hardware: mit dieser Änderung noch nicht gelaufen (Stand 2026-12-16).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T93 — Einrichtung ohne Änderung der hosts-Datei
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Einrichtungsassistent ändert die hosts-Datei des Lautsprechers nur noch, wenn ein HTTPS-Proxy auf Port 443 erkannt wird. OCT gibt dem Lautsprecher Links mit seiner echten Adresse. |
+| **Altes Verhalten** | Der Assistent schrieb immer einen OCT-Block in die hosts-Datei und prüfte am Ende die DNS-Umleitungen. |
+| **Vorher** | Ein Lautsprecher, der noch nicht mit OCT eingerichtet ist, oder einer mit OCT-Block aus einer älteren Einrichtung. OCT ohne HTTPS-Proxy. |
+
+**Schritte**
+1. Den Einrichtungsassistenten für den Lautsprecher bis zum Ende durchlaufen.
+2. Auf die Anzeige „Schritt … von 8“ achten.
+3. Am Ende „Run Full Verification“ starten.
+4. Ein Radio-Preset und einen TuneIn-Sender speichern und abspielen, dann den Lautsprecher neu starten und beide Presets noch einmal abspielen.
+5. Nur bei einem Lautsprecher mit altem OCT-Block: OCT unter einer neuen Adresse starten und den Assistenten erneut durchlaufen.
+
+**Erwartet**
+- Schritt 2: nach „Schritt 4 von 8“ folgt direkt „Schritt 6 von 8“, der Assistent zeigt keinen hosts-Schritt.
+- Schritt 3: keine DNS-Prüfung; die Gruppe „/etc/hosts“ erscheint nur bei einem Lautsprecher mit OCT-Block aus einer älteren Einrichtung; alle Prüfungen grün.
+- Schritt 4: beide Presets spielen vor und nach dem Neustart.
+- Schritt 5: der vorhandene OCT-Block enthält danach die neue Adresse, es kommt kein zweiter Block hinzu.
+
+**Automatisch:** `apps/backend/tests/unit/core/test_base_url.py`, `devices/test_device_base_url.py`, `setup/test_hosts_service.py`, `setup/wizard/test_verify_setup.py`; `apps/frontend/tests/unit/pages/SetupWizard.test.tsx`, `Step8Verification.test.tsx`, `tests/e2e/wizard-full-flow.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` lief am 2026-12-17 grün auf dem Testgerät (mit altem OCT-Block); ein Lautsprecher ohne OCT-Block ist auf Hardware noch nicht geprüft.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

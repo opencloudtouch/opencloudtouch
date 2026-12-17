@@ -4,6 +4,51 @@
   flex-direction: column;
   gap: var(--space-md);
 }
+/* A folder opened from the search results: the way back to the hits and the way up, side by side. */
+.dlb-ctx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.dlb-ctx .btn {
+  flex: 1 1 150px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.dlb-ctx .dlb-ret {
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+/* A track the speaker cannot play is muted; its tag and the notice below say why. */
+.dlb-row[data-unplayable] .dlb-line:first-child {
+  color: var(--color-text-secondary);
+}
+/* The folder that was opened from the results, when you come back to them. */
+.dlb-row[data-last-opened] {
+  outline: 1px solid var(--ui-control-border);
+  outline-offset: -1px;
+  border-radius: var(--border-radius-md);
+}
+.dlb-row .dlb-title:has(.dlb-opened) {
+  flex-wrap: wrap;
+}
+.dlb-opened {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary-text);
+  font-size: var(--fs-small);
+}
+.dlb-chev {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--color-text-tertiary);
+}
+.dlb-count {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
 .dlb-crumbs {
   display: flex;
   flex-wrap: wrap;

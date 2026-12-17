@@ -88,8 +88,9 @@ interface RadioSearchProps {
 
 const SLOTS = [1, 2, 3, 4, 5, 6];
 
-/** Play mode's "Save as preset": six slots; the native modal dialog traps the focus, Esc cancels. */
-function SlotPicker({
+/** "Save as preset" (play mode, Recently played): six slots; the native modal dialog traps the
+ * focus, Esc cancels. */
+export function SlotPicker({
   title,
   presets,
   onPick,
@@ -730,6 +731,13 @@ function SearchResults({
   );
 }
 
+function dockText(play: PlayStatus | null, t: TFunction, device: string): string {
+  if (!play) return t("browse.idleHint");
+  return t(play.state === "starting" && play.buffered ? "browse.buffering" : "browse.starting", {
+    device,
+  });
+}
+
 /** Fixed status area of the play mode: the content above never moves when the state changes. */
 function PlayDock({
   device,
@@ -769,16 +777,18 @@ function PlayDock({
         </div>
       ) : (
         <div className="rs-dock-line">
-          {play ? (
+          {play?.state === "starting" && play.buffered ? (
+            <span className="rs-dock-info" aria-hidden="true">
+              {Icon.Equalizer(20)}
+            </span>
+          ) : play ? (
             <span className="wz-spinner" aria-hidden="true" />
           ) : (
             <span className="rs-dock-info" aria-hidden="true">
               {Icon.Info(20)}
             </span>
           )}
-          <span className={play ? "rs-dock-title" : "ui-small"}>
-            {play ? t("browse.starting", { device }) : t("browse.idleHint")}
-          </span>
+          <span className={play ? "rs-dock-title" : "ui-small"}>{dockText(play, t, device)}</span>
         </div>
       )}
     </div>

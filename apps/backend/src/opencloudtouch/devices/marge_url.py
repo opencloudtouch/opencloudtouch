@@ -2,10 +2,16 @@
 
 import asyncio
 import os
+import re
+import time
 from urllib.parse import urlsplit
 
 import httpx
 
+from opencloudtouch.core.base_url import (
+    base_url_from_marge_url,
+    oct_base_url,
+)
 from opencloudtouch.core.config import _detect_host_ip, get_config
 from opencloudtouch.devices.startup_check import StartupCheck
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
@@ -57,6 +63,41 @@ async def points_at_this_oct(marge_url: str) -> bool:
     own = await _resolve(own_host if own_host != _HOSTS_REDIRECT else None)
     own |= {ip for ip in [_detect_host_ip()] if ip}
     return bool(await _resolve(parts.hostname) & own)
+
+
+async def any_url_points_at_this_oct(text: str) -> bool:
+    """True if any http(s) URL inside *text* (e.g. a config line) is this OCT."""
+    for url in re.findall(r"https?://[^\s<>\"']+", text):
+        if await points_at_this_oct(url):
+            return True
+    return False
+
+
+_BASE_TTL = 60.0
+_base_cache: dict[str, tuple[float, str]] = {}
+
+
+async def device_base_url(device_ip: str) -> str:
+    """OCT's base URL for links a browser action programs into a speaker.
+
+    No speaker request exists, so use the host of the speaker's own margeURL when it
+    points at this OCT (not a Bose name); else the configured or legacy address.
+    """
+    if os.getenv("OCT_MOCK_MODE", "false").lower() == "true":
+        return oct_base_url()
+    cached = _base_cache.get(device_ip)
+    if cached and cached[0] > time.monotonic():
+        return cached[1]
+    base = None
+    try:
+        marge_url = await fetch_device_marge_url(device_ip)
+        if marge_url and await points_at_this_oct(marge_url):
+            base = base_url_from_marge_url(marge_url)
+    except httpx.HTTPError:
+        pass
+    base = base or oct_base_url()
+    _base_cache[device_ip] = (time.monotonic() + _BASE_TTL, base)
+    return base
 
 
 async def speaker_not_set_up(device_ip: str) -> bool:

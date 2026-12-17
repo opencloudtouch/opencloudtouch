@@ -4,9 +4,8 @@
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { motion } from "framer-motion";
 import WizardStep from "./WizardStep";
-import { Icon } from "./Icon";
+import RadioRows from "./RadioRows";
 import { getRestoreRun, type RestoreRunEntry } from "../../api/restore";
 
 const OUTCOMES = ["succeeded", "failed", "outcome_unknown"] as const;
@@ -27,7 +26,6 @@ function lastRun(entries: RestoreRunEntry[]): LastRun | null {
 }
 
 interface RestoreChoiceProps {
-  stepNumber: number;
   /** When set, the outcome of the device's last restore is shown (read from the audit log). */
   deviceId?: string;
   onCleanRestore: () => void;
@@ -36,13 +34,13 @@ interface RestoreChoiceProps {
 }
 
 export default function RestoreChoice({
-  stepNumber,
   deviceId,
   onCleanRestore,
   onBackupRestore,
   onPrevious,
 }: Readonly<RestoreChoiceProps>) {
   const { t } = useTranslation();
+  const [choice, setChoice] = useState<"clean" | "backup">("clean");
   const [last, setLast] = useState<LastRun | null>(null);
 
   useEffect(() => {
@@ -60,13 +58,13 @@ export default function RestoreChoice({
 
   return (
     <WizardStep
-      stepNumber={stepNumber}
       title={t("restore.restore_choice.title", "Choose Restore Type")}
       description={t(
         "restore.restore_choice.description",
         "Select how you want to restore the device."
       )}
       onPrevious={onPrevious}
+      onNext={choice === "clean" ? onCleanRestore : onBackupRestore}
     >
       {last && (
         <p className="ui-small restore-choice__last" data-result={last.result}>
@@ -76,39 +74,29 @@ export default function RestoreChoice({
           })}
         </p>
       )}
-      <div className="wizard-choice__cards">
-        <motion.button
-          className="wizard-choice__card"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={onCleanRestore}
-        >
-          <span className="wizard-choice__icon">{Icon.Sparkles()}</span>
-          <h3>{t("restore.restore_choice.clean_title", "Clean Restore")}</h3>
-          <p>
-            {t(
+      <RadioRows
+        label={t("restore.restore_choice.title", "Choose Restore Type")}
+        value={choice}
+        onChange={(id) => setChoice(id === "backup" ? "backup" : "clean")}
+        rows={[
+          {
+            id: "clean",
+            title: t("restore.restore_choice.clean_title", "Clean Restore"),
+            sub: t(
               "restore.restore_choice.clean_desc",
               "Remove all OCT modifications. No backup needed."
-            )}
-          </p>
-        </motion.button>
-
-        <motion.button
-          className="wizard-choice__card"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={onBackupRestore}
-        >
-          <span className="wizard-choice__icon">{Icon.ArchiveRestore()}</span>
-          <h3>{t("restore.restore_choice.backup_title", "Restore from Backup")}</h3>
-          <p>
-            {t(
+            ),
+          },
+          {
+            id: "backup",
+            title: t("restore.restore_choice.backup_title", "Restore from Backup"),
+            sub: t(
               "restore.restore_choice.backup_desc",
               "Restore original config files from USB backup."
-            )}
-          </p>
-        </motion.button>
-      </div>
+            ),
+          },
+        ]}
+      />
       <p className="ui-small">
         <a href="/recovery/emergency">{t("emergency.linkHint")}</a>
       </p>

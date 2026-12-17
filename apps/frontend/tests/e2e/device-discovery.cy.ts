@@ -13,6 +13,29 @@ describe("Device Discovery", () => {
     cy.request("DELETE", `${apiUrl}/devices`);
   });
 
+  describe("A speaker that could not be read", () => {
+    it("names it by address and checks only that one again", () => {
+      const sse = (event: string, data: object) =>
+        `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+      cy.intercept("GET", "**/api/devices/discover/stream", {
+        headers: { "content-type": "text/event-stream" },
+        body:
+          sse("started", {}) +
+          sse("device_failed", { ip: "192.168.1.57", error: "timeout" }) +
+          sse("completed", { discovered: 1, synced: 0, failed: 1 }),
+      });
+      cy.intercept("POST", "**/api/devices/probe", {
+        body: { device_id: "X", ip: "192.168.1.57", name: "Bad", model: "SoundTouch 10" },
+      }).as("probe");
+      cy.visit("/welcome");
+      cy.get('[data-test="discover-button"]').click();
+
+      cy.get('[data-test="unreachable-devices"]').should("contain.text", "192.168.1.57");
+      cy.contains("button", "192.168.1.57").click();
+      cy.wait("@probe").its("request.body").should("deep.equal", { ip: "192.168.1.57" });
+    });
+  });
+
   describe("Happy Path - Successful Discovery", () => {
     it("should discover devices and redirect to dashboard (3 default devices)", () => {
       // Visit welcome page

@@ -57,6 +57,43 @@ span.tm-pill--on {
 span.tm-pill--on:hover {
   background: rgba(var(--primary-rgb), 0.12);
 }
+/* the sleep timer's last minute: warning border, speaker icon and the word "Quieter" */
+.tm-pill--fade {
+  border-color: var(--warning-color);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.tm-pill--fade svg {
+  color: var(--warning-color);
+}
+span.tm-pill--fade {
+  cursor: default;
+}
+.tm-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  width: 4.5em;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-dark);
+  color: var(--color-text-primary);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tm-input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.tm-hint {
+  margin: 0;
+  text-align: center;
+  text-wrap: pretty;
+}
 .tm-pill:disabled {
   border-color: var(--color-disabled-fg);
   color: var(--color-disabled-fg);

@@ -40,6 +40,10 @@ STEREO_PAIR_NOT_FOUND = "stereo_pair_not_found"
 STEREO_PAIR_INVALID_REQUEST = "stereo_pair_invalid_request"
 STEREO_PAIR_OPERATION_NOT_FOUND = "stereo_pair_operation_not_found"
 
+# Zones
+# Master plays its own source (Wave console: CD, DAB+, AM/FM, AUX); no member hears it
+ZONE_MASTER_PLAYS_LOCAL = "zone_master_plays_local"
+
 # DLNA
 DLNA_SERVER_NOT_FOUND = "dlna_server_not_found"
 DLNA_SERVER_TIMEOUT = "dlna_server_timeout"

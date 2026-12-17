@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Alarms from "./Alarms";
 import * as api from "../api/alarms";
+import { expectNoRawText } from "../../tests/unit/helpers/translatedError";
 
 vi.mock("../hooks/useDevices", () => ({
   useDevices: () => ({
@@ -99,7 +100,9 @@ describe("Alarms", () => {
     fireEvent.click(within(item).getByTestId("alarm-edit"));
     expect(screen.getByTestId("alarm-form")).toBeInTheDocument();
     expect(timeOf(screen.getByTestId("alarm-form"))).toBe(at);
-    for (const day of on) expect(screen.getByTestId(`alarm-day-${day}`)).toBeChecked();
+    for (const day of on) {
+      expect(screen.getByTestId(`alarm-day-${day}`)).toHaveAttribute("aria-pressed", "true");
+    }
   });
 
   it("says that an old alarm still follows the server's time zone", async () => {
@@ -185,7 +188,10 @@ describe("Alarms", () => {
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValue(list([ALARM]));
     view();
-    expect(await screen.findByRole("alert")).toHaveTextContent("offline");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The alarms could not be loaded. Saved alarms are unchanged."
+    );
+    expectNoRawText(document, "offline");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByTestId("alarm-item")).toBeInTheDocument();
     expect(load).toHaveBeenCalledTimes(2);
@@ -205,11 +211,26 @@ describe("Alarms", () => {
     expect(within(off).getByText(/Off: the speaker is not woken/)).toBeInTheDocument();
   });
 
-  it("marks deleting as the destructive action", async () => {
+  it("puts deleting at the end of the editor as the destructive action, not on the card", async () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
     view();
-    expect(await screen.findByTestId("alarm-delete")).toHaveClass("btn-danger-outline");
-    expect(screen.getByTestId("alarm-edit")).not.toHaveClass("btn-danger-outline");
+    const edit = await screen.findByTestId("alarm-edit");
+    expect(edit).toHaveClass("btn-secondary");
+    expect(screen.queryByTestId("alarm-delete")).toBeNull();
+    fireEvent.click(edit);
+    const form = screen.getByTestId("alarm-form");
+    const remove = within(form).getByTestId("alarm-delete");
+    expect(remove).toHaveClass("btn-danger-outline");
+    expect(remove).toHaveTextContent("Delete alarm");
+    expect(form.lastElementChild?.lastElementChild).toBe(remove);
+  });
+
+  it("offers no delete button for a new alarm", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    view();
+    fireEvent.click(await screen.findByTestId("alarm-add"));
+    expect(within(screen.getByTestId("alarm-form")).queryByTestId("alarm-delete")).toBeNull();
+    expect(screen.getByRole("heading", { name: "New alarm" })).toBeInTheDocument();
   });
 
   it("keeps the introduction to one line and states the OCT condition separately", async () => {
@@ -252,6 +273,86 @@ describe("Alarms", () => {
     ]);
   });
 
+  it("says in the facts that the volume is not raised when the soft start is off", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([{ ...ALARM, raise_volume: false }]));
+    view();
+    const facts = within(await screen.findByTestId("alarm-facts")).getAllByRole("listitem");
+    expect(facts.map((f) => f.textContent)).toContain("Immediately at the speaker's volume");
+  });
+
+  it("marks a one-off alarm with a tag that carries its date instead of the weekdays", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(
+      list([{ ...ALARM, days: [], next_run_at: "2026-12-16T06:45:00+01:00" }])
+    );
+    view();
+    const item = await screen.findByTestId("alarm-item");
+    expect(within(item).getByTestId("alarm-once-tag")).toHaveTextContent(/^Once · .*16/);
+    expect(within(item).queryByLabelText("Weekdays")).toBeNull();
+  });
+
+  it("hides the weekdays for a one-off alarm and says on which day it rings", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-15T10:00:00+01:00") });
+    try {
+      vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+      view();
+      fireEvent.click(await screen.findByTestId("alarm-add"));
+      const form = screen.getByTestId("alarm-form");
+      expect(within(form).getByTestId("alarm-repeat-once")).toHaveAttribute("aria-pressed", "true");
+      expect(within(form).queryByTestId("alarm-day-0")).toBeNull();
+      // 07:00 has passed today: tomorrow
+      expect(within(form).getByTestId("alarm-once-line")).toHaveTextContent(
+        /Rings once, on .*16.* at 07:00\. After that the alarm switches itself off\./
+      );
+      setTime(form, "11:30");
+      expect(within(form).getByTestId("alarm-once-line")).toHaveTextContent(/on .*15.* at 11:30/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the weekdays as toggles for a weekly alarm and needs at least one", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    view();
+    fireEvent.click(await screen.findByTestId("alarm-add"));
+    const form = screen.getByTestId("alarm-form");
+    fireEvent.click(within(form).getByTestId("alarm-repeat-weekly"));
+    expect(within(form).queryByTestId("alarm-once-line")).toBeNull();
+    for (const day of [0, 1, 2, 3, 4]) {
+      expect(within(form).getByTestId(`alarm-day-${day}`)).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(within(form).getByTestId("alarm-day-5")).toHaveAttribute("aria-pressed", "false");
+    for (const day of [0, 1, 2, 3, 4])
+      fireEvent.click(within(form).getByTestId(`alarm-day-${day}`));
+    expect(within(form).getByText("Choose at least one weekday.")).toBeInTheDocument();
+    expect(within(form).getByTestId("alarm-save")).toBeDisabled();
+    fireEvent.click(within(form).getByTestId("alarm-repeat-once"));
+    expect(within(form).getByTestId("alarm-save")).toBeEnabled();
+  });
+
+  it("labels the open duration with a word and a spoken explanation", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    view();
+    fireEvent.click(await screen.findByTestId("alarm-add"));
+    const none = screen.getByTestId("alarm-duration-none");
+    expect(none).toHaveTextContent("None");
+    expect(none).toHaveAccessibleName("No duration, plays until switched off");
+  });
+
+  it("puts the add button next to the title and the OCT note at the end of the page", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
+    view();
+    const add = await screen.findByTestId("alarm-add");
+    expect(add.previousElementSibling).toBe(screen.getByRole("heading", { level: 1 }));
+    const page = screen.getByTestId("alarms-page");
+    expect(page.lastElementChild).toBe(screen.getByTestId("alarm-needs-oct"));
+  });
+
+  it("gives the empty list a bell icon", async () => {
+    vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
+    view();
+    expect((await screen.findByTestId("alarm-empty")).querySelector("svg")).not.toBeNull();
+  });
+
   it("creates an alarm from the form", async () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([]));
     const create = vi.spyOn(api, "createAlarm").mockResolvedValue(ALARM);
@@ -262,8 +363,10 @@ describe("Alarms", () => {
       target: { value: "A0F6FD5B6834" },
     });
     setTime(form, "06:45");
-    fireEvent.click(within(form).getByTestId("alarm-day-0"));
-    fireEvent.click(within(form).getByTestId("alarm-day-4"));
+    fireEvent.click(within(form).getByTestId("alarm-repeat-weekly"));
+    fireEvent.click(within(form).getByTestId("alarm-day-1"));
+    fireEvent.click(within(form).getByTestId("alarm-day-2"));
+    fireEvent.click(within(form).getByTestId("alarm-day-3"));
     fireEvent.change(within(form).getByTestId("alarm-preset"), { target: { value: "3" } });
     fireEvent.click(within(form).getByTestId("alarm-duration-60"));
     fireEvent.click(within(form).getByTestId("alarm-raise"));
@@ -301,7 +404,7 @@ describe("Alarms", () => {
     fireEvent.click(await screen.findByTestId("alarm-edit"));
     const form = screen.getByTestId("alarm-form");
     expect(timeOf(form)).toBe("06:45");
-    expect(within(form).getByTestId("alarm-day-2")).toBeChecked();
+    expect(within(form).getByTestId("alarm-day-2")).toHaveAttribute("aria-pressed", "true");
     setTime(form, "07:10");
     fireEvent.click(within(form).getByTestId("alarm-save"));
     await waitFor(() =>
@@ -313,11 +416,18 @@ describe("Alarms", () => {
     vi.spyOn(api, "listAlarms").mockResolvedValue(list([ALARM]));
     const remove = vi.spyOn(api, "deleteAlarm").mockResolvedValue();
     view();
-    fireEvent.click(await screen.findByTestId("alarm-delete"));
+    fireEvent.click(await screen.findByTestId("alarm-edit"));
+    expect(screen.getByRole("heading", { name: "Edit alarm" })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("alarm-delete"));
     expect(remove).not.toHaveBeenCalled();
-    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Delete alarm 06:45?");
+    expect(dialog).toHaveTextContent("Mon, Tue, Wed, Thu, Fri, Preset 2 on Bedroom.");
+    expect(dialog).toHaveTextContent("The alarm will not ring any more.");
+    expect(screen.getByTestId("confirm-dialog-confirm")).toHaveTextContent("Delete alarm");
     fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
     await waitFor(() => expect(remove).toHaveBeenCalledWith(7));
+    await waitFor(() => expect(screen.queryByTestId("alarm-form")).not.toBeInTheDocument());
   });
 
   it("shows a save error as an alert and keeps the form", async () => {

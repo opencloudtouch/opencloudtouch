@@ -120,7 +120,7 @@ describe("Wizard i18n — English (default)", () => {
   it("Step 1 — USB preparation renders in English", () => {
     visitEn(`/setup-wizard?step=2&deviceId=DEVICE_WOHNZIMMER`);
     cy.wait("@getDevices");
-    cy.contains("Step 1").should("exist");
+    cy.get("ol[aria-label='Step 1 of 8']").should("exist");
     cy.contains("Prepare USB drive").should("exist");
     // No German strings visible
     cy.contains("USB-Stick vorbereiten").should("not.exist");
@@ -187,8 +187,8 @@ describe("Wizard i18n — English (default)", () => {
       `/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`
     );
     cy.wait("@getDevices");
-    cy.contains("Setup complete").should("exist");
-    cy.contains("Setup abgeschlossen").should("not.exist");
+    cy.contains("Wohnzimmer is set up").should("exist");
+    cy.contains("Wohnzimmer ist eingerichtet").should("not.exist");
   });
 
   it("navigation bar renders English labels", () => {
@@ -244,7 +244,7 @@ describe("Wizard i18n — German (language switch)", () => {
       `/setup-wizard?step=9&deviceId=DEVICE_WOHNZIMMER&deviceIp=192.168.1.79&deviceName=Wohnzimmer`
     );
     cy.wait("@getDevices");
-    cy.contains("Setup abgeschlossen").should("exist");
+    cy.contains("Wohnzimmer ist eingerichtet").should("exist");
   });
 });
 

@@ -281,6 +281,27 @@ export async function playRecent(deviceId: string): Promise<components["schemas"
   return response.json();
 }
 
+/** One item of OCT's recents for a speaker (newest first). */
+export type RecentItem = components["schemas"]["RecentResponse"];
+
+export async function getRecents(deviceId: string): Promise<RecentItem[]> {
+  const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/recents`);
+  await throwIfNotOk(response, "Failed to get the recently played items");
+  return response.json();
+}
+
+/** Plays one item of the "Recently played" list; a 404 `no_recent_item` means it is gone. */
+export async function playRecentItem(
+  deviceId: string,
+  recentId: number
+): Promise<components["schemas"]["PlayResponse"]> {
+  const response = await fetch(`${API_BASE_URL}/api/devices/${deviceId}/recents/${recentId}/play`, {
+    method: "POST",
+  });
+  await throwIfNotOk(response, "Failed to play the recent item");
+  return response.json();
+}
+
 /** Plays a station or DLNA item at once, without storing it in a preset. */
 export async function playItem(
   deviceId: string,

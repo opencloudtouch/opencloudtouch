@@ -13,10 +13,12 @@ import RadioSearch, { RadioStation } from "../components/RadioSearch";
 import VolumeSlider from "../components/VolumeSlider";
 import DeviceTimers from "../components/DeviceTimers";
 import ConfirmDialog from "../components/ConfirmDialog";
+import RecentsSection, { recentStation } from "../components/RecentsSection";
 import { Icon } from "../components/Icon";
 import {
   playPreset as playPresetAPI,
   playRecent,
+  playRecentItem,
   togglePlayPause,
   sendKey,
   nextTrack,
@@ -24,6 +26,7 @@ import {
   selectSource,
   power,
   type NowPlayingState,
+  type RecentItem,
 } from "../api/devices";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { usePresets } from "../hooks/usePresets";
@@ -44,6 +47,7 @@ import {
   PRESET_NUMBERS,
   PresetsSection,
   StandbyCard,
+  type SyncResult,
 } from "./DevicesParts";
 import { visibleDevices } from "../utils/visibleDevices";
 import { findMatchedPreset } from "../utils/matchedPreset";
@@ -151,6 +155,9 @@ function readStereo(device?: Device) {
   };
 }
 
+/** Sources whose playback keys do nothing: the speaker is controlled on the connected device or phone. */
+const INERT_SOURCES: Record<string, "aux" | "bluetooth"> = { AUX: "aux", BLUETOOTH: "bluetooth" };
+
 /** Which transport keys the current source allows; standby locks prev/next/modes, Play stays usable. */
 function transportAvailability(
   np: NowPlayingState | null,
@@ -162,7 +169,7 @@ function transportAvailability(
     canPrev: f.hasSource && !!np?.skip_previous_enabled,
     canNext: f.hasSource && !!np?.skip_enabled,
     canPlay: f.hasSource || f.canPlayAnyway,
-    noControl: source === "AUX",
+    inert: INERT_SOURCES[source ?? ""] ?? null,
   };
 }
 
@@ -365,15 +372,18 @@ export default function Devices({
     if (runningPreset !== null) setLastPreset(runningPreset);
   }, [runningPreset, setLastPreset]);
 
+  // The result stays inline under the sync button, for the device it was run on
+  const [syncResult, setSyncResult] = useState<{ deviceId: string; kind: SyncResult } | null>(null);
   const handleSyncPresets = async () => {
-    try {
-      // The success toast only follows a successful sync (a failure shows the inline error instead)
-      const result = await syncPresets();
-      if (result?.kept_stored_presets) showToast(t("presets.keptStoredPresets"), "info");
-      else if (result) showToast(t("presets.syncedFromDevice"), "success");
-    } catch {
-      // Error is already set in usePresets error state
-    }
+    if (!deviceId) return;
+    const id = deviceId;
+    setSyncResult(null);
+    const result = await syncPresets();
+    if (!isCurrent(id)) return;
+    if (!result) clearError(); // the warning under the button names it; no second error box
+    let kind: SyncResult = "failed";
+    if (result) kind = result.kept_stored_presets ? "kept" : "synced";
+    setSyncResult({ deviceId: id, kind });
   };
 
   const handleAssignClick = (presetNumber: number) => {
@@ -567,6 +577,27 @@ export default function Devices({
     }
   };
 
+  // A tap in "Recently played" plays that item; a failure offers "Retry" like the keys
+  const handlePlayRecentItem = async (recent: RecentItem) => {
+    if (!deviceId) return;
+    const id = deviceId;
+    try {
+      const item = await playRecentItem(id, recent.id);
+      if (!isCurrent(id)) return;
+      setAnnouncement(t("device.recentStarted", { name: item.name }));
+      await refreshNowPlaying();
+    } catch (err) {
+      console.error("Failed to play the recent item:", err);
+      showCommandError(err, () => handlePlayRecentItem(recent));
+    }
+  };
+
+  // Saved like a station from the preset dialog; a failure shows in the preset error box
+  const handleSaveRecent = (recent: RecentItem, num: number) =>
+    void doAssign(num, recentStation(recent), recent.tunein_id ? "tunein" : "stream").catch(
+      () => {}
+    );
+
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
     setKeyBusy(key);
@@ -706,8 +737,10 @@ export default function Devices({
                   </div>
                   {sourceError && (
                     <SourceErrorAlert
-                      key={sourceError.code}
+                      key={`${sourceError.code}-${sourceError.name ?? ""}`}
                       code={sourceError.code}
+                      name={sourceError.name}
+                      deviceName={currentDevice?.name}
                       onDismiss={dismissSourceError}
                     />
                   )}
@@ -756,9 +789,22 @@ export default function Devices({
                       setSearchOpen(true);
                     }}
                     onSync={handleSyncPresets}
+                    syncResult={syncResult?.deviceId === deviceId ? syncResult?.kind : null}
+                    deviceName={currentDevice?.name ?? ""}
                     onToggle={handlePresetToggle}
                     onChange={handleAssignClick}
                   />
+                  {deviceId && (
+                    <RecentsSection
+                      deviceId={deviceId}
+                      playingSource={source}
+                      playingName={npState?.station_name}
+                      disabled={isZoneMember}
+                      presets={presets}
+                      onPlay={handlePlayRecentItem}
+                      onSave={handleSaveRecent}
+                    />
+                  )}
                 </div>
               </div>
             )}

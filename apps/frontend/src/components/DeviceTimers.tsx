@@ -19,6 +19,9 @@ interface Props {
   zoneMember: boolean;
 }
 
+/** OCT fades over the last minute (backend FADE_SECONDS); the timer is not read again then. */
+const FADE_SECONDS = 60;
+
 /** A server instant on the browser's clock: the two clocks may differ. */
 const onBrowserClock = (instant: string | null | undefined, serverTime: string) =>
   instant ? Date.now() + Date.parse(instant) - Date.parse(serverTime) : null;
@@ -84,6 +87,7 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
   const startSleep = (minutes: number) =>
     run(async () => showSleep(await setSleepTimer(deviceId, minutes)));
   const remainingSeconds = sleep ? Math.max(0, Math.round((sleep.endsAt - now) / 1000)) : null;
+  const fading = sleep !== null && (sleep.fading || (remainingSeconds ?? Infinity) <= FADE_SECONDS);
 
   // what the pills do not show: why the sleep pill is locked, the zone the timer runs for, the fade
   const hint = [
@@ -91,7 +95,7 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
     sleep?.ends_at && (sleep.devices?.length ?? 0) > 1
       ? t("sleepTimer.zone", { count: sleep.devices?.length ?? 0 })
       : null,
-    sleep?.ends_at && sleep.fading ? t("sleepTimer.fading") : null,
+    fading ? t("sleepTimer.fading") : null,
   ]
     .filter(Boolean)
     .join(" ");
@@ -100,6 +104,7 @@ export default function DeviceTimers({ deviceId, zoneMember }: Readonly<Props>) 
     <div className="sleep-timer" data-testid="sleep-timer">
       <TimerPills
         sleepRemaining={remainingSeconds}
+        sleepFading={fading}
         wakeAt={wakesAt}
         sleepDisabled={zoneMember || busy}
         wakeDisabled={busy}

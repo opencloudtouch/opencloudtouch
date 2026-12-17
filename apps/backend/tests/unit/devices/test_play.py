@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import json
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
@@ -13,7 +14,7 @@ from defusedxml import ElementTree
 from fastapi.testclient import TestClient
 
 from opencloudtouch.core import error_codes
-from opencloudtouch.core.dependencies import get_play_service
+from opencloudtouch.core.dependencies import get_play_service, get_recents_service
 from opencloudtouch.core.exceptions import (
     DeviceCommandRejectedError,
     DeviceConnectionError,
@@ -211,6 +212,7 @@ def _service(client, recents=None, device=True, not_set_up=None):
         repo,
         client_factory=lambda url: client,
         not_set_up=not_set_up or AsyncMock(return_value=False),
+        oct_base=AsyncMock(return_value="http://oct.example:7777"),
     )
 
 
@@ -456,6 +458,122 @@ def test_play_recent_speaker_error_is_502(api):
     recents = [_recent("LOCAL_INTERNET_RADIO", ORION)]
     response = api(client, "play-recent", recents=recents)
     assert response.json()["code"] == error_codes.PLAY_FAILED
+
+
+# ---- The "Recently played" list (W2, GAP-16) ----
+
+
+def _with_id(recent: RecentPlay, recent_id: int) -> RecentPlay:
+    recent.id = recent_id
+    return recent
+
+
+def test_play_recent_item_plays_the_chosen_entry(api):
+    client = _speaker()
+    recents = [
+        _with_id(_recent("LOCAL_INTERNET_RADIO", ORION, name="Newest"), 1),
+        _with_id(_recent("LOCAL_INTERNET_RADIO", ORION + "x", name="Chosen"), 2),
+    ]
+    response = api(client, "recents/2/play", recents=recents)
+
+    assert response.status_code == 202
+    assert response.json()["name"] == "Chosen"
+    assert client.select_content_item.await_args.args[0].location == ORION + "x"
+
+
+@pytest.mark.parametrize("recent_id", [3, 4])  # gone; not replayable
+def test_play_recent_item_gone_or_unplayable_is_404(api, recent_id):
+    client = _speaker()
+    recents = [
+        _with_id(_recent("LOCAL_INTERNET_RADIO", ORION), 1),
+        _with_id(_recent("TUNEIN", "/v1/playback/station/s1"), 4),
+    ]
+    response = api(client, f"recents/{recent_id}/play", recents=recents)
+
+    assert response.status_code == 404
+    assert response.json()["code"] == error_codes.NO_RECENT_ITEM
+    client.select_content_item.assert_not_awaited()
+
+
+def _orion(payload: dict) -> str:
+    data = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode()
+    return f"http://oct.example:7777/core02/svc-bmx-adapter-orion/prod/orion/station?data={data}"
+
+
+@pytest.fixture
+def recents_api():
+    holder = {}
+    app.dependency_overrides[get_recents_service] = lambda: holder["service"]
+
+    def call(recents):
+        holder["service"] = SimpleNamespace(get_recents=AsyncMock(return_value=recents))
+        response = TestClient(app).get(f"/api/devices/{DEVICE}/recents")
+        holder["service"].get_recents.assert_awaited_once_with(DEVICE)
+        return response
+
+    yield call
+    app.dependency_overrides.pop(get_recents_service, None)
+
+
+def test_recents_list_newest_first_with_what_the_ui_needs(recents_api):
+    played = datetime(2026, 12, 1, 18, 30, tzinfo=UTC)
+    stream = _orion(
+        {"streamUrl": STREAM, "name": "FM", "imageUrl": "https://l.example/a.png"}
+    )
+    tunein = _orion(
+        {"streamUrl": "", "name": "TI", "imageUrl": "", "tuneinId": "s1234"}
+    )
+    recents = [
+        RecentPlay(
+            DEVICE, "LOCAL_INTERNET_RADIO", stream, "FM", played_at=played, id=3
+        ),
+        RecentPlay(
+            DEVICE, "LOCAL_INTERNET_RADIO", tunein, "TI", played_at=played, id=2
+        ),
+        RecentPlay(
+            DEVICE,
+            "STORED_MUSIC",
+            "55811 TRACK",
+            "Song",
+            "https://art.example/c.jpg",
+            played,
+            1,
+            ACCOUNT,
+        ),
+        RecentPlay(
+            DEVICE, "TUNEIN", "/v1/playback/station/s1", "Old", played_at=played, id=9
+        ),
+    ]
+    response = recents_api(recents)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [r["id"] for r in body] == [3, 2, 1, 9]
+    assert body[0] == {
+        "id": 3,
+        "name": "FM",
+        "source": "LOCAL_INTERNET_RADIO",
+        "image_url": "https://l.example/a.png",
+        "played_at": "2026-12-01T18:30:00Z",
+        "playable": True,
+        "stream_url": STREAM,
+        "tunein_id": None,
+    }
+    assert (body[1]["stream_url"], body[1]["tunein_id"], body[1]["image_url"]) == (
+        None,
+        "s1234",
+        None,
+    )
+    assert (body[2]["playable"], body[2]["image_url"], body[2]["stream_url"]) == (
+        True,
+        "https://art.example/c.jpg",
+        None,
+    )
+    assert body[3]["playable"] is False
+
+
+def test_recents_list_without_entries_is_empty(recents_api):
+    assert recents_api([]).json() == []
 
 
 async def test_mock_mode_play_reaches_play_state(mock_state):

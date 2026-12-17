@@ -84,10 +84,11 @@ export function useSettledPresetState(
   const release = useCallback(() => setStored((s) => ({ ...s, held: null, blocked: true })), []);
 
   const stateOf = (num: number): PresetRowState => {
-    if (num === next.starting) return "starting";
+    if (num === next.starting)
+      return next.buffered && playState === "BUFFERING_STATE" ? "buffering" : "starting";
     if (num !== matched) return "idle";
     if (playState === "PLAY_STATE" || num === next.held) return "playing";
-    if (playState === "BUFFERING_STATE") return "starting";
+    if (playState === "BUFFERING_STATE") return "buffering";
     // A radio stream cannot really pause: many devices report STOP_STATE with the station still selected
     if (playState === "PAUSE_STATE" || playState === "STOP_STATE") return "paused";
     return "idle";

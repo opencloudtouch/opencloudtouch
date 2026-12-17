@@ -1,0 +1,65 @@
+/* em-: emergency recovery guide */
+.em-variants {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+/* two cards of equal weight; the one that erases carries a danger border and an icon */
+.em-variant {
+  padding: var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-tertiary);
+}
+.em-variant--danger {
+  border-color: var(--color-danger);
+}
+.em-variant h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-sm);
+}
+.em-variant--danger h3 > span {
+  display: flex;
+  color: var(--danger-text);
+}
+.em-variant p {
+  margin: 0;
+}
+
+/* numbered steps with a disc per number */
+.em-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: em-step;
+}
+.em-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--touch-target-min);
+  font-size: var(--fs-body);
+  counter-increment: em-step;
+}
+.em-steps li::before {
+  content: counter(em-step);
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--primary-color);
+  border-radius: 50%;
+  color: var(--primary-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.em-risk b {
+  display: block;
+}

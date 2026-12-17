@@ -28,10 +28,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The browser event stream carries an event id, schema version and timestamp and publishes each speaker's connection state; the event payloads and the device capabilities are published in OpenAPI
 - The Marge emulation answers the firmware's support upload and recent deletion, and logs every other unknown `/streaming` call with a 404; speakers calling `/full` that OCT cannot match are reported
 - Startup log: one line says whether a household account exists (`present` or `none`); the account id is never logged
+- Recently played list on each device card (`GET /api/devices/{id}/recents`, `POST .../recents/{recent_id}/play`): up to 50 items of the speaker, newest first; a row plays the item again, and a radio entry can be saved as a preset
+- Restore wizard: every backup of the speaker can be chosen by date and time, not only the newest one; a corrupt backup cannot be chosen and says why
+- DLNA: a folder among the library search results opens like in the folder list, and "Search results" leads back to the same hits
+- Playback errors of media servers name the cause: the file is gone, the server sends no data, the file is broken, the speaker is busy, or the server was lost during playback
+- The preset row and the play dialog show "Buffering…" between starting a station and playing
+- The device search names the speakers it could not read and offers to check each of them again
+- The wait after restoring a server backup shows its steps and reports the speaker as back only after the observed restart
 
 ### Changed
+- Setup no longer edits the speaker's hosts file: OCT hands the speaker links with its own address (from `OCT_BACKEND_URL`, the address the speaker used, or the speaker's margeURL) instead of `content.api.bose.io`; the hosts step remains only when an HTTPS proxy on port 443 is detected, an existing OCT hosts block gets the new OCT address when the configuration is applied, and the verification checks hosts and DNS redirects only where a hosts block is expected or present (`hosts_expected` in `POST /api/setup/wizard/verify-setup`)
 - The service list for the speakers (`/bmx/registry/v1/services`) names only the services the firmware knows (TuneIn and internet radio) and no longer links to documents OCT does not serve; RadioBrowser stations play as internet radio as before
 - API documentation: the routes document the HTTP error statuses they raise (`responses` in `openapi.yaml`); `station_homepage`, `station_favicon` and `source` of the preset response are optional (they were nullable before, the response itself is unchanged)
+- Setup wizard: going back keeps the result of every step, and a finished step can be repeated; the wizard ends on one screen with a summary of what the setup really did and what OCT does not replace
+- Setup and restore wait for the speaker's observed restart instead of counting down 100 seconds; after 4 minutes without an answer they offer "Check again"
+- Alarm editor: choose "once" or weekdays, and delete the alarm from the editor
+- The sleep timer shows on its pill that the volume goes down in the last minute
+- Pages that cannot load their data show one translated sentence with "Retry" instead of the raw error text
+- The result of "Load presets from speaker" stays under the button instead of disappearing as a short message
+- On AUX and Bluetooth the previous, play and next keys stay in place, disabled, with the reason under them
+- Device check, server backups, media servers, the emergency guide and the multi-room checkboxes follow the new design
 
 ### Removed
 - The meaningless `uuid_was_collision` field of the setup wizard finalize response (`POST /api/setup/wizard/finalize`); no client reads it
@@ -59,6 +75,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stereo pairs: the pair card and the create dialog no longer call the left speaker the main speaker, because the speakers change that role by themselves; the dialog now only says that the pair uses the presets of the left speaker.
 - Stereo pairs: creating a pair directly through the API now refuses a speaker whose margeURL points at another Marge server (409 `stereo_pair_device_not_provisioned`), not only one without an account; an unreadable `/info` does not refuse.
 - Zones: dissolving a zone no longer logs two error tracebacks when the speaker already ended the zone with its last slave; real failures are still logged as errors and the stored zone is always removed.
+- A second backup on the same day no longer replaces the first one: backup names carry the time, and an existing backup is never overwritten
+- Going back from the check of the restore wizard no longer starts the whole restore a second time
+- Setup wizard: a step opened by link no longer starts without the speaker's address
+- The setup summary shows the real backup folder, and SSH and the backup only as they were really set up
+- Media servers are searched on the configured LAN interface (`OCT_DISCOVERY_INTERFACE`), so a host with several network adapters finds them
+- Setting up a media server no longer reports "not available" while the speaker is still contacting it: OCT waits up to 15 seconds until it is ready
+- TuneIn presets keep playing after a speaker restart: the preset sync now carries the station id, and a TuneIn preset another app stored on the speaker keeps its own id
+- Wave SoundTouch: while the console plays its own source (CD, radio or AUX), OCT says so instead of "No station", and refuses a zone with it as master, because the members would stay silent (409 `zone_master_plays_local`)
 
 ### Security
 - Development tooling: black 26.10.1 (GHSA-cg8m-r9f2-5wm2) in the dev requirements and the CI formatter job

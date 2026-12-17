@@ -190,6 +190,15 @@ def _parse_error_update(
     if not device_id or err is None or code is None:
         logger.warning("Malformed errorUpdate: %.200s", xml_string)
         return None
+    # The text stays out of the event (SSE); logged so that a capture can name new codes
+    logger.info(
+        "Device %s reports error %s %s (%s): %.200s",
+        device_id,
+        code,
+        err.get("name", ""),
+        err.get("severity", ""),
+        err.text or "",
+    )
     return DeviceEvent(
         device_id=device_id,
         event_type=EventType.SOURCE_ERROR,
@@ -227,6 +236,11 @@ def _parse_now_playing(element: Element) -> NowPlayingInfo:
         artwork_url = art_el.text
     item = np.find("ContentItem")
     item_attrs = item.attrib if item is not None else {}
+    time_el = np.find("time")
+    position = duration = None
+    if time_el is not None:
+        position = _int_or_none(time_el.text)
+        duration = _int_or_none(time_el.get("total"))
 
     return NowPlayingInfo(
         source=source,
@@ -242,7 +256,16 @@ def _parse_now_playing(element: Element) -> NowPlayingInfo:
         repeat_setting=_text("repeatSetting"),
         skip_enabled=np.find("skipEnabled") is not None,
         skip_previous_enabled=np.find("skipPreviousEnabled") is not None,
+        position=position,
+        duration=duration,
     )
+
+
+def _int_or_none(text: str | None) -> int | None:
+    try:
+        return int(text) if text else None
+    except ValueError:
+        return None
 
 
 def _parse_volume(element: Element) -> VolumeInfo:

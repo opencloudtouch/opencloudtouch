@@ -30,13 +30,57 @@
   color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
 }
+/* a standing notice (lock) and the result of the last action (check or cross) share one look */
+.bk-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-tertiary);
+  font-size: var(--fs-small);
+}
+.bk-notice > span:first-child {
+  display: flex;
+  flex: none;
+  color: var(--primary-text);
+}
+.bk-notice b {
+  display: block;
+  color: var(--color-text-primary);
+}
+.bk-notice div span {
+  color: var(--color-text-secondary);
+}
+.bk-notice[role="status"] {
+  border-color: var(--color-success);
+}
+.bk-notice[role="status"] > span:first-child {
+  color: var(--color-success);
+}
+.bk-notice--error {
+  border-color: var(--color-danger);
+}
+.bk-notice--error > span:first-child {
+  color: var(--danger-text);
+}
+.bk-target {
+  font-weight: var(--font-weight-bold);
+}
 .bk-actions {
   display: flex;
   gap: var(--space-sm);
 }
-.bk-error {
+.bk-wait {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-tertiary);
+}
+.bk-wait strong {
+  color: var(--color-text-primary);
 }

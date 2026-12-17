@@ -11,6 +11,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
+from opencloudtouch.core.config import get_config
 from opencloudtouch.dlna.mock import MOCK_SERVERS
 from opencloudtouch.dlna.models import DlnaServer
 
@@ -34,7 +35,9 @@ class DlnaDiscovery:
         if os.getenv("OCT_MOCK_MODE", "false").lower() == "true":
             return list(MOCK_SERVERS)
         try:
-            locations = await asyncio.to_thread(self._msearch)
+            locations = await asyncio.to_thread(
+                self._msearch, get_config().discovery_interface_ip
+            )
             return await self._fetch_server_descriptions(locations)
         except Exception:
             logger.exception("DLNA discovery failed")
@@ -49,8 +52,11 @@ class DlnaDiscovery:
                 return value.strip()
         return None
 
-    def _msearch(self) -> list[str]:
-        """Send M-SEARCH from an own ephemeral port; unicast answers need no 1900 bind."""
+    def _msearch(self, interface: str | None = None) -> list[str]:
+        """Send M-SEARCH from an own ephemeral port; unicast answers need no 1900 bind.
+
+        *interface* is the LAN address to search on; without it the OS picks one (GAP-39).
+        """
         msg = (
             "M-SEARCH * HTTP/1.1\r\n"
             "HOST: 239.255.255.250:1900\r\n"
@@ -63,6 +69,12 @@ class DlnaDiscovery:
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+            if interface:
+                sock.setsockopt(
+                    socket.IPPROTO_IP,
+                    socket.IP_MULTICAST_IF,
+                    socket.inet_aton(interface),
+                )
             sock.sendto(msg, self._SSDP_ADDR)
         except OSError:
             logger.warning("DLNA SSDP search could not be sent")

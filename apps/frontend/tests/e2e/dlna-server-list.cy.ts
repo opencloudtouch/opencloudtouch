@@ -58,6 +58,8 @@ describe("DLNA media server list", () => {
     openDialog(2);
     cy.contains("output.dsl-loading", "Searching for more media servers").should("be.visible");
     cy.get(`button[aria-label="Open ${MOCK}"]`).should("be.enabled");
+    // The card carries a state tag with an icon next to the word.
+    row(MOCK).find(".dsl-state.ui-badge svg").should("exist");
     cy.get(".dsl-loading", { timeout: 15000 }).should("not.exist");
     cy.get(`button[aria-label="Open ${MOCK}"]`).click();
     cy.get(".dlb-list", { timeout: 15000 }).should("exist");

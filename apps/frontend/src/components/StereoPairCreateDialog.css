@@ -61,6 +61,19 @@
   line-height: 1.4;
   color: var(--text-primary);
 }
+/* the design-system box (ui-check, 22 px) centred in the 44 px column; ::before widens the hit area to 44 px */
+.sp-check {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  margin: 11px;
+}
+.sp-check::before {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
 .sp-wizard-link {
   grid-column: 2 / -1;
   grid-row: 2;

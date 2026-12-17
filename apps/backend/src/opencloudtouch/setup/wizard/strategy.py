@@ -103,7 +103,7 @@ async def wizard_detect_strategy(request: Request) -> DetectStrategyResponse:
             strategy="hosts_only",
             message=(
                 "HTTPS Reverse-Proxy auf Port 443 erkannt. "
-                "Es reicht, die /etc/hosts-Datei zu �ndern."
+                "Es reicht, die /etc/hosts-Datei zu ändern."
             ),
         )
     return DetectStrategyResponse(
@@ -111,7 +111,8 @@ async def wizard_detect_strategy(request: Request) -> DetectStrategyResponse:
         strategy="bmx_and_hosts",
         message=(
             "Kein Reverse-Proxy auf Port 443 erkannt. "
-            "Die BMX-URL muss zus�tzlich ge�ndert werden."
+            "Die BMX-URL in der Gerätekonfiguration wird geändert; ein vorhandener OCT-Block "
+            "in /etc/hosts bekommt die neue Adresse, ein neuer wird nicht angelegt."
         ),
     )
 

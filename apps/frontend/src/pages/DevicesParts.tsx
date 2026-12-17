@@ -203,6 +203,79 @@ export function StandbyCard({ sourceSwitch }: Readonly<{ sourceSwitch: ReactNode
   );
 }
 
+/** Outcome of "Load presets from speaker": taken over, kept (another OCT server) or unreadable. */
+export type SyncResult = "synced" | "kept" | "failed";
+
+/** "Load presets from speaker" at the top of the preset list, with its result inline. */
+function PresetSync({
+  syncing,
+  disabled,
+  result,
+  deviceName,
+  onSync,
+}: Readonly<{
+  syncing: boolean;
+  disabled: boolean;
+  result: SyncResult | null;
+  deviceName: string;
+  onSync: () => void;
+}>) {
+  const { t } = useTranslation();
+  const name = deviceName;
+  return (
+    <div className="dv-sync">
+      <button
+        type="button"
+        className="btn btn-outline rp-sync"
+        onClick={onSync}
+        disabled={syncing || disabled}
+        aria-busy={syncing || undefined}
+      >
+        <span className={syncing ? "ui-spin" : undefined} aria-hidden="true">
+          {syncing ? Icon.Loader(18) : Icon.Download(18)}
+        </span>
+        <span>{syncing ? t("presets.syncFromDeviceSyncing") : t("presets.syncFromDevice")}</span>
+      </button>
+      <p className="ui-small dv-sync-hint">{t("presets.syncHint")}</p>
+      <div role="status">
+        {!syncing && result === "synced" && (
+          <div className="wz-status wz-status--success" data-testid="sync-result">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.CircleCheck(20)}
+            </span>
+            <div className="wz-status-body">
+              <span className="wz-status-title">{t("presets.syncedTitle")}</span>
+              <span className="wz-status-text">{t("presets.syncedText", { name })}</span>
+            </div>
+          </div>
+        )}
+        {!syncing && (result === "kept" || result === "failed") && (
+          <div className="wz-status wz-status--warning" data-testid="sync-result">
+            <span className="wz-icon" aria-hidden="true">
+              {Icon.Alert(20)}
+            </span>
+            <div className="wz-status-body">
+              <span className="wz-status-title">{t("presets.keptTitle")}</span>
+              <span className="wz-status-text">
+                {result === "kept"
+                  ? t("presets.keptOtherServer", { name })
+                  : t("presets.keptUnreadable", { name })}
+              </span>
+              {/* only the unreadable case: retrying a wrong server changes nothing */}
+              {result === "failed" && (
+                <button type="button" className="btn btn-outline dv-sync-retry" onClick={onSync}>
+                  <span aria-hidden="true">{Icon.RefreshCw(18)}</span>
+                  {t("common.retry")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** The six preset rows with their header, sync button, error box and loading state. */
 export function PresetsSection({
   presets,
@@ -214,6 +287,8 @@ export function PresetsSection({
   stateOf,
   onBrowse,
   onSync,
+  syncResult = null,
+  deviceName = "",
   onToggle,
   onChange,
 }: Readonly<{
@@ -226,6 +301,8 @@ export function PresetsSection({
   stateOf: (num: number) => PresetRowState;
   onBrowse: () => void;
   onSync: () => void;
+  syncResult?: SyncResult | null;
+  deviceName?: string;
   onToggle: (num: number) => void;
   onChange: (num: number) => void;
 }>) {
@@ -241,20 +318,16 @@ export function PresetsSection({
             {Icon.Library(18)}
             {t("presets.browse")}
           </button>
-          <button
-            className="btn btn-ghost rp-sync"
-            onClick={onSync}
-            disabled={syncing || loading}
-            aria-busy={syncing}
-            title={t("presets.syncFromDeviceTitle")}
-          >
-            <span className={syncing ? "ui-spin" : undefined}>{Icon.RefreshCw(18)}</span>
-            <span>
-              {syncing ? t("presets.syncFromDeviceSyncing") : t("presets.syncFromDevice")}
-            </span>
-          </button>
         </span>
       </div>
+
+      <PresetSync
+        syncing={syncing}
+        disabled={loading}
+        result={syncResult}
+        deviceName={deviceName}
+        onSync={onSync}
+      />
 
       {/* Error Message */}
       {error && (

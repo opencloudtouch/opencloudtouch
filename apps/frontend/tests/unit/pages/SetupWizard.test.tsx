@@ -11,6 +11,7 @@ import React from "react";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import SetupWizard from "../../../src/pages/SetupWizard";
+import * as wizardApi from "../../../src/api/wizard";
 import type { Device } from "../../../src/api/devices";
 
 /** The wizard needs a QueryClient (it refreshes the device list when it is left) and a router (device icon link). */
@@ -27,12 +28,13 @@ const renderWizard = (ui: React.ReactElement) =>
 // a stable mock so we can assert what it was called with (precedent:
 // NotFound.test.tsx / EmptyState.test.tsx do the same per-file override).
 const mockNavigate = vi.fn();
+let mockSearchParams = new URLSearchParams();
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {
     ...actual,
     useNavigate: () => mockNavigate,
-    useSearchParams: () => [new URLSearchParams(), vi.fn()],
+    useSearchParams: () => [mockSearchParams, vi.fn()],
   };
 });
 
@@ -80,32 +82,113 @@ vi.mock("../../../src/components/wizard/Step3PowerCycle", () => ({
   ),
 }));
 
-vi.mock("../../../src/components/wizard/Step4Backup", () => ({
-  default: ({ onNext }: { onNext: () => void }) => (
-    <div data-testid="step4-backup">
-      <button onClick={onNext}>Step4 weiter</button>
-    </div>
-  ),
-}));
+// The backup step keeps a counter in the wizard memory, so tests can see whether its state survives
+vi.mock("../../../src/components/wizard/Step4Backup", async () => {
+  const { useWizardState } = await import("../../../src/hooks/useWizardState");
+  return {
+    default: function Step4Mock({
+      onNext,
+      onPrevious,
+      onBackupComplete,
+    }: {
+      onNext: () => void;
+      onPrevious: () => void;
+      onBackupComplete: (data: unknown) => void;
+    }) {
+      const [count, setCount] = useWizardState("backup:count", 0);
+      return (
+        <div data-testid="step4-backup">
+          <span data-testid="backup-count">{count}</span>
+          <button onClick={() => setCount(count + 1)}>Backup zählen</button>
+          <button onClick={onPrevious}>Step4 zurück</button>
+          <Step4Buttons onNext={onNext} onBackupComplete={onBackupComplete} />
+        </div>
+      );
+    },
+  };
+});
 
-vi.mock("../../../src/components/wizard/Step5ConfigModification", () => ({
-  default: ({ onNext }: { onNext: () => void }) => (
-    <div data-testid="step5-config">
-      <button onClick={onNext}>Config weiter</button>
+function Step4Buttons({
+  onNext,
+  onBackupComplete,
+}: {
+  onNext: () => void;
+  onBackupComplete: (data: unknown) => void;
+}) {
+  return (
+    <div>
+      <button onClick={onNext}>Step4 weiter</button>
+      <button
+        onClick={() =>
+          // the shape the server sends (step4_backup.py): each volume carries "path"
+          onBackupComplete({
+            success: true,
+            volumes: [
+              {
+                volume: "rootfs",
+                path: "/media/usb1/oct-backup/soundtouch-ST30001-20261215-103000-rootfs.tar",
+              },
+            ],
+          })
+        }
+      >
+        Backup fertig
+      </button>
     </div>
-  ),
-}));
+  );
+}
+
+/** The strategy the mocked config step reports on mount ("hosts_only" = HTTPS proxy detected). */
+let mockStrategy = "hosts_only";
+vi.mock("../../../src/components/wizard/Step5ConfigModification", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function Step5Mock({
+      onNext,
+      onPrevious,
+      onConfigModified,
+      onStrategyDetected,
+    }: {
+      onNext: () => void;
+      onPrevious: () => void;
+      onConfigModified: (data: unknown) => void;
+      onStrategyDetected: (s: {
+        proxy_available: boolean;
+        strategy: string;
+        message: string;
+      }) => void;
+    }) {
+      useEffect(() => {
+        onStrategyDetected({
+          proxy_available: mockStrategy === "hosts_only",
+          strategy: mockStrategy,
+          message: "",
+        });
+      }, []); // eslint-disable-line @eslint-react/exhaustive-deps
+      return (
+        <div data-testid="step5-config">
+          <button onClick={onNext}>Config weiter</button>
+          <button onClick={onPrevious}>Config zurück</button>
+          <button onClick={() => onConfigModified({ success: true })}>Config anwenden</button>
+        </div>
+      );
+    },
+  };
+});
 
 vi.mock("../../../src/components/wizard/Step6HostsModification", () => ({
   default: ({
     onNext,
+    onPrevious,
     onHostsModified,
   }: {
     onNext: () => void;
+    onPrevious: () => void;
     onHostsModified: (data: unknown, ip: string) => void;
   }) => (
     <div data-testid="step6-hosts">
       <button onClick={onNext}>Hosts weiter</button>
+      <button onClick={onPrevious}>Hosts zurück</button>
       <button onClick={() => onHostsModified({ success: true }, "10.0.0.42")}>
         Hosts modify with IP
       </button>
@@ -114,35 +197,68 @@ vi.mock("../../../src/components/wizard/Step6HostsModification", () => ({
   ),
 }));
 
+/** Every speaker address the NTP step was rendered with. */
+const ntpStepIps: string[] = [];
 vi.mock("../../../src/components/wizard/Step7NtpPatch", () => ({
-  default: ({ onNext }: { onNext: (server: string | null) => void }) => (
-    <div data-testid="step7-ntp">
-      <button onClick={() => onNext(null)}>NTP weiter</button>
-    </div>
-  ),
+  default: ({
+    deviceIp,
+    onNext,
+    onPrevious,
+  }: {
+    deviceIp: string;
+    onNext: (server: string | null) => void;
+    onPrevious: () => void;
+  }) => {
+    ntpStepIps.push(deviceIp);
+    return (
+      <div data-testid="step7-ntp">
+        <button onClick={() => onNext(null)}>NTP weiter</button>
+        <button onClick={onPrevious}>NTP zurück</button>
+      </div>
+    );
+  },
 }));
 
-vi.mock("../../../src/components/wizard/Step8Verification", () => ({
-  default: ({
-    onNext,
-    onSkip,
-    octIp,
-  }: {
-    onNext: () => void;
-    onSkip?: () => void;
-    octIp?: string;
-  }) => (
-    <div data-testid="step8-verify">
-      <button onClick={onNext}>Verify weiter</button>
-      {onSkip && <button onClick={onSkip}>Verify überspringen</button>}
-      {octIp && <span data-testid="step8-oct-ip">{octIp}</span>}
-    </div>
-  ),
-}));
+vi.mock("../../../src/components/wizard/Step8Verification", async () => {
+  const { useWizardState } = await import("../../../src/hooks/useWizardState");
+  return {
+    default: function Step8Mock({
+      onNext,
+      onPrevious,
+      onSkip,
+      octIp,
+      hostsExpected,
+    }: {
+      onNext: () => void;
+      onPrevious: () => void;
+      onSkip?: () => void;
+      octIp?: string;
+      hostsExpected?: boolean;
+    }) {
+      const [passed, setPassed] = useWizardState("verify:passed", false);
+      const [phase, setPhase] = useWizardState("verify:phase", "idle");
+      const [restarted] = useWizardState("verify:reset", false);
+      return (
+        <div data-testid="step8-verify">
+          <span data-testid="verify-restarted">{restarted ? "restarted" : "first"}</span>
+          <button onClick={() => setPhase("done")}>Verify starten ({phase})</button>
+          <span data-testid="verify-passed">{passed ? "passed" : "open"}</span>
+          <button onClick={() => setPassed(true)}>Verify bestehen</button>
+          <button onClick={onPrevious}>Verify zurück</button>
+          <button onClick={onNext}>Verify weiter</button>
+          {onSkip && <button onClick={onSkip}>Verify überspringen</button>}
+          {octIp && <span data-testid="step8-oct-ip">{octIp}</span>}
+          <span data-testid="step8-hosts-expected">{String(hostsExpected)}</span>
+        </div>
+      );
+    },
+  };
+});
 
 vi.mock("../../../src/components/wizard/Step9Completion", () => ({
-  default: ({ onFinish }: { onFinish: () => void }) => (
+  default: ({ onFinish, backupPath }: { onFinish: () => void; backupPath: string | null }) => (
     <div data-testid="step9-completion">
+      <span data-testid="step9-backup-path">{backupPath}</span>
       <button onClick={onFinish}>Fertig</button>
     </div>
   ),
@@ -194,6 +310,8 @@ const mockDevices: Device[] = [mockDevice];
 describe("SetupWizard (pages/SetupWizard)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockStrategy = "hosts_only";
+    mockSearchParams = new URLSearchParams();
   });
 
   // -- Empty State --
@@ -339,6 +457,107 @@ describe("SetupWizard (pages/SetupWizard)", () => {
     });
   });
 
+  // -- Backup path in the summary --
+
+  describe("backup path in the summary", () => {
+    it("shows the folder of the backup the server reports, not a placeholder", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
+      await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /power weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step4-backup")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /backup fertig/i }));
+      fireEvent.click(screen.getByRole("button", { name: /step4 weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step5-config")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /config weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step6-hosts")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /hosts weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step7-ntp")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /ntp weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step8-verify")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /verify weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step9-completion")).toBeInTheDocument());
+
+      expect(screen.getByTestId("step9-backup-path")).toHaveTextContent("/media/usb1/oct-backup");
+      expect(screen.getByTestId("step9-backup-path")).not.toHaveTextContent("USB:/oct-backup");
+    });
+
+    it("the final button reports the completion to the server and then goes to the speakers after 500 ms", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
+      await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /power weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step4-backup")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /backup fertig/i }));
+      fireEvent.click(screen.getByRole("button", { name: /step4 weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step5-config")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /config weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step6-hosts")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /hosts weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step7-ntp")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /ntp weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step8-verify")).toBeInTheDocument());
+      fireEvent.click(screen.getByRole("button", { name: /verify weiter/i }));
+      await waitFor(() => expect(screen.getByTestId("step9-completion")).toBeInTheDocument());
+
+      mockNavigate.mockClear();
+      vi.useFakeTimers({ toFake: ["setTimeout"] });
+      try {
+        fireEvent.click(screen.getByRole("button", { name: "Fertig" }));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(wizardApi.completeWizard).toHaveBeenCalledWith({ device_id: "ST30-001" });
+        expect(mockNavigate).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(500);
+        expect(mockNavigate).toHaveBeenCalledWith("/");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  // -- Hosts step only with an HTTPS proxy ("hosts_only") --
+
+  describe("hosts step depends on the detected strategy", () => {
+    const click = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+    const reachConfigStep = async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      click(/setup wählen/i);
+      await screen.findByTestId("step2-usb-preparation");
+      click(/usb prep weiter/i);
+      await screen.findByTestId("step3-power-cycle");
+      click(/power weiter/i);
+      await screen.findByTestId("step4-backup");
+      click(/step4 weiter/i);
+      await screen.findByTestId("step5-config");
+    };
+
+    it("shows the hosts step and expects hosts checks with an HTTPS proxy", async () => {
+      await reachConfigStep();
+      click(/config weiter/i);
+      await screen.findByTestId("step6-hosts");
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("step8-hosts-expected")).toHaveTextContent("true");
+    });
+
+    it("skips the hosts step forward and back without a proxy", async () => {
+      mockStrategy = "bmx_and_hosts";
+      await reachConfigStep();
+      click(/config weiter/i);
+      await screen.findByTestId("step7-ntp");
+      expect(screen.queryByTestId("step6-hosts")).not.toBeInTheDocument();
+      click(/ntp zurück/i);
+      expect(await screen.findByTestId("step5-config")).toBeInTheDocument();
+      click(/config weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("step8-hosts-expected")).toHaveTextContent("false");
+    });
+  });
+
   // -- Skip Verification --
 
   describe("Skip Verification", () => {
@@ -368,6 +587,135 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/?device=ST30-001");
     });
   });
+  // -- Going back and forth (plan W8) --
+
+  describe("going back shows each step as it was left", () => {
+    const click = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+    const reachBackupStep = async () => {
+      click(/setup wählen/i);
+      await screen.findByTestId("step2-usb-preparation");
+      click(/usb prep weiter/i);
+      await screen.findByTestId("step3-power-cycle");
+      click(/power weiter/i);
+      await screen.findByTestId("step4-backup");
+    };
+    const reachVerifyStep = async () => {
+      await reachBackupStep();
+      click(/step4 weiter/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      await screen.findByTestId("step8-verify");
+    };
+
+    it("keeps the result of a step when the user goes forward and back", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachBackupStep();
+      click(/backup zählen/i);
+      click(/step4 weiter/i);
+      await screen.findByTestId("step5-config");
+      click(/config zurück/i);
+      expect(await screen.findByTestId("backup-count")).toHaveTextContent("1");
+    });
+
+    it("resets the check when the configuration is changed again", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify bestehen/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config anwenden/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-passed")).toHaveTextContent("open");
+    });
+
+    it("says that the check begins again only when it had started", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config anwenden/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      // nothing had been checked yet: nothing to begin again
+      expect(await screen.findByTestId("verify-restarted")).toHaveTextContent("first");
+
+      click(/verify starten/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config anwenden/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-restarted")).toHaveTextContent("restarted");
+    });
+
+    it("resets the check when the hosts file is changed again", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify bestehen/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts modify with ip/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-passed")).toHaveTextContent("open");
+    });
+
+    it("keeps the check when only another backup is made", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await reachVerifyStep();
+      click(/verify bestehen/i);
+      click(/verify zurück/i);
+      click(/ntp zurück/i);
+      click(/hosts zurück/i);
+      click(/config zurück/i);
+      click(/backup fertig/i);
+      click(/step4 weiter/i);
+      click(/config weiter/i);
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("verify-passed")).toHaveTextContent("passed");
+    });
+
+    it("renders a step opened by link only once the speaker is known", async () => {
+      // A step without the speaker was replaced a moment later; while it faded out it sent requests without an address
+      ntpStepIps.length = 0;
+      mockSearchParams = new URLSearchParams("deviceId=ST30-001&step=7");
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      await screen.findByTestId("step7-ntp");
+      expect(ntpStepIps.length).toBeGreaterThan(0);
+      expect(ntpStepIps.every((ip) => ip === mockDevice.ip)).toBe(true);
+    });
+
+    it("forgets the results when another speaker is chosen", async () => {
+      const other: Device = { ...mockDevice, device_id: "ST10-002", name: "Kitchen" };
+      const { rerender } = renderWizard(<SetupWizard devices={[mockDevice, other]} />);
+      await reachBackupStep();
+      click(/backup zählen/i);
+      expect(screen.getByTestId("backup-count")).toHaveTextContent("1");
+
+      mockSearchParams = new URLSearchParams("deviceId=ST10-002");
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <SetupWizard devices={[mockDevice, other]} />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("device-info-header")).toHaveTextContent("Kitchen")
+      );
+      expect(screen.getByTestId("backup-count")).toHaveTextContent("0");
+    });
+  });
+
   describe("device list refresh and back link", () => {
     it("refreshes the device list when the wizard is left", () => {
       const spy = vi.spyOn(queryClient, "invalidateQueries");

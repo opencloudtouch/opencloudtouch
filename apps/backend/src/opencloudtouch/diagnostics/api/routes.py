@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from opencloudtouch.core.config import get_config
+from opencloudtouch.core.base_url import oct_base_url
 from opencloudtouch.core.dependencies import get_device_repo, get_device_state_manager
 from opencloudtouch.diagnostics.service import (
     DeviceDiagnosticReport,
@@ -24,7 +24,7 @@ def get_diagnostics_service(request: Request) -> DiagnosticsService:
     return DiagnosticsService(
         get_device_repo(request),
         get_device_state_manager(request),
-        oct_base_url=get_config().station_descriptor_base_url,
+        oct_base_url=oct_base_url(),
         marge=getattr(request.app.state, "marge_service", None),
     )
 

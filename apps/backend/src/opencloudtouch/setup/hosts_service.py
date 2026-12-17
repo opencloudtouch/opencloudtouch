@@ -182,6 +182,34 @@ class SoundTouchHostsService:
             self.logger.error("Hosts modification failed: %s", e)
             return ModifyResult(success=False, error=str(e))
 
+    async def update_oct_address(self, oct_ip: str) -> bool:
+        """Write *oct_ip* into an existing OCT hosts block; never creates one.
+
+        Returns True when a block existed and was rewritten.
+        """
+        try:
+            ipaddress.ip_address(oct_ip)
+        except ValueError:
+            return False
+        await self._remount_rw()
+        try:
+            content = await self._read_hosts()
+            if self.OCT_MARKER_START not in content:
+                return False
+            in_block, lines = False, []
+            for line in content.splitlines():
+                if self.OCT_MARKER_START in line:
+                    in_block = True
+                elif self.OCT_MARKER_END in line:
+                    in_block = False
+                elif in_block and len(line.split(None, 1)) == 2:
+                    line = f"{oct_ip}\t{line.split(None, 1)[1]}"
+                lines.append(line)
+            await self._write_hosts("\n".join(lines) + "\n")
+            return True
+        finally:
+            await self._remount_ro()
+
     async def _read_hosts(self) -> str:
         """Read current hosts file from device."""
         read_result = await self.ssh.execute(f"cat {self.HOSTS_PATH}")

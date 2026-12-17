@@ -67,6 +67,20 @@ describe("DeviceTimers", () => {
     expect(hint).not.toHaveTextContent(/\d+:\d\d/);
   });
 
+  it("shows the fade in the last minute although the timer was read before it", async () => {
+    vi.spyOn(api, "getSleepTimer").mockResolvedValue({
+      device_id: "A",
+      server_time,
+      ends_at: new Date(Date.parse(server_time) + 50_000).toISOString(),
+      fading: false,
+      devices: ["A"],
+    });
+    renderTimer();
+
+    expect(await screen.findByTestId("sleep-timer-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("tm-sleep")).toHaveTextContent(/\D+ 0:\d\d/);
+  });
+
   it("locks only the sleep pill on a zone member", () => {
     renderTimer(true);
     expect(screen.getByRole("button", { name: "Sleep timer" })).toBeDisabled();
@@ -121,7 +135,7 @@ describe("DeviceTimers", () => {
 
     expect(await screen.findByTestId("sleep-timer-hint")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /^\d+:\d\d$/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => expect(cancel).toHaveBeenCalledWith("A"));
     await waitFor(() => expect(screen.queryByTestId("sleep-timer-hint")).toBeNull());
@@ -164,7 +178,7 @@ describe("DeviceTimers", () => {
 
         fireEvent.click(screen.getByTestId("tm-sleep"));
         fireEvent.click(screen.getByTestId("tm-sleep-custom"));
-        for (let i = 0; i < 9; i++) fireEvent.click(screen.getByRole("button", { name: "−5 min" }));
+        fireEvent.change(screen.getByTestId("tm-sleep-minutes"), { target: { value: "1" } });
         fireEvent.click(screen.getByTestId("tm-start"));
         await pass(0);
         expect(screen.getByTestId("tm-sleep")).toHaveTextContent("1:00");

@@ -265,8 +265,8 @@ class PresetService:
         if not device:
             raise DeviceNotFoundError(device_id)
 
-        from opencloudtouch.core.config import get_config
         from opencloudtouch.devices.adapter import get_device_client
+        from opencloudtouch.devices.marge_url import device_base_url
 
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
         client = await asyncio.to_thread(get_device_client, base_url)
@@ -276,7 +276,7 @@ class PresetService:
                 preset_number=preset_number,
                 station_url=station_url,
                 station_name=station_name,
-                oct_backend_url=get_config().station_descriptor_base_url,
+                oct_backend_url=await device_base_url(device.ip),
                 station_image_url=station_favicon or "",
                 station_uuid=station_uuid,
             )

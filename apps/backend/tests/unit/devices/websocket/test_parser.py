@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from opencloudtouch.devices.websocket.parser import (
     EventType,
     _parse_now_playing,
@@ -374,6 +376,34 @@ class TestErrorUpdate:
     def test_unknown_root_still_ignored(self):
         assert parse_event('<somethingElse deviceID="AABB"/>') is None
 
+    def test_error_is_logged_with_value_name_and_speaker_text(self, caplog):
+        """GAP-37: the text stays out of the event but is logged for later captures."""
+        with caplog.at_level(logging.INFO):
+            event = parse_event(_error_update("4242"))
+
+        assert event is not None
+        message = " ".join(r.getMessage() for r in caplog.records)
+        assert "4242" in message
+        assert "STORED_MUSIC_RENDERER_BAD_FORMAT" in message
+        assert "Track format is not supported" in message
+        assert all(r.levelno < logging.WARNING for r in caplog.records)
+
+
+def test_now_playing_reads_track_position_and_duration():
+    """``<time total="…">position</time>`` of a media server track (W11)."""
+    xml = NOW_PLAYING_XML.replace("<art>", '<time total="245">12</time><art>')
+    event = parse_event(xml)
+    assert event is not None and event.now_playing is not None
+    assert event.now_playing.position == 12
+    assert event.now_playing.duration == 245
+
+
+def test_now_playing_without_time_has_no_position():
+    event = parse_event(NOW_PLAYING_XML)
+    assert event is not None and event.now_playing is not None
+    assert event.now_playing.position is None
+    assert event.now_playing.duration is None
+
 
 def test_parser_extracts_shuffle_repeat():
     xml = NOW_PLAYING_XML.replace(
@@ -450,3 +480,20 @@ class TestFirmwareErrorEvents:
             assert parse_event(xml) is None
         assert "ERROR_AMP_FAULT" in caplog.text
         assert "Unexpected root element" not in caplog.text
+
+
+def test_wave_console_source_is_local_without_track_fields():
+    """Wave, 2026-12-15: CD, DAB+, AM/FM and console AUX all send this frame (W6)."""
+    xml = (
+        '<updates deviceID="WAVE"><nowPlayingUpdated><nowPlaying deviceID="WAVE" '
+        'source="LOCAL"><ContentItem source="LOCAL" isPresetable="true" />'
+        "</nowPlaying></nowPlayingUpdated></updates>"
+    )
+
+    event = parse_event(xml)
+
+    assert event is not None
+    np = event.now_playing
+    assert np is not None
+    assert np.source == "LOCAL"
+    assert (np.station_name, np.track, np.artist, np.album) == (None,) * 4

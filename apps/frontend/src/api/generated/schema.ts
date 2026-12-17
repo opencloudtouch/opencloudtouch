@@ -734,6 +734,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/{device_id}/recents/{recent_id}/play": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Play Recent Item
+     * @description Play one item of OCT's recents for this device (the "Recently played" list).
+     */
+    post: operations["play_recent_item_api_devices__device_id__recents__recent_id__play_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/recents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Recents
+     * @description OCT's recents of this device, newest first (at most 50, like the speaker keeps).
+     */
+    get: operations["get_recents_api_devices__device_id__recents_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/devices/{device_id}/sleep-timer": {
     parameters: {
       query?: never;
@@ -3828,8 +3868,8 @@ export interface components {
      */
     DlnaPlayRequest: {
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @constant
        */
       kind: "dlna";
       /** Server Id */
@@ -4640,8 +4680,8 @@ export interface components {
      */
     RadioPlayRequest: {
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @constant
        */
       kind: "radio";
       /** Name */
@@ -4692,6 +4732,40 @@ export interface components {
        * @default unknown
        */
       provider: string;
+    };
+    /**
+     * RecentResponse
+     * @description One item of OCT's recents for a device (GAP-16).
+     */
+    RecentResponse: {
+      /** Id */
+      id: number;
+      /** Name */
+      name: string;
+      /** Source */
+      source: string;
+      /** Image Url */
+      image_url: string | null;
+      /**
+       * Played At
+       * Format: date-time
+       */
+      played_at: string;
+      /**
+       * Playable
+       * @description OCT can play it again: radio through its station descriptor, DLNA with its media server account
+       */
+      playable: boolean;
+      /**
+       * Stream Url
+       * @description Stream URL of a radio item played through OCT; saves it as preset
+       */
+      stream_url: string | null;
+      /**
+       * Tunein Id
+       * @description TuneIn station id of a radio item played through OCT
+       */
+      tunein_id: string | null;
     };
     /** RenameStereoPairRequest */
     RenameStereoPairRequest: {
@@ -5118,6 +5192,12 @@ export interface components {
        * @description NTP server expected to be set (omit if the optional NTP step was skipped)
        */
       expected_ntp_server?: string | null;
+      /**
+       * Hosts Expected
+       * @description True when the wizard applied the hosts step (HTTPS proxy strategy); the hosts checks also run when the speaker already has an OCT hosts block
+       * @default false
+       */
+      hosts_expected: boolean;
     };
     /**
      * VerifySetupResponse
@@ -6713,6 +6793,90 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  play_recent_item_api_devices__device_id__recents__recent_id__play_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+        recent_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PlayResponse"];
+        };
+      };
+      /** @description Device not found, or the recent item is gone or unplayable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker could not play the item (play_failed); its margeURL does not point at this OCT (speaker_not_set_up) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  get_recents_api_devices__device_id__recents_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecentResponse"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };

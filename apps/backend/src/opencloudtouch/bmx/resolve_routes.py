@@ -1,25 +1,24 @@
-﻿"""Legacy BMX Resolve Endpoint.
+"""Legacy BMX Resolve Endpoint.
 
 Extracted from bmx/routes.py (STORY-306): POST /bmx/resolve and its
 XML helper functions live here to keep bmx/routes.py under 200 lines.
 """
 
 import logging
-import os
 import re
 from xml.etree.ElementTree import Element
 from xml.sax.saxutils import escape as xml_escape
 
 from defusedxml.ElementTree import fromstring as parse_xml_string
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
-from opencloudtouch.core.config import get_config
+from opencloudtouch.core.base_url import bind_request_base, oct_base_url
 
 logger = logging.getLogger(__name__)
 
 XML_MEDIA_TYPE = "application/xml"
 
-resolve_router = APIRouter(tags=["bmx"])
+resolve_router = APIRouter(tags=["bmx"], dependencies=[Depends(bind_request_base)])
 
 
 # =============================================================================
@@ -54,9 +53,7 @@ def _build_oct_resolved_xml(
 
     device_id = match.group(1)
     preset_number = match.group(2)
-    oct_url = os.getenv(
-        "OCT_BACKEND_URL", f"http://content.api.bose.io:{get_config().port}"
-    )  # NOSONAR — Bose devices use HTTP
+    oct_url = oct_base_url()
     resolved_url = f"{oct_url}/device/{device_id}/preset/{preset_number}"
 
     logger.info("[BMX RESOLVE] OCT location resolved: %s → %s", location, resolved_url)

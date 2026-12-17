@@ -132,11 +132,14 @@ describe("Restore Wizard — Clean Restore Happy Path (T059)", () => {
     cy.contains("Wiederherstellungs-Assistent").click();
 
     // Step 2: Choose Clean Restore
-    cy.contains("Saubere Wiederherstellung").click();
+    cy.contains(".wz-radio", "Saubere Wiederherstellung").click();
+    cy.contains("button", "Weiter").click();
 
     // Step 3: Execution starts automatically
     cy.wait("@executeRestore");
-    cy.contains(/erfolgreich abgeschlossen/i).should("be.visible");
+    cy.contains(".restore-execution__success", /Wiederherstellung abgeschlossen/i).should(
+      "be.visible"
+    );
 
     // Step 4: Continue to verification
     cy.contains("Weiter").click();
@@ -248,19 +251,23 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
     cy.contains("Wiederherstellungs-Assistent").click();
 
     // Step 2: Choose Backup Restore
-    cy.contains("Aus Backup wiederherstellen").click();
+    cy.contains(".wz-radio", "Aus Backup wiederherstellen").click();
+    cy.contains("button", "Weiter").click();
 
     // Step 3: Backup scan runs automatically
     cy.wait("@scanBackups");
-    cy.contains("Backup gefunden").should("be.visible");
-    cy.contains("rootfs").should("be.visible");
+    // One backup on the stick: nothing to choose, it says it will be used (date only: no invented time)
+    cy.contains(".wz-radio", "01.01.2026").should("be.visible");
+    cy.contains(".wz-radio-sub", "Diese Sicherung wird verwendet").should("be.visible");
 
-    // Select backup
-    cy.contains(/Backup verwenden/i).click();
+    // Go on with that backup
+    cy.contains("button", "Weiter").click();
 
     // Step 4: Execution runs
     cy.wait("@executeRestore");
-    cy.contains(/erfolgreich abgeschlossen/i).should("be.visible");
+    cy.contains(".restore-execution__success", /Wiederherstellung abgeschlossen/i).should(
+      "be.visible"
+    );
 
     // Continue to verification
     cy.contains("Weiter").click();

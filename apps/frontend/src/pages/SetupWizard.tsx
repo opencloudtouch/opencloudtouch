@@ -33,11 +33,15 @@ import type { BackupSetResponse, RestoreStepResponse } from "../api/restore";
 import "./SetupWizard.css";
 import { octDebug } from "../utils/debug";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
+import { WizardMemoryContext, forgetWizardState, type WizardMemory } from "../hooks/useWizardState";
 
 interface SetupWizardProps {
   devices: Device[];
   isLoading?: boolean;
 }
+
+/** Internal id of the hosts step (Step6HostsModification). */
+const HOSTS_STEP = 5;
 
 export default function SetupWizard({ devices, isLoading = false }: Readonly<SetupWizardProps>) {
   const navigate = useNavigate();
@@ -135,12 +139,18 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   // Only the progress is state: the labels are derived from the current language on every render, so
   // switching the language inside the wizard also translates the tracker.
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  // Detected in the config step; the hosts step (id 5) only runs with an HTTPS proxy (strategy "hosts_only")
+  const [strategy, setStrategy] = useState<string | null>(null);
+  const hostsStepNeeded = strategy === "hosts_only";
   const steps = useMemo<WizardStep[]>(
     () =>
-      WIZARD_STEPS.map((step) =>
-        completedSteps.includes(step.id) ? { ...step, status: "completed" } : step
-      ),
-    [WIZARD_STEPS, completedSteps]
+      WIZARD_STEPS.map((step) => {
+        if (step.id === HOSTS_STEP && strategy !== null && strategy !== "hosts_only") {
+          return { ...step, status: "skipped" };
+        }
+        return completedSteps.includes(step.id) ? { ...step, status: "completed" } : step;
+      }),
+    [WIZARD_STEPS, completedSteps, strategy]
   );
 
   // Restore flow has its own 5-step tracker (1=choice, 2=backup scan, 3=execution, 4=verification, 5=completion).
@@ -161,6 +171,18 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const [ntpServer, setNtpServer] = useState<string | null>(null);
   const [serverIp, setServerIp] = useState<string>(window.location.hostname);
   const [audit, setAudit] = useState<WizardAuditLogger | null>(null);
+  // Results of all steps, so going back shows each step as it was left; a new speaker starts empty
+  const [memory, setMemory] = useState<WizardMemory>(() => new Map());
+  const deviceId = selectedDevice?.device_id;
+  const [memoryDeviceId, setMemoryDeviceId] = useState(deviceId);
+  if (deviceId !== memoryDeviceId) {
+    setMemoryDeviceId(deviceId);
+    setMemory(new Map());
+    setCompletedSteps([]);
+    setBackupPath("");
+    setNtpServer(null);
+    setStrategy(null);
+  }
 
   // Initialize audit logger when device is selected
   useEffect(() => {
@@ -235,12 +257,29 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       `step_enter:${Math.min(currentStep + 1, maxSteps)}`,
       Math.min(currentStep + 1, maxSteps)
     );
-    setCurrentStep((prev) => Math.min(prev + 1, maxSteps));
+    setCurrentStep((prev) => {
+      const next = Math.min(prev + 1, maxSteps);
+      return next === HOSTS_STEP && !hostsStepNeeded ? next + 1 : next;
+    });
+  };
+
+  /** Steps 4 to 6 changed the speaker: it needs a new restart, so the restart-and-check step starts over. */
+  const resetVerification = () => {
+    // Say so only when a check had started (or this already was said): else there is nothing to begin again
+    const phase = memory.get("verify:phase");
+    const restarted =
+      (phase !== undefined && phase !== "idle") || memory.get("verify:reset") === true;
+    forgetWizardState(memory, "verify:");
+    if (restarted) memory.set("verify:reset", true);
+    setCompletedSteps((prev) => prev.filter((id) => id !== 7));
   };
 
   const handlePrevious = () => {
     audit?.log("navigation", `step_back:${currentStep}`, currentStep);
-    setCurrentStep((prev) => Math.max(prev - 1, 1));
+    setCurrentStep((prev) => {
+      const back = Math.max(prev - 1, 1);
+      return back === HOSTS_STEP && !hostsStepNeeded ? back - 1 : back;
+    });
   };
 
   const handleSSHDecision = (makePermanent: boolean) => {
@@ -277,12 +316,13 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   const handleConfigModified = (data: unknown) => {
     audit?.logDetail("config", "config_modified", 4, { data: JSON.stringify(data) });
     octDebug("wizard", "Config modified:", data);
-    // In Phase 3+: Store modification details
+    resetVerification();
   };
 
   const handleHostsModified = (data: unknown, effectiveIp: string) => {
     audit?.logDetail("config", "hosts_modified", 5, { data: JSON.stringify(data) });
     octDebug("wizard", "Hosts modified:", data);
+    resetVerification();
     // Propagate user-overridden IP so Step7 verification uses the correct address
     if (effectiveIp) {
       setServerIp(effectiveIp);
@@ -297,7 +337,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       const volumes = (backupData as Record<string, unknown>).volumes as
         | Array<Record<string, unknown>>
         | undefined;
-      const firstPath = volumes?.find((v) => v.backup_path)?.backup_path as string | undefined;
+      const firstPath = volumes?.find((v) => v.path)?.path as string | undefined;
       if (firstPath) {
         // Show directory, not individual file
         const dir = firstPath.substring(0, firstPath.lastIndexOf("/"));
@@ -308,7 +348,11 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   };
 
+  /** Leaving the restore before its execution: a new choice starts a new restore. */
+  const forgetRestore = () => forgetWizardState(memory, "restore:");
+
   const handleBackToChoice = () => {
+    forgetRestore();
     setWizardMode("choice");
     setRestoreStep(1);
     setRestoreType("clean");
@@ -324,7 +368,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 1:
         return (
           <RestoreChoice
-            stepNumber={1}
             deviceId={id}
             onCleanRestore={() => {
               setRestoreType("clean");
@@ -341,7 +384,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 2: // Backup Scan
         return (
           <BackupScan
-            stepNumber={2}
             deviceIp={ip}
             deviceId={id}
             onBackupSelected={(set) => {
@@ -355,7 +397,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 3: // Execution
         return (
           <RestoreExecution
-            stepNumber={3}
             deviceIp={ip}
             deviceId={id}
             restoreType={restoreType}
@@ -364,7 +405,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
               setRestoreResults(steps);
               setRestoreStep(4);
             }}
-            onPrevious={() => setRestoreStep(restoreType === "backup" ? 2 : 1)}
+            onPrevious={() => {
+              forgetRestore();
+              setRestoreStep(restoreType === "backup" ? 2 : 1);
+            }}
             onRunningChange={setRestoreRunning}
           />
         );
@@ -372,7 +416,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 4: // Verification
         return (
           <RestoreVerification
-            stepNumber={4}
             deviceId={id}
             restoreType={restoreType}
             onVerified={() => setRestoreStep(5)}
@@ -383,7 +426,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       case 5: // Completion
         return (
           <RestoreCompletion
-            stepNumber={5}
             restoreType={restoreType}
             steps={restoreResults}
             onFinish={() => navigate("/")}
@@ -464,6 +506,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             onNext={handleNext}
             onPrevious={handlePrevious}
             onConfigModified={handleConfigModified}
+            onStrategyDetected={(detected) => setStrategy(detected.strategy)}
           />
         );
 
@@ -483,7 +526,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return (
           <Step7NtpPatch
             deviceIp={selectedDevice?.ip || ""}
+            onPatched={resetVerification}
             onNext={(server) => {
+              // Skipping after an earlier run drops the server from the check, so the check starts over
+              if (server !== ntpServer) resetVerification();
               audit?.logDetail("config", server === null ? "ntp_skipped" : "ntp_patched", 6, {
                 device_id: selectedDevice?.device_id,
                 ntp_server: server,
@@ -500,8 +546,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
           <Step8Verification
             deviceIp={selectedDevice?.ip || ""}
             deviceId={selectedDevice?.device_id || ""}
+            deviceName={selectedDevice?.name || "Device"}
             octIp={octIp}
             ntpServer={ntpServer}
+            hostsExpected={hostsStepNeeded}
             onNext={handleNext}
             onPrevious={handlePrevious}
             onSkip={() => {
@@ -550,23 +598,28 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
 
       {selectedDevice && <DeviceInfoHeader device={selectedDevice} rebootLocked={restoreRunning} />}
 
-      <div className="wizard-content-v2">
-        {wizardMode === "setup" && <ProgressTracker steps={steps} currentStep={currentStep} />}
-        {wizardMode === "restore" && (
-          <ProgressTracker steps={restoreTrackerSteps} currentStep={restoreStep} />
-        )}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentStep}
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -50 }}
-            transition={{ duration: 0.3 }}
-          >
-            {renderStep()}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      <WizardMemoryContext value={memory}>
+        <div className="wizard-content-v2">
+          {wizardMode === "setup" && <ProgressTracker steps={steps} currentStep={currentStep} />}
+          {wizardMode === "restore" && (
+            <ProgressTracker steps={restoreTrackerSteps} currentStep={restoreStep} />
+          )}
+          <AnimatePresence mode="wait">
+            {/* Only with the speaker: a step without it would be replaced at once and act without an address while it fades out */}
+            {selectedDevice && (
+              <motion.div
+                key={`${deviceId}-${currentStep}`}
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -50 }}
+                transition={{ duration: 0.3 }}
+              >
+                {renderStep()}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </WizardMemoryContext>
     </div>
   );
 }

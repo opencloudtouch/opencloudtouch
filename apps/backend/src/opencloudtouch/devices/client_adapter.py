@@ -773,9 +773,34 @@ class BoseDeviceClientAdapter(DeviceClient):
             logger.warning("Request %s failed on %s: %s", path, self.ip, e)
             raise DeviceConnectionError(self.ip, str(e)) from e
 
+    def _speaker_error(
+        self, response: httpx.Response, path: str, done: str | None = None
+    ) -> str | None:
+        """Log the speaker's ``<error>`` answer unless it is *done*; its value or None."""
+        try:  # rejections come as HTTP 500 <errors><error> or as an <error> root
+            error = next(ElementTree.fromstring(response.text).iter("error"), None)
+        except Exception:
+            error = None
+        if error is None:
+            return None
+        value = error.get("value", "")
+        if value == done:
+            return value
+        logger.warning(
+            "%s rejected by %s: HTTP %s, error %s %s: %.200s",
+            path,
+            self.ip,
+            response.status_code,
+            value,
+            error.get("name", ""),
+            error.text or "",
+        )
+        return value
+
     def _parse(self, response: httpx.Response, path: str):
         """Parse an XML answer; HTTP errors and unparsable bodies raise DeviceConnectionError."""
         if response.is_error:
+            self._speaker_error(response, path)
             raise DeviceConnectionError(self.ip, f"{path} HTTP {response.status_code}")
         try:
             return ElementTree.fromstring(response.text)
@@ -877,29 +902,27 @@ class BoseDeviceClientAdapter(DeviceClient):
         return StoredMusicBrowse(items, total=int(total) if total else None)
 
     async def _post_account(
-        self, path: str, server_udn: str, name: str, done_error: str | None = None
+        self, path: str, server_udn: str, name: str, done_error: str
     ) -> None:
         body = (
             f'<credentials source="STORED_MUSIC" displayName={quoteattr(name[:64])}>'
             f"<user>{xml_escape(server_udn)}/0</user><pass></pass></credentials>"
         )
         response = await self._send(path, body)
-        try:  # rejections come as HTTP 500 <errors><error> or as an <error> root
-            error = next(ElementTree.fromstring(response.text).iter("error"), None)
-        except Exception:
-            error = None
-        if error is not None and error.get("value") == done_error:
+        value = self._speaker_error(response, path, done_error)
+        if value == done_error:
             logger.info("%s on %s: error %s, already done", path, self.ip, done_error)
             return
-        if error is not None:
-            raise DeviceConnectionError(
-                self.ip, f"{path} error {error.get('value', '')}"
-            )
+        if value is not None:
+            raise DeviceConnectionError(self.ip, f"{path} error {value}")
         self._parse(response, path)
 
     async def register_media_server(self, server_udn: str, name: str) -> None:
-        """Register a server via setMusicServiceAccount (UDN case kept, decision 48)."""
-        await self._post_account("/setMusicServiceAccount", server_udn, name)
+        """Register a server via setMusicServiceAccount; 1024 (already there) is done.
+
+        The UDN's case is kept (decision 48).
+        """
+        await self._post_account("/setMusicServiceAccount", server_udn, name, "1024")
 
     async def remove_media_server(self, server_udn: str) -> None:
         """Remove a server via removeMusicServiceAccount; 1047 (already removed) is done."""
@@ -937,6 +960,7 @@ class BoseDeviceClientAdapter(DeviceClient):
         )
         response = await self._send("/storePreset", body)
         if response.is_error:
+            self._speaker_error(response, "/storePreset")
             raise DeviceConnectionError(
                 self.ip, f"/storePreset HTTP {response.status_code}"
             )

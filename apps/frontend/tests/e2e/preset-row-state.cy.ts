@@ -70,9 +70,15 @@ function mockCard(initial: Record<string, unknown>, presets: object[] = PRESETS)
 
 const row = (n: number) => cy.get(`[data-testid="preset-${n}"]`);
 
-function expectRow(n: number, state: "starting" | "playing" | "paused" | "idle") {
-  const text = { starting: "Startet…", playing: "Läuft", paused: "Pausiert", idle: null }[state];
-  for (const other of ["starting", "playing", "paused"] as const) {
+function expectRow(n: number, state: "starting" | "buffering" | "playing" | "paused" | "idle") {
+  const text = {
+    starting: "Startet…",
+    buffering: "Puffert…",
+    playing: "Läuft",
+    paused: "Pausiert",
+    idle: null,
+  }[state];
+  for (const other of ["starting", "buffering", "playing", "paused"] as const) {
     row(n).should(other === state ? "have.class" : "not.have.class", `pr--${other}`);
   }
   if (text) row(n).find(".pr-state").should("contain.text", text);
@@ -143,7 +149,7 @@ describe("Preset row state", () => {
 
     cy.then(() => push("now_playing", { ...playing2, state: "BUFFERING_STATE" }));
     cy.get(".np-station").should("have.text", "NDR 2 HD");
-    expectRow(2, "starting");
+    expectRow(2, "buffering");
     expectRow(1, "idle");
 
     cy.then(() => push("now_playing", { ...playing2, state: "PLAY_STATE", track: "Neu" }));

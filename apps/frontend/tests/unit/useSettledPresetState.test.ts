@@ -97,7 +97,7 @@ describe("useSettledPresetState", () => {
     wait(3000);
     feed(RESTART);
     wait(5000);
-    expect(seen).toEqual(["idle", "starting", "playing"]);
+    expect(seen).toEqual(["idle", "starting", "buffering", "playing"]);
   });
 
   it("a DLNA preset start ignores the early PLAY before its BUFFERING", () => {
@@ -116,7 +116,7 @@ describe("useSettledPresetState", () => {
       [400, "BUFFERING_STATE"],
       [600, "PLAY_STATE"],
     ]);
-    expect(seen).toEqual(["idle", "starting", "playing"]);
+    expect(seen).toEqual(["idle", "starting", "buffering", "playing"]);
   });
 
   it("a radio station restart (stream drop) does not leave playing", () => {
@@ -137,7 +137,7 @@ describe("useSettledPresetState", () => {
     const second = () => view.result.current.stateOf(2);
     expect(second()).toBe("starting");
     feed([[500, "BUFFERING_STATE"]], { matched: 2 });
-    expect(second()).toBe("starting");
+    expect(second()).toBe("buffering");
     feed([[1500, "PLAY_STATE"]], { matched: 2 });
     expect(second()).toBe("playing");
   });
@@ -161,9 +161,9 @@ describe("useSettledPresetState", () => {
     expect(seen).toEqual(["playing", "paused", "playing"]);
   });
 
-  it("buffering without a previous play shows starting", () => {
+  it("buffering without a previous play shows buffering", () => {
     const { view } = setup({ state: "BUFFERING_STATE" });
-    expect(view.result.current.stateOf(1)).toBe("starting");
+    expect(view.result.current.stateOf(1)).toBe("buffering");
   });
 
   it("a start ends after the timeout and then shows the speaker's state", () => {

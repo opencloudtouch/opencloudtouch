@@ -1,6 +1,7 @@
 /**
  * RestoreExecution - Step-by-step restore progress view
- * Props, hooks, effect, handlers, request mapping and t() keys unchanged. JSX/classes/icons only.
+ * The result is kept in the wizard memory: coming back from the check shows it and does not start the restore again.
+ * The speaker's restart often happens before "Continue": what is seen here goes to the check step (plan W7).
  * New keys (English defaults inline): restore.execution.running_hint, restore.execution.error_hint,
  * restore.execution.failed_title.
  */
@@ -11,15 +12,19 @@ import { translateStepLabel, translateStepMessage } from "../../utils/restoreMes
 import { useExecuteRestore } from "../../hooks/useRestore";
 import type {
   RestoreWizardRequest,
+  RestoreWizardResponse,
   RestoreStepResponse,
   BackupSetResponse,
 } from "../../api/restore";
 import { useEffect, type ReactElement } from "react";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
+import { useWizardState } from "../../hooks/useWizardState";
+import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
+import { isOfflineConnection } from "../../hooks/useDeviceEvents";
+import { formatBackupDate } from "../../utils/backupDate";
 
 interface RestoreExecutionProps {
-  readonly stepNumber: number;
   readonly deviceIp: string;
   readonly deviceId: string;
   readonly restoreType: "backup" | "clean";
@@ -50,7 +55,6 @@ const STATUS_ICONS: Record<string, ReactElement> = {
 };
 
 export default function RestoreExecution({
-  stepNumber,
   deviceIp,
   deviceId,
   restoreType,
@@ -59,10 +63,28 @@ export default function RestoreExecution({
   onPrevious,
   onRunningChange,
 }: Readonly<RestoreExecutionProps>) {
-  const { t } = useTranslation();
-  const { mutate: restore, data, isPending, error } = useExecuteRestore();
+  const { t, i18n } = useTranslation();
+  const { mutate: restore, data: runData, isPending, error } = useExecuteRestore();
+  const [savedData, setSavedData] = useWizardState<RestoreWizardResponse | null>(
+    "restore:result",
+    null
+  );
+  const data = runData ?? savedData;
+  const { subscribe } = useDeviceEventContext();
+  const [, setRestart] = useWizardState<"none" | "gone" | "back">("restore:restart", "none");
+
+  useEffect(
+    () =>
+      subscribe("connection", deviceId, (event) => {
+        if (isOfflineConnection(event.connection_state)) setRestart("gone");
+        else if (event.connection_state === "connected")
+          setRestart((seen) => (seen === "gone" ? "back" : seen));
+      }),
+    [deviceId, subscribe, setRestart]
+  );
 
   useEffect(() => {
+    if (savedData) return; // finished before: the user came back from the check
     const request: RestoreWizardRequest = {
       device_ip: deviceIp,
       device_id: deviceId,
@@ -79,8 +101,8 @@ export default function RestoreExecution({
         : null,
       skip_snapshot: false,
     };
-    restore(request);
-  }, [deviceIp, deviceId, restoreType, backupSet, restore]);
+    restore(request, { onSuccess: setSavedData });
+  }, [deviceIp, deviceId, restoreType, backupSet, restore, savedData, setSavedData]);
 
   useEffect(() => {
     onRunningChange?.(isPending);
@@ -88,11 +110,21 @@ export default function RestoreExecution({
 
   useEffect(() => () => onRunningChange?.(false), [onRunningChange]);
 
+  // A finished restore shows its result; going back to it does not run anything again
+  const finished = Boolean(data?.success) && !isPending;
+
   return (
     <WizardStep
-      stepNumber={stepNumber}
-      title={t("restore.execution.title", "Restoring Device")}
-      description={t("restore.execution.description", "Undoing all OCT modifications...")}
+      title={
+        finished
+          ? t("restore.execution.doneTitle")
+          : t("restore.execution.title", "Restoring Device")
+      }
+      description={
+        finished
+          ? undefined
+          : t("restore.execution.description", "Undoing all OCT modifications...")
+      }
       onPrevious={isPending ? undefined : onPrevious}
       onNext={data?.success ? () => onComplete(data.steps) : undefined}
       isNextDisabled={!data?.success}
@@ -142,44 +174,22 @@ export default function RestoreExecution({
       )}
 
       {data && (
-        <div className="restore-execution__steps">
-          {data.steps.map((step) => (
-            <div
-              key={step.name}
-              className={`restore-execution__step restore-execution__step--${step.status}`}
-            >
-              <span
-                className="restore-execution__icon"
-                role="img"
-                aria-label={t(`restore.status.${step.status}`, { defaultValue: step.status })}
-              >
-                {STATUS_ICONS[step.status] ?? Icon.Info(20)}
-              </span>
-              <span className="restore-execution__label">
-                {translateStepLabel(t, step.name, STEP_LABELS[step.name])}
-              </span>
-              <span className="restore-execution__message">{translateStepMessage(t, step)}</span>
-              {step.duration_seconds > 0 && (
-                <span className="restore-execution__duration">
-                  {step.duration_seconds.toFixed(1)}s
-                </span>
-              )}
-            </div>
-          ))}
+        <>
           {data.success ? (
             <output className="restore-execution__success wz-status wz-status--success">
               <span className="wz-icon" aria-hidden="true">
                 {Icon.CircleCheck(24)}
               </span>
-              <p>
-                {t(
-                  "restore.execution.success",
-                  "All steps completed successfully! Total: {{time}}s",
-                  {
-                    time: data.total_duration_seconds.toFixed(1),
-                  }
-                )}
-              </p>
+              <div className="wz-status-body">
+                <strong className="wz-status-title">{t("restore.completion.title")}</strong>
+                <p>
+                  {restoreType === "backup" && backupSet?.backup_date
+                    ? t("restore.execution.doneFromBackup", {
+                        when: formatBackupDate(backupSet.backup_date, i18n.language),
+                      })
+                    : t("restore.execution.doneClean")}
+                </p>
+              </div>
             </output>
           ) : (
             <div className="restore-execution__failed wz-status wz-status--error" role="alert">
@@ -194,7 +204,41 @@ export default function RestoreExecution({
               </div>
             </div>
           )}
-        </div>
+          {/* The log of the steps: open after a restore, its facts in the technical voice */}
+          <details className="restore-execution__log" open>
+            <summary>
+              <span aria-hidden="true">{Icon.FileText(18)}</span>
+              {t("restore.execution.logSummary", { count: data.steps.length })}
+            </summary>
+            <div className="restore-execution__steps">
+              {data.steps.map((step) => (
+                <div
+                  key={step.name}
+                  className={`restore-execution__step restore-execution__step--${step.status}`}
+                >
+                  <span
+                    className="restore-execution__icon"
+                    role="img"
+                    aria-label={t(`restore.status.${step.status}`, { defaultValue: step.status })}
+                  >
+                    {STATUS_ICONS[step.status] ?? Icon.Info(20)}
+                  </span>
+                  <span className="restore-execution__label">
+                    {translateStepLabel(t, step.name, STEP_LABELS[step.name])}
+                  </span>
+                  <span className="restore-execution__message">
+                    {translateStepMessage(t, step)}
+                  </span>
+                  {step.duration_seconds > 0 && (
+                    <span className="restore-execution__duration">
+                      {step.duration_seconds.toFixed(1)}s
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        </>
       )}
     </WizardStep>
   );

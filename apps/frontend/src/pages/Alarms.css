@@ -25,20 +25,26 @@
   gap: var(--space-sm);
 }
 
-/* weekday toggle: a checkbox kept in the tab order, drawn as a round chip */
-.al-day {
-  position: relative;
-  flex: 1 0 var(--touch-target-min);
-  min-width: 0;
+/* title row: the single primary action sits next to the page title */
+.al-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
 }
-.al-day-in {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
+.al-zone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+/* two-way segmented control: Once / Weekdays */
+.al-seg {
+  display: flex;
+  gap: var(--space-sm);
+}
+.al-seg .al-dur {
+  flex: 1 1 0;
 }
 .al-chip {
   box-sizing: border-box;
@@ -54,14 +60,20 @@
   font-size: var(--fs-small);
   font-weight: 500;
 }
-.al-day-in:checked + .al-chip,
+.al-chip[aria-pressed="true"],
 .al-chip[data-on="true"] {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-text-primary);
   font-weight: 700;
 }
-.al-day-in:focus-visible + .al-chip {
+/* weekday toggle: a round button, state by fill and aria-pressed */
+.al-chip--btn {
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.al-chip--btn:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -195,8 +207,21 @@
   gap: var(--space-sm);
 }
 .al-once {
-  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-pill);
+  color: var(--color-text-primary);
   font-size: var(--fs-small);
+}
+.al-fact--device {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
 }
 
 /* time of day: two selects, hours and minutes, round lists like every dropdown */
@@ -244,12 +269,6 @@
 .al-fact--main {
   color: var(--color-text-primary);
   font-weight: var(--font-weight-bold);
-}
-.al-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-sm);
 }
 .al-switch-text--start {
   align-items: flex-start;

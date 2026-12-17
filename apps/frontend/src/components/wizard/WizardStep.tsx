@@ -6,7 +6,6 @@ import { Icon } from "./Icon";
 import "./wizard-base.css"; // replaces WizardStep.css
 
 export interface WizardStepProps {
-  stepNumber: number;
   title: string;
   description?: string;
   children: ReactNode;
@@ -22,10 +21,11 @@ export interface WizardStepProps {
   isLoading?: boolean;
   /** Explanatory text for why 'Next' is disabled. Shown as tooltip + hint. */
   nextDisabledReason?: string;
+  /** Why Back is locked while an action runs (shown with a lock icon beside the buttons). */
+  previousDisabledReason?: string;
 }
 
 export default function WizardStep({
-  stepNumber,
   title,
   description,
   children,
@@ -40,6 +40,7 @@ export default function WizardStep({
   isPreviousDisabled = false,
   isLoading = false,
   nextDisabledReason,
+  previousDisabledReason,
 }: Readonly<WizardStepProps>) {
   const { t } = useTranslation();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -51,6 +52,7 @@ export default function WizardStep({
   const labelNext = nextLabel ?? t("setup.next");
   const labelPrev = previousLabel ?? t("setup.back");
   const labelSkip = skipLabel ?? t("setup.skip");
+  const backLocked = Boolean(onPrevious) && (isPreviousDisabled || isLoading);
 
   return (
     <motion.div
@@ -61,7 +63,6 @@ export default function WizardStep({
       transition={{ duration: 0.3 }}
     >
       <div className="wizard-step-header">
-        <div className="wizard-step-number">{t("setup.stepLabel", { step: stepNumber })}</div>
         <h2 ref={titleRef} tabIndex={-1} className="wizard-step-title">
           {title}
         </h2>
@@ -86,6 +87,7 @@ export default function WizardStep({
             onClick={onPrevious}
             disabled={isPreviousDisabled || isLoading}
             aria-label={labelPrev}
+            aria-describedby={backLocked ? "wizard-back-locked" : undefined}
           >
             {Icon.ArrowLeft()} {labelPrev}
           </button>
@@ -131,6 +133,11 @@ export default function WizardStep({
           )}
         </div>
       </div>
+      {backLocked && (
+        <p id="wizard-back-locked" className="wizard-back-locked">
+          {Icon.Lock(16)} <span>{previousDisabledReason ?? t("setup.backLocked")}</span>
+        </p>
+      )}
     </motion.div>
   );
 }

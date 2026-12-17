@@ -77,9 +77,16 @@ export interface DiscoveryEvent {
   data: unknown;
 }
 
+/** A speaker the search found but could not read. The event carries the address, a name only if the backend adds one. */
+export interface FailedDevice {
+  ip: string;
+  name?: string;
+}
+
 export interface DiscoveryState {
   isDiscovering: boolean;
   devicesFound: Device[];
+  failedDevices: FailedDevice[];
   completed: boolean;
   error: string | null;
   /** "alreadyRunning": the backend refused because a scan is running; "failed": anything else. */
@@ -108,6 +115,7 @@ export function useDiscoveryStream() {
   const [state, setState] = useState<DiscoveryState>({
     isDiscovering: false,
     devicesFound: [],
+    failedDevices: [],
     completed: false,
     error: null,
     errorKind: null,
@@ -125,6 +133,7 @@ export function useDiscoveryStream() {
     setState({
       isDiscovering: true,
       devicesFound: [],
+      failedDevices: [],
       completed: false,
       error: null,
       errorKind: null,
@@ -173,11 +182,21 @@ export function useDiscoveryStream() {
 
     // Handle device_failed event
     eventSource.addEventListener("device_failed", (e: MessageEvent) => {
-      const data = safeParse<unknown>(e.data, "device_failed");
+      const data = safeParse<{ ip?: unknown; name?: unknown }>(e.data, "device_failed");
       if (!data) return;
       console.warn("[SSE] Device failed:", data);
 
-      setState(countStat("failed"));
+      const failed: FailedDevice | null =
+        typeof data.ip === "string" && data.ip
+          ? { ip: data.ip, ...(typeof data.name === "string" && data.name && { name: data.name }) }
+          : null;
+      setState((prev) => ({
+        ...countStat("failed")(prev),
+        failedDevices:
+          failed && !prev.failedDevices.some((f) => f.ip === failed.ip)
+            ? [...prev.failedDevices, failed]
+            : prev.failedDevices,
+      }));
     });
 
     // Handle completed event

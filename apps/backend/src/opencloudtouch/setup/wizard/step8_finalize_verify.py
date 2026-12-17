@@ -298,6 +298,7 @@ class Step8FinalizeVerifyMixin:
         device_id: str,
         expected_oct_ip: str,
         expected_ntp_server: str | None = None,
+        hosts_expected: bool = False,
     ) -> dict:
         """Comprehensive post-setup health check. Read-only, never modifies device.
 
@@ -310,7 +311,11 @@ class Step8FinalizeVerifyMixin:
         """
         for attempt in range(1, _FLUSH_ATTEMPTS + 1):
             checks = await self._verify_pass(
-                device_ip, device_id, expected_oct_ip, expected_ntp_server
+                device_ip,
+                device_id,
+                expected_oct_ip,
+                expected_ntp_server,
+                hosts_expected,
             )
             failed_names = {c["name"] for c in checks if not c["passed"]}
             if (
@@ -344,8 +349,13 @@ class Step8FinalizeVerifyMixin:
         device_id: str,
         expected_oct_ip: str,
         expected_ntp_server: str | None,
+        hosts_expected: bool = False,
     ) -> list[dict]:
-        """One read-only pass over all verify checks."""
+        """One read-only pass over all verify checks.
+
+        The hosts checks run only when the hosts redirect is expected or an OCT block
+        exists; otherwise they are left out entirely.
+        """
         checks: list[dict] = []
 
         def _add(name: str, passed: bool, message: str, details: dict | None = None):
@@ -368,11 +378,15 @@ class Step8FinalizeVerifyMixin:
                 self._check_config_files_identical(_add)
                 await self._check_bmx_url(ssh, _add)
                 hosts_content = await self._read_hosts(ssh)
-                has_oct_block = self._check_hosts_oct_block(hosts_content, _add)
-                self._check_hosts_domains(hosts_content, has_oct_block, _add)
-                self._check_hosts_ip(
-                    hosts_content, has_oct_block, expected_oct_ip, _add
-                )
+                if (
+                    hosts_expected
+                    or SoundTouchHostsService.OCT_MARKER_START in hosts_content
+                ):
+                    has_oct_block = self._check_hosts_oct_block(hosts_content, _add)
+                    self._check_hosts_domains(hosts_content, has_oct_block, _add)
+                    self._check_hosts_ip(
+                        hosts_content, has_oct_block, expected_oct_ip, _add
+                    )
                 sys_exists = await self._check_system_config_present(ssh, _add)
                 await self._check_system_config_uuid(ssh, sys_exists, device_uuid, _add)
                 if expected_ntp_server:
@@ -832,6 +846,7 @@ async def wizard_verify_setup(
         request.device_id,
         request.expected_oct_ip,
         request.expected_ntp_server,
+        request.hosts_expected,
     )
 
     return VerifySetupResponse(

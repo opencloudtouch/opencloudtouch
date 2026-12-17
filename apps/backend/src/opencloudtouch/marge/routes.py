@@ -10,6 +10,7 @@ from defusedxml.ElementTree import fromstring as parse_xml_string
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 
+from opencloudtouch.core.base_url import bind_request_base
 from opencloudtouch.core.dependencies import (
     get_marge_service,
     get_stereo_pair_service,
@@ -43,7 +44,7 @@ from opencloudtouch.marge.xml_builder import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["marge"])
+router = APIRouter(tags=["marge"], dependencies=[Depends(bind_request_base)])
 
 _MEDIA_XML = "application/xml"
 _MEDIA_STREAMING_XML = "application/vnd.bose.streaming-v1.2+xml"

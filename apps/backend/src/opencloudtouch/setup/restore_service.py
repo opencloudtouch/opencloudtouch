@@ -54,11 +54,13 @@ _ARCHIVE_PREFIX_SEARCH_AWK = (
 _ARCHIVE_SCAN_TIMEOUT_SECONDS = 300.0
 
 # Filename patterns:
-# Modern: soundtouch-{device_id}-{date}-{volume}.tar (uncompressed) or .tgz (older, gzip)
-# Modern pre-restore: soundtouch-{device_id}-{date}-pre-restore-{volume}.tar|.tgz
+# Modern: soundtouch-{device_id}-{YYYYMMDD}-{HHMMSS}-{volume}.tar; older backups carry only the date
+# (soundtouch-{device_id}-{YYYYMMDD}-{volume}.tar) or are gzip (.tgz). backup_date is "YYYYMMDD[-HHMMSS]".
+# Modern pre-restore: soundtouch-{device_id}-{date}[-{time}]-pre-restore-{volume}.tar|.tgz
 # Legacy: soundtouch-{volume}.tar|.tgz
 _MODERN_RE = re.compile(
-    r"^soundtouch-([A-Za-z0-9]+)-(\d{8})-(pre-restore-)?(rootfs|nv|update|config)\.(?:tar|tgz)$"
+    r"^soundtouch-([A-Za-z0-9]+)-(\d{8}(?:-\d{6})?)-(pre-restore-)?"
+    r"(rootfs|nv|update|config)\.(?:tar|tgz)$"
 )
 _LEGACY_RE = re.compile(r"^soundtouch-(rootfs|nv|update|config)\.(?:tar|tgz)$")
 
@@ -180,7 +182,7 @@ class RestoreService:
 
     @staticmethod
     def _group_into_sets(files: list[BackupFileInfo]) -> list:
-        """Group backup files into BackupSets by device_id + date.
+        """Group backup files into BackupSets by device_id + backup_date (date, and time if named).
 
         If the same volume exists as plain .tar and as gzip .tgz (the format changed between two
         backups of the same day), only one file per volume is kept: the .tar is preferred.
@@ -254,17 +256,23 @@ class RestoreService:
 
         selected = self._select_backup_set(sets, device_id)
 
-        # Validate only the archives that would be restored: each check lists a whole archive on
-        # the slow device CPU (about 30 s for the 140 MB rootfs), so the other sets are not read.
+        # Validate only the archives the user can choose to restore: the sets of the selected device
+        # (each check lists a whole archive on the slow device CPU), so other devices' sets are not read.
         if selected is not None:
-            has_config_archive = any(f.volume_type == "config" for f in selected.files)
+            choosable = [selected]
+            if not selected.is_legacy:
+                choosable = [s for s in sets if s.device_id == selected.device_id]
             async with ssh_operation(device_ip, "validate-archives") as ssh:
-                for file_info in selected.files:
-                    # the restore reads the small config archive instead of the rootfs archive, so the
-                    # 140 MB rootfs archive is not listed (about 30 s) when a config archive exists
-                    if file_info.volume_type == "rootfs" and has_config_archive:
-                        continue
-                    await self._validate_archive(ssh, file_info)
+                for backup_set in choosable:
+                    has_config_archive = any(
+                        f.volume_type == "config" for f in backup_set.files
+                    )
+                    for file_info in backup_set.files:
+                        # the restore reads the small config archive instead of the rootfs archive, so
+                        # the 140 MB rootfs archive is not listed (about 30 s) when a config archive exists
+                        if file_info.volume_type == "rootfs" and has_config_archive:
+                            continue
+                        await self._validate_archive(ssh, file_info)
 
         error = None
         if selected is None:

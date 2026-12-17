@@ -559,9 +559,7 @@ class TestBuildCleanLines:
     def test_removes_bare_bose_domain_entries(self, service):
         """Bare Bose domain entries outside OCT block are also removed."""
         content = (
-            "127.0.0.1 localhost\n"
-            "1.2.3.4 bose.vtuner.com\n"
-            "5.6.7.8 streaming.bose.com\n"
+            "127.0.0.1 localhost\n1.2.3.4 bose.vtuner.com\n5.6.7.8 streaming.bose.com\n"
         )
         all_domains = (
             service.VTUNER_HOSTS + service.REQUIRED_HOSTS + service.OPTIONAL_HOSTS
@@ -669,3 +667,38 @@ class TestEnsureBackup:
         calls = [c[0][0] for c in mock_ssh.execute.call_args_list]
         cp_calls = [c for c in calls if c.startswith("cp")]
         assert len(cp_calls) == 1
+
+
+class TestUpdateOctAddress:
+    """The wizard moves an existing OCT block to OCT's new address, never creates one."""
+
+    _BLOCK = (
+        "127.0.0.1 localhost\n\n# OCT-START\n"
+        "10.0.0.1\tbose.vtuner.com\t# OpenCloudTouch redirect\n# OCT-END\n"
+    )
+
+    @pytest.mark.asyncio
+    async def test_rewrites_the_ip_of_an_existing_block(self, service, mock_ssh):
+        mock_ssh.execute.return_value = _ok(self._BLOCK)
+        service._write_hosts = AsyncMock()
+
+        assert await service.update_oct_address("192.168.1.9") is True
+
+        written = service._write_hosts.await_args.args[0]
+        assert "192.168.1.9\tbose.vtuner.com\t# OpenCloudTouch redirect" in written
+        assert "10.0.0.1" not in written
+        assert "127.0.0.1 localhost" in written
+
+    @pytest.mark.asyncio
+    async def test_creates_no_block(self, service, mock_ssh):
+        mock_ssh.execute.return_value = _ok("127.0.0.1 localhost\n")
+        service._write_hosts = AsyncMock()
+
+        assert await service.update_oct_address("192.168.1.9") is False
+
+        service._write_hosts.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_a_hostname_touches_nothing(self, service, mock_ssh):
+        assert await service.update_oct_address("oct.local") is False
+        mock_ssh.execute.assert_not_awaited()

@@ -14,6 +14,8 @@ import {
   prevTrack,
   selectSource,
   playRecent,
+  getRecents,
+  playRecentItem,
 } from "../../../src/api/devices";
 
 describe("Devices API Client", () => {
@@ -473,6 +475,33 @@ describe("Devices API Client", () => {
       await expect(playRecent("device123")).resolves.toEqual(item);
 
       expect(mockFetch).toHaveBeenCalledWith("/api/devices/device123/play-recent", {
+        method: "POST",
+      });
+    });
+  });
+
+  describe("getRecents", () => {
+    it("returns OCT's recents of the device", async () => {
+      const recents = [{ id: 1, name: "Radio" }];
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => recents });
+
+      await expect(getRecents("device123")).resolves.toEqual(recents);
+      expect(mockFetch).toHaveBeenCalledWith("/api/devices/device123/recents");
+    });
+
+    it("throws when OCT answers with an error", async () => {
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+      await expect(getRecents("device123")).rejects.toThrow();
+    });
+  });
+
+  describe("playRecentItem", () => {
+    it("posts to the chosen recent and returns the started item", async () => {
+      const item = { device_id: "device123", source: "TUNEIN", location: "/s1", name: "Radio" };
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => item });
+
+      await expect(playRecentItem("device123", 7)).resolves.toEqual(item);
+      expect(mockFetch).toHaveBeenCalledWith("/api/devices/device123/recents/7/play", {
         method: "POST",
       });
     });

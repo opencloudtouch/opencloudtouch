@@ -139,6 +139,19 @@ body.dlg-scroll-lock .app-main {
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+.dlg-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--warning-color);
+  border-radius: var(--border-radius-md);
+}
+.dlg-notice > span {
+  display: flex;
+  flex: none;
+  color: var(--warning-color);
+}
 .dlg-actions {
   flex: none;
   display: flex;

@@ -2,7 +2,7 @@
  * Tests for BackupScan component — scan results display
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { expectNoRawText } from "./helpers/translatedError";
 
@@ -32,7 +32,6 @@ let mockError: Error | null = null;
 
 describe("BackupScan", () => {
   const defaultProps = {
-    stepNumber: 2,
     deviceIp: "192.168.1.100",
     deviceId: "ABC123",
     onBackupSelected: vi.fn(),
@@ -99,8 +98,10 @@ describe("BackupScan", () => {
     };
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     const { container } = render(<BackupScan {...defaultProps} />);
-    expect(container.textContent).toContain("Backup found");
-    expect(container.textContent).toContain("rootfs");
+    // one usable backup: no choice, one row that says it will be used
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(container.textContent).toContain("2026-01-15");
+    expect(screen.getByText(/This backup will be used/)).toBeInTheDocument();
   });
 
   it("shows mismatch warning for files with validation warnings", async () => {
@@ -146,7 +147,7 @@ describe("BackupScan", () => {
     },
   ];
 
-  it("shows the message of an invalid archive and disables 'Use This Backup'", async () => {
+  it("says in words why the only backup cannot be used and offers the clean restore", async () => {
     mockScanData = {
       usb_mounted: true,
       error: null,
@@ -158,11 +159,13 @@ describe("BackupScan", () => {
       },
     };
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
-    const { container } = render(<BackupScan {...defaultProps} />);
-    expect(container.querySelector(".backup-scan__mismatch--invalid")).not.toBeNull();
-    expect(
-      screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
-    ).toBeDisabled();
+    render(<BackupScan {...defaultProps} />);
+    const radio = screen.getByRole("radio", { name: /Not usable/ });
+    expect(radio).toBeDisabled();
+    expect(radio).toHaveAccessibleDescription("Archive is corrupt or unreadable");
+    expect(screen.getByText("No usable backup")).toBeInTheDocument();
+    expect(screen.getByText(/Choose the clean restore/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
   it("keeps the button enabled when the archives are only unverified (warning)", async () => {
@@ -187,8 +190,100 @@ describe("BackupScan", () => {
     };
     const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
     render(<BackupScan {...defaultProps} />);
-    expect(
-      screen.getByRole("button", { name: /use this backup|restore.backup_scan.use_backup/i })
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  });
+
+  // W8A: two backups of one day are two sets; the user picks one by date and time
+  const setOf = (date: string | null, deviceId: string | null = "ABC123") => ({
+    device_id: deviceId,
+    backup_date: date,
+    is_legacy: deviceId === null,
+    is_match: false,
+    files: [
+      {
+        filename: `soundtouch-${deviceId}-${date}-nv.tar`,
+        file_path: `/media/sda1/oct-backup/soundtouch-${deviceId}-${date}-nv.tar`,
+        volume_type: "persistent",
+        validation_status: "valid",
+        validation_message: "",
+        size_bytes: 0,
+      },
+    ],
+  });
+
+  it("offers backups as radio rows, newest first and preselected, and tells date-only ones apart", async () => {
+    const newest = setOf("20261215-174500");
+    mockScanData = {
+      usb_mounted: true,
+      error: null,
+      selected_set: { ...newest, is_match: true },
+      all_sets: [
+        setOf("20261215"),
+        setOf("20261215-090000"),
+        newest,
+        setOf("20261215-120000", "OTHER"),
+      ],
+    };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+
+    const group = screen.getByRole("radiogroup", { name: "Backup to restore from" });
+    const rows = within(group).getAllByRole("radio");
+    // newest first; the other device's set is not offered; the old date-only set has no invented time
+    expect(rows.map((r) => r.closest("label")?.textContent)).toEqual([
+      expect.stringMatching(/12\/15\/2026, 05:45 PM UTC.*Newest/),
+      expect.stringMatching(/12\/15\/2026, 09:00 AM UTC/),
+      expect.stringMatching(/12\/15\/2026.*Date only.*Time not stored/),
+    ]);
+    expect(rows[0]).toBeChecked();
+
+    fireEvent.click(rows[1]!);
+    expect(rows[1]).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(defaultProps.onBackupSelected).toHaveBeenCalledWith(
+      expect.objectContaining({ backup_date: "20261215-090000" })
+    );
+  });
+
+  it("does not offer a corrupt backup and preselects the newest usable one", async () => {
+    const broken = {
+      ...setOf("20261215-174500"),
+      files: [
+        {
+          filename: "x-nv.tar",
+          file_path: "/m/x-nv.tar",
+          volume_type: "persistent",
+          validation_status: "invalid",
+          validation_message: "Archive is corrupt or unreadable",
+          validation_code: "archive_corrupt",
+        },
+      ],
+    };
+    const good = setOf("20261215-090000");
+    mockScanData = {
+      usb_mounted: true,
+      error: null,
+      selected_set: broken,
+      all_sets: [broken, good],
+    };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+
+    expect(screen.getByRole("radio", { name: /Not usable/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /09:00 AM/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(defaultProps.onBackupSelected).toHaveBeenCalledWith(good);
+  });
+
+  it("shows the size and the date and time of a single backup without a choice", async () => {
+    const only = setOf("20261215-174500");
+    only.files[0]!.size_bytes = 2.1 * 1024 * 1024;
+    mockScanData = { usb_mounted: true, error: null, selected_set: only, all_sets: [only] };
+    const { default: BackupScan } = await import("../../src/components/wizard/BackupScan");
+    render(<BackupScan {...defaultProps} />);
+
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.getByText(/12\/15\/2026, 05:45 PM UTC/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.1 MB · This backup will be used/)).toBeInTheDocument();
   });
 });

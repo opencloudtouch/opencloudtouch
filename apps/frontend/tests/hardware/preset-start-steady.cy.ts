@@ -14,7 +14,7 @@ const configured = !!octUrl && !!deviceId && preset >= 1 && preset <= 6;
 
 const SAMPLE_MS = 200;
 const OBSERVE_MS = 30000;
-const ROW_STATES = ["playing", "paused", "starting", "failed", "saving"];
+const ROW_STATES = ["playing", "paused", "starting", "buffering", "failed", "saving"];
 
 const api = (path: string) => `${octUrl}/api/devices/${encodeURIComponent(deviceId)}${path}`;
 const rowState = (row: Element | null) =>
@@ -36,7 +36,7 @@ const rowSelector = `[data-testid="preset-${preset}"]`;
     cy.request("POST", api("/key?key=PAUSE&state=both"));
   });
 
-  it("shows starting, then playing, and nothing else", () => {
+  it("shows starting, buffering, then playing, and nothing else", () => {
     cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
     cy.get(rowSelector, { timeout: 20000 }).should("exist");
 
@@ -85,7 +85,7 @@ const rowSelector = `[data-testid="preset-${preset}"]`;
     cy.then(() => {
       const seen = samples.filter((s, i) => s !== samples[i - 1]);
       cy.log(`row states: ${seen.join(" -> ")} (${samples.length} samples)`);
-      expect(seen.join(" "), "observed row states").to.match(/^(starting )?playing$/);
+      expect(seen.join(" "), "observed row states").to.match(/^(starting )?(buffering )?playing$/);
       const since = states.filter((s) => s.at >= clickedAt);
       cy.log(`speaker: ${since.map((s) => `${s.at - clickedAt} ms ${s.state}`).join(", ")}`);
       cy.log(`row playing after ${playingAt - clickedAt} ms`);

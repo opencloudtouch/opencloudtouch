@@ -1,19 +1,26 @@
 /**
  * BackupScan - Display scan results and backup set selection
- * Props, hooks, effect, handlers and t() keys unchanged. JSX/classes/icons only.
+ * Several backups of the selected device are offered by date and time (newest first).
  */
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
+import RadioRows, { type RadioRow } from "./RadioRows";
 import "./RestoreSteps.css";
 import { translateValidationMessage } from "../../utils/restoreMessages";
 import { useScanBackups } from "../../hooks/useRestore";
 import type { ScanBackupsResponse, BackupSetResponse } from "../../api/restore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { userErrorMessage } from "../../utils/errorMessages";
 
+import { formatBackupDate, hasBackupTime } from "../../utils/backupDate";
+import { formatBytes } from "../../utils/formatBytes";
+
+/** The first corrupt or empty archive of a backup: such a backup cannot be restored. */
+const invalidFile = (set: BackupSetResponse) =>
+  set.files.find((f) => f.validation_status === "invalid");
+
 interface BackupScanProps {
-  readonly stepNumber: number;
   readonly deviceIp: string;
   readonly deviceId: string;
   readonly onBackupSelected: (backupSet: BackupSetResponse) => void;
@@ -21,36 +28,87 @@ interface BackupScanProps {
 }
 
 export default function BackupScan({
-  stepNumber,
   deviceIp,
   deviceId,
   onBackupSelected,
   onPrevious,
 }: Readonly<BackupScanProps>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { mutate: scan, data, isPending, error } = useScanBackups();
 
   useEffect(() => {
     scan({ device_ip: deviceIp, device_id: deviceId });
   }, [deviceIp, deviceId, scan]);
 
+  const [chosenDate, setChosenDate] = useState<string | null>(null);
+
   const scanResult = data as ScanBackupsResponse | undefined;
-  // A corrupt or empty archive must not be restored: the button stays disabled until another backup is chosen
-  const hasInvalidFile =
-    scanResult?.selected_set?.files.some((f) => f.validation_status === "invalid") ?? false;
+  const selected = scanResult?.selected_set ?? null;
+  // Every backup of the selected device can be chosen (the server validated them all), newest first
+  const offered =
+    selected && !selected.is_legacy
+      ? (scanResult?.all_sets ?? [])
+          .filter((s) => s.device_id === selected.device_id)
+          .sort((a, b) => (b.backup_date ?? "").localeCompare(a.backup_date ?? ""))
+      : [];
+  const sets = offered.length > 0 ? offered : selected ? [selected] : [];
+  const usable = sets.filter((s) => !invalidFile(s));
+  // The server's choice if it can be restored, else the newest usable one
+  const preselected = usable.find((s) => s.backup_date === selected?.backup_date) ?? usable[0];
+  // A corrupt or empty archive cannot be chosen; with none left there is no way on but the clean restore
+  const chosen = usable.find((s) => s.backup_date === chosenDate) ?? preselected;
+  const newest = sets.length > 1 ? usable[0] : undefined;
+
+  const rowOf = (set: BackupSetResponse): RadioRow => {
+    const broken = invalidFile(set);
+    const bytes = set.files.reduce((sum, f) => sum + (f.size_bytes ?? 0), 0);
+    const warnings = set.files.filter((f) => f.validation_status === "warning");
+    const facts = [
+      bytes > 0 ? formatBytes(bytes, i18n.language) : "",
+      hasBackupTime(set.backup_date) || !set.backup_date
+        ? ""
+        : t("restore.backup_scan.timeNotStored"),
+      set.files.some((f) => f.is_pre_restore) ? t("restore.backup_scan.preRestore") : "",
+      ...warnings.map((f) => translateValidationMessage(t, f)),
+    ].filter(Boolean);
+    let tag: RadioRow["tag"];
+    if (broken) tag = { text: t("restore.backup_scan.unusable"), tone: "err" };
+    else if (set === newest) tag = { text: t("restore.backup_scan.newest"), tone: "ok" };
+    else if (set.is_legacy) tag = { text: t("restore.backup_scan.legacy"), tone: "mute" };
+    else if (set.backup_date && !hasBackupTime(set.backup_date))
+      tag = { text: t("restore.backup_scan.dateOnly"), tone: "mute" };
+    return {
+      id: set.backup_date ?? "",
+      title: formatBackupDate(set.backup_date, i18n.language),
+      tag,
+      sub: facts.join(" · "),
+      disabled: Boolean(broken),
+      reason: broken && (
+        <>
+          <span aria-hidden="true">{Icon.CircleX(14)}</span>
+          {translateValidationMessage(t, broken)}
+        </>
+      ),
+    };
+  };
+  const onlyOne = sets.length === 1 && usable.length === 1;
+  let title = t("restore.backup_scan.title", "Scanning for Backups");
+  if (sets.length > 0) {
+    title = t(onlyOne ? "restore.backup_scan.singleTitle" : "restore.backup_scan.pickTitle");
+  }
 
   return (
     <WizardStep
-      stepNumber={stepNumber}
-      title={t("restore.backup_scan.title", "Scanning for Backups")}
-      description={t("restore.backup_scan.description", "Searching USB stick for backup files...")}
-      onPrevious={onPrevious}
-      onNext={
-        scanResult?.selected_set ? () => onBackupSelected(scanResult.selected_set!) : undefined
+      title={title}
+      description={
+        sets.length > 0
+          ? undefined
+          : t("restore.backup_scan.description", "Searching USB stick for backup files...")
       }
-      isNextDisabled={!scanResult?.selected_set || hasInvalidFile}
+      onPrevious={onPrevious}
+      onNext={() => chosen && onBackupSelected(chosen)}
+      isNextDisabled={!chosen}
       isLoading={isPending}
-      nextLabel={t("restore.backup_scan.use_backup", "Use This Backup")}
     >
       {isPending && (
         <div className="backup-scan__loading wz-status" role="status" aria-live="polite">
@@ -113,33 +171,43 @@ export default function BackupScan({
         </div>
       )}
 
-      {scanResult?.selected_set && (
+      {sets.length > 0 && (
         <div className="backup-scan__result">
-          <h3>
-            <span className="wz-icon" aria-hidden="true">
-              {Icon.CircleCheck()}
-            </span>
-            {t("restore.backup_scan.found", "Backup found")}
-            {scanResult.selected_set.is_legacy && ` (${t("restore.backup_scan.legacy", "legacy")})`}
-          </h3>
-          <ul>
-            {scanResult.selected_set.files.map((f) => (
-              <li key={f.filename}>
-                <strong>{f.volume_type}</strong>{" "}
-                <span className="backup-scan__filename">{f.filename}</span>
-                {(f.validation_status === "warning" || f.validation_status === "invalid") && (
-                  <span
-                    className={`backup-scan__mismatch${f.validation_status === "invalid" ? " backup-scan__mismatch--invalid" : ""}`}
-                  >
-                    <span className="wz-icon" aria-hidden="true">
-                      {Icon.Alert(18)}
-                    </span>
-                    <span>{translateValidationMessage(t, f)}</span>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
+          {onlyOne ? (
+            <div className="wz-radio wz-radio--static">
+              <span className="wz-icon" aria-hidden="true">
+                {Icon.ArchiveRestore(20)}
+              </span>
+              <span className="wz-radio-text">
+                <span className="wz-radio-title">{rowOf(sets[0]!).title}</span>
+                <span className="wz-radio-sub">
+                  {[rowOf(sets[0]!).sub, t("restore.backup_scan.usedAsIs")]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+            </div>
+          ) : (
+            <RadioRows
+              label={t("restore.backup_scan.groupLabel")}
+              rows={sets.map(rowOf)}
+              value={chosen?.backup_date ?? ""}
+              onChange={setChosenDate}
+            />
+          )}
+          {usable.length === 0 && (
+            <div className="wz-status wz-status--warning" role="status">
+              <span className="wz-icon" aria-hidden="true">
+                {Icon.Alert()}
+              </span>
+              <div className="wz-status-body">
+                <strong className="wz-status-title">
+                  {t("restore.backup_scan.noneUsableTitle")}
+                </strong>
+                <p>{t("restore.backup_scan.noneUsable")}</p>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </WizardStep>

@@ -1,12 +1,14 @@
 """Unit tests for StartupCheck service."""
 
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
 import respx
 
+from opencloudtouch.core.config import AppConfig
+from opencloudtouch.devices import marge_url
 from opencloudtouch.devices.repository import Device
 from opencloudtouch.devices.startup_check import StartupCheck
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
@@ -29,6 +31,12 @@ INFO_XML_UNCONFIGURED = """\
   <components/>
   <margeURL>https://streaming.bose.com</margeURL>
 </info>"""
+
+
+@pytest.fixture(autouse=True)
+def _oct_port(monkeypatch):
+    # the margeURLs carry OCT's port 7777; keep a local .env port out of the comparison
+    monkeypatch.setattr(marge_url, "get_config", lambda: AppConfig(port=7777))
 
 
 def _make_device(
@@ -183,6 +191,17 @@ async def test_startup_check_handles_malformed_xml(mock_repo):
         ("https://example.net/streaming.bose.com", None),
     ],
 )
-def test_determine_status_compares_the_marge_host(marge_url, expected):
+async def test_determine_status_compares_the_marge_host(marge_url, expected):
     """Only the exact host counts, not a host or path that merely contains it."""
-    assert StartupCheck._determine_status(marge_url) == expected
+    assert await StartupCheck._determine_status(marge_url) == expected
+
+
+async def test_determine_status_accepts_this_octs_own_address():
+    """Without a hosts redirect the margeURL names OCT's address itself."""
+    with patch(
+        "opencloudtouch.devices.marge_url.points_at_this_oct",
+        new=AsyncMock(return_value=True),
+    ):
+        assert await StartupCheck._determine_status("http://192.168.1.5:7777") == (
+            "configured"
+        )

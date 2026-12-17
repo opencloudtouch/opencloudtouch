@@ -5,6 +5,7 @@
  * offline and coming back on the live event stream, then the read-only diagnosis agrees (a
  * clean restore must show the Bose service address again, which a speaker reports only after
  * the reboot). Every state is recorded in the wizard audit log ("restore_operation").
+ * A restart seen by the execution step before "Continue" counts as well (plan W7).
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,7 @@ import { getDeviceDiagnosis } from "../../api/diagnostics";
 import { useDeviceEventContext } from "../../contexts/DeviceEventContext";
 import { isOfflineConnection } from "../../hooks/useDeviceEvents";
 import { createWizardAudit } from "../../hooks/useWizardAudit";
+import { useWizardState } from "../../hooks/useWizardState";
 
 const TIMEOUT_SECONDS = 240;
 
@@ -28,7 +30,6 @@ type Phase =
   | "outcome_unknown";
 
 interface RestoreVerificationProps {
-  readonly stepNumber: number;
   readonly deviceId: string;
   readonly restoreType: "backup" | "clean";
   readonly onVerified: () => void;
@@ -36,7 +37,6 @@ interface RestoreVerificationProps {
 }
 
 export default function RestoreVerification({
-  stepNumber,
   deviceId,
   restoreType,
   onVerified,
@@ -44,9 +44,12 @@ export default function RestoreVerification({
 }: Readonly<RestoreVerificationProps>) {
   const { t } = useTranslation();
   const { subscribe } = useDeviceEventContext();
-  const [phase, setPhase] = useState<Phase>("waiting_offline");
+  const [restart] = useWizardState<"none" | "gone" | "back">("restore:restart", "none");
+  const [phase, setPhase] = useState<Phase>(
+    restart === "gone" ? "waiting_online" : "waiting_offline"
+  );
   const [elapsed, setElapsed] = useState(0);
-  const rebootSeenRef = useRef(false);
+  const rebootSeenRef = useRef(restart !== "none");
   const auditRef = useRef(createWizardAudit(deviceId));
 
   const record = useCallback((next: Phase) => {
@@ -77,6 +80,11 @@ export default function RestoreVerification({
     }
   }, [deviceId, restoreType, record]);
 
+  // Gone and back before "Continue": nothing more to wait for
+  useEffect(() => {
+    if (restart === "back") void verify();
+  }, [restart, verify]);
+
   useEffect(
     () =>
       subscribe("connection", deviceId, (data) => {
@@ -104,7 +112,8 @@ export default function RestoreVerification({
     }
   }, [waiting, elapsed, record]);
 
-  const done = phase === "succeeded" || phase === "failed" || phase === "outcome_unknown";
+  const unknown = phase === "outcome_unknown";
+  const done = phase === "succeeded" || phase === "failed" || unknown;
   const message: Record<Phase, string> = {
     waiting_offline: t("restore.verification.waitingReboot"),
     waiting_online: t("restore.verification.waitingOnline"),
@@ -123,7 +132,6 @@ export default function RestoreVerification({
 
   return (
     <WizardStep
-      stepNumber={stepNumber}
       title={t("restore.verification.title")}
       description={t("restore.verification.description")}
       onPrevious={onPrevious}
@@ -144,19 +152,20 @@ export default function RestoreVerification({
             {Icon.CircleCheck()}
           </span>
         )}
-        {(phase === "failed" || phase === "outcome_unknown") && (
+        {(phase === "failed" || unknown) && (
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert()}
           </span>
         )}
         <div className="wz-status-body">
+          {unknown && (
+            <strong className="wz-status-title">{t("restore.verification.unknownTitle")}</strong>
+          )}
           <p>{message[phase]}</p>
+          {/* OCT cannot know the remaining time: the bar only says that things move */}
           {waiting && (
-            <span className="wz-progress" aria-hidden="true">
-              <span
-                className="wz-progress-bar"
-                style={{ width: `${Math.min(100, (elapsed / TIMEOUT_SECONDS) * 100)}%` }}
-              />
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
             </span>
           )}
           <div className="wz-status-actions">
@@ -165,8 +174,16 @@ export default function RestoreVerification({
                 {Icon.Search(16)} {t("restore.verification.checkNow")}
               </button>
             )}
-            {(phase === "failed" || phase === "outcome_unknown") && (
-              <button className="btn btn-primary" onClick={onVerified}>
+            {unknown && (
+              <button className="btn btn-primary" onClick={() => void verify()}>
+                {t("setup.wizard.step8.btnCheckAgain")}
+              </button>
+            )}
+            {(phase === "failed" || unknown) && (
+              <button
+                className={`btn ${unknown ? "btn-outline" : "btn-primary"}`}
+                onClick={onVerified}
+              >
                 {t("restore.verification.manual_confirm")}
               </button>
             )}

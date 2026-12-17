@@ -12,6 +12,8 @@ export interface TimerPillsProps {
   /** Zone members follow the master's sleep timer. */
   sleepDisabled?: boolean;
   wakeDisabled?: boolean;
+  /** True in the sleep timer's last minute: the volume fades out. */
+  sleepFading?: boolean;
   onSleepStart: (minutes: number) => void;
   onSleepExtend: () => void;
   onSleepCancel: () => void;
@@ -28,7 +30,7 @@ type Step = "pick" | "custom";
 
 const SLEEP_PRESETS = [15, 30, 60, 90] as const;
 const WAKE_PRESETS = [1, 2, 4, 8] as const;
-const SLEEP_STEP = 5;
+const SLEEP_STEP = 1;
 const SLEEP_MAX = 240;
 const WAKE_STEP = 15;
 const DAY = 1440;
@@ -98,9 +100,44 @@ function stepper(
   );
 }
 
+const sleepPillClass = (remaining: number | null, fading: boolean) => {
+  if (remaining === null) return "";
+  return fading ? " tm-pill--fade" : " tm-pill--on";
+};
+
+/** Moon and the countdown; in the last minute a speaker icon and "Quieter · 0:42" (word, not colour). */
+function sleepPillText(
+  remaining: number | null,
+  fading: boolean,
+  idle: string,
+  fadingLabel: (time: string) => string
+) {
+  if (remaining === null)
+    return (
+      <>
+        {Icon.Moon(18)}
+        {idle}
+      </>
+    );
+  if (fading)
+    return (
+      <>
+        {Icon.Volume1(18)}
+        {fadingLabel(formatCountdown(remaining))}
+      </>
+    );
+  return (
+    <>
+      {Icon.Moon(18)}
+      {formatCountdown(remaining)}
+    </>
+  );
+}
+
 /** The two pills in rest: each shows its timer, a tap opens the picker (the wake pill may link away). */
 function PillRow({
   sleepRemaining,
+  sleepFading,
   wakeAt,
   sleepDisabled,
   wakeDisabled,
@@ -111,6 +148,7 @@ function PillRow({
   onOpen,
 }: Readonly<{
   sleepRemaining: number | null;
+  sleepFading: boolean;
   wakeAt: number | null;
   sleepDisabled: boolean;
   wakeDisabled: boolean;
@@ -126,13 +164,14 @@ function PillRow({
       <button
         ref={sleepPillRef}
         type="button"
-        className={`tm-pill${sleepRemaining === null ? "" : " tm-pill--on"}`}
+        className={`tm-pill${sleepPillClass(sleepRemaining, sleepFading)}`}
         disabled={sleepDisabled}
         onClick={() => onOpen("sleep")}
         data-testid="tm-sleep"
       >
-        {Icon.Moon(18)}
-        {sleepRemaining === null ? t("timer.sleep") : formatCountdown(sleepRemaining)}
+        {sleepPillText(sleepRemaining, sleepFading, t("timer.sleep"), (time) =>
+          t("timer.fadingPill", { time })
+        )}
       </button>
       {canWake ? (
         <button
@@ -166,6 +205,7 @@ export default function TimerPills({
   wakeAt,
   sleepDisabled = false,
   wakeDisabled = false,
+  sleepFading = false,
   onSleepStart,
   onSleepExtend,
   onSleepCancel,
@@ -220,9 +260,19 @@ export default function TimerPills({
     if (sleepRemaining !== null) {
       picker = (
         <>
-          <span className="tm-pill tm-pill--on" role="timer" data-testid="tm-sleep-running">
-            {Icon.Moon(18)}
-            {t("timer.offIn", { time: formatCountdown(sleepRemaining) })}
+          <span
+            className={`tm-pill${sleepPillClass(sleepRemaining, sleepFading)}`}
+            role="timer"
+            data-testid="tm-sleep-running"
+          >
+            {sleepFading ? (
+              sleepPillText(sleepRemaining, true, "", (time) => t("timer.fadingPill", { time }))
+            ) : (
+              <>
+                {Icon.Moon(18)}
+                {t("timer.offIn", { time: formatCountdown(sleepRemaining) })}
+              </>
+            )}
           </span>
           {chip("+15", onSleepExtend, { aria: t("timer.extend"), testId: "tm-extend" })}
           {chip(
@@ -236,17 +286,37 @@ export default function TimerPills({
         </>
       );
     } else if (step === "custom") {
-      picker = stepper(
-        t("timer.minutes", { value: sleepCustom }),
-        () => setSleepCustom((v) => Math.max(1, v - SLEEP_STEP)),
-        () => setSleepCustom((v) => Math.min(SLEEP_MAX, v + SLEEP_STEP)),
-        t("timer.minusMinutes", { value: SLEEP_STEP }),
-        t("timer.plusMinutes", { value: SLEEP_STEP }),
-        t("timer.start"),
-        () => {
-          onSleepStart(sleepCustom);
-          close();
-        }
+      const clamp = (v: number) => Math.min(SLEEP_MAX, Math.max(1, Math.round(v) || 1));
+      picker = (
+        <>
+          {chip("−", () => setSleepCustom((v) => clamp(v - SLEEP_STEP)), {
+            aria: t("timer.minusMinutes", { value: SLEEP_STEP }),
+          })}
+          <input
+            className="tm-input"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={SLEEP_MAX}
+            step={1}
+            value={sleepCustom}
+            aria-label={t("timer.customRange")}
+            aria-describedby="tm-custom-hint"
+            data-testid="tm-sleep-minutes"
+            onChange={(e) => setSleepCustom(clamp(Number(e.target.value)))}
+          />
+          {chip("+", () => setSleepCustom((v) => clamp(v + SLEEP_STEP)), {
+            aria: t("timer.plusMinutes", { value: SLEEP_STEP }),
+          })}
+          {chip(
+            t("timer.start"),
+            () => {
+              onSleepStart(sleepCustom);
+              close();
+            },
+            { cls: "tm-chip--go", testId: "tm-start" }
+          )}
+        </>
       );
     } else {
       picker = (
@@ -326,6 +396,7 @@ export default function TimerPills({
       {open === null ? (
         <PillRow
           sleepRemaining={sleepRemaining}
+          sleepFading={sleepFading}
           wakeAt={wakeAt}
           sleepDisabled={sleepDisabled}
           wakeDisabled={wakeDisabled}
@@ -341,6 +412,11 @@ export default function TimerPills({
             {picker}
             {closeButton}
           </div>
+          {open === "sleep" && sleepRemaining === null && step === "custom" && (
+            <p className="ui-small tm-hint" id="tm-custom-hint">
+              {t("timer.customHint")}
+            </p>
+          )}
           {open === "wake" && wakeAt === null && (
             <Link className="tm-link" to={alarmsPath} data-testid="tm-alarms-link">
               {t("timer.alarmsLink")}

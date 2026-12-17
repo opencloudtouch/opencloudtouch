@@ -1,0 +1,61 @@
+/* rc-: the "Recently played" list. Rows reuse the preset row (PresetRow.css): the whole row plays,
+   the trailing button saves; this adds the list, the counter, the empty state and "Show more". */
+.rc-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-row {
+  height: auto;
+  min-height: 60px;
+}
+.rc-cov {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+}
+.rc-src {
+  display: inline-flex;
+  color: var(--primary-text);
+}
+.rc-playing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--primary-text);
+  font-weight: var(--font-weight-medium);
+}
+.rc-count {
+  white-space: nowrap;
+}
+.rc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-sm);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+.rc-empty p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.rc-btn {
+  align-self: flex-start;
+  min-height: var(--touch-target-min);
+  gap: var(--space-sm);
+}
+.rc-btn--wide {
+  align-self: stretch;
+}
+.rc-hint {
+  margin: 0;
+  text-wrap: pretty;
+}

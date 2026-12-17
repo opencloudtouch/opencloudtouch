@@ -78,10 +78,12 @@ describe("Step4Backup - retry and success hint", () => {
     await waitFor(() => expect(container.querySelector(".backup-success")).not.toBeNull());
 
     expect(mockCreateBackup).toHaveBeenCalledTimes(2);
-    // After success the old error and the retry button are gone.
+    // After success the old error is gone and the button offers another backup (plan W8).
     expect(container.querySelector(".backup-error")).toBeNull();
     expect(container.querySelector(".backup-next-warning")).toBeNull();
-    expect(container.querySelector("button.backup-create-btn")).toBeNull();
+    expect(container.querySelector("button.backup-create-btn")?.textContent).toContain(
+      "setup.wizard.step4.btnCreateAgain"
+    );
   });
 
   test("shows the success hint text only once", async () => {

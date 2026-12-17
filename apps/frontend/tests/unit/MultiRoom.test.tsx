@@ -234,6 +234,8 @@ describe("MultiRoom - Zone Creation", () => {
     render(<MultiRoom devices={mockDevices} />);
 
     const checkboxes = screen.getAllByRole("checkbox");
+    // design-system box (Design: Checkbox)
+    for (const box of checkboxes) expect(box).toHaveClass("ui-check");
     await user.click(checkboxes[0]!);
     expect(checkboxes[0]).toBeChecked();
 
@@ -478,8 +480,10 @@ describe("MultiRoom - Loading & Error States", () => {
     mockZonesState = { zones: [], isLoading: false, error: "Network Error" };
     render(<MultiRoom devices={mockDevices} />);
 
-    expect(screen.getByText(/Error loading/i)).toBeInTheDocument();
-    expect(screen.getByText("Network Error")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The zones could not be loaded. Your zones are unchanged."
+    );
+    expect(screen.queryByText("Network Error")).not.toBeInTheDocument();
   });
 
   test("error state offers Retry that refetches the zones", () => {

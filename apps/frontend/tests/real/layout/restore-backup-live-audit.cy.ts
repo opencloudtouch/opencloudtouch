@@ -40,11 +40,12 @@ describe("Restore wizard live audit", () => {
   it("walks the backup restore path", { retries: 0, defaultCommandTimeout: 180000 }, () => {
     cy.viewport(WIDTH, 800);
     cy.visit(`/setup-wizard?deviceId=${DEVICE}&mode=restore`);
-    cy.get(".wizard-choice__card", LONG).should("have.length.at.least", 2);
+    cy.get(".wz-radio", LONG).should("have.length", 2);
     snap("20-restore-choice");
 
     // Backup path: scan the USB stick, select the found backup set
-    cy.get(".wizard-choice__card").eq(1).click();
+    cy.get(".wz-radio").eq(1).click();
+    cy.get(".wizard-btn-next").click();
     cy.get(".backup-scan__result", LONG).should("exist");
     snap("21-backup-scan-result");
     cy.get(".wizard-btn-next:not([disabled])", LONG).click();

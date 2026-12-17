@@ -22,35 +22,69 @@ const STATUS_STYLE: Record<Status, { variant: string; icon: (s?: number) => Reac
   unknown: { variant: "", icon: Icon.CircleHelp },
 };
 
+/** Topics with a name in the check; the other findings show only their title. */
+const TOPICS: ReadonlySet<string> = new Set([
+  "reachable",
+  "identity",
+  "firmware",
+  "marge",
+  "account",
+  "network",
+  "services",
+  "device_error",
+  "language",
+]);
+
+/** "2 minutes ago" in the page language, from the time of the check. */
+function ago(iso: string, language: string) {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  const rtf = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  if (minutes < 1) return rtf.format(0, "second");
+  if (minutes < 60) return rtf.format(-minutes, "minute");
+  if (minutes < 24 * 60) return rtf.format(-Math.round(minutes / 60), "hour");
+  return rtf.format(-Math.round(minutes / (24 * 60)), "day");
+}
+
 function FindingItem({
   finding,
   action,
 }: Readonly<{ finding: DiagnosticFinding; action?: ReactNode }>) {
   const { t } = useTranslation();
   const unknown = finding.status === "unknown";
+  const ok = finding.status === "ok";
   const style = STATUS_STYLE[finding.status];
+  const prefix = finding.code.split(".")[0] ?? "";
+  const topic = TOPICS.has(prefix) ? t(`diagnostics.check.topic.${prefix}`) : null;
+  const title = t(`diagnostics.finding.${finding.code}.title`, { defaultValue: finding.title });
   return (
     <li className="dg-finding" data-status={finding.status} data-code={finding.code}>
-      <span className={`ui-badge ${style.variant}`}>
-        <span className="ui-badge-icon" aria-hidden="true">
-          {style.icon(14)}
-        </span>
-        <span>{t(`diagnostics.check.status.${finding.status}`)}</span>
+      <span className="dg-finding-icon" aria-hidden="true">
+        {style.icon(20)}
       </span>
       <div className="dg-finding-body">
-        <strong>
-          {t(`diagnostics.finding.${finding.code}.title`, { defaultValue: finding.title })}
-        </strong>
-        {finding.status !== "ok" && (
+        <div className="dg-finding-head">
+          <div className="dg-finding-name">
+            {!ok && topic && <span className="ui-small">{topic}</span>}
+            {ok && topic ? <strong>{topic}</strong> : <strong>{title}</strong>}
+            {ok && topic && <span className="ui-small">{title}</span>}
+          </div>
+          <span className={`ui-badge ${style.variant}`}>
+            <span className="ui-badge-icon" aria-hidden="true">
+              {style.icon(14)}
+            </span>
+            <span>{t(`diagnostics.check.status.${finding.status}`)}</span>
+          </span>
+        </div>
+        {!ok && (
           <>
             <p className="ui-small">
-              {t("diagnostics.check.impact")}:{" "}
+              <b>{t("diagnostics.check.impact")}</b> ·{" "}
               {t(`diagnostics.finding.${finding.code}.impact`, {
                 defaultValue: unknown ? t("diagnostics.check.unknownImpact") : finding.impact,
               })}
             </p>
             <p className="ui-small">
-              {t("diagnostics.check.nextStep")}:{" "}
+              <b>{t("diagnostics.check.nextStep")}</b> ·{" "}
               {t(`diagnostics.finding.${finding.code}.next`, {
                 defaultValue: unknown ? t("diagnostics.check.unknownNext") : finding.next_step,
               })}
@@ -123,7 +157,7 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
       <div className="dg-check-actions">
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-primary"
           data-test="device-diagnosis-run"
           onClick={() => {
             setLanguageNote(null);
@@ -156,6 +190,10 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
           </a>
         )}
       </div>
+      <p className="dg-readonly ui-small" data-testid="diagnosis-read-only">
+        {Icon.Search(16)}
+        {t("diagnostics.check.readOnly")}
+      </p>
       {languageNote === "done" && (
         <output className="ui-state">{t("diagnostics.check.setLanguageDone")}</output>
       )}
@@ -171,10 +209,11 @@ export default function DeviceDiagnosis({ deviceId }: Readonly<{ deviceId: strin
       )}
       {report && (
         <>
-          <output className="ui-small">
+          <output className="ui-small" data-testid="diagnosis-checked">
             {t("diagnostics.check.collectedAt", {
-              time: new Date(report.collected_at).toLocaleString(),
-            })}
+              when: ago(report.collected_at, i18n.language),
+            })}{" "}
+            · {t("diagnostics.check.exportHint")}
           </output>
           <ul className="dg-findings" aria-label={t("diagnostics.check.listLabel")}>
             {findings.map((finding) => (

@@ -1,7 +1,8 @@
 /**
  * Step 3: Power Cycle (tracker step 2)
- * Logic, props, API call, 30 s auto-check and t() keys unchanged. Markup/classNames/icons only.
- * The SSH decision is two buttons only (no risk questionnaire).
+ * 30 s auto-check on the first visit only; the check can be repeated ("Check again"), Back and Next are locked while it runs.
+ * The SSH decision is two buttons only (no risk questionnaire). Choosing "temporary" after "permanent" undoes
+ * nothing: the server does not touch the device for "temporary".
  */
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +13,7 @@ import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step3PowerCycle.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import { useWizardState } from "../../hooks/useWizardState";
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
@@ -32,11 +34,12 @@ export default function Step3PowerCycle({
 }: Readonly<Step3Props>) {
   const { t } = useTranslation();
   const [checking, setChecking] = useState(false);
-  const [portsAvailable, setPortsAvailable] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [checkAttempts, setCheckAttempts] = useState(0);
+  // Results live in the wizard memory: going back shows the check and the choice as they were left
+  const [portsAvailable, setPortsAvailable] = useWizardState("power:portsAvailable", false);
+  const [errorMessage, setErrorMessage] = useWizardState("power:error", "");
+  const [checkAttempts, setCheckAttempts] = useWizardState("power:checkAttempts", 0);
   const [sshClient, setSshClient] = useState<SshClient>("terminal");
-  const [sshDecision, setSshDecision] = useState<boolean | null>(null);
+  const [sshDecision, setSshDecision] = useWizardState<boolean | null>("power:sshDecision", null);
 
   const handleDecision = (makePermanent: boolean) => {
     setSshDecision(makePermanent);
@@ -103,13 +106,13 @@ export default function Step3PowerCycle({
 
   return (
     <WizardStep
-      stepNumber={2}
       title={t("setup.wizard.step3.title")}
       description={t("setup.wizard.step3.description")}
       warning={t("setup.wizard.step3.warning")}
       onNext={() => onSSHDecision(sshDecision ?? false)}
       onPrevious={onPrevious}
-      isNextDisabled={!portsAvailable || sshDecision === null}
+      isPreviousDisabled={checking}
+      isNextDisabled={checking || !portsAvailable || sshDecision === null}
       nextDisabledReason={t("setup.wizard.step3.nextDisabled")}
     >
       <div className="power-cycle">

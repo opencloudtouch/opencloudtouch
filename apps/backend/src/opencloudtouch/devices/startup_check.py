@@ -83,7 +83,7 @@ class StartupCheck:
                 )
                 return
 
-            new_status = self._determine_status(marge_url)
+            new_status = await self._determine_status(marge_url)
             logger.debug(
                 "Startup check: device %s (%s) determined status=%s (current=%s)",
                 device.name,
@@ -134,11 +134,13 @@ class StartupCheck:
         return None
 
     @staticmethod
-    def _determine_status(marge_url: str) -> str | None:
+    async def _determine_status(marge_url: str) -> str | None:
         """Determine setup_status from margeURL value."""
-        host = urlparse(marge_url).hostname
-        if host == "content.api.bose.io":
+        from opencloudtouch.devices.marge_url import points_at_this_oct  # import cycle
+
+        if await points_at_this_oct(marge_url):
             return "configured"
+        host = urlparse(marge_url).hostname
         if host == "streaming.bose.com":
             return "unconfigured"
         return None

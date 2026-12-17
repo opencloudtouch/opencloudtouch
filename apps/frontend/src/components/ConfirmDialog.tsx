@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "./Modal";
+import { Icon } from "./Icon";
 
 /**
  * ConfirmDialog — accessible modal replacement for window.confirm().
@@ -36,6 +37,8 @@ interface ConfirmDialogProps {
   showCancelButton?: boolean;
   /** Stage 5 (optional, additive): red confirm button for destructive actions */
   destructive?: boolean;
+  /** Shows the message as a bordered notice with a warning icon (a risk the user must read) */
+  notice?: boolean;
   /** Called when the user cancels (Escape, overlay click, cancel button) */
   onCancel: () => void;
   /** Optional content above the message (e.g. who is affected) */
@@ -52,6 +55,7 @@ export default function ConfirmDialog({
   onCancel,
   showCancelButton = true,
   destructive = false,
+  notice = false,
   children,
 }: Readonly<ConfirmDialogProps>) {
   const { t } = useTranslation();
@@ -100,9 +104,18 @@ export default function ConfirmDialog({
       </div>
       <div className="dlg-body">
         {children}
-        <p id="confirm-dialog-message" className="dlg-text">
-          {message}
-        </p>
+        {notice ? (
+          <div className="dlg-notice" data-testid="dialog-notice">
+            <span aria-hidden="true">{Icon.Alert(20)}</span>
+            <p id="confirm-dialog-message" className="dlg-text">
+              {message}
+            </p>
+          </div>
+        ) : (
+          <p id="confirm-dialog-message" className="dlg-text">
+            {message}
+          </p>
+        )}
       </div>
       <div className="dlg-actions">
         {showCancelButton && (

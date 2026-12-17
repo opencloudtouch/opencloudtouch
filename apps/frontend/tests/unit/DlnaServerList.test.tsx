@@ -75,6 +75,51 @@ describe("DlnaServerList", () => {
     expect(onOpen).toHaveBeenCalledWith("a", "Alpha");
   });
 
+  it("shows each server as a card with its address and a tag of icon and word", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([
+        native("a", "Alpha", "ready", "10.0.0.1"),
+        native("b", "Beta", "not_enabled", "10.0.0.2"),
+        native("c", "Gamma", "unavailable", "10.0.0.3"),
+        native("d", "Delta", "pending", "10.0.0.4"),
+      ])
+    );
+    setup();
+    await screen.findByText("Ready");
+    expect(screen.getByText("10.0.0.1")).toBeInTheDocument();
+    const tag = (word: string) => screen.getByText(word).closest(".ui-badge");
+    expect(tag("Ready")).toHaveClass("ui-badge--success");
+    expect(tag("Ready")?.querySelector("svg")).not.toBeNull();
+    expect(tag("Not set up")).not.toHaveClass("ui-badge--success", "ui-badge--danger");
+    expect(tag("Not available")).toHaveClass("ui-badge--danger");
+    expect(tag("Not available")?.querySelector("svg")).not.toBeNull();
+    expect(tag("Pending")).toHaveClass("ui-badge--warning");
+    expect(tag("Pending")?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("explains a server that is not available and offers a rescan below the list", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(
+      list([native("c", "Gamma", "unavailable", "10.0.0.3")])
+    );
+    setup();
+    expect(
+      await screen.findByText("Check that the server is switched on and reachable.")
+    ).toBeInTheDocument();
+    const rescan = await screen.findByRole("button", { name: "Rescan" });
+    const before = vi.mocked(api.getNativeServers).mock.calls.length;
+    await userEvent.click(rescan);
+    await waitFor(() =>
+      expect(vi.mocked(api.getNativeServers).mock.calls.length).toBeGreaterThan(before)
+    );
+  });
+
+  it("offers no rescan while every server is ready", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue(list([native("a", "Alpha", "ready")]));
+    setup();
+    await screen.findByText("Ready");
+    expect(screen.queryByRole("button", { name: "Rescan" })).not.toBeInTheDocument();
+  });
+
   it("leaves out servers the user hid in the settings and says how many", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(
       list([
@@ -318,7 +363,7 @@ describe("DlnaServerList", () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(list([]));
     setup();
     expect(await screen.findByText("No media servers found")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Rescan" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rescan" }));
     // Quick and full list on mount, then the rescan of the full list.
     await waitFor(() => expect(api.getNativeServers).toHaveBeenCalledTimes(3));
   });

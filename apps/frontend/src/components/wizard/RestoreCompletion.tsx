@@ -10,14 +10,12 @@ import type { RestoreStepResponse } from "../../api/restore";
 import { Icon } from "./Icon";
 
 interface RestoreCompletionProps {
-  stepNumber: number;
   restoreType: "backup" | "clean";
   steps: RestoreStepResponse[];
   onFinish: () => void;
 }
 
 export default function RestoreCompletion({
-  stepNumber,
   restoreType,
   steps,
   onFinish,
@@ -30,7 +28,6 @@ export default function RestoreCompletion({
 
   return (
     <WizardStep
-      stepNumber={stepNumber}
       title={t("restore.completion.title", "Restore Complete")}
       description={t("restore.completion.description", "Device has been restored successfully.")}
       onNext={onFinish}

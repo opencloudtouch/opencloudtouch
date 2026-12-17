@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from opencloudtouch.core import error_codes
 from opencloudtouch.core.exceptions import (
@@ -15,7 +16,7 @@ from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.client import ContentItem, DeviceClient
 from opencloudtouch.devices.interfaces import IDeviceRepository
-from opencloudtouch.devices.marge_url import speaker_not_set_up
+from opencloudtouch.devices.marge_url import device_base_url, speaker_not_set_up
 from opencloudtouch.devices.services.wake_volume import restore_volume, standby_volume
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.marge.xml_builder import build_orion_location
@@ -30,9 +31,11 @@ DLNA_SOURCE = "STORED_MUSIC"
 ORION_STATION_PATH = "/core02/svc-bmx-adapter-orion/prod/orion/station?data="
 
 
-def radio_item(name: str, stream_url: str, logo_url: str | None) -> ContentItem:
+def radio_item(
+    name: str, stream_url: str, logo_url: str | None, base_url: str | None = None
+) -> ContentItem:
     """Radio and stream items play through OCT's station descriptor, like presets."""
-    location = build_orion_location(stream_url, name, logo_url or "")
+    location = build_orion_location(stream_url, name, logo_url or "", base_url=base_url)
     return ContentItem(RADIO_SOURCE, location, "", name, "stationurl")
 
 
@@ -54,12 +57,14 @@ class PlayService:
         client_factory: Callable[[str], DeviceClient] = get_device_client,
         not_set_up: Callable[[str], Awaitable[bool]] = speaker_not_set_up,
         pair_master: Callable[[str], Awaitable[str]] | None = None,
+        oct_base: Callable[[str], Awaitable[str]] = device_base_url,
     ) -> None:
         self._devices = device_repository
         self._recents = recents_repository
         self._client_factory = client_factory
         self._not_set_up = not_set_up
         self._pair_master = pair_master
+        self._oct_base = oct_base
 
     async def _target(self, device_id: str) -> str:
         """The speaker that plays: in standby the other speaker of a stereo pair wakes the
@@ -119,9 +124,15 @@ class PlayService:
         self, device_id: str, name: str, stream_url: str, logo_url: str | None
     ) -> ContentItem:
         """Play a radio station or stream URL."""
-        item = radio_item(name, stream_url, logo_url)
         target = await self._target(device_id)
-        async with self._client(await self._base_url(target)) as client:
+        speaker_url = await self._base_url(target)
+        item = radio_item(
+            name,
+            stream_url,
+            logo_url,
+            await self._oct_base(urlsplit(speaker_url).hostname or ""),
+        )
+        async with self._client(speaker_url) as client:
             await self._select(client, target, item)
         return item
 
@@ -147,29 +158,46 @@ class PlayService:
             await self._select(client, target, item)
         return item
 
-    async def play_recent(self, device_id: str) -> ContentItem:
-        """Play the newest playable recent; unplayable rows are skipped."""
+    async def play_recent(
+        self, device_id: str, recent_id: int | None = None
+    ) -> ContentItem:
+        """Play the newest playable recent, or the one with ``recent_id``; unplayable rows
+        are skipped."""
         target = await self._target(device_id)
         base_url = await self._base_url(target)
+        oct_base = await self._oct_base(urlsplit(base_url).hostname or "")
         candidates = [
-            r for r in await self._recents.get_recents(device_id) if _replayable(r)
+            r
+            for r in await self._recents.get_recents(device_id)
+            if replayable(r) and recent_id in (None, r.id)
         ]
         if candidates:
             async with self._client(base_url) as client:
-                item = await self._select_first_playable(client, target, candidates)
+                item = await self._select_first_playable(
+                    client, target, candidates, oct_base
+                )
             if item is not None:
                 return item
         raise_coded(404, error_codes.NO_RECENT_ITEM, "No playable recent item")
 
     async def _select_first_playable(
-        self, client: DeviceClient, device_id: str, candidates: list[RecentPlay]
+        self,
+        client: DeviceClient,
+        device_id: str,
+        candidates: list[RecentPlay],
+        oct_base: str,
     ) -> ContentItem | None:
         """Select the first candidate that can be played; None if none can."""
         ready: dict[str, str] | None = None
         for recent in candidates:
             if recent.source == RADIO_SOURCE:
+                # The stored location may carry an address from an older setup.
+                location = (
+                    oct_base
+                    + recent.location[recent.location.index(ORION_STATION_PATH) :]
+                )
                 item = ContentItem(
-                    RADIO_SOURCE, recent.location, "", recent.name, "stationurl"
+                    RADIO_SOURCE, location, "", recent.name, "stationurl"
                 )
             else:
                 if ready is None:
@@ -183,7 +211,7 @@ class PlayService:
         return None
 
 
-def _replayable(recent: RecentPlay) -> bool:
+def replayable(recent: RecentPlay) -> bool:
     """Radio needs OCT's descriptor; DLNA needs its account (old rows have none)."""
     if recent.source == RADIO_SOURCE:
         return ORION_STATION_PATH in recent.location

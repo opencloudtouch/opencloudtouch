@@ -10,6 +10,7 @@ from opencloudtouch.core.dependencies import get_marge_service
 from opencloudtouch.main import app
 from opencloudtouch.marge.service import MargeService
 from opencloudtouch.marge.source_repository import MediaServerSource
+from opencloudtouch.marge.xml_builder import build_orion_location
 from opencloudtouch.presets.models import Preset
 from opencloudtouch.presets.parser import preset_from_content_item
 
@@ -236,3 +237,24 @@ async def test_callback_keeps_tunein_tab_for_orion_location_without_stream_url()
         "DEV1", 1, "LOCAL_INTERNET_RADIO", "S", location
     )
     assert (p.source_tab, p.station_url, p.station_uuid) == ("tunein", "", "s24939")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("known", [False, True], ids=["empty-slot", "other-station"])
+async def test_callback_stores_the_tunein_id_of_a_new_station(known):
+    """The id is all that names the station, so a slot's old id must not survive."""
+    existing = Preset(
+        device_id="DEV1",
+        preset_number=1,
+        station_uuid="s1",
+        station_name="Old",
+        station_url="",
+        station_favicon="http://old.test/logo.png",
+        source="LOCAL_INTERNET_RADIO",
+        source_tab="tunein",
+    )
+    location = build_orion_location("", "New", "", tunein_id="s24939")
+    p = await _service(None, existing if known else None).store_preset(
+        "DEV1", 1, "LOCAL_INTERNET_RADIO", "New", location
+    )
+    assert (p.station_uuid, p.station_url, p.station_favicon) == ("s24939", "", None)
