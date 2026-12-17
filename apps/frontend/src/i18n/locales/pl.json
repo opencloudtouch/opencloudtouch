@@ -628,7 +628,7 @@
         "domainInternetRadio": "Radio internetowe",
         "domainStreaming": "Usługi streamingowe",
         "allPassedTitle": "Wszystkie testy zaliczone!",
-        "allPassedMessage": "Przekierowania domen działają poprawnie. Urządzenie jest gotowe do użycia.",
+        "allPassedMessage": "Urządzenie jest gotowe do użycia.",
         "someFailedTitle": "Niektóre testy nie powiodły się",
         "someFailedMessage": "Zmiany DNS mogą jeszcze nie być aktywne. Wypróbuj następujące kroki:",
         "btnSkip": "Kontynuuj mimo to — urządzenie nie zostanie oznaczone jako skonfigurowane",

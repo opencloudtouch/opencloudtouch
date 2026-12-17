@@ -637,7 +637,7 @@
         "domainInternetRadio": "Internet-Radio",
         "domainStreaming": "Streaming-Services",
         "allPassedTitle": "Alle Checks bestanden!",
-        "allPassedMessage": "Ihr Gerät ist vollständig konfiguriert und einsatzbereit. Alle System-Checks und DNS-Umleitungen funktionieren korrekt.",
+        "allPassedMessage": "Ihr Gerät ist vollständig konfiguriert und einsatzbereit.",
         "someFailedTitle": "Einige Checks sind fehlgeschlagen",
         "someFailedMessage": "Nicht alle Überprüfungen waren erfolgreich. Prüfen Sie die Ergebnisse oben und versuchen Sie es erneut.",
         "btnSkip": "Trotzdem fortfahren — Gerät wird nicht als konfiguriert markiert",

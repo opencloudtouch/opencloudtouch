@@ -628,7 +628,7 @@
         "domainInternetRadio": "Internetradio",
         "domainStreaming": "Streamingdiensten",
         "allPassedTitle": "Alle tests geslaagd!",
-        "allPassedMessage": "De domeindoorleidingen werken correct. Uw apparaat is klaar voor gebruik.",
+        "allPassedMessage": "Uw apparaat is klaar voor gebruik.",
         "someFailedTitle": "Sommige tests zijn mislukt",
         "someFailedMessage": "DNS-wijzigingen zijn mogelijk nog niet actief. Probeer de volgende stappen:",
         "btnSkip": "Toch doorgaan — apparaat wordt niet als geconfigureerd gemarkeerd",

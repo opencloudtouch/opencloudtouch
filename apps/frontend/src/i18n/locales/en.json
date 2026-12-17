@@ -637,7 +637,7 @@
         "domainInternetRadio": "Internet radio",
         "domainStreaming": "Streaming services",
         "allPassedTitle": "All checks passed!",
-        "allPassedMessage": "Your device is fully configured and ready for use. All system checks and DNS redirects are working correctly.",
+        "allPassedMessage": "Your device is fully configured and ready for use.",
         "someFailedTitle": "Some checks failed",
         "someFailedMessage": "Not all verification checks passed. Review the results above and retry.",
         "btnSkip": "Continue anyway — device will not be marked as configured",

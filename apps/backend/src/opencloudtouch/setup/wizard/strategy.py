@@ -111,7 +111,8 @@ async def wizard_detect_strategy(request: Request) -> DetectStrategyResponse:
         strategy="bmx_and_hosts",
         message=(
             "Kein Reverse-Proxy auf Port 443 erkannt. "
-            "Die BMX-URL in der Gerätekonfiguration wird geändert; die /etc/hosts-Datei bleibt unverändert."
+            "Die BMX-URL in der Gerätekonfiguration wird geändert; ein vorhandener OCT-Block "
+            "in /etc/hosts bekommt die neue Adresse, ein neuer wird nicht angelegt."
         ),
     )
 

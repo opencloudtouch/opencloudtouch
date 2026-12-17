@@ -628,7 +628,7 @@
         "domainInternetRadio": "Radio Internet",
         "domainStreaming": "Services de streaming",
         "allPassedTitle": "Tous les tests réussis !",
-        "allPassedMessage": "Les redirections de domaines fonctionnent correctement. Votre appareil est prêt à l'emploi.",
+        "allPassedMessage": "Votre appareil est prêt à l'emploi.",
         "someFailedTitle": "Certains tests ont échoué",
         "someFailedMessage": "Les changements DNS ne sont peut-être pas encore actifs. Essayez les étapes suivantes :",
         "btnSkip": "Continuer quand même — l'appareil ne sera pas marqué comme configuré",

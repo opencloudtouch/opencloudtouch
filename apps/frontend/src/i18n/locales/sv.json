@@ -628,7 +628,7 @@
         "domainInternetRadio": "Internetradio",
         "domainStreaming": "Streamingtjänster",
         "allPassedTitle": "Alla tester godkända!",
-        "allPassedMessage": "Domänomdirigeringarna fungerar korrekt. Enheten är redo att användas.",
+        "allPassedMessage": "Enheten är redo att användas.",
         "someFailedTitle": "Vissa tester misslyckades",
         "someFailedMessage": "DNS-ändringarna kanske inte är aktiva ännu. Prova följande steg:",
         "btnSkip": "Fortsätt ändå — enheten markeras inte som konfigurerad",

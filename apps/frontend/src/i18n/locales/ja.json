@@ -628,7 +628,7 @@
         "domainInternetRadio": "インターネットラジオ",
         "domainStreaming": "ストリーミングサービス",
         "allPassedTitle": "すべてのテストに合格しました！",
-        "allPassedMessage": "ドメインリダイレクトは正しく機能しています。デバイスは使用準備ができています。",
+        "allPassedMessage": "デバイスは使用準備ができています。",
         "someFailedTitle": "一部のテストが失敗しました",
         "someFailedMessage": "DNS変更がまだ有効になっていない可能性があります。次の手順を試してください：",
         "btnSkip": "このまま続行 — デバイスは設定済みとしてマークされません",
