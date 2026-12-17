@@ -132,10 +132,12 @@ set -e
 ClearDatabase=$ClearDatabase
 
 echo "[>] Checking Docker access..."
-if ! $dockerCmd version &>/dev/null; then
-    echo "[ERROR] Cannot access Docker. You may need to:"
-    echo "  1. Add user to docker group: sudo usermod -aG docker \`$USER"
-    echo "  2. Or use -UseSudo flag if you have sudo rights"
+if ! dockerOut=`$($dockerCmd version 2>&1); then
+    echo "[ERROR] Docker check failed. Docker reported:"
+    echo "`$dockerOut"
+    echo "Groups of this session: `$(id -Gn)"
+    echo "Possible causes: user not in docker group (sudo usermod -aG docker `$USER),"
+    echo "daemon not running or socket missing, or use the -UseSudo flag if you have sudo rights"
     exit 1
 fi
 
