@@ -160,7 +160,9 @@ describe("Wizard verification step", () => {
     assertNoOverflow();
   });
 
-  it("shows failing DNS redirects without raw text", () => {
+  // Without the hosts step (no HTTPS proxy) no Bose name is redirected, so no DNS test runs;
+  // the DNS error display is covered by Step8Verification.test.tsx
+  it("runs no DNS redirect test without the hosts step", () => {
     mockSetupWizardApi();
     cy.intercept("POST", "/api/setup/wizard/pair-account", {
       statusCode: 200,
@@ -170,12 +172,10 @@ describe("Wizard verification step", () => {
       statusCode: 200,
       body: VERIFY_ALL_PASSED,
     });
-    cy.intercept("POST", "/api/setup/wizard/verify-redirect", {
-      statusCode: 500,
-      body: { detail: RAW },
-    });
+    cy.intercept("POST", "/api/setup/wizard/verify-redirect", cy.spy().as("verifyRedirect"));
     reachVerification();
-    cy.get(".verification-failed").should("be.visible");
+    cy.get(".verification-success").should("be.visible");
+    cy.get("@verifyRedirect").should("not.have.been.called");
     assertNoRawText();
     assertNoOverflow();
   });

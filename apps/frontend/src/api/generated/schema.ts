@@ -3868,8 +3868,8 @@ export interface components {
      */
     DlnaPlayRequest: {
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @constant
        */
       kind: "dlna";
       /** Server Id */
@@ -4680,8 +4680,8 @@ export interface components {
      */
     RadioPlayRequest: {
       /**
-       * @description discriminator enum property added by openapi-typescript
-       * @enum {string}
+       * Kind
+       * @constant
        */
       kind: "radio";
       /** Name */
@@ -5192,6 +5192,12 @@ export interface components {
        * @description NTP server expected to be set (omit if the optional NTP step was skipped)
        */
       expected_ntp_server?: string | null;
+      /**
+       * Hosts Expected
+       * @description True when the wizard applied the hosts step (HTTPS proxy strategy); the hosts checks also run when the speaker already has an OCT hosts block
+       * @default false
+       */
+      hosts_expected: boolean;
     };
     /**
      * VerifySetupResponse

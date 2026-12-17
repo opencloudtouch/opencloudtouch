@@ -98,11 +98,13 @@ export default function Step5ConfigModification({
       } catch {
         // Fallback: assume bmx_and_hosts
         setCustomUrl(octUrl);
-        setStrategy({
+        const fallback: DetectStrategyResponse = {
           proxy_available: false,
           strategy: "bmx_and_hosts",
           message: t("setup.wizard.step5.detecting"),
-        });
+        };
+        setStrategy(fallback);
+        onStrategyDetected?.(fallback);
       } finally {
         setDetecting(false);
       }

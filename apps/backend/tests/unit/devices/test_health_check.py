@@ -23,6 +23,16 @@ from opencloudtouch.devices.health_check import (
 from opencloudtouch.devices.repository import Device
 
 
+@pytest.fixture(autouse=True)
+def _oct_is_myserver():
+    """No DNS in tests: only the host "myserver" counts as this OCT."""
+    with patch(
+        "opencloudtouch.devices.health_check.any_url_points_at_this_oct",
+        new=AsyncMock(side_effect=lambda text: "myserver" in text),
+    ):
+        yield
+
+
 def _make_device(
     device_id: str = "dev1",
     ip: str = "192.168.1.100",
@@ -387,7 +397,7 @@ class TestSSHVerification:
             "opencloudtouch.devices.health_check.check_ssh_port",
             return_value=False,
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_not_called()
 
@@ -403,7 +413,7 @@ class TestSSHVerification:
             "opencloudtouch.devices.health_check.check_ssh_port",
             return_value=False,
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         # After only 1 failure, ssh_permanent must NOT be reset
         mock_repo.update_setup_status.assert_not_called()
@@ -421,9 +431,9 @@ class TestSSHVerification:
             return_value=False,
         ):
             # First failure — grace period
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
             # Second failure — should trigger reset
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_called_once_with(
             device_id="dev-reset",
@@ -451,7 +461,7 @@ class TestSSHVerification:
             return_value=False,
         ):
             # Accumulate 1 failure
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         # Now SSH comes back
         with (
@@ -464,7 +474,7 @@ class TestSSHVerification:
                 return_value=mock_client,
             ),
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         # After recovery, another single failure must NOT reset
         # (counter was cleared by success)
@@ -473,7 +483,7 @@ class TestSSHVerification:
             "opencloudtouch.devices.health_check.check_ssh_port",
             return_value=False,
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_not_called()
 
@@ -491,11 +501,11 @@ class TestSSHVerification:
             return_value=False,
         ):
             # Device A: 1 failure
-            await health_check._ssh_verify_device(device_a, "http://myserver:7777")
+            await health_check._ssh_verify_device(device_a)
             # Device B: 1 failure
-            await health_check._ssh_verify_device(device_b, "http://myserver:7777")
+            await health_check._ssh_verify_device(device_b)
             # Device A: 2nd failure — should trigger reset for A only
-            await health_check._ssh_verify_device(device_a, "http://myserver:7777")
+            await health_check._ssh_verify_device(device_a)
 
         # Only device A should have been reset (2 consecutive)
         calls = mock_repo.update_setup_status.call_args_list
@@ -529,7 +539,7 @@ class TestSSHVerification:
                 return_value=mock_client,
             ),
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_called_once_with(
             device_id="dev1", setup_status="configured"
@@ -558,7 +568,7 @@ class TestSSHVerification:
                 return_value=mock_client,
             ),
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_called_once_with(
             device_id="dev1", setup_status="unconfigured"
@@ -587,7 +597,7 @@ class TestSSHVerification:
                 return_value=mock_client,
             ),
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_called_once_with(
             device_id="dev1", setup_status="configured"
@@ -616,7 +626,7 @@ class TestSSHVerification:
                 return_value=mock_client,
             ),
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_not_called()
 
@@ -656,7 +666,7 @@ class TestSSHVerification:
                 return_value=mock_client,
             ),
         ):
-            await health_check._ssh_verify_device(device, "http://myserver:7777")
+            await health_check._ssh_verify_device(device)
 
         mock_repo.update_setup_status.assert_called_once_with(
             device_id="dev1", setup_status="unconfigured"

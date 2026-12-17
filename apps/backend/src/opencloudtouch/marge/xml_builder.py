@@ -9,7 +9,7 @@ from xml.etree import ElementTree as ET
 
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
-from opencloudtouch.core.config import get_config
+from opencloudtouch.core.base_url import oct_base_url
 from opencloudtouch.core.source_types import BASE_SOURCES
 from opencloudtouch.marge.source_repository import MediaServerSource
 
@@ -20,7 +20,11 @@ _ORION_PATH = "/svc-bmx-adapter-orion/prod/orion/station?data="
 
 
 def build_orion_location(
-    station_url: str, station_name: str, image_url: str, tunein_id: str = ""
+    station_url: str,
+    station_name: str,
+    image_url: str,
+    tunein_id: str = "",
+    base_url: str | None = None,
 ) -> str:
     """Build Orion adapter location URL for LOCAL_INTERNET_RADIO presets.
 
@@ -28,8 +32,9 @@ def build_orion_location(
     client_adapter._build_preset_payload(). This ensures the Marge boot-sync
     response produces the same ContentItem location as /storePreset.
     A TuneIn station has no stream URL; its id resolves the stream at play time.
+    *base_url* is given by browser-started actions; speaker requests use their own Host.
     """
-    oct_base = get_config().station_descriptor_base_url
+    oct_base = base_url or oct_base_url()
     stream_data = {
         "streamUrl": station_url,
         "name": station_name,

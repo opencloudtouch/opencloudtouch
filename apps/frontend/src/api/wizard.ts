@@ -297,6 +297,8 @@ export interface VerifySetupRequest {
   expected_oct_ip: string;
   /** Omit if the optional NTP step was skipped. */
   expected_ntp_server?: string;
+  /** True only when the hosts step ran (HTTPS proxy path); else the hosts checks are left out. */
+  hosts_expected?: boolean;
 }
 
 export interface VerifySetupResponse {

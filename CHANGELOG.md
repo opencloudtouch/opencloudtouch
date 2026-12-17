@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The wait after restoring a server backup shows its steps and reports the speaker as back only after the observed restart
 
 ### Changed
+- Setup no longer edits the speaker's hosts file: OCT hands the speaker links with its own address (from `OCT_BACKEND_URL`, the address the speaker used, or the speaker's margeURL) instead of `content.api.bose.io`; the hosts step remains only when an HTTPS proxy on port 443 is detected, an existing OCT hosts block gets the new OCT address when the configuration is applied, and the verification checks hosts and DNS redirects only where a hosts block is expected or present (`hosts_expected` in `POST /api/setup/wizard/verify-setup`)
 - The service list for the speakers (`/bmx/registry/v1/services`) names only the services the firmware knows (TuneIn and internet radio) and no longer links to documents OCT does not serve; RadioBrowser stations play as internet radio as before
 - API documentation: the routes document the HTTP error statuses they raise (`responses` in `openapi.yaml`); `station_homepage`, `station_favicon` and `source` of the preset response are optional (they were nullable before, the response itself is unchanged)
 - Setup wizard: going back keeps the result of every step, and a finished step can be repeated; the wizard ends on one screen with a summary of what the setup really did and what OCT does not replace

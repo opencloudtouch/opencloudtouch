@@ -20,6 +20,7 @@ import httpx
 from defusedxml import ElementTree as ET
 from pydantic import BaseModel
 
+from opencloudtouch.devices.marge_url import points_at_this_oct
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.devices.websocket.connection import ConnectionState
@@ -151,7 +152,9 @@ class DiagnosticsService:
 
         info, error = await self._read_info(device.ip)
         findings = [self._reachability(device, info, error)]
-        findings += self._from_info(device, info)
+        marge_url = info["marge_url"] if info else ""
+        points_here = bool(marge_url) and await points_at_this_oct(marge_url)
+        findings += self._from_info(device, info, points_here)
         if info is not None:
             findings += [
                 self._network((await self._read(device.ip, "/networkInfo"))[0]),
@@ -211,7 +214,9 @@ class DiagnosticsService:
             "standby still answers. If its address changed, run discovery again.",
         )
 
-    def _from_info(self, device, info: dict[str, str] | None) -> list[Finding]:
+    def _from_info(
+        self, device, info: dict[str, str] | None, points_here: bool
+    ) -> list[Finding]:
         if info is None:
             return [
                 _f(
@@ -238,7 +243,7 @@ class DiagnosticsService:
         return [
             self._identity(device, info),
             self._firmware(info),
-            self._marge_target(info),
+            self._marge_target(info, points_here),
             self._account(device, info),
         ]
 
@@ -278,7 +283,7 @@ class DiagnosticsService:
             "Nothing to do; OCT never installs firmware on its own.",
         )
 
-    def _marge_target(self, info) -> Finding:
+    def _marge_target(self, info, points_here: bool) -> Finding:
         observed, expected = info["marge_url"], self._oct_base_url
         evidence = {"observed": observed, "expected": expected}
         host = (urlsplit(observed).hostname or "").lower()
@@ -305,7 +310,7 @@ class DiagnosticsService:
                 "Presets, recents and the account are not served by OCT.",
                 "Run the setup wizard for this speaker.",
             )
-        if observed and _origin(observed) == _origin(expected):
+        if observed and (points_here or _origin(observed) == _origin(expected)):
             return _f(
                 "marge_target",
                 "The speaker uses this OCT",

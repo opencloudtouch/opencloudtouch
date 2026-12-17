@@ -212,6 +212,7 @@ def _service(client, recents=None, device=True, not_set_up=None):
         repo,
         client_factory=lambda url: client,
         not_set_up=not_set_up or AsyncMock(return_value=False),
+        oct_base=AsyncMock(return_value="http://oct.example:7777"),
     )
 
 

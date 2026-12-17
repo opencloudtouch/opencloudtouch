@@ -566,6 +566,10 @@ describe("Setup Wizard — Bug Regression Suite", () => {
     });
 
     it("should send device_ip in the modify-hosts request (Step 6)", () => {
+      cy.intercept("GET", "/api/setup/wizard/detect-strategy", {
+        statusCode: 200,
+        body: { proxy_available: true, strategy: "hosts_only", message: "Proxy detected" },
+      });
       cy.intercept("POST", "/api/setup/wizard/modify-hosts", (req) => {
         expect(req.body, "BUG-25: modify-hosts request must have device_ip field").to.have.property(
           "device_ip"
@@ -594,9 +598,9 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains(/nicht dauerhaft/i, { timeout: 5000 }).click();
       cy.contains("button", /weiter/i).click(); // PowerCycle → Backup
       cy.contains("button", /weiter/i).click(); // Backup → Config
-      cy.contains("button", /konfiguration.*ndern/i, { timeout: 5000 }).click();
-      cy.wait("@modifyConfig");
-      cy.contains("button", /weiter/i).click(); // → 6
+      cy.get(".config-proxy-hint", { timeout: 5000 }).should("be.visible");
+      // The hosts step only runs with an HTTPS proxy: no config change, Next is enabled at once
+      cy.contains("button", /weiter/i, { timeout: 5000 }).click(); // Config → Hosts (6)
 
       cy.contains("button", /hosts.*datei/i, { timeout: 5000 }).click();
       cy.wait("@hostsVerified");
@@ -646,7 +650,7 @@ describe("Setup Wizard — Bug Regression Suite", () => {
         },
       }).as("verifySetup");
 
-      // Navigate to Verify: USB Prep → PowerCycle → Backup → Config → Hosts
+      // Navigate to Verify: USB Prep → PowerCycle → Backup → Config (hosts step skipped) → NTP
       cy.get('input[type="checkbox"]').each(($cb) => {
         cy.wrap($cb).check();
       });
@@ -658,10 +662,8 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /weiter/i).click(); // Backup → Config
       cy.contains("button", /konfiguration.*ndern/i, { timeout: 5000 }).click();
       cy.wait("@modifyConfig");
-      cy.contains("button", /weiter/i).click(); // → 6
-      cy.contains("button", /hosts.*datei/i, { timeout: 5000 }).click();
-      cy.wait("@modifyHosts");
-      cy.contains("button", /weiter/i).click(); // → 7 (NTP, optional)
+      // Without a proxy the hosts step is skipped: Config → NTP (7)
+      cy.contains("button", /weiter/i).click();
       cy.contains("button", /überspringen|skip/i, { timeout: 5000 }).click(); // → 8 (Verification)
 
       // Verification starts in "idle" phase — must finalize first to reveal reboot button

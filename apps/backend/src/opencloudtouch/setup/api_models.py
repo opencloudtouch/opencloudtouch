@@ -478,6 +478,11 @@ class VerifySetupRequest(WizardDeviceRequest):
         None,
         description="NTP server expected to be set (omit if the optional NTP step was skipped)",
     )
+    hosts_expected: bool = Field(
+        False,
+        description="True when the wizard applied the hosts step (HTTPS proxy strategy); "
+        "the hosts checks also run when the speaker already has an OCT hosts block",
+    )
 
     @field_validator("expected_oct_ip")
     @classmethod

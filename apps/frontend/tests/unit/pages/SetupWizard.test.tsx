@@ -138,23 +138,43 @@ function Step4Buttons({
   );
 }
 
-vi.mock("../../../src/components/wizard/Step5ConfigModification", () => ({
-  default: ({
-    onNext,
-    onPrevious,
-    onConfigModified,
-  }: {
-    onNext: () => void;
-    onPrevious: () => void;
-    onConfigModified: (data: unknown) => void;
-  }) => (
-    <div data-testid="step5-config">
-      <button onClick={onNext}>Config weiter</button>
-      <button onClick={onPrevious}>Config zurück</button>
-      <button onClick={() => onConfigModified({ success: true })}>Config anwenden</button>
-    </div>
-  ),
-}));
+/** The strategy the mocked config step reports on mount ("hosts_only" = HTTPS proxy detected). */
+let mockStrategy = "hosts_only";
+vi.mock("../../../src/components/wizard/Step5ConfigModification", async () => {
+  const { useEffect } = await import("react");
+  return {
+    default: function Step5Mock({
+      onNext,
+      onPrevious,
+      onConfigModified,
+      onStrategyDetected,
+    }: {
+      onNext: () => void;
+      onPrevious: () => void;
+      onConfigModified: (data: unknown) => void;
+      onStrategyDetected: (s: {
+        proxy_available: boolean;
+        strategy: string;
+        message: string;
+      }) => void;
+    }) {
+      useEffect(() => {
+        onStrategyDetected({
+          proxy_available: mockStrategy === "hosts_only",
+          strategy: mockStrategy,
+          message: "",
+        });
+      }, []); // eslint-disable-line @eslint-react/exhaustive-deps
+      return (
+        <div data-testid="step5-config">
+          <button onClick={onNext}>Config weiter</button>
+          <button onClick={onPrevious}>Config zurück</button>
+          <button onClick={() => onConfigModified({ success: true })}>Config anwenden</button>
+        </div>
+      );
+    },
+  };
+});
 
 vi.mock("../../../src/components/wizard/Step6HostsModification", () => ({
   default: ({
@@ -207,11 +227,13 @@ vi.mock("../../../src/components/wizard/Step8Verification", async () => {
       onPrevious,
       onSkip,
       octIp,
+      hostsExpected,
     }: {
       onNext: () => void;
       onPrevious: () => void;
       onSkip?: () => void;
       octIp?: string;
+      hostsExpected?: boolean;
     }) {
       const [passed, setPassed] = useWizardState("verify:passed", false);
       const [phase, setPhase] = useWizardState("verify:phase", "idle");
@@ -226,6 +248,7 @@ vi.mock("../../../src/components/wizard/Step8Verification", async () => {
           <button onClick={onNext}>Verify weiter</button>
           {onSkip && <button onClick={onSkip}>Verify überspringen</button>}
           {octIp && <span data-testid="step8-oct-ip">{octIp}</span>}
+          <span data-testid="step8-hosts-expected">{String(hostsExpected)}</span>
         </div>
       );
     },
@@ -287,6 +310,7 @@ const mockDevices: Device[] = [mockDevice];
 describe("SetupWizard (pages/SetupWizard)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockStrategy = "hosts_only";
     mockSearchParams = new URLSearchParams();
   });
 
@@ -492,6 +516,45 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  // -- Hosts step only with an HTTPS proxy ("hosts_only") --
+
+  describe("hosts step depends on the detected strategy", () => {
+    const click = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+    const reachConfigStep = async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      click(/setup wählen/i);
+      await screen.findByTestId("step2-usb-preparation");
+      click(/usb prep weiter/i);
+      await screen.findByTestId("step3-power-cycle");
+      click(/power weiter/i);
+      await screen.findByTestId("step4-backup");
+      click(/step4 weiter/i);
+      await screen.findByTestId("step5-config");
+    };
+
+    it("shows the hosts step and expects hosts checks with an HTTPS proxy", async () => {
+      await reachConfigStep();
+      click(/config weiter/i);
+      await screen.findByTestId("step6-hosts");
+      click(/hosts weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("step8-hosts-expected")).toHaveTextContent("true");
+    });
+
+    it("skips the hosts step forward and back without a proxy", async () => {
+      mockStrategy = "bmx_and_hosts";
+      await reachConfigStep();
+      click(/config weiter/i);
+      await screen.findByTestId("step7-ntp");
+      expect(screen.queryByTestId("step6-hosts")).not.toBeInTheDocument();
+      click(/ntp zurück/i);
+      expect(await screen.findByTestId("step5-config")).toBeInTheDocument();
+      click(/config weiter/i);
+      click(/ntp weiter/i);
+      expect(await screen.findByTestId("step8-hosts-expected")).toHaveTextContent("false");
     });
   });
 

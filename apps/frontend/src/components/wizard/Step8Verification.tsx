@@ -35,6 +35,8 @@ interface Step8Props {
   readonly octIp: string;
   /** NTP server applied in the (optional, skippable) NTP step — null if skipped. */
   readonly ntpServer: string | null;
+  /** The hosts step ran (HTTPS proxy path): the backend then checks the hosts file. */
+  readonly hostsExpected?: boolean;
   readonly onNext: () => void;
   readonly onPrevious: () => void;
   readonly onSkip?: () => void;
@@ -91,6 +93,7 @@ export default function Step8Verification({
   deviceName,
   octIp,
   ntpServer,
+  hostsExpected = false,
   onNext,
   onPrevious,
   onSkip,
@@ -283,12 +286,13 @@ export default function Step8Verification({
         device_id: deviceId,
         expected_oct_ip: octIp,
         expected_ntp_server: ntpServer ?? undefined,
+        hosts_expected: hostsExpected,
       });
       setVerifyChecks(verResult.checks);
 
-      // Phase 2: Run DNS redirect tests
+      // Phase 2: Run DNS redirect tests (only a hosts-based setup redirects Bose names to OCT)
       const dnsResults: TestResult[] = [];
-      for (const { domain } of TEST_DOMAINS) {
+      for (const { domain } of hostsExpected ? TEST_DOMAINS : []) {
         try {
           // NOSONAR(S9382): sequential on purpose, each check opens its own SSH session (ping) on the
           // speaker; one session at a time keeps the embedded SSH server from refusing connections
@@ -614,12 +618,14 @@ export default function Step8Verification({
                       "Configuration files intact after reboot"
                     )}
                   </li>
-                  <li>
-                    {t(
-                      "setup.wizard.step8.fullVerifyItem4",
-                      "DNS redirects resolve to OpenCloudTouch server"
-                    )}
-                  </li>
+                  {hostsExpected && (
+                    <li>
+                      {t(
+                        "setup.wizard.step8.fullVerifyItem4",
+                        "DNS redirects resolve to OpenCloudTouch server"
+                      )}
+                    </li>
+                  )}
                   {ntpServer && (
                     <li>
                       {t("setup.wizard.step8.fullVerifyItem5", "NTP server configured on device")}

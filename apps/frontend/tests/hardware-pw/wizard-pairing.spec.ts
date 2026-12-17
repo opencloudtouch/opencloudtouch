@@ -112,10 +112,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     expect(config.success, JSON.stringify(config)).toBe(true);
     expect(config.old_url).not.toBe(PLACEHOLDER);
     await page.getByRole("button", { name: "Weiter" }).click();
-    // 5 hosts, 6 NTP (GAP-04)
-    await page.getByRole("button", { name: "Hosts-Datei jetzt ändern" }).click();
-    await expect(page.getByRole("button", { name: "Weiter" })).toBeEnabled({ timeout: 60000 });
-    await page.getByRole("button", { name: "Weiter" }).click();
+    // 5 hosts: skipped without an HTTPS proxy on port 443 (the test OCT has none); 6 NTP (GAP-04)
     await page.getByRole("button", { name: "NTP-Server anwenden" }).click();
     await expect(page.getByRole("button", { name: "Weiter" })).toBeEnabled({ timeout: 60000 });
     await page.getByRole("button", { name: "Weiter" }).click();

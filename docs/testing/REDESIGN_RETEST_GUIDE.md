@@ -2336,6 +2336,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T93 — Einrichtung ohne Änderung der hosts-Datei
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Einrichtungsassistent ändert die hosts-Datei des Lautsprechers nur noch, wenn ein HTTPS-Proxy auf Port 443 erkannt wird. OCT gibt dem Lautsprecher Links mit seiner echten Adresse. |
+| **Altes Verhalten** | Der Assistent schrieb immer einen OCT-Block in die hosts-Datei und prüfte am Ende die DNS-Umleitungen. |
+| **Vorher** | Ein Lautsprecher, der noch nicht mit OCT eingerichtet ist, oder einer mit OCT-Block aus einer älteren Einrichtung. OCT ohne HTTPS-Proxy. |
+
+**Schritte**
+1. Den Einrichtungsassistenten für den Lautsprecher bis zum Ende durchlaufen.
+2. Auf den Schritt „DNS“ in der Schrittleiste achten.
+3. Am Ende „Run Full Verification“ starten.
+4. Ein Radio-Preset und einen TuneIn-Sender speichern und abspielen, dann den Lautsprecher neu starten und beide Presets noch einmal abspielen.
+5. Nur bei einem Lautsprecher mit altem OCT-Block: OCT unter einer neuen Adresse starten und den Assistenten erneut durchlaufen.
+
+**Erwartet**
+- Schritt 2: „DNS“ ist als übersprungen markiert, der Assistent zeigt keinen hosts-Schritt.
+- Schritt 3: keine Gruppe „/etc/hosts“ und keine DNS-Prüfung, alle übrigen Prüfungen grün.
+- Schritt 4: beide Presets spielen vor und nach dem Neustart.
+- Schritt 5: der vorhandene OCT-Block enthält danach die neue Adresse, es kommt kein zweiter Block hinzu.
+
+**Automatisch:** `apps/backend/tests/unit/core/test_base_url.py`, `devices/test_device_base_url.py`, `setup/test_hosts_service.py`, `setup/wizard/test_verify_setup.py`; `apps/frontend/tests/unit/pages/SetupWizard.test.tsx`, `Step8Verification.test.tsx`, `tests/e2e/wizard-full-flow.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` angepasst, mit dieser Änderung noch nicht gelaufen (Stand 2026-12-17).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

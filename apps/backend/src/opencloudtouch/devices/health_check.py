@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
-from opencloudtouch.core.config import get_config
+from opencloudtouch.devices.marge_url import any_url_points_at_this_oct
 from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.discovery import SOUNDTOUCH_HTTP_PORT
 from opencloudtouch.zones.repository import ZoneNotFoundError
@@ -277,12 +277,6 @@ class DeviceHealthCheck:
         are probed once per cycle and backfilled once SSH proves reachable.
         """
         devices = await self._device_repo.get_all()
-        config = get_config()
-        our_server = (
-            config.station_descriptor_base_url
-            or f"http://{config.host}:{config.port}"  # NOSONAR — LAN only
-        )
-
         for device in devices:
             if not device.ip:
                 continue
@@ -305,11 +299,11 @@ class DeviceHealthCheck:
                 device.ssh_permanent = True
 
             try:
-                await self._ssh_verify_device(device, our_server)
+                await self._ssh_verify_device(device)
             except Exception:
                 logger.debug("SSH verify failed for %s (%s)", device.name, device.ip)
 
-    async def _ssh_verify_device(self, device, our_server: str) -> None:
+    async def _ssh_verify_device(self, device) -> None:
         """Verify a single device via SSH: check BMX URL and update status."""
         if not await check_ssh_port(device.ip, timeout=3.0):
             count = self._ssh_fail_count.get(device.device_id, 0) + 1
@@ -350,7 +344,7 @@ class DeviceHealthCheck:
             hosts_result = await client.execute(HOSTS_MARKER_COUNT_COMMAND)
             has_hosts_redirect = hosts_redirect_present(hosts_result.output)
 
-            if our_server in bmx_output or has_hosts_redirect:
+            if await any_url_points_at_this_oct(bmx_output) or has_hosts_redirect:
                 new_status = "configured"
             elif _points_to_bose_cloud(bmx_output):
                 new_status = "unconfigured"

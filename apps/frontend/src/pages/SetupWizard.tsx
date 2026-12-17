@@ -40,6 +40,9 @@ interface SetupWizardProps {
   isLoading?: boolean;
 }
 
+/** Internal id of the hosts step (Step6HostsModification). */
+const HOSTS_STEP = 5;
+
 export default function SetupWizard({ devices, isLoading = false }: Readonly<SetupWizardProps>) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -136,12 +139,18 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   // Only the progress is state: the labels are derived from the current language on every render, so
   // switching the language inside the wizard also translates the tracker.
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  // Detected in the config step; the hosts step (id 5) only runs with an HTTPS proxy (strategy "hosts_only")
+  const [strategy, setStrategy] = useState<string | null>(null);
+  const hostsStepNeeded = strategy === "hosts_only";
   const steps = useMemo<WizardStep[]>(
     () =>
-      WIZARD_STEPS.map((step) =>
-        completedSteps.includes(step.id) ? { ...step, status: "completed" } : step
-      ),
-    [WIZARD_STEPS, completedSteps]
+      WIZARD_STEPS.map((step) => {
+        if (step.id === HOSTS_STEP && strategy !== null && strategy !== "hosts_only") {
+          return { ...step, status: "skipped" };
+        }
+        return completedSteps.includes(step.id) ? { ...step, status: "completed" } : step;
+      }),
+    [WIZARD_STEPS, completedSteps, strategy]
   );
 
   // Restore flow has its own 5-step tracker (1=choice, 2=backup scan, 3=execution, 4=verification, 5=completion).
@@ -172,6 +181,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     setCompletedSteps([]);
     setBackupPath("");
     setNtpServer(null);
+    setStrategy(null);
   }
 
   // Initialize audit logger when device is selected
@@ -247,7 +257,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
       `step_enter:${Math.min(currentStep + 1, maxSteps)}`,
       Math.min(currentStep + 1, maxSteps)
     );
-    setCurrentStep((prev) => Math.min(prev + 1, maxSteps));
+    setCurrentStep((prev) => {
+      const next = Math.min(prev + 1, maxSteps);
+      return next === HOSTS_STEP && !hostsStepNeeded ? next + 1 : next;
+    });
   };
 
   /** Steps 4 to 6 changed the speaker: it needs a new restart, so the restart-and-check step starts over. */
@@ -263,7 +276,10 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
 
   const handlePrevious = () => {
     audit?.log("navigation", `step_back:${currentStep}`, currentStep);
-    setCurrentStep((prev) => Math.max(prev - 1, 1));
+    setCurrentStep((prev) => {
+      const back = Math.max(prev - 1, 1);
+      return back === HOSTS_STEP && !hostsStepNeeded ? back - 1 : back;
+    });
   };
 
   const handleSSHDecision = (makePermanent: boolean) => {
@@ -490,6 +506,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             onNext={handleNext}
             onPrevious={handlePrevious}
             onConfigModified={handleConfigModified}
+            onStrategyDetected={(detected) => setStrategy(detected.strategy)}
           />
         );
 
@@ -532,6 +549,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             deviceName={selectedDevice?.name || "Device"}
             octIp={octIp}
             ntpServer={ntpServer}
+            hostsExpected={hostsStepNeeded}
             onNext={handleNext}
             onPrevious={handlePrevious}
             onSkip={() => {

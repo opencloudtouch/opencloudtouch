@@ -442,14 +442,17 @@ describe("Step8Verification", () => {
   // ===================================================================
 
   /** Helper: finalize + reboot + countdown to reach verification phase */
-  async function reachVerificationPhase(memory?: Map<string, unknown>) {
+  async function reachVerificationPhase(
+    memory?: Map<string, unknown>,
+    props: { hostsExpected?: boolean } = {}
+  ) {
     vi.useFakeTimers();
     mockSuccessFlow();
     mockRebootDevice.mockResolvedValue({});
 
     const view = render(
       <WizardMemoryContext value={memory ?? null}>
-        <Step8Verification {...defaultProps} />
+        <Step8Verification {...defaultProps} {...props} />
       </WizardMemoryContext>
     );
 
@@ -711,9 +714,73 @@ describe("Step8Verification", () => {
         device_ip: "192.168.1.100",
         device_id: "AABBCCDDEEFF",
         expected_oct_ip: "192.168.1.50",
+        hosts_expected: false,
       });
-      // verifyRedirect called for each test domain (bose.vtuner.com, streaming.bose.com)
+      expect(mockVerifySetup).toHaveBeenCalled();
+    });
+    // without the hosts step no Bose name is redirected, so no DNS redirect test runs
+    expect(mockVerifyRedirect).not.toHaveBeenCalled();
+  });
+
+  it("tests the DNS redirects when the hosts step ran", async () => {
+    await reachVerificationPhase(undefined, { hostsExpected: true });
+    mockVerifyRedirect.mockResolvedValue({
+      success: true,
+      resolved_ip: "192.168.1.50",
+      expected_ip: "192.168.1.50",
+      matches_expected: true,
+      message: "OK",
+    });
+    const verifyBtn = await screen.findByRole("button", { name: /full verification/i });
+    await act(async () => {
+      fireEvent.click(verifyBtn);
+    });
+    await waitFor(() => {
+      // one test per domain (bose.vtuner.com, streaming.bose.com)
       expect(mockVerifyRedirect).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("hosts checks depend on the hosts step", () => {
+    const runVerification = async (
+      checks: { name: string; passed: boolean; message: string; details: object }[],
+      hostsExpected: boolean
+    ) => {
+      await reachVerificationPhase(undefined, { hostsExpected });
+      mockVerifySetup.mockResolvedValue({
+        success: true,
+        checks,
+        passed_count: checks.length,
+        failed_count: 0,
+        message: "ok",
+      });
+      mockVerifyRedirect.mockResolvedValue({
+        success: true,
+        resolved_ip: "192.168.1.50",
+        expected_ip: "192.168.1.50",
+        matches_expected: true,
+        message: "OK",
+      });
+      const verifyBtn = await screen.findByRole("button", { name: /full verification/i });
+      await act(async () => {
+        fireEvent.click(verifyBtn);
+      });
+    };
+    const sources = { name: "sources_complete", passed: true, message: "ok", details: {} };
+    const hostsIp = { name: "hosts_ip_correct", passed: true, message: "ok", details: {} };
+
+    it("sends hosts_expected true and shows the hosts group when the checks are present", async () => {
+      await runVerification([sources, hostsIp], true);
+      expect(await screen.findByText("/etc/hosts:")).toBeInTheDocument();
+      expect(mockVerifySetup).toHaveBeenCalledWith(
+        expect.objectContaining({ hosts_expected: true })
+      );
+    });
+
+    it("hides the hosts group when the backend leaves the hosts checks out", async () => {
+      await runVerification([sources], false);
+      await screen.findByText("Sources.xml:");
+      expect(screen.queryByText("/etc/hosts:")).not.toBeInTheDocument();
     });
   });
 
@@ -765,7 +832,7 @@ describe("Step8Verification", () => {
   });
 
   it("displays DNS test error in results (not crash)", async () => {
-    await reachVerificationPhase();
+    await reachVerificationPhase(undefined, { hostsExpected: true });
 
     mockVerifyRedirect.mockRejectedValue(new Error("DNS resolution failed"));
 
@@ -889,7 +956,7 @@ describe("Step8Verification", () => {
     });
 
     const onSkip = vi.fn();
-    render(<Step8Verification {...defaultProps} onSkip={onSkip} />);
+    render(<Step8Verification {...defaultProps} hostsExpected onSkip={onSkip} />);
 
     // Finalize
     await act(async () => {
