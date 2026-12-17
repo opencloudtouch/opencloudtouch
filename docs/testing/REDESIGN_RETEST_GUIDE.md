@@ -2346,18 +2346,18 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Schritte**
 1. Den Einrichtungsassistenten für den Lautsprecher bis zum Ende durchlaufen.
-2. Auf den Schritt „DNS“ in der Schrittleiste achten.
+2. Auf die Anzeige „Schritt … von 8“ achten.
 3. Am Ende „Run Full Verification“ starten.
 4. Ein Radio-Preset und einen TuneIn-Sender speichern und abspielen, dann den Lautsprecher neu starten und beide Presets noch einmal abspielen.
 5. Nur bei einem Lautsprecher mit altem OCT-Block: OCT unter einer neuen Adresse starten und den Assistenten erneut durchlaufen.
 
 **Erwartet**
-- Schritt 2: „DNS“ ist als übersprungen markiert, der Assistent zeigt keinen hosts-Schritt.
-- Schritt 3: keine Gruppe „/etc/hosts“ und keine DNS-Prüfung, alle übrigen Prüfungen grün.
+- Schritt 2: nach „Schritt 4 von 8“ folgt direkt „Schritt 6 von 8“, der Assistent zeigt keinen hosts-Schritt.
+- Schritt 3: keine DNS-Prüfung; die Gruppe „/etc/hosts“ erscheint nur bei einem Lautsprecher mit OCT-Block aus einer älteren Einrichtung; alle Prüfungen grün.
 - Schritt 4: beide Presets spielen vor und nach dem Neustart.
 - Schritt 5: der vorhandene OCT-Block enthält danach die neue Adresse, es kommt kein zweiter Block hinzu.
 
-**Automatisch:** `apps/backend/tests/unit/core/test_base_url.py`, `devices/test_device_base_url.py`, `setup/test_hosts_service.py`, `setup/wizard/test_verify_setup.py`; `apps/frontend/tests/unit/pages/SetupWizard.test.tsx`, `Step8Verification.test.tsx`, `tests/e2e/wizard-full-flow.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` angepasst, mit dieser Änderung noch nicht gelaufen (Stand 2026-12-17).
+**Automatisch:** `apps/backend/tests/unit/core/test_base_url.py`, `devices/test_device_base_url.py`, `setup/test_hosts_service.py`, `setup/wizard/test_verify_setup.py`; `apps/frontend/tests/unit/pages/SetupWizard.test.tsx`, `Step8Verification.test.tsx`, `tests/e2e/wizard-full-flow.cy.ts`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` lief am 2026-12-17 grün auf dem Testgerät (mit altem OCT-Block); ein Lautsprecher ohne OCT-Block ist auf Hardware noch nicht geprüft.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
