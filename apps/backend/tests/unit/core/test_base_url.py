@@ -33,7 +33,9 @@ def _clean(monkeypatch):
     monkeypatch.setattr(
         base_url,
         "get_config",
-        lambda: AppConfig(port=7777, station_descriptor_base_url="http://localhost:7777"),
+        lambda: AppConfig(
+            port=7777, station_descriptor_base_url="http://localhost:7777"
+        ),
     )
     token = base_url._request_netloc.set(None)
     yield
@@ -88,7 +90,9 @@ async def test_an_explicit_station_base_beats_the_request_host(monkeypatch):
     monkeypatch.setattr(
         base_url,
         "get_config",
-        lambda: AppConfig(port=7777, station_descriptor_base_url="http://10.1.1.1:7777"),
+        lambda: AppConfig(
+            port=7777, station_descriptor_base_url="http://10.1.1.1:7777"
+        ),
     )
     await bind_request_base(_request("192.168.1.5:7777"))
     assert oct_base_url() == "http://10.1.1.1:7777"
