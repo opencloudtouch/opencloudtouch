@@ -4,10 +4,12 @@
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import "./NotFound.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 export default function NotFound() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  usePageTitle(t("errors.pageNotFound"));
 
   return (
     <div className="nf">

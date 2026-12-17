@@ -19,6 +19,7 @@ import {
 import { getErrorMessage } from "../api/types";
 import "./Diagnostics.css";
 import "./ServerBackups.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 type Pending = { kind: "restore" | "delete"; backup: ServerBackup } | null;
 
@@ -191,6 +192,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
 
 export default function ServerBackups() {
   const { t } = useTranslation();
+  usePageTitle(t("backups.title"));
   const { data: devices = [], isLoading } = useDevices();
 
   return (

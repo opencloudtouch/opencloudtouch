@@ -56,6 +56,7 @@ import { getDeviceActionError } from "../utils/apiErrors";
 import { isApiErrorInstance } from "../api/types";
 import type { DlnaSaveRequest } from "../api/dlna";
 import type { PresetSourceTab } from "../api/presets";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 interface DevicesProps {
   devices?: Device[];
@@ -178,6 +179,7 @@ export default function Devices({
   onDevicesChanged,
 }: Readonly<DevicesProps>) {
   const { t } = useTranslation();
+  usePageTitle(t("nav.devices"));
   // A stereo pair is one device: the speaker that is not the master of its pair is not shown
   const devices = useMemo(() => visibleDevices(allDevices), [allDevices]);
   const [searchParams, setSearchParams] = useSearchParams();

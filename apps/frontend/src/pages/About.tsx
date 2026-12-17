@@ -14,6 +14,7 @@ import {
   cleanName,
 } from "./aboutUtils";
 import "./About.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 const GITHUB_REPO = "opencloudtouch/opencloudtouch";
 const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
@@ -42,6 +43,7 @@ export function _resetSupportersCache() {
 
 export default function About() {
   const { t, i18n } = useTranslation();
+  usePageTitle(t("nav.about"));
   const { data: health, isLoading: healthLoading } = useHealth();
   const [searchParams] = useSearchParams();
   const deviceParam = searchParams.get("device");

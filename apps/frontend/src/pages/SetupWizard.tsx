@@ -33,6 +33,7 @@ import type { BackupSetResponse, RestoreStepResponse } from "../api/restore";
 import "./SetupWizard.css";
 import { octDebug } from "../utils/debug";
 import { pickDevice, setLastDeviceId } from "../utils/lastDevice";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 interface SetupWizardProps {
   devices: Device[];
@@ -204,6 +205,15 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   useEffect(() => {
     setLastDeviceId(selectedDevice?.device_id);
   }, [selectedDevice]);
+
+  // Page title for assistive technology. On the choice screen it differs from the card titles on purpose
+  // (the cards are the visible "Setup Wizard" / "Restore Wizard" actions).
+  let pageTitle = t("restore.choice.title", "What would you like to do?");
+  if (wizardMode === "restore") pageTitle = t("restore.choice.restore_title", "Restore Wizard");
+  else if (wizardMode === "setup") pageTitle = t("restore.choice.setup_title", "Setup Wizard");
+
+  // The document title follows the page title (WCAG 2.4.2). The no-devices state shows "Setup Wizard" as its h1.
+  usePageTitle(devices.length > 0 ? pageTitle : t("restore.choice.setup_title", "Setup Wizard"));
 
   // Always render the outer wrapper so tests/transitions can find it immediately.
   // Inner content transitions: loading → empty → main wizard.
@@ -527,12 +537,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         return null;
     }
   };
-
-  // Page title for assistive technology. On the choice screen it differs from the card titles on purpose
-  // (the cards are the visible "Setup Wizard" / "Restore Wizard" actions).
-  let pageTitle = t("restore.choice.title", "What would you like to do?");
-  if (wizardMode === "restore") pageTitle = t("restore.choice.restore_title", "Restore Wizard");
-  else if (wizardMode === "setup") pageTitle = t("restore.choice.setup_title", "Setup Wizard");
 
   return (
     <div className="page setup-wizard-page">

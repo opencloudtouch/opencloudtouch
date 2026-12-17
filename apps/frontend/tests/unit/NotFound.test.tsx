@@ -35,3 +35,11 @@ describe("NotFound page", () => {
     expect(mockNavigate).toHaveBeenCalledWith("/");
   });
 });
+
+describe("NotFound page title", () => {
+  it("names the page in the document title", () => {
+    render(<NotFound />);
+    expect(document.title).toMatch(/ – OpenCloudTouch$/);
+    expect(document.title).not.toBe("OpenCloudTouch - Device Bridge");
+  });
+});

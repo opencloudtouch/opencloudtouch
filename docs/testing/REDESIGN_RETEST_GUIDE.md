@@ -1559,6 +1559,31 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T59 — Jede Seite nennt sich im Browser-Tab
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Titel im Browser-Tab nennt jetzt die geöffnete Seite, z. B. „Wecker – OpenCloudTouch“, in der eingestellten Sprache. Screenreader lesen ihn beim Seitenwechsel vor. |
+| **Altes Verhalten** | Jede Seite hieß im Tab, im Verlauf und bei Lesezeichen gleich: „OpenCloudTouch - Device Bridge“, auch auf Deutsch. |
+| **Vorher** | OCT mit mindestens einem eingerichteten Lautsprecher. Sprache in OCT: Deutsch. |
+
+**Schritte**
+1. OCT im Browser öffnen und auf den Tab-Titel schauen.
+2. Nacheinander „Zonen“, „Wecker“, „Einstellungen“ und „Info“ in der Navigation antippen.
+3. Auf der Info-Seite „Diagnose“ öffnen, zurückgehen und dort „Open-Source Lizenzen“ öffnen.
+4. Eine Adresse öffnen, die es nicht gibt, z. B. `/gibt-es-nicht`.
+5. Die Sprache oben rechts auf Englisch stellen.
+
+**Erwartet**
+- Schritt 1: „Geräte – OpenCloudTouch“.
+- Schritt 2 und 3: der Titel wechselt mit jeder Seite und passt zur Überschrift der Seite, z. B. „Wecker – OpenCloudTouch“, „Diagnose – OpenCloudTouch“.
+- Schritt 4: „Seite nicht gefunden – OpenCloudTouch“.
+- Schritt 5: der Titel wird sofort englisch, z. B. „Page not found – OpenCloudTouch“.
+
+**Automatisch:** `tests/hardware-pw/page-title.spec.ts` (alle Seiten auf Deutsch und der Wechsel über die Navigation); Unit-Tests `tests/unit/hooks/usePageTitle.test.tsx`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

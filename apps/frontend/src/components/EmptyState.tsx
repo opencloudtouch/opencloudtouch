@@ -8,6 +8,7 @@ import LanguageSelector from "./LanguageSelector";
 import ManualIPModal from "./ManualIPModal";
 import { Icon } from "./Icon";
 import "./EmptyState.css";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 /**
  * EmptyState Component
@@ -19,6 +20,7 @@ import "./EmptyState.css";
 export default function EmptyState() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  usePageTitle(t("discovery.welcomeTitle"));
   const { show: showToast } = useToast();
   const [showModal, setShowModal] = useState(false);
 

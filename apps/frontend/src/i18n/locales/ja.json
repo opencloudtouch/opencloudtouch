@@ -1160,6 +1160,7 @@
   },
   "a11y": {
     "skipToContent": "メインコンテンツへ移動",
+    "pageTitle": "{{page}} – OpenCloudTouch",
     "selectLanguage": "言語を選択",
     "deviceSelection": "デバイスの選択",
     "switchToDevice": "{{name}} に切り替え",
