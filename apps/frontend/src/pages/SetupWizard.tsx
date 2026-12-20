@@ -13,6 +13,7 @@ import { Device } from "../api/devices";
 import { getServerInfo, enablePermanentSsh, completeWizard } from "../api/wizard";
 import { createWizardAudit, WizardAuditLogger } from "../hooks/useWizardAudit";
 import DeviceInfoHeader from "../components/wizard/DeviceInfoHeader";
+import BackToDevice from "../components/BackToDevice";
 import ProgressTracker, { WizardStep } from "../components/wizard/ProgressTracker";
 import Step2USBPreparation from "../components/wizard/Step2USBPreparation";
 import Step3PowerCycle from "../components/wizard/Step3PowerCycle";
@@ -447,6 +448,11 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
             setWizardMode("restore");
             setRestoreStep(1);
           }}
+          settingsHref={
+            selectedDevice
+              ? `/devices/${encodeURIComponent(selectedDevice.device_id)}/settings`
+              : undefined
+          }
         />
       );
     }
@@ -596,6 +602,11 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         </div>
       )}
 
+      {selectedDevice && (
+        <div className="wz-back">
+          <BackToDevice deviceId={selectedDevice.device_id} name={selectedDevice.name} />
+        </div>
+      )}
       {selectedDevice && <DeviceInfoHeader device={selectedDevice} rebootLocked={restoreRunning} />}
 
       <WizardMemoryContext value={memory}>

@@ -225,7 +225,7 @@ describe("Preset row state", () => {
 
     cy.get('[data-testid="preset-change-1"]').click();
     cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-    cy.get('[data-test="manual-stream-mode"]').click();
+    cy.get('[data-test="manual-stream-mode"]').check({ force: true });
     cy.get('[data-test="manual-stream-url"]').clear().type("https://neu.example/live.mp3");
     cy.get('[data-test="manual-station-name"]').clear().type("Neu");
     cy.get(".rs-submit").click();
@@ -256,7 +256,7 @@ describe("Preset row state", () => {
 
     cy.get('[data-testid="preset-change-1"]').click();
     cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-    cy.get('[data-test="manual-stream-mode"]').click();
+    cy.get('[data-test="manual-stream-mode"]').check({ force: true });
     cy.get('[data-test="manual-stream-url"]').clear().type("https://neu.example/live.mp3");
     cy.get('[data-test="manual-station-name"]').clear().type("Neu");
     cy.get(".rs-submit").click();
@@ -276,7 +276,7 @@ describe("Preset row state", () => {
     cy.wait("@presets");
     cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click();
     cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-    cy.get('[data-test="manual-stream-mode"]').click();
+    cy.get('[data-test="manual-stream-mode"]').check({ force: true });
     cy.get('[data-test="manual-stream-url"]').clear().type("https://typed.example/live.mp3");
 
     cy.then(() =>
@@ -285,7 +285,7 @@ describe("Preset row state", () => {
     // The pushed list reached the page: the row behind the dialog shows the new name
     row(1).should("contain.text", "SWR3 Neu");
 
-    cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "true");
+    cy.get('[data-test="manual-stream-mode"]').should("be.checked");
     cy.get('[data-test="manual-stream-url"]').should(
       "have.value",
       "https://typed.example/live.mp3"

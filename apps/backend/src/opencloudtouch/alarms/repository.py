@@ -3,16 +3,19 @@
 import json
 from datetime import datetime
 
-from opencloudtouch.alarms.models import Alarm, AlarmIn
+from opencloudtouch.alarms.models import Alarm, AlarmDeviceResult, AlarmIn
 from opencloudtouch.core.repository import BaseRepository
 
-_COLUMNS = "id, device_id, time, days, preset, duration, raise_volume, enabled, last_run_at, last_result, time_zone"
+_COLUMNS = (
+    "id, device_ids, time, days, preset, duration, raise_volume, enabled, last_run_at,"
+    " last_result, time_zone, last_results"
+)
 
 
 def _row(row) -> Alarm:
     return Alarm(
         id=row[0],
-        device_id=row[1],
+        device_ids=json.loads(row[1]),
         time=row[2],
         days=json.loads(row[3]),
         preset=row[4],
@@ -22,6 +25,7 @@ def _row(row) -> Alarm:
         last_run_at=datetime.fromisoformat(row[8]) if row[8] else None,
         last_result=row[9],
         time_zone=row[10],
+        last_results=[AlarmDeviceResult(**r) for r in json.loads(row[11] or "[]")],
     )
 
 
@@ -74,6 +78,27 @@ class AlarmRepository(BaseRepository):
             description="Add time_zone to alarms",
             sql="ALTER TABLE alarms ADD COLUMN time_zone TEXT",
         )
+        # One alarm plays on several speakers (data model O2): the speaker becomes a JSON list
+        await self._apply_migration(
+            version=906,
+            description="Add device_ids to alarms",
+            sql="ALTER TABLE alarms ADD COLUMN device_ids TEXT",
+        )
+        await self._apply_migration(
+            version=907,
+            description="An alarm's speaker becomes a list with one entry",
+            sql="UPDATE alarms SET device_ids = json_array(device_id) WHERE device_ids IS NULL",
+        )
+        await self._apply_migration(
+            version=908,
+            description="Drop alarms.device_id",
+            sql="ALTER TABLE alarms DROP COLUMN device_id",
+        )
+        await self._apply_migration(
+            version=909,
+            description="Add the result per speaker to alarms",
+            sql="ALTER TABLE alarms ADD COLUMN last_results TEXT",
+        )
 
     async def all(self) -> list[Alarm]:
         cursor = await self._conn.execute(
@@ -91,10 +116,10 @@ class AlarmRepository(BaseRepository):
 
     async def add(self, data: AlarmIn) -> Alarm:
         cursor = await self._conn.execute(
-            "INSERT INTO alarms (device_id, time, days, preset, duration, raise_volume, enabled,"
+            "INSERT INTO alarms (device_ids, time, days, preset, duration, raise_volume, enabled,"
             " time_zone) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
-                data.device_id,
+                json.dumps(data.device_ids),
                 data.time,
                 json.dumps(data.days),
                 data.preset,
@@ -110,10 +135,10 @@ class AlarmRepository(BaseRepository):
 
     async def update(self, alarm_id: int, data: AlarmIn) -> bool:
         cursor = await self._conn.execute(
-            "UPDATE alarms SET device_id = ?, time = ?, days = ?, preset = ?, duration = ?,"
+            "UPDATE alarms SET device_ids = ?, time = ?, days = ?, preset = ?, duration = ?,"
             " raise_volume = ?, enabled = ?, time_zone = ? WHERE id = ?",
             (
-                data.device_id,
+                json.dumps(data.device_ids),
                 data.time,
                 json.dumps(data.days),
                 data.preset,
@@ -128,11 +153,24 @@ class AlarmRepository(BaseRepository):
         return cursor.rowcount > 0
 
     async def record_run(
-        self, alarm_id: int, at: datetime, result: str | None, enabled: bool
+        self,
+        alarm_id: int,
+        at: datetime,
+        result: str | None,
+        enabled: bool,
+        results: list[AlarmDeviceResult] | None = None,
     ) -> None:
+        """*result* and *results* are None and empty while the alarm runs."""
         await self._conn.execute(
-            "UPDATE alarms SET last_run_at = ?, last_result = ?, enabled = ? WHERE id = ?",
-            (at.isoformat(), result, int(enabled), alarm_id),
+            "UPDATE alarms SET last_run_at = ?, last_result = ?, enabled = ?, last_results = ?"
+            " WHERE id = ?",
+            (
+                at.isoformat(),
+                result,
+                int(enabled),
+                json.dumps([r.model_dump() for r in results or []]),
+                alarm_id,
+            ),
         )
         await self._conn.commit()
 

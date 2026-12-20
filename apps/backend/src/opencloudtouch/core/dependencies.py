@@ -16,6 +16,7 @@ from opencloudtouch.devices.repository import DeviceRepository
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.play_service import PlayService
 from opencloudtouch.devices.services.sleep_timer import SleepTimerService
+from opencloudtouch.devices.services.speaker_settings import SpeakerSettingsService
 from opencloudtouch.devices.services.wake_timer import WakeTimerService
 from opencloudtouch.devices.state import DeviceStateManager
 from opencloudtouch.marge.service import MargeService
@@ -123,6 +124,11 @@ def get_play_service(request: Request) -> PlayService:
 def get_sleep_timer_service(request: Request) -> SleepTimerService:
     """Get the sleep timer service from app.state (FastAPI dependency)."""
     return request.app.state.sleep_timer_service
+
+
+def get_speaker_settings_service(request: Request) -> SpeakerSettingsService:
+    """Get the speaker settings service from app.state (FastAPI dependency)."""
+    return request.app.state.speaker_settings_service
 
 
 def get_wake_timer_service(request: Request) -> WakeTimerService:

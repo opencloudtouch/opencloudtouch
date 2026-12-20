@@ -17,3 +17,5 @@ dlna_search_unsupported
 play_failed
 no_recent_item
 speaker_not_set_up
+speaker_setting_unsupported
+speaker_setting_not_applied

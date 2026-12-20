@@ -106,13 +106,13 @@ describe("Wizard Device Persistence", () => {
     cy.get('[data-test="device-swiper"]').should("contain", "SoundTouch 10");
 
     // Click setup button
-    cy.get('.ds-card-shell[data-state="current"] [data-test="setup-button"]').click();
+    cy.get('.ds-card-shell[data-state="current"] [data-test="gear-button"]').click();
+    cy.get('[data-test="gear-menu-setup"]').click();
 
-    // Navigate through WizardChoice to Setup path
+    // The menu item opens the setup flow directly (mode=setup)
     cy.url().should("include", "/setup-wizard?deviceId=DEVICE_KITCHEN");
     cy.reload();
     cy.wait("@getDevices");
-    cy.contains("Setup-Assistent").click();
 
     // Header must now show the correct device
     cy.get(".device-info-header", { timeout: 10000 }).should("contain", "Küche");
@@ -144,14 +144,14 @@ describe("Wizard Device Persistence", () => {
     }).as("checkPorts");
 
     // Start wizard
-    cy.get('.ds-card-shell[data-state="current"] [data-test="setup-button"]').click();
+    cy.get('.ds-card-shell[data-state="current"] [data-test="gear-button"]').click();
+    cy.get('[data-test="gear-menu-setup"]').click();
 
-    // Navigate through WizardChoice to Setup path
+    // The menu item opens the setup flow directly (mode=setup)
     cy.url().should("include", "/setup-wizard?deviceId=DEVICE_KITCHEN");
     cy.reload();
     cy.wait("@getDevices");
     cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-    cy.contains("Setup-Assistent").click();
 
     // Check the "USB-Stick ist bereit" checkbox (last checkbox in Step 1)
     // to enable the Weiter button
@@ -177,13 +177,13 @@ describe("Wizard Device Persistence", () => {
     cy.get('[data-test="device-swiper"]').should("contain", "Schlafzimmer");
 
     // Start wizard
-    cy.get('.ds-card-shell[data-state="current"] [data-test="setup-button"]').click();
-    // Navigate through WizardChoice to Setup path
+    cy.get('.ds-card-shell[data-state="current"] [data-test="gear-button"]').click();
+    cy.get('[data-test="gear-menu-setup"]').click();
+    // The menu item opens the setup flow directly (mode=setup)
     cy.url().should("include", "/setup-wizard?deviceId=DEVICE_BEDROOM");
     cy.reload();
     cy.wait("@getDevices");
     cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-    cy.contains("Setup-Assistent").click();
 
     // Click back button on first step
     cy.contains("button", "Zurück").click();
@@ -209,14 +209,14 @@ describe("Wizard Device Persistence", () => {
 
     cy.get('[data-test="device-swiper"]').should("contain", "Küche");
 
-    // Start wizard – navigate through WizardChoice to Setup path
-    cy.get('.ds-card-shell[data-state="current"] [data-test="setup-button"]').click();
+    // Start wizard via the gear menu (mode=setup skips the choice)
+    cy.get('.ds-card-shell[data-state="current"] [data-test="gear-button"]').click();
+    cy.get('[data-test="gear-menu-setup"]').click();
     // Reload to bypass v7_startTransition SPA deferred rendering
     cy.url().should("include", "/setup-wizard?deviceId=DEVICE_KITCHEN");
     cy.reload();
     cy.wait("@getDevices");
     cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-    cy.contains("Setup-Assistent").click();
 
     // Wizard header must show the device selected via arrow button, not the URL default
     cy.get(".device-info-header").should("contain", "Küche");

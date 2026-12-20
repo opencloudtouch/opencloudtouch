@@ -14,7 +14,7 @@ const octUrl = String(Cypress.expose("octUrl") ?? "").replace(/\/$/, "");
 const deviceId = String(Cypress.expose("deviceId") ?? "");
 const preset = Number(Cypress.expose("preset"));
 const stations = {
-  RadioBrowser: String(Cypress.expose("radiobrowserStation") ?? ""),
+  "Radio-Browser": String(Cypress.expose("radiobrowserStation") ?? ""),
   TuneIn: String(Cypress.expose("tuneinStation") ?? ""),
 };
 const configured =
@@ -22,7 +22,7 @@ const configured =
   !!deviceId &&
   preset >= 1 &&
   preset <= 6 &&
-  !!stations.RadioBrowser &&
+  !!stations["Radio-Browser"] &&
   !!stations.TuneIn;
 
 const closeDialog = () => {
@@ -42,9 +42,9 @@ const saveStation = (provider: keyof typeof stations) => {
     .first()
     .click();
   cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-  cy.contains(".rs-src button", provider).click();
+  cy.contains(".rs-src label", provider).click();
   cy.get(".rs-search").clear().type(stations[provider]);
-  cy.contains(".rs-item", stations[provider], { timeout: 30000 }).first().click();
+  cy.contains(".rs-open", stations[provider], { timeout: 30000 }).first().click();
   cy.get(".sd-actions .btn-primary", { timeout: 10000 }).should("be.visible").click();
   cy.wait("@save", { timeout: 30000 }).then(({ response }) => {
     expect(response?.statusCode, `save: ${JSON.stringify(response?.body)}`).to.eq(201);
@@ -57,8 +57,8 @@ const saveStation = (provider: keyof typeof stations) => {
 const openStreamTab = (saved: Saved) => {
   cy.get(`[data-testid="preset-change-${preset}"]`).scrollIntoView().click();
   cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-  cy.get('[data-test="manual-stream-mode"]').click();
-  cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "true");
+  cy.get('[data-test="manual-stream-mode"]').check({ force: true });
+  cy.get('[data-test="manual-stream-mode"]').should("be.checked");
   cy.get('[data-test="manual-station-name"]').should("have.value", saved.station_name);
   cy.get('[data-test="manual-favicon-url"]').should("have.value", saved.station_favicon ?? "");
   return cy.get('[data-test="manual-stream-url"]');
@@ -74,7 +74,7 @@ const openStreamTab = (saved: Saved) => {
   });
 
   it("RadioBrowser: shows the station's stream URL", () => {
-    saveStation("RadioBrowser").then((saved) => {
+    saveStation("Radio-Browser").then((saved) => {
       expect(saved.station_url).to.match(/^https?:\/\//);
       openStreamTab(saved).should("have.value", saved.station_url);
       closeDialog();

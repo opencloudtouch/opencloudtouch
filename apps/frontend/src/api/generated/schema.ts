@@ -836,6 +836,206 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/{device_id}/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Speaker Settings
+     * @description The settings the speaker supports (probed once, stored) and their current values.
+     */
+    get: operations["get_speaker_settings_api_devices__device_id__settings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/settings/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Refresh Speaker Settings
+     * @description Check again which settings the speaker supports and store the result.
+     */
+    post: operations["refresh_speaker_settings_api_devices__device_id__settings_refresh_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/settings/language": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Speaker Language
+     * @description Language of the speaker's announcements and display (any firmware language).
+     */
+    put: operations["set_speaker_language_api_devices__device_id__settings_language_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/settings/clock-display": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Speaker Clock Display
+     * @description Clock in the speaker's display on or off, and its 12/24 h format.
+     */
+    put: operations["set_speaker_clock_display_api_devices__device_id__settings_clock_display_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/settings/clock-time/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sync Speaker Clock
+     * @description Set the speaker's clock to the OCT server's time.
+     */
+    post: operations["sync_speaker_clock_api_devices__device_id__settings_clock_time_sync_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/settings/auto-standby": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Speaker Auto Standby
+     * @description Switch the speaker off by itself after a while without sound.
+     */
+    put: operations["set_speaker_auto_standby_api_devices__device_id__settings_auto_standby_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/settings/levels/{control}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Speaker Level
+     * @description Bass, balance, treble or a soundbar's speaker levels.
+     */
+    put: operations["set_speaker_level_api_devices__device_id__settings_levels__control__put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/settings/audio-mode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Speaker Audio Mode
+     * @description A soundbar's audio mode (for example dialogue mode).
+     */
+    put: operations["set_speaker_audio_mode_api_devices__device_id__settings_audio_mode_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/bluetooth/pairing": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Enter Bluetooth Pairing
+     * @description Make the speaker visible for a new Bluetooth device (pairing mode).
+     */
+    post: operations["enter_bluetooth_pairing_api_devices__device_id__bluetooth_pairing_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/{device_id}/bluetooth/clear": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Clear Bluetooth Paired
+     * @description Forget all Bluetooth devices paired with the speaker.
+     */
+    post: operations["clear_bluetooth_paired_api_devices__device_id__bluetooth_clear_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/presets/set": {
     parameters: {
       query?: never;
@@ -2506,7 +2706,7 @@ export interface paths {
     put?: never;
     /**
      * Create Alarm
-     * @description Add an alarm: at the time the speaker wakes on the preset and fades in to the volume.
+     * @description Add an alarm: at the time every chosen speaker wakes on its own preset of the slot.
      */
     post: operations["create_alarm_api_alarms_post"];
     delete?: never;
@@ -3036,10 +3236,10 @@ export interface components {
     /** Alarm */
     Alarm: {
       /**
-       * Device Id
-       * @description Speaker (a zone master plays to its zone)
+       * Device Ids
+       * @description Speakers that play at the alarm time, each its own preset of the slot (a zone master plays to its zone); duplicates are dropped
        */
-      device_id: string;
+      device_ids: string[];
       /**
        * Time
        * @description HH:MM in the alarm's time zone
@@ -3057,7 +3257,7 @@ export interface components {
       days?: number[];
       /**
        * Preset
-       * @description Preset slot the speaker plays
+       * @description Preset slot: every speaker plays its own preset of this number
        */
       preset: number;
       /**
@@ -3087,17 +3287,33 @@ export interface components {
       last_run_at?: string | null;
       /**
        * Last Result
-       * @description played; no_playback: the speaker played nothing (empty slot); failed
+       * @description Of the last run: played (every speaker); partial (some played); no_playback: none played, at least one had nothing to play (empty slot); failed; null while it runs or before the first run
        */
-      last_result?: ("played" | "no_playback" | "failed") | null;
+      last_result?: ("played" | "partial" | "no_playback" | "failed") | null;
+      /**
+       * Last Results
+       * @description Result of the last run per speaker; empty while it runs
+       */
+      last_results?: components["schemas"]["AlarmDeviceResult"][];
+    };
+    /** AlarmDeviceResult */
+    AlarmDeviceResult: {
+      /** Device Id */
+      device_id: string;
+      /**
+       * Result
+       * @description played; no_playback: the speaker played nothing (empty slot); failed: not reachable or an error
+       * @enum {string}
+       */
+      result: "played" | "no_playback" | "failed";
     };
     /** AlarmIn */
     AlarmIn: {
       /**
-       * Device Id
-       * @description Speaker (a zone master plays to its zone)
+       * Device Ids
+       * @description Speakers that play at the alarm time, each its own preset of the slot (a zone master plays to its zone); duplicates are dropped
        */
-      device_id: string;
+      device_ids: string[];
       /**
        * Time
        * @description HH:MM in the alarm's time zone
@@ -3115,7 +3331,7 @@ export interface components {
       days?: number[];
       /**
        * Preset
-       * @description Preset slot the speaker plays
+       * @description Preset slot: every speaker plays its own preset of this number
        */
       preset: number;
       /**
@@ -3150,6 +3366,11 @@ export interface components {
       time_zone: string;
       /** Alarms */
       alarms: components["schemas"]["Alarm"][];
+    };
+    /** AudioModeIn */
+    AudioModeIn: {
+      /** Mode */
+      mode: string;
     };
     /**
      * AuditBatchRequest
@@ -3240,6 +3461,11 @@ export interface components {
     AuditLogResponse: {
       /** Entries */
       entries: components["schemas"]["AuditLogEntry"][];
+    };
+    /** AutoStandbyIn */
+    AutoStandbyIn: {
+      /** Enabled */
+      enabled: boolean;
     };
     /**
      * BackupFileInfoResponse
@@ -3352,6 +3578,16 @@ export interface components {
       maximum: number;
       /** Default */
       default: number;
+    };
+    /** BluetoothActionResponse */
+    BluetoothActionResponse: {
+      /** Device Id */
+      device_id: string;
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "pairing" | "cleared";
     };
     /** Body_select_source_api_devices__device_id__source_put */
     Body_select_source_api_devices__device_id__source_put: {
@@ -3497,6 +3733,13 @@ export interface components {
     ChangeMasterRequest: {
       /** New Master Id */
       new_master_id: string;
+    };
+    /** ClockDisplayIn */
+    ClockDisplayIn: {
+      /** Enabled */
+      enabled?: boolean | null;
+      /** Format */
+      format?: ("12" | "24") | null;
     };
     /**
      * ConfigModifyRequest
@@ -4251,6 +4494,36 @@ export interface components {
       /** Repeat Setting */
       repeat_setting?: string | null;
     };
+    /** LanguageIn */
+    LanguageIn: {
+      /**
+       * Value
+       * @description Firmware sysLanguage code (1-25)
+       */
+      value: number;
+    };
+    /** LevelIn */
+    LevelIn: {
+      /** Value */
+      value: number;
+    };
+    /**
+     * LevelRange
+     * @description Range of a level control as the speaker reports it.
+     */
+    LevelRange: {
+      /** Minimum */
+      minimum: number;
+      /** Maximum */
+      maximum: number;
+      /**
+       * Step
+       * @default 1
+       */
+      step: number;
+      /** Default */
+      default?: number | null;
+    };
     /**
      * LogDownloadRequest
      * @description Optional body for POST /api/logs/backend with frontend logs.
@@ -4974,6 +5247,78 @@ export interface components {
        */
       ips: string[];
     };
+    /**
+     * SettingsSupport
+     * @description The settings a speaker supports; anything False/None/empty is not shown.
+     */
+    SettingsSupport: {
+      /**
+       * Language
+       * @default false
+       */
+      language: boolean;
+      /**
+       * Clock Display
+       * @default false
+       */
+      clock_display: boolean;
+      /**
+       * Clock Time
+       * @default false
+       */
+      clock_time: boolean;
+      /**
+       * Auto Standby
+       * @default false
+       */
+      auto_standby: boolean;
+      bass?: components["schemas"]["LevelRange"] | null;
+      balance?: components["schemas"]["LevelRange"] | null;
+      treble?: components["schemas"]["LevelRange"] | null;
+      tone_bass?: components["schemas"]["LevelRange"] | null;
+      center_level?: components["schemas"]["LevelRange"] | null;
+      surround_level?: components["schemas"]["LevelRange"] | null;
+      /** Audio Modes */
+      audio_modes?: string[];
+      /**
+       * Bluetooth
+       * @default false
+       */
+      bluetooth: boolean;
+    };
+    /**
+     * SettingsValues
+     * @description Current values read from the speaker; None = not supported or not readable now.
+     */
+    SettingsValues: {
+      /** Language */
+      language?: number | null;
+      /** Clock Display */
+      clock_display?: boolean | null;
+      /** Clock Format */
+      clock_format?: ("12" | "24") | null;
+      /**
+       * Clock Time
+       * @description The speaker's local clock, ISO 8601 without zone
+       */
+      clock_time?: string | null;
+      /** Auto Standby */
+      auto_standby?: boolean | null;
+      /** Bass */
+      bass?: number | null;
+      /** Balance */
+      balance?: number | null;
+      /** Treble */
+      treble?: number | null;
+      /** Tone Bass */
+      tone_bass?: number | null;
+      /** Center Level */
+      center_level?: number | null;
+      /** Surround Level */
+      surround_level?: number | null;
+      /** Audio Mode */
+      audio_mode?: string | null;
+    };
     /** SleepTimerRequest */
     SleepTimerRequest: {
       /**
@@ -5007,6 +5352,26 @@ export interface components {
        * @description The speaker, then the members of its zone
        */
       devices?: string[];
+    };
+    /**
+     * SpeakerSettings
+     * @description GET /api/devices/{id}/settings: stored support plus live values.
+     */
+    SpeakerSettings: {
+      /** Device Id */
+      device_id: string;
+      /**
+       * Reachable
+       * @description False when the speaker did not answer; values are then all null
+       */
+      reachable: boolean;
+      /**
+       * Probed At
+       * Format: date-time
+       */
+      probed_at: string;
+      support: components["schemas"]["SettingsSupport"];
+      values: components["schemas"]["SettingsValues"];
     };
     /** StereoPairMemberOut */
     StereoPairMemberOut: {
@@ -7088,6 +7453,645 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  get_speaker_settings_api_devices__device_id__settings_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker is unreachable and its support is not stored yet */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  refresh_speaker_settings_api_devices__device_id__settings_refresh_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker is unreachable and its support is not stored yet */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  set_speaker_language_api_devices__device_id__settings_language_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LanguageIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  set_speaker_clock_display_api_devices__device_id__settings_clock_display_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClockDisplayIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  sync_speaker_clock_api_devices__device_id__settings_clock_time_sync_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  set_speaker_auto_standby_api_devices__device_id__settings_auto_standby_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AutoStandbyIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  set_speaker_level_api_devices__device_id__settings_levels__control__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+        control: "bass" | "balance" | "treble" | "tone_bass" | "center_level" | "surround_level";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LevelIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  set_speaker_audio_mode_api_devices__device_id__settings_audio_mode_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AudioModeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  enter_bluetooth_pairing_api_devices__device_id__bluetooth_pairing_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BluetoothActionResponse"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  clear_bluetooth_paired_api_devices__device_id__bluetooth_clear_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BluetoothActionResponse"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

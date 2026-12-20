@@ -21,7 +21,7 @@ WED = datetime(2026, 12, 9, 6, 30)  # a Wednesday (weekday 2)
 def _alarm(**kw) -> Alarm:
     data = {
         "id": 1,
-        "device_id": "A",
+        "device_ids": ["A"],
         "time": "07:00",
         "days": [],
         "preset": 2,
@@ -123,24 +123,25 @@ async def _instant(_seconds):
     await asyncio.sleep(0)
 
 
+DEVICES = {"A": "10.0.0.1", "B": "10.0.0.2"}
+
+
 @pytest.fixture
 async def service(tmp_path):
     repo = AlarmRepository(tmp_path / "oct.db")
     await repo.initialize()
-    speaker = FakeSpeaker()
 
     class Devices:
         async def get_by_device_id(self, device_id):
-            return (
-                SimpleNamespace(device_id="A", ip="10.0.0.1")
-                if device_id == "A"
-                else None
-            )
+            ip = DEVICES.get(device_id)
+            return SimpleNamespace(device_id=device_id, ip=ip) if ip else None
 
-    svc = AlarmService(
-        repo, Devices(), client_factory=lambda url: svc.speaker, sleep=_instant
-    )
-    svc.speaker = speaker
+    def client_for(url):
+        return svc.speakers[url.split("//")[1].split(":")[0]]
+
+    svc = AlarmService(repo, Devices(), client_factory=client_for, sleep=_instant)
+    svc.speakers = {ip: FakeSpeaker() for ip in DEVICES.values()}
+    svc.speaker = svc.speakers[DEVICES["A"]]
     yield svc
     await svc.stop()
     await repo.close()
@@ -148,7 +149,7 @@ async def service(tmp_path):
 
 async def test_create_list_update_delete(service):
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:15", days=[0, 1], preset=3)
+        AlarmIn(device_ids=["A"], time="07:15", days=[0, 1], preset=3)
     )
     assert alarm.id
     assert alarm.enabled
@@ -156,7 +157,7 @@ async def test_create_list_update_delete(service):
     assert not alarm.raise_volume
     assert [a.id for a in await service.list()] == [alarm.id]
     changed = await service.update(
-        alarm.id, AlarmIn(device_id="A", time="08:00", preset=1)
+        alarm.id, AlarmIn(device_ids=["A"], time="08:00", preset=1)
     )
     assert changed is not None
     assert changed.time == "08:00"
@@ -164,20 +165,22 @@ async def test_create_list_update_delete(service):
     assert await service.delete(alarm.id) is True
     assert await service.list() == []
     assert (
-        await service.update(alarm.id, AlarmIn(device_id="A", time="08:00", preset=1))
+        await service.update(
+            alarm.id, AlarmIn(device_ids=["A"], time="08:00", preset=1)
+        )
         is None
     )
 
 
 async def test_an_unknown_speaker_is_refused(service):
     with pytest.raises(LookupError):
-        await service.create(AlarmIn(device_id="nope", time="07:00", preset=1))
+        await service.create(AlarmIn(device_ids=["nope"], time="07:00", preset=1))
 
 
 async def test_firing_from_standby_keeps_the_standby_volume(service):
     service.speaker.volume = 18  # set in standby, kept by the speaker
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2)
     )
     await service.fire(alarm)
 
@@ -196,7 +199,7 @@ async def test_raising_the_volume_slowly_starts_at_1_and_ends_at_the_standby_vol
 ):
     service.speaker.volume = 13
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, raise_volume=True)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2, raise_volume=True)
     )
     await service.fire(alarm)
 
@@ -208,7 +211,7 @@ async def test_raising_the_volume_slowly_starts_at_1_and_ends_at_the_standby_vol
 
 
 async def test_a_one_time_alarm_switches_itself_off(service):
-    alarm = await service.create(AlarmIn(device_id="A", time="07:00", preset=2))
+    alarm = await service.create(AlarmIn(device_ids=["A"], time="07:00", preset=2))
     await service.fire(alarm)
     stored = (await service.list())[0]
     assert stored.enabled is False
@@ -219,7 +222,7 @@ async def test_a_volume_changed_by_hand_stops_the_fade(service):
     service.speaker.volume = 40
     service.speaker.hand = {4: 25}  # during the fade the user turns it up to 25
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, raise_volume=True)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2, raise_volume=True)
     )
     await service.fire(alarm)
     assert service.speaker.volume == 25
@@ -243,7 +246,7 @@ async def test_a_duration_starts_the_persisted_sleep_timer_after_playing(
 ):
     service._sleep_timers = FakeSleepTimers()
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, duration=minutes)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2, duration=minutes)
     )
     await service.fire(alarm)
     assert service._sleep_timers.started == [("A", minutes)]
@@ -253,7 +256,7 @@ async def test_a_duration_starts_the_persisted_sleep_timer_after_playing(
 async def test_without_a_duration_no_sleep_timer_is_started(service):
     service._sleep_timers = FakeSleepTimers()
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2)
     )
     await service.fire(alarm)
     assert service._sleep_timers.started == []
@@ -270,10 +273,10 @@ async def test_a_moved_pair_starts_its_own_preset_without_the_key(service):
 
     service._start_pair_preset = start_pair_preset
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=3)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=3)
     )
 
-    assert await service._ring(alarm) == "played"
+    assert await service._ring(alarm, "A") == "played"
     assert started == [("A", "PRESET_3")]
     assert service.speaker.keys == []
 
@@ -282,7 +285,7 @@ async def test_an_empty_slot_starts_no_sleep_timer(service):
     service.speaker.plays = False
     service._sleep_timers = FakeSleepTimers()
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=5, duration=30)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=5, duration=30)
     )
     await service.fire(alarm)
     assert service._sleep_timers.started == []
@@ -291,7 +294,7 @@ async def test_an_empty_slot_starts_no_sleep_timer(service):
 async def test_a_failing_sleep_timer_does_not_fail_the_alarm(service):
     service._sleep_timers = FakeSleepTimers(fail=True)
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2, duration=30)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2, duration=30)
     )
     await service.fire(alarm)
     assert (await service.list())[0].last_result == "played"
@@ -300,7 +303,7 @@ async def test_a_failing_sleep_timer_does_not_fail_the_alarm(service):
 async def test_an_empty_slot_is_reported_and_not_faded(service):
     service.speaker.plays = False
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=5)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=5)
     )
     await service.fire(alarm)
     assert (await service.list())[0].last_result == "no_playback"
@@ -314,7 +317,7 @@ async def test_a_playing_speaker_keeps_its_volume_as_the_start(service):
 
     service.speaker.press_key = press
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2)
     )
     await service.fire(alarm)
     assert 1 not in service.speaker.volumes  # never jumps down to 1
@@ -327,7 +330,7 @@ async def test_a_speaker_that_cannot_be_reached_gives_failed(service):
 
     service.speaker.press_key = broken
     alarm = await service.create(
-        AlarmIn(device_id="A", time="07:00", days=[2], preset=2)
+        AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2)
     )
     await service.fire(alarm)
     assert (await service.list())[0].last_result == "failed"
@@ -337,10 +340,12 @@ async def test_tick_fires_the_alarms_due_since_the_last_check(service):
     service._now = lambda: datetime(
         2026, 12, 9, 6, 0
     )  # saved before the checked window
-    due = await service.create(AlarmIn(device_id="A", time="06:45", days=[2], preset=2))
-    await service.create(AlarmIn(device_id="A", time="07:30", days=[2], preset=3))
+    due = await service.create(
+        AlarmIn(device_ids=["A"], time="06:45", days=[2], preset=2)
+    )
+    await service.create(AlarmIn(device_ids=["A"], time="07:30", days=[2], preset=3))
     off = await service.create(
-        AlarmIn(device_id="A", time="06:40", days=[2], preset=4, enabled=False)
+        AlarmIn(device_ids=["A"], time="06:40", days=[2], preset=4, enabled=False)
     )
     fired: list[int] = []
 
@@ -355,7 +360,7 @@ async def test_tick_fires_the_alarms_due_since_the_last_check(service):
 
 async def test_an_alarm_saved_after_its_time_does_not_ring_at_once(service):
     service._now = lambda: datetime(2026, 12, 9, 7, 0, 30)
-    await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    await service.create(AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2))
     fired: list[int] = []
 
     async def record(alarm):
@@ -379,5 +384,121 @@ async def test_the_running_schedule_rings_an_alarm_at_its_time(service):
 
     service.fire = record
     service.start()
-    await service.create(AlarmIn(device_id="A", time="07:00", days=[2], preset=2))
+    await service.create(AlarmIn(device_ids=["A"], time="07:00", days=[2], preset=2))
     await asyncio.wait_for(rang.wait(), timeout=3)
+
+
+# --- one alarm, several speakers (data model O2) ----------------------------------------
+
+
+async def test_an_alarm_keeps_its_speakers_in_order_without_duplicates(service):
+    alarm = await service.create(
+        AlarmIn(device_ids=["B", "A", "B"], time="07:00", preset=2)
+    )
+    assert alarm.device_ids == ["B", "A"]
+    assert (await service.list())[0].device_ids == ["B", "A"]
+
+
+async def test_an_alarm_needs_at_least_one_speaker():
+    with pytest.raises(ValueError):
+        AlarmIn(device_ids=[], time="07:00", preset=2)
+
+
+async def test_one_unknown_speaker_refuses_the_whole_alarm(service):
+    with pytest.raises(LookupError) as err:
+        await service.create(AlarmIn(device_ids=["A", "nope"], time="07:00", preset=1))
+    assert err.value.args == ("nope",)
+    assert await service.list() == []
+
+
+async def test_every_speaker_plays_its_own_preset_of_the_slot(service):
+    service._sleep_timers = FakeSleepTimers()
+    alarm = await service.create(
+        AlarmIn(device_ids=["A", "B"], time="07:00", days=[2], preset=4, duration=30)
+    )
+    await service.fire(alarm)
+    assert [s.keys for s in service.speakers.values()] == [["PRESET_4"], ["PRESET_4"]]
+    assert sorted(service._sleep_timers.started) == [("A", 30), ("B", 30)]
+    stored = (await service.list())[0]
+    assert stored.last_result == "played"
+    assert [(r.device_id, r.result) for r in stored.last_results] == [
+        ("A", "played"),
+        ("B", "played"),
+    ]
+
+
+async def test_an_offline_speaker_does_not_stop_the_others(service):
+    async def unreachable(key, state="both"):
+        raise OSError("unreachable")
+
+    service.speakers[DEVICES["B"]].press_key = unreachable
+    alarm = await service.create(
+        AlarmIn(device_ids=["B", "A"], time="07:00", days=[2], preset=2)
+    )
+    await service.fire(alarm)
+    assert service.speaker.keys == ["PRESET_2"]
+    stored = (await service.list())[0]
+    assert stored.last_result == "partial"
+    assert {r.device_id: r.result for r in stored.last_results} == {
+        "A": "played",
+        "B": "failed",
+    }
+
+
+async def test_the_speakers_ring_at_the_same_time_not_one_after_the_other(service):
+    started: list[str] = []
+    gate = asyncio.Event()
+
+    for ip, speaker in service.speakers.items():
+
+        async def press(key, state="both", ip=ip, speaker=speaker):
+            started.append(ip)
+            await gate.wait()  # A waits until B has started too
+            speaker.source, speaker.volume = "STORED_MUSIC", 10
+
+        speaker.press_key = press
+
+    alarm = await service.create(
+        AlarmIn(device_ids=["A", "B"], time="07:00", days=[2], preset=2)
+    )
+    run = asyncio.create_task(service.fire(alarm))
+    for _ in range(200):  # the speaker clients are made in a thread
+        await asyncio.sleep(0.01)
+        if len(started) == 2:
+            break
+    assert sorted(started) == sorted(DEVICES.values())
+    gate.set()
+    await asyncio.wait_for(run, timeout=2)
+    assert (await service.list())[0].last_result == "played"
+
+
+@pytest.mark.parametrize(
+    ("results", "overall"),
+    [
+        (["played", "played"], "played"),
+        (["played", "failed"], "partial"),
+        (["played", "no_playback"], "partial"),
+        (["no_playback", "failed"], "no_playback"),
+        (["failed", "failed"], "failed"),
+    ],
+)
+def test_the_overall_result_of_several_speakers(results, overall):
+    from opencloudtouch.alarms.service import overall_result
+
+    assert overall_result(results) == overall
+
+
+async def test_a_speaker_removed_from_oct_fails_alone(service):
+    alarm = await service.create(
+        AlarmIn(device_ids=["A", "B"], time="07:00", days=[2], preset=2)
+    )
+    del DEVICES["B"]
+    try:
+        await service.fire(alarm)
+    finally:
+        DEVICES["B"] = "10.0.0.2"
+    stored = (await service.list())[0]
+    assert {r.device_id: r.result for r in stored.last_results} == {
+        "A": "played",
+        "B": "failed",
+    }

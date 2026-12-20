@@ -50,10 +50,10 @@ describe("RadioSearch DLNA tab", () => {
   it("offers the DLNA tab and hides the search field in it", async () => {
     setup();
     expect(screen.getByRole("searchbox")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "DLNA" }));
+    await userEvent.click(screen.getByRole("radio", { name: "DLNA" }));
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Search by" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "DLNA" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "DLNA" })).toBeChecked();
     const hint = await screen.findByText(/Choose a folder or song for preset 3/);
     // The pane scrolls inside the dialog like the other modes.
     const region = screen.getByRole("region", { name: "DLNA" });
@@ -81,7 +81,7 @@ describe("RadioSearch DLNA tab", () => {
       has_more: false,
     });
     setup();
-    await userEvent.click(screen.getByRole("button", { name: "DLNA" }));
+    await userEvent.click(screen.getByRole("radio", { name: "DLNA" }));
     await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
     const nav = await screen.findByRole("navigation", { name: "Folder path" });
     expect(nav).toHaveClass("rs-nav");
@@ -113,7 +113,7 @@ describe("RadioSearch DLNA tab", () => {
   it("opens an existing DLNA preset in the DLNA tab", async () => {
     vi.mocked(api.getDlnaObjectPath).mockRejectedValue(new Error("offline"));
     setup({ existingPreset: dlnaPreset });
-    expect(screen.getByRole("button", { name: "DLNA" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "DLNA" })).toBeChecked();
     expect(await screen.findByText(/Choose a folder or song for preset 3/)).toBeInTheDocument();
   });
 
@@ -145,14 +145,14 @@ describe("RadioSearch DLNA tab", () => {
     setup({ existingPreset: dlnaPreset });
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     // Switching to a provider shows a fresh, empty search (no restored query or type).
-    await userEvent.click(screen.getByRole("button", { name: "RadioBrowser" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Radio-Browser" }));
     expect(screen.getByRole("searchbox")).toHaveValue("");
     expect(screen.getByRole("button", { name: "Name" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("cancel changes nothing", async () => {
     const { onClose, onDlnaSave } = setup();
-    await userEvent.click(screen.getByRole("button", { name: "DLNA" }));
+    await userEvent.click(screen.getByRole("radio", { name: "DLNA" }));
     await userEvent.click(screen.getAllByRole("button", { name: /close/i })[0]!);
     expect(onClose).toHaveBeenCalled();
     expect(api.saveDlnaPreset).not.toHaveBeenCalled();
@@ -176,9 +176,11 @@ describe("RadioSearch DLNA tab", () => {
       has_more: false,
     });
     const { onClose, onDlnaSave } = setup();
-    await userEvent.click(screen.getByRole("button", { name: "DLNA" }));
+    await userEvent.click(screen.getByRole("radio", { name: "DLNA" }));
     await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Select Song" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save \u201cSong\u201d to preset 3" })
+    );
     expect(onDlnaSave).toHaveBeenCalledWith(expect.objectContaining({ object_id: "t1", index: 0 }));
     expect(onClose).toHaveBeenCalled();
   });
@@ -275,7 +277,7 @@ describe("RadioSearch play mode with DLNA", () => {
   });
 
   const openNas = async () => {
-    await userEvent.click(screen.getByRole("button", { name: "DLNA" }));
+    await userEvent.click(screen.getByRole("radio", { name: "DLNA" }));
     await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
   };
 
@@ -354,7 +356,9 @@ describe("RadioSearch play mode with DLNA", () => {
   it("saves a DLNA track as a preset in the chosen slot without playing it", async () => {
     render(view());
     await openNas();
-    await userEvent.click(await screen.findByRole("button", { name: "Save Song as preset" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save \u201cSong\u201d as preset" })
+    );
     await userEvent.click(slot(4));
 
     expect(onDlnaSave).toHaveBeenCalledWith({
@@ -377,7 +381,11 @@ describe("RadioSearch play mode with DLNA", () => {
     render(view());
     await openNas();
     await userEvent.click(await screen.findByRole("button", { name: "Open folder Album" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Save Album as preset" }));
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Save the whole folder \u201cAlbum\u201d as preset",
+      })
+    );
     await userEvent.click(await screen.findByRole("button", { name: "Save anyway" }));
     await userEvent.click(slot(1));
 

@@ -44,11 +44,16 @@ async def test_old_alarms_keep_their_settings_and_lose_volume_and_fade(tmp_path)
         assert fade.enabled
         assert not no_fade.enabled
         assert no_fade.preset == 3
+        # one speaker becomes a list with one entry (data model O2)
+        assert fade.device_ids == ["A"]
+        assert no_fade.device_ids == ["A"]
+        assert fade.last_results == []
         columns = {
             row[1] for row in sqlite3.connect(db).execute("PRAGMA table_info(alarms)")
         }
         assert "volume" not in columns
         assert "fade_in" not in columns
+        assert "device_id" not in columns
     finally:
         await repo.close()
 
@@ -60,4 +65,22 @@ async def test_initialising_twice_changes_nothing(tmp_path):
         repo = AlarmRepository(db)
         await repo.initialize()
         assert len(await repo.all()) == 2
+        await repo.close()
+
+
+async def test_a_migrated_alarm_can_be_saved_with_several_speakers(tmp_path):
+    from opencloudtouch.alarms.models import AlarmIn
+
+    db = tmp_path / "oct.db"
+    _legacy_db(db)
+    repo = AlarmRepository(db)
+    await repo.initialize()
+    try:
+        first = (await repo.all())[0]
+        data = AlarmIn(device_ids=["A", "B"], time="07:00", preset=2)
+        assert await repo.update(first.id, data)
+        assert (await repo.get(first.id)).device_ids == ["A", "B"]
+        added = await repo.add(data)
+        assert (await repo.get(added.id)).device_ids == ["A", "B"]
+    finally:
         await repo.close()

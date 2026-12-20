@@ -62,3 +62,7 @@ PLAY_FAILED = "play_failed"
 # A refused play on a speaker whose margeURL does not point at this OCT
 SPEAKER_NOT_SET_UP = "speaker_not_set_up"
 NO_RECENT_ITEM = "no_recent_item"
+
+# Speaker settings
+SPEAKER_SETTING_UNSUPPORTED = "speaker_setting_unsupported"
+SPEAKER_SETTING_NOT_APPLIED = "speaker_setting_not_applied"

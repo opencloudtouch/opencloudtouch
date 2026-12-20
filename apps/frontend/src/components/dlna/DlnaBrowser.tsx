@@ -44,6 +44,8 @@ interface Props {
   navTarget?: HTMLElement | null;
   /** Play mode: the select buttons play at once ("Abspielen"). */
   playMode?: boolean;
+  /** Preset mode: the slot the save buttons write to (named in their accessible names). */
+  presetNumber?: number;
   /** Row of the running play start or of the item the speaker plays. */
   playMark?: PlayMark;
 }
@@ -107,7 +109,7 @@ function Cover({ url, kind }: Readonly<{ url?: string | null; kind?: "track" | "
     if (!kind) return null;
     return (
       <span className="dlb-kind" aria-hidden="true">
-        {kind === "track" ? Icon.Music(18) : Icon.Folder(18)}
+        {kind === "track" ? Icon.Music(20) : Icon.Folder(20)}
       </span>
     );
   }
@@ -126,6 +128,7 @@ interface RowCtx {
   busy: boolean;
   locked: boolean;
   rowPlay: (id: string) => PlayMark["state"] | undefined;
+  presetNumber?: number;
   onSelect: Props["onSelect"];
   onSaveAs?: NonNullable<Props["onSaveAs"]>;
 }
@@ -150,34 +153,39 @@ function errorText(t: TFunction, c: string | undefined, fallback: string) {
   return key ? t(`dlna.browser.${key}`) : t(fallback);
 }
 
-/** Select button of preset mode. */
-function SelectAction({
-  ctx,
-  title,
-  args,
-  rowRef,
-  folderEntry,
-  unplayable,
-}: Readonly<ActionProps>) {
+/** Accessible name of a save button: the target slot in preset mode, "as preset" in play mode. */
+function saveName(t: TFunction, ctx: RowCtx, title: string, folderEntry?: boolean) {
+  if (ctx.presetNumber === undefined)
+    return t(folderEntry ? "browse.saveFolderLabel" : "browse.saveLabel", { title });
+  return t(folderEntry ? "browse.saveFolderToLabel" : "browse.saveToLabel", {
+    title,
+    number: ctx.presetNumber,
+  });
+}
+
+/** Save button of preset mode: the same button as next to Play in play mode. */
+function SaveAction({ ctx, title, args, rowRef, folderEntry, unplayable }: Readonly<ActionProps>) {
   const { t } = useTranslation();
+  const label = saveName(t, ctx, title, folderEntry);
   return (
-    <button
-      type="button"
-      className="btn btn-secondary dlb-select"
-      aria-label={t(folderEntry ? "dlna.browser.selectFolderLabel" : "dlna.browser.selectLabel", {
-        title,
-      })}
-      ref={rowRef}
-      disabled={ctx.busy || unplayable}
-      onClick={() => ctx.onSelect(...args)}
-    >
-      {Icon.Check(18)}
-      <span className="dlb-select-lbl">{t("dlna.browser.select")}</span>
-    </button>
+    <span className="dlb-acts">
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm dlb-select"
+        aria-label={label}
+        title={label}
+        ref={rowRef}
+        disabled={ctx.busy || unplayable}
+        onClick={() => ctx.onSelect(...args)}
+      >
+        {Icon.Save(18)}
+        <span className="dlb-lbl">{t("browse.save")}</span>
+      </button>
+    </span>
   );
 }
 
-/** Play button (and "Save as preset") of play mode. */
+/** Play button and the save button of play mode. */
 function PlayActions({
   ctx,
   id,
@@ -194,8 +202,9 @@ function PlayActions({
     <span className="dlb-acts">
       <button
         type="button"
-        className="btn btn-primary btn-sm"
+        className="btn btn-secondary btn-sm rs-act-play"
         aria-label={t(folderEntry ? "browse.playFolderLabel" : "browse.playLabel", { title })}
+        title={t(folderEntry ? "browse.playFolderLabel" : "browse.playLabel", { title })}
         aria-busy={starting || undefined}
         // The started button stays focusable (aria-disabled): the focus remains on it.
         aria-disabled={starting || undefined}
@@ -210,12 +219,13 @@ function PlayActions({
         <button
           type="button"
           className="btn btn-secondary btn-sm"
-          aria-label={t("browse.saveLabel", { title })}
+          aria-label={saveName(t, ctx, title, folderEntry)}
+          title={saveName(t, ctx, title, folderEntry)}
           disabled={locked || unplayable}
           onClick={() => onSaveAs(...args)}
         >
           {Icon.Save(18)}
-          <span className="dlb-lbl">{t("browse.saveAsPreset")}</span>
+          <span className="dlb-lbl">{t("browse.save")}</span>
         </button>
       )}
     </span>
@@ -224,7 +234,7 @@ function PlayActions({
 
 /** The action of one row: select (preset mode) or play at once. */
 function RowAction(props: Readonly<ActionProps>) {
-  return props.ctx.playMode ? <PlayActions {...props} /> : <SelectAction {...props} />;
+  return props.ctx.playMode ? <PlayActions {...props} /> : <SaveAction {...props} />;
 }
 
 function RowBadge({ ctx, id }: Readonly<{ ctx: RowCtx; id: string }>) {
@@ -325,15 +335,19 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
           ref={focused ? focusRow : undefined}
           onClick={() => onOpen(item.id)}
         >
-          {Icon.Folder(18)}
-          <span className="dlb-fname" title={item.title}>
-            {item.title}
+          <span className="dlb-kind" aria-hidden="true">
+            {Icon.Folder(20)}
           </span>
-          {focused && (
-            <small className="dlb-opened">
-              {Icon.History(13)} {t("dlna.search.lastOpened")}
-            </small>
-          )}
+          <span className="dlb-text">
+            <span className="dlb-fname" title={item.title}>
+              {item.title}
+            </span>
+            {focused && (
+              <small className="dlb-opened">
+                {Icon.History(13)} {t("dlna.search.lastOpened")}
+              </small>
+            )}
+          </span>
           <span className="dlb-chev" aria-hidden="true">
             {Icon.ChevronRight(18)}
           </span>
@@ -385,9 +399,13 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
           aria-label={t("dlna.browser.openLabel", { title: item.title })}
           onClick={go}
         >
-          {Icon.Folder(18)}
-          <span className="dlb-fname" title={item.title}>
-            {item.title}
+          <span className="dlb-kind" aria-hidden="true">
+            {Icon.Folder(20)}
+          </span>
+          <span className="dlb-text">
+            <span className="dlb-fname" title={item.title}>
+              {item.title}
+            </span>
           </span>
         </button>
       ) : (
@@ -748,13 +766,22 @@ function SearchView({ field, ctx, focusId, onOpen }: Readonly<SearchViewProps>) 
 interface WholeFolderProps {
   current: Crumb;
   wholeFolder: DlnaItem;
+  /** Tracks in the folder, when known (all pages loaded, or a folder of tracks only). */
+  trackCount?: number;
   path: Crumb[];
   contentsId: string;
   ctx: RowCtx;
 }
 
 /** A folder with tracks can be saved itself, without going back up to its parent. */
-function WholeFolder({ current, wholeFolder, path, contentsId, ctx }: Readonly<WholeFolderProps>) {
+function WholeFolder({
+  current,
+  wholeFolder,
+  trackCount,
+  path,
+  contentsId,
+  ctx,
+}: Readonly<WholeFolderProps>) {
   const { t } = useTranslation();
   const parentId = path.at(-2)?.object_id ?? "0";
   return (
@@ -766,7 +793,9 @@ function WholeFolder({ current, wholeFolder, path, contentsId, ctx }: Readonly<W
             {current.title}
           </span>
           <small className="dlb-line dlb-artist">
-            {t(ctx.playMode ? "dlna.browser.wholeFolderPlay" : "dlna.browser.wholeFolder")}
+            {trackCount === undefined
+              ? t("dlna.browser.wholeFolder")
+              : `${t("dlna.browser.wholeFolder")} · ${t("dlna.browser.trackCount", { count: trackCount })}`}
           </small>
           <RowBadge ctx={ctx} id={current.object_id} />
         </span>
@@ -804,6 +833,7 @@ interface FolderViewProps {
   shown: DlnaItem[];
   current?: Crumb;
   wholeFolder?: DlnaItem;
+  trackCount?: number;
   path: Crumb[];
   objectId: string;
   stale: boolean;
@@ -825,6 +855,7 @@ function FolderView({
   shown,
   current,
   wholeFolder,
+  trackCount,
   path,
   objectId,
   stale,
@@ -850,6 +881,7 @@ function FolderView({
         <WholeFolder
           current={current}
           wholeFolder={wholeFolder}
+          trackCount={trackCount}
           path={path}
           contentsId={contentsId}
           ctx={ctx}
@@ -1181,13 +1213,14 @@ export default function DlnaBrowser({
   onAllServers,
   navTarget,
   playMode = false,
+  presetNumber,
   playMark,
 }: Readonly<Props>) {
   const { t } = useTranslation();
   // A running play start locks every action; the started row shows its progress.
   const locked = busy || playMark?.state === "starting";
   const rowPlay = (id: string) => (playMark?.id === id ? playMark.state : undefined);
-  const ctx: RowCtx = { playMode, busy, locked, rowPlay, onSelect, onSaveAs };
+  const ctx: RowCtx = { playMode, busy, locked, rowPlay, presetNumber, onSelect, onSaveAs };
   // A pending album lookup is the latest action: the folder's loading state hides meanwhile.
   const [albumBusy, setAlbumBusy] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1237,6 +1270,11 @@ export default function DlnaBrowser({
     current && current.object_id === objectId && !stale && !needle
       ? list.find((it) => !it.is_container)
       : undefined;
+  const tracks = list.filter((it) => !it.is_container).length;
+  const total = folder.data?.pages.at(-1)?.total_matches;
+  let trackCount: number | undefined;
+  if (!paging.hasNextPage) trackCount = tracks;
+  else if (tracks === list.length && total != null) trackCount = total;
   return (
     <div className="dlb" ref={rootRef}>
       <BrowserNav
@@ -1289,6 +1327,7 @@ export default function DlnaBrowser({
           shown={shown}
           current={current}
           wholeFolder={wholeFolder}
+          trackCount={trackCount}
           path={path}
           objectId={objectId}
           stale={stale}

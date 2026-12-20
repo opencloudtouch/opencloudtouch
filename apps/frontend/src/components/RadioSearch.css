@@ -28,6 +28,7 @@
 /* Control bar: the source switch first (never moves), then the context row of that source
    (search tabs + input, stream URL, or the DLNA navigation). */
 .rs-bar {
+  container: rsbar / inline-size;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -43,45 +44,102 @@
 .rs-ctx:empty {
   display: none;
 }
-/* Source: one joined segmented control; the selection shows as tint + 2 px inner frame, no size change */
+/* Source: one row of segments with icon + label in a quiet track (native radios: one tab stop,
+   arrow keys). The chosen one is tinted, framed and swaps its icon for a check (not colour alone).
+   Narrow widths stack icon over label; long labels wrap ("Radio-Browser"), never cut. */
 .rs-src {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
   margin: 0;
-  padding: 1px;
+  padding: 4px;
   min-inline-size: 0;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-sm);
-  background: var(--ui-control-border);
-  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--color-bg-dark);
 }
-.rs-src button {
+.rs-src-opt {
+  display: flex;
+  min-width: 0;
+}
+.rs-src input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.rs-src label {
+  box-sizing: border-box;
+  flex: 1;
   min-width: 0;
   min-height: var(--touch-target-min);
-  padding: 0 var(--space-sm);
-  border-radius: 0;
-  background: var(--color-bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-sm);
   color: var(--text-primary);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
   transition: background var(--motion-base);
 }
-.rs-src button:hover {
+.rs-src-ic,
+.rs-src-ck {
+  display: inline-flex;
+  flex: none;
+}
+.rs-src-ck {
+  display: none;
+}
+.rs-src-t {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rs-src label:hover {
   background: var(--bg-tertiary);
 }
-.rs-src button[aria-pressed="true"] {
-  background:
-    linear-gradient(rgba(var(--primary-rgb), 0.2), rgba(var(--primary-rgb), 0.2)),
-    var(--color-bg-card);
-  box-shadow: inset 0 0 0 2px var(--primary-color);
+.rs-src input:checked + label {
+  background: rgba(var(--primary-rgb), 0.2);
+  border-color: var(--primary-color);
   color: var(--color-text-primary);
 }
-.rs-src button:focus-visible {
-  outline-offset: -4px;
+.rs-src input:checked + label .rs-src-ic {
+  display: none;
+}
+.rs-src input:checked + label .rs-src-ck {
+  display: inline-flex;
+}
+.rs-src input:focus-visible + label {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@container rsbar (max-width: 479px) {
+  .rs-src label {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: 4px 2px;
+    font-size: var(--fs-xs);
+  }
+}
+@media (forced-colors: active) {
+  .rs-src label {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+  .rs-src input:checked + label {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
 }
 /* Search mode (providers only): underlined text tabs right above the input */
 .rs-sub {
@@ -338,11 +396,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rs-chevron {
-  flex: none;
-  display: flex;
-  color: var(--color-text-secondary);
-}
 /* Play mode: the name opens the detail view, the action plays at once */
 .rs-item--play {
   padding: 0 8px 0 0;
@@ -385,6 +438,10 @@
 .dlb-acts .btn {
   padding: 0 14px;
 }
+/* Row buttons are secondary; Play carries a blue icon (the save button a neutral one). */
+.rs-act-play svg {
+  color: var(--primary-text);
+}
 
 .rs-note {
   display: flex;
@@ -410,7 +467,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rs-item,
-  .rs-src button {
+  .rs-src label {
     transition: none;
   }
 }
@@ -495,13 +552,10 @@
   gap: 6px;
 }
 
-/* ---- phones: the source switch takes two rows, so claw back vertical space ---- */
+/* ---- phones: claw back vertical space ---- */
 @media (max-width: 600px) {
   .rs-head {
     padding-bottom: 4px;
-  }
-  .rs-src {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* only server icon > last parent > current folder; the up button reaches the hidden levels */
   .rs-nav .rs-mid {

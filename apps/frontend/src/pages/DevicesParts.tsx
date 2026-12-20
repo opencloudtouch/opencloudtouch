@@ -6,7 +6,7 @@ import { Icon } from "../components/Icon";
 import { StereoPairBadge } from "../components/StereoPairCard";
 import { renameStereoPair } from "../api/stereoPairs";
 import PresetRow, { type Preset, type PresetRowState } from "../components/PresetRow";
-import SetupBadge from "../components/SetupBadge";
+import DeviceGearMenu from "../components/DeviceGearMenu";
 import { PresetSkeleton } from "../components/LoadingSkeleton";
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
@@ -175,7 +175,13 @@ export function CardHead({
         </span>
       </div>
       <div className="rp-card-badge">
-        {device && <SetupBadge deviceId={device.device_id} setupStatus={device.setup_status} />}
+        {device && (
+          <DeviceGearMenu
+            deviceId={device.device_id}
+            deviceName={device.name}
+            setupStatus={device.setup_status}
+          />
+        )}
       </div>
     </div>
   );

@@ -87,7 +87,7 @@ test("a speaker not set up for OCT names the setup wizard when it cannot play", 
     await page.goto(`${oct}/?device=${encodeURIComponent(deviceId)}`);
     await page.getByRole("button", { name: "Durchsuchen" }).first().click();
     const dialog = page.locator("dialog.dlg");
-    await dialog.locator(".rs-src button", { hasText: "TuneIn" }).click();
+    await dialog.locator(".rs-src label", { hasText: "TuneIn" }).click();
     await dialog.locator('input[type="search"]').fill(station);
     await dialog
       .getByRole("button", { name: `${station} abspielen`, exact: true })

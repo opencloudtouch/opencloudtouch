@@ -35,7 +35,7 @@ describe("DLNA in the preset dialog", () => {
   const openDialog = (slot: number) => {
     cy.visit("/");
     cy.get(`[data-testid="preset-empty-${slot}"]`, { timeout: 15000 }).click();
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.get('[data-test="dlna-mode"]').check({ force: true });
   };
 
   /** Sets a mock server up when needed (state lives in the backend process) and opens it. */
@@ -51,7 +51,8 @@ describe("DLNA in the preset dialog", () => {
   };
 
   const openFolder = (title: string) => cy.get(`button[aria-label="Open folder ${title}"]`).click();
-  const select = (title: string) => cy.get(`button[aria-label="Select ${title}"]`).click();
+  const select = (title: string) =>
+    cy.get(`button[aria-label^="Save “${title}” to preset"]`).click();
 
   const saveAlbumOneToSlot3 = () => {
     openDialog(3);
@@ -104,7 +105,7 @@ describe("DLNA in the preset dialog", () => {
       "contain.text",
       "Albums"
     );
-    cy.get('button[aria-label="Select Album One"]').should("exist");
+    cy.get('button[aria-label^="Save “Album One” to preset"]').should("exist");
   });
 
   it("shows an error when the album view lookup fails and keeps the button usable", () => {
@@ -146,7 +147,7 @@ describe("DLNA in the preset dialog", () => {
       "contain.text",
       "Albums"
     );
-    cy.get('button[aria-label="Select Album One"]').should("exist");
+    cy.get('button[aria-label^="Save “Album One” to preset"]').should("exist");
 
     cy.get('button[aria-label="Delete preset"]').click();
     cy.get('[data-testid="confirm-dialog-confirm"]').click();
@@ -218,7 +219,7 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Albums");
       cy.contains("button", "Whole library").click();
       cy.get('input[aria-label="Search the library"]').type(query);
-      cy.get(`button[aria-label="Select ${track}"]`).should("have.length", count);
+      cy.get(`button[aria-label^="Save “${track}” to preset"]`).should("have.length", count);
     });
   });
 
@@ -237,7 +238,7 @@ describe("DLNA in the preset dialog", () => {
     cy.get(".dlb-filter input").type("single");
     cy.get(".ls-note").should("contain.text", "The last search did not answer.");
     cy.get('input[aria-label="Filter this folder"]').should("exist");
-    cy.get('button[aria-label="Select Single Track"]').should("exist");
+    cy.get('button[aria-label^="Save “Single Track” to preset"]').should("exist");
     cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
   });
 
@@ -259,12 +260,16 @@ describe("DLNA in the preset dialog", () => {
       cy.get('button[aria-label="Up"]').click();
       current().should("have.text", "Albums");
       // The folder the way back started from takes the focus.
-      cy.focused().should("have.attr", "aria-label", "Select Album One");
+      cy.focused()
+        .should("have.attr", "aria-label")
+        .and("match", /^Save “Album One” to preset \d$/);
 
       cy.contains(".dlb-crumbs button.dlb-crumb", "Mock Media Server").click();
       current().should("have.text", "Mock Media Server");
       cy.get('button[aria-label="Up"]').should("not.exist");
-      cy.focused().should("have.attr", "aria-label", "Select Albums");
+      cy.focused()
+        .should("have.attr", "aria-label")
+        .and("match", /^Save “Albums” to preset \d$/);
 
       // Scroll the root down, then open a folder: it starts at the top.
       const scroller = () =>
@@ -282,7 +287,7 @@ describe("DLNA in the preset dialog", () => {
       });
       openFolder("Photos");
       current().should("have.text", "Photos");
-      cy.get('button[aria-label="Select Twin Song"]').should("exist");
+      cy.get('button[aria-label^="Save “Twin Song” to preset"]').should("exist");
       scroller().its("0.scrollTop").should("eq", 0);
     });
 
@@ -294,12 +299,12 @@ describe("DLNA in the preset dialog", () => {
       openFolder("Album One");
       cy.get(".dlb-row--folder")
         .should("contain.text", "Album One")
-        .and("contain.text", "Whole folder as preset");
+        .and("contain.text", "Whole folder");
       cy.get(".dlb-section")
         .should("have.text", "Contents")
         .invoke("attr", "id")
         .then((id) => cy.get(".dlb-list").should("have.attr", "aria-labelledby", id));
-      cy.get('button[aria-label="Select whole folder Album One"]').click();
+      cy.get('button[aria-label^="Save the whole folder “Album One” to preset"]').click();
       cy.wait("@save")
         .its("request.body")
         .should((body) => {
@@ -313,7 +318,7 @@ describe("DLNA in the preset dialog", () => {
       openDialog(1);
       openServer();
       openFolder("Albums");
-      cy.get('button[aria-label="Select Album Two"]').should("exist");
+      cy.get('button[aria-label^="Save “Album Two” to preset"]').should("exist");
       cy.intercept(BROWSE_URL, (request) => {
         if (request.query.object_id === "album-1")
           request.continue((r) => {
@@ -322,14 +327,14 @@ describe("DLNA in the preset dialog", () => {
       }).as("slowBrowse");
       openFolder("Album One");
       cy.get(".dlb-list.dlb-list--stale").should("have.attr", "inert");
-      cy.get('.dlb-list--stale button[aria-label="Select Album Two"]').should("exist");
+      cy.get('.dlb-list--stale button[aria-label^="Save “Album Two” to preset"]').should("exist");
       cy.contains("output.dlb-loading", "Loading folder").should("be.visible");
       cy.get(".dlb-empty").should("not.exist");
       cy.wait("@slowBrowse");
-      cy.get('button[aria-label="Select Album One Track 1"]').should("exist");
+      cy.get('button[aria-label^="Save “Album One Track 1” to preset"]').should("exist");
       cy.get(".dlb-list--stale").should("not.exist");
       cy.get(".dlb-loading").should("not.exist");
-      cy.get('button[aria-label="Select Album Two"]').should("not.exist");
+      cy.get('button[aria-label^="Save “Album Two” to preset"]').should("not.exist");
     });
 
     it("shows a spinner while the album view loads and lets a later folder win", () => {
@@ -356,7 +361,7 @@ describe("DLNA in the preset dialog", () => {
         .should("not.exist");
       cy.wait("@albumRoot"); // the delayed answer arrived
       current().should("have.text", "Photos");
-      cy.get('button[aria-label="Select Twin Song"]').should("exist");
+      cy.get('button[aria-label^="Save “Twin Song” to preset"]').should("exist");
     });
 
     it("filters the open folder by artist and says when nothing matches", () => {
@@ -367,7 +372,7 @@ describe("DLNA in the preset dialog", () => {
       cy.get(FILTER).type("second artist");
       // Only the copy of "Album Two Track 2" names Second Artist; its title does not.
       cy.get(".dlb-list .dlb-row").should("have.length", 1).and("contain.text", "Second Artist");
-      cy.get('button[aria-label="Select Album Two Track 2"]').should("exist");
+      cy.get('button[aria-label^="Save “Album Two Track 2” to preset"]').should("exist");
       cy.get(".dlb-row--folder").should("not.exist");
       cy.get(FILTER).clear().type("zzzz");
       cy.contains("output.dlb-empty", "No items match the filter.").should("be.visible");
@@ -393,16 +398,16 @@ describe("DLNA in the preset dialog", () => {
       cy.get(".ls-clear").should("not.exist");
     });
 
-    it("shows the select button as a named check icon on a phone", () => {
+    it("shows the save button as a named save icon on a phone", () => {
       cy.viewport(375, 667);
       openDialog(1);
       openServer();
       openFolder("Albums");
-      cy.get('button[aria-label="Select Album One"]')
+      cy.get('button[aria-label^="Save “Album One” to preset"]')
         .should("be.visible")
         .within(() => {
           cy.get("svg").should("be.visible");
-          cy.get(".dlb-select-lbl").should("not.be.visible");
+          cy.get(".dlb-lbl").should("not.be.visible");
         })
         .invoke("outerWidth")
         .should("be.lessThan", 60);
@@ -437,12 +442,12 @@ describe("DLNA in the preset dialog", () => {
       openManyTracks();
       cy.contains("button", "Load more").should("not.exist");
       cy.get("@page2.all").should("have.length", 0);
-      cy.get('button[aria-label="Select Song 046"]').scrollIntoView();
+      cy.get('button[aria-label^="Save “Song 046” to preset"]').scrollIntoView();
       cy.wait("@page2");
       rows().should("have.length", 100);
-      cy.get('button[aria-label="Select Song 096"]').scrollIntoView();
+      cy.get('button[aria-label^="Save “Song 096” to preset"]').scrollIntoView();
       rows().should("have.length", 124);
-      cy.get('button[aria-label="Select Song 120"]').should("exist");
+      cy.get('button[aria-label^="Save “Song 120” to preset"]').should("exist");
       cy.contains("button", "Load more").should("not.exist");
     });
 
@@ -460,7 +465,7 @@ describe("DLNA in the preset dialog", () => {
         }
       ).as("page2");
       openManyTracks();
-      cy.get('button[aria-label="Select Song 046"]').scrollIntoView();
+      cy.get('button[aria-label^="Save “Song 046” to preset"]').scrollIntoView();
       cy.wait("@page2");
       cy.contains('p[role="alert"]', "The server did not answer. Try again.").should("be.visible");
       rows().should("have.length", 50);
@@ -509,7 +514,9 @@ describe("DLNA in the preset dialog", () => {
       cy.visit("/");
       cy.get('[data-testid="preset-change-4"]', { timeout: 15000 }).click();
       // Song 110 sits on the third page of Many Tracks.
-      cy.focused({ timeout: 15000 }).should("have.attr", "aria-label", "Select Song 110");
+      cy.focused({ timeout: 15000 })
+        .should("have.attr", "aria-label")
+        .and("match", /^Save “Song 110” to preset \d$/);
       cy.get('.dlb-crumbs [aria-current="location"]').should("have.text", "Many Tracks");
     });
 
@@ -569,7 +576,9 @@ describe("DLNA in the preset dialog", () => {
       cy.contains("output", "Looking up the saved item").should("be.visible");
       cy.contains("no longer available").should("not.exist");
       cy.wait("@fullList");
-      cy.focused({ timeout: 15000 }).should("have.attr", "aria-label", "Select Album One");
+      cy.focused({ timeout: 15000 })
+        .should("have.attr", "aria-label")
+        .and("match", /^Save “Album One” to preset \d$/);
       cy.get('.dlb-crumbs [aria-current="location"]').should("have.text", "Albums");
       cy.contains("no longer available").should("not.exist");
     });
@@ -582,7 +591,7 @@ describe("DLNA in the preset dialog", () => {
       openDialog(slot);
       openServer();
       openFolder("Many Tracks");
-      cy.get('button[aria-label="Select Song 001"]').should("exist");
+      cy.get('button[aria-label^="Save “Song 001” to preset"]').should("exist");
     };
 
     it("mutes a FLAC the speaker cannot play, by bit depth, channels and sample rate", () => {
@@ -683,7 +692,7 @@ describe("DLNA in the preset dialog", () => {
       cy.contains("button", "This folder").should("have.attr", "aria-pressed", "true");
       cy.clock();
       cy.get('input[aria-label="Filter this folder"]').type("single");
-      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      cy.get('button[aria-label^="Save “Single Track” to preset"]').should("exist");
       cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
       tick(1000); // longer than the search debounce
       cy.get("@search.all").should("have.length", 0);
@@ -708,7 +717,7 @@ describe("DLNA in the preset dialog", () => {
       searchLibrary(5);
       cy.get(SEARCH).type("song");
       // 120 distinct hits: more than a page of 50, all within the 200 asked per field.
-      cy.get('button[aria-label^="Select Song "]', { timeout: 15000 }).should("have.length", 120);
+      cy.get('button[aria-label^="Save “Song "]', { timeout: 15000 }).should("have.length", 120);
       cy.contains(".dlb-row", "Song 001").should("contain.text", "Mock Artist");
       cy.contains("More hits available").should("not.exist");
       cy.contains("Not every field answered in time.").should("not.exist");
@@ -754,7 +763,9 @@ describe("DLNA in the preset dialog", () => {
     it("searches the library of a server whose search probe passed", () => {
       searchLibrary(5);
       cy.get(SEARCH).type("single");
-      cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
+      cy.get('button[aria-label^="Save “Single Track” to preset"]', { timeout: 15000 }).should(
+        "exist"
+      );
       cy.contains("Not every field answered in time.").should("not.exist");
     });
 
@@ -773,13 +784,13 @@ describe("DLNA in the preset dialog", () => {
       cy.get(".ls-note").should("contain.text", "Library search is switched off");
       cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
       cy.get('input[aria-label="Filter this folder"]').type("single");
-      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      cy.get('button[aria-label^="Save “Single Track” to preset"]').should("exist");
       cy.get("@search.all").should("have.length", 0);
       // The open folder still loads page by page: Song 120 is on its third page.
       cy.get('input[aria-label="Filter this folder"]').clear();
       openFolder("Many Tracks");
       cy.get('input[aria-label="Filter this folder"]').type("song 120");
-      cy.get('button[aria-label="Select Song 120"]', { timeout: 15000 }).should("exist");
+      cy.get('button[aria-label^="Save “Song 120” to preset"]', { timeout: 15000 }).should("exist");
     });
 
     it("edits a preset of a server whose title probe failed with the folder filter only", () => {
@@ -798,7 +809,9 @@ describe("DLNA in the preset dialog", () => {
       cy.window().then((win) => win.sessionStorage.clear());
       cy.visit("/");
       cy.get('[data-testid="preset-change-6"]', { timeout: 15000 }).click();
-      cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
+      cy.get('button[aria-label^="Save “Single Track” to preset"]', { timeout: 15000 }).should(
+        "exist"
+      );
       cy.get(".ls-note").should("contain.text", "Library search is switched off");
       cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
       cy.get('input[aria-label="Filter this folder"]').should("exist");
@@ -809,7 +822,9 @@ describe("DLNA in the preset dialog", () => {
       openServer("Mock Title Search Server");
       cy.contains("button", "Whole library").click();
       cy.get(SEARCH).type("single");
-      cy.get('button[aria-label="Select Single Track"]', { timeout: 15000 }).should("exist");
+      cy.get('button[aria-label^="Save “Single Track” to preset"]', { timeout: 15000 }).should(
+        "exist"
+      );
       cy.contains("Not every field answered in time.").should("not.exist");
       cy.get(".ls-note").should("not.exist");
     });
@@ -824,7 +839,7 @@ describe("DLNA in the preset dialog", () => {
       cy.wait("@search");
       cy.get(".ls-note").should("contain.text", "The last search did not answer.");
       cy.contains("button", "Whole library").should("have.attr", "aria-disabled", "true");
-      cy.get('button[aria-label="Select Single Track"]').should("exist");
+      cy.get('button[aria-label^="Save “Single Track” to preset"]').should("exist");
       cy.get('button[aria-label="Open folder Albums"]').should("not.exist");
 
       // The backend stores the verdict itself (unit-tested there); this stubbed search never reached it.
@@ -910,7 +925,7 @@ ${event}`,
     });
     focusAndActivate('button[aria-label="Open Mock Media Server"]');
     focusAndActivate('button[aria-label="Open folder Albums"]');
-    focusAndActivate('button[aria-label="Select Album Two"]');
+    focusAndActivate('button[aria-label^="Save “Album Two” to preset"]');
     cy.get('[data-testid="preset-play-4"]', { timeout: 15000 }).should("exist");
   });
 });

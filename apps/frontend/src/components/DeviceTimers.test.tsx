@@ -33,7 +33,7 @@ describe("DeviceTimers", () => {
       </MemoryRouter>
     );
 
-  it("starts a preset with one tap and shows the countdown", async () => {
+  it("starts a chosen preset with Start and shows the countdown", async () => {
     const set = vi.spyOn(api, "setSleepTimer").mockResolvedValue({
       device_id: "A",
       server_time,
@@ -45,6 +45,7 @@ describe("DeviceTimers", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Sleep timer" }));
     fireEvent.click(screen.getByRole("button", { name: "30 min" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
     await waitFor(() => expect(set).toHaveBeenCalledWith("A", 30));
     expect(await screen.findByRole("button", { name: /^4[45]:\d\d$/ })).toBeInTheDocument();
@@ -92,16 +93,17 @@ describe("DeviceTimers", () => {
   });
 
   it("sets the wake timer in hours and shows the time", async () => {
-    const wakes = new Date(Date.now() + 2 * 3600_000).toISOString();
+    const wakes = new Date(Date.now() + 4 * 3600_000).toISOString();
     const set = vi
       .spyOn(api, "setWakeTimer")
       .mockResolvedValue({ device_id: "A", server_time, wakes_at: wakes });
     renderTimer();
 
     fireEvent.click(screen.getByRole("button", { name: "Wake timer" }));
-    fireEvent.click(screen.getByRole("button", { name: "2 h" }));
+    fireEvent.click(screen.getByRole("button", { name: "4 h" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
 
-    await waitFor(() => expect(set).toHaveBeenCalledWith("A", 7200));
+    await waitFor(() => expect(set).toHaveBeenCalledWith("A", 4 * 3600));
     expect(await screen.findByTestId("tm-wake")).toBeInTheDocument();
   });
 
@@ -177,8 +179,8 @@ describe("DeviceTimers", () => {
         await pass(openSeconds);
 
         fireEvent.click(screen.getByTestId("tm-sleep"));
-        fireEvent.click(screen.getByTestId("tm-sleep-custom"));
-        fireEvent.change(screen.getByTestId("tm-sleep-minutes"), { target: { value: "1" } });
+        // 30 minutes are chosen; − brings them down to 1
+        for (let i = 0; i < 29; i++) fireEvent.click(screen.getByTestId("tm-minus"));
         fireEvent.click(screen.getByTestId("tm-start"));
         await pass(0);
         expect(screen.getByTestId("tm-sleep")).toHaveTextContent("1:00");

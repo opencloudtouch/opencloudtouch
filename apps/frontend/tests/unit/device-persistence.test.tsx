@@ -70,8 +70,8 @@ vi.mock("../../src/hooks/useDevices", async (importOriginal) => ({
 vi.mock("../../src/components/PresetRow", () => ({
   default: () => <div data-testid="preset-button" />,
 }));
-vi.mock("../../src/components/SetupBadge", () => ({
-  default: () => <span data-testid="setup-badge" />,
+vi.mock("../../src/components/DeviceGearMenu", () => ({
+  default: () => <span data-testid="gear-menu" />,
 }));
 vi.mock("../../src/components/DeviceOfflineBanner", () => ({
   default: () => null,

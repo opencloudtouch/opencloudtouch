@@ -206,7 +206,7 @@ describe("DlnaBrowser", () => {
       "aria-current",
       "location"
     );
-    expect(screen.getByRole("button", { name: "Select Song" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Save \u201cSong\u201d as preset" })).toHaveFocus();
     expect(lists).toEqual(["none", "Song"]);
     expect(api.browseDlna).not.toHaveBeenCalledWith("s1", "0", 0, undefined, expect.anything());
   });
@@ -224,7 +224,9 @@ describe("DlnaBrowser", () => {
       start ? page([track("t2", "Deep")]) : page([track("t1", "First")], true, 1)
     );
     setup({ startObjectId: "p1", focusObjectId: "t2" });
-    expect(await screen.findByRole("button", { name: "Select Deep" })).toHaveFocus();
+    expect(
+      await screen.findByRole("button", { name: "Save \u201cDeep\u201d as preset" })
+    ).toHaveFocus();
   });
 
   it("a new browser opens at the root and ignores a folder left in the session", async () => {
@@ -249,7 +251,7 @@ describe("DlnaBrowser", () => {
     expect(await screen.findByText("Inside")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Up" }));
-    const deep = await screen.findByRole("button", { name: "Select Deep" });
+    const deep = await screen.findByRole("button", { name: "Save \u201cDeep\u201d as preset" });
     await waitFor(() => expect(deep).toHaveFocus());
     expect(scroll.mock.contexts.at(-1)).toBe(deep);
     expect(scroll).toHaveBeenLastCalledWith({ block: "center" });
@@ -258,7 +260,7 @@ describe("DlnaBrowser", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open folder Deep" }));
     expect(await screen.findByText("Inside")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Nas" }));
-    const rock = await screen.findByRole("button", { name: "Select Rock" });
+    const rock = await screen.findByRole("button", { name: "Save \u201cRock\u201d as preset" });
     await waitFor(() => expect(rock).toHaveFocus());
     expect(scroll.mock.contexts.at(-1)).toBe(rock);
   });
@@ -287,7 +289,7 @@ describe("DlnaBrowser", () => {
 
     top = 300;
     await userEvent.click(screen.getByRole("button", { name: "Up" }));
-    const rock = await screen.findByRole("button", { name: "Select Rock" });
+    const rock = await screen.findByRole("button", { name: "Save \u201cRock\u201d as preset" });
     await waitFor(() => expect(rock).toHaveFocus());
     expect(top).toBe(300);
   });
@@ -493,16 +495,23 @@ describe("DlnaBrowser", () => {
     expect(container.querySelector(".dlb-kind")).not.toBeNull();
   });
 
-  it("marks a track without art with a note and a folder with no extra column", async () => {
+  it("puts the note or folder icon in front of the text column of every row", async () => {
     vi.mocked(api.browseDlna).mockResolvedValue(
       page([track("t1", "Song"), { ...track("f1", "A very long folder name"), is_container: true }])
     );
     const { container } = setupWithContainer();
     await screen.findByText("Song");
     const rows = container.querySelectorAll(".dlb-row");
-    // the track: one kind icon in front of the text; the folder: only the icon in its button
+    // One kind icon per row in front of the text column (spans both lines in CSS); the
+    // folder's icon sits in its button, next to the name column.
     expect(rows[0]!.querySelectorAll(".dlb-kind")).toHaveLength(1);
-    expect(rows[1]!.querySelector(".dlb-kind")).toBeNull();
+    expect(rows[1]!.querySelectorAll(".dlb-kind")).toHaveLength(1);
+    const folderButton = screen.getByRole("button", {
+      name: "Open folder A very long folder name",
+    });
+    expect(folderButton.firstElementChild).toHaveClass("dlb-kind");
+    expect(folderButton.children[1]).toHaveClass("dlb-text");
+    expect(folderButton.children[1]!.querySelector(".dlb-fname")).not.toBeNull();
     // long names are cut in CSS; the tooltip keeps the whole name
     expect(screen.getByText("A very long folder name")).toHaveAttribute(
       "title",
@@ -516,7 +525,9 @@ describe("DlnaBrowser", () => {
       .mockResolvedValueOnce(page([track("t2", "Two")]));
     const onSelect = setup();
     await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Select Two" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Save \u201cTwo\u201d as preset" })
+    );
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "t2" }), "0", 1);
   });
 
@@ -593,9 +604,13 @@ describe("DlnaBrowser", () => {
       const tag = (await screen.findByText("Not playable on the speaker")).closest(".ui-badge");
       expect(tag?.querySelector("svg")).not.toBeNull();
       expect(tag?.closest("li")).toHaveAttribute("data-unplayable", "true");
-      expect(screen.getByRole("button", { name: "Select Hi-Res" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Select Fine" })).toBeEnabled();
-      await userEvent.click(screen.getByRole("button", { name: "Select Hi-Res" }));
+      expect(
+        screen.getByRole("button", { name: "Save \u201cHi-Res\u201d as preset" })
+      ).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save \u201cFine\u201d as preset" })).toBeEnabled();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Save \u201cHi-Res\u201d as preset" })
+      );
       expect(onSelect).not.toHaveBeenCalled();
     });
 
@@ -635,7 +650,9 @@ describe("DlnaBrowser", () => {
 
   describe("whole folder entry", () => {
     const entry = (title: string) =>
-      screen.queryByRole("button", { name: `Select whole folder ${title}` });
+      screen.queryByRole("button", {
+        name: `Save the whole folder \u201c${title}\u201d as preset`,
+      });
     const nested = () =>
       vi.mocked(api.browseDlna).mockImplementation(async (_s, objectId) => {
         if (objectId === "f1") return page([folderItem("f2", "Album")]);
@@ -657,8 +674,11 @@ describe("DlnaBrowser", () => {
       expect(entry("Rock")).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Open folder Album" }));
       await screen.findByText("Song");
-      expect(screen.getByText("Whole folder as preset")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Select whole folder Album" }));
+      // Name and "N tracks" stacked in one column right of the folder icon
+      expect(screen.getByText("Whole folder · 1 track")).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Save the whole folder \u201cAlbum\u201d as preset" })
+      );
       expect(onSelect).toHaveBeenCalledWith(
         {
           id: "f2",
@@ -789,7 +809,9 @@ describe("DlnaBrowser", () => {
       await screen.findByText("Song");
       await library();
       await userEvent.type(box(), "hit");
-      await userEvent.click(await screen.findByRole("button", { name: "Select Hit" }));
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Save \u201cHit\u201d as preset" })
+      );
       expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "h1" }), "f9");
     });
 
@@ -830,7 +852,9 @@ describe("DlnaBrowser", () => {
         await library();
         await userEvent.type(box(), "mariah");
         // The select button stays next to the folder name that opens it.
-        expect(await screen.findByRole("button", { name: "Select Mariah Carey" })).toBeEnabled();
+        expect(
+          await screen.findByRole("button", { name: "Save \u201cMariah Carey\u201d as preset" })
+        ).toBeEnabled();
         top = 240;
         await userEvent.click(screen.getByRole("button", { name: "Open folder Mariah Carey" }));
         expect(screen.queryByText("Hero")).not.toBeInTheDocument();
@@ -1030,9 +1054,20 @@ describe("DlnaBrowser", () => {
   it("select buttons keep their accessible name and carry the icon for phone width", async () => {
     vi.mocked(api.browseDlna).mockResolvedValue(page([track("t1", "Song")]));
     setup();
-    const button = await screen.findByRole("button", { name: "Select Song" });
+    const button = await screen.findByRole("button", { name: "Save \u201cSong\u201d as preset" });
     expect(button.querySelector("svg")).toBeInTheDocument();
-    expect(button).toHaveTextContent("Select");
+    expect(button).toHaveTextContent("Save");
+    expect(button).toHaveAttribute("title", "Save \u201cSong\u201d as preset");
+  });
+
+  it("preset mode names the slot in the save button of every row", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(
+      page([folderItem("f1", "Rock"), track("t1", "Song")])
+    );
+    setup({ presetNumber: 4 });
+    const button = await screen.findByRole("button", { name: "Save \u201cSong\u201d to preset 4" });
+    expect(button).toHaveTextContent("Save");
+    expect(button).toHaveClass("btn-secondary");
   });
 
   describe("library search off (stored status)", () => {

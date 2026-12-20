@@ -1,28 +1,25 @@
-/* tm-: sleep / wake timer row under the device name. Two pills; a tap turns the row into that timer's picker.
-   Every control is >= 44px; the row is exactly one control high in both states, so the card does not jump. */
+/* tm-: sleep / wake timer row under the device name. Two pills; a tap opens that timer's panel below them:
+   chips (single select), then [−] [clock time] [+] [Start]. Every control is >= 44px. */
 .tm {
   container: tm / inline-size;
   border: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: var(--space-sm);
   width: 100%;
   max-width: 360px;
   margin: 0 auto;
 }
+/* each pill grows from its own width, so a long label takes the room a short one leaves */
 .tm-row {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
   gap: var(--space-sm);
-  min-height: var(--touch-target-min);
-  min-width: 0;
 }
 .tm-pill {
   text-decoration: none;
   box-sizing: border-box;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   height: var(--touch-target-min);
   padding: 0 10px;
@@ -45,10 +42,28 @@
 }
 /* icons keep their size; only the label may give way */
 .tm-pill > svg,
-.tm-chip > svg {
+.tm-chip > svg,
+.tm-status > svg {
   flex: none;
 }
+/* a long translation wraps to a second line inside the pill instead of running out of it */
+.tm-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+  hyphens: auto;
+}
 .tm-pill:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+.tm-pill[aria-expanded="true"] {
+  border-color: var(--primary-color);
   background: var(--bg-tertiary);
 }
 .tm-pill--on {
@@ -59,72 +74,53 @@
 .tm-pill--on svg {
   color: var(--primary-text);
 }
-span.tm-pill--on {
-  cursor: default;
-}
-span.tm-pill--on:hover {
-  background: rgba(var(--primary-rgb), 0.12);
+.tm-pill--on[aria-expanded="true"] {
+  background: rgba(var(--primary-rgb), 0.22);
 }
 /* the sleep timer's last minute: warning border, speaker icon and the word "Quieter" */
 .tm-pill--fade {
+  flex-shrink: 0;
   border-color: var(--warning-color);
   color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
+}
+.tm-pill--fade[aria-expanded="true"] {
+  border-color: var(--warning-color);
 }
 .tm-pill--fade svg {
   color: var(--warning-color);
-}
-span.tm-pill--fade {
-  cursor: default;
-}
-/* − value + as one group: the value never collapses below a readable width */
-.tm-step {
-  display: flex;
-  flex: 1 1 11rem;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-.tm-step .tm-value,
-.tm-step .tm-input {
-  flex: 1 0 4rem;
-}
-.tm-input {
-  box-sizing: border-box;
-  flex: 1;
-  min-width: 4rem;
-  width: 4.5em;
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-sm);
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--border-radius-sm);
-  background: var(--color-bg-dark);
-  color: var(--color-text-primary);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.tm-input:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.tm-hint {
-  margin: 0;
-  text-align: center;
-  text-wrap: pretty;
 }
 .tm-pill:disabled {
   border-color: var(--color-disabled-fg);
   color: var(--color-disabled-fg);
   cursor: not-allowed;
 }
+.tm-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.tm-legend {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.tm-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-variant-numeric: tabular-nums;
+}
+.tm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
 .tm-chip {
   box-sizing: border-box;
-  flex: none;
   min-width: var(--touch-target-min);
   height: var(--touch-target-min);
-  padding: 0 4px;
+  padding: 0 var(--space-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -134,38 +130,71 @@ span.tm-pill--fade {
   color: var(--text-primary);
   font-size: var(--fs-body);
   font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background var(--motion-base),
     border-color var(--motion-base);
 }
+.tm-grid > .tm-chip {
+  min-width: 0;
+}
 .tm-chip:hover {
   background: var(--bg-tertiary);
 }
-.tm-chip--go {
-  padding: 0 16px;
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+.tm-chip[aria-pressed="true"] {
+  background: rgba(var(--primary-rgb), 0.2);
+  border-color: var(--primary-color);
   color: var(--color-text-primary);
 }
-.tm-chip--go:hover {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+/* − time + as one group, Start next to it; on narrow cards Start wraps below as a whole */
+.tm-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  min-width: 0;
 }
-.tm-chip--danger {
-  padding: 0 12px;
-  border-color: var(--color-danger);
-  color: var(--danger-text);
-  font-size: var(--fs-md);
+.tm-step {
+  flex: 1 1 10.5rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--touch-target-min) minmax(4rem, 1fr) var(--touch-target-min);
+  gap: var(--space-sm);
+}
+.tm-step .tm-chip {
+  padding: 0;
+  font-size: var(--fs-lg);
 }
 .tm-value {
-  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
-  text-align: center;
-  font-size: var(--fs-body);
+  height: var(--touch-target-min);
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-bg-dark);
+  color: var(--color-text-primary);
+  font-size: var(--fs-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+.tm-go {
+  flex: 1 0 auto;
+}
+.tm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.tm-actions .btn {
+  min-width: 0;
+  padding: 0 var(--space-md);
+}
+.tm-actions .tm-wide {
+  grid-column: 1 / -1;
 }
 .tm-link {
   display: flex;
@@ -175,26 +204,32 @@ span.tm-pill--fade {
   color: var(--primary-text);
   font-size: var(--fs-md);
   font-weight: var(--font-weight-medium);
+  text-align: center;
 }
 .tm-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* narrow cards: the entry wraps as a whole, the group first, Start and close below it */
-@container tm (max-width: 299px) {
-  .tm-step {
-    flex-basis: 100%;
-  }
-  .tm-chip--go {
-    flex: 1;
-  }
+/* the line under the timers (zone, fade) keeps clear of the controls */
+.tm + .ui-small {
+  max-width: 360px;
+  margin: var(--space-sm) auto 0;
+  text-wrap: pretty;
+}
+/* narrow cards (320 px phones): smaller pill padding, icons a step smaller */
+@container tm (max-width: 279px) {
   .tm-pill {
     padding: 0 6px;
     gap: var(--space-xs);
+    font-size: var(--fs-md);
   }
-  /* six chips do not fit one row: three columns, two even rows */
-  .tm-row--chips > .tm-chip {
-    flex: 0 0 calc((100% - 2 * var(--space-sm)) / 3);
+  .tm-pill > svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* an idle pill says its name in words; the icon gives way. A running one keeps it (state). */
+  .tm-pill:not(.tm-pill--on, .tm-pill--fade) > svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -205,13 +240,23 @@ span.tm-pill--fade {
 }
 @media (forced-colors: active) {
   .tm-pill,
-  .tm-chip {
+  .tm-chip,
+  .tm-value {
     border: 1px solid ButtonText;
   }
+  /* author colours kept: without it the text backplate hides HighlightText on Highlight */
   .tm-pill--on,
-  .tm-chip--go {
+  .tm-chip[aria-pressed="true"] {
+    forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
     border-color: Highlight;
+  }
+  .tm-pill[aria-expanded="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .tm-pill--fade {
+    border: 2px solid Mark;
   }
 }

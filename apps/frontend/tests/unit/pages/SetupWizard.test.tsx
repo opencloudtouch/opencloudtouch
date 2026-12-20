@@ -403,6 +403,27 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       });
     });
 
+    it("offers the way back to the selected speaker on the choice screen and in setup", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      const backLink = () =>
+        document.querySelector<HTMLAnchorElement>('[data-test="back-to-device"]');
+      expect(backLink()).toHaveAttribute("href", "/?device=ST30-001");
+      expect(backLink()).toHaveTextContent("Living Room");
+      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
+      await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
+      expect(backLink()).toHaveAttribute("href", "/?device=ST30-001");
+    });
+
+    it("offers the way back to the speaker in restore mode opened from the gear menu", () => {
+      mockSearchParams = new URLSearchParams("deviceId=ST30-001&mode=restore");
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      expect(screen.queryByTestId("wizard-choice")).not.toBeInTheDocument();
+      expect(document.querySelector('[data-test="back-to-device"]')).toHaveAttribute(
+        "href",
+        "/?device=ST30-001"
+      );
+    });
+
     it("shows DeviceInfoHeader with device name", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
       fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));

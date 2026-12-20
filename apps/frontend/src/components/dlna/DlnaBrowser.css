@@ -29,12 +29,8 @@
   outline-offset: -1px;
   border-radius: var(--border-radius-md);
 }
-.dlb-row .dlb-title:has(.dlb-opened) {
-  flex-wrap: wrap;
-}
 .dlb-opened {
   display: inline-flex;
-  flex-basis: 100%;
   align-items: center;
   gap: 4px;
   color: var(--primary-text);
@@ -128,11 +124,23 @@ button.dlb-crumb:hover {
   border-radius: 4px;
   object-fit: cover;
 }
-/* no art: a small kind icon in front of the text, no reserved column */
+/* No art: the note (track) or folder icon sits in front of both text lines and spans their
+   height; name and secondary line stack in one aligned column to its right. */
 .dlb-kind {
   display: inline-flex;
   flex: none;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
   color: var(--color-text-secondary);
+}
+.dlb-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 /* folder names: at most two lines, the title attribute holds the whole name */
 .dlb-fname {
@@ -151,6 +159,22 @@ button.dlb-crumb:hover {
   text-align: left;
   justify-content: flex-start;
   gap: var(--space-sm);
+}
+/* A folder to open: icon column and text column inside the button, like a track row. */
+.dlb-row button.dlb-title {
+  align-items: stretch;
+  height: auto;
+  min-height: var(--touch-target-min);
+  padding-block: var(--space-xs);
+  /* no start padding: the folder icon lines up with the note icons of the tracks */
+  padding-inline-start: 0;
+  gap: var(--space-md);
+}
+.dlb-row button.dlb-title .dlb-text {
+  justify-content: center;
+}
+.dlb-row button.dlb-title .dlb-chev {
+  align-self: center;
 }
 /* A track shows its artist on a second, quieter line; both lines cut off with an ellipsis. */
 .dlb-line {
@@ -171,24 +195,6 @@ button.dlb-crumb:hover {
   align-items: center;
   gap: var(--space-sm);
 }
-/* Phones: "Select" shrinks to its check icon, so titles keep their width and whole words. */
-.dlb-select svg {
-  display: none;
-}
-@media (max-width: 600px) {
-  .dlb-select {
-    width: var(--touch-target-min);
-    padding: 0;
-    flex: none;
-  }
-  .dlb-select svg {
-    display: block;
-  }
-  .dlb-select .dlb-select-lbl {
-    display: none;
-  }
-}
-
 /* ===== 4. DLNA tab: library scope switched off ===== */
 .rs-sub-seg button.ls-off,
 .rs-sub-seg button[aria-disabled="true"] {

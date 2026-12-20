@@ -108,7 +108,7 @@ describe("RadioSearch Component", () => {
     fireEvent.click(document.querySelector('[data-test="manual-stream-mode"]')!);
     expect(screen.getByPlaceholderText("Enter stream URL...")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("RadioBrowser"));
+    fireEvent.click(screen.getByText("Radio-Browser"));
     expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("rock");
   });
 
@@ -126,18 +126,37 @@ describe("RadioSearch Component", () => {
     expect(bar.querySelector(".rs-ctx [data-test='manual-stream-url']")).not.toBeNull();
   });
 
-  it("joins the sources in one group of pressable buttons", () => {
+  it("joins the sources in one radio group with icon and short label (one tab stop)", () => {
     render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
     const group = screen.getByRole("group", { name: "Source" });
+    expect(group.tagName).toBe("FIELDSET");
     expect(group).toHaveClass("rs-src");
-    const buttons = within(group).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["TuneIn", "RadioBrowser", "Stream URL"]);
-    expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(buttons[2]!);
-    expect(buttons[0]).toHaveAttribute("aria-pressed", "false");
-    expect(buttons[2]).toHaveAttribute("aria-pressed", "true");
+    const radios = within(group).getAllByRole<HTMLInputElement>("radio");
+    expect(radios.map((r) => r.labels?.[0]?.textContent)).toEqual([
+      "TuneIn",
+      "Radio-Browser",
+      "Stream",
+    ]);
+    // One group name: the browser moves the choice with the arrow keys and tabs in once.
+    expect(new Set(radios.map((r) => r.getAttribute("name"))).size).toBe(1);
+    radios.forEach((r) => expect(r.labels?.[0]?.querySelector("svg")).not.toBeNull());
+    expect(radios[0]).toBeChecked();
+    fireEvent.click(radios[2]!);
+    expect(radios[0]).not.toBeChecked();
+    expect(radios[2]).toBeChecked();
+  });
+
+  it("gives TuneIn and Radio-Browser similar but different icons", () => {
+    render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+    );
+    const icon = (name: string) =>
+      screen.getByRole<HTMLInputElement>("radio", { name }).labels?.[0]?.querySelector(".rs-src-ic")
+        ?.innerHTML;
+    expect(icon("TuneIn")).toBeTruthy();
+    expect(icon("TuneIn")).not.toEqual(icon("Radio-Browser"));
   });
 
   it("offers the search-mode tabs for the providers only", () => {
@@ -150,7 +169,7 @@ describe("RadioSearch Component", () => {
     fireEvent.click(container.querySelector('[data-test="manual-stream-mode"]')!);
     expect(screen.queryByRole("group", { name: "Search by" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Name" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "RadioBrowser" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Radio-Browser" }));
     expect(screen.getByRole("button", { name: "Name" })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -293,9 +312,11 @@ describe("RadioSearch Component", () => {
 
     fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 700 }));
 
-    // Should show detail view (station name from fetch)
+    // The detail is optional info with the row's own action (the same save button)
     await waitFor(() => {
-      expect(screen.getByText("Save as preset")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Save \u201cBBC Radio 1\u201d as preset" })
+      ).toBeInTheDocument();
     });
   });
 
@@ -468,6 +489,62 @@ describe("RadioSearch Component", () => {
     expect(document.getElementById("rs-title")).toHaveTextContent("Set preset 3");
   });
 
+  it("preset mode: every result row saves into the slot in one tap, the name opens the detail", async () => {
+    render(
+      <RadioSearch
+        isOpen={true}
+        presetNumber={3}
+        onStationSelect={mockOnStationSelect}
+        onClose={mockOnClose}
+      />
+    );
+    fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026"), {
+      target: { value: "BBC" },
+    });
+    const save = await screen.findByRole(
+      "button",
+      { name: "Save \u201cBBC Radio 1\u201d to preset 3" },
+      { timeout: 1000 }
+    );
+    expect(save).toHaveTextContent("Save");
+    expect(save).toHaveAttribute("title", "Save \u201cBBC Radio 1\u201d to preset 3");
+    expect(save).toHaveClass("btn-secondary");
+    // No play button without a speaker to play on
+    expect(screen.queryByRole("button", { name: "Play BBC Radio 1" })).toBeNull();
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(mockOnStationSelect).toHaveBeenCalledWith(
+        expect.objectContaining({ stationuuid: "mock-bbc-1", name: "BBC Radio 1" }),
+        "tunein"
+      )
+    );
+    expect(mockOnClose).toHaveBeenCalled();
+  });
+
+  it("preset mode: the detail offers the same save button with the slot", async () => {
+    render(
+      <RadioSearch
+        isOpen={true}
+        presetNumber={2}
+        onStationSelect={mockOnStationSelect}
+        onClose={mockOnClose}
+      />
+    );
+    fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026"), {
+      target: { value: "BBC" },
+    });
+    fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 1000 }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save \u201cBBC Radio 1\u201d to preset 2" })
+    );
+    await waitFor(() =>
+      expect(mockOnStationSelect).toHaveBeenCalledWith(
+        expect.objectContaining({ stationuuid: "mock-bbc-1", homepage: "https://example.com" }),
+        "tunein"
+      )
+    );
+  });
+
   it("uses the newly selected provider immediately when switching providers", async () => {
     const fetchMock = vi.mocked(fetch);
 
@@ -483,7 +560,7 @@ describe("RadioSearch Component", () => {
     });
 
     // TuneIn -> RadioBrowser
-    fireEvent.click(screen.getByText("RadioBrowser"));
+    fireEvent.click(screen.getByText("Radio-Browser"));
 
     await waitFor(() => {
       const searchCalls = fetchMock.mock.calls
@@ -577,7 +654,7 @@ describe("RadioSearch Component", () => {
         { timeout: 700 }
       );
 
-      fireEvent.click(screen.getByText("Stream URL"));
+      fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
 
       expect(screen.queryByText("BBC Radio 1")).not.toBeInTheDocument();
       expect(screen.getByPlaceholderText("Enter stream URL...")).toBeInTheDocument();
@@ -588,7 +665,7 @@ describe("RadioSearch Component", () => {
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
 
-      fireEvent.click(screen.getByText("Stream URL"));
+      fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
 
       fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
         target: { value: "https://example.com/live.mp3" },
@@ -600,7 +677,7 @@ describe("RadioSearch Component", () => {
         target: { value: "not-a-url" },
       });
 
-      expect(screen.getByRole("button", { name: "Use station" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /^Save/ })).toBeDisabled();
     });
 
     it("shows a popup and keeps the dialog open when saving fails", async () => {
@@ -610,7 +687,7 @@ describe("RadioSearch Component", () => {
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
 
-      fireEvent.click(screen.getByText("Stream URL"));
+      fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
 
       fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
         target: { value: "https://example.com/broken.mp3" },
@@ -619,7 +696,7 @@ describe("RadioSearch Component", () => {
         target: { value: "Broken Radio" },
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "Use station" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
 
       await waitFor(() => {
         expect(screen.getByText("Stream error")).toBeInTheDocument();
@@ -638,14 +715,14 @@ describe("RadioSearch Component", () => {
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
 
-      fireEvent.click(screen.getByText("Stream URL"));
+      fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
       fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
         target: { value: "https://example.com/broken.mp3" },
       });
       fireEvent.change(screen.getByPlaceholderText("Station name"), {
         target: { value: "Broken Radio" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Use station" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
 
       await screen.findByRole("alertdialog");
       const okButton = screen.getByRole("button", { name: "OK" });
@@ -696,7 +773,7 @@ describe("RadioSearch Component", () => {
       fireEvent.change(screen.getByDisplayValue("Saved Radio"), {
         target: { value: "Renamed Radio" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Use station" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
       await waitFor(() =>
         expect(mockOnStationSelect).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -712,14 +789,14 @@ describe("RadioSearch Component", () => {
       render(
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
-      fireEvent.click(screen.getByText("Stream URL"));
+      fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
       fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
         target: { value: "https://example.com/live.mp3" },
       });
       fireEvent.change(screen.getByPlaceholderText("Station name"), {
         target: { value: "New Radio" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Use station" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
       await waitFor(() =>
         expect(mockOnStationSelect).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -749,7 +826,7 @@ describe("RadioSearch Component", () => {
       // The provider row must still offer the manual mode with a single provider.
       expect(container.querySelectorAll(".rs-src")).toHaveLength(1);
       expect(container.querySelectorAll(".rs-sub-seg")).toHaveLength(1);
-      expect(container.textContent).toContain("RadioBrowser");
+      expect(container.textContent).toContain("Radio-Browser");
       expect(container.textContent).not.toContain("TuneIn");
 
       const manualButton = container.querySelector('[data-test="manual-stream-mode"]');
@@ -769,7 +846,7 @@ describe("RadioSearch Component", () => {
       expect(container.querySelectorAll(".rs-sub-seg")).toHaveLength(1);
 
       expect(container.textContent).toContain("TuneIn");
-      expect(container.textContent).toContain("RadioBrowser");
+      expect(container.textContent).toContain("Radio-Browser");
     });
   });
 
@@ -962,13 +1039,14 @@ describe("RadioSearch Component", () => {
           />
         );
 
-        const provider = tab === "tunein" ? "TuneIn" : "RadioBrowser";
-        expect(screen.getByRole("button", { name: provider })).toHaveAttribute(
-          "aria-pressed",
-          "true"
-        );
+        const provider = tab === "tunein" ? "TuneIn" : "Radio-Browser";
+        expect(screen.getByRole("radio", { name: provider })).toBeChecked();
         expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("BBC Radio 1");
-        const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+        const row = await screen.findByRole(
+          "button",
+          { name: /BBC Radio 1 United Kingdom/ },
+          { timeout: 1000 }
+        );
         expect(row).toHaveAttribute("aria-current", "true");
         expect(vi.mocked(row.scrollIntoView).mock.contexts).toContain(row);
         expect(searchCalls().at(-1)?.searchParams.get("provider")).toBe(tab);
@@ -991,7 +1069,11 @@ describe("RadioSearch Component", () => {
           }}
         />
       );
-      const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      const row = await screen.findByRole(
+        "button",
+        { name: /BBC Radio 1 United Kingdom/ },
+        { timeout: 1000 }
+      );
       expect(row).toHaveAttribute("aria-current", "true");
     });
 
@@ -1010,7 +1092,11 @@ describe("RadioSearch Component", () => {
         />
       );
       // Same name, other uuid and URL: a name alone never marks a row
-      const row = await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      const row = await screen.findByRole(
+        "button",
+        { name: /BBC Radio 1 United Kingdom/ },
+        { timeout: 1000 }
+      );
       expect(row).not.toHaveAttribute("aria-current");
       expect(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…")).toHaveValue("BBC Radio 1");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -1031,10 +1117,7 @@ describe("RadioSearch Component", () => {
           }}
         />
       );
-      expect(screen.getByRole("button", { name: "Stream URL" })).toHaveAttribute(
-        "aria-pressed",
-        "true"
-      );
+      expect(screen.getByRole("radio", { name: "Stream" })).toBeChecked();
       expect(screen.getByDisplayValue("Synced Radio")).toBeInTheDocument();
       expect(screen.getByDisplayValue("https://example.com/synced.mp3")).toBeInTheDocument();
       expect(screen.getByDisplayValue("https://example.com/synced.png")).toBeInTheDocument();
@@ -1047,7 +1130,7 @@ describe("RadioSearch Component", () => {
         .mock.calls.map(([input]) => new URL(String(input), "http://localhost"))
         .filter((url) => url.pathname.startsWith("/bmx/tunein/v1/playback/station/"));
 
-    const openStreamTab = () => fireEvent.click(screen.getByRole("button", { name: "Stream URL" }));
+    const openStreamTab = () => fireEvent.click(screen.getByRole("radio", { name: "Stream" }));
 
     it("radiobrowser: prefills the stream URL tab with its URL, name and logo", () => {
       render(
@@ -1106,7 +1189,7 @@ describe("RadioSearch Component", () => {
       expect(tuneinResolveCalls()).toHaveLength(1);
       expect(mockOnStationSelect).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByRole("button", { name: "Use station" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
       await waitFor(() => expect(mockOnStationSelect).toHaveBeenCalledTimes(1));
       const [station, tab] = mockOnStationSelect.mock.calls[0]!;
       expect(tab).toBe("stream");
@@ -1158,7 +1241,7 @@ describe("RadioSearch Component", () => {
         />
       );
       const { rerender } = render(dialog(preset));
-      await screen.findByRole("button", { name: /BBC Radio 1/ }, { timeout: 1000 });
+      await screen.findByRole("button", { name: /BBC Radio 1 United Kingdom/ }, { timeout: 1000 });
       openStreamTab();
       fireEvent.change(screen.getByPlaceholderText("Enter stream URL..."), {
         target: { value: "https://typed.example/live.mp3" },
@@ -1169,10 +1252,7 @@ describe("RadioSearch Component", () => {
       rerender(dialog({ ...preset }));
       rerender(dialog({ ...preset, station_url: "https://stream.example/other" }));
 
-      expect(screen.getByRole("button", { name: "Stream URL" })).toHaveAttribute(
-        "aria-pressed",
-        "true"
-      );
+      expect(screen.getByRole("radio", { name: "Stream" })).toBeChecked();
       expect(screen.getByPlaceholderText("Enter stream URL...")).toHaveValue(
         "https://typed.example/live.mp3"
       );
@@ -1183,12 +1263,12 @@ describe("RadioSearch Component", () => {
       render(
         <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
       );
-      fireEvent.click(screen.getByText("RadioBrowser"));
+      fireEvent.click(screen.getByText("Radio-Browser"));
       fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio…"), {
         target: { value: "BBC" },
       });
       fireEvent.click(await screen.findByText("BBC Radio 1", {}, { timeout: 1000 }));
-      fireEvent.click(await screen.findByRole("button", { name: /save as preset|use station/i }));
+      fireEvent.click(await screen.findByRole("button", { name: /^Save/ }));
       await waitFor(() =>
         expect(mockOnStationSelect).toHaveBeenCalledWith(
           expect.objectContaining({ stationuuid: "mock-bbc-1" }),

@@ -1350,6 +1350,409 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings:
+    get:
+      tags:
+      - Devices
+      summary: Get Speaker Settings
+      description: The settings the speaker supports (probed once, stored) and their
+        current values.
+      operationId: get_speaker_settings_api_devices__device_id__settings_get
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '404':
+          description: Device not found
+        '503':
+          description: The speaker is unreachable and its support is not stored yet
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/refresh:
+    post:
+      tags:
+      - Devices
+      summary: Refresh Speaker Settings
+      description: Check again which settings the speaker supports and store the result.
+      operationId: refresh_speaker_settings_api_devices__device_id__settings_refresh_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '404':
+          description: Device not found
+        '503':
+          description: The speaker is unreachable and its support is not stored yet
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/language:
+    put:
+      tags:
+      - Devices
+      summary: Set Speaker Language
+      description: Language of the speaker's announcements and display (any firmware
+        language).
+      operationId: set_speaker_language_api_devices__device_id__settings_language_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/clock-display:
+    put:
+      tags:
+      - Devices
+      summary: Set Speaker Clock Display
+      description: Clock in the speaker's display on or off, and its 12/24 h format.
+      operationId: set_speaker_clock_display_api_devices__device_id__settings_clock_display_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClockDisplayIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/clock-time/sync:
+    post:
+      tags:
+      - Devices
+      summary: Sync Speaker Clock
+      description: Set the speaker's clock to the OCT server's time.
+      operationId: sync_speaker_clock_api_devices__device_id__settings_clock_time_sync_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/auto-standby:
+    put:
+      tags:
+      - Devices
+      summary: Set Speaker Auto Standby
+      description: Switch the speaker off by itself after a while without sound.
+      operationId: set_speaker_auto_standby_api_devices__device_id__settings_auto_standby_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutoStandbyIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/levels/{control}:
+    put:
+      tags:
+      - Devices
+      summary: Set Speaker Level
+      description: Bass, balance, treble or a soundbar's speaker levels.
+      operationId: set_speaker_level_api_devices__device_id__settings_levels__control__put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      - name: control
+        in: path
+        required: true
+        schema:
+          enum:
+          - bass
+          - balance
+          - treble
+          - tone_bass
+          - center_level
+          - surround_level
+          type: string
+          title: Control
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LevelIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/audio-mode:
+    put:
+      tags:
+      - Devices
+      summary: Set Speaker Audio Mode
+      description: A soundbar's audio mode (for example dialogue mode).
+      operationId: set_speaker_audio_mode_api_devices__device_id__settings_audio_mode_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AudioModeIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/bluetooth/pairing:
+    post:
+      tags:
+      - Devices
+      summary: Enter Bluetooth Pairing
+      description: Make the speaker visible for a new Bluetooth device (pairing mode).
+      operationId: enter_bluetooth_pairing_api_devices__device_id__bluetooth_pairing_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BluetoothActionResponse'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/bluetooth/clear:
+    post:
+      tags:
+      - Devices
+      summary: Clear Bluetooth Paired
+      description: Forget all Bluetooth devices paired with the speaker.
+      operationId: clear_bluetooth_paired_api_devices__device_id__bluetooth_clear_post
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BluetoothActionResponse'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/presets/set:
     post:
       tags:
@@ -3714,8 +4117,8 @@ paths:
       tags:
       - Alarms
       summary: Create Alarm
-      description: 'Add an alarm: at the time the speaker wakes on the preset and
-        fades in to the volume.'
+      description: 'Add an alarm: at the time every chosen speaker wakes on its own
+        preset of the slot.'
       operationId: create_alarm_api_alarms_post
       requestBody:
         content:
@@ -4562,11 +4965,15 @@ components:
   schemas:
     Alarm:
       properties:
-        device_id:
-          type: string
-          minLength: 1
-          title: Device Id
-          description: Speaker (a zone master plays to its zone)
+        device_ids:
+          items:
+            type: string
+            minLength: 1
+          type: array
+          minItems: 1
+          title: Device Ids
+          description: Speakers that play at the alarm time, each its own preset of
+            the slot (a zone master plays to its zone); duplicates are dropped
         time:
           type: string
           pattern: ^([01]\d|2[0-3]):[0-5]\d$
@@ -4591,7 +4998,7 @@ components:
           maximum: 6.0
           minimum: 1.0
           title: Preset
-          description: Preset slot the speaker plays
+          description: 'Preset slot: every speaker plays its own preset of this number'
         duration:
           anyOf:
           - type: integer
@@ -4636,26 +5043,57 @@ components:
           - type: string
             enum:
             - played
+            - partial
             - no_playback
             - failed
           - type: 'null'
           title: Last Result
-          description: 'played; no_playback: the speaker played nothing (empty slot);
-            failed'
+          description: 'Of the last run: played (every speaker); partial (some played);
+            no_playback: none played, at least one had nothing to play (empty slot);
+            failed; null while it runs or before the first run'
+        last_results:
+          items:
+            $ref: '#/components/schemas/AlarmDeviceResult'
+          type: array
+          title: Last Results
+          description: Result of the last run per speaker; empty while it runs
       type: object
       required:
-      - device_id
+      - device_ids
       - time
       - preset
       - id
       title: Alarm
-    AlarmIn:
+    AlarmDeviceResult:
       properties:
         device_id:
           type: string
-          minLength: 1
           title: Device Id
-          description: Speaker (a zone master plays to its zone)
+        result:
+          type: string
+          enum:
+          - played
+          - no_playback
+          - failed
+          title: Result
+          description: 'played; no_playback: the speaker played nothing (empty slot);
+            failed: not reachable or an error'
+      type: object
+      required:
+      - device_id
+      - result
+      title: AlarmDeviceResult
+    AlarmIn:
+      properties:
+        device_ids:
+          items:
+            type: string
+            minLength: 1
+          type: array
+          minItems: 1
+          title: Device Ids
+          description: Speakers that play at the alarm time, each its own preset of
+            the slot (a zone master plays to its zone); duplicates are dropped
         time:
           type: string
           pattern: ^([01]\d|2[0-3]):[0-5]\d$
@@ -4680,7 +5118,7 @@ components:
           maximum: 6.0
           minimum: 1.0
           title: Preset
-          description: Preset slot the speaker plays
+          description: 'Preset slot: every speaker plays its own preset of this number'
         duration:
           anyOf:
           - type: integer
@@ -4705,7 +5143,7 @@ components:
           default: true
       type: object
       required:
-      - device_id
+      - device_ids
       - time
       - preset
       title: AlarmIn
@@ -4731,6 +5169,17 @@ components:
       - time_zone
       - alarms
       title: AlarmList
+    AudioModeIn:
+      properties:
+        mode:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Mode
+      type: object
+      required:
+      - mode
+      title: AudioModeIn
     AuditBatchRequest:
       properties:
         entries:
@@ -4860,6 +5309,15 @@ components:
       - entries
       title: AuditLogResponse
       description: Latest entries of one device, oldest first.
+    AutoStandbyIn:
+      properties:
+        enabled:
+          type: boolean
+          title: Enabled
+      type: object
+      required:
+      - enabled
+      title: AutoStandbyIn
     BackupFileInfoResponse:
       properties:
         filename:
@@ -5007,6 +5465,22 @@ components:
       - maximum
       - default
       title: BassSettings
+    BluetoothActionResponse:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        action:
+          type: string
+          enum:
+          - pairing
+          - cleared
+          title: Action
+      type: object
+      required:
+      - device_id
+      - action
+      title: BluetoothActionResponse
     Body_select_source_api_devices__device_id__source_put:
       properties:
         source:
@@ -5223,6 +5697,23 @@ components:
       - new_master_id
       title: ChangeMasterRequest
       description: Request to change zone master.
+    ClockDisplayIn:
+      properties:
+        enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Enabled
+        format:
+          anyOf:
+          - type: string
+            enum:
+            - '12'
+            - '24'
+          - type: 'null'
+          title: Format
+      type: object
+      title: ClockDisplayIn
     ConfigModifyRequest:
       properties:
         device_ip:
@@ -6353,6 +6844,48 @@ components:
       - device_id
       title: KeyPressResponse
       description: Key press answer; shuffle/repeat keys add the settings read back.
+    LanguageIn:
+      properties:
+        value:
+          type: integer
+          title: Value
+          description: Firmware sysLanguage code (1-25)
+      type: object
+      required:
+      - value
+      title: LanguageIn
+    LevelIn:
+      properties:
+        value:
+          type: integer
+          title: Value
+      type: object
+      required:
+      - value
+      title: LevelIn
+    LevelRange:
+      properties:
+        minimum:
+          type: integer
+          title: Minimum
+        maximum:
+          type: integer
+          title: Maximum
+        step:
+          type: integer
+          title: Step
+          default: 1
+        default:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Default
+      type: object
+      required:
+      - minimum
+      - maximum
+      title: LevelRange
+      description: Range of a level control as the speaker reports it.
     LogDownloadRequest:
       properties:
         frontend_logs:
@@ -7414,6 +7947,131 @@ components:
       - ips
       title: SetManualIPsRequest
       description: Request model for setting all manual IPs at once.
+    SettingsSupport:
+      properties:
+        language:
+          type: boolean
+          title: Language
+          default: false
+        clock_display:
+          type: boolean
+          title: Clock Display
+          default: false
+        clock_time:
+          type: boolean
+          title: Clock Time
+          default: false
+        auto_standby:
+          type: boolean
+          title: Auto Standby
+          default: false
+        bass:
+          anyOf:
+          - $ref: '#/components/schemas/LevelRange'
+          - type: 'null'
+        balance:
+          anyOf:
+          - $ref: '#/components/schemas/LevelRange'
+          - type: 'null'
+        treble:
+          anyOf:
+          - $ref: '#/components/schemas/LevelRange'
+          - type: 'null'
+        tone_bass:
+          anyOf:
+          - $ref: '#/components/schemas/LevelRange'
+          - type: 'null'
+        center_level:
+          anyOf:
+          - $ref: '#/components/schemas/LevelRange'
+          - type: 'null'
+        surround_level:
+          anyOf:
+          - $ref: '#/components/schemas/LevelRange'
+          - type: 'null'
+        audio_modes:
+          items:
+            type: string
+          type: array
+          title: Audio Modes
+        bluetooth:
+          type: boolean
+          title: Bluetooth
+          default: false
+      type: object
+      title: SettingsSupport
+      description: The settings a speaker supports; anything False/None/empty is not
+        shown.
+    SettingsValues:
+      properties:
+        language:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Language
+        clock_display:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Clock Display
+        clock_format:
+          anyOf:
+          - type: string
+            enum:
+            - '12'
+            - '24'
+          - type: 'null'
+          title: Clock Format
+        clock_time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Clock Time
+          description: The speaker's local clock, ISO 8601 without zone
+        auto_standby:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Auto Standby
+        bass:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Bass
+        balance:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Balance
+        treble:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Treble
+        tone_bass:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Tone Bass
+        center_level:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Center Level
+        surround_level:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Surround Level
+        audio_mode:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Audio Mode
+      type: object
+      title: SettingsValues
+      description: Current values read from the speaker; None = not supported or not
+        readable now.
     SleepTimerRequest:
       properties:
         minutes:
@@ -7458,6 +8116,33 @@ components:
       - server_time
       title: SleepTimerResponse
       description: A running timer, or ``ends_at`` null when there is none.
+    SpeakerSettings:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        reachable:
+          type: boolean
+          title: Reachable
+          description: False when the speaker did not answer; values are then all
+            null
+        probed_at:
+          type: string
+          format: date-time
+          title: Probed At
+        support:
+          $ref: '#/components/schemas/SettingsSupport'
+        values:
+          $ref: '#/components/schemas/SettingsValues'
+      type: object
+      required:
+      - device_id
+      - reachable
+      - probed_at
+      - support
+      - values
+      title: SpeakerSettings
+      description: 'GET /api/devices/{id}/settings: stored support plus live values.'
     StereoPairMemberOut:
       properties:
         device_id:

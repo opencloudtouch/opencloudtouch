@@ -23,6 +23,12 @@
   max-width: var(--wz-frame);
   margin: 0 var(--space-md) var(--space-lg);
 }
+/* back link to the speaker (gear menu pages): aligned with the speaker header below it */
+.setup-wizard-page > .wz-back {
+  display: flex;
+  max-width: var(--wz-frame);
+  margin: 0 var(--space-md) var(--space-md);
+}
 .wizard-content-v2 > * {
   min-width: 0;
 }
@@ -40,7 +46,8 @@
   .wizard-content-v2 {
     padding-inline: var(--space-lg);
   }
-  .setup-wizard-page > .device-info-header {
+  .setup-wizard-page > .device-info-header,
+  .setup-wizard-page > .wz-back {
     margin-inline: auto;
   }
 }
@@ -621,6 +628,9 @@
   cursor: pointer;
   transition: border-color 0.2s;
 }
+a.wizard-choice__card {
+  text-decoration: none;
+} /* the speaker-settings card is a link to its own page */
 .wizard-choice__card:hover {
   border-color: var(--primary-color);
 }

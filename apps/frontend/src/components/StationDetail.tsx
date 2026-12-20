@@ -21,11 +21,16 @@ interface StationDetailProps {
   stationUuid: string;
   provider?: string;
   onBack: () => void;
+  /** Saves the station as a preset (the same action as the save button of its result row). */
   onSelect: (station: StationDetailData) => void;
-  /** Label of the primary action; the play mode plays instead of saving. */
-  selectLabel?: string;
-  /** A start of this action runs: the button is locked but keeps the focus. */
+  /** Accessible name of the save button, with its target ("„SWR3“ in Preset 2 speichern"). */
+  saveLabel?: (name: string) => string;
+  /** Play mode: plays the station at once; the save button becomes the secondary action. */
+  onPlay?: (station: StationDetailData) => void;
+  /** A play start runs: the play button is locked but keeps the focus. */
   busy?: boolean;
+  /** A save runs: the save button is locked. */
+  saving?: boolean;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
@@ -46,8 +51,10 @@ export default function StationDetail({
   provider,
   onBack,
   onSelect,
-  selectLabel,
+  saveLabel,
+  onPlay,
   busy = false,
+  saving = false,
 }: Readonly<StationDetailProps>) {
   const { t } = useTranslation();
   const [station, setStation] = useState<StationDetailData | null>(null);
@@ -190,14 +197,28 @@ export default function StationDetail({
         <button className="btn btn-secondary" onClick={onBack}>
           {Icon.ArrowLeft(18)} {t("common.back")}
         </button>
-        <button
-          className="btn btn-primary"
-          aria-busy={busy || undefined}
-          aria-disabled={busy || undefined}
-          onClick={busy ? undefined : () => onSelect(station)}
-        >
-          {selectLabel ?? t("common.saveAsPreset")}
-        </button>
+        <span className="sd-acts">
+          <button
+            type="button"
+            className={`btn ${onPlay ? "btn-secondary" : "btn-primary"}`}
+            aria-label={saveLabel?.(station.name)}
+            disabled={saving || busy}
+            onClick={() => onSelect(station)}
+          >
+            {Icon.Save(18)} {t("browse.save")}
+          </button>
+          {onPlay && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              aria-busy={busy || undefined}
+              aria-disabled={busy || undefined}
+              onClick={busy ? undefined : () => onPlay(station)}
+            >
+              {Icon.Play(18)} {t("browse.play")}
+            </button>
+          )}
+        </span>
       </div>
     </div>
   );

@@ -23,7 +23,7 @@ test("every media server card shows its address and a tag with icon and word", a
     .getByRole("button", { name: "Durchsuchen" })
     .click();
   const dialog = page.locator("dialog.dlg");
-  await dialog.locator(".rs-src button", { hasText: "DLNA" }).click();
+  await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   const cards = dialog.locator(".dsl-row");
   // Needs a media server in the network: skipped otherwise.
   await expect(cards.first().or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });

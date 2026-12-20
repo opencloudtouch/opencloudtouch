@@ -1,17 +1,21 @@
 /** WizardChoice: logic unchanged, markup restyled. File: components/wizard/WizardChoice.tsx */
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
+import { Link } from "react-router";
 import { Icon } from "./Icon";
 import "./wizard-base.css"; // replaces WizardChoice.css
 
 interface WizardChoiceProps {
   readonly onSelectSetup: () => void;
   readonly onSelectRestore: () => void;
+  /** Speaker settings page of the selected speaker; no card without one. */
+  readonly settingsHref?: string;
 }
 
 export default function WizardChoice({
   onSelectSetup,
   onSelectRestore,
+  settingsHref,
 }: Readonly<WizardChoiceProps>) {
   const { t } = useTranslation();
 
@@ -31,6 +35,18 @@ export default function WizardChoice({
           <h3>{t("restore.choice.setup_title", "Setup Wizard")}</h3>
           <p>{t("restore.choice.setup_desc", "Configure device for OpenCloudTouch")}</p>
         </motion.button>
+
+        {settingsHref && (
+          <Link
+            to={settingsHref}
+            className="wizard-choice__card wizard-choice__card--settings"
+            data-test="wizard-choice-settings"
+          >
+            <span className="wizard-choice__icon">{Icon.Equalizer(26)}</span>
+            <h3>{t("restore.choice.settings_title")}</h3>
+            <p>{t("restore.choice.settings_desc")}</p>
+          </Link>
+        )}
 
         <motion.button
           className="wizard-choice__card wizard-choice__card--restore"
