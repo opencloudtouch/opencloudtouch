@@ -7,8 +7,7 @@
   flex-direction: column;
   gap: var(--space-sm);
 }
-.wz-sum,
-.wz-sum-source {
+.wz-sum {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -16,11 +15,6 @@
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--color-text-primary);
-}
-.wz-sum-source {
-  padding: var(--space-md);
-  background: var(--bg-tertiary);
-  border-radius: var(--border-radius-md);
 }
 .wz-sum-icon {
   flex: none;
@@ -39,9 +33,6 @@
 .wz-sum--temporary .wz-sum-icon,
 .wz-sum--notSet .wz-sum-icon {
   color: var(--warning-color);
-}
-.wz-sum-icon--info {
-  color: var(--primary-color);
 }
 .wz-sum-text {
   min-width: 0;

@@ -1,6 +1,7 @@
 /* tm-: sleep / wake timer row under the device name. Two pills; a tap turns the row into that timer's picker.
    Every control is >= 44px; the row is exactly one control high in both states, so the card does not jump. */
 .tm {
+  container: tm / inline-size;
   border: 0;
   min-width: 0;
   display: flex;
@@ -11,6 +12,8 @@
 }
 .tm-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: var(--space-sm);
   min-height: var(--touch-target-min);
@@ -39,6 +42,11 @@
   transition:
     background var(--motion-base),
     border-color var(--motion-base);
+}
+/* icons keep their size; only the label may give way */
+.tm-pill > svg,
+.tm-chip > svg {
+  flex: none;
 }
 .tm-pill:hover:not(:disabled) {
   background: var(--bg-tertiary);
@@ -69,10 +77,22 @@ span.tm-pill--on:hover {
 span.tm-pill--fade {
   cursor: default;
 }
+/* − value + as one group: the value never collapses below a readable width */
+.tm-step {
+  display: flex;
+  flex: 1 1 11rem;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.tm-step .tm-value,
+.tm-step .tm-input {
+  flex: 1 0 4rem;
+}
 .tm-input {
   box-sizing: border-box;
   flex: 1;
-  min-width: 0;
+  min-width: 4rem;
   width: 4.5em;
   min-height: var(--touch-target-min);
   padding: 0 var(--space-sm);
@@ -159,6 +179,23 @@ span.tm-pill--fade {
 .tm-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* narrow cards: the entry wraps as a whole, the group first, Start and close below it */
+@container tm (max-width: 299px) {
+  .tm-step {
+    flex-basis: 100%;
+  }
+  .tm-chip--go {
+    flex: 1;
+  }
+  .tm-pill {
+    padding: 0 6px;
+    gap: var(--space-xs);
+  }
+  /* six chips do not fit one row: three columns, two even rows */
+  .tm-row--chips > .tm-chip {
+    flex: 0 0 calc((100% - 2 * var(--space-sm)) / 3);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tm-pill,

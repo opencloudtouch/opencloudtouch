@@ -490,7 +490,24 @@ describe("DlnaBrowser", () => {
     });
     fireEvent.error(img);
     expect(container.querySelector("img.dlb-cover")).toBeNull();
-    expect(container.querySelector(".dlb-cover--icon")).not.toBeNull();
+    expect(container.querySelector(".dlb-kind")).not.toBeNull();
+  });
+
+  it("marks a track without art with a note and a folder with no extra column", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(
+      page([track("t1", "Song"), { ...track("f1", "A very long folder name"), is_container: true }])
+    );
+    const { container } = setupWithContainer();
+    await screen.findByText("Song");
+    const rows = container.querySelectorAll(".dlb-row");
+    // the track: one kind icon in front of the text; the folder: only the icon in its button
+    expect(rows[0]!.querySelectorAll(".dlb-kind")).toHaveLength(1);
+    expect(rows[1]!.querySelector(".dlb-kind")).toBeNull();
+    // long names are cut in CSS; the tooltip keeps the whole name
+    expect(screen.getByText("A very long folder name")).toHaveAttribute(
+      "title",
+      "A very long folder name"
+    );
   });
 
   it("selects an item with its parent id and its position across the loaded pages", async () => {

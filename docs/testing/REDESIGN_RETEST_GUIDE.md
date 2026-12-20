@@ -2407,6 +2407,91 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T96 — Sleep- und Wake-Timer passen auf schmale Handys
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Knöpfe heißen „Sleep-Timer“ und „Wake-Timer“. Mond und Sonne behalten ihre Größe. Offene Auswahl und Eingabe passen in die Karte; bei schmaler Karte stehen die Zeiten in drei Spalten, die Eingabe in zwei Zeilen. |
+| **Altes Verhalten** | „Einschlaf-Timer“/„Ein-Timer“; unter 383 px wurde der Mond winzig oder verschwand, bei 320 px ragten Text, die „…“-Pille, das Eingabefeld und „Start“ aus der Karte. |
+| **Vorher** | Ein eingerichteter Lautsprecher, Browser-Breite einstellbar (Entwicklerwerkzeuge). |
+
+**Schritte**
+1. Gerätekarte bei 320 px, 383 px und am Desktop öffnen.
+2. „Sleep-Timer“ antippen, dann „…“ antippen und eine Zahl eingeben.
+3. Schließen, „Wake-Timer“ antippen, dann die Uhr antippen.
+
+**Erwartet**
+- Schritt 1: beide Knöpfe zeigen Symbol und vollen Text, nichts ragt heraus.
+- Schritt 2: bei 320 px 15/30/60 und 90/…/× in zwei gleichen Reihen; die Eingabe zeigt −, die Zahl lesbar und +, darunter „Start“ und ×.
+- Schritt 3: 1h/2h/4h und 8h/Uhr/× in zwei Reihen; die Uhrzeit ist lesbar, „Start“ darunter.
+
+**Automatisch:** `apps/frontend/tests/unit/TimerPills*`, `src/components/DeviceTimers.test.tsx`. Hardware: nicht nötig (reine Darstellung), Sichtprüfung offen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T97 — Medienserver: Name, Adresse und Zustand überlappen nicht; Hinweis ohne Einrichtung
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein langer Servername wird nach zwei Zeilen mit „…“ gekürzt, der volle Name steht im Tooltip. Adresse und Zustand stehen in einer eigenen Zeile und brechen um. Hat der Lautsprecher kein OCT-Konto, steht oben „Lautsprecher ist nicht eingerichtet“ und „Einrichten“ ist gesperrt. |
+| **Altes Verhalten** | Lange Namen brachen Buchstabe für Buchstabe um, Adresse und Zustand überlappten. Ohne Konto ließ sich „Einrichten“ drücken und scheiterte mit einer Fehlermeldung. |
+| **Vorher** | Ein Lautsprecher ohne Einrichtung (z. B. frisch zurückgesetzt) und einer mit; ein Medienserver mit langem Namen im Netz. |
+
+**Schritte**
+1. Beim nicht eingerichteten Lautsprecher „Durchsuchen“ → „DLNA“ öffnen (320 px).
+2. Mit der Maus über einen gekürzten Namen fahren.
+3. Dasselbe beim eingerichteten Lautsprecher.
+
+**Erwartet**
+- Schritt 1: gelber Hinweis oben, „Einrichten“ gesperrt; nichts überlappt.
+- Schritt 2: der Tooltip zeigt den ganzen Namen und bleibt im Fenster.
+- Schritt 3: kein Hinweis, „Einrichten“ funktioniert wie bisher.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaServerList.test.tsx`; `apps/backend/tests/unit/dlna/test_native_service.py`, `test_native_routes.py`. Hardware: offen (Konto wird live von `/info` gelesen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T98 — Medienserver durchsuchen: keine Noten-Spalte mehr
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ordner zeigen nur noch ihr Ordnersymbol vor dem Namen (höchstens zwei Zeilen, Tooltip mit vollem Namen). Titel ohne Cover haben eine kleine Note vor Titel und Künstler. „Ganzer Ordner“ zeigt ein Ordnersymbol. |
+| **Altes Verhalten** | Jede Zeile hatte vorne eine Noten-Spalte, auch Ordner; Ordnernamen brachen deshalb bei 320 px früh um. |
+| **Vorher** | Ein eingerichteter Medienserver mit Ordnern und Titeln. |
+
+**Schritte**
+1. Einen Medienserver öffnen (320 px) und durch zwei Ordnerebenen bis zu einem Album gehen.
+
+**Erwartet**
+- Ordnerzeilen: Ordnersymbol + Name, kein Notensymbol; „PC Directory“ passt in eine Zeile.
+- Albumansicht: „Ganzer Ordner“ mit Ordnersymbol, Titel mit kleiner Note, Cover wo vorhanden.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`. Hardware: nicht nötig (reine Darstellung).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T99 — Einrichtung: kürzerer Backup-Knopf, ruhige Neustart-Anzeige, Quellen-Datei nur wenn angelegt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Backup-Knopf „Backup erstellen“ / „Erneut sichern“. Beim Neustart steht nur „Neustart“ über dem Balken, danach „Neustart von „<Name>“ ist abgeschlossen.“ Die Quellen-Datei erscheint nur noch, wenn OCT sie angelegt hat. |
+| **Altes Verhalten** | „Backup jetzt erstellen“ brach bei 320 px um. Der Neustart zeigte „Neustart ausgelöst / Der Lautsprecher war weg / Wartet, bis er wieder antwortet“ und am Ende „„<Name>“ antwortet wieder“. Die Zusammenfassung erklärte immer, dass OCT die Quellen-Datei nicht ändert. |
+| **Vorher** | Ein Lautsprecher, der eingerichtet werden kann (am besten einer mit vorhandener Quellen-Datei und einer frisch zurückgesetzt). |
+
+**Schritte**
+1. Den Assistenten bei 320 px bis zum Backup-Schritt durchlaufen.
+2. Bis zur Prüfung weiter und den Neustart starten.
+3. Bis zur Zusammenfassung durchlaufen.
+
+**Erwartet**
+- Schritt 1: der Knopf ist einzeilig.
+- Schritt 2: nur „Neustart“ und der Balken; am Ende „Neustart von „<Name>“ ist abgeschlossen.“
+- Schritt 3: „Quellen-Datei angelegt.“ nur beim zurückgesetzten Lautsprecher, sonst keine Zeile dazu.
+
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`, `WizardSteps3to8.test.tsx`; `apps/backend/tests/unit/setup/wizard/test_step8_finalize_verify.py`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` noch nicht mit diesem Stand gelaufen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

@@ -90,11 +90,13 @@ function stepper(
 ) {
   return (
     <>
-      {chip("−", onMinus, { aria: minusLabel })}
-      <span className="tm-value" aria-live="polite">
-        {value}
+      <span className="tm-step">
+        {chip("−", onMinus, { aria: minusLabel })}
+        <span className="tm-value" aria-live="polite">
+          {value}
+        </span>
+        {chip("+", onPlus, { aria: plusLabel })}
       </span>
-      {chip("+", onPlus, { aria: plusLabel })}
       {chip(startLabel, onStart, { cls: "tm-chip--go", testId: "tm-start" })}
     </>
   );
@@ -289,25 +291,27 @@ export default function TimerPills({
       const clamp = (v: number) => Math.min(SLEEP_MAX, Math.max(1, Math.round(v) || 1));
       picker = (
         <>
-          {chip("−", () => setSleepCustom((v) => clamp(v - SLEEP_STEP)), {
-            aria: t("timer.minusMinutes", { value: SLEEP_STEP }),
-          })}
-          <input
-            className="tm-input"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={SLEEP_MAX}
-            step={1}
-            value={sleepCustom}
-            aria-label={t("timer.customRange")}
-            aria-describedby="tm-custom-hint"
-            data-testid="tm-sleep-minutes"
-            onChange={(e) => setSleepCustom(clamp(Number(e.target.value)))}
-          />
-          {chip("+", () => setSleepCustom((v) => clamp(v + SLEEP_STEP)), {
-            aria: t("timer.plusMinutes", { value: SLEEP_STEP }),
-          })}
+          <span className="tm-step">
+            {chip("−", () => setSleepCustom((v) => clamp(v - SLEEP_STEP)), {
+              aria: t("timer.minusMinutes", { value: SLEEP_STEP }),
+            })}
+            <input
+              className="tm-input"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={SLEEP_MAX}
+              step={1}
+              value={sleepCustom}
+              aria-label={t("timer.customRange")}
+              aria-describedby="tm-custom-hint"
+              data-testid="tm-sleep-minutes"
+              onChange={(e) => setSleepCustom(clamp(Number(e.target.value)))}
+            />
+            {chip("+", () => setSleepCustom((v) => clamp(v + SLEEP_STEP)), {
+              aria: t("timer.plusMinutes", { value: SLEEP_STEP }),
+            })}
+          </span>
           {chip(
             t("timer.start"),
             () => {
@@ -391,6 +395,11 @@ export default function TimerPills({
     }
   }
 
+  // The preset chips (and close) form an even grid on narrow cards instead of a ragged wrap.
+  const presetChips =
+    step !== "custom" &&
+    ((open === "sleep" && sleepRemaining === null) || (open === "wake" && wakeAt === null));
+
   return (
     <fieldset className="tm" aria-label={t("timer.title")} data-testid="timer-pills">
       {open === null ? (
@@ -408,7 +417,7 @@ export default function TimerPills({
         />
       ) : (
         <>
-          <div className="tm-row" ref={rowRef}>
+          <div className={`tm-row${presetChips ? " tm-row--chips" : ""}`} ref={rowRef}>
             {picker}
             {closeButton}
           </div>

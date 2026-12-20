@@ -208,7 +208,7 @@ export default function Step8Verification({
   };
 
   // The speaker was gone (mirrored for the words only)
-  const goneSeen = useRestartWait(rebootState === "waiting", deviceId, setRebootState);
+  useRestartWait(rebootState === "waiting", deviceId, setRebootState);
 
   const handleCheckAgain = async () => {
     setCheckingAgain(true);
@@ -454,17 +454,19 @@ export default function Step8Verification({
                 {t(uuidMessageKey(finalizeResult.uuid_source), { uuid: finalizeResult.uuid })}
               </span>
             </div>
-            <div
-              className={`verify-check-item ${finalizeResult.sources_written ? "passed" : "failed"}`}
-            >
-              {checkIcon(finalizeResult.sources_written)}
-              <span className="check-message">
-                {/* OCT only creates a missing Sources.xml; the answer does not say which case it was (plan W9) */}
-                {finalizeResult.sources_written
-                  ? t("setup.wizard.step8.finalizeSources")
-                  : t("setup.wizard.step8.finalizeSourcesFailed")}
-              </span>
-            </div>
+            {/* Sources.xml: only a created file or a failure is worth a line; "left alone" is not */}
+            {(!finalizeResult.sources_written || finalizeResult.sources_created) && (
+              <div
+                className={`verify-check-item ${finalizeResult.sources_written ? "passed" : "failed"}`}
+              >
+                {checkIcon(finalizeResult.sources_written)}
+                <span className="check-message">
+                  {finalizeResult.sources_written
+                    ? t("setup.wizard.step8.finalizeSources")
+                    : t("setup.wizard.step8.finalizeSourcesFailed")}
+                </span>
+              </div>
+            )}
             {finalizeResult.language_changed && (
               <div className="verify-check-item passed">
                 {checkIcon(true)}
@@ -517,21 +519,11 @@ export default function Step8Verification({
 
             {rebootState === "waiting" && (
               <output className="reboot-status reboot-status--waiting">
-                {/* OCT cannot know the remaining time: no countdown, a bar that only says things move */}
-                <ul className="wz-lines">
-                  <StatusLine state="done">{t("setup.wizard.step8.rebootSent")}</StatusLine>
-                  {goneSeen && (
-                    <StatusLine state="done">{t("setup.wizard.step8.rebootWasGone")}</StatusLine>
-                  )}
-                  <StatusLine state="run">
-                    {goneSeen
-                      ? t("setup.wizard.step8.rebootWaitBack")
-                      : t("setup.wizard.step8.rebootWaitGone")}
-                  </StatusLine>
-                  {!goneSeen && (
-                    <StatusLine state="later">{t("setup.wizard.step8.rebootThenBack")}</StatusLine>
-                  )}
-                </ul>
+                {/* OCT cannot know the remaining time: no countdown, a bar that only says things move.
+                    The sub-steps (gone, back) stay internal: the user only needs "restarting". */}
+                <span className="reboot-status-label">
+                  {t("setup.wizard.step8.rebootProgress")}
+                </span>
                 <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
                   <span className="wz-progress-bar" />
                 </span>
@@ -550,7 +542,6 @@ export default function Step8Verification({
                   <strong className="wz-status-title">
                     {t("setup.wizard.step8.rebootBackTitle", { name: deviceName })}
                   </strong>
-                  <p>{t("setup.wizard.step8.rebootBackBody")}</p>
                 </div>
               </output>
             )}

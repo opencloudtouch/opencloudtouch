@@ -232,6 +232,12 @@
 .reboot-status--error .wz-icon {
   color: var(--color-danger);
 }
+/* one word above the bar ("Neustart"): the bar says it moves, the label says what */
+.reboot-status-label {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
 .reboot-status-hint {
   flex: 1 1 100%;
   font-size: var(--fs-small);

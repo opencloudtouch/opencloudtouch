@@ -96,9 +96,21 @@ const OFF_KEYS: Readonly<Record<string, string>> = {
   autoError: "autoError",
 };
 
-function Cover({ url }: Readonly<{ url?: string | null }>) {
+/**
+ * The album art if there is one. Without it no column is reserved: a track gets a small note
+ * and the whole folder a folder icon in front of its text; a folder to open already shows its
+ * folder icon in the button.
+ */
+function Cover({ url, kind }: Readonly<{ url?: string | null; kind?: "track" | "folder" }>) {
   const [failed, setFailed] = useState(false);
-  if (!url || failed) return <span className="dlb-cover dlb-cover--icon">{Icon.Music(20)}</span>;
+  if (!url || failed) {
+    if (!kind) return null;
+    return (
+      <span className="dlb-kind" aria-hidden="true">
+        {kind === "track" ? Icon.Music(18) : Icon.Folder(18)}
+      </span>
+    );
+  }
   return (
     <img className="dlb-cover" src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
   );
@@ -304,7 +316,7 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
       data-unplayable={isUnsupportedFlac(item) || undefined}
       data-last-opened={(item.is_container && focused) || undefined}
     >
-      <Cover url={item.album_art_url} />
+      <Cover url={item.album_art_url} kind={item.is_container ? undefined : "track"} />
       {item.is_container ? (
         <button
           type="button"
@@ -313,7 +325,10 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
           ref={focused ? focusRow : undefined}
           onClick={() => onOpen(item.id)}
         >
-          {Icon.Folder(18)} {item.title}
+          {Icon.Folder(18)}
+          <span className="dlb-fname" title={item.title}>
+            {item.title}
+          </span>
           {focused && (
             <small className="dlb-opened">
               {Icon.History(13)} {t("dlna.search.lastOpened")}
@@ -325,7 +340,9 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
         </button>
       ) : (
         <span className="dlb-title">
-          <span className="dlb-line">{item.title}</span>
+          <span className="dlb-line" title={item.title}>
+            {item.title}
+          </span>
           <RowBadge ctx={ctx} id={item.id} />
           {where && <small className="dlb-line dlb-artist">{where}</small>}
           <Unplayable item={item} />
@@ -360,7 +377,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
       data-play={ctx.rowPlay(item.id)}
       data-unplayable={isUnsupportedFlac(item) || undefined}
     >
-      <Cover url={item.album_art_url} />
+      <Cover url={item.album_art_url} kind={item.is_container ? undefined : "track"} />
       {item.is_container ? (
         <button
           type="button"
@@ -368,11 +385,16 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
           aria-label={t("dlna.browser.openLabel", { title: item.title })}
           onClick={go}
         >
-          {Icon.Folder(18)} {item.title}
+          {Icon.Folder(18)}
+          <span className="dlb-fname" title={item.title}>
+            {item.title}
+          </span>
         </button>
       ) : (
         <span className="dlb-title">
-          <span className="dlb-line">{item.title}</span>
+          <span className="dlb-line" title={item.title}>
+            {item.title}
+          </span>
           <RowBadge ctx={ctx} id={item.id} />
           {item.artist && <small className="dlb-line dlb-artist">{item.artist}</small>}
           <Unplayable item={item} />
@@ -738,9 +760,11 @@ function WholeFolder({ current, wholeFolder, path, contentsId, ctx }: Readonly<W
   return (
     <>
       <div className="dlb-row dlb-row--folder" data-play={ctx.rowPlay(current.object_id)}>
-        <Cover url={wholeFolder.album_art_url} />
+        <Cover url={wholeFolder.album_art_url} kind="folder" />
         <span className="dlb-title">
-          <span className="dlb-line">{current.title}</span>
+          <span className="dlb-line" title={current.title}>
+            {current.title}
+          </span>
           <small className="dlb-line dlb-artist">
             {t(ctx.playMode ? "dlna.browser.wholeFolderPlay" : "dlna.browser.wholeFolder")}
           </small>

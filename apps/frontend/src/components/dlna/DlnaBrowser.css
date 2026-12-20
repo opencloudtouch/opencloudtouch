@@ -128,10 +128,20 @@ button.dlb-crumb:hover {
   border-radius: 4px;
   object-fit: cover;
 }
-.dlb-cover--icon {
+/* no art: a small kind icon in front of the text, no reserved column */
+.dlb-kind {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex: none;
+  color: var(--color-text-secondary);
+}
+/* folder names: at most two lines, the title attribute holds the whole name */
+.dlb-fname {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
 }
 /* Row scope beats the centring of .btn: icon and name start at the left. */
 .dlb-row .dlb-title {

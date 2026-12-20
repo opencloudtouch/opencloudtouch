@@ -24,7 +24,7 @@
 }
 .dsl-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-md);
 }
 .dsl-ico {
@@ -38,10 +38,27 @@
   flex-direction: column;
   min-width: 0;
 }
+/* at most two lines; the title attribute carries the whole name */
 .dsl-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   font-size: var(--fs-md);
   font-weight: var(--font-weight-bold);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+/* address and state share one line and wrap instead of overlapping */
+.dsl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin-top: 2px;
+}
+.dsl-state {
+  flex: none;
 }
 .dsl-host {
   font-family: var(--font-mono);

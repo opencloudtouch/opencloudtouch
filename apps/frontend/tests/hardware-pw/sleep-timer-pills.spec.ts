@@ -1,5 +1,5 @@
 /**
- * Real hardware: the "Einschlaf-Timer" pill on the device card. A typed custom duration starts it,
+ * Real hardware: the "Sleep-Timer" pill on the device card. A typed custom duration starts it,
  * the open pill reads "Schläft in", the last minute reads "Leiser · 0:.." and "Abbrechen" stops
  * the timer and gives the volume back (design TimerPills, re-test guide T67).
  *
@@ -28,7 +28,7 @@ test("the sleep timer pill counts down, fades and cancels", async ({ page, reque
   const before = (await (await request.get(`${device}/volume`)).json())?.actual;
 
   await page.goto(`${oct}/?device=${encodeURIComponent(deviceId)}`);
-  await page.getByRole("button", { name: "Einschlaf-Timer" }).click({ timeout: 20000 });
+  await page.getByRole("button", { name: "Sleep-Timer" }).click({ timeout: 20000 });
   await page.getByRole("button", { name: "Eigene Dauer" }).click();
   await page.getByRole("spinbutton", { name: "Eigene Dauer: 1 bis 240 Minuten" }).fill("2");
   await page.getByTestId("tm-start").click();
@@ -43,7 +43,7 @@ test("the sleep timer pill counts down, fades and cancels", async ({ page, reque
   await expect(page.getByText("Die Lautstärke sinkt.", { exact: false })).toBeVisible();
   await pill.click();
   await page.getByRole("button", { name: "Abbrechen" }).click();
-  await expect(pill).toHaveText("Einschlaf-Timer");
+  await expect(pill).toHaveText("Sleep-Timer");
   if (typeof before === "number") {
     await expect
       .poll(async () => (await (await request.get(`${device}/volume`)).json())?.actual, {

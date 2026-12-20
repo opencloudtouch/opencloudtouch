@@ -1,7 +1,7 @@
 /**
  * Step 4: Backup Creation (tracker step 3)
  * Creates the backup via the API (Back and Next are locked while it runs). The action button always stays visible:
- * after a failure it turns into "Retry", after a success into the secondary "Create another backup".
+ * after a failure it turns into "Retry", after a success into the secondary "Back up again".
  * The result lives in the wizard memory, so going back shows it as it was left.
  * While `error` is set a warning hint is shown above the action bar (key setup.wizard.step4.nextWarning).
  * The failed state also recolours Next via `.wizard-step:has(.backup-error)` in Step4Backup.css.
