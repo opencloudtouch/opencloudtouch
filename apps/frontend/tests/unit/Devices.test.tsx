@@ -439,6 +439,26 @@ describe("Devices Page", () => {
   });
 
   describe("Preset Assignment Flow", () => {
+    it("offers the sync as a setting row under the preset list with its consequence", async () => {
+      await act(async () => {
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
+      });
+      await presetsLoaded();
+
+      const button = screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") });
+      // label in name: the short visible label is part of the accessible name
+      expect(button).toHaveTextContent(i18next.t("presets.syncAction"));
+      const row = button.closest('[data-test="dv-sync"]') as HTMLElement;
+      expect(row).toHaveTextContent(i18next.t("presets.syncRowLabel"));
+      expect(row).toHaveTextContent(i18next.t("presets.syncRowConsequence"));
+      const list = screen.getByTestId("preset-list");
+      expect(list.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it("shows the success notice under the button only after the sync from the device worked", async () => {
       await act(async () => {
         render(

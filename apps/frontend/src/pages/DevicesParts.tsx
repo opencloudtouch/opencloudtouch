@@ -206,7 +206,10 @@ export function StandbyCard({ sourceSwitch }: Readonly<{ sourceSwitch: ReactNode
 /** Outcome of "Load presets from speaker": taken over, kept (another OCT server) or unreadable. */
 export type SyncResult = "synced" | "kept" | "failed";
 
-/** "Load presets from speaker" at the top of the preset list, with its result inline. */
+/**
+ * "Load presets from speaker" as a setting row under the preset list: label and consequence on the
+ * left, a small button on the right, the result inline below.
+ */
 function PresetSync({
   syncing,
   disabled,
@@ -223,20 +226,27 @@ function PresetSync({
   const { t } = useTranslation();
   const name = deviceName;
   return (
-    <div className="dv-sync">
-      <button
-        type="button"
-        className="btn btn-outline rp-sync"
-        onClick={onSync}
-        disabled={syncing || disabled}
-        aria-busy={syncing || undefined}
-      >
-        <span className={syncing ? "ui-spin" : undefined} aria-hidden="true">
-          {syncing ? Icon.Loader(18) : Icon.Download(18)}
-        </span>
-        <span>{syncing ? t("presets.syncFromDeviceSyncing") : t("presets.syncFromDevice")}</span>
-      </button>
-      <p className="ui-small dv-sync-hint">{t("presets.syncHint")}</p>
+    <div className="dv-sync" data-test="dv-sync">
+      <div className="dv-sync-row">
+        <div className="dv-sync-text">
+          <span className="dv-sync-label">{t("presets.syncRowLabel")}</span>
+          <span className="ui-small dv-sync-hint">{t("presets.syncRowConsequence")}</span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm rp-sync"
+          onClick={onSync}
+          disabled={syncing || disabled}
+          aria-busy={syncing || undefined}
+          // The visible "Load" is part of this name (label in name), so voice control still finds it.
+          aria-label={syncing ? undefined : t("presets.syncFromDevice")}
+        >
+          <span className={syncing ? "ui-spin" : undefined} aria-hidden="true">
+            {syncing ? Icon.Loader(18) : Icon.Download(18)}
+          </span>
+          <span>{syncing ? t("presets.syncFromDeviceSyncing") : t("presets.syncAction")}</span>
+        </button>
+      </div>
       <div role="status">
         {!syncing && result === "synced" && (
           <div className="wz-status wz-status--success" data-testid="sync-result">
@@ -276,7 +286,7 @@ function PresetSync({
   );
 }
 
-/** The six preset rows with their header, sync button, error box and loading state. */
+/** The six preset rows with their header, error box, loading state and the sync row below. */
 export function PresetsSection({
   presets,
   loading,
@@ -314,20 +324,12 @@ export function PresetsSection({
           {t("presets.savedStations")}
         </h2>
         <span className="dv-sec-acts">
-          <button className="btn btn-outline btn-sm" onClick={onBrowse} disabled={zoneLocked}>
+          <button className="btn btn-secondary btn-sm" onClick={onBrowse} disabled={zoneLocked}>
             {Icon.Library(18)}
             {t("presets.browse")}
           </button>
         </span>
       </div>
-
-      <PresetSync
-        syncing={syncing}
-        disabled={loading}
-        result={syncResult}
-        deviceName={deviceName}
-        onSync={onSync}
-      />
 
       {/* Error Message */}
       {error && (
@@ -378,6 +380,14 @@ export function PresetsSection({
               />
             ))}
       </div>
+
+      <PresetSync
+        syncing={syncing}
+        disabled={loading}
+        result={syncResult}
+        deviceName={deviceName}
+        onSync={onSync}
+      />
     </section>
   );
 }

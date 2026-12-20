@@ -409,16 +409,42 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* "Load presets from speaker" at the top of the list: one button, one line, the result inline */
+/* "Load presets from speaker": a setting row under the list (label and consequence left, button right),
+   separated from the presets by a divider; the result appears below it */
 .dv-sync {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-color);
+}
+.dv-sync-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+}
+.dv-sync-text {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dv-sync-label {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
 }
 .dv-sync-hint {
   margin: 0;
+  color: var(--color-text-secondary);
   text-wrap: pretty;
+}
+.dv-sync .rp-sync {
+  flex: none;
+  gap: var(--space-xs);
 }
 .dv-sync [role="status"] {
   align-self: stretch;
