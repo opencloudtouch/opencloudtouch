@@ -98,6 +98,22 @@ class TestFinalizeDevice:
         assert len(result["uuid"]) == 7
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("sources", "created"),
+        [
+            (SourcesXmlResult(success=True, written_path="/mnt/Sources.xml"), True),
+            (SourcesXmlResult(success=True, had_existing=True), False),
+        ],
+    )
+    async def test_says_whether_the_sources_file_was_created(self, sources, created):
+        service = WizardService(device_repo=_make_device_repo())
+
+        result, _, _, _ = await _finalize(service, sources=sources)
+
+        assert result["sources_written"] is True
+        assert result["sources_created"] is created
+
+    @pytest.mark.asyncio
     async def test_sources_failure_is_reported(self):
         service = WizardService(device_repo=_make_device_repo())
 
@@ -107,6 +123,7 @@ class TestFinalizeDevice:
 
         assert result["success"] is True
         assert result["sources_written"] is False
+        assert result["sources_created"] is False
         assert "FAILED" in result["message"]
 
     @pytest.mark.asyncio

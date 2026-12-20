@@ -4074,6 +4074,11 @@ export interface components {
        */
       sources_written: boolean;
       /**
+       * Sources Created
+       * @default false
+       */
+      sources_created: boolean;
+      /**
        * Sources Backup Path
        * @default
        */
@@ -4326,6 +4331,8 @@ export interface components {
       migration_failed: boolean;
       /** Migration Reason */
       migration_reason: string | null;
+      /** Speaker Has Account */
+      speaker_has_account?: boolean | null;
     };
     /**
      * NowPlayingResponse

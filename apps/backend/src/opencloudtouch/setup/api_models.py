@@ -441,6 +441,8 @@ class FinalizeResponse(BaseModel):
     # "household": the shared account every speaker set up by OCT uses
     uuid_source: str = "unknown"
     sources_written: bool = False
+    # True only when OCT created the missing Sources.xml (factory-new speaker)
+    sources_created: bool = False
     sources_backup_path: str = ""
     system_config_written: bool = False
     message: str = ""

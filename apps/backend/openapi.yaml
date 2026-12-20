@@ -6114,6 +6114,10 @@ components:
           type: boolean
           title: Sources Written
           default: false
+        sources_created:
+          type: boolean
+          title: Sources Created
+          default: false
         sources_backup_path:
           type: string
           title: Sources Backup Path
@@ -6476,6 +6480,11 @@ components:
           - type: string
           - type: 'null'
           title: Migration Reason
+        speaker_has_account:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Speaker Has Account
       type: object
       required:
       - servers

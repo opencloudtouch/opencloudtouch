@@ -275,6 +275,8 @@ export interface FinalizeResponse {
   /** "household" = the shared OCT account every speaker set up by OCT uses */
   uuid_source?: "household" | "unknown";
   sources_written: boolean;
+  /** True only when OCT created the missing Sources.xml (factory-new speaker). */
+  sources_created?: boolean;
   sources_backup_path: string;
   system_config_written: boolean;
   message: string;

@@ -42,7 +42,11 @@ from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.adapter import get_discovery_adapter
 from opencloudtouch.dlna.native_routes import router as dlna_native_router
-from opencloudtouch.dlna.native_service import DlnaNativeService
+from opencloudtouch.dlna.native_service import (
+    DlnaNativeService,
+    live_account,
+    stored_account,
+)
 from opencloudtouch.dlna.routes import router as dlna_router
 from opencloudtouch.dlna.search_routes import router as dlna_search_router
 from opencloudtouch.devices.api.discovery_routes import discovery_router
@@ -321,6 +325,8 @@ async def _init_services(
         device_repo,
         migration_service=app.state.speaker_migration_service,
         preset_repo=preset_repo if cfg.mock_mode else None,
+        # Mock speakers have no /info: the stored account stands in.
+        account_reader=stored_account if cfg.mock_mode else live_account,
     )
     logger.info("DlnaNativeService initialized")
 
