@@ -115,9 +115,9 @@ class TestModifyHostsSSHCommands:
 
         assert result.success is True
         # The diff should contain the OCT IP
-        assert oct_ip in result.diff, (
-            f"diff '{result.diff}' must contain OCT IP '{oct_ip}'"
-        )
+        assert (
+            oct_ip in result.diff
+        ), f"diff '{result.diff}' must contain OCT IP '{oct_ip}'"
 
     @pytest.mark.asyncio
     async def test_modify_hosts_returns_backup_path(self, service, mock_ssh):
@@ -127,9 +127,9 @@ class TestModifyHostsSSHCommands:
         result = await service.modify_hosts(oct_ip="192.168.1.50")
 
         assert result.success is True
-        assert result.backup_path != "", (
-            "modify_hosts should report the backup path so restore_hosts can use it."
-        )
+        assert (
+            result.backup_path != ""
+        ), "modify_hosts should report the backup path so restore_hosts can use it."
 
     @pytest.mark.asyncio
     async def test_modify_hosts_remounts_rw_before_write(self, service, mock_ssh):
@@ -158,9 +158,9 @@ class TestModifyHostsSSHCommands:
         remount_ro_calls = [
             cmd for cmd in calls if "remount,ro" in cmd or "mount -o remount,ro" in cmd
         ]
-        assert len(remount_ro_calls) >= 1, (
-            "Root filesystem must be remounted read-only after modification for safety."
-        )
+        assert (
+            len(remount_ro_calls) >= 1
+        ), "Root filesystem must be remounted read-only after modification for safety."
 
     @pytest.mark.asyncio
     async def test_modify_hosts_handles_write_failure(self, service, mock_ssh):
@@ -185,9 +185,9 @@ class TestModifyHostsSSHCommands:
 
         result = await service.modify_hosts(oct_ip="192.168.1.50")
 
-        assert result.success is False, (
-            "modify_hosts must return success=False if the write fails."
-        )
+        assert (
+            result.success is False
+        ), "modify_hosts must return success=False if the write fails."
 
 
 # ---------------------------------------------------------------------------
@@ -213,21 +213,21 @@ class TestVTunerDomainsPresent:
 
     def test_vtuner_hosts_contains_bose2_vtuner_domain(self):
         """bose2.vtuner.com must be in VTUNER_HOSTS."""
-        assert SoundTouchHostsService.VTUNER_HOSTS.count("bose2.vtuner.com") == 1, (
-            "BUG-02: 'bose2.vtuner.com' missing from VTUNER_HOSTS."
-        )
+        assert (
+            SoundTouchHostsService.VTUNER_HOSTS.count("bose2.vtuner.com") == 1
+        ), "BUG-02: 'bose2.vtuner.com' missing from VTUNER_HOSTS."
 
     def test_vtuner_hosts_contains_primary5_domain(self):
         """primary5.vtuner.com must be in VTUNER_HOSTS."""
-        assert SoundTouchHostsService.VTUNER_HOSTS.count("primary5.vtuner.com") == 1, (
-            "BUG-02: 'primary5.vtuner.com' missing from VTUNER_HOSTS."
-        )
+        assert (
+            SoundTouchHostsService.VTUNER_HOSTS.count("primary5.vtuner.com") == 1
+        ), "BUG-02: 'primary5.vtuner.com' missing from VTUNER_HOSTS."
 
     def test_vtuner_hosts_contains_primary6_domain(self):
         """primary6.vtuner.com must be in VTUNER_HOSTS."""
-        assert SoundTouchHostsService.VTUNER_HOSTS.count("primary6.vtuner.com") == 1, (
-            "BUG-02: 'primary6.vtuner.com' missing from VTUNER_HOSTS."
-        )
+        assert (
+            SoundTouchHostsService.VTUNER_HOSTS.count("primary6.vtuner.com") == 1
+        ), "BUG-02: 'primary6.vtuner.com' missing from VTUNER_HOSTS."
 
     def test_vtuner_hosts_contains_all_four_domains(self):
         """All 4 vTuner domains must be present."""

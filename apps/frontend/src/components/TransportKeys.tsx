@@ -76,16 +76,16 @@ export default function TransportKeys({
     >
       {key(
         "PREV_TRACK",
-        Icon.SkipBack(24),
-        Icon.Loader(24),
+        Icon.SkipBack(20),
+        Icon.Loader(20),
         t("player.prevTrack"),
         false,
         !canPrev
       )}
       {key(
         "PLAY_PAUSE",
-        playing ? Icon.Pause(32) : Icon.Play(32),
-        Icon.Loader(32),
+        playing ? Icon.Pause(26) : Icon.Play(26),
+        Icon.Loader(26),
         playing ? t("player.pause") : t("player.play"),
         true,
         !canPlay,
@@ -93,8 +93,8 @@ export default function TransportKeys({
       )}
       {key(
         "NEXT_TRACK",
-        Icon.SkipForward(24),
-        Icon.Loader(24),
+        Icon.SkipForward(20),
+        Icon.Loader(20),
         t("player.nextTrack"),
         false,
         !canNext
@@ -111,9 +111,9 @@ export default function TransportKeys({
           data-test="dv-SHUFFLE"
         >
           {busyKey === "SHUFFLE" ? (
-            <span className="ui-spin">{Icon.Loader(22)}</span>
+            <span className="ui-spin">{Icon.Loader(18)}</span>
           ) : (
-            Icon.Shuffle(22)
+            Icon.Shuffle(18)
           )}
         </button>
         <button
@@ -129,9 +129,9 @@ export default function TransportKeys({
           data-test="dv-REPEAT"
         >
           {busyKey === "REPEAT" ? (
-            <span className="ui-spin">{Icon.Loader(22)}</span>
+            <span className="ui-spin">{Icon.Loader(18)}</span>
           ) : (
-            Icon.Repeat(22)
+            Icon.Repeat(18)
           )}
           {repeat === "REPEAT_ONE" && (
             <span className="tp-badge" aria-hidden="true">

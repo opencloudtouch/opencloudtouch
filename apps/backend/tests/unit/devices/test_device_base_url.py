@@ -18,7 +18,9 @@ def _fresh(monkeypatch):
     monkeypatch.setattr(
         base_url,
         "get_config",
-        lambda: AppConfig(port=7777, station_descriptor_base_url="http://localhost:7777"),
+        lambda: AppConfig(
+            port=7777, station_descriptor_base_url="http://localhost:7777"
+        ),
     )
     marge_url._base_cache.clear()
 

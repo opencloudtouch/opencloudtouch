@@ -106,9 +106,9 @@
    the lower row follows from them. The block has the same height for every source, so the card never
    jumps. */
 .lc-transport {
-  --key: 56px;
-  --key-primary: 76px;
-  --key-mode: var(--touch-target-min);
+  --key: var(--touch-target-min);
+  --key-primary: 56px;
+  --key-mode: 36px;
   --key-gap: var(--space-md);
   display: flex;
   flex-wrap: wrap;
@@ -159,14 +159,6 @@
   justify-content: center;
   gap: calc((var(--key) + var(--key-primary)) / 2 + var(--key-gap) - var(--key-mode));
   min-width: 0;
-}
-/* narrow cards (the card is about 85px narrower than the viewport): the upper keys shrink, never below 52px */
-@media (max-width: 360px) {
-  .lc-transport {
-    --key: 52px;
-    --key-primary: 68px;
-    --key-gap: var(--space-sm);
-  }
 }
 
 .lc-key:hover:not(:disabled) {
@@ -286,8 +278,11 @@
   position: relative;
   box-sizing: border-box;
   flex: none;
-  width: var(--touch-target-min);
-  height: var(--touch-target-min);
+  width: var(--key-mode);
+  height: var(--key-mode);
+  /* the global button minimum (44px) would undo the smaller look; ::before keeps the hit area */
+  min-width: 0;
+  min-height: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -299,6 +294,13 @@
     background var(--motion-base),
     color var(--motion-base),
     border-color var(--motion-base);
+}
+/* the mode keys look smaller than 44px, but their hit area keeps the 44px touch target */
+.tp-key::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--key-mode) - var(--touch-target-min)) / 2);
+  border-radius: 50%;
 }
 .tp-key:hover:not(:disabled) {
   background: var(--bg-tertiary);
@@ -407,16 +409,42 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* "Load presets from speaker" at the top of the list: one button, one line, the result inline */
+/* "Load presets from speaker": a setting row under the list (label and consequence left, button right),
+   separated from the presets by a divider; the result appears below it */
 .dv-sync {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-color);
+}
+.dv-sync-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+}
+.dv-sync-text {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dv-sync-label {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
 }
 .dv-sync-hint {
   margin: 0;
+  color: var(--color-text-secondary);
   text-wrap: pretty;
+}
+.dv-sync .rp-sync {
+  flex: none;
+  gap: var(--space-xs);
 }
 .dv-sync [role="status"] {
   align-self: stretch;

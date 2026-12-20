@@ -2361,6 +2361,52 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T94 — Wiedergabetasten eine Nummer kleiner
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Wiedergabetasten in der Gerätekarte sind kleiner: Play/Pause 56 px, Zurück/Weiter 44 px (so groß wie der Ein/Aus-Knopf), Zufall/Wiederholen sehen 36 px groß aus, reagieren aber weiter auf eine 44-px-Fläche. |
+| **Altes Verhalten** | Play/Pause 76 px, Zurück/Weiter 56 px, Zufall/Wiederholen 44 px; die Tasten wirkten neben dem Ein/Aus-Knopf zu groß. |
+| **Vorher** | Ein Lautsprecher spielt Musik von einem Medienserver (Zufall und Wiederholen sind dann bedienbar). |
+
+**Schritte**
+1. Die Gerätekarte auf einem Handy (ca. 375 px breit) und auf einem breiten Bildschirm öffnen.
+2. Die Größen vergleichen: Play/Pause, Zurück/Weiter, Zufall/Wiederholen, Ein/Aus-Knopf.
+3. Zufall und Wiederholen je zweimal antippen, dabei knapp neben den sichtbaren Kreis tippen.
+4. Den Lautsprecher in den Standby schalten.
+
+**Erwartet**
+- Schritt 2: Play/Pause ist die größte Taste; Zurück/Weiter sind so groß wie der Ein/Aus-Knopf; Zufall/Wiederholen sind kleiner und sitzen mittig unter den Lücken der oberen Reihe.
+- Schritt 3: auch ein Tipp knapp neben den Kreis schaltet; der An-Zustand zeigt Ring und Punkt, Wiederholen eins zusätzlich die „1“.
+- Schritt 4: alle Tasten bleiben an ihrer Stelle und gleich groß, nur abgedunkelt.
+
+**Automatisch:** `apps/frontend/tests/unit` (TransportKeys), `tests/playwright/forced-colors.spec.ts`. Hardware: noch nicht auf dem Testlautsprecher geprüft.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T95 — Presets vom Lautsprecher laden: eigene Zeile unter der Liste
+
+| | |
+|---|---|
+| **Was wurde geändert** | „Presets vom Lautsprecher laden“ ist eine Zeile unter den sechs Presets: links „Tasten vom Lautsprecher“ mit der Folge „Ersetzt OCT-Presets mit gleicher Nummer“, rechts ein kleiner Knopf „Laden“. „Durchsuchen“ ist ein kleiner grauer Knopf. Der erklärende Absatz entfällt. |
+| **Altes Verhalten** | Ein großer blauer Knopf „Presets vom Lautsprecher laden“ über der Liste, darunter ein Absatz; „Durchsuchen“ blau umrandet. Auf breiten Bildschirmen wirkten beide Knöpfe riesig. |
+| **Vorher** | Ein eingerichteter Lautsprecher mit mindestens einem Preset auf seinen Tasten. |
+
+**Schritte**
+1. Die Gerätekarte auf einem Handy (ca. 375 px) und auf einem Bildschirm mit 1200 px Breite öffnen.
+2. Den Presets-Bereich ansehen.
+3. Unter der Liste auf „Laden“ tippen.
+4. Die Sprache auf Englisch und Französisch umstellen und Schritt 2 wiederholen.
+
+**Erwartet**
+- Schritt 2: Im Kopf stehen nur „Presets“ und ein kleiner grauer Knopf „Durchsuchen“. Unter Preset 6 folgt nach einer Trennlinie die Zeile „Tasten vom Lautsprecher“ mit „Laden“ rechts. Auf dem breiten Bildschirm ist kein Knopf in die Breite gezogen.
+- Schritt 3: Der Knopf zeigt einen Kreisel und „Presets werden geladen …“; danach erscheint das Ergebnis direkt unter der Zeile, die Presets entsprechen den Tasten des Lautsprechers.
+- Schritt 4: Die Texte passen ohne Abschneiden; auf dem Handy rutscht der Knopf bei Bedarf unter den Text.
+
+**Automatisch:** `apps/frontend/tests/unit/Devices.test.tsx`, `tests/e2e/preset-sync-kept.cy.ts`. Hardware: `tests/hardware-pw/preset-import-gate.spec.ts` nutzt denselben Knopf, ist mit dem neuen Aufbau aber noch nicht auf dem Testlautsprecher gelaufen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

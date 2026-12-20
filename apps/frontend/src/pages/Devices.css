@@ -79,11 +79,7 @@
   color: var(--color-text-primary);
 }
 
-/* sync + status rows */
-.rp-sync {
-  padding-inline: 14px;
-  font-size: var(--fs-body);
-}
+/* status rows */
 .rp-loading {
   display: flex;
   align-items: center;
