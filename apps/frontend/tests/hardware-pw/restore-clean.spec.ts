@@ -32,7 +32,8 @@ const backupDir = path.resolve(
 const python = process.env.CYPRESS_HW_PYTHON ?? "python";
 const BOOT_MS = 300000;
 
-test.use({ locale: "de-DE" });
+// A changed wizard fails in seconds, not after the whole test timeout.
+test.use({ locale: "de-DE", actionTimeout: 30000 });
 // Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !enabled,
@@ -82,14 +83,19 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
     for (const step of ["modify-config", "modify-hosts"]) {
       const res = await request.post(`${oct}/api/setup/wizard/${step}`, {
         data: { device_ip: ip, target_addr: oct },
+        maxRetries: 3, // the backup before keeps the connection idle: its keep-alive expires
       });
       expect((await res.json()).success, step).toBe(true);
     }
 
     await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
     await page.getByRole("button", { name: /Wiederherstellungs-Assistent/ }).click();
-    await page.getByRole("button", { name: /Saubere Wiederherstellung/ }).click();
-    await expect(page.getByText(/erfolgreich abgeschlossen/i)).toBeVisible({ timeout: 180000 });
+    await page.getByRole("radio", { name: /Saubere Wiederherstellung/ }).check();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // The restore starts with the execution step
+    await expect(page.getByText("Wiederherstellung abgeschlossen")).toBeVisible({
+      timeout: 180000,
+    });
     await page.getByRole("button", { name: "Weiter" }).click();
 
     // Confirmed only from the observed reboot plus the Bose address (no manual check)
