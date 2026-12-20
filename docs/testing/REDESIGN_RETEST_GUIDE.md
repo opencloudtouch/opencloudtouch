@@ -2361,6 +2361,29 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T94 — Wiedergabetasten eine Nummer kleiner
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Wiedergabetasten in der Gerätekarte sind kleiner: Play/Pause 56 px, Zurück/Weiter 44 px (so groß wie der Ein/Aus-Knopf), Zufall/Wiederholen sehen 36 px groß aus, reagieren aber weiter auf eine 44-px-Fläche. |
+| **Altes Verhalten** | Play/Pause 76 px, Zurück/Weiter 56 px, Zufall/Wiederholen 44 px; die Tasten wirkten neben dem Ein/Aus-Knopf zu groß. |
+| **Vorher** | Ein Lautsprecher spielt Musik von einem Medienserver (Zufall und Wiederholen sind dann bedienbar). |
+
+**Schritte**
+1. Die Gerätekarte auf einem Handy (ca. 375 px breit) und auf einem breiten Bildschirm öffnen.
+2. Die Größen vergleichen: Play/Pause, Zurück/Weiter, Zufall/Wiederholen, Ein/Aus-Knopf.
+3. Zufall und Wiederholen je zweimal antippen, dabei knapp neben den sichtbaren Kreis tippen.
+4. Den Lautsprecher in den Standby schalten.
+
+**Erwartet**
+- Schritt 2: Play/Pause ist die größte Taste; Zurück/Weiter sind so groß wie der Ein/Aus-Knopf; Zufall/Wiederholen sind kleiner und sitzen mittig unter den Lücken der oberen Reihe.
+- Schritt 3: auch ein Tipp knapp neben den Kreis schaltet; der An-Zustand zeigt Ring und Punkt, Wiederholen eins zusätzlich die „1“.
+- Schritt 4: alle Tasten bleiben an ihrer Stelle und gleich groß, nur abgedunkelt.
+
+**Automatisch:** `apps/frontend/tests/unit` (TransportKeys), `tests/playwright/forced-colors.spec.ts`. Hardware: noch nicht auf dem Testlautsprecher geprüft.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
