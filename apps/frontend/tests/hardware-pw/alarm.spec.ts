@@ -9,9 +9,11 @@
  * one-time alarm two minutes ahead (unlimited duration, no slow volume raise), waits for the speaker to play
  * the preset, checks the page reports "played" and the alarm switched itself off, then deletes it.
  * The alarm sets no volume of its own: the speaker keeps the volume it had in standby (1). The
- * speaker ends in standby at volume 1.
+ * speaker ends in standby at volume 1. With HW_LISTEN=1 and HW_MIC (see listen.ts) it also checks,
+ * after the volume assertion, that the ringing speaker is audible over the room noise.
  */
 import { expect, test } from "@playwright/test";
+import { audibleVolume, listening, room } from "./listen";
 
 const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 const deviceId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
@@ -54,6 +56,7 @@ test.afterAll(async ({ request }) => {
 test("a one-time alarm wakes the speaker on its preset and keeps its standby volume", async ({
   page,
 }) => {
+  const noise = listening ? await room() : 0; // the room while the speaker is in standby
   // Two minutes ahead, so the alarm cannot fall into the minute it is saved in
   const time = new Date(Date.now() + 120000).toLocaleTimeString("de-DE", {
     hour: "2-digit",
@@ -80,6 +83,10 @@ test("a one-time alarm wakes the speaker on its preset and keeps its standby vol
   await expect.poll(() => speaker("/now_playing"), { timeout: 30000 }).toContain("PLAY_STATE");
   await expect.poll(volume, { timeout: 10000 }).toBe(1);
   expect(await speaker("/now_playing")).not.toContain("INVALID_SOURCE");
+  // Listening: it rang at volume 1 as asserted; only now it goes up until it is audible (afterAll: 1)
+  if (listening) {
+    await audibleVolume(noise, (v) => speaker("/volume", `<volume>${v}</volume>`));
+  }
 
   await expect
     .poll(

@@ -1005,7 +1005,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - **300** oder **abc** wird mit einem Hinweis abgelehnt, der Knopf bleibt gesperrt.
 - Ist der Lautsprecher Mitglied einer Zone, ist das Feld gesperrt mit dem Hinweis auf den Master.
 
-**Automatisch:** `tests/hardware-pw/sleep-timer.spec.ts` (Einzelgerät, Gerät im Standby, Zone).
+**Automatisch:** `tests/hardware-pw/sleep-timer.spec.ts` (Einzelgerät, Gerät im Standby, Zone). Hören: mit `HW_LISTEN=1` und `HW_MIC` (Mikrofon am Test-PC, ffmpeg nötig) prüft die Spec zusätzlich, ob der Lautsprecher nach dem Timer wirklich still ist; die Lautstärke wird dafür stufenweise über das vorher gemessene Raumrauschen angehoben.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -1179,7 +1179,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Ein Wecker auf einem leeren Preset zeigt „nichts gespielt (Preset leer?)“.
 - Alle Tasten sind mindestens 44 px hoch; ausgewählte Tage und die gewählte Dauer sind auch ohne Farbe erkennbar (fett, Rahmen).
 
-**Automatisch:** `tests/hardware-pw/alarm.spec.ts` (der Browser läuft dabei in der Zeitzone Tokio). Die Dauer „danach aus“ und das langsame Erhöhen sind nur durch Unit-Tests abgedeckt und hier von Hand zu prüfen.
+**Automatisch:** `tests/hardware-pw/alarm.spec.ts` (der Browser läuft dabei in der Zeitzone Tokio). Hören: mit `HW_LISTEN=1` und `HW_MIC` (Mikrofon am Test-PC, ffmpeg nötig) prüft die Spec zusätzlich, ob der Lautsprecher beim Wecken hörbar spielt; die Lautstärke wird dafür stufenweise über das vorher gemessene Raumrauschen angehoben. Die Dauer „danach aus“ und das langsame Erhöhen sind nur durch Unit-Tests abgedeckt und hier von Hand zu prüfen.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2206,7 +2206,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 2: erst „Startet…“, dann „Puffert…“, dann „Läuft“; nie „Läuft“ vor „Puffert…“.
 - Schritt 3: „Wird auf <Gerät> gestartet …“, dann „<Gerät> puffert …“, dann „Spielt auf <Gerät>“.
 
-**Automatisch:** `tests/unit/useSettledPresetState.test.ts`, `PresetRow.test.tsx`, `RadioSearch.play.test.tsx`, Cypress `preset-row-state`, `play-now`. Hardware: `tests/hardware-pw/preset-buffering.spec.ts`; grün am 2026-12-16 auf dem Testgerät.
+**Automatisch:** `tests/unit/useSettledPresetState.test.ts`, `PresetRow.test.tsx`, `RadioSearch.play.test.tsx`, Cypress `preset-row-state`, `play-now`. Hardware: `tests/hardware-pw/preset-buffering.spec.ts`; grün am 2026-12-16 auf dem Testgerät. Hören: mit `HW_LISTEN=1` und `HW_MIC` (Mikrofon am Test-PC, ffmpeg nötig) prüft die Spec zusätzlich, ob der Lautsprecher hörbar spielt; die Lautstärke wird dafür stufenweise über das vorher gemessene Raumrauschen angehoben.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
