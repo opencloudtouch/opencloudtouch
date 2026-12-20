@@ -148,15 +148,22 @@ describe("RadioSearch Component", () => {
     expect(radios[2]).toBeChecked();
   });
 
-  it("gives TuneIn and Radio-Browser similar but different icons", () => {
+  it("gives both radio providers the same radio icon and keeps icons when selected", () => {
     render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
     );
-    const icon = (name: string) =>
-      screen.getByRole<HTMLInputElement>("radio", { name }).labels?.[0]?.querySelector(".rs-src-ic")
-        ?.innerHTML;
+    const label = (name: string) =>
+      screen.getByRole<HTMLInputElement>("radio", { name }).labels?.[0];
+    const icon = (name: string) => label(name)?.querySelector(".rs-src-ic")?.innerHTML;
     expect(icon("TuneIn")).toBeTruthy();
-    expect(icon("TuneIn")).not.toEqual(icon("Radio-Browser"));
+    expect(icon("TuneIn")).toEqual(icon("Radio-Browser"));
+    // Stream has its own audio-stream icon, not the radio one.
+    expect(icon("Stream")).toBeTruthy();
+    expect(icon("Stream")).not.toEqual(icon("TuneIn"));
+    // The selected option keeps its own icon; colour and frame mark it, no check mark swap.
+    expect(screen.getByRole("radio", { name: "TuneIn" })).toBeChecked();
+    expect(label("TuneIn")?.querySelectorAll("svg")).toHaveLength(1);
+    expect(label("TuneIn")?.querySelector(".rs-src-ck")).toBeNull();
   });
 
   it("offers the search-mode tabs for the providers only", () => {

@@ -105,6 +105,16 @@ class ClockDisplayIn(BaseModel):
     format: ClockFormat | None = None
 
 
+class ClockTimeIn(BaseModel):
+    local_time: datetime = Field(
+        description=(
+            "Date and time for the speaker's clock, ISO 8601. Without a zone it is the "
+            "wall-clock time OCT uses (its local time); with a zone it is that instant"
+        ),
+        examples=["2026-12-24T18:30:00"],
+    )
+
+
 class AutoStandbyIn(BaseModel):
     enabled: bool
 

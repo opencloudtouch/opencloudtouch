@@ -703,13 +703,8 @@
       "done": "Fine"
     },
     "choice": {
-      "title": "Cosa vorresti fare?",
       "setup_title": "Procedura guidata di configurazione",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Procedura guidata di ripristino",
-      "restore_desc": "Annulla tutte le modifiche OCT e ripristina lo stato di fabbrica",
-      "settings_title": "Impostazioni altoparlante",
-      "settings_desc": "Lingua, orologio, suono e Bluetooth di questo altoparlante"
+      "restore_title": "Procedura guidata di ripristino"
     },
     "restore_choice": {
       "title": "Scegli il tipo di ripristino",
@@ -1506,7 +1501,9 @@
       "flacNotice": "L'altoparlante riproduce FLAC solo in stereo a 8 o 16 bit fino a 48 kHz. Converti il brano sul server multimediale o scegline un altro.",
       "loaded": "{{loaded}} voci caricate su {{total}}",
       "trackCount_one": "{{count}} brano",
-      "trackCount_other": "{{count}} brani"
+      "trackCount_other": "{{count}} brani",
+      "entryCount_one": "{{count}} elemento",
+      "entryCount_other": "{{count}} elementi"
     },
     "search": {
       "clear": "Svuota il campo di ricerca",
@@ -1876,7 +1873,15 @@
       "timeHint": "Sull’altoparlante: {{time}}",
       "timeUnknown": "Ora dell’altoparlante non leggibile",
       "sync": "Allinea a OCT",
-      "syncing": "Impostazione …"
+      "syncing": "Impostazione …",
+      "manual": "Imposta a mano",
+      "manualHint": "Inserisci tu data e ora",
+      "date": "Data",
+      "timeOfDay": "Ora",
+      "hour": "Ora",
+      "minute": "Minuto",
+      "set": "Imposta",
+      "dateInvalid": "Scegli una data tra il 2000 e il 2099"
     },
     "level": {
       "bass": {

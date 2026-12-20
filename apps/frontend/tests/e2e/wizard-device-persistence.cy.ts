@@ -239,7 +239,6 @@ describe("Wizard Device Persistence", () => {
     // Wait for devices to load
     cy.wait("@getDevices");
     cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-    cy.contains("Setup-Assistent").click();
 
     // Header must show the correct device
     cy.get(".device-info-header").should("contain", "Küche");

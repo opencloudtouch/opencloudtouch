@@ -93,6 +93,11 @@ async def test_writes_return_the_read_back_values(setup):
     assert client.post(f"{BASE}/settings/clock-time/sync").json()["values"][
         "clock_time"
     ]
+    manual = client.put(
+        f"{BASE}/settings/clock-time", json={"local_time": "2026-12-24T18:30:00"}
+    )
+    assert manual.status_code == 200
+    assert manual.json()["values"]["clock_time"].startswith("2026-12-24T18:30")
     assert (
         client.put(f"{BASE}/settings/auto-standby", json={"enabled": False}).json()[
             "values"
@@ -116,6 +121,12 @@ async def test_writes_return_the_read_back_values(setup):
 async def test_invalid_and_unsupported_values(setup):
     client, _, _ = setup
     assert client.put(f"{BASE}/settings/language", json={"value": 0}).status_code == 400
+    clock_time = f"{BASE}/settings/clock-time"
+    assert (
+        client.put(clock_time, json={"local_time": "1990-01-01T00:00"}).status_code
+        == 400
+    )
+    assert client.put(clock_time, json={"local_time": "morgen"}).status_code == 422
     assert (
         client.put(f"{BASE}/settings/levels/bass", json={"value": 4}).status_code == 400
     )

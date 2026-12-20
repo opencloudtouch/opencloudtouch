@@ -38,23 +38,28 @@
   outline-offset: -2px;
 }
 
-/* badge: bottom right of the gear, own icon per state */
+/* badge: bottom right of the gear, own glyph per state.
+   Geometry: a 16 px disc with a 10 px glyph, so the glyph keeps a 3 px inset to the disc edge on
+   every side; a 2 px ring in the card colour (box-shadow, outside the disc) separates it from
+   the gear outline. */
 .gm-badge {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  right: -3px;
+  bottom: -3px;
   box-sizing: border-box;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
+  padding: 3px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--color-bg-card);
+  box-shadow: 0 0 0 2px var(--color-bg-card);
   color: var(--color-bg-dark);
 }
 .gm-badge svg {
-  stroke-width: 2.5;
+  flex: none;
+  stroke-width: 3;
 }
 .gm-badge--warn {
   background: var(--warning-color);
@@ -70,9 +75,14 @@
   background: var(--color-text-tertiary);
 }
 .gm-badge--off {
+  /* a 1 px outline inside the disc keeps the 10 px glyph and its inset (padding shrinks to 2 px) */
+  padding: 2px;
+  border: 1px solid var(--ui-control-border);
   background: var(--bg-tertiary);
   color: var(--color-text-primary);
-  outline: 1px solid var(--ui-control-border);
+}
+.gm-badge--off svg {
+  stroke-width: 2.5;
 }
 
 /* menu: card under the gear, right edge on the gear */
@@ -201,10 +211,13 @@
   }
 }
 @media (forced-colors: active) {
-  .gm-badge {
+  .gm-badge,
+  .gm-badge--off {
     forced-color-adjust: none;
+    padding: 2px;
+    border: 1px solid CanvasText;
     background: Canvas;
     color: CanvasText;
-    border-color: CanvasText;
+    box-shadow: 0 0 0 2px Canvas;
   }
 }

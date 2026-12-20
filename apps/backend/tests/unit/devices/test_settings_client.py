@@ -447,6 +447,11 @@ async def test_mock_client_follows_the_model(monkeypatch):
     st30 = get_settings_client("10.0.0.3", "SoundTouch 30")
     st30_values = await st30.read(await st30.probe())
     assert st30_values.clock_time is not None
+    # A time set by hand is what the mock clock reads back (and runs on from)
+    await st30.set_clock_time(datetime(2026, 12, 24, 18, 30).astimezone())
+    manual = await st30.read(await st30.probe())
+    assert manual.clock_time is not None
+    assert manual.clock_time.startswith("2026-12-24T18:3")
 
 
 def test_real_client_outside_mock_mode(monkeypatch):

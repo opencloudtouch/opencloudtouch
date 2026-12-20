@@ -459,13 +459,13 @@ function SourceSwitch({
     ...PROVIDERS.map((p) => ({
       value: p.value,
       label: p.label,
-      icon: p.value === "tunein" ? Icon.RadioTower : Icon.Radio,
+      icon: Icon.Radio,
       test: `source-${p.value}`,
     })),
     {
       value: "manual",
       label: t("presets.sourceStream"),
-      icon: Icon.Link,
+      icon: Icon.AudioLines,
       test: "manual-stream-mode",
     },
     ...(onDlnaMode
@@ -506,9 +506,6 @@ function SourceSwitch({
             <label htmlFor={id}>
               <span className="rs-src-ic" aria-hidden="true">
                 {o.icon(20)}
-              </span>
-              <span className="rs-src-ck" aria-hidden="true">
-                {Icon.Check(20)}
               </span>
               <span className="rs-src-t">{o.label}</span>
             </label>

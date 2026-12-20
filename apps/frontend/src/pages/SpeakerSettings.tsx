@@ -20,6 +20,7 @@ import {
   setAutoStandby,
   setClockDisplay,
   setSpeakerLanguage,
+  setClockTime,
   setSpeakerLevel,
   syncClockTime,
   type ClockFormat,
@@ -321,6 +322,149 @@ function AutoStandbyRow({ deviceId, settings, locked }: RowProps) {
   );
 }
 
+const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
+const MINUTES = Array.from({ length: 60 }, (_, m) => String(m).padStart(2, "0"));
+
+/** Years the speaker's clock accepts (the backend refuses others with 400). */
+const MIN_YEAR = 2000;
+const MAX_YEAR = 2099;
+
+/** "YYYY-MM-DD" with a year the speaker accepts, else false. */
+function validDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  return year >= MIN_YEAR && year <= MAX_YEAR;
+}
+
+/** Start values of the manual clock: the speaker's own clock, else this device's local time. */
+function clockStart(speakerTime: string | null | undefined) {
+  const match = speakerTime ? /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(speakerTime) : null;
+  if (match) return { date: match[1]!, hour: match[2]!, minute: match[3]! };
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    hour: pad(now.getHours()),
+    minute: pad(now.getMinutes()),
+  };
+}
+
+/** Date and time typed in by hand, for a speaker whose clock OCT should not take from its own. */
+function ManualClockRow({ deviceId, settings, locked }: RowProps) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [value, setValue] = useState(() => clockStart(settings.values.clock_time));
+  const [invalid, setInvalid] = useState(false);
+  const write = useSettingWrite(deviceId, (localTime: string) => setClockTime(deviceId, localTime));
+  const disabled = locked || write.isPending;
+  const submit = () => {
+    if (!validDate(value.date)) {
+      setInvalid(true);
+      return;
+    }
+    write.mutate(`${value.date}T${value.hour}:${value.minute}:00`);
+  };
+  return (
+    <Row
+      label={t("speakerSettings.clock.manual")}
+      hint={t("speakerSettings.clock.manualHint")}
+      labelId={`${id}-label`}
+      error={write.error}
+      onRetry={() => write.variables !== undefined && write.mutate(write.variables)}
+      saved={write.saved}
+    >
+      <form
+        className="ss-clock"
+        aria-labelledby={`${id}-label`}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <div className="ss-field">
+          <label className="ss-field-label" htmlFor={`${id}-date`}>
+            {t("speakerSettings.clock.date")}
+          </label>
+          <input
+            id={`${id}-date`}
+            type="date"
+            className="ui-input ss-date"
+            min={`${MIN_YEAR}-01-01`}
+            max={`${MAX_YEAR}-12-31`}
+            required
+            value={value.date}
+            disabled={disabled}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? `${id}-error` : undefined}
+            onChange={(event) => {
+              setValue((prev) => ({ ...prev, date: event.target.value }));
+              setInvalid(false);
+            }}
+          />
+        </div>
+        {/* a group, not a fieldset: a legend would not line up with the date label */}
+        <div className="ss-field" role="group" aria-labelledby={`${id}-time`}>
+          <span className="ss-field-label" id={`${id}-time`}>
+            {t("speakerSettings.clock.timeOfDay")}
+          </span>
+          <div className="ss-time-in">
+            <select
+              className="ui-select"
+              aria-label={t("speakerSettings.clock.hour")}
+              value={value.hour}
+              disabled={disabled}
+              onChange={(event) => setValue((prev) => ({ ...prev, hour: event.target.value }))}
+            >
+              {HOURS.map((h) => (
+                <option key={h} value={h}>
+                  {h}
+                </option>
+              ))}
+            </select>
+            <span aria-hidden="true">:</span>
+            <select
+              className="ui-select"
+              aria-label={t("speakerSettings.clock.minute")}
+              value={value.minute}
+              disabled={disabled}
+              onChange={(event) => setValue((prev) => ({ ...prev, minute: event.target.value }))}
+            >
+              {MINUTES.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <button
+          type="submit"
+          className="btn btn-secondary ss-clock-set"
+          disabled={disabled}
+          aria-busy={write.isPending}
+        >
+          {write.isPending ? (
+            <>
+              <span className="spinner-small" aria-hidden="true" />
+              {t("speakerSettings.clock.syncing")}
+            </>
+          ) : (
+            t("speakerSettings.clock.set")
+          )}
+        </button>
+        {invalid && (
+          <p className="ss-clock-error ui-field-error" id={`${id}-error`} role="alert">
+            {Icon.CircleX(16)}
+            <span>{t("speakerSettings.clock.dateInvalid")}</span>
+          </p>
+        )}
+      </form>
+    </Row>
+  );
+}
+
 function ClockRows({ deviceId, settings, locked }: RowProps) {
   const { t, i18n } = useTranslation();
   const displayId = useId();
@@ -414,6 +558,9 @@ function ClockRows({ deviceId, settings, locked }: RowProps) {
             )}
           </button>
         </Row>
+      )}
+      {settings.support.clock_time && (
+        <ManualClockRow deviceId={deviceId} settings={settings} locked={locked} />
       )}
     </>
   );

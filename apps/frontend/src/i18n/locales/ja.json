@@ -703,13 +703,8 @@
       "done": "完了"
     },
     "choice": {
-      "title": "何をしますか？",
       "setup_title": "セットアップウィザード",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "復元ウィザード",
-      "restore_desc": "すべてのOCT変更を元に戻し、工場出荷時の状態に復元します",
-      "settings_title": "スピーカー設定",
-      "settings_desc": "このスピーカーの言語・時計・サウンド・Bluetooth"
+      "restore_title": "復元ウィザード"
     },
     "restore_choice": {
       "title": "復元タイプを選択",
@@ -1506,7 +1501,9 @@
       "flacNotice": "スピーカーが再生できる FLAC は 8 ビットまたは 16 ビット ステレオ、48 kHz までです。メディアサーバーで曲を変換するか、別の曲を選んでください。",
       "loaded": "{{total}} 件中 {{loaded}} 件を読み込み済み",
       "trackCount_one": "{{count}} 曲",
-      "trackCount_other": "{{count}} 曲"
+      "trackCount_other": "{{count}} 曲",
+      "entryCount_one": "{{count}} 件",
+      "entryCount_other": "{{count}} 件"
     },
     "search": {
       "clear": "検索欄をクリア",
@@ -1876,7 +1873,15 @@
       "timeHint": "スピーカーの時刻: {{time}}",
       "timeUnknown": "スピーカーの時刻を読み取れません",
       "sync": "OCT の時刻に合わせる",
-      "syncing": "設定中 …"
+      "syncing": "設定中 …",
+      "manual": "手動で設定",
+      "manualHint": "日付と時刻を自分で入力します",
+      "date": "日付",
+      "timeOfDay": "時刻",
+      "hour": "時",
+      "minute": "分",
+      "set": "設定",
+      "dateInvalid": "2000年から2099年の日付を選んでください"
     },
     "level": {
       "bass": {

@@ -703,13 +703,8 @@
       "done": "Klaar"
     },
     "choice": {
-      "title": "Wat wil je doen?",
       "setup_title": "Installatiewizard",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Herstelwizard",
-      "restore_desc": "Alle OCT-wijzigingen ongedaan maken en fabrieksinstellingen herstellen",
-      "settings_title": "Speakerinstellingen",
-      "settings_desc": "Taal, klok, geluid en Bluetooth van deze speaker"
+      "restore_title": "Herstelwizard"
     },
     "restore_choice": {
       "title": "Kies hersteltype",
@@ -1506,7 +1501,9 @@
       "flacNotice": "De speaker speelt FLAC alleen af als 8- of 16-bit stereo tot 48 kHz. Zet het nummer op de mediaserver om of kies een ander nummer.",
       "loaded": "{{loaded}} van {{total}} items geladen",
       "trackCount_one": "{{count}} nummer",
-      "trackCount_other": "{{count}} nummers"
+      "trackCount_other": "{{count}} nummers",
+      "entryCount_one": "{{count}} item",
+      "entryCount_other": "{{count}} items"
     },
     "search": {
       "clear": "Zoekveld wissen",
@@ -1876,7 +1873,15 @@
       "timeHint": "Op de speaker: {{time}}",
       "timeUnknown": "Tijd van de speaker niet leesbaar",
       "sync": "Gelijkzetten met OCT",
-      "syncing": "Instellen …"
+      "syncing": "Instellen …",
+      "manual": "Handmatig instellen",
+      "manualHint": "Voer datum en tijd zelf in",
+      "date": "Datum",
+      "timeOfDay": "Tijd",
+      "hour": "Uur",
+      "minute": "Minuut",
+      "set": "Instellen",
+      "dateInvalid": "Kies een datum van 2000 tot 2099"
     },
     "level": {
       "bass": {

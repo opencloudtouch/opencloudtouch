@@ -703,13 +703,8 @@
       "done": "Fertig"
     },
     "choice": {
-      "title": "Was möchten Sie tun?",
       "setup_title": "Setup-Assistent",
-      "setup_desc": "Gerät für OpenCloudTouch konfigurieren",
-      "restore_title": "Wiederherstellungs-Assistent",
-      "restore_desc": "Alle OCT-Änderungen rückgängig machen und Werkszustand wiederherstellen",
-      "settings_title": "Lautsprecher-Einstellungen",
-      "settings_desc": "Sprache, Uhr, Klang und Bluetooth dieses Lautsprechers"
+      "restore_title": "Wiederherstellungs-Assistent"
     },
     "restore_choice": {
       "title": "Wiederherstellungstyp wählen",
@@ -1506,7 +1501,9 @@
       "flacNotice": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Wandle den Titel auf dem Medienserver um oder wähle einen anderen.",
       "loaded": "{{loaded}} von {{total}} Einträgen geladen",
       "trackCount_one": "{{count}} Titel",
-      "trackCount_other": "{{count}} Titel"
+      "trackCount_other": "{{count}} Titel",
+      "entryCount_one": "{{count}} Eintrag",
+      "entryCount_other": "{{count}} Einträge"
     },
     "search": {
       "clear": "Suchfeld leeren",
@@ -1876,7 +1873,15 @@
       "timeHint": "Am Lautsprecher: {{time}}",
       "timeUnknown": "Uhrzeit am Lautsprecher nicht lesbar",
       "sync": "Mit OCT abgleichen",
-      "syncing": "Wird gestellt …"
+      "syncing": "Wird gestellt …",
+      "manual": "Von Hand stellen",
+      "manualHint": "Datum und Uhrzeit selbst eingeben",
+      "date": "Datum",
+      "timeOfDay": "Uhrzeit",
+      "hour": "Stunde",
+      "minute": "Minute",
+      "set": "Stellen",
+      "dateInvalid": "Bitte ein Datum von 2000 bis 2099 wählen"
     },
     "level": {
       "bass": {

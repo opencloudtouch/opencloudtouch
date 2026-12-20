@@ -45,7 +45,8 @@
   display: none;
 }
 /* Source: one row of segments with icon + label in a quiet track (native radios: one tab stop,
-   arrow keys). The chosen one is tinted, framed and swaps its icon for a check (not colour alone).
+   arrow keys). The chosen one keeps its own icon; it is tinted and framed (the frame, not colour
+   alone, marks it; forced colours: Highlight plus a thicker frame).
    Narrow widths stack icon over label; long labels wrap ("Radio-Browser"), never cut. */
 .rs-src {
   display: grid;
@@ -91,13 +92,9 @@
   cursor: pointer;
   transition: background var(--motion-base);
 }
-.rs-src-ic,
-.rs-src-ck {
+.rs-src-ic {
   display: inline-flex;
   flex: none;
-}
-.rs-src-ck {
-  display: none;
 }
 .rs-src-t {
   min-width: 0;
@@ -110,12 +107,6 @@
   background: rgba(var(--primary-rgb), 0.2);
   border-color: var(--primary-color);
   color: var(--color-text-primary);
-}
-.rs-src input:checked + label .rs-src-ic {
-  display: none;
-}
-.rs-src input:checked + label .rs-src-ck {
-  display: inline-flex;
 }
 .rs-src input:focus-visible + label {
   outline: 2px solid var(--focus-ring);
@@ -136,8 +127,10 @@
     color: ButtonText;
   }
   .rs-src input:checked + label {
+    /* system colours set here; no text backplate, which would hide HighlightText */
+    forced-color-adjust: none;
     background: Highlight;
-    border-color: Highlight;
+    border: 3px solid CanvasText;
     color: HighlightText;
   }
 }
@@ -188,7 +181,8 @@
   background: var(--primary-text);
 }
 /* DLNA navigation in one 44 px row: up | server icon > path | album view. The path never
-   wraps: parents shrink with an ellipsis first, the current folder is cut last. */
+   wraps and is never clipped: every crumb shrinks with an ellipsis (the current folder
+   first), keeps at least a 44 px target, and its title attribute holds the whole name. */
 .rs-nav {
   display: flex;
   align-items: center;
@@ -206,16 +200,20 @@
 }
 .rs-nav .dlb-crumb {
   display: block;
-  flex: 0 4 auto;
-  min-width: 2.5em;
+  /* parents give up space last: the server name and the current folder shrink first */
+  flex: 0 1 auto;
+  min-width: var(--touch-target-min);
   line-height: var(--touch-target-min);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The long current folder and the server name give up space first, so short parents
+   ("Musik") stay whole. */
+.rs-nav .dlb-crumb--server,
 .rs-nav .dlb-crumb--current {
-  flex-shrink: 1;
-  min-width: 4em;
+  flex-shrink: 100000;
+  min-width: 5em;
 }
 .rs-nav .dlb-crumb--root {
   display: inline-flex;
@@ -560,10 +558,6 @@
   /* only server icon > last parent > current folder; the up button reaches the hidden levels */
   .rs-nav .rs-mid {
     display: none;
-  }
-  .rs-nav .dlb-crumb--current {
-    flex-shrink: 0;
-    max-width: 60%;
   }
   .rs-nav .rs-album {
     width: var(--touch-target-min);

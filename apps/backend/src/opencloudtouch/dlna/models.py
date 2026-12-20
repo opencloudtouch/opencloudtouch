@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import Field
 
-# Backend-only DIDL attributes: used for search dedup, kept out of the API contract.
+# Backend-only DIDL attributes: kept out of the API contract.
 _Internal = Field(exclude=True)
 
 
@@ -46,7 +46,9 @@ class DlnaItem:
     protocol_info: str | None = None
 
     ref_id: Annotated[str | None, _Internal] = None  # UPnP reference item target
-    child_count: Annotated[int | None, _Internal] = None
+    # Direct children of a container (DIDL childCount): shown on folder rows and used for
+    # search dedup. None when the server does not send it.
+    child_count: int | None = None
 
 
 @dataclass(frozen=True)

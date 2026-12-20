@@ -85,7 +85,17 @@ def test_internal_didl_fields_stay_out_of_the_response():
     item = DlnaItem("t1", "0", "T", False, ref_id="o1", child_count=3)
     service.browse_page.return_value = BrowsePage([item], 1, 1)
     body = _client(service).get("/api/dlna/servers/s1/browse").json()
-    assert not {"ref_id", "child_count"} & set(body["items"][0])
+    assert "ref_id" not in body["items"][0]
+
+
+def test_folder_child_count_reaches_the_response():
+    """Subfolder rows show how many entries a folder holds; unknown stays null."""
+    service = AsyncMock()
+    known = DlnaItem("f1", "0", "Album", True, child_count=12)
+    unknown = DlnaItem("f2", "0", "Other", True)
+    service.browse_page.return_value = BrowsePage([known, unknown], 2, 2)
+    items = _client(service).get("/api/dlna/servers/s1/browse").json()["items"]
+    assert [i["child_count"] for i in items] == [12, None]
 
 
 def test_has_more_without_total():

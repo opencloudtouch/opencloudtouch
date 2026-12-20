@@ -703,13 +703,8 @@
       "done": "Done"
     },
     "choice": {
-      "title": "What would you like to do?",
       "setup_title": "Setup Wizard",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Restore Wizard",
-      "restore_desc": "Undo all OCT changes and restore factory state",
-      "settings_title": "Speaker settings",
-      "settings_desc": "Language, clock, sound and Bluetooth of this speaker"
+      "restore_title": "Restore Wizard"
     },
     "restore_choice": {
       "title": "Choose Restore Type",
@@ -1506,7 +1501,9 @@
       "flacNotice": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. Convert the track on the media server or choose another one.",
       "loaded": "{{loaded}} of {{total}} entries loaded",
       "trackCount_one": "{{count}} track",
-      "trackCount_other": "{{count}} tracks"
+      "trackCount_other": "{{count}} tracks",
+      "entryCount_one": "{{count}} entry",
+      "entryCount_other": "{{count}} entries"
     },
     "search": {
       "clear": "Clear search field",
@@ -1876,7 +1873,15 @@
       "timeHint": "On the speaker: {{time}}",
       "timeUnknown": "The speaker's time cannot be read",
       "sync": "Match OCT's time",
-      "syncing": "Setting …"
+      "syncing": "Setting …",
+      "manual": "Set by hand",
+      "manualHint": "Enter the date and time yourself",
+      "date": "Date",
+      "timeOfDay": "Time",
+      "hour": "Hour",
+      "minute": "Minute",
+      "set": "Set",
+      "dateInvalid": "Choose a date from 2000 to 2099"
     },
     "level": {
       "bass": {

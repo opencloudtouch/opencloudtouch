@@ -18,6 +18,7 @@ from opencloudtouch.devices.settings_models import (
     AutoStandbyIn,
     BluetoothActionResponse,
     ClockDisplayIn,
+    ClockTimeIn,
     LanguageIn,
     LevelControl,
     LevelIn,
@@ -98,6 +99,19 @@ async def sync_speaker_clock(
     """Set the speaker's clock to the OCT server's time."""
     return await _device_op(
         device_id, "set clock time", service.sync_clock_time(device_id), states
+    )
+
+
+@settings_router.put("/{device_id}/settings/clock-time", responses=_WRITE)
+async def set_speaker_clock_time(
+    device_id: str, body: ClockTimeIn, service: Settings, states: States
+) -> SpeakerSettings:
+    """Set the speaker's clock to a date and time entered by hand (read back)."""
+    return await _device_op(
+        device_id,
+        "set clock time",
+        service.set_clock_time(device_id, body.local_time),
+        states,
     )
 
 

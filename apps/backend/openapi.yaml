@@ -1537,6 +1537,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/devices/{device_id}/settings/clock-time:
+    put:
+      tags:
+      - Devices
+      summary: Set Speaker Clock Time
+      description: Set the speaker's clock to a date and time entered by hand (read
+        back).
+      operationId: set_speaker_clock_time_api_devices__device_id__settings_clock_time_put
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Device Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClockTimeIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeakerSettings'
+        '400':
+          description: Value outside what the speaker accepts
+        '404':
+          description: Device not found
+        '409':
+          description: The speaker does not support this setting
+        '502':
+          description: The speaker rejected the value or did not apply it
+        '503':
+          description: Device unreachable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/devices/{device_id}/settings/auto-standby:
     put:
       tags:
@@ -5714,6 +5758,21 @@ components:
           title: Format
       type: object
       title: ClockDisplayIn
+    ClockTimeIn:
+      properties:
+        local_time:
+          type: string
+          format: date-time
+          title: Local Time
+          description: Date and time for the speaker's clock, ISO 8601. Without a
+            zone it is the wall-clock time OCT uses (its local time); with a zone
+            it is that instant
+          examples:
+          - '2026-12-24T18:30:00'
+      type: object
+      required:
+      - local_time
+      title: ClockTimeIn
     ConfigModifyRequest:
       properties:
         device_ip:
@@ -6237,6 +6296,11 @@ components:
           - type: string
           - type: 'null'
           title: Protocol Info
+        child_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Child Count
       type: object
       required:
       - id

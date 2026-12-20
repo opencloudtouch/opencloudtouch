@@ -326,7 +326,6 @@ function setupWizardMocks() {
 /** Wait for wizard to be ready at Step 1 (mode selector was removed; wizard starts directly) */
 function selectManualMode() {
   cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-  cy.contains("Setup-Assistent").click();
   cy.waitForUiSettled();
 }
 

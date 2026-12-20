@@ -441,13 +441,17 @@ describe("DlnaBrowser", () => {
     const server = within(nav).getByRole("button", { name: "All media servers" });
     expect(server).toHaveAttribute("title", "All media servers");
     expect(within(nav).getByRole("button", { name: "Nas" })).toHaveClass("rs-mid");
+    // The server name gives up space first (with the current folder); parents last.
+    expect(within(nav).getByRole("button", { name: "Nas" })).toHaveClass("dlb-crumb--server");
     const parent = within(nav).getByRole("button", { name: "Rock" });
     expect(parent).not.toHaveClass("rs-mid");
+    expect(parent).not.toHaveClass("dlb-crumb--server");
     expect(parent).toHaveAttribute("title", "Rock");
     expect(within(nav).getByText("Jazz")).toHaveAttribute("title", "Jazz");
     const seps = nav.querySelectorAll(".dlb-sep");
     expect(seps).toHaveLength(3);
     expect([...seps].map((s) => s.classList.contains("rs-mid"))).toEqual([true, false, false]);
+    expect(nav.querySelector(".dlb-sep.dlb-crumb--server")).toBeNull();
   });
 
   it("the server icon leads back to all media servers", async () => {
@@ -517,6 +521,42 @@ describe("DlnaBrowser", () => {
       "title",
       "A very long folder name"
     );
+  });
+
+  it("shows a subfolder's size under its name: tracks for albums, entries otherwise", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(
+      page([
+        {
+          ...folderItem("a1", "Album"),
+          child_count: 12,
+          media_class: "object.container.album.musicAlbum",
+        },
+        {
+          ...folderItem("a2", "Single"),
+          child_count: 1,
+          media_class: "object.container.album.musicAlbum",
+        },
+        {
+          ...folderItem("f1", "Music"),
+          child_count: 5,
+          media_class: "object.container.storageFolder",
+        },
+        { ...folderItem("f2", "Empty"), child_count: 0 },
+        folderItem("f3", "Unknown"),
+      ])
+    );
+    setup();
+    const line = async (name: string) =>
+      (await screen.findByRole("button", { name: `Open folder ${name}` })).querySelector(
+        ".dlb-artist"
+      )?.textContent;
+    expect(await line("Album")).toBe("12 tracks");
+    expect(await line("Single")).toBe("1 track");
+    // A plain folder's childCount also counts its subfolders: no "tracks" claim there.
+    expect(await line("Music")).toBe("5 entries");
+    expect(await line("Empty")).toBe("0 entries");
+    // Unknown count: no second line at all.
+    expect(await line("Unknown")).toBeUndefined();
   });
 
   it("selects an item with its parent id and its position across the loaded pages", async () => {

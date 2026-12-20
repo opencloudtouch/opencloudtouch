@@ -703,13 +703,8 @@
       "done": "Terminé"
     },
     "choice": {
-      "title": "Que souhaitez-vous faire ?",
       "setup_title": "Assistant d'installation",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Assistant de restauration",
-      "restore_desc": "Annuler toutes les modifications OCT et restaurer l'état d'usine",
-      "settings_title": "Réglages de l’enceinte",
-      "settings_desc": "Langue, horloge, son et Bluetooth de cette enceinte"
+      "restore_title": "Assistant de restauration"
     },
     "restore_choice": {
       "title": "Choisir le type de restauration",
@@ -1506,7 +1501,9 @@
       "flacNotice": "L'enceinte lit le FLAC uniquement en stéréo 8 ou 16 bits jusqu'à 48 kHz. Convertis le morceau sur le serveur multimédia ou choisis-en un autre.",
       "loaded": "{{loaded}} entrées chargées sur {{total}}",
       "trackCount_one": "{{count}} titre",
-      "trackCount_other": "{{count}} titres"
+      "trackCount_other": "{{count}} titres",
+      "entryCount_one": "{{count}} élément",
+      "entryCount_other": "{{count}} éléments"
     },
     "search": {
       "clear": "Effacer le champ de recherche",
@@ -1876,7 +1873,15 @@
       "timeHint": "Sur l’enceinte : {{time}}",
       "timeUnknown": "Heure de l’enceinte illisible",
       "sync": "Caler sur OCT",
-      "syncing": "Réglage …"
+      "syncing": "Réglage …",
+      "manual": "Régler à la main",
+      "manualHint": "Saisissez vous-même la date et l'heure",
+      "date": "Date",
+      "timeOfDay": "Heure",
+      "hour": "Heure",
+      "minute": "Minute",
+      "set": "Régler",
+      "dateInvalid": "Choisissez une date entre 2000 et 2099"
     },
     "level": {
       "bass": {

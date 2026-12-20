@@ -703,13 +703,8 @@
       "done": "Concluído"
     },
     "choice": {
-      "title": "O que você gostaria de fazer?",
       "setup_title": "Assistente de configuração",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Assistente de restauração",
-      "restore_desc": "Desfazer todas as alterações do OCT e restaurar o estado de fábrica",
-      "settings_title": "Configurações do alto-falante",
-      "settings_desc": "Idioma, relógio, som e Bluetooth deste alto-falante"
+      "restore_title": "Assistente de restauração"
     },
     "restore_choice": {
       "title": "Escolher tipo de restauração",
@@ -1506,7 +1501,9 @@
       "flacNotice": "O alto-falante toca FLAC apenas em estéreo de 8 ou 16 bits até 48 kHz. Converta a faixa no servidor de mídia ou escolha outra.",
       "loaded": "{{loaded}} de {{total}} itens carregados",
       "trackCount_one": "{{count}} faixa",
-      "trackCount_other": "{{count}} faixas"
+      "trackCount_other": "{{count}} faixas",
+      "entryCount_one": "{{count}} item",
+      "entryCount_other": "{{count}} itens"
     },
     "search": {
       "clear": "Limpar campo de busca",
@@ -1876,7 +1873,15 @@
       "timeHint": "No alto-falante: {{time}}",
       "timeUnknown": "Não foi possível ler a hora do alto-falante",
       "sync": "Igualar ao OCT",
-      "syncing": "Acertando …"
+      "syncing": "Acertando …",
+      "manual": "Ajustar manualmente",
+      "manualHint": "Digite a data e a hora você mesmo",
+      "date": "Data",
+      "timeOfDay": "Hora",
+      "hour": "Hora",
+      "minute": "Minuto",
+      "set": "Ajustar",
+      "dateInvalid": "Escolha uma data entre 2000 e 2099"
     },
     "level": {
       "bass": {

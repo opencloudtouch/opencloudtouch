@@ -42,9 +42,6 @@ describe("Setup wizard live audit", () => {
   it("walks the full setup wizard", { retries: 0, defaultCommandTimeout: 180000 }, () => {
     cy.viewport(WIDTH, 800);
     cy.visit(`/setup-wizard?deviceId=${DEVICE}`);
-    cy.get(".wizard-choice__card--setup, .wizard-choice__card", LONG).should("exist");
-    snap("00-choice");
-    cy.get(".wizard-choice__card").first().click();
 
     // Step 2: USB preparation
     cy.get(".usb-platform-select", LONG).should("be.visible");

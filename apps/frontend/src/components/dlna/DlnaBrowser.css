@@ -273,3 +273,19 @@ button.dlb-crumb:hover {
 .dlb-filter .rs-sub {
   margin-top: var(--space-xs);
 }
+/* "In this folder" and "Whole library" always sit side by side, even at 320 px: the pair
+   never wraps onto two rows; tighter padding first, then a long translation wraps inside
+   its own button instead of pushing the other one down. */
+.dlb-filter .rs-sub-seg {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.dlb-filter .rs-sub-seg button {
+  min-width: 0;
+  padding: 0 var(--space-sm);
+  line-height: 1.2;
+}
+.dlb-filter .rs-sub-seg button[aria-pressed="true"]::after {
+  left: var(--space-sm);
+  right: var(--space-sm);
+}

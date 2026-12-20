@@ -86,8 +86,7 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
       expect((await res.json()).success, step).toBe(true);
     }
 
-    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
-    await page.getByRole("button", { name: /Wiederherstellungs-Assistent/ }).click();
+    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=restore`);
     await page.getByRole("button", { name: /Saubere Wiederherstellung/ }).click();
     await expect(page.getByText(/erfolgreich abgeschlossen/i)).toBeVisible({ timeout: 180000 });
     await page.getByRole("button", { name: "Weiter" }).click();

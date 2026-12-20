@@ -135,6 +135,58 @@
   width: auto;
 }
 
+/* manual clock: [Datum] [hh : mm] [Stellen] in one column of equal width,
+   right-aligned like the other controls; side by side when there is room */
+.ss-clock {
+  --ss-clock-w: 11rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--ss-clock-w));
+  align-items: end;
+  justify-content: end;
+  gap: var(--space-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+.ss-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ss-field-label {
+  padding: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+.ss-date {
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--touch-target-min);
+  color-scheme: dark;
+}
+.ss-time-in {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-secondary);
+}
+.ss-time-in .ui-select {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.ss-clock-set {
+  width: 100%;
+}
+.ss-clock-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  justify-content: flex-end;
+}
+
 /* level stepper: [-] value [+] */
 .ss-stepper {
   display: flex;

@@ -92,8 +92,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
 
   let paired = false;
   try {
-    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
-    await page.getByRole("button", { name: /Setup-Assistent/ }).click();
+    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=setup`);
 
     // 1 USB: checklist
     for (const box of await page.getByRole("checkbox").all()) await box.check();

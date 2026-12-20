@@ -936,6 +936,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/{device_id}/settings/clock-time": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Speaker Clock Time
+     * @description Set the speaker's clock to a date and time entered by hand (read back).
+     */
+    put: operations["set_speaker_clock_time_api_devices__device_id__settings_clock_time_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/devices/{device_id}/settings/auto-standby": {
     parameters: {
       query?: never;
@@ -3741,6 +3761,16 @@ export interface components {
       /** Format */
       format?: ("12" | "24") | null;
     };
+    /** ClockTimeIn */
+    ClockTimeIn: {
+      /**
+       * Local Time
+       * Format: date-time
+       * @description Date and time for the speaker's clock, ISO 8601. Without a zone it is the wall-clock time OCT uses (its local time); with a zone it is that instant
+       * @example 2026-12-24T18:30:00
+       */
+      local_time: string;
+    };
     /**
      * ConfigModifyRequest
      * @description Request to modify config file.
@@ -4082,6 +4112,8 @@ export interface components {
       audio_channels?: number | null;
       /** Protocol Info */
       protocol_info?: string | null;
+      /** Child Count */
+      child_count?: number | null;
     };
     /** DlnaObjectPath */
     DlnaObjectPath: {
@@ -7696,6 +7728,76 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SpeakerSettings"];
+        };
+      };
+      /** @description Value outside what the speaker accepts */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The speaker does not support this setting */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description The speaker rejected the value or did not apply it */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Device unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  set_speaker_clock_time_api_devices__device_id__settings_clock_time_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClockTimeIn"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {

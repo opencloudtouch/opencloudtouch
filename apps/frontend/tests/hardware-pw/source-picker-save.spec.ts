@@ -1,12 +1,14 @@
 /**
- * Real hardware: the source picker of the play and preset dialog (re-test guide T109–T113).
+ * Real hardware: the source picker of the play and preset dialog (re-test guide T109–T113,
+ * T117–T120).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID and CYPRESS_HW_TUNEIN_STATION (search term = result name).
  * Read only: opens "Durchsuchen", checks the source selector (one radio group, 44 px, arrow keys),
  * the row actions "Abspielen" and "Speichern" of a TuneIn result, opens the slot sheet and closes
  * it again; opens a preset dialog and checks the one-tap save names the slot; opens the first
- * ready media server and checks the DLNA row layout. Nothing is played or saved.
+ * ready media server and checks the DLNA row layout; at 320 px checks the source icons, the
+ * subfolder counts, the path row and the search scope pair. Nothing is played or saved.
  */
 import { expect, test } from "@playwright/test";
 
@@ -115,4 +117,70 @@ test("DLNA rows: the kind icon or cover spans both lines of the text column", as
   for (const button of await dialog.locator(".dlb-acts .btn").all()) {
     expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("320 px: own icons when chosen, folder sizes, a clean path row, the scope pair side by side", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(home());
+  await page
+    .locator('[data-test="device-card"]')
+    .getByRole("button", { name: "Durchsuchen" })
+    .click();
+  const dialog = page.locator("dialog.dlg");
+  const group = dialog.getByRole("group", { name: "Quelle" });
+  // T117/T118: one icon per option, also when chosen (no check mark); TuneIn = Radio-Browser.
+  const iconOf = (name: string) =>
+    group.locator("label", { hasText: name }).locator(".rs-src-ic").innerHTML();
+  await group.locator("label", { hasText: "TuneIn" }).click();
+  for (const name of ["TuneIn", "Radio-Browser", "Stream", "DLNA"]) {
+    await expect(group.locator("label", { hasText: name }).locator("svg")).toHaveCount(1);
+  }
+  expect(await iconOf("TuneIn")).toEqual(await iconOf("Radio-Browser"));
+  expect(await iconOf("Stream")).not.toEqual(await iconOf("TuneIn"));
+
+  await group.locator("label", { hasText: "DLNA" }).click();
+  const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
+  await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  test.skip((await open.count()) === 0, "no ready media server in the network");
+  await open.click();
+  await expect(dialog.locator(".dlb-list")).toBeVisible({ timeout: 60000 });
+
+  // T119: subfolders the server counts show "N Titel" (albums) or "N Einträge" under the name.
+  const sizes = dialog.locator(".dlb-list button.dlb-title .dlb-artist");
+  for (const size of (await sizes.all()).slice(0, 5)) {
+    await expect(size).toHaveText(/^\d+ (Titel|Eintrag|Einträge)$/);
+  }
+
+  // T120: go two levels down when possible, then check the path row and the scope pair.
+  for (let level = 0; level < 2; level++) {
+    const folder = dialog.getByRole("button", { name: /^Ordner .+ öffnen$/ }).first();
+    if ((await folder.count()) === 0) break;
+    await folder.click();
+    await expect(dialog.locator(".dlb-crumb--current")).toBeVisible({ timeout: 60000 });
+  }
+  const crumbs = dialog.locator(".rs-nav .dlb-crumbs");
+  // Nothing is clipped: crumbs shrink with an ellipsis inside the row instead.
+  expect(await crumbs.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  for (const crumb of await dialog.locator(".rs-nav .dlb-crumb").all()) {
+    if (!(await crumb.isVisible())) continue;
+    const box = await crumb.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  const current = dialog.locator(".dlb-crumb--current");
+  await expect(current).toHaveAttribute("title", (await current.textContent()) ?? "");
+  await expect(current).toHaveCSS("text-overflow", "ellipsis");
+
+  const folderScope = dialog.getByRole("button", { name: "In diesem Ordner" });
+  const libraryScope = dialog.getByRole("button", { name: "Ganze Bibliothek" });
+  if ((await folderScope.count()) && (await libraryScope.count())) {
+    const a = await folderScope.boundingBox();
+    const b = await libraryScope.boundingBox();
+    expect(Math.abs((a?.y ?? 0) - (b?.y ?? 1))).toBeLessThan(2);
+  }
+  expect(await dialog.locator(".dlg-panel").evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(
+    true
+  );
 });

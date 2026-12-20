@@ -124,12 +124,10 @@ describe("Restore Wizard — Clean Restore Happy Path (T059)", () => {
     }).as("getDevices");
   });
 
-  it("completes clean restore from choice screen to completion", () => {
-    visitDe(`/setup-wizard?deviceId=${MOCK_DEVICE.device_id}`);
+  it("completes clean restore from the restore type to completion", () => {
+    // The gear menu opens the restore wizard directly (no choice screen)
+    visitDe(`/setup-wizard?deviceId=${MOCK_DEVICE.device_id}&mode=restore`);
     cy.wait("@getDevices");
-
-    // Step 1: Choose Restore Wizard
-    cy.contains("Wiederherstellungs-Assistent").click();
 
     // Step 2: Choose Clean Restore
     cy.contains(".wz-radio", "Saubere Wiederherstellung").click();
@@ -244,11 +242,9 @@ describe("Restore Wizard — Backup Restore Happy Path (T060)", () => {
   });
 
   it("completes backup restore from scan to completion", () => {
-    visitDe(`/setup-wizard?deviceId=${MOCK_DEVICE.device_id}`);
+    // The gear menu opens the restore wizard directly (no choice screen)
+    visitDe(`/setup-wizard?deviceId=${MOCK_DEVICE.device_id}&mode=restore`);
     cy.wait("@getDevices");
-
-    // Step 1: Choose Restore Wizard
-    cy.contains("Wiederherstellungs-Assistent").click();
 
     // Step 2: Choose Backup Restore
     cy.contains(".wz-radio", "Aus Backup wiederherstellen").click();

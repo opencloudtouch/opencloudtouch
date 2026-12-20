@@ -160,9 +160,8 @@ describe("Setup Wizard — Bug Regression Suite", () => {
     setupDeviceMocks();
     visitDe("/setup-wizard?deviceId=DEVICE_WOHNZIMMER");
     cy.wait("@getDevices");
-    // Wizard starts directly at Step 1 after clicking through WizardChoice
+    // Without a mode the wizard starts directly at Step 1 (there is no choice screen)
     cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-    cy.contains("Setup-Assistent").click();
   });
 
   // ─── BUG-12: Hardcodierte OCT-URL ──────────────────────────────────────────

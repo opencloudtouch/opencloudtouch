@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
@@ -692,7 +693,8 @@ class MockSpeakerSettingsClient(SpeakerSettingsClient):
             self.values["clock_format"] = fmt
 
     async def set_clock_time(self, now: datetime) -> None:
-        self.values["clock_offset"] = 0
+        # The mock clock runs on from the time that was set (sync: about 0 s offset)
+        self.values["clock_offset"] = now.timestamp() - time.time()
 
     async def set_auto_standby(self, enabled: bool) -> None:
         self.values["auto_standby"] = enabled

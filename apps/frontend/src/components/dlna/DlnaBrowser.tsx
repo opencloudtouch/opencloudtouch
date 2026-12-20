@@ -383,8 +383,21 @@ interface FolderRowProps {
 }
 
 /** One row of the open folder: a folder to open or an item to select. */
+/**
+ * A subfolder's size from its DIDL childCount: tracks for an album container, otherwise
+ * entries (a plain folder's count includes its subfolders). Unknown count: nothing.
+ */
+function folderSize(t: TFunction, item: DlnaItem): string | undefined {
+  const count = item.child_count;
+  if (!item.is_container || count == null) return undefined;
+  const album = (item.media_class ?? "").startsWith("object.container.album");
+  return t(album ? "dlna.browser.trackCount" : "dlna.browser.entryCount", { count });
+}
+
 function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderRowProps>) {
   const { t } = useTranslation();
+  const sizeId = useId();
+  const size = folderSize(t, item);
   return (
     <li
       className="dlb-row"
@@ -397,6 +410,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
           type="button"
           className="btn btn-ghost dlb-title"
           aria-label={t("dlna.browser.openLabel", { title: item.title })}
+          aria-describedby={size ? sizeId : undefined}
           onClick={go}
         >
           <span className="dlb-kind" aria-hidden="true">
@@ -406,6 +420,11 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
             <span className="dlb-fname" title={item.title}>
               {item.title}
             </span>
+            {size && (
+              <small id={sizeId} className="dlb-line dlb-artist">
+                {size}
+              </small>
+            )}
           </span>
         </button>
       ) : (
@@ -487,7 +506,9 @@ function BrowserNav({
           </button>
         )}
         {crumbs.map((c, i) => {
+          // The server name is usually long and least telling: it shrinks first, like the current one.
           const mid = i < crumbs.length - 2 ? " rs-mid" : "";
+          const server = i === 0 ? " dlb-crumb--server" : "";
           return (
             <Fragment
               key={crumbs
@@ -511,7 +532,7 @@ function BrowserNav({
               ) : (
                 <button
                   type="button"
-                  className={`dlb-crumb${mid}`}
+                  className={`dlb-crumb${mid}${server}`}
                   title={c.title}
                   onClick={() => go(path.slice(0, i))}
                 >

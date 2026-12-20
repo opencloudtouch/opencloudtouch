@@ -51,6 +51,10 @@ export const setClockDisplay = (
 export const syncClockTime = (deviceId: string) =>
   send<SpeakerSettings>(`${base(deviceId)}/settings/clock-time/sync`, "POST");
 
+/** Speaker clock set by hand: local wall-clock time without zone, "YYYY-MM-DDTHH:MM:SS". */
+export const setClockTime = (deviceId: string, localTime: string) =>
+  send<SpeakerSettings>(`${base(deviceId)}/settings/clock-time`, "PUT", { local_time: localTime });
+
 export const setAutoStandby = (deviceId: string, enabled: boolean) =>
   send<SpeakerSettings>(`${base(deviceId)}/settings/auto-standby`, "PUT", { enabled });
 

@@ -1,6 +1,6 @@
 /* OpenCloudTouch wizard: shared building blocks (Stage 1).
    Replaces: SetupWizard.css (page/empty/loading), WizardStep.css, ProgressTracker.css,
-   DeviceInfoHeader.css, WizardChoice.css and the .btn block that lives in WizardStep.css.
+   DeviceInfoHeader.css and the .btn block that lives in WizardStep.css.
    Mobile-first; breakpoints 400 / 600 / 768. Tokens from index.css only.
    No --primary-blue, --success-green, --color-bg-primary, --color-error, --font-mono, --font-weight-semibold. No !important. */
 
@@ -590,27 +590,7 @@
   color: var(--color-success);
 }
 
-/* choice cards (also used for .risk-card and RestoreChoice) */
-.wizard-choice {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 20px;
-  padding: 0;
-}
-.wizard-choice__title {
-  margin: 0;
-  font-size: var(--fs-2xl);
-  line-height: 1.2;
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.wizard-choice__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: var(--space-md);
-}
-.wizard-choice__card,
+/* risk cards (option cards with a selected state) */
 .risk-card {
   box-sizing: border-box;
   min-width: 0;
@@ -619,50 +599,14 @@
   align-items: flex-start;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: var(--space-lg);
-  background: var(--color-bg-card);
-  color: var(--color-text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-lg);
-  cursor: pointer;
-  transition: border-color 0.2s;
-}
-a.wizard-choice__card {
-  text-decoration: none;
-} /* the speaker-settings card is a link to its own page */
-.wizard-choice__card:hover {
-  border-color: var(--primary-color);
-}
-.wizard-choice__icon {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--border-radius-md);
-  background: rgba(var(--primary-rgb), 0.15);
-  color: var(--primary-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-}
-.wizard-choice__card h3 {
-  margin: 0;
-  font-size: var(--fs-h2);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-.wizard-choice__card p {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-.risk-card {
   padding: var(--space-md);
   gap: var(--space-sm);
-  border-width: 2px;
+  color: var(--color-text-primary);
+  border: 2px solid var(--border-color);
   border-radius: var(--border-radius-md);
   background: var(--surface-color);
+  cursor: pointer;
+  transition: border-color 0.2s;
 }
 .risk-card.selected {
   border-color: var(--primary-color);
@@ -671,11 +615,6 @@ a.wizard-choice__card {
 .risk-card.selected.danger {
   border-color: var(--color-danger);
   background: rgba(244, 67, 54, 0.08);
-}
-@media (min-width: 601px) {
-  .wizard-choice__title {
-    font-size: var(--fs-hero);
-  }
 }
 
 /* radio rows (restore type, backup choice): 56 px, mark on the left, the chosen row has the primary border */
@@ -977,7 +916,7 @@ a.wizard-choice__card {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wizard-choice__card,
+  .risk-card,
   .btn {
     transition: none;
   }
@@ -1228,7 +1167,7 @@ a.device-icon:hover {
     padding-top: var(--space-lg);
   }
   .setup-wizard-page > .device-info-header,
-  .setup-wizard-page > .wz-page-title:not(.wz-page-title--sr) {
+  .setup-wizard-page > .wz-page-title {
     box-sizing: border-box;
     width: calc(100% - 2 * var(--space-lg));
     max-width: var(--wz-frame);
@@ -1237,8 +1176,8 @@ a.device-icon:hover {
   .wizard-content-v2 {
     max-width: calc(var(--wz-frame) + 2 * var(--space-lg));
   }
-  /* page header like Devices and Zones; the choice screen keeps it hidden */
-  .setup-wizard-page > .wz-page-title:not(.wz-page-title--sr) {
+  /* page header like Devices and Zones */
+  .setup-wizard-page > .wz-page-title {
     position: static;
     height: auto;
     padding: 0;

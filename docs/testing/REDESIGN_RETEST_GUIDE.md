@@ -2584,25 +2584,95 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T104 — Einstellungen in der Assistenten-Auswahl, Diagnose springt zum Lautsprecher
+### T104 — Diagnose springt zum Lautsprecher
 
 | | |
 |---|---|
-| **Was wurde geändert** | Im Einrichtungs-Assistenten steht nach der Wahl eines Lautsprechers zwischen „Setup-Assistent“ und „Wiederherstellen“ eine dritte Karte „Lautsprecher-Einstellungen“. Zahnrad → „Diagnose“ öffnet die Diagnose, scrollt zum gewählten Lautsprecher und hebt ihn hervor; der Link oben heißt dann „Zurück zu <Name>“ statt „Info“. |
-| **Altes Verhalten** | Die Auswahl hatte nur zwei Karten; die Diagnose öffnete immer oben. |
-| **Vorher** | Mindestens zwei Lautsprecher (für die Diagnose). |
+| **Was wurde geändert** | Zahnrad → „Diagnose“ öffnet die Diagnose, scrollt zum gewählten Lautsprecher und hebt ihn hervor; der Link oben heißt dann „Zurück zu <Name>“ statt „Info“. (Die frühere dritte Karte „Lautsprecher-Einstellungen“ in der Assistenten-Auswahl gibt es nicht mehr: die ganze Auswahlseite ist entfallen, siehe T121.) |
+| **Altes Verhalten** | Die Diagnose öffnete immer oben. |
+| **Vorher** | Mindestens zwei Lautsprecher. |
 
 **Schritte**
-1. Den Einrichtungs-Assistenten öffnen, einen Lautsprecher wählen.
-2. Die Karte „Lautsprecher-Einstellungen“ antippen.
-3. Auf „Geräte“ beim unteren Lautsprecher Zahnrad → „Diagnose“.
+1. Auf „Geräte“ beim unteren Lautsprecher Zahnrad → „Diagnose“.
+2. „Zurück zu <Name>“ antippen.
+3. Über „Info“ → „Diagnose“ öffnen.
 
 **Erwartet**
-- Schritt 1: Drei Karten in der Reihenfolge Setup, Einstellungen, Wiederherstellen; bei 320 px ohne seitliches Scrollen. Darüber steht „Zurück zu <Name>“ (auch später in der Einrichtung und beim Wiederherstellen).
-- Schritt 2: Die Einstellungsseite dieses Lautsprechers öffnet sich (T101).
-- Schritt 3: Die Diagnose steht beim gewählten Lautsprecher, sein Abschnitt ist hervorgehoben. Oben steht „Zurück zu <Name>“ und führt zu diesem Lautsprecher auf „Geräte“. Über „Info“ → „Diagnose“ geöffnet steht dort weiter „Info“.
+- Schritt 1: Die Diagnose steht beim gewählten Lautsprecher, sein Abschnitt ist hervorgehoben. Oben steht „Zurück zu <Name>“.
+- Schritt 2: „Geräte“ mit diesem Lautsprecher.
+- Schritt 3: Oben steht weiter „Info“.
 
-**Automatisch:** `apps/frontend/tests/unit/WizardChoice.test.tsx`, `apps/frontend/tests/unit/pages/SetupWizard.test.tsx`, `apps/frontend/src/pages/Diagnostics.test.tsx`, `apps/frontend/src/components/BackToDevice.test.tsx`.
+**Automatisch:** `apps/frontend/src/pages/Diagnostics.test.tsx`, `apps/frontend/src/components/BackToDevice.test.tsx`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T121 — Keine Auswahlseite mehr: jeder Zahnrad-Punkt führt direkt ans Ziel
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Seite „Was möchten Sie tun?“ mit den Karten „Setup-Assistent“, „Lautsprecher-Einstellungen“ und „Wiederherstellungs-Assistent“ ist entfernt. Zahnrad → „Einrichtung starten“ öffnet sofort den ersten Schritt der Einrichtung („USB-Stick vorbereiten“), „Wiederherstellen“ sofort die Wahl der Wiederherstellungsart. Wer den Assistenten ohne Zahnrad öffnet (z. B. „Manuell einrichten“ auf der Startseite ohne gefundene Lautsprecher, alte Lesezeichen), landet ebenfalls direkt in der Einrichtung des zuletzt gewählten bzw. ersten Lautsprechers. „Zurück“ im ersten Schritt der Wiederherstellung führt zurück auf „Geräte“ zu diesem Lautsprecher (früher zur Auswahlseite). |
+| **Altes Verhalten** | Ohne `mode` in der Adresse erschien zuerst die Auswahlseite mit drei Karten; „Zurück“ in der Wiederherstellung führte dorthin. |
+| **Vorher** | Ein Lautsprecher, Handy (320 px) und Desktop. Nichts wird am Lautsprecher gestartet. |
+
+**Schritte**
+1. Auf „Geräte“ Zahnrad → „Einrichtung starten“.
+2. Oben „Zurück zu <Name>“ antippen. Dann Zahnrad → „Wiederherstellen“.
+3. Unten „Zurück“ antippen.
+4. In der Adresszeile `/setup-wizard` (ohne weitere Angaben) öffnen.
+
+**Erwartet**
+- Schritt 1: Sofort „USB-Stick vorbereiten“ mit Fortschrittsleiste; keine Seite „Was möchten Sie tun?“.
+- Schritt 2: Sofort „Wiederherstellungstyp wählen“ mit „Saubere Wiederherstellung“ und „Aus Backup wiederherstellen“.
+- Schritt 3: „Geräte“, derselbe Lautsprecher ist ausgewählt. Nichts wurde wiederhergestellt.
+- Schritt 4: Direkt „USB-Stick vorbereiten“ für den zuletzt gewählten Lautsprecher; kein seitliches Scrollen bei 320 px.
+
+**Automatisch:** `apps/frontend/tests/unit/pages/SetupWizard.test.tsx`, `apps/frontend/tests/e2e/restore-wizard.cy.ts`, `apps/frontend/tests/e2e/wizard-full-flow.cy.ts`. Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts` (noch nicht gelaufen), angepasst: `wizard-pairing.spec.ts`, `restore-clean.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T122 — Uhrzeit des Lautsprechers von Hand stellen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Auf der Seite „Lautsprecher-Einstellungen“ (Karte „Uhr“) gibt es unter „Uhrzeit stellen“ / „Mit OCT abgleichen“ die neue Zeile „Von Hand stellen“: Felder „Datum“ und „Uhrzeit“ (Stunde : Minute) und der Knopf „Stellen“. Vorbelegt ist die Uhrzeit, die der Lautsprecher gerade meldet. Nach „Stellen“ schreibt OCT Datum und Uhrzeit auf den Lautsprecher, liest sie zurück und zeigt kurz „Gespeichert“; die Zeile darüber zeigt dann „Am Lautsprecher: <neue Uhrzeit>“. Ein leeres Datum oder ein Jahr außerhalb 2000–2099 wird nicht gesendet; unter den Feldern steht „Bitte ein Datum von 2000 bis 2099 wählen“. Übernimmt der Lautsprecher die Zeit nicht, erscheint der Fehler mit „Erneut versuchen“. |
+| **Altes Verhalten** | Die Uhr ließ sich nur mit „Mit OCT abgleichen“ auf die Zeit des OCT-Servers stellen. |
+| **Vorher** | Ein Lautsprecher mit Display (SoundTouch 20/30 oder Wave). |
+
+**Schritte**
+1. Zahnrad → „Lautsprecher-Einstellungen“, Karte „Uhr“ ansehen.
+2. Datum leeren (oder 31.12.1999 eingeben) und „Stellen“ tippen.
+3. Datum 24.12.2026, Uhrzeit 18 : 30 wählen, „Stellen“ tippen. Display des Lautsprechers ansehen.
+4. „Mit OCT abgleichen“ tippen.
+5. Lautsprecher vom Strom trennen, Seite neu laden.
+
+**Erwartet**
+- Schritt 1: „Von Hand stellen“ mit Datum, Stunde, Minute und „Stellen“; vorbelegt mit der Uhrzeit des Lautsprechers. Bei 320 px stehen die Felder untereinander, nichts ragt heraus.
+- Schritt 2: Rot umrandetes Datum und der Satz „Bitte ein Datum von 2000 bis 2099 wählen“; am Lautsprecher ändert sich nichts.
+- Schritt 3: Im Knopf kurz „Wird gestellt …“, danach „Gespeichert“; oben „Am Lautsprecher: 18:30“; das Display zeigt 18:30.
+- Schritt 4: Die Uhr springt zurück auf die aktuelle Zeit.
+- Schritt 5: Gelber Hinweis, alle Felder und Knöpfe gesperrt.
+
+**Automatisch:** `apps/frontend/src/pages/SpeakerSettings.test.tsx`, `apps/frontend/src/api/speakerSettings.test.ts`, `apps/backend/tests/unit/devices/test_speaker_settings_service.py`, `apps/backend/tests/unit/devices/api/test_settings_routes.py`, `apps/backend/tests/unit/devices/test_settings_client.py`. Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T123 — Zeichen am Zahnrad: kleiner, mit Abstand zum Rand
+
+| | |
+|---|---|
+| **Was wurde geändert** | Das Zeichen am Zahnrad ist ein Kreis von 16 px (vorher 20 px) mit einem schlichten Symbol von 10 px, das auf allen Seiten 3 px Abstand zum Kreisrand hält. Statt gerahmter Symbole (Kreis im Kreis, Dreieck im Kreis) stehen dort nur noch „!“ (Einrichtung nötig, alte Einrichtung), „×“ (fehlgeschlagen), Sanduhr (läuft), „?“ (unbekannt) und WLAN-aus (nicht erreichbar). Ein schmaler Ring in Kartenfarbe trennt es vom Zahnrad. Im Menü selbst bleiben die bisherigen Symbole. |
+| **Altes Verhalten** | 20-px-Kreis mit 12-px-Symbol, das fast bis an den Rand reichte; gerahmte Symbole wirkten wuchtig. |
+| **Vorher** | Lautsprecher in verschiedenen Zuständen (z. B. einer nicht eingerichtet, einer vom Strom getrennt). Handy (320 px) und Desktop; unter Windows zusätzlich „Kontrastdesign“ einschalten. |
+
+**Schritte**
+1. Auf „Geräte“ die Zahnräder der Lautsprecher nacheinander ansehen (nah heranzoomen).
+2. Mit eingeschaltetem Kontrastdesign wiederholen.
+
+**Erwartet**
+- Schritt 1: Jedes Zeichen ist klein und ruhig; das Symbol berührt den Kreisrand nicht und sitzt mittig. Ein eingerichteter Lautsprecher hat kein Zeichen.
+- Schritt 2: Das Zeichen bleibt als umrandeter Kreis mit Symbol sichtbar.
+
+**Automatisch:** `apps/frontend/src/components/DeviceGearMenu.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts` (misst Kreis, Symbol und Abstand; noch nicht gelaufen).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2776,7 +2846,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Die Quellen stehen in einer gemeinsamen Leiste „TuneIn \| Radio-Browser \| Stream \| DLNA“, jede mit Symbol und Name. TuneIn (Funkturm) und Radio-Browser (Funkwellen) haben ähnliche, aber verschiedene Symbole. Die gewählte Quelle ist blau hinterlegt und zeigt einen Haken. Die Leiste ist eine Auswahlgruppe: einmal mit Tab hinein, mit den Pfeiltasten wechseln. Der rosa gestrichelte Rahmen ist weg. |
+| **Was wurde geändert** | Die Quellen stehen in einer gemeinsamen Leiste „TuneIn \| Radio-Browser \| Stream \| DLNA“, jede mit Symbol und Name. TuneIn und Radio-Browser haben dasselbe Radio-Symbol, Stream eine Schallwelle (siehe T117–T118). Die gewählte Quelle ist blau hinterlegt und umrandet und behält ihr Symbol. Die Leiste ist eine Auswahlgruppe: einmal mit Tab hinein, mit den Pfeiltasten wechseln. Der rosa gestrichelte Rahmen ist weg. |
 | **Altes Verhalten** | Einzelne Text-Knöpfe „TuneIn“, „RadioBrowser“, „Stream-URL“, „DLNA“ ohne Symbole, mit gestricheltem Rahmen; auf dem Handy zwei Zeilen. |
 | **Vorher** | Ein Lautsprecher in der Liste. |
 
@@ -2788,7 +2858,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Erwartet**
 - Alle vier Quellen passen nebeneinander; kein Name ist abgeschnitten („Radio-Browser“ darf umbrechen); Schrift gut lesbar.
-- Die gewählte Quelle hat einen Haken statt ihres Symbols; der Inhalt darunter wechselt.
+- Die gewählte Quelle ist blau hinterlegt und umrandet und behält ihr Symbol; der Inhalt darunter wechselt.
 - Pfeiltasten wechseln die Quelle; ein Tab verlässt die Leiste.
 - Im Kontrastmodus ist die gewählte Quelle deutlich umrandet.
 
@@ -2877,6 +2947,91 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Ohne Adresse ist „Speichern“ gesperrt; danach landet der Stream im Preset und der Dialog schließt.
 
 **Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`, `RadioSearch.play.test.tsx`. Hardware: nicht nötig (nur Beschriftung).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T117 — Quellenleiste: die gewählte Quelle behält ihr Symbol
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die gewählte Quelle in der Leiste „TuneIn \| Radio-Browser \| Stream \| DLNA“ zeigt weiter ihr eigenes Symbol. Sie ist blau hinterlegt und blau umrandet; im Windows-Kontrastmodus ist sie in der Systemfarbe hinterlegt und dick umrandet. |
+| **Altes Verhalten** | Das Symbol der gewählten Quelle wurde durch einen Haken ersetzt. |
+| **Vorher** | Ein Lautsprecher in der Liste. |
+
+**Schritte**
+1. Auf der Gerätekarte „Durchsuchen“ antippen.
+2. Nacheinander „TuneIn“, „Radio-Browser“, „Stream“, „DLNA“ antippen.
+3. Unter Windows den Kontrastmodus einschalten und Schritt 2 wiederholen.
+
+**Erwartet**
+- Es erscheint nie ein Haken; jede Quelle zeigt immer ihr eigenes Symbol.
+- Die gewählte Quelle ist klar zu erkennen (Hintergrund und Rahmen), auch im Kontrastmodus.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T118 — Quellenleiste: ein Radio-Symbol für beide Senderdienste, Schallwelle für Stream
+
+| | |
+|---|---|
+| **Was wurde geändert** | TuneIn und Radio-Browser zeigen dasselbe Radio-Symbol (das bisherige von Radio-Browser). „Stream“ zeigt eine Schallwelle (senkrechte Balken) statt zweier Kettenglieder. |
+| **Altes Verhalten** | TuneIn hatte einen Funkturm, Radio-Browser Funkwellen, Stream zwei Kettenglieder. |
+| **Vorher** | Wie T117. |
+
+**Schritte**
+1. „Durchsuchen“ öffnen und die Symbole der vier Quellen ansehen (320 px und Computer).
+
+**Erwartet**
+- TuneIn und Radio-Browser haben das gleiche Symbol; Stream hat die Schallwelle; DLNA den Server.
+- Alle vier Quellen passen nebeneinander; kein Name ist abgeschnitten.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T119 — Medienserver: Unterordner zeigen ihre Größe
+
+| | |
+|---|---|
+| **Was wurde geändert** | Unter dem Namen eines Unterordners steht jetzt, wie viel er enthält: bei Alben „12 Titel“, bei anderen Ordnern „5 Einträge“ (dort zählt der Server auch Unterordner mit, deshalb nicht „Titel“). Meldet der Server keine Zahl, bleibt die Zeile wie bisher einzeilig. Der Bildschirmleser liest die Zahl nach dem Ordnernamen vor. |
+| **Altes Verhalten** | Unterordner zeigten nur ihren Namen; die Zahl gab es nur in der Zeile „Ganzer Ordner“. |
+| **Vorher** | Ein eingerichteter Medienserver mit Ordnern und Alben (z. B. Musik > Alben). |
+
+**Schritte**
+1. „Durchsuchen“ > DLNA > Server öffnen; durch die Ordner bis zu einer Liste von Alben gehen.
+2. Die zweite Zeile unter den Ordnernamen ansehen; einen Ordner öffnen und die Zahl vergleichen.
+
+**Erwartet**
+- Alben zeigen „N Titel“ (1 Titel / 12 Titel); andere Ordner „N Einträge“ (1 Eintrag).
+- Die Zahl stimmt mit dem Inhalt des geöffneten Ordners überein.
+- Bei einem Server ohne Zahlen fehlt die zweite Zeile, es steht nichts Falsches da.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`, `apps/backend/tests/unit/dlna/test_routes.py`, `apps/backend/tests/integration/test_api_contract.py`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T120 — Medienserver auf dem Handy: Pfadzeile sauber gekürzt, Suchbereich nebeneinander
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Pfadzeile über der Liste schneidet nichts mehr hart ab: zu lange Namen enden mit „…“, der volle Name steht im Tooltip. Zuerst wird der aktuelle Ordner und der Servername gekürzt, kurze Ordnernamen („Musik“) bleiben ganz. Jedes Pfadstück ist mindestens fingergroß (44 px). „In diesem Ordner“ und „Ganze Bibliothek“ unter „Suchen in“ stehen auch bei 320 px nebeneinander. |
+| **Altes Verhalten** | Bei 320 px war der aktuelle Ordner ohne „…“ abgeschnitten (z. B. „Albums mit e“), Zwischenstücke zeigten nur „S…“ und waren schmaler als ein Finger; die beiden Suchbereiche standen untereinander. |
+| **Vorher** | Ein eingerichteter Medienserver mit mindestens drei Ordnerebenen und langen Ordnernamen. |
+
+**Schritte**
+1. Handy hochkant (320 px), „Durchsuchen“ > DLNA > Server öffnen.
+2. Drei Ordnerebenen tief gehen, möglichst in einen Ordner mit langem Namen.
+3. Die Pfadzeile ansehen; am Computer mit der Maus über ein gekürztes Pfadstück fahren.
+4. Ein Pfadstück antippen.
+5. Unter dem Filterfeld „Suchen in“ ansehen.
+
+**Erwartet**
+- Gekürzte Namen enden mit „…“; nichts ist mitten im Buchstaben abgeschnitten; der Tooltip zeigt den vollen Namen.
+- Das Antippen trifft zuverlässig und springt in diesen Ordner.
+- „In diesem Ordner“ und „Ganze Bibliothek“ stehen in einer Zeile nebeneinander; nichts ragt über den Rand.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

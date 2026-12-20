@@ -703,13 +703,8 @@
       "done": "Klart"
     },
     "choice": {
-      "title": "Vad vill du göra?",
       "setup_title": "Installationsguide",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Återställningsguide",
-      "restore_desc": "Ångra alla OCT-ändringar och återställ fabriksinställningarna",
-      "settings_title": "Högtalarinställningar",
-      "settings_desc": "Språk, klocka, ljud och Bluetooth för den här högtalaren"
+      "restore_title": "Återställningsguide"
     },
     "restore_choice": {
       "title": "Välj återställningstyp",
@@ -1506,7 +1501,9 @@
       "flacNotice": "Högtalaren spelar bara FLAC som 8- eller 16-bitars stereo upp till 48 kHz. Konvertera spåret på medieservern eller välj ett annat.",
       "loaded": "{{loaded}} av {{total}} poster inlästa",
       "trackCount_one": "{{count}} spår",
-      "trackCount_other": "{{count}} spår"
+      "trackCount_other": "{{count}} spår",
+      "entryCount_one": "{{count}} objekt",
+      "entryCount_other": "{{count}} objekt"
     },
     "search": {
       "clear": "Rensa sökfältet",
@@ -1876,7 +1873,15 @@
       "timeHint": "På högtalaren: {{time}}",
       "timeUnknown": "Högtalarens tid kan inte läsas",
       "sync": "Synka med OCT",
-      "syncing": "Ställer in …"
+      "syncing": "Ställer in …",
+      "manual": "Ställ in manuellt",
+      "manualHint": "Ange datum och tid själv",
+      "date": "Datum",
+      "timeOfDay": "Tid",
+      "hour": "Timme",
+      "minute": "Minut",
+      "set": "Ställ in",
+      "dateInvalid": "Välj ett datum från 2000 till 2099"
     },
     "level": {
       "bass": {

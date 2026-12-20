@@ -22,16 +22,25 @@ type DisplayStatus =
 
 type Tone = "ok" | "warn" | "fail" | "run" | "unk" | "off";
 
-/** Every state has its own icon (never colour alone); "configured" has no badge on the gear. */
-const STATUS: Record<DisplayStatus, { tone: Tone; icon: (size: number) => ReactElement }> = {
-  configured: { tone: "ok", icon: Icon.CircleCheck },
-  unconfigured: { tone: "warn", icon: Icon.Alert },
-  outdated: { tone: "warn", icon: Icon.Alert },
-  failed: { tone: "fail", icon: Icon.CircleX },
-  pending: { tone: "run", icon: Icon.Hourglass },
-  unknown: { tone: "unk", icon: Icon.CircleHelp },
-  offline: { tone: "off", icon: Icon.WifiOff },
+type Glyph = (size: number) => ReactElement;
+
+/**
+ * Every state has its own icon (never colour alone); "configured" has no badge on the gear.
+ * `icon` is the framed status icon of the menu head; `glyph` is its bare form for the small
+ * badge on the gear, where a framed icon (circle in a circle) would be too busy.
+ */
+const STATUS: Record<DisplayStatus, { tone: Tone; icon: Glyph; glyph: Glyph }> = {
+  configured: { tone: "ok", icon: Icon.CircleCheck, glyph: Icon.Check },
+  unconfigured: { tone: "warn", icon: Icon.Alert, glyph: Icon.Exclamation },
+  outdated: { tone: "warn", icon: Icon.Alert, glyph: Icon.Exclamation },
+  failed: { tone: "fail", icon: Icon.CircleX, glyph: Icon.X },
+  pending: { tone: "run", icon: Icon.Hourglass, glyph: Icon.Hourglass },
+  unknown: { tone: "unk", icon: Icon.CircleHelp, glyph: Icon.Question },
+  offline: { tone: "off", icon: Icon.WifiOff, glyph: Icon.WifiOff },
 };
+
+/** Glyph size in the gear badge: 16 px disc, 3 px inset on every side (see DeviceGearMenu.css). */
+const BADGE_GLYPH = 10;
 
 const VALID = new Set<string>(Object.keys(STATUS));
 
@@ -54,7 +63,7 @@ export default function DeviceGearMenu({
   const menuId = useId();
   const status: DisplayStatus =
     setupStatus && VALID.has(setupStatus) ? (setupStatus as DisplayStatus) : "unknown";
-  const { tone, icon } = STATUS[status];
+  const { tone, icon, glyph } = STATUS[status];
   const statusTitle = t(`deviceMenu.status.${status}.title`);
   const gearLabel =
     status === "configured"
@@ -151,7 +160,7 @@ export default function DeviceGearMenu({
         {Icon.Settings(22)}
         {status !== "configured" && (
           <span className={`gm-badge gm-badge--${tone}`} aria-hidden="true">
-            {icon(12)}
+            {glyph(BADGE_GLYPH)}
           </span>
         )}
       </button>

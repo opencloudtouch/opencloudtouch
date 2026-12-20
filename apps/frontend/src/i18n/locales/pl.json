@@ -703,13 +703,8 @@
       "done": "Gotowe"
     },
     "choice": {
-      "title": "Co chcesz zrobić?",
       "setup_title": "Kreator konfiguracji",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Kreator przywracania",
-      "restore_desc": "Cofnij wszystkie zmiany OCT i przywróć stan fabryczny",
-      "settings_title": "Ustawienia głośnika",
-      "settings_desc": "Język, zegar, dźwięk i Bluetooth tego głośnika"
+      "restore_title": "Kreator przywracania"
     },
     "restore_choice": {
       "title": "Wybierz typ przywracania",
@@ -1506,7 +1501,9 @@
       "flacNotice": "Głośnik odtwarza FLAC tylko jako 8- lub 16-bitowe stereo do 48 kHz. Przekonwertuj utwór na serwerze multimediów lub wybierz inny.",
       "loaded": "Wczytano {{loaded}} z {{total}} pozycji",
       "trackCount_one": "Utwory: {{count}}",
-      "trackCount_other": "Utwory: {{count}}"
+      "trackCount_other": "Utwory: {{count}}",
+      "entryCount_one": "Elementy: {{count}}",
+      "entryCount_other": "Elementy: {{count}}"
     },
     "search": {
       "clear": "Wyczyść pole wyszukiwania",
@@ -1876,7 +1873,15 @@
       "timeHint": "Na głośniku: {{time}}",
       "timeUnknown": "Nie można odczytać godziny głośnika",
       "sync": "Zsynchronizuj z OCT",
-      "syncing": "Ustawianie …"
+      "syncing": "Ustawianie …",
+      "manual": "Ustaw ręcznie",
+      "manualHint": "Wpisz datę i godzinę samodzielnie",
+      "date": "Data",
+      "timeOfDay": "Godzina",
+      "hour": "Godzina",
+      "minute": "Minuta",
+      "set": "Ustaw",
+      "dateInvalid": "Wybierz datę od 2000 do 2099"
     },
     "level": {
       "bass": {

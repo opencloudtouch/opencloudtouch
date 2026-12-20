@@ -264,10 +264,10 @@ vi.mock("../../../src/components/wizard/Step9Completion", () => ({
   ),
 }));
 
-vi.mock("../../../src/components/wizard/WizardChoice", () => ({
-  default: ({ onSelectSetup }: { onSelectSetup: () => void; onSelectRestore: () => void }) => (
-    <div data-testid="wizard-choice">
-      <button onClick={onSelectSetup}>Setup wählen</button>
+vi.mock("../../../src/components/wizard/RestoreChoice", () => ({
+  default: ({ onPrevious }: { onPrevious: () => void }) => (
+    <div data-testid="restore-choice">
+      <button onClick={onPrevious}>Restore zurück</button>
     </div>
   ),
 }));
@@ -337,14 +337,32 @@ describe("SetupWizard (pages/SetupWizard)", () => {
   // -- Direct Wizard Start --
 
   describe("Direct Wizard Start", () => {
-    it("shows WizardChoice initially when devices are available", () => {
+    it("starts the setup flow directly when no mode is given (no choice screen)", () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      expect(screen.getByTestId("wizard-choice")).toBeInTheDocument();
+      expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument();
+      expect(screen.queryByTestId("restore-choice")).not.toBeInTheDocument();
     });
 
-    it("renders ProgressTracker and USB step after selecting setup", async () => {
+    it("starts the setup flow for mode=setup and the restore flow for mode=restore", () => {
+      mockSearchParams = new URLSearchParams("deviceId=ST30-001&mode=setup");
+      const { unmount } = renderWizard(<SetupWizard devices={mockDevices} />);
+      expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument();
+      unmount();
+      mockSearchParams = new URLSearchParams("deviceId=ST30-001&mode=restore");
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
+      expect(screen.getByTestId("restore-choice")).toBeInTheDocument();
+      expect(screen.queryByTestId("step2-usb-preparation")).not.toBeInTheDocument();
+    });
+
+    it("Back on the first restore step returns to the selected speaker", () => {
+      mockSearchParams = new URLSearchParams("deviceId=ST30-001&mode=restore");
+      renderWizard(<SetupWizard devices={mockDevices} />);
+      fireEvent.click(screen.getByRole("button", { name: /restore zurück/i }));
+      expect(mockNavigate).toHaveBeenCalledWith("/?device=ST30-001");
+    });
+
+    it("renders ProgressTracker and USB step in setup mode", async () => {
+      renderWizard(<SetupWizard devices={mockDevices} />);
       await waitFor(() => {
         expect(screen.getByTestId("progress-tracker")).toBeInTheDocument();
         expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument();
@@ -354,7 +372,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
     it("translates the tracker labels when the language changes inside the wizard", async () => {
       const original = i18next.language;
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       const labelsBefore = await screen.findByTestId("tracker-labels");
       const before = labelsBefore.textContent;
 
@@ -369,9 +386,8 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       expect(screen.getByTestId("tracker-labels").textContent).toBe(before);
     });
 
-    it("ProgressTracker starts at step 1 after selecting setup", async () => {
+    it("ProgressTracker starts at step 1 in setup mode", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => {
         expect(screen.getByText("Step 1")).toBeInTheDocument();
       });
@@ -383,7 +399,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
   describe("Step Navigation", () => {
     it("advances from USB Preparation to Power Cycle step", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
       await waitFor(() => {
@@ -393,7 +408,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
 
     it("advances from Power Cycle to Backup step", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
       await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
@@ -403,13 +417,12 @@ describe("SetupWizard (pages/SetupWizard)", () => {
       });
     });
 
-    it("offers the way back to the selected speaker on the choice screen and in setup", async () => {
+    it("offers the way back to the selected speaker in setup", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
       const backLink = () =>
         document.querySelector<HTMLAnchorElement>('[data-test="back-to-device"]');
       expect(backLink()).toHaveAttribute("href", "/?device=ST30-001");
       expect(backLink()).toHaveTextContent("Living Room");
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       expect(backLink()).toHaveAttribute("href", "/?device=ST30-001");
     });
@@ -417,7 +430,7 @@ describe("SetupWizard (pages/SetupWizard)", () => {
     it("offers the way back to the speaker in restore mode opened from the gear menu", () => {
       mockSearchParams = new URLSearchParams("deviceId=ST30-001&mode=restore");
       renderWizard(<SetupWizard devices={mockDevices} />);
-      expect(screen.queryByTestId("wizard-choice")).not.toBeInTheDocument();
+      expect(screen.getByTestId("restore-choice")).toBeInTheDocument();
       expect(document.querySelector('[data-test="back-to-device"]')).toHaveAttribute(
         "href",
         "/?device=ST30-001"
@@ -426,7 +439,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
 
     it("shows DeviceInfoHeader with device name", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => {
         expect(screen.getByTestId("device-info-header")).toBeInTheDocument();
         expect(screen.getByText("Living Room")).toBeInTheDocument();
@@ -439,7 +451,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
   describe("handleHostsModified IP propagation", () => {
     const navigateToStep6 = async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
       await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
@@ -483,7 +494,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
   describe("backup path in the summary", () => {
     it("shows the folder of the backup the server reports, not a placeholder", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
       await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
@@ -507,7 +517,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
 
     it("the final button reports the completion to the server and then goes to the speakers after 500 ms", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
       await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
@@ -546,7 +555,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
     const click = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
     const reachConfigStep = async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
-      click(/setup wählen/i);
       await screen.findByTestId("step2-usb-preparation");
       click(/usb prep weiter/i);
       await screen.findByTestId("step3-power-cycle");
@@ -585,7 +593,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
     it("navigates home when skip button is clicked on verification step", async () => {
       renderWizard(<SetupWizard devices={mockDevices} />);
       // Navigate: Choice → USB → Power → Backup → Config → Hosts → Verify
-      fireEvent.click(screen.getByRole("button", { name: /setup wählen/i }));
       await waitFor(() => expect(screen.getByTestId("step2-usb-preparation")).toBeInTheDocument());
       fireEvent.click(screen.getByRole("button", { name: /usb prep weiter/i }));
       await waitFor(() => expect(screen.getByTestId("step3-power-cycle")).toBeInTheDocument());
@@ -613,7 +620,6 @@ describe("SetupWizard (pages/SetupWizard)", () => {
   describe("going back shows each step as it was left", () => {
     const click = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
     const reachBackupStep = async () => {
-      click(/setup wählen/i);
       await screen.findByTestId("step2-usb-preparation");
       click(/usb prep weiter/i);
       await screen.findByTestId("step3-power-cycle");

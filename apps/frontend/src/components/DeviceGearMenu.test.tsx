@@ -39,7 +39,12 @@ describe("DeviceGearMenu", () => {
     "shows a badge and names the state %s",
     (status) => {
       renderGear(status);
-      expect(gear().querySelector(".gm-badge")).not.toBeNull();
+      const badge = gear().querySelector(".gm-badge");
+      expect(badge).not.toBeNull();
+      // A small glyph (10 px) with a fixed inset inside the badge, never the 20 px status icon
+      const glyph = badge!.querySelector("svg")!;
+      expect(glyph).toHaveAttribute("width", "10");
+      expect(glyph).toHaveAttribute("height", "10");
       expect(gear()).toHaveAccessibleName(
         t("deviceMenu.gearWithStatus", { status: t(`deviceMenu.status.${status}.title`) })
       );
