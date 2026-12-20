@@ -2676,6 +2676,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T124 — Auswahl ohne Haken: Chips, Auswahlkarten, Sprachliste
+
+| | |
+|---|---|
+| **Was wurde geändert** | Gewählte Optionen zeigen keinen Haken mehr. Chips (z. B. „24 h“ / „12 h“ in den Lautsprecher-Einstellungen) sind blau getönt mit kräftigerem blauem Rand. Die Auswahlkarten in der Einrichtung (Schritt „Strom trennen“: dauerhaft / vorübergehend) zeigen die Wahl nur über Rahmen und Tönung. In der Sprachauswahl hat die aktive Sprache eine Tönung und links einen blauen Balken. Kontrollkästchen (z. B. Multiroom, Wecker-Lautsprecher) behalten ihren Haken. |
+| **Altes Verhalten** | Gewählte Chips, die Auswahlkarten und die aktive Sprache trugen zusätzlich einen Haken. |
+| **Vorher** | Ein eingerichteter Lautsprecher mit Uhr-Anzeige. Handy (320 px) und Desktop; unter Windows zusätzlich „Kontrastdesign“. |
+
+**Schritte**
+1. Zahnrad → „Lautsprecher-Einstellungen“ → bei „Zeitformat“ zwischen „24 h“ und „12 h“ wechseln.
+2. Sprachauswahl oben rechts öffnen.
+3. Einrichtung bis zum Schritt „Strom trennen“ öffnen und beide Karten nacheinander wählen.
+4. Schritte 1–3 mit Kontrastdesign wiederholen.
+
+**Erwartet**
+- Schritte 1–3: Kein Haken; die Wahl ist an Tönung und Rand (Sprachliste: Balken links) klar erkennbar.
+- Schritt 4: Die Wahl bleibt erkennbar (hervorgehobene Fläche bzw. Rahmen).
+
+**Automatisch:** `apps/frontend/tests/unit/LanguageSelector.test.tsx`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ### T114 — Sleep-Timer: 30/60/90 wählen, Uhrzeit sehen, mit „Start“ stellen
 
 | | |

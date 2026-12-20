@@ -2,7 +2,6 @@ import { useRef, useState, useEffect, useCallback, type KeyboardEvent } from "re
 import { useTranslation } from "react-i18next";
 import "flag-icons/css/flag-icons.min.css";
 import { changeLanguage, UI_LOCALES, LOCALE_CONFIGS, UILocale } from "../i18n";
-import { Icon } from "./Icon";
 import "./LanguageSelector.css";
 
 export default function LanguageSelector() {
@@ -122,9 +121,6 @@ export default function LanguageSelector() {
                 <span className={`fi fi-${config.flag} lang-option-flag`} aria-hidden="true" />
                 <span className="lang-option-name">{config.nativeName}</span>
                 <span className="lang-option-code">{config.shortCode}</span>
-                <span className="lang-option-check" aria-hidden="true">
-                  {isActive && Icon.Check(18)}
-                </span>
               </li>
             );
           })}

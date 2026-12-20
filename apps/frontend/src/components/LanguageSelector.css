@@ -65,8 +65,10 @@
 .lang-option:focus-visible {
   outline-offset: -2px;
 }
+/* active language: tint plus a primary edge on the start side (no check mark) */
 .lang-option--active {
   background: rgba(var(--primary-rgb), 0.15);
+  box-shadow: inset 3px 0 0 var(--primary-color);
   color: var(--color-text-primary);
 }
 .lang-option-name {
@@ -81,12 +83,6 @@
   font-family: var(--font-mono);
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
-}
-.lang-option-check {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--primary-text);
 }
 @media (forced-colors: active) {
   .lang-option--active {

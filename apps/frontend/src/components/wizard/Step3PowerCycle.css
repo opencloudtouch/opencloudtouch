@@ -163,12 +163,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.risk-card-check {
-  flex: none;
-  display: flex;
-  margin-left: auto;
-  color: var(--primary-text);
-}
 .risk-card--permanent.selected .risk-card-icon {
   color: var(--primary-text);
 }
@@ -176,8 +170,7 @@
   border-color: var(--color-success);
   background: rgba(76, 175, 80, 0.1);
 }
-.risk-card--temporary.selected .risk-card-icon,
-.risk-card--temporary.selected .risk-card-check {
+.risk-card--temporary.selected .risk-card-icon {
   color: var(--color-success);
 }
 

@@ -67,20 +67,20 @@ describe("LanguageSelector", () => {
     }
 
     // The "en" option specifically (the mocked i18n.language) should be
-    // marked active and show the checkmark — not just some option.
+    // marked active (tint and edge, no check mark) — not just some option.
     const enOption = options.find(
       (o) => o.textContent?.includes("English") || o.textContent?.includes("EN")
     );
     expect(enOption).toBeDefined();
     expect(enOption).toHaveAttribute("aria-selected", "true");
-    expect(enOption?.querySelector(".lang-option-check")).not.toBeNull();
-    expect(enOption?.querySelector(".lang-option-check svg")).not.toBeNull();
+    expect(enOption).toHaveClass("lang-option--active");
+    expect(enOption?.querySelector("svg")).toBeNull();
 
-    // No other option should be marked active or show the checkmark.
+    // No other option should be marked active.
     const otherOptions = options.filter((o) => o !== enOption);
     for (const option of otherOptions) {
       expect(option).toHaveAttribute("aria-selected", "false");
-      expect(option.querySelector(".lang-option-check svg")).toBeNull();
+      expect(option).not.toHaveClass("lang-option--active");
     }
   });
 

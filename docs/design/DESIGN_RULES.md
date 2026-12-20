@@ -61,6 +61,7 @@ Every data view has five states, designed up front: loading, empty, ready, error
 - Cards group one subject. Do not nest cards in cards; use a divider or a nested panel (`radius-md`, `bg-tertiary`).
 - A setting row: label and consequence on the left, the control on the right, aligned across rows.
 - Chips and badges carry an icon or a word, never only a dot.
+- A selected chip, segment, selection card or list option shows no check mark: it is marked by a tint plus a stronger primary edge (in forced colours: Highlight). Only checkboxes carry a check.
 - Menus and dialogs close on Esc and outside click, return focus to their trigger, and trap focus when modal.
 
 ## 5. Copy
