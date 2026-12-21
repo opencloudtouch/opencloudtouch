@@ -121,18 +121,19 @@ button.dlb-crumb:hover {
   width: 40px;
   height: 40px;
   flex: none;
+  align-self: center;
   border-radius: 4px;
   object-fit: cover;
 }
-/* No art: the note (track) or folder icon sits in front of both text lines and spans their
-   height; name and secondary line stack in one aligned column to its right. */
+/* No art: the note (track) or folder icon takes the art's 40 px column, spans the height of
+   both text lines, and name and secondary line stack in one aligned column to its right. */
 .dlb-kind {
   display: inline-flex;
   flex: none;
   align-self: stretch;
   align-items: center;
   justify-content: center;
-  width: 24px;
+  width: 40px;
   color: var(--color-text-secondary);
 }
 .dlb-text {

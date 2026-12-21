@@ -499,6 +499,25 @@ describe("DlnaBrowser", () => {
     expect(container.querySelector(".dlb-kind")).not.toBeNull();
   });
 
+  it("a folder with cover shows the cover in place of the folder icon, never both", async () => {
+    vi.mocked(api.browseDlna).mockResolvedValue(
+      page([
+        { ...track("f1", "With art"), is_container: true, album_art_url: "http://nas/a.jpg" },
+        { ...track("f2", "Without art"), is_container: true },
+      ])
+    );
+    const { container } = setupWithContainer();
+    await screen.findByText("With art");
+    const rows = container.querySelectorAll(".dlb-row");
+    // one media column per row: the cover inside the folder button, no extra icon
+    expect(rows[0]!.querySelectorAll("img.dlb-cover")).toHaveLength(1);
+    expect(rows[0]!.querySelectorAll(".dlb-kind")).toHaveLength(0);
+    const withArt = screen.getByRole("button", { name: "Open folder With art" });
+    expect(withArt.firstElementChild).toHaveClass("dlb-cover");
+    expect(rows[1]!.querySelectorAll("img.dlb-cover")).toHaveLength(0);
+    expect(rows[1]!.querySelectorAll(".dlb-kind")).toHaveLength(1);
+  });
+
   it("puts the note or folder icon in front of the text column of every row", async () => {
     vi.mocked(api.browseDlna).mockResolvedValue(
       page([track("t1", "Song"), { ...track("f1", "A very long folder name"), is_container: true }])

@@ -2698,6 +2698,25 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T125 — Medienserver: Ordner mit Cover zeigen nur das Cover, Namen bündig
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jede Zeile hat eine Bild-Spalte von 40 px: das Cover, wenn der Medienserver eins liefert, sonst das Ordner- bzw. Noten-Symbol. Namen und zweite Zeile beginnen dadurch in allen Zeilen an derselben Stelle. |
+| **Altes Verhalten** | Ordner mit Cover zeigten Cover **und** Ordner-Symbol nebeneinander; ihre Namen standen weiter rechts als die der Ordner ohne Cover. |
+| **Vorher** | Ein Medienserver mit Alben, von denen einige ein Cover haben (z. B. „Albums“-Ansicht). Handy (320 px). |
+
+**Schritte**
+1. Lautsprecher → Preset belegen → DLNA → in einen Ordner mit Alben wechseln, in dem einige Alben ein Cover haben.
+
+**Erwartet**
+- Alben mit Cover zeigen nur das Cover, ohne Ordner-Symbol daneben.
+- Alle Namen („00-20 Best Movie Soundtracks“, „00-40 Licks“ …) und die Zeile „N Titel“ beginnen bündig untereinander.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx` („a folder with cover shows the cover …“).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ### T114 — Sleep-Timer: 30/60/90 wählen, Uhrzeit sehen, mit „Start“ stellen
 
 | | |
