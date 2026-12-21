@@ -2829,6 +2829,46 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T131 — Uhrzeit: richtiger Monat, Abgleich mit OCT klappt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Lautsprecher zählt Monate ab 0 (Dezember = 11). OCT las und schrieb den Monat bisher ab 1: Die Vorbelegung zeigte den Vormonat (21.11. statt 21.12.), „Mit OCT abgleichen“ und das Stellen eines Datums im richtigen Monat scheiterten mit „Der Lautsprecher hat den Wert nicht übernommen“, und ein Stellen im (falschen) Vormonat meldete „Gespeichert“, ohne etwas zu ändern. Jetzt rechnet OCT den Monat in beide Richtungen um. |
+| **Altes Verhalten** | Siehe oben (beobachtet an „Mimis Box“, SoundTouch Portable). |
+| **Vorher** | Ein Lautsprecher mit Uhr (z. B. SoundTouch Portable oder ST 20). Datum am Handy prüfen. |
+
+**Schritte**
+1. Zahnrad → „Lautsprecher-Einstellungen“ → Karte „Uhr“: unter „Von Hand stellen“ das vorbelegte Datum ansehen.
+2. „Mit OCT abgleichen“ tippen.
+3. Unter „Von Hand stellen“ eine Uhrzeit 10 Minuten später wählen, „Stellen“ tippen und das Display des Lautsprechers ansehen.
+4. Wieder „Mit OCT abgleichen“.
+
+**Erwartet**
+- Schritt 1: Das Datum ist das heutige (richtiger Monat).
+- Schritt 2: „Gespeichert“, kein Fehler; „Am Lautsprecher“ zeigt die aktuelle Uhrzeit.
+- Schritt 3: „Gespeichert“; das Display zeigt die neue Uhrzeit.
+- Schritt 4: Die Uhrzeit ist wieder die aktuelle.
+
+**Automatisch:** `apps/backend/tests/unit/devices/test_settings_client.py` („test_clock_month_is_zero_based_both_ways“). Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T132 — Medienserver: Ordnernamen so hell wie Titel
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ordnernamen haben dieselbe Helligkeit wie Titelnamen; grau ist nur noch die zweite Zeile („12 Titel“, Interpret). |
+| **Altes Verhalten** | Ordnernamen waren grau wie die zweite Zeile, Titelnamen weiß. |
+| **Vorher** | Ein Medienserver mit Ordnern und Titeln in einer Liste. |
+
+**Schritte**
+1. Preset belegen → DLNA → einen Ordner öffnen, der Unterordner und Titel enthält; die Suche „Ganze Bibliothek“ mit einem Ordner-Treffer ausprobieren.
+
+**Erwartet**
+- Ordner- und Titelnamen gleich hell; „N Titel“ / „N Einträge“ und der Interpret gleich grau.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ### T114 — Sleep-Timer: 30/60/90 wählen, Uhrzeit sehen, mit „Start“ stellen
 
 | | |

@@ -168,6 +168,9 @@ button.dlb-crumb:hover {
   padding-inline-start: 0;
   padding-inline-end: var(--space-xs);
   gap: var(--space-md);
+  /* the folder name is the row's name, as bright as a track title (btn-ghost would grey it);
+     only the second line stays secondary */
+  color: var(--color-text-primary);
 }
 .dlb-row button.dlb-title .dlb-text {
   justify-content: center;
