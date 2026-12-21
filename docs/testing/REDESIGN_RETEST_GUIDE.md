@@ -2717,6 +2717,118 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T126 — Lautsprecher-Einstellungen: „antwortet nicht“ nur, wenn der Lautsprecher wirklich weg ist
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT fragt die Einstellungen des Lautsprechers nicht mehr alle gleichzeitig ab, sondern höchstens zwei auf einmal. Zuerst prüft OCT mit einer einzigen Abfrage (`/info`), ob der Lautsprecher antwortet. Nur wenn diese Abfrage scheitert, zeigt die Seite „Der Lautsprecher antwortet nicht“. Antwortet danach eine einzelne Einstellung nicht (Zeitüberschreitung, Verbindung abgebrochen), gilt nur diese Einstellung als „nicht unterstützt“ und wird ausgeblendet; alles andere erscheint. Einstellungen, die der Lautsprecher in seiner Liste `/supportedURLs` nicht nennt (Balance, Klangregler, Pegel, Audiomodus), fragt OCT gar nicht erst ab. Fällt der Lautsprecher mitten in der Abfrage aus, wird nichts gespeichert. |
+| **Altes Verhalten** | OCT stellte zwölf Abfragen gleichzeitig. Hing auch nur eine davon (z. B. bei der SoundTouch Portable), zeigte die Seite „Der Lautsprecher antwortet nicht“, obwohl der Lautsprecher spielte und auf alles andere reagierte. |
+| **Vorher** | Der Lautsprecher, bei dem der Fehler auftrat (SoundTouch Portable), ist eingeschaltet und spielt oder reagiert in OCT. Zugang zum Log des OCT-Servers (z. B. `docker logs <container>`). |
+
+**Schritte**
+1. Zahnrad → „Lautsprecher-Einstellungen“ öffnen.
+2. Unten auf „Erneut prüfen“ tippen (fragt den Lautsprecher neu ab).
+3. Im Log des OCT-Servers nach Zeilen mit `Speaker settings` suchen (z. B. `docker logs <container> 2>&1 | grep "Speaker settings"`).
+4. Lautsprecher vom Strom trennen, eine Minute warten, Seite neu laden.
+
+**Erwartet**
+- Schritte 1–2: Die Seite zeigt die Einstellungen, die der Lautsprecher kann (mindestens Sprache oder „Automatisch ausschalten“); kein „Der Lautsprecher antwortet nicht“. Das Laden kann einige Sekunden dauern.
+- Schritt 3: Eine Zeile `Speaker settings probe on <IP>: supported …; endpoints not supported: …` nennt, was erkannt wurde und welche Abfragen warum fehlten (z. B. `HTTP 404`, `ReadTimeout`, `… not in /supportedURLs`). Für jede Abfrage, die nicht antwortete, steht zusätzlich `Speaker settings: /<Pfad> on <IP> did not answer (<Fehlerart>), treated as not supported`.
+- Schritt 4: Jetzt erscheint „Der Lautsprecher antwortet nicht“ (bzw. der gelbe Hinweis mit gesperrten Feldern); im Log steht `Speaker settings: /info on <IP> did not answer (…), speaker unreachable`.
+- Bei einem Fehler bitte alle Log-Zeilen mit `Speaker settings` aus Schritt 3 mitschicken.
+
+**Automatisch:** `apps/backend/tests/unit/devices/test_settings_client.py`, `apps/backend/tests/unit/devices/test_speaker_settings_service.py`. Hardware: `apps/frontend/tests/hardware-pw/speaker-settings.spec.ts` („a speaker that answers OCT is not shown as unreachable …“, noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T127 — Zahnrad-Menü: Einträge reagieren auf die Maus
+
+| | |
+|---|---|
+| **Was wurde geändert** | Das Zahnrad-Menü hat jetzt dieselbe Grundfarbe wie die Sprachauswahl oben rechts. Fährt die Maus über einen Eintrag (oder steht die Tastatur-Auswahl darauf), wird die Zeile sichtbar heller hinterlegt, Text und Symbol werden weiß. Im Kontrastmodus von Windows bekommt der Eintrag stattdessen einen Rahmen. |
+| **Altes Verhalten** | Die Zeile wurde beim Überfahren nur minimal heller; der Unterschied war praktisch nicht zu sehen. |
+| **Vorher** | OCT im Browser am Rechner (mit Maus), ein Lautsprecher in der Liste. |
+
+**Schritte**
+1. Auf der Gerätekarte auf das Zahnrad klicken.
+2. Mit der Maus langsam über „Lautsprecher-Einstellungen“, „Wiederherstellen“, „Diagnose“ und „Neu starten“ fahren.
+3. Menü mit Esc schließen, Zahnrad wieder öffnen, mit den Pfeiltasten durch die Einträge gehen.
+
+**Erwartet**
+- Schritt 2: Die Zeile unter der Maus ist deutlich heller hinterlegt (so wie in der Sprachauswahl), Text und Symbol werden weiß; die anderen Zeilen bleiben unverändert.
+- Schritt 3: Der gerade gewählte Eintrag ist genauso hinterlegt und hat zusätzlich den hellblauen Fokusrahmen.
+
+**Automatisch:** `apps/frontend/tests/unit/narrowScreenPolish.test.ts` („gear menu items show hover and focus“). Hardware: `apps/frontend/tests/hardware-pw/narrow-polish.spec.ts` („T127 …“, noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T128 — Obere Navigation auf dem Handy: keine Beschriftung ragt heraus
+
+| | |
+|---|---|
+| **Was wurde geändert** | Bis 480 px Breite zeigt die Navigation nur Symbole; allein der aktive Eintrag trägt seine Beschriftung und wird nie schmaler als diese. Unter 375 px (z. B. 320 px) passt auch die aktive Beschriftung in keiner Sprache neben vier Symbole und die Sprachauswahl; dort zeigt die Navigation nur Symbole, der aktive Eintrag bleibt blau hinterlegt und unterstrichen. Jeder Eintrag nennt seinen Namen als Tooltip und für Screenreader. |
+| **Altes Verhalten** | Bei 320 px ragte die aktive Beschriftung „Einstellungen“ links und rechts über die blaue Fläche hinaus. Zwischen 361 und etwa 460 px standen alle fünf Beschriftungen da und liefen ineinander. |
+| **Vorher** | Handy mit 320 px Breite (oder Browser-Fenster auf 320 px und 383 px verkleinert). |
+
+**Schritte**
+1. Bei 320 px nacheinander „Geräte“, „Zonen“, „Wecker“, „Einstellungen“ und „Info“ antippen.
+2. Dasselbe bei 383 px.
+3. Sprache oben rechts auf „Português (Brasil)“ stellen und Schritt 2 wiederholen; danach zurück auf Deutsch.
+4. Am Rechner mit der Maus kurz auf einem Symbol stehen bleiben.
+
+**Erwartet**
+- Schritt 1: Nur Symbole; der aktive Eintrag ist blau hinterlegt und unterstrichen. Nichts ragt über eine Fläche hinaus, nichts ist abgeschnitten.
+- Schritte 2–3: Nur der aktive Eintrag zeigt seinen Namen („Einstellungen“, „Configurações“) vollständig innerhalb der blauen Fläche; die übrigen Einträge sind Symbole.
+- Schritt 4: Ein Tooltip nennt den Namen des Eintrags.
+
+**Automatisch:** `apps/frontend/tests/unit/narrowScreenPolish.test.ts` („top navigation fits its labels on phones“), `apps/frontend/tests/unit/Navigation.test.tsx` („every entry carries its label as tooltip …“). Hardware: `apps/frontend/tests/hardware-pw/narrow-polish.spec.ts` („T128 …“, noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T129 — Quellendialog: abgeschnittene Namen zeigen den ganzen Text als Tooltip
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jeder Text im Quellendialog, der mit „…“ gekürzt wird, trägt den ganzen Text als Tooltip: Titel und zweite Zeile (Interpret · Album) der Medienserver-Treffer und -Titel, Ordnernamen, die Zeile „Ganzer Ordner · N Titel“, Sendername und Land bei TuneIn/Radio-Browser, Preset-Namen im Fenster „Preset wählen“ und der Interpret in der Preset-Zeile. Ordner-Treffer der Medienserver-Suche haben keinen Pfeil „›“ mehr (wie die Ordner in der Liste), ihr Name bekommt so fast die Breite eines Titels. |
+| **Altes Verhalten** | Die zweite Zeile („MTV Allstars · 20 Ye…“), Land und Sendername hatten keinen Tooltip. Ein Ordner-Treffer mit Cover zeigte zusätzlich einen Pfeil, der Name schrumpfte bei 320 px auf „All I …“. |
+| **Vorher** | Medienserver mit Titeln, deren Name, Interpret oder Album lang ist. OCT im Browser am Rechner mit Maus, Fenster auf 320 px verkleinert (am Handy gibt es keine Tooltips). |
+
+**Schritte**
+1. Gerätekarte → „Durchsuchen“ → DLNA → Medienserver öffnen → „Ganze Bibliothek“ → nach einem Titel suchen, dessen Name lang ist (z. B. „all i want“).
+2. Mit der Maus auf einem gekürzten Titel, dann auf der gekürzten zweiten Zeile stehen bleiben.
+3. Einen Ordner-Treffer (Album) mit Cover ansehen.
+4. Quelle „Radio-Browser“ → nach einem Sender mit langem Namen suchen, auf Name und Land stehen bleiben.
+
+**Erwartet**
+- Schritt 2: Jeweils erscheint ein Tooltip mit dem ganzen Text der Zeile.
+- Schritt 3: Cover, dann der Name (zwei Zeilen), dann „Abspielen“ und „Speichern“; kein Pfeil, der Name ist etwa so breit wie bei den Titeln darunter.
+- Schritt 4: Tooltip mit dem ganzen Sendernamen bzw. Land.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx` („cut-off hit lines keep their whole text as tooltip …“, „shows the artist on its own line …“), `RadioSearch.test.tsx` („result name and country carry …“), `RadioSearch.play.test.tsx`, `PresetRow.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/narrow-polish.spec.ts` („T129 + T130 …“, noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T130 — Medienserver: Knopf „Zu allen Alben“ statt Ordner-Symbol
+
+| | |
+|---|---|
+| **Was wurde geändert** | Der Knopf rechts in der Pfadzeile (neben z. B. „Albums“), der in den Album-Ordner des Medienservers springt, zeigt jetzt ein Album-Symbol (Plattenhülle mit Scheibe, eine zweite Hülle dahinter) statt eines Ordners. Er heißt „Zu allen Alben“ – als Tooltip, für Screenreader und am breiten Bildschirm als Beschriftung. Was er tut, ist unverändert. |
+| **Altes Verhalten** | Ein Ordner-Symbol ohne Tooltip, das wie die Ordner der Liste aussah; am Rechner hieß es „Albumansicht öffnen“. |
+| **Vorher** | Ein Medienserver mit Album-Ordner (z. B. MiniDLNA, Synology). |
+
+**Schritte**
+1. Gerätekarte → „Durchsuchen“ → DLNA → Medienserver öffnen.
+2. Handy (320 px): auf das Symbol rechts in der Pfadzeile schauen; am Rechner mit der Maus darauf stehen bleiben.
+3. Darauf tippen.
+
+**Erwartet**
+- Schritt 2: Album-Symbol statt Ordner; Tooltip „Zu allen Alben“. Am breiten Bildschirm steht „Zu allen Alben“ neben dem Symbol.
+- Schritt 3: Die Liste aller Alben des Servers öffnet sich (wie bisher). Hat der Server keinen Album-Ordner, verschwindet der Knopf (wie bisher).
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaAlbumView.test.tsx` („album button says where it goes …“). Hardware: `apps/frontend/tests/hardware-pw/narrow-polish.spec.ts` („T129 + T130 …“, noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ### T114 — Sleep-Timer: 30/60/90 wählen, Uhrzeit sehen, mit „Start“ stellen
 
 | | |

@@ -49,16 +49,19 @@ export default function AlbumViewButton({
     }
   };
 
+  // Icon only on phones: the tooltip says where it goes, the label stays the accessible name.
+  const label = t("dlna.album.open");
   return (
     <button
       type="button"
       className="btn btn-ghost rs-album"
+      title={label}
       disabled={busy}
       aria-busy={busy}
       onClick={() => void press()}
     >
-      {busy ? <span className="spinner-small" aria-hidden="true" /> : Icon.Folder(18)}
-      <span className="dlb-lbl">{t("dlna.album.open")}</span>
+      {busy ? <span className="spinner-small" aria-hidden="true" /> : Icon.Albums(18)}
+      <span className="dlb-lbl">{label}</span>
     </button>
   );
 }

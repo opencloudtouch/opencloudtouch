@@ -354,6 +354,9 @@ describe("DlnaBrowser", () => {
       expect(title).toHaveClass("dlb-line");
       expect(artist).toHaveClass("dlb-line", "dlb-artist");
       expect(artist.previousElementSibling).toBe(title);
+      // both lines cut off with an ellipsis: the tooltip holds the whole text (T129)
+      expect(title).toHaveAttribute("title", "Song");
+      expect(artist).toHaveAttribute("title", "The Band");
     });
 
     it("loads every remaining page while the filter is set", async () => {
@@ -469,7 +472,7 @@ describe("DlnaBrowser", () => {
     const { container } = setupWithContainer({ navTarget: slot });
     expect(await screen.findByText("Song")).toBeInTheDocument();
     const nav = within(slot).getByRole("navigation", { name: "Folder path" });
-    expect(within(nav).getByRole("button", { name: "Open album view" })).toHaveClass("rs-album");
+    expect(within(nav).getByRole("button", { name: "Go to all albums" })).toHaveClass("rs-album");
     expect(container.querySelector("nav")).toBeNull();
     const filter = container.querySelector(".dlb")!.firstElementChild!;
     expect(filter).toHaveClass("dlb-filter");
@@ -826,6 +829,33 @@ describe("DlnaBrowser", () => {
         screen.queryByText("More hits available – refine your search.")
       ).not.toBeInTheDocument();
       expect(screen.queryByText("Not every field answered in time.")).not.toBeInTheDocument();
+    });
+
+    it("cut-off hit lines keep their whole text as tooltip; a folder hit has no chevron (T129)", async () => {
+      twoLevels();
+      const album: api.DlnaItem = {
+        ...folderItem("a1", "All I Want for Christmas Is You (Deluxe Edition)"),
+        album_art_url: "http://nas/art.jpg",
+      };
+      vi.mocked(api.searchDlna).mockResolvedValue(
+        results([album, hit("h1", "MTV Allstars - Abrakadabra", "f9")])
+      );
+      const { container } = setupWithContainer();
+      await userEvent.click(await screen.findByRole("button", { name: "Open folder Rock" }));
+      await screen.findByText("Inside");
+      await library();
+      await userEvent.type(box(), "all");
+      const where = await screen.findByText("The Band · Live");
+      expect(where).toHaveAttribute("title", "The Band · Live");
+      expect(screen.getByText("MTV Allstars - Abrakadabra")).toHaveAttribute(
+        "title",
+        "MTV Allstars - Abrakadabra"
+      );
+      const open = screen.getByRole("button", { name: `Open folder ${album.title}` });
+      expect(within(open).getByText(album.title)).toHaveAttribute("title", album.title);
+      // one media column (the cover) and no chevron squeezing the name
+      expect(open.querySelectorAll("img.dlb-cover, .dlb-kind")).toHaveLength(1);
+      expect(container.querySelector(".dlb-chev")).toBeNull();
     });
 
     it("switching back to this folder filters it without another search", async () => {

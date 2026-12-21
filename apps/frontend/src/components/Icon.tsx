@@ -504,6 +504,17 @@ export const Icon = {
         <path d="M4 4v16" />
       </>
     ),
+  /** Album sleeve with its disc and a second sleeve behind it: "all albums" (album root). */
+  Albums: (s = 18) =>
+    svg(
+      s,
+      <>
+        <rect width="16" height="16" x="2" y="6" rx="2" />
+        <circle cx="10" cy="14" r="4" />
+        <path d="M10 14h.01" />
+        <path d="M6 2h14a2 2 0 0 1 2 2v14" />
+      </>
+    ),
   Music: (s = 20) =>
     svg(
       s,

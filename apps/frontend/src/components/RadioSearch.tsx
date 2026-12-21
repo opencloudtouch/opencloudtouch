@@ -143,7 +143,7 @@ export function SlotPicker({
               >
                 <span className="pn-slot-no">{n}</span>
                 <span className="pn-slot-name">
-                  <span>{name ?? slotName}</span>
+                  <span title={name ?? slotName}>{name ?? slotName}</span>
                   <span className={name ? "ui-small pn-slot-warn" : "ui-small"}>{state}</span>
                 </span>
                 {name && (
@@ -680,9 +680,14 @@ function SearchResults({
               </span>
             </div>
             <div className="rs-info">
-              <div className="rs-name">{station.name}</div>
+              <div className="rs-name" title={station.name}>
+                {station.name}
+              </div>
               {playMark?.id === station.stationuuid && <PlayingBadge state={playMark.state} />}
-              <div className="rs-country">{station.country}</div>
+              {/* cut off with an ellipsis: the tooltip holds the whole name and country */}
+              <div className="rs-country" title={station.country || undefined}>
+                {station.country}
+              </div>
             </div>
           </>
         );

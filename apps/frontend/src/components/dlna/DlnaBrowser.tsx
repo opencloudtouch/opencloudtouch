@@ -344,9 +344,6 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
               </small>
             )}
           </span>
-          <span className="dlb-chev" aria-hidden="true">
-            {Icon.ChevronRight(18)}
-          </span>
         </button>
       ) : (
         <span className="dlb-title">
@@ -354,7 +351,11 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
             {item.title}
           </span>
           <RowBadge ctx={ctx} id={item.id} />
-          {where && <small className="dlb-line dlb-artist">{where}</small>}
+          {where && (
+            <small className="dlb-line dlb-artist" title={where}>
+              {where}
+            </small>
+          )}
           <Unplayable item={item} />
         </span>
       )}
@@ -415,7 +416,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
               {item.title}
             </span>
             {size && (
-              <small id={sizeId} className="dlb-line dlb-artist">
+              <small id={sizeId} className="dlb-line dlb-artist" title={size}>
                 {size}
               </small>
             )}
@@ -427,7 +428,11 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
             {item.title}
           </span>
           <RowBadge ctx={ctx} id={item.id} />
-          {item.artist && <small className="dlb-line dlb-artist">{item.artist}</small>}
+          {item.artist && (
+            <small className="dlb-line dlb-artist" title={item.artist}>
+              {item.artist}
+            </small>
+          )}
           <Unplayable item={item} />
         </span>
       )}
@@ -799,6 +804,10 @@ function WholeFolder({
 }: Readonly<WholeFolderProps>) {
   const { t } = useTranslation();
   const parentId = path.at(-2)?.object_id ?? "0";
+  const wholeLine =
+    trackCount === undefined
+      ? t("dlna.browser.wholeFolder")
+      : `${t("dlna.browser.wholeFolder")} · ${t("dlna.browser.trackCount", { count: trackCount })}`;
   return (
     <>
       <div className="dlb-row dlb-row--folder" data-play={ctx.rowPlay(current.object_id)}>
@@ -807,10 +816,8 @@ function WholeFolder({
           <span className="dlb-line" title={current.title}>
             {current.title}
           </span>
-          <small className="dlb-line dlb-artist">
-            {trackCount === undefined
-              ? t("dlna.browser.wholeFolder")
-              : `${t("dlna.browser.wholeFolder")} · ${t("dlna.browser.trackCount", { count: trackCount })}`}
+          <small className="dlb-line dlb-artist" title={wholeLine}>
+            {wholeLine}
           </small>
           <RowBadge ctx={ctx} id={current.object_id} />
         </span>

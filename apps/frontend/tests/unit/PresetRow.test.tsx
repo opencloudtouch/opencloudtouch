@@ -209,8 +209,11 @@ describe("PresetRow", () => {
     const line2 = title.nextElementSibling;
     expect(line2).toHaveClass("pr-state");
     const artistEl = line2?.querySelector(".pr-artist");
-    if (artist) expect(artistEl).toHaveTextContent(artist);
-    else expect(artistEl).toBeNull();
+    if (artist) {
+      expect(artistEl).toHaveTextContent(artist);
+      // cut off with an ellipsis: the tooltip holds the whole artist (T129)
+      expect(artistEl).toHaveAttribute("title", artist);
+    } else expect(artistEl).toBeNull();
     if (state === "playing") expect(line2).toHaveTextContent("Playing");
   });
 });
