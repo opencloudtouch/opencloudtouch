@@ -1499,6 +1499,8 @@
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
       "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt.",
       "flacNotice": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Wandle den Titel auf dem Medienserver um oder wähle einen anderen.",
+      "onlyHiResFlac": "Nur Hi-Res-FLAC",
+      "onlyHiResFlacWhy": "Hi-Res-FLAC (über 16 Bit/48 kHz) spielt der Lautsprecher nicht ab.",
       "loaded": "{{loaded}} von {{total}} Einträgen geladen",
       "trackCount_one": "{{count}} Titel",
       "trackCount_other": "{{count}} Titel",

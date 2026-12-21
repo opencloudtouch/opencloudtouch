@@ -23,6 +23,51 @@
 .dlb-row[data-unplayable] .dlb-line:first-child {
   color: var(--color-text-secondary);
 }
+/* A folder of only hi-res FLAC: name muted and cover dimmed like an unplayable track; the
+   second line carries the warning (icon + words, no badge frame) and the reason stays below,
+   always visible, because the notice under a long album list is never scrolled to. */
+.dlb-row[data-unplayable] button.dlb-title .dlb-fname {
+  color: var(--color-text-secondary);
+}
+.dlb-row[data-unplayable] button.dlb-title .dlb-cover,
+.dlb-row--folder[data-unplayable] > .dlb-cover {
+  opacity: 0.6;
+}
+.dlb-row.dlb-row--why {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.dlb-sub {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+}
+.dlb-flac {
+  color: var(--warning-color);
+}
+/* The short folder mark moves to the next line as one piece instead of breaking at its hyphen;
+   below 375 px its column is narrower than the mark, so it may break there. */
+@media (min-width: 375px) {
+  .dlb-flac--keep {
+    white-space: nowrap;
+  }
+}
+.dlb-flac-icon {
+  display: inline-block;
+  margin-inline-end: var(--space-xs);
+  vertical-align: -2px;
+}
+/* Starts under the row's text column (40 px media column + gap), spans to the right edge. */
+.dlb-why {
+  flex-basis: 100%;
+  margin: 0;
+  padding-inline-start: calc(40px + var(--space-md));
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
 /* The folder that was opened from the results, when you come back to them. */
 .dlb-row[data-last-opened] {
   outline: 1px solid var(--ui-control-border);

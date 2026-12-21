@@ -20,6 +20,7 @@ export type DlnaRetestResult = Schemas["DlnaRetestResponse"];
 export type NativeServerList = Schemas["NativeServerList"];
 export type DlnaPresetRequest = Schemas["PresetDlnaRequest"];
 export type PresetResponse = Schemas["PresetResponse"];
+export type FolderPlayability = Schemas["DlnaFolderPlayabilityEntry"]["playability"];
 export type DlnaSaveRequest = Omit<DlnaPresetRequest, "confirm"> & { confirm?: boolean };
 
 export const DLNA_PAGE_SIZE = 50;
@@ -99,6 +100,21 @@ export async function getFirstChildAudio(
     { signal }
   );
   await throwIfNotOk(response, "Failed to check folder content");
+  return response.json();
+}
+
+/** Max. folders per playability request (one browse page); the backend refuses more. */
+export const PLAYABILITY_BATCH = 50;
+
+/** Per folder: "unplayable" when all of its tracks are FLAC the speaker cannot play. */
+export async function getFolderPlayability(
+  serverId: string,
+  objectIds: string[],
+  signal?: AbortSignal
+): Promise<Schemas["DlnaFolderPlayability"]> {
+  const query = new URLSearchParams(objectIds.map((id) => ["object_id", id]));
+  const response = await fetch(`${serverUrl(serverId)}/folder-playability?${query}`, { signal });
+  await throwIfNotOk(response, "Failed to check folder playability");
   return response.json();
 }
 

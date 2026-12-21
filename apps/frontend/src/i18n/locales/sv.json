@@ -1499,6 +1499,8 @@
       "serverTimeout": "Servern svarade inte. Försök igen.",
       "objectGone": "Den mappen finns inte längre. Den översta nivån visas.",
       "flacNotice": "Högtalaren spelar bara FLAC som 8- eller 16-bitars stereo upp till 48 kHz. Konvertera spåret på medieservern eller välj ett annat.",
+      "onlyHiResFlac": "Bara hi-res-FLAC",
+      "onlyHiResFlacWhy": "Högtalaren spelar inte hi-res-FLAC (över 16 bitar/48 kHz).",
       "loaded": "{{loaded}} av {{total}} poster inlästa",
       "trackCount_one": "{{count}} spår",
       "trackCount_other": "{{count}} spår",

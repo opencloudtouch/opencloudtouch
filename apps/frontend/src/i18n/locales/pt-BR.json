@@ -1499,6 +1499,8 @@
       "serverTimeout": "O servidor não respondeu. Tente novamente.",
       "objectGone": "Essa pasta não existe mais. Mostrando o nível superior.",
       "flacNotice": "O alto-falante toca FLAC apenas em estéreo de 8 ou 16 bits até 48 kHz. Converta a faixa no servidor de mídia ou escolha outra.",
+      "onlyHiResFlac": "Só FLAC de alta resolução",
+      "onlyHiResFlacWhy": "O alto-falante não toca FLAC de alta resolução (acima de 16 bits/48 kHz).",
       "loaded": "{{loaded}} de {{total}} itens carregados",
       "trackCount_one": "{{count}} faixa",
       "trackCount_other": "{{count}} faixas",

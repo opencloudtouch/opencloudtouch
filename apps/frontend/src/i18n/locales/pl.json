@@ -1499,6 +1499,8 @@
       "serverTimeout": "Serwer nie odpowiedział. Spróbuj ponownie.",
       "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom.",
       "flacNotice": "Głośnik odtwarza FLAC tylko jako 8- lub 16-bitowe stereo do 48 kHz. Przekonwertuj utwór na serwerze multimediów lub wybierz inny.",
+      "onlyHiResFlac": "Tylko FLAC hi-res",
+      "onlyHiResFlacWhy": "Głośnik nie odtwarza FLAC hi-res (powyżej 16 bitów/48 kHz).",
       "loaded": "Wczytano {{loaded}} z {{total}} pozycji",
       "trackCount_one": "Utwory: {{count}}",
       "trackCount_other": "Utwory: {{count}}",

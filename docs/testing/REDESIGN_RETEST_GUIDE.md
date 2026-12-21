@@ -3254,6 +3254,33 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T134 — Medienserver: Alben nur mit Hi-Res-FLAC sind schon in der Albenliste gekennzeichnet
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein Ordner oder Album, dessen Titel alle hochauflösendes FLAC sind (mehr als 16 Bit oder mehr als 48 kHz), ist schon in der Liste gekennzeichnet: Der Name ist gedämpft, das Cover leicht abgeblendet, in der zweiten Zeile steht „13 Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb (ohne Rahmen), darunter immer sichtbar „Hi-Res-FLAC (über 16 Bit/48 kHz) spielt der Lautsprecher nicht ab.“ „Abspielen“ und „Speichern“ sind ausgegraut; das Abspielsymbol wird dabei grau statt blau. Öffnen lässt sich das Album weiterhin. Im geöffneten Album trägt die Zeile „Ganzer Ordner“ dieselbe Kennzeichnung. Der Hinweis „Auf dem Lautsprecher nicht abspielbar“ an einzelnen Titeln ist jetzt ebenfalls gelber Text mit Warnsymbol ohne Rahmen und bricht auf schmalen Bildschirmen um, statt abgeschnitten zu werden. Die Kennzeichnung erscheint kurz nach der Liste (OCT schaut im Hintergrund in jedes Album); Alben mit gemischten Titeln, mit abspielbaren Titeln oder ohne Titel (nur Unterordner) bleiben unverändert. |
+| **Altes Verhalten** | Nur einzelne Titel im geöffneten Album waren gekennzeichnet; die Erklärung stand ganz unten unter der Liste. In der Albenliste sah ein nicht abspielbares Album aus wie jedes andere, sein „Abspielen“ war bedienbar und schlug am Lautsprecher fehl. |
+| **Vorher** | Ein eingerichteter Lautsprecher und ein Medienserver mit mindestens einem Album nur aus FLAC in 24 Bit oder 96 kHz und einem normalen Album (MP3 oder FLAC 16 Bit/44,1 kHz). |
+
+**Schritte**
+1. „Abspielen“ (oder „Durchsuchen“) > DLNA > den Server öffnen > „Zu allen Alben“.
+2. Etwa 2 Sekunden warten und das Hi-Res-Album in der Liste suchen; ein normales Album daneben ansehen.
+3. Beim Hi-Res-Album auf „Abspielen“ und „Speichern“ tippen.
+4. Das Hi-Res-Album öffnen und die Zeile „Ganzer Ordner“ oben ansehen.
+5. Zurück, weit nach unten scrollen und wieder nach oben.
+6. Handy hochkant (320 px) und breites Fenster (1200 px) ansehen.
+
+**Erwartet**
+- Schritt 2: Das Hi-Res-Album zeigt gedämpften Namen, „N Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb und darunter den Satz zu 16 Bit/48 kHz. Das normale Album sieht aus wie bisher.
+- Schritt 3: Beide Knöpfe sind ausgegraut (auch das Abspielsymbol grau) und tun nichts.
+- Schritt 4: „Ganzer Ordner · N Titel · ⚠ Nur Hi-Res-FLAC“ mit demselben Satz darunter; „Abspielen“/„Speichern“ der Zeile sind ausgegraut; alle Titel tragen „⚠ Auf dem Lautsprecher nicht abspielbar“ als gelben Text ohne Rahmen, vollständig lesbar (bei 320 px umgebrochen, nicht abgeschnitten).
+- Schritt 5: Beim Zurückscrollen sind die Kennzeichen sofort da (kein erneutes Laden), die Liste springt nicht.
+- Schritt 6: Nichts ragt über den Rand; bei 320 px darf „Nur Hi-Res-FLAC“ in die nächste Zeile umbrechen.
+
+**Automatisch:** `apps/backend/tests/unit/dlna/test_service_playability.py`, `apps/backend/tests/unit/dlna/test_routes.py`, `apps/backend/tests/integration/test_api_contract.py`, `apps/frontend/tests/unit/DlnaBrowser.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/dlna-hires-album.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

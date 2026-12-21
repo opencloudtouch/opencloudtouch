@@ -1499,6 +1499,8 @@
       "serverTimeout": "Il server non ha risposto. Riprova.",
       "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore.",
       "flacNotice": "L'altoparlante riproduce FLAC solo in stereo a 8 o 16 bit fino a 48 kHz. Converti il brano sul server multimediale o scegline un altro.",
+      "onlyHiResFlac": "Solo FLAC ad alta risoluzione",
+      "onlyHiResFlacWhy": "L'altoparlante non riproduce FLAC ad alta risoluzione (oltre 16 bit/48 kHz).",
       "loaded": "{{loaded}} voci caricate su {{total}}",
       "trackCount_one": "{{count}} brano",
       "trackCount_other": "{{count}} brani",

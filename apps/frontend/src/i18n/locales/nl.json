@@ -1499,6 +1499,8 @@
       "serverTimeout": "De server antwoordde niet. Probeer het opnieuw.",
       "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond.",
       "flacNotice": "De speaker speelt FLAC alleen af als 8- of 16-bit stereo tot 48 kHz. Zet het nummer op de mediaserver om of kies een ander nummer.",
+      "onlyHiResFlac": "Alleen hi-res FLAC",
+      "onlyHiResFlacWhy": "De speaker speelt geen hi-res FLAC af (boven 16 bit/48 kHz).",
       "loaded": "{{loaded}} van {{total}} items geladen",
       "trackCount_one": "{{count}} nummer",
       "trackCount_other": "{{count}} nummers",

@@ -1499,6 +1499,8 @@
       "serverTimeout": "El servidor no respondió. Inténtalo de nuevo.",
       "objectGone": "Esa carpeta ya no existe. Se muestra el nivel superior.",
       "flacNotice": "El altavoz solo reproduce FLAC en estéreo de 8 o 16 bits hasta 48 kHz. Convierte la pista en el servidor multimedia o elige otra.",
+      "onlyHiResFlac": "Solo FLAC de alta resolución",
+      "onlyHiResFlacWhy": "El altavoz no reproduce FLAC de alta resolución (más de 16 bits/48 kHz).",
       "loaded": "{{loaded}} de {{total}} entradas cargadas",
       "trackCount_one": "{{count}} pista",
       "trackCount_other": "{{count}} pistas",

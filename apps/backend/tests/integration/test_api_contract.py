@@ -445,3 +445,15 @@ class TestDlnaBrowseContract:
             props = spec["components"]["schemas"]["DlnaItem"]["properties"]
             assert {"type": "integer"} in props["child_count"]["anyOf"]
             assert "ref_id" not in props
+
+    def test_folder_playability_documented(self, openapi_spec, openapi_live):
+        """Album rows marked 'only hi-res FLAC': the per-folder verdict is an enum."""
+        for spec in (openapi_spec, openapi_live):
+            path = spec["paths"]["/api/dlna/servers/{server_id}/folder-playability"]
+            assert "get" in path
+            entry = spec["components"]["schemas"]["DlnaFolderPlayabilityEntry"]
+            assert set(entry["properties"]["playability"]["enum"]) == {
+                "playable",
+                "unplayable",
+                "unknown",
+            }

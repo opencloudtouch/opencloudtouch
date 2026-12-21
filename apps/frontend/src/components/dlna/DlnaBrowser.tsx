@@ -12,11 +12,12 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../Icon";
 import { isApiErrorInstance } from "../../api/types";
-import type { DlnaItem } from "../../api/dlna";
+import { type DlnaItem, PLAYABILITY_BATCH } from "../../api/dlna";
 import { formatDay } from "../../utils/formatDay";
 import {
   useDlnaFolder,
   useDlnaNoSearch,
+  useFolderPlayability,
   useDlnaObjectPath,
   useDlnaSearch,
 } from "../../hooks/useDlna";
@@ -249,14 +250,37 @@ function Unplayable({ item }: Readonly<{ item: DlnaItem }>) {
   const { t } = useTranslation();
   if (!isUnsupportedFlac(item)) return null;
   return (
-    <small className="dlb-line">
-      <span className="ui-badge ui-badge--warning ui-badge--small">
-        <span className="ui-badge-icon" aria-hidden="true">
+    <small className="dlb-sub">
+      <span className="dlb-flac">
+        <span className="dlb-flac-icon" aria-hidden="true">
           {Icon.Alert(14)}
         </span>
         {t("dlna.browser.unplayable")}
       </span>
     </small>
+  );
+}
+
+/** Second-line tag of a folder that holds only FLAC the speaker cannot play. */
+function FlacMark() {
+  const { t } = useTranslation();
+  return (
+    <span className="dlb-flac dlb-flac--keep">
+      <span className="dlb-flac-icon" aria-hidden="true">
+        {Icon.Alert(14)}
+      </span>
+      {t("dlna.browser.onlyHiResFlac")}
+    </span>
+  );
+}
+
+/** Always shown below such a folder: the list scrolls on, the notice under it is never seen. */
+function FlacWhy({ id }: Readonly<{ id?: string }>) {
+  const { t } = useTranslation();
+  return (
+    <p id={id} className="dlb-why">
+      {t("dlna.browser.onlyHiResFlacWhy")}
+    </p>
   );
 }
 
@@ -372,6 +396,8 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
 
 interface FolderRowProps {
   item: DlnaItem;
+  /** A folder whose tracks are all FLAC the speaker cannot play (checked by the backend). */
+  folderOff?: boolean;
   ctx: RowCtx;
   objectId: string;
   index: number;
@@ -391,15 +417,26 @@ function folderSize(t: TFunction, item: DlnaItem): string | undefined {
   return t(album ? "dlna.browser.trackCount" : "dlna.browser.entryCount", { count });
 }
 
-function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderRowProps>) {
+function FolderRow({
+  item,
+  folderOff = false,
+  ctx,
+  objectId,
+  index,
+  focused,
+  go,
+}: Readonly<FolderRowProps>) {
   const { t } = useTranslation();
   const sizeId = useId();
+  const whyId = useId();
   const size = folderSize(t, item);
+  const off = isUnsupportedFlac(item) || (item.is_container && folderOff);
+  const described = [size || folderOff ? sizeId : "", folderOff ? whyId : ""].join(" ").trim();
   return (
     <li
-      className="dlb-row"
+      className={`dlb-row${folderOff ? " dlb-row--why" : ""}`}
       data-play={ctx.rowPlay(item.id)}
-      data-unplayable={isUnsupportedFlac(item) || undefined}
+      data-unplayable={off || undefined}
     >
       {!item.is_container && <Cover url={item.album_art_url} kind="track" />}
       {item.is_container ? (
@@ -407,7 +444,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
           type="button"
           className="btn btn-ghost dlb-title"
           aria-label={t("dlna.browser.openLabel", { title: item.title })}
-          aria-describedby={size ? sizeId : undefined}
+          aria-describedby={described || undefined}
           onClick={go}
         >
           <Cover url={item.album_art_url} kind="folder" />
@@ -415,10 +452,22 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
             <span className="dlb-fname" title={item.title}>
               {item.title}
             </span>
-            {size && (
-              <small id={sizeId} className="dlb-line dlb-artist" title={size}>
-                {size}
+            {folderOff ? (
+              <small id={sizeId} className="dlb-sub dlb-artist">
+                {size && (
+                  <>
+                    <span>{size}</span>
+                    {" · "}
+                  </>
+                )}
+                <FlacMark />
               </small>
+            ) : (
+              size && (
+                <small id={sizeId} className="dlb-line dlb-artist" title={size}>
+                  {size}
+                </small>
+              )
             )}
           </span>
         </button>
@@ -442,8 +491,9 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
         title={item.title}
         args={[item, objectId, index]}
         rowRef={focused ? focusRow : undefined}
-        unplayable={isUnsupportedFlac(item)}
+        unplayable={off}
       />
+      {folderOff && <FlacWhy id={whyId} />}
     </li>
   );
 }
@@ -788,6 +838,8 @@ interface WholeFolderProps {
   wholeFolder: DlnaItem;
   /** Tracks in the folder, when known (all pages loaded, or a folder of tracks only). */
   trackCount?: number;
+  /** Every track of the folder is FLAC the speaker cannot play. */
+  folderOff?: boolean;
   path: Crumb[];
   contentsId: string;
   ctx: RowCtx;
@@ -798,6 +850,7 @@ function WholeFolder({
   current,
   wholeFolder,
   trackCount,
+  folderOff = false,
   path,
   contentsId,
   ctx,
@@ -810,15 +863,27 @@ function WholeFolder({
       : `${t("dlna.browser.wholeFolder")} · ${t("dlna.browser.trackCount", { count: trackCount })}`;
   return (
     <>
-      <div className="dlb-row dlb-row--folder" data-play={ctx.rowPlay(current.object_id)}>
+      <div
+        className={`dlb-row dlb-row--folder${folderOff ? " dlb-row--why" : ""}`}
+        data-play={ctx.rowPlay(current.object_id)}
+        data-unplayable={folderOff || undefined}
+      >
         <Cover url={wholeFolder.album_art_url} kind="folder" />
         <span className="dlb-title">
           <span className="dlb-line" title={current.title}>
             {current.title}
           </span>
-          <small className="dlb-line dlb-artist" title={wholeLine}>
-            {wholeLine}
-          </small>
+          {folderOff ? (
+            <small className="dlb-sub dlb-artist">
+              <span>{wholeLine}</span>
+              {" · "}
+              <FlacMark />
+            </small>
+          ) : (
+            <small className="dlb-line dlb-artist" title={wholeLine}>
+              {wholeLine}
+            </small>
+          )}
           <RowBadge ctx={ctx} id={current.object_id} />
         </span>
         <RowAction
@@ -836,7 +901,9 @@ function WholeFolder({
             parentId,
           ]}
           folderEntry
+          unplayable={folderOff}
         />
+        {folderOff && <FlacWhy />}
       </div>
       <span id={contentsId} className="dlb-section">
         {t("dlna.browser.folderContents")}
@@ -856,6 +923,10 @@ interface FolderViewProps {
   current?: Crumb;
   wholeFolder?: DlnaItem;
   trackCount?: number;
+  /** The open folder holds only FLAC the speaker cannot play. */
+  currentOff: boolean;
+  /** Listed folders that hold only FLAC the speaker cannot play. */
+  offFolders: ReadonlySet<string>;
   path: Crumb[];
   objectId: string;
   stale: boolean;
@@ -878,6 +949,8 @@ function FolderView({
   current,
   wholeFolder,
   trackCount,
+  currentOff,
+  offFolders,
   path,
   objectId,
   stale,
@@ -904,6 +977,7 @@ function FolderView({
           current={current}
           wholeFolder={wholeFolder}
           trackCount={trackCount}
+          folderOff={currentOff}
           path={path}
           contentsId={contentsId}
           ctx={ctx}
@@ -923,6 +997,7 @@ function FolderView({
             <FolderRow
               key={item.id}
               item={item}
+              folderOff={offFolders.has(item.id)}
               ctx={ctx}
               objectId={objectId}
               index={list.indexOf(item)}
@@ -1222,6 +1297,32 @@ function useFolderPaging(
 }
 type FolderPaging = ReturnType<typeof useFolderPaging>;
 
+/**
+ * Folders that hold only FLAC the speaker cannot play: the listed ones are asked per loaded
+ * page; the open one is judged from its tracks once all are loaded, else asked as well.
+ */
+function useOffFolders(serverId: string, folder: FolderQuery, list: DlnaItem[], objectId: string) {
+  const tracks = list.filter((it) => !it.is_container);
+  const allOff = tracks.length > 0 && tracks.every(isUnsupportedFlac);
+  const complete = !!folder.data && !folder.hasNextPage;
+  const batches = (folder.data?.pages ?? [])
+    .map((p) =>
+      p.items
+        .filter((it) => it.is_container)
+        .map((it) => it.id)
+        .slice(0, PLAYABILITY_BATCH)
+    )
+    .filter((ids) => ids.length > 0);
+  // The loaded tracks of a long folder are all unsupported: only the backend sees the rest.
+  const askCurrent = allOff && !complete && !folder.isPlaceholderData;
+  if (askCurrent) batches.push([objectId]);
+  const unplayable = useFolderPlayability(serverId, batches);
+  return {
+    listed: unplayable,
+    current: complete ? allOff : askCurrent && unplayable.has(objectId),
+  };
+}
+
 /** Folder-by-folder browser of one media server; the parent decides what "select" means. */
 export default function DlnaBrowser({
   serverId,
@@ -1297,6 +1398,7 @@ export default function DlnaBrowser({
   let trackCount: number | undefined;
   if (!paging.hasNextPage) trackCount = tracks;
   else if (tracks === list.length && total != null) trackCount = total;
+  const off = useOffFolders(serverId, folder, list, objectId);
   return (
     <div className="dlb" ref={rootRef}>
       <BrowserNav
@@ -1350,6 +1452,8 @@ export default function DlnaBrowser({
           current={current}
           wholeFolder={wholeFolder}
           trackCount={trackCount}
+          currentOff={!!wholeFolder && off.current}
+          offFolders={off.listed}
           path={path}
           objectId={objectId}
           stale={stale}

@@ -1499,6 +1499,8 @@
       "serverTimeout": "The server did not answer. Try again.",
       "objectGone": "That folder no longer exists. Showing the top level.",
       "flacNotice": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. Convert the track on the media server or choose another one.",
+      "onlyHiResFlac": "Only hi-res FLAC",
+      "onlyHiResFlacWhy": "The speaker cannot play hi-res FLAC (above 16-bit/48 kHz).",
       "loaded": "{{loaded}} of {{total}} entries loaded",
       "trackCount_one": "{{count}} track",
       "trackCount_other": "{{count}} tracks",
