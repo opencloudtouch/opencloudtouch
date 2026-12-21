@@ -11,7 +11,7 @@ from opencloudtouch.alarms.service import AlarmService
 from opencloudtouch.core.dependencies import get_alarm_service
 from opencloudtouch.main import app
 
-BODY = {"device_id": "A", "time": "06:45", "days": [0, 1, 2, 3, 4], "preset": 2}
+BODY = {"device_ids": ["A"], "time": "06:45", "days": [0, 1, 2, 3, 4], "preset": 2}
 
 
 @pytest.fixture
@@ -88,7 +88,7 @@ async def test_the_next_run_tells_the_browser_the_instant_and_the_zone(client):
 async def test_unknown_alarm_and_speaker_give_404(client):
     assert client.put("/api/alarms/99", json=BODY).status_code == 404
     assert client.delete("/api/alarms/99").status_code == 404
-    response = client.post("/api/alarms", json={**BODY, "device_id": "nope"})
+    response = client.post("/api/alarms", json={**BODY, "device_ids": ["A", "nope"]})
     assert response.status_code == 404
     assert response.json()["code"] == "device_not_found"
 
@@ -119,3 +119,26 @@ async def test_the_allowed_durations(client, duration):
     response = client.post("/api/alarms", json={**BODY, "duration": duration})
     assert response.status_code == 201
     assert response.json()["duration"] == duration
+
+
+async def test_an_alarm_for_several_speakers_reports_each_result(client):
+    created = client.post("/api/alarms", json={**BODY, "device_ids": ["A", "A"]})
+    assert created.status_code == 201
+    alarm = created.json()
+    assert alarm["device_ids"] == ["A"]
+    assert alarm["last_results"] == []
+    assert "device_id" not in alarm
+
+
+@pytest.mark.parametrize(
+    "change", [{"device_ids": []}, {"device_ids": [""]}, {"device_ids": "A"}]
+)
+async def test_an_alarm_needs_speakers(client, change):
+    assert client.post("/api/alarms", json={**BODY, **change}).status_code == 422
+
+
+async def test_the_old_single_speaker_field_is_refused(client):
+    body = {k: v for k, v in BODY.items() if k != "device_ids"}
+    assert (
+        client.post("/api/alarms", json={**body, "device_id": "A"}).status_code == 422
+    )

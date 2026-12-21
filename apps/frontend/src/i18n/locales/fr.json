@@ -14,7 +14,6 @@
     "retryHint": "Si le problème persiste : assurez-vous que votre serveur OpenCloudTouch est accessible et rechargez la page.",
     "reloadPage": "Recharger la page",
     "stationNotFound": "Station introuvable.",
-    "saveAsPreset": "Enregistrer comme préréglage",
     "or": "ou",
     "enabled": "Activé",
     "disabled": "Désactivé"
@@ -112,7 +111,6 @@
     "manualStationNamePlaceholder": "Nom de la station",
     "manualFaviconPlaceholder": "URL du logo (facultatif)",
     "manualStreamMode": "URL du flux",
-    "manualUseStation": "Utiliser la station",
     "manualStreamUrlHelp": "Adresse HTTP/HTTPS directe vers un flux audio pris en charge par l’appareil SoundTouch. Exemple : https://example.com/live.mp3",
     "manualStationNameHelp": "Exemples : SWR3, BBC Radio 1, Radio Paradise",
     "manualFaviconHelp": "Adresse HTTP/HTTPS directe vers une image. Recommandé : carré, 128×128 à 600×600 px, PNG ou JPG/JPEG.",
@@ -142,7 +140,8 @@
     "syncedText": "Les touches de {{name}} sont maintenant aussi dans OCT.",
     "keptTitle": "Les préréglages enregistrés restent inchangés",
     "keptOtherServer": "{{name}} pointe vers un autre serveur OCT, OCT n’a donc rien repris. Configurez {{name}} avec l’assistant sur cet OCT si vous voulez l’utiliser ici.",
-    "keptUnreadable": "{{name}} n’a pas répondu, ses touches n’ont pas pu être lues. Vérifiez que {{name}} est allumée et connectée au réseau."
+    "keptUnreadable": "{{name}} n’a pas répondu, ses touches n’ont pas pu être lues. Vérifiez que {{name}} est allumée et connectée au réseau.",
+    "sourceStream": "Flux"
   },
   "settings": {
     "title": "Paramètres",
@@ -482,8 +481,8 @@
         "warning": "Une sauvegarde est OBLIGATOIRE ! Sans sauvegarde, vous NE POUVEZ PAS restaurer l'appareil en cas de problème.",
         "sectionTitle": "Créer une sauvegarde complète",
         "backupInfo": "Toutes les partitions seront sauvegardées : RootFS (~141 Mo), Persistent (~10 Ko) et Update (~1 Mo).",
-        "btnCreate": "Créer la sauvegarde maintenant",
-        "btnCreateAgain": "Créer une autre sauvegarde",
+        "btnCreate": "Créer la sauvegarde",
+        "btnCreateAgain": "Nouvelle sauvegarde",
         "btnCreating": "Création en cours...",
         "progressMessage": "Création de la sauvegarde pour {{device}}",
         "progressNote": "Cela peut prendre jusqu'à 10 minutes...",
@@ -596,7 +595,7 @@
         "btnRetryFinalize": "Réessayer",
         "finalizeUuid": "UUID de l'appareil défini : {{uuid}}",
         "finalizeHouseholdAccount": "L'enceinte utilise le compte OCT partagé : {{uuid}}",
-        "finalizeSources": "Sources.xml vérifié : OCT le crée uniquement s'il manque et ne modifie jamais un fichier existant",
+        "finalizeSources": "Fichier des sources créé (l’enceinte n’en avait pas)",
         "finalizeSourcesFailed": "Impossible de vérifier Sources.xml",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuration",
@@ -656,13 +655,8 @@
         "resetBody": "Vous avez répété une étape précédente. L'enceinte est vérifiée à nouveau.",
         "notChecked": "{{name}} : pas encore vérifié",
         "btnStartVerify": "Lancer la vérification",
-        "rebootSent": "Redémarrage déclenché",
-        "rebootWasGone": "L'enceinte ne répondait plus",
-        "rebootWaitGone": "Attente que l'enceinte ne réponde plus",
-        "rebootWaitBack": "Attente de sa nouvelle réponse",
-        "rebootThenBack": "Ensuite : attente de sa nouvelle réponse",
-        "rebootBackTitle": "« {{name}} » répond de nouveau",
-        "rebootBackBody": "Le redémarrage est terminé. OCT associe ensuite l'enceinte.",
+        "rebootProgress": "Redémarrage",
+        "rebootBackTitle": "Le redémarrage de « {{name}} » est terminé.",
         "rebootTimeoutTitle": "L'enceinte ne répond plus depuis 4 minutes",
         "rebootTimeoutBody": "Vérifiez qu'elle est alimentée et connectée au Wi-Fi, puis vérifiez à nouveau. Rien n'a été réinitialisé.",
         "rebootLocked": "Impossible pendant le redémarrage.",
@@ -691,10 +685,9 @@
         "rowBackupNone": "Aucune sauvegarde créée.",
         "rowNtp": "Serveur de temps défini ({{server}}).",
         "rowNtpNone": "Serveur de temps non défini.",
+        "rowSources": "Fichier des sources créé.",
         "rowLanguage": "Langue de l'enceinte définie.",
-        "rowLanguageNone": "Langue de l'enceinte : à régler plus tard dans le diagnostic de l'appareil.",
-        "sourceTitle": "Fichier des sources",
-        "sourceBody": "OCT ne la crée que si elle manque et ne modifie jamais un fichier existant."
+        "rowLanguageNone": "Langue de l'enceinte : à régler plus tard dans le diagnostic de l'appareil."
       }
     },
     "stepOf": "Étape {{current}} sur {{total}}",
@@ -710,11 +703,8 @@
       "done": "Terminé"
     },
     "choice": {
-      "title": "Que souhaitez-vous faire ?",
       "setup_title": "Assistant d'installation",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Assistant de restauration",
-      "restore_desc": "Annuler toutes les modifications OCT et restaurer l'état d'usine"
+      "restore_title": "Assistant de restauration"
     },
     "restore_choice": {
       "title": "Choisir le type de restauration",
@@ -964,15 +954,6 @@
     "helpManualAdd": "Ajouter les IPs des appareils manuellement",
     "helpSetupWizard": "Suivez l'assistant de configuration pour des instructions étape par étape",
     "deviceSaved": "Enregistré"
-  },
-  "setupBadge": {
-    "unknown": "Configurer l'appareil",
-    "unconfigured": "Configuration requise — cliquez pour configurer",
-    "configured": "Appareil configuré",
-    "pending": "Configuration en cours...",
-    "failed": "Configuration échouée — cliquez pour réessayer",
-    "outdated": "L'appareil pointe vers une ancienne instance OCT — cliquez pour mettre à jour",
-    "offline": "Appareil inaccessible"
   },
   "statusBadge": {
     "unconfigured": "Non configuré",
@@ -1479,6 +1460,8 @@
       "enableUnavailable": "{{name}} n'est pas disponible. Vérifie qu'il est allumé et joignable, puis réessaie.",
       "enableFailed": "{{name}} n'a pas pu être configuré. Réessaie.",
       "enableNoAccount": "{{name}} n'a pas pu être configuré : l'enceinte n'a pas encore de compte OpenCloudTouch. Termine d'abord la configuration de l'enceinte.",
+      "noAccountTitle": "L’enceinte n’est pas configurée",
+      "noAccountText": "Les serveurs multimédia exigent une enceinte configurée. Ensuite, ceux du foyer sont disponibles automatiquement.",
       "empty": "Aucun serveur multimédia trouvé",
       "emptyText": "Vérifie qu'un serveur multimédia DLNA fonctionne sur ton réseau.",
       "rescan": "Relancer la recherche",
@@ -1507,11 +1490,7 @@
       "filterLabel": "Filtrer ce dossier",
       "noMatches": "Aucun élément ne correspond au filtre.",
       "loadMore": "Charger plus",
-      "select": "Sélectionner",
-      "selectLabel": "Sélectionner {{title}}",
-      "selectFolderLabel": "Sélectionner le dossier entier {{title}}",
-      "wholeFolder": "Dossier entier comme préréglage",
-      "wholeFolderPlay": "Dossier entier",
+      "wholeFolder": "Dossier entier",
       "folderContents": "Contenu",
       "openLabel": "Ouvrir le dossier {{title}}",
       "retry": "Réessayer",
@@ -1520,7 +1499,11 @@
       "serverTimeout": "Le serveur n'a pas répondu. Réessaie.",
       "objectGone": "Ce dossier n'existe plus. Affichage du niveau supérieur.",
       "flacNotice": "L'enceinte lit le FLAC uniquement en stéréo 8 ou 16 bits jusqu'à 48 kHz. Convertis le morceau sur le serveur multimédia ou choisis-en un autre.",
-      "loaded": "{{loaded}} entrées chargées sur {{total}}"
+      "loaded": "{{loaded}} entrées chargées sur {{total}}",
+      "trackCount_one": "{{count}} titre",
+      "trackCount_other": "{{count}} titres",
+      "entryCount_one": "{{count}} élément",
+      "entryCount_other": "{{count}} éléments"
     },
     "search": {
       "clear": "Effacer le champ de recherche",
@@ -1588,12 +1571,15 @@
     "playAnyway": "Lire quand même",
     "noAudioFirst": "Le premier élément de ce dossier n'est pas un morceau (par exemple une pochette). L'enceinte ne pourra peut-être pas le lire. Lire quand même ?",
     "subfolderFirst": "Le premier élément de ce dossier est un sous-dossier, pas un morceau. L'enceinte ne pourra peut-être pas lire le dossier. Lire quand même ?",
-    "saveAsPreset": "Enregistrer comme préréglage",
-    "saveLabel": "Enregistrer {{title}} comme préréglage",
+    "saveLabel": "Enregistrer « {{title}} » comme préréglage",
     "pickSlot": "Choisir un préréglage",
     "slotEmpty": "Vide",
     "slotOverwrite": "Sera remplacé",
-    "streamNameHint": "Nécessaire uniquement pour enregistrer. L'URL suffit pour la lecture."
+    "streamNameHint": "Nécessaire uniquement pour enregistrer. L'URL suffit pour la lecture.",
+    "save": "Enregistrer",
+    "saveToLabel": "Enregistrer « {{title}} » dans le préréglage {{number}}",
+    "saveFolderLabel": "Enregistrer tout le dossier « {{title}} » comme préréglage",
+    "saveFolderToLabel": "Enregistrer tout le dossier « {{title}} » dans le préréglage {{number}}"
   },
   "emergency": {
     "title": "Récupération d'urgence",
@@ -1630,7 +1616,7 @@
   "sleepTimer": {
     "zoneMember": "Cette enceinte suit la minuterie du maître de la zone.",
     "zone": "S’applique à tout le groupe ({{count}} enceintes).",
-    "fading": "Le volume baisse. « Annuler » le rétablit."
+    "fading": "Le volume baisse. Touchez le minuteur jaune « Moins fort », puis « Annuler », pour le rétablir."
   },
   "backups": {
     "title": "Sauvegardes sur le serveur OCT",
@@ -1680,14 +1666,13 @@
   },
   "alarms": {
     "title": "Réveils",
-    "intro": "Réveille une enceinte à l'heure choisie avec un preset.",
+    "intro": "Réveille une ou plusieurs enceintes à l'heure choisie avec un preset.",
     "needsOct": "Les réveils ne sonnent que si OCT est en marche.",
     "timeZone": "Les heures sont celles de ton fuseau horaire ({{zone}}).",
     "serverTime": "Suit encore le fuseau horaire du serveur OCT ({{zone}}). Pour ton fuseau horaire : modifie et enregistre.",
     "loading": "Chargement des réveils …",
     "none": "Aucun réveil pour l'instant.",
     "add": "Ajouter un réveil",
-    "speaker": "Enceinte",
     "time": "Heure",
     "hour": "Heure",
     "minute": "Minute",
@@ -1703,7 +1688,7 @@
     "edit": "Modifier",
     "editAria": "Modifier le réveil {{time}}",
     "deleteTitle": "Supprimer le réveil de {{time}} ?",
-    "deleteWarning": "{{when}}, {{preset}} sur {{device}}. Le réveil ne sonnera plus.",
+    "deleteWarning": "{{when}}, {{preset}} sur {{device}}. Le réveil ne jouera plus.",
     "saved": "Réveil enregistré.",
     "deleted": "Réveil supprimé.",
     "switchedOn": "Réveil activé.",
@@ -1713,28 +1698,57 @@
       "running": "Sonne en ce moment (depuis {{when}})",
       "played": "Dernière fois {{when}} : joué",
       "no_playback": "Dernière fois {{when}} : rien joué (préréglage vide ?)",
-      "failed": "Dernière fois {{when}} : échec (enceinte injoignable ?)"
+      "failed": "Dernière fois {{when}} : échec (enceinte injoignable ?)",
+      "perDevice": "Dernier {{when}} : {{details}}",
+      "partial": "Dernier {{when}} : joué en partie"
     },
-    "duration": "Durée (puis arrêt)",
-    "unlimited": "Sans durée, joue jusqu'à l'arrêt",
-    "durationHint": "Après ce délai, l'enceinte passe en veille.",
-    "durationHintNone": "L'enceinte joue jusqu'à ce qu'on l'éteigne.",
-    "raiseVolume": "Augmenter le volume progressivement",
-    "raiseVolumeHint": "Démarre doucement et monte jusqu'au volume propre de l'enceinte.",
+    "durationHint": "Passe en veille après {{n}} min.",
+    "durationHintNone": "Joue jusqu'à ce que tu l'éteignes.",
+    "raiseVolume": "Monter doucement",
+    "raiseVolumeHint": "Commence bas, monte jusqu'au volume de l'enceinte.",
     "playsFor": "joue {{minutes}} min",
     "playsUnlimited": "joue jusqu'à l'arrêt",
     "loadError": "Les réveils n'ont pas pu être chargés. Les réveils enregistrés sont inchangés.",
     "repeat": "Répéter",
     "repeatOnce": "Une fois",
-    "repeatWeekly": "Jours de la semaine",
     "onceTag": "Une fois · {{date}}",
-    "onceLine": "Sonne une fois, le {{date}} à {{time}}. Ensuite le réveil se désactive.",
-    "daysRequired": "Choisir au moins un jour de la semaine.",
+    "daysRequired": "Choisis au moins un jour.",
     "newTitle": "Nouveau réveil",
     "editTitle": "Modifier le réveil",
     "raiseVolumeOff": "Tout de suite au volume de l'enceinte",
-    "noDuration": "Aucune",
-    "deleteAlarm": "Supprimer le réveil"
+    "deleteAlarm": "Supprimer le réveil",
+    "deleteConfirm": "Supprimer",
+    "speakers": "Enceintes",
+    "noSpeaker": "Aucune choisie",
+    "speakerRequired": "Choisis au moins une enceinte.",
+    "offline": "Hors ligne",
+    "offlineHint": "{{name}} ne joue que si elle est joignable à l'heure du réveil.",
+    "repeatChoice": {
+      "once": "Une fois",
+      "workdays": "En semaine",
+      "weekend": "Week-end",
+      "daily": "Tous les jours",
+      "custom": "Jours au choix"
+    },
+    "onceShort": "{{date}}, puis désactivé",
+    "presetNo": "N° {{n}}",
+    "presetNoPerDevice": "N° {{n}} · par enceinte",
+    "presetNoNamed": "N° {{n}} · {{station}}",
+    "presetPerDevice": "Preset n° {{n}} · par enceinte",
+    "presetPerDeviceHint": "Chaque enceinte joue son propre preset de ce numéro.",
+    "slotEmpty": "vide",
+    "stationOn": "{{name}} : {{station}}",
+    "turnOffAfter": "Éteindre après (min)",
+    "never": "Jamais",
+    "minutesShort": "{{n}} min",
+    "raiseVolumeHintOff": "Commence directement au volume de l'enceinte.",
+    "saving": "Enregistrement …",
+    "missing": "Ce réveil n'existe plus.",
+    "deviceResult": {
+      "played": "{{name}} a joué",
+      "no_playback": "{{name}} n'a rien joué",
+      "failed": "{{name}} injoignable"
+    }
   },
   "timer": {
     "title": "Minuteries",
@@ -1745,18 +1759,18 @@
     "stop": "Annuler",
     "remove": "Supprimer",
     "start": "Démarrer",
-    "close": "Fermer",
     "extend": "+15 minutes",
     "minutes": "{{value}} min",
     "hours": "{{value}} h",
     "minusMinutes": "−{{value}} min",
     "plusMinutes": "+{{value}} min",
-    "customDuration": "Durée personnalisée",
-    "timeOfDay": "Heure",
     "alarmsLink": "Tous les jours ? Créer un réveil",
     "fadingPill": "Moins fort · {{time}}",
-    "customRange": "Durée personnalisée : 1 à 240 minutes",
-    "customHint": "Saisissez le nombre ou modifiez-le avec − et + (1 minute)."
+    "sleepLegend": "Éteindre dans",
+    "wakeLegend": "Allumer dans",
+    "sleepEndsAt": "S’éteint à {{time}}, dans {{duration}}",
+    "wakeStartsAt": "S’allume à {{time}}, dans {{duration}}",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "connection": {
     "reconnectingTitle": "Connexion à OCT perdue",
@@ -1766,5 +1780,183 @@
     "connectNow": "Se connecter maintenant",
     "offlineTitle": "Cet appareil est hors ligne",
     "offlineHint": "Pas de réseau. La page se reconnecte d'elle-même dès son retour. Les états affichés peuvent être périmés."
+  },
+  "deviceMenu": {
+    "gear": "Réglages",
+    "gearWithStatus": "Réglages – {{status}}",
+    "label": "Réglages de {{name}}",
+    "back": "Retour à {{name}}",
+    "backUnnamed": "Retour à l’enceinte",
+    "setup": "Lancer la configuration",
+    "setupAgain": "Reconfigurer",
+    "settings": "Réglages de l’enceinte",
+    "restore": "Restaurer",
+    "diagnosis": "Diagnostic",
+    "restart": "Redémarrer",
+    "status": {
+      "unknown": {
+        "title": "État inconnu",
+        "text": "OCT ne sait pas encore si l’enceinte est configurée."
+      },
+      "unconfigured": {
+        "title": "Configuration requise",
+        "text": "L’enceinte n’utilise pas encore OCT."
+      },
+      "configured": {
+        "title": "Configurée",
+        "text": "Connectée à cet OCT."
+      },
+      "pending": {
+        "title": "Configuration en cours",
+        "text": "La configuration n’est pas encore terminée."
+      },
+      "failed": {
+        "title": "Échec de la configuration",
+        "text": "Relancez la configuration."
+      },
+      "outdated": {
+        "title": "Pointe vers un ancien serveur",
+        "text": "L’enceinte est connectée à un autre OCT."
+      },
+      "offline": {
+        "title": "Injoignable",
+        "text": "L’enceinte ne répond pas pour le moment."
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "Réglages de l’enceinte",
+    "loading": "Lecture des réglages de l’enceinte …",
+    "loadError": "Impossible de lire les réglages.",
+    "loadUnreachable": "L’enceinte ne répond pas. Ses réglages seront lisibles dès qu’elle sera de nouveau joignable.",
+    "loadNotFound": "OCT ne connaît pas cette enceinte.",
+    "offline": {
+      "title": "L’enceinte ne répond pas",
+      "text": "Les réglages seront modifiables dès qu’elle sera de nouveau joignable."
+    },
+    "group": {
+      "speaker": "Enceinte",
+      "clock": "Horloge",
+      "sound": "Son",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "Oui",
+    "off": "Non",
+    "save": "Enregistrer",
+    "saving": "Enregistrement …",
+    "saved": "Enregistré",
+    "decrease": "Diminuer {{label}}",
+    "increase": "Augmenter {{label}}",
+    "name": {
+      "label": "Nom",
+      "hint": "Nom de l’enceinte dans OCT et les applis"
+    },
+    "language": {
+      "label": "Langue",
+      "hint": "Pour les annonces et l’écran de l’enceinte",
+      "notSet": "Non définie"
+    },
+    "autoStandby": {
+      "label": "Arrêt automatique",
+      "hintOn": "S’éteint après 20 minutes de silence.",
+      "hintOff": "Reste allumée jusqu’à ce que vous l’éteigniez."
+    },
+    "clock": {
+      "display": "Afficher l’heure",
+      "displayHintOn": "L’écran affiche l’heure en veille.",
+      "displayHintOff": "L’écran reste éteint en veille.",
+      "format": "Format de l’heure",
+      "formatHint": "Pour l’horloge de l’écran",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "Régler l’heure",
+      "timeHint": "Sur l’enceinte : {{time}}",
+      "timeUnknown": "Heure de l’enceinte illisible",
+      "sync": "Caler sur OCT",
+      "syncing": "Réglage …",
+      "manual": "Régler à la main",
+      "manualHint": "Saisissez vous-même la date et l'heure",
+      "date": "Date",
+      "timeOfDay": "Heure",
+      "hour": "Heure",
+      "minute": "Minute",
+      "set": "Régler",
+      "dateInvalid": "Choisissez une date entre 2000 et 2099"
+    },
+    "level": {
+      "bass": {
+        "label": "Basses",
+        "hint": "S’applique tout de suite, sur toutes les sources"
+      },
+      "tone_bass": {
+        "label": "Basses",
+        "hint": "Graves de la barre de son"
+      },
+      "treble": {
+        "label": "Aigus",
+        "hint": "S’applique tout de suite, sur toutes les sources"
+      },
+      "balance": {
+        "label": "Balance",
+        "hint": "Moins : plus à gauche, plus : plus à droite"
+      },
+      "center_level": {
+        "label": "Enceinte centrale",
+        "hint": "Volume des voix au centre"
+      },
+      "surround_level": {
+        "label": "Enceintes surround",
+        "hint": "Volume des enceintes arrière"
+      }
+    },
+    "audioMode": {
+      "label": "Mode sonore",
+      "hint": "Dialogue rend les voix plus claires",
+      "normal": "Normal",
+      "dialog": "Dialogue"
+    },
+    "bluetooth": {
+      "pair": "Appairer un nouvel appareil",
+      "pairHint": "Rend l’enceinte visible pour un nouvel appareil.",
+      "pairActive": "Le mode d’appairage est actif.",
+      "pairButton": "Lancer l’appairage",
+      "pairing": "Lancement …",
+      "pairStarted": "L’enceinte est visible. Choisissez-la dans les réglages Bluetooth de votre appareil.",
+      "clear": "Appareils appairés",
+      "clearHint": "Supprime tous les appareils appairés",
+      "clearButton": "Vider la liste",
+      "clearing": "Suppression …",
+      "confirmTitle": "Confirmer la suppression de la liste",
+      "confirmText": "Supprimer tous les appareils appairés ? Il faudra les appairer à nouveau.",
+      "confirmButton": "Supprimer",
+      "cleared": "Liste vidée. Les appareils doivent être appairés à nouveau."
+    },
+    "error": {
+      "unreachable": "L’enceinte ne répond pas. L’ancienne valeur reste.",
+      "notApplied": "L’enceinte n’a pas pris la valeur. L’ancienne valeur reste.",
+      "unsupported": "Cette enceinte ne sait pas faire cela.",
+      "invalid": "L’enceinte n’accepte pas cette valeur.",
+      "failed": "Non enregistré. L’ancienne valeur reste."
+    },
+    "probed": "Réglages pris en charge vérifiés le {{date}}",
+    "probeAgain": "Vérifier à nouveau",
+    "probing": "Vérification …",
+    "probeFailed": "Échec de la vérification. La liste précédente reste."
+  },
+  "restartPage": {
+    "title": "Redémarrer",
+    "question": "Redémarrer {{name}} ?",
+    "consequence": "La musique s’arrête jusqu’au retour de l’enceinte. Cela prend une à deux minutes.",
+    "confirm": "Redémarrer",
+    "sending": "Envoi …",
+    "waitingTitle": "Redémarrage …",
+    "waitingText": "Attente de la réponse de l’enceinte. Cela prend une à deux minutes.",
+    "doneTitle": "De retour",
+    "doneText": "L’enceinte a redémarré et répond de nouveau.",
+    "timeoutTitle": "Résultat inconnu",
+    "timeoutText": "L’enceinte ne répond toujours pas après 4 minutes. Vérifiez le courant et le Wi-Fi.",
+    "errorTitle": "Redémarrage non envoyé",
+    "errorText": "L’enceinte continue de fonctionner sans changement.",
+    "backToDevice": "Retour à {{name}}"
   }
 }

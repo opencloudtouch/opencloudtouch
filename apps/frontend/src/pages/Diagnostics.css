@@ -103,6 +103,16 @@
   flex-direction: column;
   gap: 8px;
 }
+.dg-device {
+  scroll-margin-top: var(--space-md);
+}
+.dg-device[aria-current="true"] {
+  border-color: var(--primary-color); /* the speaker opened from its gear menu */
+}
+.dg-device:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 .dg-device-head {
   display: flex;
   flex-wrap: wrap;

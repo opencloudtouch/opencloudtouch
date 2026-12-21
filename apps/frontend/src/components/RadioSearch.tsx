@@ -1,5 +1,6 @@
 import {
   type Dispatch,
+  type ReactElement,
   type SetStateAction,
   useCallback,
   useEffect,
@@ -269,7 +270,7 @@ const SEARCH_TYPES: { value: SearchType }[] = [
 
 const ALL_PROVIDERS: { value: RadioProviderType; label: string }[] = [
   { value: "tunein", label: "TuneIn" },
-  { value: "radiobrowser", label: "RadioBrowser" },
+  { value: "radiobrowser", label: "Radio-Browser" },
 ];
 
 const PROVIDERS = HAS_TUNEIN_SUPPORT
@@ -429,7 +430,16 @@ interface SourceSwitchProps {
   readonly onDlnaMode?: () => void;
 }
 
-/** The primary switch: one joined segmented control for the providers, the stream URL and DLNA. */
+type SourceValue = RadioProviderType | "manual" | "dlna";
+
+interface SourceOption {
+  value: SourceValue;
+  label: string;
+  icon: (size?: number) => ReactElement;
+  test: string;
+}
+
+/** The primary switch: one row of icon + label segments (native radios: one tab stop, arrow keys). */
 function SourceSwitch({
   query,
   searchType,
@@ -442,42 +452,66 @@ function SourceSwitch({
   onDlnaMode,
 }: Readonly<SourceSwitchProps>) {
   const { t } = useTranslation();
+  const groupId = useId();
   const canSearch = query.trim().length >= 2;
+  const current: SourceValue = searchMode === "provider" ? radioProvider : searchMode;
+  const options: SourceOption[] = [
+    ...PROVIDERS.map((p) => ({
+      value: p.value,
+      label: p.label,
+      icon: Icon.Radio,
+      test: `source-${p.value}`,
+    })),
+    {
+      value: "manual",
+      label: t("presets.sourceStream"),
+      icon: Icon.AudioLines,
+      test: "manual-stream-mode",
+    },
+    ...(onDlnaMode
+      ? [
+          {
+            value: "dlna" as const,
+            label: t("dlna.pane.tab"),
+            icon: Icon.Server,
+            test: "dlna-mode",
+          },
+        ]
+      : []),
+  ];
+  const choose = (value: SourceValue) => {
+    if (value === "manual") return onManualMode();
+    if (value === "dlna") return onDlnaMode?.();
+    onModeChange("provider");
+    onProviderChange(value);
+    if (canSearch) onSearch(query, value, searchType);
+  };
 
   return (
-    <fieldset className="rs-src" aria-label={t("presets.providerGroup")}>
-      {PROVIDERS.map((p) => (
-        <button
-          key={p.value}
-          type="button"
-          aria-pressed={searchMode === "provider" && radioProvider === p.value}
-          onClick={() => {
-            onModeChange("provider");
-            onProviderChange(p.value);
-            if (canSearch) onSearch(query, p.value, searchType);
-          }}
-        >
-          {p.label}
-        </button>
-      ))}
-      <button
-        type="button"
-        data-test="manual-stream-mode"
-        aria-pressed={searchMode === "manual"}
-        onClick={onManualMode}
-      >
-        {t("presets.manualStreamMode")}
-      </button>
-      {onDlnaMode && (
-        <button
-          type="button"
-          data-test="dlna-mode"
-          aria-pressed={searchMode === "dlna"}
-          onClick={onDlnaMode}
-        >
-          {t("dlna.pane.tab")}
-        </button>
-      )}
+    <fieldset className="rs-src">
+      <legend className="visually-hidden">{t("presets.providerGroup")}</legend>
+      {options.map((o) => {
+        const id = `${groupId}-${o.value}`;
+        return (
+          <span key={o.value} className="rs-src-opt">
+            <input
+              type="radio"
+              id={id}
+              name={groupId}
+              value={o.value}
+              data-test={o.test}
+              checked={current === o.value}
+              onChange={() => choose(o.value)}
+            />
+            <label htmlFor={id}>
+              <span className="rs-src-ic" aria-hidden="true">
+                {o.icon(20)}
+              </span>
+              <span className="rs-src-t">{o.label}</span>
+            </label>
+          </span>
+        );
+      })}
     </fieldset>
   );
 }
@@ -524,10 +558,14 @@ interface SearchResultsProps {
   readonly savedStation?: ExistingPreset | null;
   readonly onOpenDetail: (stationUuid: string) => void;
   readonly onLoadMore: () => void;
-  /** Play mode: each row gets a Play button; the name still opens the detail view. */
+  /** Play mode: each row gets a Play button; the name opens the optional detail view. */
   readonly onPlay?: (station: RadioStation) => void;
-  /** Play mode: "Save as preset" next to Play. */
-  readonly onSave?: (station: RadioStation) => void;
+  /** Every row's save button: into the slot of the preset mode, or into a picked slot. */
+  readonly onSave: (station: RadioStation) => void;
+  /** Accessible name of the save button, with its target. */
+  readonly saveLabel: (name: string) => string;
+  /** A save runs: the save buttons are locked. */
+  readonly saving?: boolean;
   readonly playMark?: PlayMark;
 }
 
@@ -556,6 +594,8 @@ function SearchResults({
   onLoadMore,
   onPlay,
   onSave,
+  saveLabel,
+  saving,
   playMark,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
@@ -648,60 +688,53 @@ function SearchResults({
         );
         const starting = playMark?.state === "starting";
         const mark = playMark?.id === station.stationuuid ? playMark.state : undefined;
-        return onPlay ? (
+        const saved = station.stationuuid === savedUuid;
+        const save = saveLabel(station.name);
+        return (
           <div key={station.stationuuid} className="rs-item rs-item--play" data-play={mark}>
             <button
               type="button"
               className="rs-open"
+              aria-current={saved ? "true" : undefined}
+              ref={saved ? scrollIntoList : undefined}
               onClick={() => onOpenDetail(station.stationuuid)}
             >
               {face}
             </button>
             <span className="dlb-acts">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                aria-label={t("browse.playLabel", { title: station.name })}
-                aria-busy={mark === "starting" || undefined}
-                // The started button stays focusable (aria-disabled): the focus remains on it.
-                aria-disabled={mark === "starting" || undefined}
-                disabled={starting && mark !== "starting"}
-                onClick={mark === "starting" ? undefined : () => onPlay(station)}
-              >
-                {mark === "starting" ? (
-                  <span className="spinner-small" aria-hidden="true" />
-                ) : (
-                  Icon.Play(18)
-                )}
-                <span className="dlb-lbl">{t("browse.play")}</span>
-              </button>
-              {onSave && (
+              {onPlay && (
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
-                  aria-label={t("browse.saveLabel", { title: station.name })}
-                  disabled={starting}
-                  onClick={() => onSave(station)}
+                  className="btn btn-secondary btn-sm rs-act-play"
+                  aria-label={t("browse.playLabel", { title: station.name })}
+                  title={t("browse.playLabel", { title: station.name })}
+                  aria-busy={mark === "starting" || undefined}
+                  // The started button stays focusable (aria-disabled): the focus remains on it.
+                  aria-disabled={mark === "starting" || undefined}
+                  disabled={starting && mark !== "starting"}
+                  onClick={mark === "starting" ? undefined : () => onPlay(station)}
                 >
-                  {Icon.Save(18)}
-                  <span className="dlb-lbl">{t("browse.saveAsPreset")}</span>
+                  {mark === "starting" ? (
+                    <span className="spinner-small" aria-hidden="true" />
+                  ) : (
+                    Icon.Play(18)
+                  )}
+                  <span className="dlb-lbl">{t("browse.play")}</span>
                 </button>
               )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label={save}
+                title={save}
+                disabled={starting || saving}
+                onClick={() => onSave(station)}
+              >
+                {Icon.Save(18)}
+                <span className="dlb-lbl">{t("browse.save")}</span>
+              </button>
             </span>
           </div>
-        ) : (
-          <button
-            key={station.stationuuid}
-            className="rs-item"
-            aria-current={station.stationuuid === savedUuid ? "true" : undefined}
-            ref={station.stationuuid === savedUuid ? scrollIntoList : undefined}
-            onClick={() => onOpenDetail(station.stationuuid)}
-          >
-            {face}
-            <span className="rs-chevron" aria-hidden="true">
-              {Icon.ChevronRight(20)}
-            </span>
-          </button>
         );
       })}
       {loadingMore && (
@@ -1050,8 +1083,9 @@ function useRadioDialog(props: RadioSearchProps) {
   const [manualName, setManualName] = useState("");
   const [manualFavicon, setManualFavicon] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [detailUuid, setDetailUuid] = useState<string | null>(null);
-  // Play mode's "Save as preset": what the slot picker saves, through the preset mode's paths.
+  // Play mode's "Save": what the slot picker saves, through the preset mode's paths.
   const [pick, setPick] = useState<{ title: string; save: (presetNumber: number) => void } | null>(
     null
   );
@@ -1067,6 +1101,7 @@ function useRadioDialog(props: RadioSearchProps) {
     const manualFields = getManualPresetFields(existingPreset);
     resetSearch(existingPreset);
     setSaveError(null);
+    setSaving(false);
     setDetailUuid(null);
     setPlay(null);
     setPick(null);
@@ -1081,6 +1116,7 @@ function useRadioDialog(props: RadioSearchProps) {
   const handleSelect = async (station: RadioStation, ...target: [PresetSourceTab, number?]) => {
     search.setError(null);
     setSaveError(null);
+    setSaving(true);
 
     try {
       await onStationSelect(station, ...target);
@@ -1090,6 +1126,8 @@ function useRadioDialog(props: RadioSearchProps) {
     } catch (err) {
       setSaveError(t(saveErrorKey(err)));
       console.error("Failed to save station:", err);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -1101,8 +1139,17 @@ function useRadioDialog(props: RadioSearchProps) {
       station.favicon
     );
 
-  const saveStation = (station: RadioStation, sourceTab: PresetSourceTab) =>
+  /** Preset mode saves into its own slot at once; play mode asks for the slot first. */
+  const saveStation = (station: RadioStation, sourceTab: PresetSourceTab) => {
+    if (!playOn) return void handleSelect(station, sourceTab);
     setPick({ title: station.name, save: (n) => void handleSelect(station, sourceTab, n) });
+  };
+
+  /** Accessible name of a save button: the target slot, or "as preset" when one is picked next. */
+  const saveLabel = (name: string) =>
+    presetNumber
+      ? t("browse.saveToLabel", { title: name, number: presetNumber })
+      : t("browse.saveLabel", { title: name });
 
   const dlnaTab = !!deviceId && (!!presetNumber || !!playOn);
   return {
@@ -1124,6 +1171,7 @@ function useRadioDialog(props: RadioSearchProps) {
     setManualFavicon,
     saveError,
     setSaveError,
+    saving,
     detailUuid,
     setDetailUuid,
     pick,
@@ -1136,6 +1184,7 @@ function useRadioDialog(props: RadioSearchProps) {
     handleSelect,
     playStation,
     saveStation,
+    saveLabel,
     urlInvalid: isInvalidUrlInput(manualUrl),
     faviconInvalid: isInvalidUrlInput(manualFavicon),
     dlnaTab,
@@ -1166,21 +1215,17 @@ function DialogDock({ d }: Readonly<{ d: Dialog }>) {
   return <PlayDock device={d.playOn} play={d.play} onRetry={d.retryPlay} />;
 }
 
-/** The detail view of one station: back to the list, play or select it. */
+/** The optional detail of one station: back to the list, and the row's own actions. */
 function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
-  const { t } = useTranslation();
-  const { playOn, playStation, handleSelect } = d;
-  const select = (s: StationDetailData) => {
-    const station = {
-      stationuuid: s.uuid,
-      name: s.name,
-      country: s.country,
-      url: s.url,
-      favicon: s.favicon ?? undefined,
-    };
-    if (playOn) return playStation(station);
-    return handleSelect({ ...station, homepage: s.homepage ?? undefined }, d.search.radioProvider);
-  };
+  const { playOn, playStation, saveStation } = d;
+  const station = (s: StationDetailData): RadioStation => ({
+    stationuuid: s.uuid,
+    name: s.name,
+    country: s.country,
+    url: s.url,
+    favicon: s.favicon ?? undefined,
+    homepage: s.homepage ?? undefined,
+  });
   return (
     <>
       <div className="rs-head rs-head--detail">
@@ -1193,9 +1238,11 @@ function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
         stationUuid={uuid}
         provider={d.search.radioProvider}
         onBack={() => d.setDetailUuid(null)}
-        selectLabel={playOn ? t("browse.play") : undefined}
+        saveLabel={d.saveLabel}
+        saving={d.saving}
         busy={d.playStarting}
-        onSelect={select}
+        onPlay={playOn ? (s) => playStation(station(s)) : undefined}
+        onSelect={(s) => saveStation(station(s), d.search.radioProvider)}
       />
       <DialogDock d={d} />
     </>
@@ -1431,6 +1478,7 @@ function ManualPlaySection({ d }: Readonly<{ d: Dialog }>) {
       </button>
       <button
         className="btn btn-secondary btn-block-phone rs-submit"
+        aria-label={manualName.trim() ? d.saveLabel(manualName.trim()) : undefined}
         disabled={!manualName.trim() || !isValidHttpUrl(manualUrl) || playStarting}
         onClick={() =>
           d.saveStation(
@@ -1445,7 +1493,7 @@ function ManualPlaySection({ d }: Readonly<{ d: Dialog }>) {
         }
       >
         {Icon.Save(18)}
-        {t("browse.saveAsPreset")}
+        {t("browse.save")}
       </button>
     </section>
   );
@@ -1499,7 +1547,9 @@ function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
       </div>
       <button
         className="btn btn-primary btn-block-phone rs-submit"
-        disabled={incomplete}
+        aria-label={manualName.trim() ? d.saveLabel(manualName.trim()) : undefined}
+        disabled={incomplete || d.saving}
+        aria-busy={d.saving || undefined}
         onClick={() =>
           d.handleSelect(
             {
@@ -1513,7 +1563,8 @@ function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
           )
         }
       >
-        {t("presets.manualUseStation")}
+        {Icon.Save(18)}
+        {t("browse.save")}
       </button>
     </section>
   );
@@ -1535,7 +1586,9 @@ function ProviderResults({ d }: Readonly<{ d: Dialog }>) {
       onOpenDetail={d.setDetailUuid}
       onLoadMore={d.search.handleLoadMore}
       onPlay={playOn ? d.playStation : undefined}
-      onSave={playOn ? (station) => saveStation(station, radioProvider) : undefined}
+      onSave={(station) => saveStation(station, radioProvider)}
+      saveLabel={d.saveLabel}
+      saving={d.saving}
       playMark={d.playMark}
     />
   );

@@ -20,6 +20,8 @@ import EmergencyRecovery from "./pages/EmergencyRecovery";
 import ServerBackups from "./pages/ServerBackups";
 import Alarms from "./pages/Alarms";
 import SetupWizard from "./pages/SetupWizard";
+import SpeakerSettings from "./pages/SpeakerSettings";
+import DeviceRestart from "./pages/DeviceRestart";
 import NotFound from "./pages/NotFound";
 import { Device } from "./api/devices";
 import { useDevices } from "./hooks/useDevices";
@@ -185,7 +187,17 @@ function AppRouter({
                             />
                           }
                         />
+                        <Route
+                          path="/devices/:deviceId/settings"
+                          element={<SpeakerSettings devices={devices} />}
+                        />
+                        <Route
+                          path="/devices/:deviceId/restart"
+                          element={<DeviceRestart devices={devices} />}
+                        />
                         <Route path="/alarms" element={<Alarms />} />
+                        <Route path="/alarms/new" element={<Alarms />} />
+                        <Route path="/alarms/:alarmId" element={<Alarms />} />
                         <Route path="/settings" element={<Settings />} />
                         <Route path="/diagnostics" element={<Diagnostics />} />
                         <Route path="/recovery/emergency" element={<EmergencyRecovery />} />

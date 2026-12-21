@@ -42,11 +42,18 @@ from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
 from opencloudtouch.dlna.service import DlnaService
 from opencloudtouch.devices.adapter import get_discovery_adapter
 from opencloudtouch.dlna.native_routes import router as dlna_native_router
-from opencloudtouch.dlna.native_service import DlnaNativeService
+from opencloudtouch.dlna.native_service import (
+    DlnaNativeService,
+    live_account,
+    stored_account,
+)
 from opencloudtouch.dlna.routes import router as dlna_router
 from opencloudtouch.dlna.search_routes import router as dlna_search_router
 from opencloudtouch.devices.api.discovery_routes import discovery_router
 from opencloudtouch.devices.api.event_routes import event_router
+from opencloudtouch.devices.api.settings_routes import (
+    settings_router as speaker_settings_router,
+)
 from opencloudtouch.devices.api.preset_stream_routes import (
     descriptor_router as device_descriptor_router,
 )
@@ -57,6 +64,10 @@ from opencloudtouch.devices.health_check import DeviceHealthCheck
 from opencloudtouch.devices.marge_url import speaker_not_set_up
 from opencloudtouch.devices.service import DeviceService
 from opencloudtouch.devices.services.sleep_timer import SleepTimerService
+from opencloudtouch.devices.services.speaker_settings import SpeakerSettingsService
+from opencloudtouch.devices.settings_support_repository import (
+    SpeakerSettingsSupportRepository,
+)
 from opencloudtouch.devices.services.wake_timer import WakeTimerService
 from opencloudtouch.devices.sleep_timer_repository import SleepTimerRepository
 from opencloudtouch.devices.wake_timer_repository import WakeTimerRepository
@@ -189,6 +200,11 @@ async def _init_repositories(app: FastAPI, cfg, logger: logging.Logger) -> dict:
         ("dlna_probe_repo", DlnaSearchProbeRepository, cfg.effective_db_path),
         ("sleep_timer_repo", SleepTimerRepository, cfg.effective_db_path),
         ("wake_timer_repo", WakeTimerRepository, cfg.effective_db_path),
+        (
+            "speaker_settings_repo",
+            SpeakerSettingsSupportRepository,
+            cfg.effective_db_path,
+        ),
         ("alarm_repo", AlarmRepository, cfg.effective_db_path),
     ]
 
@@ -257,6 +273,9 @@ async def _init_services(
         device_repo, store=repos["wake_timer_repo"]
     )
     await app.state.wake_timer_service.restore()
+    app.state.speaker_settings_service = SpeakerSettingsService(
+        repos["speaker_settings_repo"], device_repo
+    )
     app.state.alarm_service = AlarmService(
         repos["alarm_repo"],
         device_repo,
@@ -321,6 +340,8 @@ async def _init_services(
         device_repo,
         migration_service=app.state.speaker_migration_service,
         preset_repo=preset_repo if cfg.mock_mode else None,
+        # Mock speakers have no /info: the stored account stands in.
+        account_reader=stored_account if cfg.mock_mode else live_account,
     )
     logger.info("DlnaNativeService initialized")
 
@@ -624,6 +645,7 @@ app.include_router(dlna_router)  # DLNA media server discovery and browsing
 app.include_router(dlna_native_router)  # Media servers registered on a speaker
 app.include_router(dlna_search_router)  # Library search on/off per media server
 app.include_router(devices_router)
+app.include_router(speaker_settings_router)  # Speaker settings (only what it supports)
 app.include_router(presets_router)
 app.include_router(radio_router)
 app.include_router(settings_router)

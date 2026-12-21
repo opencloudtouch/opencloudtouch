@@ -457,6 +457,7 @@
 }
 
 /* sleep timer: see TimerPills.css */
+/* no extra inset: the timer row uses the card's content width (narrow phones need it) */
 .sleep-timer {
-  padding: 0 var(--space-md);
+  padding: 0;
 }

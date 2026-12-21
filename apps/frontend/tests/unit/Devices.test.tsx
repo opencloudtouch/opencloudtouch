@@ -313,8 +313,8 @@ vi.mock("../../src/components/RadioSearch", () => ({
   },
 }));
 
-vi.mock("../../src/components/SetupBadge", () => ({
-  default: () => <span data-testid="setup-badge" />,
+vi.mock("../../src/components/DeviceGearMenu", () => ({
+  default: () => <span data-testid="gear-menu" />,
 }));
 
 /** The preset slots render once the first presets answer arrived (a skeleton before). */

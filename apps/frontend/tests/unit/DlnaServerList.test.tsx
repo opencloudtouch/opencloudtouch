@@ -328,6 +328,29 @@ describe("DlnaServerList", () => {
     );
   });
 
+  it("a speaker without an OCT account says so up front and disables set-up", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue({
+      ...list([native("b", "Beta", "not_enabled")]),
+      speaker_has_account: false,
+    });
+    setup();
+    const button = await screen.findByRole("button", { name: "Set up Beta" });
+    expect(button).toBeDisabled();
+    // the reason sits next to the control and is linked to it
+    expect(button).toHaveAccessibleDescription(/Speaker is not set up/);
+    expect(screen.getByText(/household.s servers are available/)).toBeInTheDocument();
+  });
+
+  it("an unknown account state (speaker not asked) keeps set-up enabled", async () => {
+    vi.mocked(api.getNativeServers).mockResolvedValue({
+      ...list([native("b", "Beta", "not_enabled")]),
+      speaker_has_account: null,
+    });
+    setup();
+    expect(await screen.findByRole("button", { name: "Set up Beta" })).toBeEnabled();
+    expect(screen.queryByText("Speaker is not set up")).toBeNull();
+  });
+
   it("migration failure shows the reason and disables enable", async () => {
     vi.mocked(api.getNativeServers).mockResolvedValue(
       list([native("b", "Beta", "not_enabled")], "step 1 failed")

@@ -83,7 +83,14 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
     );
   }
 
-  const { servers: listed = [], migration_failed = false, migration_reason = null } = data ?? {};
+  const {
+    servers: listed = [],
+    migration_failed = false,
+    migration_reason = null,
+    speaker_has_account = null,
+  } = data ?? {};
+  // Live from the speaker: without an OCT account it refuses every set-up (error 1022).
+  const noAccount = speaker_has_account === false;
   // Set-up servers first, otherwise in the backend's order (sort is stable).
   const visible = listed.filter((s) => !hiddenIds.has(s.server_id.toLowerCase()));
   const hiddenCount = listed.length - visible.length;
@@ -150,6 +157,17 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           </div>
         </div>
       )}
+      {noAccount && (
+        <div className="wz-status wz-status--warning" id="dsl-no-account" role="status">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert(22)}
+          </span>
+          <div className="wz-status-body">
+            <span className="wz-status-title">{t("dlna.servers.noAccountTitle")}</span>
+            <span className="wz-status-text">{t("dlna.servers.noAccountText")}</span>
+          </div>
+        </div>
+      )}
       <ul className="dsl-list">
         {servers.map((s) => {
           // Registered but not discovered: the speaker's state counts (decision 6), but OCT
@@ -165,20 +183,25 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
                   {Icon.Server(22)}
                 </span>
                 <span className="dsl-id">
-                  <span className="dsl-name">{s.name}</span>
-                  {s.host && <span className="dsl-host ui-small">{s.host}</span>}
-                </span>
-                <span
-                  className={`dsl-state ui-badge ${!pending && TAG[state].tone ? `ui-badge--${TAG[state].tone}` : ""}`}
-                >
-                  {!pending && TAG[state].icon && (
-                    <span className="ui-badge-icon" aria-hidden="true">
-                      {TAG[state].icon(14)}
+                  {/* Long names are cut after two lines; the tooltip holds the whole name. */}
+                  <span className="dsl-name" title={s.name}>
+                    {s.name}
+                  </span>
+                  <span className="dsl-meta">
+                    {s.host && <span className="dsl-host ui-small">{s.host}</span>}
+                    <span
+                      className={`dsl-state ui-badge ${!pending && TAG[state].tone ? `ui-badge--${TAG[state].tone}` : ""}`}
+                    >
+                      {!pending && TAG[state].icon && (
+                        <span className="ui-badge-icon" aria-hidden="true">
+                          {TAG[state].icon(14)}
+                        </span>
+                      )}
+                      {pending
+                        ? t("dlna.servers.stillSearching")
+                        : t(`dlna.servers.${STATE_KEY[state]}`)}
                     </span>
-                  )}
-                  {pending
-                    ? t("dlna.servers.stillSearching")
-                    : t(`dlna.servers.${STATE_KEY[state]}`)}
+                  </span>
                 </span>
               </div>
               {!pending && state === "pending" && (
@@ -193,7 +216,8 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
                   <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={migration_failed || busyId === s.server_id}
+                    disabled={migration_failed || noAccount || busyId === s.server_id}
+                    aria-describedby={noAccount ? "dsl-no-account" : undefined}
                     aria-busy={busyId === s.server_id}
                     aria-label={t("dlna.servers.enableLabel", { name: s.name })}
                     onClick={() => void doEnable(s.server_id, s.name)}

@@ -1,6 +1,6 @@
 /**
  * Real hardware: an alarm set on the "Wecker" page wakes the speaker on its preset (Milestone 13,
- * task 78/79; re-test guide T43).
+ * task 78/79; re-test guides T43 and T107).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID, CYPRESS_HW_PRESET (a radio slot) and CYPRESS_HW_ALARM=1.
@@ -43,7 +43,7 @@ test.beforeAll(async ({ request }) => {
 
 test.afterAll(async ({ request }) => {
   for (const alarm of (await (await request.get(`${oct}/api/alarms`)).json()).alarms) {
-    if (alarm.device_id === deviceId) await request.delete(`${oct}/api/alarms/${alarm.id}`);
+    if (alarm.device_ids.includes(deviceId)) await request.delete(`${oct}/api/alarms/${alarm.id}`);
   }
   await speaker("/volume", "<volume>1</volume>");
   if ((await source()) !== "STANDBY") {
@@ -66,12 +66,19 @@ test("a one-time alarm wakes the speaker on its preset and keeps its standby vol
 
   await page.goto(`${oct}/alarms?device=${deviceId}`);
   await page.getByTestId("alarm-add").click();
+  await expect(page).toHaveURL(/\/alarms\/new/);
   const form = page.getByTestId("alarm-form");
-  await form.getByTestId("alarm-device").selectOption(deviceId);
+  // ?device= preselects the speaker of the page
+  await form.getByTestId("alarm-row-speakers").click();
+  await expect(form.getByTestId(`alarm-device-${deviceId}`)).toBeChecked();
   const [hour = "00", minute = "00"] = time.split(":");
   await form.getByTestId("alarm-time-hour").selectOption(hour);
   await form.getByTestId("alarm-time-minute").selectOption(minute);
-  await form.getByTestId("alarm-preset").selectOption(String(slot));
+  await form.getByTestId("alarm-row-repeat").click();
+  await form.getByTestId("alarm-repeat-once").check();
+  await form.getByTestId("alarm-row-preset").click();
+  await form.getByTestId(`alarm-preset-${slot}`).check();
+  await form.getByTestId("alarm-row-duration").click();
   await form.getByTestId("alarm-duration-none").click();
   await form.getByTestId("alarm-save").click();
   await expect(page.getByTestId("alarm-form")).toHaveCount(0);

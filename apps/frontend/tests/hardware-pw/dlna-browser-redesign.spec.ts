@@ -23,7 +23,7 @@ test("search hits count, open a folder, back to the results and one level up", a
     .getByRole("button", { name: "Durchsuchen" })
     .click();
   const dialog = page.locator("dialog.dlg");
-  await dialog.locator(".rs-src button", { hasText: "DLNA" }).click();
+  await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
   // Needs a ready media server in the network: skipped otherwise.
   await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });

@@ -91,6 +91,9 @@ export default function Step9Completion({
             ? t("setup.wizard.step9.rowNtp", { server: ntpServer })
             : t("setup.wizard.step9.rowNtpNone")}
         </SummaryRow>
+        {finalize?.sources_created && (
+          <SummaryRow state="done">{t("setup.wizard.step9.rowSources")}</SummaryRow>
+        )}
         {finalize?.language_changed && (
           <SummaryRow state="done">{t("setup.wizard.step9.rowLanguage")}</SummaryRow>
         )}
@@ -98,16 +101,6 @@ export default function Step9Completion({
           <SummaryRow state="notSet">{t("setup.wizard.step9.rowLanguageNone")}</SummaryRow>
         )}
       </ul>
-      <div className="wz-sum-source">
-        <span className="wz-sum-icon wz-sum-icon--info" aria-hidden="true">
-          {Icon.Info(20)}
-        </span>
-        <span className="wz-sum-text">
-          <strong>{t("setup.wizard.step9.sourceTitle")}</strong>
-          {" · "}
-          {t("setup.wizard.step9.sourceBody")}
-        </span>
-      </div>
       <div className="wz-status" role="status">
         <span className="wz-icon" aria-hidden="true">
           {Icon.Globe(22)}

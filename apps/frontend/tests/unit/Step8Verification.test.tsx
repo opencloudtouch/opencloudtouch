@@ -242,10 +242,9 @@ describe("Step8Verification", () => {
 
     await waitFor(() => {
       expect(document.body.textContent).toContain("Device UUID set: 5522049");
-      // Plan W9: OCT never changes an existing Sources.xml, and it does not touch SystemConfigurationDB.xml here
-      expect(document.body.textContent).toContain(
-        "Sources.xml checked: OCT creates it only when it is missing and never changes an existing one"
-      );
+      // Plan W9: an existing Sources.xml is left alone and gets no line; SystemConfigurationDB.xml is not touched
+      expect(document.body.textContent).not.toContain("Sources file created");
+      expect(document.body.textContent).not.toContain("Sources.xml");
       expect(document.body.textContent).not.toContain("SystemConfigurationDB.xml");
       const buttons = screen.getAllByRole("button");
       const rebootBtn = buttons.find((b) =>
@@ -253,6 +252,27 @@ describe("Step8Verification", () => {
       );
       expect(rebootBtn).toBeTruthy();
     });
+  });
+
+  it("names a created Sources.xml, the only case worth a line", async () => {
+    mockSuccessFlow();
+    mockFinalizeDevice.mockResolvedValue({
+      success: true,
+      uuid: "5522049",
+      had_uuid: false,
+      sources_written: true,
+      sources_created: true,
+      sources_backup_path: "",
+      system_config_written: false,
+      message: "",
+    });
+    render(<Step8Verification {...defaultProps} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /finalize/i }));
+    });
+    expect(
+      screen.getByText("Sources file created (the speaker had none)").closest(".passed")
+    ).not.toBeNull();
   });
 
   it("says when Sources.xml could not be checked (plan W9)", async () => {
@@ -567,20 +587,18 @@ describe("Step8Verification", () => {
     });
   }
 
-  const restartDone = () => screen.queryByText("“Küche” answers again");
+  const restartDone = () => screen.queryByText('Restart of "Küche" is complete.');
 
   it("asks the speaker every 3 seconds and continues once it was gone and came back", async () => {
     await startRestart();
     expect(
       screen.getByText(/usually takes about a minute, sometimes up to two/)
     ).toBeInTheDocument();
-    // the first phase: waiting for the speaker to be gone; the next one is announced with a clock
-    expect(screen.getByText("Waiting until the speaker no longer answers")).toBeInTheDocument();
-    expect(screen.getByText("Then: waiting until it answers again")).toBeInTheDocument();
+    // one word above the bar; gone and back stay internal
+    expect(screen.getByText("Restarting")).toBeInTheDocument();
+    expect(screen.queryByText(/no longer answers|was gone|answers again/)).toBeNull();
     await advance(3000);
-    // gone: the first phase is done, the second one runs
-    expect(screen.getByText("The speaker was gone")).toBeInTheDocument();
-    expect(screen.getByText("Waiting until it answers again")).toBeInTheDocument();
+    expect(screen.getByText("Restarting")).toBeInTheDocument();
     expect(mockGetDeviceDiagnosis).toHaveBeenCalledWith("AABBCCDDEEFF");
     expect(restartDone()).toBeNull();
     await advance(3000);
@@ -609,7 +627,7 @@ describe("Step8Verification", () => {
     vi.useRealTimers();
   });
 
-  it("shows an indeterminate bar, one spinner and no remaining time", async () => {
+  it("shows an indeterminate bar, no extra spinner and no remaining time", async () => {
     mockGetDeviceDiagnosis.mockReset();
     mockGetDeviceDiagnosis.mockResolvedValue(GONE);
     await startRestart();
@@ -617,7 +635,8 @@ describe("Step8Verification", () => {
     const bar = document.querySelector(".reboot-status--waiting .wz-progress--indeterminate");
     expect(bar).not.toBeNull();
     expect(bar!.querySelector(".wz-progress-bar")).not.toHaveAttribute("style");
-    expect(document.querySelectorAll(".reboot-status--waiting .wz-spinner")).toHaveLength(1);
+    // the bar is the one indicator of this operation
+    expect(document.querySelectorAll(".reboot-status--waiting .wz-spinner")).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/\d+\s?s\b/);
     // Back is locked and says why
     expect(screen.getByText("Not possible during the restart.")).toBeInTheDocument();

@@ -213,6 +213,7 @@ export default function DlnaPane({
           onSaveAs={onPlay && ((item, parentId, index) => void select(item, parentId, index, true))}
           busy={busy}
           playMode={!!onPlay}
+          presetNumber={presetNumber}
           playMark={playMark}
           onAllServers={() => {
             setServer(null);

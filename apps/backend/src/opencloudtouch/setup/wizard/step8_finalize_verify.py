@@ -164,7 +164,8 @@ class Step8FinalizeVerifyMixin:
 
         Returns:
             Dict with success, uuid, had_uuid, uuid_source,
-            sources_written, sources_backup_path, system_config_written, message, error
+            sources_written, sources_created, sources_backup_path, system_config_written,
+            message, error
         """
         if not self._device_repo:
             return {"success": False, "error": _ERR_DEVICE_REPO_UNAVAILABLE}
@@ -190,6 +191,8 @@ class Step8FinalizeVerifyMixin:
                 "had_uuid": existing is not None,
                 "uuid_source": "household",
                 "sources_written": sources_result.success,
+                # Only a factory-new speaker gets one; an existing file is never touched
+                "sources_created": bool(sources_result.written_path),
                 "sources_backup_path": sources_result.backup_path,
                 "system_config_written": False,
                 "message": (
@@ -206,6 +209,7 @@ class Step8FinalizeVerifyMixin:
                 "uuid": "",
                 "had_uuid": False,
                 "sources_written": False,
+                "sources_created": False,
                 "sources_backup_path": "",
                 "system_config_written": False,
                 "message": "",
@@ -796,6 +800,7 @@ async def wizard_finalize(
         had_uuid=result.get("had_uuid", False),
         uuid_source=result.get("uuid_source", "unknown"),
         sources_written=result.get("sources_written", False),
+        sources_created=result.get("sources_created", False),
         sources_backup_path=result.get("sources_backup_path", ""),
         system_config_written=result.get("system_config_written", False),
         message=result.get("message", ""),

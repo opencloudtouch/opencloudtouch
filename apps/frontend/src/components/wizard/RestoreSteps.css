@@ -1,5 +1,5 @@
 /* Restore wizard (steps 1-5): step-specific rules. Replaces the old RestoreSteps.css (same file name, same imports).
-   Shared pieces (.wz-status, .wz-spinner, .wz-progress, .btn, .wizard-choice__*) live in wizard-base.css. */
+   Shared pieces (.wz-status, .wz-spinner, .wz-progress, .btn) live in wizard-base.css. */
 
 /* ── Step 2: backup scan ─────────────────────────────────────────────── */
 .backup-scan__loading,

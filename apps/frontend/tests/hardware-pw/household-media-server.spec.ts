@@ -59,7 +59,7 @@ async function serverRow(page: Page, deviceId: string) {
     .getByRole("button", { name: "Durchsuchen" })
     .click();
   const dialog = page.locator("dialog.dlg");
-  await dialog.locator(".rs-src button", { hasText: "DLNA" }).click();
+  await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   await expect(dialog.locator(".dsl-row").first()).toBeVisible({ timeout: 60000 });
   await expect(dialog.locator(".dsl-loading")).toHaveCount(0, { timeout: 60000 });
   return dialog.locator(".dsl-row", { has: page.locator(".dsl-name", { hasText: server }) });

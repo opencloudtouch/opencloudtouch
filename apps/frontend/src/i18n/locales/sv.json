@@ -14,7 +14,6 @@
     "retryHint": "Om problemet kvarstår: kontrollera att OpenCloudTouch-servern är tillgänglig och ladda om sidan.",
     "reloadPage": "Ladda om sidan",
     "stationNotFound": "Station hittades inte.",
-    "saveAsPreset": "Spara som förinställning",
     "or": "eller",
     "enabled": "Aktiverad",
     "disabled": "Inaktiverad"
@@ -112,7 +111,6 @@
     "manualStationNamePlaceholder": "Stationsnamn",
     "manualFaviconPlaceholder": "Logotyp-URL (valfritt)",
     "manualStreamMode": "Stream-URL",
-    "manualUseStation": "Använd station",
     "manualStreamUrlHelp": "Direkt HTTP/HTTPS-adress till en ljudström som stöds av SoundTouch-enheten. Exempel: https://example.com/live.mp3",
     "manualStationNameHelp": "Exempel: SWR3, BBC Radio 1, Radio Paradise",
     "manualFaviconHelp": "Direkt HTTP/HTTPS-adress till en bildfil. Rekommenderat: kvadratisk, 128×128 till 600×600 px, PNG eller JPG/JPEG.",
@@ -142,7 +140,8 @@
     "syncedText": "Knapparna från {{name}} finns nu även i OCT.",
     "keptTitle": "Sparade förval förblir oförändrade",
     "keptOtherServer": "{{name}} använder en annan OCT-server, så OCT tog inte över något. Konfigurera {{name}} med installationsguiden på denna OCT om du vill använda högtalaren här.",
-    "keptUnreadable": "{{name}} svarade inte, knapparna kunde inte läsas. Kontrollera att {{name}} är på och ansluten till nätverket."
+    "keptUnreadable": "{{name}} svarade inte, knapparna kunde inte läsas. Kontrollera att {{name}} är på och ansluten till nätverket.",
+    "sourceStream": "Ström"
   },
   "settings": {
     "title": "Inställningar",
@@ -482,8 +481,8 @@
         "warning": "Säkerhetskopia KRÄVS! Utan säkerhetskopia kan enheten INTE återställas vid problem.",
         "sectionTitle": "Skapa fullständig säkerhetskopia",
         "backupInfo": "Alla partitioner arkiveras: RootFS (~141 MB), Persistent (~10 KB) och Update (~1 MB).",
-        "btnCreate": "Skapa säkerhetskopia nu",
-        "btnCreateAgain": "Skapa en till säkerhetskopia",
+        "btnCreate": "Skapa kopia",
+        "btnCreateAgain": "Skapa en till",
         "btnCreating": "Skapar säkerhetskopia...",
         "progressMessage": "Skapar säkerhetskopia för {{device}}",
         "progressNote": "Det kan ta upp till 10 minuter...",
@@ -596,7 +595,7 @@
         "btnRetryFinalize": "Försök igen",
         "finalizeUuid": "Enhets-UUID inställt: {{uuid}}",
         "finalizeHouseholdAccount": "Högtalaren använder det delade OCT-kontot: {{uuid}}",
-        "finalizeSources": "Sources.xml kontrollerad: OCT skapar den bara om den saknas och ändrar aldrig en befintlig fil",
+        "finalizeSources": "Källfil skapad (högtalaren hade ingen)",
         "finalizeSourcesFailed": "Sources.xml kunde inte kontrolleras",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguration",
@@ -656,13 +655,8 @@
         "resetBody": "Du upprepade ett tidigare steg. Högtalaren kontrolleras igen.",
         "notChecked": "{{name}}: inte kontrollerat än",
         "btnStartVerify": "Starta kontrollen",
-        "rebootSent": "Omstart utlöst",
-        "rebootWasGone": "Högtalaren svarade inte längre",
-        "rebootWaitGone": "Väntar tills högtalaren inte längre svarar",
-        "rebootWaitBack": "Väntar tills den svarar igen",
-        "rebootThenBack": "Sedan: väntar tills den svarar igen",
-        "rebootBackTitle": "”{{name}}” svarar igen",
-        "rebootBackBody": "Omstarten är klar. Därefter kopplar OCT högtalaren.",
+        "rebootProgress": "Startar om",
+        "rebootBackTitle": "Omstarten av \"{{name}}\" är klar.",
         "rebootTimeoutTitle": "Högtalaren har inte svarat på 4 minuter",
         "rebootTimeoutBody": "Kontrollera att den har ström och är ansluten till Wi-Fi. Kontrollera sedan igen. Inget har återställts.",
         "rebootLocked": "Inte möjligt under omstarten.",
@@ -691,10 +685,9 @@
         "rowBackupNone": "Ingen säkerhetskopia skapad.",
         "rowNtp": "Tidsserver inställd ({{server}}).",
         "rowNtpNone": "Tidsserver inte inställd.",
+        "rowSources": "Källfil skapad.",
         "rowLanguage": "Högtalarens språk inställt.",
-        "rowLanguageNone": "Högtalarens språk: ställ in det senare i enhetsdiagnosen.",
-        "sourceTitle": "Källfil",
-        "sourceBody": "OCT skapar den bara om den saknas och ändrar aldrig en befintlig."
+        "rowLanguageNone": "Högtalarens språk: ställ in det senare i enhetsdiagnosen."
       }
     },
     "stepOf": "Steg {{current}} av {{total}}",
@@ -710,11 +703,8 @@
       "done": "Klart"
     },
     "choice": {
-      "title": "Vad vill du göra?",
       "setup_title": "Installationsguide",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Återställningsguide",
-      "restore_desc": "Ångra alla OCT-ändringar och återställ fabriksinställningarna"
+      "restore_title": "Återställningsguide"
     },
     "restore_choice": {
       "title": "Välj återställningstyp",
@@ -964,15 +954,6 @@
     "helpManualAdd": "Lägg till enhets-IP-adresser manuellt",
     "helpSetupWizard": "Följ installationsguiden för steg-för-steg-instruktioner",
     "deviceSaved": "Sparad"
-  },
-  "setupBadge": {
-    "unknown": "Konfigurera enhet",
-    "unconfigured": "Konfiguration krävs — klicka för att konfigurera",
-    "configured": "Enhet konfigurerad",
-    "pending": "Konfiguration pågår...",
-    "failed": "Konfiguration misslyckades — klicka för att försöka igen",
-    "outdated": "Enheten pekar på en gammal OCT-instans — klicka för att uppdatera",
-    "offline": "Enhet ej nåbar"
   },
   "statusBadge": {
     "unconfigured": "Ej konfigurerad",
@@ -1479,6 +1460,8 @@
       "enableUnavailable": "{{name}} är inte tillgänglig. Kontrollera att den är påslagen och nåbar och försök sedan igen.",
       "enableFailed": "{{name}} kunde inte konfigureras. Försök igen.",
       "enableNoAccount": "{{name}} kunde inte konfigureras: högtalaren har inget OpenCloudTouch-konto än. Slutför först konfigurationen av högtalaren.",
+      "noAccountTitle": "Högtalaren är inte konfigurerad",
+      "noAccountText": "Mediaservrar kräver en konfigurerad högtalare. Därefter är hushållets servrar tillgängliga automatiskt.",
       "empty": "Inga mediaservrar hittades",
       "emptyText": "Se till att en DLNA-mediaserver körs i ditt nätverk.",
       "rescan": "Sök igen",
@@ -1507,11 +1490,7 @@
       "filterLabel": "Filtrera den här mappen",
       "noMatches": "Inga objekt matchar filtret.",
       "loadMore": "Läs in fler",
-      "select": "Välj",
-      "selectLabel": "Välj {{title}}",
-      "selectFolderLabel": "Välj hela mappen {{title}}",
-      "wholeFolder": "Hela mappen som förval",
-      "wholeFolderPlay": "Hela mappen",
+      "wholeFolder": "Hela mappen",
       "folderContents": "Innehåll",
       "openLabel": "Öppna mappen {{title}}",
       "retry": "Försök igen",
@@ -1520,7 +1499,11 @@
       "serverTimeout": "Servern svarade inte. Försök igen.",
       "objectGone": "Den mappen finns inte längre. Den översta nivån visas.",
       "flacNotice": "Högtalaren spelar bara FLAC som 8- eller 16-bitars stereo upp till 48 kHz. Konvertera spåret på medieservern eller välj ett annat.",
-      "loaded": "{{loaded}} av {{total}} poster inlästa"
+      "loaded": "{{loaded}} av {{total}} poster inlästa",
+      "trackCount_one": "{{count}} spår",
+      "trackCount_other": "{{count}} spår",
+      "entryCount_one": "{{count}} objekt",
+      "entryCount_other": "{{count}} objekt"
     },
     "search": {
       "clear": "Rensa sökfältet",
@@ -1588,12 +1571,15 @@
     "playAnyway": "Spela ändå",
     "noAudioFirst": "Det första objektet i den här mappen är ingen låt (till exempel en omslagsbild). Högtalaren kanske inte kan spela upp den. Spela ändå?",
     "subfolderFirst": "Det första objektet i den här mappen är en undermapp, inte en låt. Högtalaren kanske inte kan spela upp mappen. Spela ändå?",
-    "saveAsPreset": "Spara som förinställning",
-    "saveLabel": "Spara {{title}} som förinställning",
+    "saveLabel": "Spara ”{{title}}” som förinställning",
     "pickSlot": "Välj en förinställning",
     "slotEmpty": "Tom",
     "slotOverwrite": "Ersätts",
-    "streamNameHint": "Behövs bara för att spara. För att spela räcker URL:en."
+    "streamNameHint": "Behövs bara för att spara. För att spela räcker URL:en.",
+    "save": "Spara",
+    "saveToLabel": "Spara ”{{title}}” i förinställning {{number}}",
+    "saveFolderLabel": "Spara hela mappen ”{{title}}” som förinställning",
+    "saveFolderToLabel": "Spara hela mappen ”{{title}}” i förinställning {{number}}"
   },
   "emergency": {
     "title": "Nödåterställning",
@@ -1630,7 +1616,7 @@
   "sleepTimer": {
     "zoneMember": "Den här högtalaren följer zonmasterns timer.",
     "zone": "Gäller hela gruppen ({{count}} högtalare).",
-    "fading": "Volymen sänks. ”Avbryt” återställer den."
+    "fading": "Volymen sänks. Tryck på den gula timern ”Tystare” och sedan ”Avbryt” för att återställa den."
   },
   "backups": {
     "title": "Säkerhetskopior på OCT-servern",
@@ -1680,14 +1666,13 @@
   },
   "alarms": {
     "title": "Larm",
-    "intro": "Väcker en högtalare vid den inställda tiden med en preset.",
+    "intro": "Väcker en eller flera högtalare vid larmtiden med en förinställning.",
     "needsOct": "Alarm ringer bara medan OCT körs.",
     "timeZone": "Väckningstiderna gäller din tidszon ({{zone}}).",
     "serverTime": "Följer fortfarande OCT-serverns tidszon ({{zone}}). För din tidszon: redigera och spara.",
     "loading": "Läser in larm …",
     "none": "Inga larm ännu.",
     "add": "Lägg till larm",
-    "speaker": "Högtalare",
     "time": "Tid",
     "hour": "Timme",
     "minute": "Minut",
@@ -1703,7 +1688,7 @@
     "edit": "Redigera",
     "editAria": "Redigera larmet {{time}}",
     "deleteTitle": "Ta bort larmet {{time}}?",
-    "deleteWarning": "{{when}}, {{preset}} på {{device}}. Larmet ringer inte längre.",
+    "deleteWarning": "{{when}}, {{preset}} på {{device}}. Larmet spelas inte längre.",
     "saved": "Larmet sparat.",
     "deleted": "Larmet borttaget.",
     "switchedOn": "Larmet påslaget.",
@@ -1713,28 +1698,57 @@
       "running": "Ringer nu (sedan {{when}})",
       "played": "Senast {{when}}: spelade",
       "no_playback": "Senast {{when}}: inget spelades (tom förinställning?)",
-      "failed": "Senast {{when}}: misslyckades (högtalaren onåbar?)"
+      "failed": "Senast {{when}}: misslyckades (högtalaren onåbar?)",
+      "perDevice": "Senast {{when}}: {{details}}",
+      "partial": "Senast {{when}}: delvis spelat"
     },
-    "duration": "Längd (sedan av)",
-    "unlimited": "Utan varaktighet, spelar tills det stängs av",
-    "durationHint": "Efter den tiden går högtalaren i standby.",
-    "durationHintNone": "Högtalaren spelar tills den stängs av.",
-    "raiseVolume": "Höj volymen långsamt",
-    "raiseVolumeHint": "Börjar tyst och stiger till högtalarens egen volym.",
+    "durationHint": "Går i standby efter {{n}} min.",
+    "durationHintNone": "Spelar tills du stänger av den.",
+    "raiseVolume": "Långsamt högre",
+    "raiseVolumeHint": "Börjar tyst, stiger till högtalarens egen volym.",
     "playsFor": "spelar {{minutes}} min",
     "playsUnlimited": "spelar tills den stängs av",
     "loadError": "Alarmen kunde inte laddas. Sparade alarm är oförändrade.",
     "repeat": "Upprepa",
     "repeatOnce": "En gång",
-    "repeatWeekly": "Veckodagar",
     "onceTag": "En gång · {{date}}",
-    "onceLine": "Ringer en gång, {{date}} kl. {{time}}. Sedan stänger larmet av sig självt.",
-    "daysRequired": "Välj minst en veckodag.",
+    "daysRequired": "Välj minst en dag.",
     "newTitle": "Nytt larm",
     "editTitle": "Redigera larm",
     "raiseVolumeOff": "Direkt med högtalarens volym",
-    "noDuration": "Ingen",
-    "deleteAlarm": "Ta bort larm"
+    "deleteAlarm": "Ta bort larm",
+    "deleteConfirm": "Ta bort",
+    "speakers": "Högtalare",
+    "noSpeaker": "Ingen vald",
+    "speakerRequired": "Välj minst en högtalare.",
+    "offline": "Offline",
+    "offlineHint": "{{name}} spelar bara om den går att nå vid larmtiden.",
+    "repeatChoice": {
+      "once": "En gång",
+      "workdays": "Vardagar",
+      "weekend": "Helg",
+      "daily": "Varje dag",
+      "custom": "Egna dagar"
+    },
+    "onceShort": "{{date}}, sedan av",
+    "presetNo": "Nr {{n}}",
+    "presetNoPerDevice": "Nr {{n}} · per enhet",
+    "presetNoNamed": "Nr {{n}} · {{station}}",
+    "presetPerDevice": "Förinställning nr {{n}} · per enhet",
+    "presetPerDeviceHint": "Varje högtalare spelar sin egen förinställning med detta nummer.",
+    "slotEmpty": "tom",
+    "stationOn": "{{name}}: {{station}}",
+    "turnOffAfter": "Stäng av efter (min)",
+    "never": "Aldrig",
+    "minutesShort": "{{n}} min",
+    "raiseVolumeHintOff": "Börjar direkt med högtalarens egen volym.",
+    "saving": "Sparar …",
+    "missing": "Det här larmet finns inte längre.",
+    "deviceResult": {
+      "played": "{{name}} spelade",
+      "no_playback": "{{name}} spelade inget",
+      "failed": "{{name}} inte nåbar"
+    }
   },
   "timer": {
     "title": "Timers",
@@ -1745,18 +1759,18 @@
     "stop": "Avbryt",
     "remove": "Ta bort",
     "start": "Starta",
-    "close": "Stäng",
     "extend": "+15 minuter",
     "minutes": "{{value}} min",
     "hours": "{{value}} h",
     "minusMinutes": "−{{value}} min",
     "plusMinutes": "+{{value}} min",
-    "customDuration": "Egen längd",
-    "timeOfDay": "Tid på dygnet",
     "alarmsLink": "Varje dag? Lägg till ett larm",
     "fadingPill": "Tystare · {{time}}",
-    "customRange": "Egen tid: 1 till 240 minuter",
-    "customHint": "Skriv talet eller ändra det med − och + (1 minut)."
+    "sleepLegend": "Stäng av om",
+    "wakeLegend": "Slå på om",
+    "sleepEndsAt": "Stängs av {{time}}, om {{duration}}",
+    "wakeStartsAt": "Slås på {{time}}, om {{duration}}",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "connection": {
     "reconnectingTitle": "Anslutningen till OCT bröts",
@@ -1766,5 +1780,183 @@
     "connectNow": "Anslut nu",
     "offlineTitle": "Den här enheten är offline",
     "offlineHint": "Inget nätverk. Sidan ansluter igen av sig själv när det är tillbaka. Visade lägen kan vara föråldrade."
+  },
+  "deviceMenu": {
+    "gear": "Inställningar",
+    "gearWithStatus": "Inställningar – {{status}}",
+    "label": "Inställningar för {{name}}",
+    "back": "Tillbaka till {{name}}",
+    "backUnnamed": "Tillbaka till högtalaren",
+    "setup": "Starta installation",
+    "setupAgain": "Installera igen",
+    "settings": "Högtalarinställningar",
+    "restore": "Återställ",
+    "diagnosis": "Diagnos",
+    "restart": "Starta om",
+    "status": {
+      "unknown": {
+        "title": "Status okänd",
+        "text": "OCT vet ännu inte om högtalaren är installerad."
+      },
+      "unconfigured": {
+        "title": "Installation krävs",
+        "text": "Högtalaren använder inte OCT ännu."
+      },
+      "configured": {
+        "title": "Installerad",
+        "text": "Ansluten till denna OCT."
+      },
+      "pending": {
+        "title": "Installation pågår",
+        "text": "Installationen är inte klar ännu."
+      },
+      "failed": {
+        "title": "Installationen misslyckades",
+        "text": "Starta installationen en gång till."
+      },
+      "outdated": {
+        "title": "Pekar på gammal server",
+        "text": "Högtalaren är ansluten till en annan OCT."
+      },
+      "offline": {
+        "title": "Inte nåbar",
+        "text": "Högtalaren svarar inte just nu."
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "Högtalarinställningar",
+    "loading": "Läser högtalarens inställningar …",
+    "loadError": "Inställningarna kunde inte läsas.",
+    "loadUnreachable": "Högtalaren svarar inte. Inställningarna kan läsas när den går att nå igen.",
+    "loadNotFound": "OCT känner inte till den här högtalaren.",
+    "offline": {
+      "title": "Högtalaren svarar inte",
+      "text": "Inställningarna kan ändras när den går att nå igen."
+    },
+    "group": {
+      "speaker": "Högtalare",
+      "clock": "Klocka",
+      "sound": "Ljud",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "På",
+    "off": "Av",
+    "save": "Spara",
+    "saving": "Sparar …",
+    "saved": "Sparat",
+    "decrease": "Sänk {{label}}",
+    "increase": "Höj {{label}}",
+    "name": {
+      "label": "Namn",
+      "hint": "Högtalarens namn i OCT och i appar"
+    },
+    "language": {
+      "label": "Språk",
+      "hint": "För meddelanden och högtalarens display",
+      "notSet": "Inte inställt"
+    },
+    "autoStandby": {
+      "label": "Stäng av automatiskt",
+      "hintOn": "Stängs av efter 20 minuters tystnad.",
+      "hintOff": "Förblir på tills du stänger av den."
+    },
+    "clock": {
+      "display": "Visa tiden",
+      "displayHintOn": "Displayen visar tiden i viloläge.",
+      "displayHintOff": "Displayen är mörk i viloläge.",
+      "format": "Tidsformat",
+      "formatHint": "För klockan i displayen",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "Ställ klockan",
+      "timeHint": "På högtalaren: {{time}}",
+      "timeUnknown": "Högtalarens tid kan inte läsas",
+      "sync": "Synka med OCT",
+      "syncing": "Ställer in …",
+      "manual": "Ställ in manuellt",
+      "manualHint": "Ange datum och tid själv",
+      "date": "Datum",
+      "timeOfDay": "Tid",
+      "hour": "Timme",
+      "minute": "Minut",
+      "set": "Ställ in",
+      "dateInvalid": "Välj ett datum från 2000 till 2099"
+    },
+    "level": {
+      "bass": {
+        "label": "Bas",
+        "hint": "Gäller direkt, för alla källor"
+      },
+      "tone_bass": {
+        "label": "Bas",
+        "hint": "Soundbarens basljud"
+      },
+      "treble": {
+        "label": "Diskant",
+        "hint": "Gäller direkt, för alla källor"
+      },
+      "balance": {
+        "label": "Balans",
+        "hint": "Minus: mer vänster, plus: mer höger"
+      },
+      "center_level": {
+        "label": "Centerhögtalare",
+        "hint": "Volym för röster i mitten"
+      },
+      "surround_level": {
+        "label": "Surroundhögtalare",
+        "hint": "Volym för bakre högtalare"
+      }
+    },
+    "audioMode": {
+      "label": "Ljudläge",
+      "hint": "Dialog gör röster tydligare",
+      "normal": "Normal",
+      "dialog": "Dialog"
+    },
+    "bluetooth": {
+      "pair": "Parkoppla ny enhet",
+      "pairHint": "Gör högtalaren synlig för en ny enhet.",
+      "pairActive": "Parkopplingsläget är på.",
+      "pairButton": "Starta parkoppling",
+      "pairing": "Startar …",
+      "pairStarted": "Högtalaren är nu synlig. Välj den i enhetens Bluetooth-inställningar.",
+      "clear": "Parkopplade enheter",
+      "clearHint": "Tar bort alla parkopplade enheter",
+      "clearButton": "Rensa listan",
+      "clearing": "Rensar …",
+      "confirmTitle": "Bekräfta rensning av listan",
+      "confirmText": "Ta bort alla parkopplade enheter? De måste parkopplas igen efteråt.",
+      "confirmButton": "Ta bort",
+      "cleared": "Listan rensad. Enheterna måste parkopplas igen."
+    },
+    "error": {
+      "unreachable": "Högtalaren svarar inte. Det gamla värdet ligger kvar.",
+      "notApplied": "Högtalaren tog inte emot värdet. Det gamla värdet ligger kvar.",
+      "unsupported": "Den här högtalaren kan inte det.",
+      "invalid": "Högtalaren godtar inte det här värdet.",
+      "failed": "Inte sparat. Det gamla värdet ligger kvar."
+    },
+    "probed": "Inställningar som stöds kontrollerades {{date}}",
+    "probeAgain": "Kontrollera igen",
+    "probing": "Kontrollerar …",
+    "probeFailed": "Kontrollen misslyckades. Den tidigare listan ligger kvar."
+  },
+  "restartPage": {
+    "title": "Starta om",
+    "question": "Starta om {{name}}?",
+    "consequence": "Musiken stoppas tills högtalaren är tillbaka. Det tar ungefär en till två minuter.",
+    "confirm": "Starta om",
+    "sending": "Skickar …",
+    "waitingTitle": "Startar om …",
+    "waitingText": "Väntar på att högtalaren svarar igen. Det tar ungefär en till två minuter.",
+    "doneTitle": "Tillbaka igen",
+    "doneText": "Högtalaren har startat om och svarar igen.",
+    "timeoutTitle": "Resultat okänt",
+    "timeoutText": "Högtalaren svarar fortfarande inte efter 4 minuter. Kontrollera ström och wifi.",
+    "errorTitle": "Omstart inte skickad",
+    "errorText": "Högtalaren fortsätter att köra oförändrad.",
+    "backToDevice": "Tillbaka till {{name}}"
   }
 }

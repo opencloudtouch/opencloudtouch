@@ -41,7 +41,7 @@ const PAGES = [
 ];
 
 const WIZARD_SCREENS = [
-  { name: "wizard-choice", path: `/setup-wizard?deviceId=${DEVICE.device_id}` },
+  { name: "wizard-start", path: `/setup-wizard?deviceId=${DEVICE.device_id}` },
   ...[2, 3, 4, 5, 6, 7, 8, 9].map((step) => ({
     name: `wizard-step-${step}`,
     path: `/setup-wizard?deviceId=${DEVICE.device_id}&step=${step}`,

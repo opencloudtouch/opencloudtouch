@@ -9,15 +9,19 @@ the sleep timer (``SleepTimerService``) once the alarm plays: it is persisted, f
 survives an OCT restart, and it presses POWER only if the speaker still plays. An alarm rings in
 the time zone it was set in (a container usually runs in UTC), one without a zone in the OCT
 server's local time; an alarm that fell due while OCT was down is not caught up.
+
+One alarm can play on several speakers (data model O2): they ring at the same time, each on its
+own preset of the slot, and each gets its own result. A speaker that is offline or fails does not
+stop the others.
 """
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from opencloudtouch.alarms.models import Alarm, AlarmIn
+from opencloudtouch.alarms.models import Alarm, AlarmDeviceResult, AlarmIn, Result
 from opencloudtouch.alarms.repository import AlarmRepository
 from opencloudtouch.devices.adapter import get_device_client
 from opencloudtouch.devices.services.wake_volume import restore_volume, standby_volume
@@ -49,6 +53,15 @@ def next_run(alarm: Alarm, after: datetime) -> datetime | None:
         ):
             return datetime.fromtimestamp(at.timestamp())
     return None
+
+
+def overall_result(results: list[Result]) -> str:
+    """One word for a run on several speakers: played, partial, no_playback or failed."""
+    if all(r == "played" for r in results):
+        return "played"
+    if "played" in results:
+        return "partial"
+    return "no_playback" if "no_playback" in results else "failed"
 
 
 class AlarmService:
@@ -88,29 +101,31 @@ class AlarmService:
     async def list(self) -> list[Alarm]:
         return [self._with_next_run(a) for a in await self._repo.all()]
 
-    async def _check_device(self, device_id: str) -> None:
-        if await self._devices.get_by_device_id(device_id) is None:
-            raise LookupError(device_id)
+    async def _check_devices(self, device_ids: Iterable[str]) -> None:
+        """Raises LookupError with the first speaker OCT does not know (offline is fine)."""
+        for device_id in device_ids:
+            if await self._devices.get_by_device_id(device_id) is None:
+                raise LookupError(device_id)
 
     def _saved(self, alarm_id: int) -> None:
         self._armed_from[alarm_id] = self._now()
         self._changed.set()
 
     async def create(self, data: AlarmIn) -> Alarm:
-        await self._check_device(data.device_id)
+        await self._check_devices(data.device_ids)
         alarm = await self._repo.add(data)
         self._saved(alarm.id)
         logger.info(
             "Alarm %d for %s at %s %s",
             alarm.id,
-            alarm.device_id,
+            ", ".join(alarm.device_ids),
             alarm.time,
             alarm.days,
         )
         return self._with_next_run(alarm)
 
     async def update(self, alarm_id: int, data: AlarmIn) -> Alarm | None:
-        await self._check_device(data.device_id)
+        await self._check_devices(data.device_ids)
         if not await self._repo.update(alarm_id, data):
             return None
         self._saved(alarm_id)
@@ -171,16 +186,31 @@ class AlarmService:
         started = self._now().astimezone()  # with offset: the browser may be elsewhere
         # A one-time alarm switches itself off at once, so a slow run cannot ring it twice
         await self._repo.record_run(alarm.id, started, None, enabled=bool(alarm.days))
-        try:
-            result = await self._ring(alarm)
-        except Exception as exc:  # noqa: BLE001 - a failing alarm must not crash OCT
-            logger.warning("Alarm %d on %s failed: %s", alarm.id, alarm.device_id, exc)
-            result = "failed"
-        await self._repo.record_run(alarm.id, started, result, enabled=bool(alarm.days))
-        logger.info("Alarm %d on %s: %s", alarm.id, alarm.device_id, result)
+        played = await asyncio.gather(
+            *(self._ring_logged(alarm, device_id) for device_id in alarm.device_ids)
+        )
+        results = [
+            AlarmDeviceResult(device_id=device_id, result=result)
+            for device_id, result in zip(alarm.device_ids, played, strict=True)
+        ]
+        overall = overall_result(list(played))
+        await self._repo.record_run(
+            alarm.id, started, overall, enabled=bool(alarm.days), results=results
+        )
+        logger.info("Alarm %d: %s", alarm.id, overall)
 
-    async def _ring(self, alarm: Alarm) -> str:
-        device = await self._devices.get_by_device_id(alarm.device_id)
+    async def _ring_logged(self, alarm: Alarm, device_id: str) -> Result:
+        """Rings one speaker; never raises, so one speaker cannot stop the others."""
+        try:
+            result = await self._ring(alarm, device_id)
+        except Exception as exc:  # noqa: BLE001 - a failing alarm must not crash OCT
+            logger.warning("Alarm %d on %s failed: %s", alarm.id, device_id, exc)
+            result = "failed"
+        logger.info("Alarm %d on %s: %s", alarm.id, device_id, result)
+        return result
+
+    async def _ring(self, alarm: Alarm, device_id: str) -> Result:
+        device = await self._devices.get_by_device_id(device_id)
         if device is None:
             return "failed"
         client = await asyncio.to_thread(
@@ -195,7 +225,7 @@ class AlarmService:
             # A stereo pair whose other speaker is the master would play that one's preset
             if not (
                 self._start_pair_preset
-                and await self._start_pair_preset(alarm.device_id, key)
+                and await self._start_pair_preset(device_id, key)
             ):
                 await client.press_key(key)
             if own is not None:
@@ -210,7 +240,7 @@ class AlarmService:
                 return "no_playback"
             if own is not None and alarm.raise_volume:
                 await self._raise_volume(client, alarm, own)
-            await self._start_sleep_timer(alarm)
+            await self._start_sleep_timer(alarm, device_id)
             return "played"
         finally:
             await client.close()
@@ -229,13 +259,16 @@ class AlarmService:
             if step < steps:
                 await self._sleep(STEP_SECONDS)
 
-    async def _start_sleep_timer(self, alarm: Alarm) -> None:
+    async def _start_sleep_timer(self, alarm: Alarm, device_id: str) -> None:
         """Ends the alarm after its duration with the persisted sleep timer; never raises."""
         if alarm.duration is None or self._sleep_timers is None:
             return
         try:
-            await self._sleep_timers.start(alarm.device_id, alarm.duration)
+            await self._sleep_timers.start(device_id, alarm.duration)
         except Exception as exc:  # noqa: BLE001 - only the alarm's end is lost
             logger.warning(
-                "Alarm %d: sleep timer for the duration not started: %s", alarm.id, exc
+                "Alarm %d on %s: sleep timer for the duration not started: %s",
+                alarm.id,
+                device_id,
+                exc,
             )

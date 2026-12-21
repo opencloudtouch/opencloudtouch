@@ -107,7 +107,7 @@ describe("StationDetail Component", () => {
       expect(screen.getByText("SWR3")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText("Save as preset"));
+    fireEvent.click(screen.getByRole("button", { name: /Save/ }));
     expect(mockOnSelect).toHaveBeenCalledWith(mockStation);
   });
 
@@ -133,5 +133,25 @@ describe("StationDetail Component", () => {
       expect(screen.getByText(i18next.t("errors.networkFailed"))).toBeInTheDocument();
       expect(document.body.textContent).not.toContain("Network error"); // translated message only
     });
+  });
+
+  it("play mode offers play and the same save button as the result row", async () => {
+    const onPlay = vi.fn();
+    render(
+      <StationDetail
+        stationUuid="abc-123"
+        onBack={mockOnBack}
+        onSelect={mockOnSelect}
+        onPlay={onPlay}
+        saveLabel={(name) => `Save “${name}” as preset`}
+      />
+    );
+    const save = await screen.findByRole("button", { name: "Save “SWR3” as preset" });
+    expect(save).toHaveClass("btn-secondary");
+    expect(save).toHaveTextContent("Save");
+    fireEvent.click(screen.getByRole("button", { name: /Play/ }));
+    expect(onPlay).toHaveBeenCalledWith(expect.objectContaining({ uuid: "abc-123" }));
+    fireEvent.click(save);
+    expect(mockOnSelect).toHaveBeenCalledWith(expect.objectContaining({ uuid: "abc-123" }));
   });
 });

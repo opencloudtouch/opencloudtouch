@@ -1,0 +1,223 @@
+/* gm-: gear button of the device card, its status badge and its menu (replaces SetupBadge.css). */
+.gm {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+.gm-gear {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--ui-control-border);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    color var(--motion-base);
+}
+.gm-gear:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.gm-gear[aria-expanded="true"] {
+  background: rgba(var(--primary-rgb), 0.12);
+  border-color: var(--primary-color);
+  color: var(--primary-text);
+}
+.gm-gear:focus-visible,
+.gm-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.gm-item:focus-visible {
+  outline-offset: -2px;
+}
+
+/* badge: bottom right of the gear, own glyph per state.
+   Geometry: a 16 px disc with a 10 px glyph, so the glyph keeps a 3 px inset to the disc edge on
+   every side; a 2 px ring in the card colour (box-shadow, outside the disc) separates it from
+   the gear outline. */
+.gm-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  padding: 3px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px var(--color-bg-card);
+  color: var(--color-bg-dark);
+}
+.gm-badge svg {
+  flex: none;
+  stroke-width: 3;
+}
+.gm-badge--warn {
+  background: var(--warning-color);
+}
+.gm-badge--fail {
+  background: var(--color-danger);
+  color: var(--color-text-primary);
+}
+.gm-badge--run {
+  background: var(--primary-text);
+}
+.gm-badge--unk {
+  background: var(--color-text-tertiary);
+}
+.gm-badge--off {
+  /* a 1 px outline inside the disc keeps the 10 px glyph and its inset (padding shrinks to 2 px) */
+  padding: 2px;
+  border: 1px solid var(--ui-control-border);
+  background: var(--bg-tertiary);
+  color: var(--color-text-primary);
+}
+.gm-badge--off svg {
+  stroke-width: 2.5;
+}
+
+/* menu: card under the gear, right edge on the gear */
+.gm-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  width: 300px;
+  max-width: calc(100vw - 4 * var(--space-md));
+  padding: 6px;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--elev-modal);
+  text-align: left;
+  animation: gm-in 150ms ease-out;
+}
+@keyframes gm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.gm-status {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 4px;
+  padding: 10px;
+  border-radius: var(--border-radius-sm);
+  border: 1px solid var(--ui-control-border);
+  background: rgba(255, 255, 255, 0.06);
+}
+.gm-status--ok {
+  background: rgba(76, 175, 80, 0.1);
+  border-color: rgba(76, 175, 80, 0.5);
+}
+.gm-status--ok .gm-status-icon {
+  color: var(--color-success);
+}
+.gm-status--warn {
+  background: rgba(255, 193, 7, 0.1);
+  border-color: rgba(255, 193, 7, 0.5);
+}
+.gm-status--warn .gm-status-icon {
+  color: var(--warning-color);
+}
+.gm-status--fail {
+  background: rgba(244, 67, 54, 0.1);
+  border-color: rgba(244, 67, 54, 0.5);
+}
+.gm-status--fail .gm-status-icon {
+  color: var(--danger-text);
+}
+.gm-status--run .gm-status-icon {
+  color: var(--primary-text);
+}
+.gm-status-icon {
+  display: flex;
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.gm-status-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.gm-status-title {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+.gm-status-sub {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.gm-menu {
+  display: flex;
+  flex-direction: column;
+}
+.gm-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch-target-min);
+  padding: 0 10px;
+  border-radius: var(--border-radius-sm);
+  color: var(--text-primary);
+  font-size: var(--fs-body);
+  text-decoration: none;
+}
+.gm-item:hover,
+.gm-item:focus-visible {
+  background: var(--bg-tertiary);
+}
+.gm-item-icon {
+  display: flex;
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.gm-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gm-item-chev {
+  display: flex;
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+.gm-sep {
+  margin: 6px 4px;
+  border-top: 1px solid var(--border-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-gear {
+    transition: none;
+  }
+  .gm-pop {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .gm-badge,
+  .gm-badge--off {
+    forced-color-adjust: none;
+    padding: 2px;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: 0 0 0 2px Canvas;
+  }
+}

@@ -37,6 +37,9 @@ class NativeServerList(BaseModel):
     servers: list[NativeServer]
     migration_failed: bool
     migration_reason: str | None
+    # Live from the speaker: False = it has no OCT account, so no server can be set up
+    # there yet; None = the speaker could not be asked.
+    speaker_has_account: bool | None = None
 
 
 def _discovered(
@@ -98,6 +101,7 @@ async def list_native_servers(
         servers=servers,
         migration_failed=last_error is not None,
         migration_reason=last_error,
+        speaker_has_account=await native.speaker_has_account(device_id),
     )
 
 

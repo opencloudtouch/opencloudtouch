@@ -300,3 +300,285 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
 }
+
+/* ---------- list: speakers of an alarm, partial result ---------- */
+.al-speakers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.al-speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 10px;
+  border-radius: var(--border-radius-pill);
+  background: var(--bg-tertiary);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+.al-result {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+}
+.al-result--warn {
+  color: var(--warning-color);
+}
+.al-result > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* ---------- editor: an own view, max. content width, summary rows that open in place ---------- */
+.al-page {
+  max-width: 40rem;
+}
+.al-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-target-min);
+  margin-block: -8px -4px;
+  padding: 0 var(--space-sm) 0 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--primary-text);
+  cursor: pointer;
+}
+.al-back > span:first-child {
+  display: flex;
+}
+.al-back:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.al-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.al-editor .al-time-in {
+  max-width: 16rem;
+  font-size: var(--fs-h1);
+}
+.al-editor .al-time-in .ui-select {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--fs-xl);
+}
+.al-sumlist {
+  display: flex;
+  flex-direction: column;
+}
+.al-sum {
+  border-top: 1px solid var(--border-color);
+}
+.al-sum--open {
+  border-top-color: var(--primary-color);
+}
+.al-sum-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-sm) 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.al-sum-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--border-radius-sm);
+}
+.al-sum-k {
+  flex: 0 1 auto;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.al-sum-v {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: right;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-md);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.al-sum-v--invalid {
+  color: var(--danger-text);
+}
+.al-sum-chev {
+  display: flex;
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.al-panel {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-sm);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-tertiary);
+}
+.al-panel-hint {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+}
+.al-row-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-sm);
+}
+/* one option of a panel: radio or checkbox, name (and hint), optional badge; the row is the target */
+.al-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 48px;
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+.al-option + .al-option {
+  border-top: 1px solid var(--border-color);
+}
+.al-option-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.al-option-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* radio drawn round like the checkbox, no OS widget */
+.al-radio {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--ui-control-border);
+  border-radius: 50%;
+  background: var(--color-bg-dark);
+  cursor: pointer;
+}
+.al-radio:checked {
+  border-color: var(--primary-color);
+}
+.al-radio:checked::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--primary-color);
+}
+.al-radio:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .al-radio:checked::after {
+    background: CanvasText;
+  }
+}
+.al-custom {
+  padding: 0 var(--space-md) var(--space-md);
+}
+.al-custom .al-daybar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(var(--touch-target-min), 1fr));
+}
+@media (min-width: 480px) {
+  .al-custom .al-daybar {
+    grid-template-columns: repeat(7, minmax(var(--touch-target-min), 1fr));
+  }
+}
+/* "Turn off after": 15 · 30 · 60 · 90 · Never in one row, the unit is in the label */
+.al-seg5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-sm);
+  /* five 44 px targets with 8 px gaps fit in 320 px only with the smaller inset */
+  padding: var(--space-md) var(--space-sm) 0;
+}
+.al-seg5 .al-dur {
+  min-width: 0;
+  padding: 0 var(--space-xs);
+}
+.al-sum-switch {
+  border-top: 1px solid var(--border-color);
+  padding: var(--space-sm) 0;
+  gap: var(--space-md);
+}
+.al-warnline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0;
+  color: var(--warning-color);
+  font-size: var(--fs-small);
+}
+.al-warnline > svg {
+  flex: none;
+  margin-top: 2px;
+}
+/* Cancel | Save as 50/50 (primary right); on wide screens natural width at the right edge */
+.al-actions--split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+@media (min-width: 601px) {
+  .al-actions--split {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+.al-divider {
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--border-color);
+}
+.al-delete {
+  width: 100%;
+}
+@media (min-width: 601px) {
+  .al-delete {
+    width: auto;
+    align-self: flex-start;
+  }
+}
+/* inline confirmation instead of a dialog on top of the editor */
+.al-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--border-radius-md);
+}
+.al-confirm-title {
+  margin: 0;
+  font-weight: 700;
+}

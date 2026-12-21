@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { getDiagnostics, DiagnosticsResponse } from "../api/diagnostics";
 import { downloadDiagnostics } from "../api/bugReport";
 import { getLogEntries } from "../utils/logBuffer";
@@ -10,6 +10,7 @@ import type { SetupStatus } from "../api/setup";
 import { Icon } from "../components/Icon";
 import LoadError from "../components/LoadError";
 import BackToAbout from "../components/BackToAbout";
+import BackToDevice from "../components/BackToDevice";
 import DeviceDiagnosis from "../components/DeviceDiagnosis";
 import "./Diagnostics.css";
 import { userErrorMessage } from "../utils/errorMessages";
@@ -84,6 +85,11 @@ function Row({
   );
 }
 
+/** Anchor of a speaker's section (deep link from the gear menu). */
+function deviceSectionId(deviceId: string) {
+  return `dg-device-${deviceId}`;
+}
+
 export default function Diagnostics() {
   const { t } = useTranslation();
   const { show: showToast } = useToast();
@@ -113,6 +119,27 @@ export default function Diagnostics() {
 
   useEffect(() => load(), [load]);
 
+  // /diagnostics?deviceId=… (gear menu of a device card): bring that speaker's section into view
+  const [searchParams] = useSearchParams();
+  const focusId = searchParams.get("deviceId");
+  // Opened from the gear menu: the way back leads to that speaker, not to "About"
+  const back = focusId ? (
+    <BackToDevice
+      deviceId={focusId}
+      name={data?.devices.find((d) => d.device_id === focusId)?.name}
+    />
+  ) : (
+    <BackToAbout />
+  );
+  useEffect(() => {
+    if (!focusId || !data) return;
+    const section = document.getElementById(deviceSectionId(focusId));
+    if (!section) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    section.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    section.focus({ preventScroll: true });
+  }, [focusId, data]);
+
   const handleDownload = async () => {
     if (downloading) return; // aria-disabled instead of disabled, so the button keeps focus and <main> keeps a focusable element
     setDownloading(true);
@@ -136,7 +163,7 @@ export default function Diagnostics() {
   if (loading) {
     return (
       <div className="dg">
-        <BackToAbout />
+        {back}
         <h1 className="ui-h1">{t("diagnostics.title")}</h1>
         <div className="ui-state" role="status" aria-live="polite">
           <div className="spinner" aria-hidden="true" />
@@ -149,7 +176,7 @@ export default function Diagnostics() {
   if (error) {
     return (
       <div className="dg">
-        <BackToAbout />
+        {back}
         <h1 className="ui-h1">{t("diagnostics.title")}</h1>
         <LoadError message={t("diagnostics.loadError")} onRetry={() => void load()} />
       </div>
@@ -160,7 +187,7 @@ export default function Diagnostics() {
 
   return (
     <div className="dg" data-test="diagnostics-page">
-      <BackToAbout />
+      {back}
       {/* the download sits next to the title (first focusable element, reachable without scrolling a long list) */}
       <div className="dg-head">
         <h1 className="ui-h1">{t("diagnostics.title")}</h1>
@@ -253,7 +280,13 @@ export default function Diagnostics() {
         ) : (
           <div className="dg-devices">
             {data?.devices.map((device) => (
-              <article key={device.device_id} className="ui-card dg-device">
+              <article
+                key={device.device_id}
+                id={deviceSectionId(device.device_id)}
+                tabIndex={-1}
+                aria-current={device.device_id === focusId ? "true" : undefined}
+                className="ui-card dg-device"
+              >
                 <div className="dg-device-head">
                   <div className="dg-device-title">
                     <h3 className="ui-h3">{device.name}</h3>

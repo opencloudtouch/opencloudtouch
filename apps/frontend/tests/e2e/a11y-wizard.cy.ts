@@ -21,7 +21,7 @@ import {
 } from "./support/wizardMocks";
 
 const SCREENS = [
-  { name: "choice", path: `/setup-wizard?deviceId=${DEVICE.device_id}` },
+  { name: "setup-start", path: `/setup-wizard?deviceId=${DEVICE.device_id}` },
   ...[2, 3, 4, 5, 6, 7, 8, 9].map((step) => ({
     name: `setup-step-${step}`,
     path: `/setup-wizard?deviceId=${DEVICE.device_id}&step=${step}`,
@@ -78,9 +78,9 @@ describe("Accessibility: wizard screens", { retries: 0 }, () => {
       it(`${screen.name} @ ${width}px has no axe violations`, () => {
         cy.viewport(width, 800);
         visitDe(screen.path);
-        cy.get(".wizard-step, .wizard-choice__cards", { timeout: 10000 }).should("exist");
+        cy.get(".wizard-step", { timeout: 10000 }).should("exist");
         // The step fades in; axe would measure the text contrast through a half-transparent parent.
-        cy.get(".wizard-step, .wizard-choice__cards")
+        cy.get(".wizard-step")
           .parents()
           .should(($parents) => {
             const faded = $parents.toArray().filter((el) => getComputedStyle(el).opacity !== "1");

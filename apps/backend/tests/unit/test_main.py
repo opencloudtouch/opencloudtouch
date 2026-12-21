@@ -127,6 +127,7 @@ def _build_init_services_repos():
             "dlna_probe_repo",
             "sleep_timer_repo",
             "wake_timer_repo",
+            "speaker_settings_repo",
             "alarm_repo",
         )
     }

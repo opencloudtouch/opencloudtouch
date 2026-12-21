@@ -14,7 +14,6 @@
     "retryHint": "If the problem persists: make sure your OpenCloudTouch server is reachable and reload the page.",
     "reloadPage": "Reload page",
     "stationNotFound": "Station not found.",
-    "saveAsPreset": "Save as preset",
     "or": "or",
     "enabled": "Enabled",
     "disabled": "Disabled"
@@ -112,7 +111,6 @@
     "manualStationNamePlaceholder": "Station name",
     "manualFaviconPlaceholder": "Logo URL (optional)",
     "manualStreamMode": "Stream URL",
-    "manualUseStation": "Use station",
     "manualStreamUrlHelp": "Direct HTTP/HTTPS address to an audio stream supported by the SoundTouch device. Example: https://example.com/live.mp3",
     "manualStationNameHelp": "Examples: SWR3, BBC Radio 1, Radio Paradise",
     "manualFaviconHelp": "Direct HTTP/HTTPS address to an image file. Recommended: square, 128×128 to 600×600 px, PNG or JPG/JPEG.",
@@ -142,7 +140,8 @@
     "syncedText": "The buttons of {{name}} are now in OCT too.",
     "keptTitle": "Saved presets stay unchanged",
     "keptOtherServer": "{{name}} points to another OCT server, so OCT took over nothing. Set up {{name}} with the setup wizard on this OCT if you want to use the speaker here.",
-    "keptUnreadable": "{{name}} did not answer, its buttons could not be read. Check that {{name}} is on and connected to the network."
+    "keptUnreadable": "{{name}} did not answer, its buttons could not be read. Check that {{name}} is on and connected to the network.",
+    "sourceStream": "Stream"
   },
   "settings": {
     "title": "Settings",
@@ -482,8 +481,8 @@
         "warning": "A backup is REQUIRED! Without a backup you CANNOT restore the device if problems occur.",
         "sectionTitle": "Create full backup",
         "backupInfo": "All partitions will be backed up: RootFS (~141 MB), Persistent (~10 KB) and Update (~1 MB).",
-        "btnCreate": "Create backup now",
-        "btnCreateAgain": "Create another backup",
+        "btnCreate": "Create backup",
+        "btnCreateAgain": "Back up again",
         "btnCreating": "Creating backup...",
         "progressMessage": "Creating backup for {{device}}",
         "progressNote": "This can take up to 10 minutes...",
@@ -597,7 +596,7 @@
         "btnRetryFinalize": "Retry",
         "finalizeUuid": "Device UUID set: {{uuid}}",
         "finalizeHouseholdAccount": "Speaker uses the shared OCT account: {{uuid}}",
-        "finalizeSources": "Sources.xml checked: OCT creates it only when it is missing and never changes an existing one",
+        "finalizeSources": "Sources file created (the speaker had none)",
         "finalizeSourcesFailed": "Sources.xml could not be checked",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuration",
@@ -656,13 +655,8 @@
         "resetBody": "You repeated an earlier step. The speaker is checked again.",
         "notChecked": "{{name}}: not checked yet",
         "btnStartVerify": "Start verification",
-        "rebootSent": "Restart triggered",
-        "rebootWasGone": "The speaker was gone",
-        "rebootWaitGone": "Waiting until the speaker no longer answers",
-        "rebootWaitBack": "Waiting until it answers again",
-        "rebootThenBack": "Then: waiting until it answers again",
-        "rebootBackTitle": "“{{name}}” answers again",
-        "rebootBackBody": "The restart is complete. Next, OCT pairs the speaker.",
+        "rebootProgress": "Restarting",
+        "rebootBackTitle": "Restart of \"{{name}}\" is complete.",
         "rebootTimeoutTitle": "The speaker has not answered for 4 minutes",
         "rebootTimeoutBody": "Check that it has power and is connected to Wi-Fi. Then check again. Nothing was reset.",
         "rebootLocked": "Not possible during the restart.",
@@ -691,10 +685,9 @@
         "rowBackupNone": "No backup created.",
         "rowNtp": "Time server set ({{server}}).",
         "rowNtpNone": "Time server not set.",
+        "rowSources": "Sources file created.",
         "rowLanguage": "Speaker language set.",
-        "rowLanguageNone": "Speaker language: set it later in the device diagnosis.",
-        "sourceTitle": "Source file",
-        "sourceBody": "OCT creates it only if it is missing and never changes an existing one."
+        "rowLanguageNone": "Speaker language: set it later in the device diagnosis."
       }
     },
     "stepOf": "Step {{current}} of {{total}}",
@@ -710,11 +703,8 @@
       "done": "Done"
     },
     "choice": {
-      "title": "What would you like to do?",
       "setup_title": "Setup Wizard",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Restore Wizard",
-      "restore_desc": "Undo all OCT changes and restore factory state"
+      "restore_title": "Restore Wizard"
     },
     "restore_choice": {
       "title": "Choose Restore Type",
@@ -964,15 +954,6 @@
     "helpManualAdd": "Add device IPs manually",
     "helpSetupWizard": "Follow the Setup Wizard for step-by-step instructions",
     "deviceSaved": "Saved"
-  },
-  "setupBadge": {
-    "unknown": "Set up device",
-    "unconfigured": "Setup required — click to configure",
-    "configured": "Device configured",
-    "pending": "Setup in progress...",
-    "failed": "Setup failed — click to retry",
-    "outdated": "Device points to old OCT instance — click to update",
-    "offline": "Device unreachable"
   },
   "statusBadge": {
     "unconfigured": "Not configured",
@@ -1479,6 +1460,8 @@
       "enableUnavailable": "{{name}} is not available. Check that it is switched on and reachable, then try again.",
       "enableFailed": "{{name}} could not be set up. Try again.",
       "enableNoAccount": "{{name}} could not be set up: the speaker has no OpenCloudTouch account yet. Finish the speaker setup first.",
+      "noAccountTitle": "Speaker is not set up",
+      "noAccountText": "Media servers need a set-up speaker. After setup, the household's servers are available automatically.",
       "empty": "No media servers found",
       "emptyText": "Make sure a DLNA media server is running in your network.",
       "rescan": "Rescan",
@@ -1507,11 +1490,7 @@
       "filterLabel": "Filter this folder",
       "noMatches": "No items match the filter.",
       "loadMore": "Load more",
-      "select": "Select",
-      "selectLabel": "Select {{title}}",
-      "selectFolderLabel": "Select whole folder {{title}}",
-      "wholeFolder": "Whole folder as preset",
-      "wholeFolderPlay": "Whole folder",
+      "wholeFolder": "Whole folder",
       "folderContents": "Contents",
       "openLabel": "Open folder {{title}}",
       "retry": "Retry",
@@ -1520,7 +1499,11 @@
       "serverTimeout": "The server did not answer. Try again.",
       "objectGone": "That folder no longer exists. Showing the top level.",
       "flacNotice": "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz. Convert the track on the media server or choose another one.",
-      "loaded": "{{loaded}} of {{total}} entries loaded"
+      "loaded": "{{loaded}} of {{total}} entries loaded",
+      "trackCount_one": "{{count}} track",
+      "trackCount_other": "{{count}} tracks",
+      "entryCount_one": "{{count}} entry",
+      "entryCount_other": "{{count}} entries"
     },
     "search": {
       "clear": "Clear search field",
@@ -1588,12 +1571,15 @@
     "playAnyway": "Play anyway",
     "noAudioFirst": "The first item in this folder is not a song (for example a cover image). The speaker may not be able to play it. Play anyway?",
     "subfolderFirst": "The first item in this folder is a subfolder, not a song. The speaker may not be able to play the folder. Play anyway?",
-    "saveAsPreset": "Save as preset",
-    "saveLabel": "Save {{title}} as preset",
+    "saveLabel": "Save “{{title}}” as preset",
     "pickSlot": "Choose a preset",
     "slotEmpty": "Empty",
     "slotOverwrite": "Will be replaced",
-    "streamNameHint": "Only needed to save. The URL is enough to play."
+    "streamNameHint": "Only needed to save. The URL is enough to play.",
+    "save": "Save",
+    "saveToLabel": "Save “{{title}}” to preset {{number}}",
+    "saveFolderLabel": "Save the whole folder “{{title}}” as preset",
+    "saveFolderToLabel": "Save the whole folder “{{title}}” to preset {{number}}"
   },
   "emergency": {
     "title": "Emergency recovery",
@@ -1630,7 +1616,7 @@
   "sleepTimer": {
     "zoneMember": "This speaker follows the zone master's timer.",
     "zone": "Applies to the whole group ({{count}} speakers).",
-    "fading": "The volume is going down. “Cancel” restores it."
+    "fading": "The volume is going down. Tap the yellow “Quieter” timer, then “Cancel”, to bring it back."
   },
   "backups": {
     "title": "Backups on the OCT server",
@@ -1680,14 +1666,13 @@
   },
   "alarms": {
     "title": "Alarms",
-    "intro": "Wakes a speaker at the alarm time with a preset.",
+    "intro": "Wakes one or more speakers at the alarm time with a preset.",
     "needsOct": "Alarms only ring while OCT is running.",
     "timeZone": "Alarm times are in your time zone ({{zone}}).",
     "serverTime": "Still follows the OCT server's time zone ({{zone}}). For your time zone: edit and save.",
     "loading": "Loading alarms …",
     "none": "No alarm yet.",
     "add": "Add alarm",
-    "speaker": "Speaker",
     "time": "Time",
     "hour": "Hour",
     "minute": "Minute",
@@ -1703,7 +1688,7 @@
     "edit": "Edit",
     "editAria": "Edit alarm {{time}}",
     "deleteTitle": "Delete alarm {{time}}?",
-    "deleteWarning": "{{when}}, {{preset}} on {{device}}. The alarm will not ring any more.",
+    "deleteWarning": "{{when}}, {{preset}} on {{device}}. The alarm will not play any more.",
     "saved": "Alarm saved.",
     "deleted": "Alarm deleted.",
     "switchedOn": "Alarm switched on.",
@@ -1713,28 +1698,57 @@
       "running": "Ringing now (since {{when}})",
       "played": "Last {{when}}: played",
       "no_playback": "Last {{when}}: nothing played (empty preset?)",
-      "failed": "Last {{when}}: failed (speaker unreachable?)"
+      "failed": "Last {{when}}: failed (speaker unreachable?)",
+      "perDevice": "Last {{when}}: {{details}}",
+      "partial": "Last {{when}}: partly played"
     },
-    "duration": "Duration (then off)",
-    "unlimited": "No duration, plays until switched off",
-    "durationHint": "After this time the speaker goes into standby.",
-    "durationHintNone": "The speaker keeps playing until it is switched off.",
-    "raiseVolume": "Raise volume slowly",
-    "raiseVolumeHint": "Starts quietly and rises to the speaker's own volume.",
+    "durationHint": "Goes to standby after {{n}} min.",
+    "durationHintNone": "Plays until you turn it off.",
+    "raiseVolume": "Slowly louder",
+    "raiseVolumeHint": "Starts quietly, rises to the speaker's own volume.",
     "playsFor": "plays {{minutes}} min",
     "playsUnlimited": "plays until switched off",
     "loadError": "The alarms could not be loaded. Saved alarms are unchanged.",
     "repeat": "Repeat",
     "repeatOnce": "Once",
-    "repeatWeekly": "Weekdays",
     "onceTag": "Once · {{date}}",
-    "onceLine": "Rings once, on {{date}} at {{time}}. After that the alarm switches itself off.",
-    "daysRequired": "Choose at least one weekday.",
+    "daysRequired": "Choose at least one day.",
     "newTitle": "New alarm",
     "editTitle": "Edit alarm",
     "raiseVolumeOff": "Immediately at the speaker's volume",
-    "noDuration": "None",
-    "deleteAlarm": "Delete alarm"
+    "deleteAlarm": "Delete alarm",
+    "deleteConfirm": "Delete",
+    "speakers": "Speakers",
+    "noSpeaker": "None chosen",
+    "speakerRequired": "Choose at least one speaker.",
+    "offline": "Offline",
+    "offlineHint": "{{name}} plays only if it can be reached at the alarm time.",
+    "repeatChoice": {
+      "once": "Once",
+      "workdays": "Weekdays",
+      "weekend": "Weekend",
+      "daily": "Every day",
+      "custom": "Custom days"
+    },
+    "onceShort": "{{date}}, then off",
+    "presetNo": "No. {{n}}",
+    "presetNoPerDevice": "No. {{n}} · per speaker",
+    "presetNoNamed": "No. {{n}} · {{station}}",
+    "presetPerDevice": "Preset No. {{n}} · per speaker",
+    "presetPerDeviceHint": "Each speaker plays its own preset with this number.",
+    "slotEmpty": "empty",
+    "stationOn": "{{name}}: {{station}}",
+    "turnOffAfter": "Turn off after (min)",
+    "never": "Never",
+    "minutesShort": "{{n}} min",
+    "raiseVolumeHintOff": "Starts right away at the speaker's own volume.",
+    "saving": "Saving …",
+    "missing": "This alarm no longer exists.",
+    "deviceResult": {
+      "played": "{{name}} played",
+      "no_playback": "{{name}} played nothing",
+      "failed": "{{name}} not reachable"
+    }
   },
   "timer": {
     "title": "Timers",
@@ -1745,18 +1759,18 @@
     "stop": "Cancel",
     "remove": "Delete",
     "start": "Start",
-    "close": "Close",
     "extend": "+15 minutes",
     "minutes": "{{value}} min",
     "hours": "{{value}} h",
     "minusMinutes": "−{{value}} min",
     "plusMinutes": "+{{value}} min",
-    "customDuration": "Custom duration",
-    "timeOfDay": "Time of day",
     "alarmsLink": "Every day? Set up an alarm",
     "fadingPill": "Quieter · {{time}}",
-    "customRange": "Custom duration: 1 to 240 minutes",
-    "customHint": "Type the number or change it with − and + (1 minute)."
+    "sleepLegend": "Switch off in",
+    "wakeLegend": "Switch on in",
+    "sleepEndsAt": "Switches off at {{time}}, in {{duration}}",
+    "wakeStartsAt": "Switches on at {{time}}, in {{duration}}",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "connection": {
     "reconnectingTitle": "Connection to OCT lost",
@@ -1766,5 +1780,183 @@
     "connectNow": "Connect now",
     "offlineTitle": "This device is offline",
     "offlineHint": "No network. The page reconnects by itself once it is back. Shown states may be out of date."
+  },
+  "deviceMenu": {
+    "gear": "Settings",
+    "gearWithStatus": "Settings – {{status}}",
+    "label": "Settings for {{name}}",
+    "back": "Back to {{name}}",
+    "backUnnamed": "Back to the speaker",
+    "setup": "Start setup",
+    "setupAgain": "Set up again",
+    "settings": "Speaker settings",
+    "restore": "Restore",
+    "diagnosis": "Diagnosis",
+    "restart": "Restart",
+    "status": {
+      "unknown": {
+        "title": "Status unknown",
+        "text": "OCT does not know yet whether the speaker is set up."
+      },
+      "unconfigured": {
+        "title": "Setup needed",
+        "text": "The speaker does not use OCT yet."
+      },
+      "configured": {
+        "title": "Set up",
+        "text": "Connected to this OCT."
+      },
+      "pending": {
+        "title": "Setup running",
+        "text": "The setup is not finished yet."
+      },
+      "failed": {
+        "title": "Setup failed",
+        "text": "Start the setup once more."
+      },
+      "outdated": {
+        "title": "Points to an old server",
+        "text": "The speaker is connected to another OCT."
+      },
+      "offline": {
+        "title": "Unreachable",
+        "text": "The speaker does not answer right now."
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "Speaker settings",
+    "loading": "Reading the speaker's settings …",
+    "loadError": "The settings could not be read.",
+    "loadUnreachable": "The speaker does not answer. Its settings can be read once it is reachable again.",
+    "loadNotFound": "OCT does not know this speaker.",
+    "offline": {
+      "title": "Speaker does not answer",
+      "text": "Settings can be changed once it is reachable again."
+    },
+    "group": {
+      "speaker": "Speaker",
+      "clock": "Clock",
+      "sound": "Sound",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "On",
+    "off": "Off",
+    "save": "Save",
+    "saving": "Saving …",
+    "saved": "Saved",
+    "decrease": "Decrease {{label}}",
+    "increase": "Increase {{label}}",
+    "name": {
+      "label": "Name",
+      "hint": "The speaker's name in OCT and in apps"
+    },
+    "language": {
+      "label": "Language",
+      "hint": "For announcements and the display on the speaker",
+      "notSet": "Not set"
+    },
+    "autoStandby": {
+      "label": "Switch off automatically",
+      "hintOn": "Switches off after 20 minutes of silence.",
+      "hintOff": "Stays on until you switch it off."
+    },
+    "clock": {
+      "display": "Show the time",
+      "displayHintOn": "The display shows the time in standby.",
+      "displayHintOff": "The display stays dark in standby.",
+      "format": "Time format",
+      "formatHint": "For the clock in the display",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "Set the time",
+      "timeHint": "On the speaker: {{time}}",
+      "timeUnknown": "The speaker's time cannot be read",
+      "sync": "Match OCT's time",
+      "syncing": "Setting …",
+      "manual": "Set by hand",
+      "manualHint": "Enter the date and time yourself",
+      "date": "Date",
+      "timeOfDay": "Time",
+      "hour": "Hour",
+      "minute": "Minute",
+      "set": "Set",
+      "dateInvalid": "Choose a date from 2000 to 2099"
+    },
+    "level": {
+      "bass": {
+        "label": "Bass",
+        "hint": "Applies at once, on all sources"
+      },
+      "tone_bass": {
+        "label": "Bass",
+        "hint": "Low tones of the soundbar"
+      },
+      "treble": {
+        "label": "Treble",
+        "hint": "Applies at once, on all sources"
+      },
+      "balance": {
+        "label": "Balance",
+        "hint": "Minus: more left, plus: more right"
+      },
+      "center_level": {
+        "label": "Center speaker",
+        "hint": "Volume of the voices in the middle"
+      },
+      "surround_level": {
+        "label": "Surround speakers",
+        "hint": "Volume of the rear speakers"
+      }
+    },
+    "audioMode": {
+      "label": "Sound mode",
+      "hint": "Dialogue makes voices clearer",
+      "normal": "Normal",
+      "dialog": "Dialogue"
+    },
+    "bluetooth": {
+      "pair": "Pair a new device",
+      "pairHint": "Makes the speaker visible to a new device.",
+      "pairActive": "Pairing mode is on.",
+      "pairButton": "Start pairing",
+      "pairing": "Starting …",
+      "pairStarted": "The speaker is visible now. Pick it in your device's Bluetooth settings.",
+      "clear": "Paired devices",
+      "clearHint": "Removes all paired devices",
+      "clearButton": "Clear list",
+      "clearing": "Clearing …",
+      "confirmTitle": "Confirm clearing the list",
+      "confirmText": "Remove all paired devices? They have to be paired again afterwards.",
+      "confirmButton": "Remove",
+      "cleared": "List cleared. Devices have to be paired again."
+    },
+    "error": {
+      "unreachable": "The speaker does not answer. The old value stays.",
+      "notApplied": "The speaker did not take the value. The old value stays.",
+      "unsupported": "This speaker cannot do that.",
+      "invalid": "The speaker does not accept this value.",
+      "failed": "Not saved. The old value stays."
+    },
+    "probed": "Supported settings checked on {{date}}",
+    "probeAgain": "Check again",
+    "probing": "Checking …",
+    "probeFailed": "Check failed. The previous list stays."
+  },
+  "restartPage": {
+    "title": "Restart",
+    "question": "Restart {{name}}?",
+    "consequence": "The music stops until the speaker is back. This takes about one to two minutes.",
+    "confirm": "Restart",
+    "sending": "Sending …",
+    "waitingTitle": "Restarting …",
+    "waitingText": "Waiting until the speaker answers again. This takes about one to two minutes.",
+    "doneTitle": "Back again",
+    "doneText": "The speaker has restarted and answers again.",
+    "timeoutTitle": "Result unknown",
+    "timeoutText": "The speaker still does not answer after 4 minutes. Check power and Wi-Fi.",
+    "errorTitle": "Restart not sent",
+    "errorText": "The speaker keeps running unchanged.",
+    "backToDevice": "Back to {{name}}"
   }
 }

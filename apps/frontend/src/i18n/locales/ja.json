@@ -14,7 +14,6 @@
     "retryHint": "問題が解決しない場合：OpenCloudTouchサーバーに接続できることを確認してページを再読み込みしてください。",
     "reloadPage": "ページを再読み込み",
     "stationNotFound": "ステーションが見つかりません。",
-    "saveAsPreset": "プリセットとして保存",
     "or": "または",
     "enabled": "有効",
     "disabled": "無効"
@@ -112,7 +111,6 @@
     "manualStationNamePlaceholder": "局名",
     "manualFaviconPlaceholder": "ロゴURL（任意）",
     "manualStreamMode": "ストリームURL",
-    "manualUseStation": "局を使用",
     "manualStreamUrlHelp": "SoundTouchデバイスが対応するオーディオストリームへのHTTP/HTTPS直接アドレス。例: https://example.com/live.mp3",
     "manualStationNameHelp": "例: SWR3、BBC Radio 1、Radio Paradise",
     "manualFaviconHelp": "画像ファイルへのHTTP/HTTPS直接アドレス。推奨: 正方形、128×128～600×600 px、PNGまたはJPG/JPEG。",
@@ -142,7 +140,8 @@
     "syncedText": "{{name}} のボタンが OCT にも登録されました。",
     "keptTitle": "保存済みのプリセットは変更されません",
     "keptOtherServer": "{{name}} は別の OCT サーバーを使っているため、何も取り込みませんでした。ここで使う場合は、この OCT のセットアップウィザードで {{name}} を設定してください。",
-    "keptUnreadable": "{{name}} が応答せず、ボタンを読み取れませんでした。{{name}} の電源とネットワーク接続を確認してください。"
+    "keptUnreadable": "{{name}} が応答せず、ボタンを読み取れませんでした。{{name}} の電源とネットワーク接続を確認してください。",
+    "sourceStream": "ストリーム"
   },
   "settings": {
     "title": "設定",
@@ -482,8 +481,8 @@
         "warning": "バックアップは必須です！バックアップなしでは問題が発生した場合にデバイスを復元できません。",
         "sectionTitle": "完全バックアップを作成",
         "backupInfo": "すべてのパーティションをバックアップします：RootFS（約141 MB）、Persistent（約10 KB）、Update（約1 MB）。",
-        "btnCreate": "今すぐバックアップを作成",
-        "btnCreateAgain": "別のバックアップを作成",
+        "btnCreate": "バックアップを作成",
+        "btnCreateAgain": "もう一度作成",
         "btnCreating": "バックアップを作成中...",
         "progressMessage": "{{device}}のバックアップを作成しています",
         "progressNote": "これには最大10分かかる場合があります...",
@@ -596,7 +595,7 @@
         "btnRetryFinalize": "再試行",
         "finalizeUuid": "デバイスUUID設定済み: {{uuid}}",
         "finalizeHouseholdAccount": "スピーカーは共有OCTアカウントを使用しています: {{uuid}}",
-        "finalizeSources": "Sources.xml を確認しました：OCT はファイルがない場合にのみ作成し、既存のファイルは変更しません",
+        "finalizeSources": "ソースファイルを作成しました（スピーカーにありませんでした）",
         "finalizeSourcesFailed": "Sources.xml を確認できませんでした",
         "groupSources": "Sources.xml",
         "groupConfig": "設定",
@@ -656,13 +655,8 @@
         "resetBody": "前の手順をもう一度実行しました。スピーカーをあらためて確認します。",
         "notChecked": "{{name}}：未確認",
         "btnStartVerify": "確認を開始",
-        "rebootSent": "再起動を開始しました",
-        "rebootWasGone": "スピーカーは応答しなくなりました",
-        "rebootWaitGone": "スピーカーが応答しなくなるのを待っています",
-        "rebootWaitBack": "再び応答するのを待っています",
-        "rebootThenBack": "そのあと：再び応答するのを待ちます",
-        "rebootBackTitle": "「{{name}}」が再び応答しています",
-        "rebootBackBody": "再起動が完了しました。次にOCTがスピーカーをペアリングします。",
+        "rebootProgress": "再起動中",
+        "rebootBackTitle": "「{{name}}」の再起動が完了しました。",
         "rebootTimeoutTitle": "スピーカーが4分間応答していません",
         "rebootTimeoutBody": "電源が入っていて Wi-Fi に接続されているか確認し、もう一度確認してください。何もリセットされていません。",
         "rebootLocked": "再起動中は操作できません。",
@@ -691,10 +685,9 @@
         "rowBackupNone": "バックアップは作成されていません。",
         "rowNtp": "時刻サーバーを設定しました({{server}})。",
         "rowNtpNone": "時刻サーバーは設定されていません。",
+        "rowSources": "ソースファイルを作成しました。",
         "rowLanguage": "スピーカーの言語を設定しました。",
-        "rowLanguageNone": "スピーカーの言語:後でデバイス診断から設定できます。",
-        "sourceTitle": "ソースファイル",
-        "sourceBody": "OCTはファイルがない場合にのみ作成し、既存のファイルは変更しません。"
+        "rowLanguageNone": "スピーカーの言語:後でデバイス診断から設定できます。"
       }
     },
     "stepOf": "ステップ {{current}} / {{total}}",
@@ -710,11 +703,8 @@
       "done": "完了"
     },
     "choice": {
-      "title": "何をしますか？",
       "setup_title": "セットアップウィザード",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "復元ウィザード",
-      "restore_desc": "すべてのOCT変更を元に戻し、工場出荷時の状態に復元します"
+      "restore_title": "復元ウィザード"
     },
     "restore_choice": {
       "title": "復元タイプを選択",
@@ -964,15 +954,6 @@
     "helpManualAdd": "デバイスIPを手動で追加する",
     "helpSetupWizard": "ステップバイステップの手順についてはセットアップウィザードに従ってください",
     "deviceSaved": "保存済み"
-  },
-  "setupBadge": {
-    "unknown": "デバイスをセットアップ",
-    "unconfigured": "セットアップが必要 — クリックして設定",
-    "configured": "デバイス設定済み",
-    "pending": "セットアップ中...",
-    "failed": "セットアップ失敗 — クリックして再試行",
-    "outdated": "デバイスが古いOCTインスタンスを参照 — クリックして更新",
-    "offline": "デバイスに接続できません"
   },
   "statusBadge": {
     "unconfigured": "未設定",
@@ -1479,6 +1460,8 @@
       "enableUnavailable": "{{name}}は利用できません。電源が入っていて接続可能か確認してから、もう一度お試しください。",
       "enableFailed": "{{name}}を設定できませんでした。もう一度お試しください。",
       "enableNoAccount": "{{name}} を設定できませんでした: スピーカーにまだ OpenCloudTouch アカウントがありません。先にスピーカーのセットアップを完了してください。",
+      "noAccountTitle": "スピーカーが未設定です",
+      "noAccountText": "メディアサーバーには設定済みのスピーカーが必要です。設定後、世帯のサーバーが自動で使えます。",
       "empty": "メディアサーバーが見つかりません",
       "emptyText": "ネットワーク内でDLNAメディアサーバーが動作していることを確認してください。",
       "rescan": "再スキャン",
@@ -1507,11 +1490,7 @@
       "filterLabel": "このフォルダーを絞り込む",
       "noMatches": "フィルターに一致する項目はありません。",
       "loadMore": "さらに読み込む",
-      "select": "選択",
-      "selectLabel": "{{title}}を選択",
-      "selectFolderLabel": "フォルダ全体 {{title}} を選択",
-      "wholeFolder": "フォルダ全体をプリセットに",
-      "wholeFolderPlay": "フォルダー全体",
+      "wholeFolder": "フォルダー全体",
       "folderContents": "内容",
       "openLabel": "フォルダー{{title}}を開く",
       "retry": "再試行",
@@ -1520,7 +1499,11 @@
       "serverTimeout": "サーバーが応答しませんでした。もう一度お試しください。",
       "objectGone": "そのフォルダーはもう存在しません。最上位を表示しています。",
       "flacNotice": "スピーカーが再生できる FLAC は 8 ビットまたは 16 ビット ステレオ、48 kHz までです。メディアサーバーで曲を変換するか、別の曲を選んでください。",
-      "loaded": "{{total}} 件中 {{loaded}} 件を読み込み済み"
+      "loaded": "{{total}} 件中 {{loaded}} 件を読み込み済み",
+      "trackCount_one": "{{count}} 曲",
+      "trackCount_other": "{{count}} 曲",
+      "entryCount_one": "{{count}} 件",
+      "entryCount_other": "{{count}} 件"
     },
     "search": {
       "clear": "検索欄をクリア",
@@ -1588,12 +1571,15 @@
     "playAnyway": "このまま再生",
     "noAudioFirst": "このフォルダーの最初の項目は曲ではありません（カバー画像など）。スピーカーで再生できない可能性があります。このまま再生しますか？",
     "subfolderFirst": "このフォルダーの最初の項目は曲ではなくサブフォルダーです。スピーカーでフォルダーを再生できない可能性があります。このまま再生しますか？",
-    "saveAsPreset": "プリセットとして保存",
-    "saveLabel": "{{title}}をプリセットとして保存",
+    "saveLabel": "「{{title}}」をプリセットとして保存",
     "pickSlot": "プリセットを選択",
     "slotEmpty": "空き",
     "slotOverwrite": "上書きされます",
-    "streamNameHint": "保存する場合にのみ必要です。再生するだけならURLで十分です。"
+    "streamNameHint": "保存する場合にのみ必要です。再生するだけならURLで十分です。",
+    "save": "保存",
+    "saveToLabel": "「{{title}}」をプリセット{{number}}に保存",
+    "saveFolderLabel": "フォルダー「{{title}}」全体をプリセットとして保存",
+    "saveFolderToLabel": "フォルダー「{{title}}」全体をプリセット{{number}}に保存"
   },
   "emergency": {
     "title": "緊急リカバリー",
@@ -1630,7 +1616,7 @@
   "sleepTimer": {
     "zoneMember": "このスピーカーはゾーンマスターのタイマーに従います。",
     "zone": "グループ全体に適用されます（{{count}} 台のスピーカー）。",
-    "fading": "音量が下がっています。「キャンセル」で元に戻ります。"
+    "fading": "音量が下がっています。黄色のタイマー「音量ダウン」をタップし、「キャンセル」を押すと元に戻ります。"
   },
   "backups": {
     "title": "OCT サーバー上のバックアップ",
@@ -1680,14 +1666,13 @@
   },
   "alarms": {
     "title": "アラーム",
-    "intro": "設定した時刻に、プリセットでスピーカーを起こします。",
+    "intro": "設定した時刻に、プリセットで 1 台以上のスピーカーを起こします。",
     "needsOct": "アラームは OCT が動作している間だけ鳴ります。",
     "timeZone": "時刻はお使いのタイムゾーン（{{zone}}）です。",
     "serverTime": "まだ OCT サーバーのタイムゾーン（{{zone}}）に従っています。お使いのタイムゾーンにするには、編集して保存してください。",
     "loading": "アラームを読み込み中…",
     "none": "アラームはまだありません。",
     "add": "アラームを追加",
-    "speaker": "スピーカー",
     "time": "時刻",
     "hour": "時",
     "minute": "分",
@@ -1703,7 +1688,7 @@
     "edit": "編集",
     "editAria": "アラーム {{time}} を編集",
     "deleteTitle": "{{time}} のアラームを削除しますか?",
-    "deleteWarning": "{{when}}、{{device}} で {{preset}}。このアラームは今後鳴りません。",
+    "deleteWarning": "{{when}}、{{device}} で {{preset}}。このアラームは今後再生されません。",
     "saved": "アラームを保存しました。",
     "deleted": "アラームを削除しました。",
     "switchedOn": "アラームをオンにしました。",
@@ -1713,28 +1698,57 @@
       "running": "鳴っています（{{when}} から）",
       "played": "前回 {{when}}：再生しました",
       "no_playback": "前回 {{when}}：何も再生されませんでした（プリセットが空？）",
-      "failed": "前回 {{when}}：失敗しました（スピーカーに接続できない？）"
+      "failed": "前回 {{when}}：失敗しました（スピーカーに接続できない？）",
+      "perDevice": "前回 {{when}}: {{details}}",
+      "partial": "前回 {{when}}: 一部再生"
     },
-    "duration": "再生時間（その後オフ）",
-    "unlimited": "時間指定なし、停止するまで再生",
-    "durationHint": "この時間が過ぎるとスピーカーはスタンバイに入ります。",
-    "durationHintNone": "オフにするまで再生を続けます。",
-    "raiseVolume": "音量を徐々に上げる",
-    "raiseVolumeHint": "小さい音で始め、スピーカー本来の音量まで上げます。",
+    "durationHint": "{{n}}分後にスタンバイになります。",
+    "durationHintNone": "オフにするまで再生します。",
+    "raiseVolume": "徐々に大きく",
+    "raiseVolumeHint": "小さく始まり、スピーカー自身の音量まで上がります。",
     "playsFor": "{{minutes}}分再生",
     "playsUnlimited": "オフにするまで再生",
     "loadError": "アラームを読み込めませんでした。保存済みのアラームは変更されていません。",
     "repeat": "繰り返し",
     "repeatOnce": "1 回のみ",
-    "repeatWeekly": "曜日",
     "onceTag": "1 回のみ · {{date}}",
-    "onceLine": "{{date}} の {{time}} に 1 回だけ鳴ります。その後アラームはオフになります。",
     "daysRequired": "曜日を 1 つ以上選んでください。",
     "newTitle": "新しいアラーム",
     "editTitle": "アラームを編集",
     "raiseVolumeOff": "スピーカーの音量ですぐに再生",
-    "noDuration": "なし",
-    "deleteAlarm": "アラームを削除"
+    "deleteAlarm": "アラームを削除",
+    "deleteConfirm": "削除",
+    "speakers": "スピーカー",
+    "noSpeaker": "未選択",
+    "speakerRequired": "スピーカーを 1 台以上選んでください。",
+    "offline": "オフライン",
+    "offlineHint": "{{name}} はアラーム時刻に接続できる場合のみ再生します。",
+    "repeatChoice": {
+      "once": "1 回のみ",
+      "workdays": "平日",
+      "weekend": "週末",
+      "daily": "毎日",
+      "custom": "曜日を指定"
+    },
+    "onceShort": "{{date}}、その後オフ",
+    "presetNo": "No. {{n}}",
+    "presetNoPerDevice": "No. {{n}} · 各スピーカー",
+    "presetNoNamed": "No. {{n}} · {{station}}",
+    "presetPerDevice": "プリセット No. {{n}} · 各スピーカー",
+    "presetPerDeviceHint": "各スピーカーがこの番号の自分のプリセットを再生します。",
+    "slotEmpty": "空",
+    "stationOn": "{{name}}: {{station}}",
+    "turnOffAfter": "オフまで（分）",
+    "never": "なし",
+    "minutesShort": "{{n}}分",
+    "raiseVolumeHintOff": "すぐにスピーカー自身の音量で始まります。",
+    "saving": "保存中 …",
+    "missing": "このアラームはもうありません。",
+    "deviceResult": {
+      "played": "{{name}} 再生",
+      "no_playback": "{{name}} 再生なし",
+      "failed": "{{name}} 接続不可"
+    }
   },
   "timer": {
     "title": "タイマー",
@@ -1745,18 +1759,18 @@
     "stop": "キャンセル",
     "remove": "削除",
     "start": "開始",
-    "close": "閉じる",
     "extend": "+15分",
     "minutes": "{{value}}分",
     "hours": "{{value}}時間",
     "minusMinutes": "−{{value}}分",
     "plusMinutes": "+{{value}}分",
-    "customDuration": "時間を指定",
-    "timeOfDay": "時刻",
     "alarmsLink": "毎日鳴らす？アラームを設定",
     "fadingPill": "音量ダウン · {{time}}",
-    "customRange": "任意の時間：1〜240 分",
-    "customHint": "数字を入力するか、− と + で変更します（1 分単位）。"
+    "sleepLegend": "オフまで",
+    "wakeLegend": "オンまで",
+    "sleepEndsAt": "{{time}}にオフ（{{duration}}後）",
+    "wakeStartsAt": "{{time}}にオン（{{duration}}後）",
+    "hoursMinutes": "{{hours}}時間{{minutes}}分"
   },
   "connection": {
     "reconnectingTitle": "OCT との接続が切れました",
@@ -1766,5 +1780,183 @@
     "connectNow": "今すぐ接続",
     "offlineTitle": "この端末はオフラインです",
     "offlineHint": "ネットワークに接続されていません。復旧すると自動的に再接続します。表示中の状態は古い可能性があります。"
+  },
+  "deviceMenu": {
+    "gear": "設定",
+    "gearWithStatus": "設定 – {{status}}",
+    "label": "{{name}} の設定",
+    "back": "{{name}} に戻る",
+    "backUnnamed": "スピーカーに戻る",
+    "setup": "セットアップを開始",
+    "setupAgain": "もう一度セットアップ",
+    "settings": "スピーカー設定",
+    "restore": "復元",
+    "diagnosis": "診断",
+    "restart": "再起動",
+    "status": {
+      "unknown": {
+        "title": "状態不明",
+        "text": "スピーカーがセットアップ済みか、OCT はまだ分かりません。"
+      },
+      "unconfigured": {
+        "title": "セットアップが必要",
+        "text": "スピーカーはまだ OCT を使っていません。"
+      },
+      "configured": {
+        "title": "セットアップ済み",
+        "text": "この OCT に接続されています。"
+      },
+      "pending": {
+        "title": "セットアップ中",
+        "text": "セットアップはまだ終わっていません。"
+      },
+      "failed": {
+        "title": "セットアップ失敗",
+        "text": "もう一度セットアップしてください。"
+      },
+      "outdated": {
+        "title": "古いサーバーを指しています",
+        "text": "スピーカーは別の OCT に接続されています。"
+      },
+      "offline": {
+        "title": "接続できません",
+        "text": "スピーカーが今応答していません。"
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "スピーカー設定",
+    "loading": "スピーカーの設定を読み込み中 …",
+    "loadError": "設定を読み込めませんでした。",
+    "loadUnreachable": "スピーカーが応答しません。再び接続できると設定を読み込めます。",
+    "loadNotFound": "OCT はこのスピーカーを知りません。",
+    "offline": {
+      "title": "スピーカーが応答しません",
+      "text": "再び接続できると設定を変更できます。"
+    },
+    "group": {
+      "speaker": "スピーカー",
+      "clock": "時計",
+      "sound": "サウンド",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "オン",
+    "off": "オフ",
+    "save": "保存",
+    "saving": "保存中 …",
+    "saved": "保存しました",
+    "decrease": "{{label}}を下げる",
+    "increase": "{{label}}を上げる",
+    "name": {
+      "label": "名前",
+      "hint": "OCT とアプリでのスピーカー名"
+    },
+    "language": {
+      "label": "言語",
+      "hint": "スピーカーの案内と表示用",
+      "notSet": "未設定"
+    },
+    "autoStandby": {
+      "label": "自動で電源オフ",
+      "hintOn": "20 分間音がないと電源が切れます。",
+      "hintOff": "電源を切るまでオンのままです。"
+    },
+    "clock": {
+      "display": "時刻を表示",
+      "displayHintOn": "スタンバイ中にディスプレイに時刻を表示します。",
+      "displayHintOff": "スタンバイ中はディスプレイが消えたままです。",
+      "format": "時刻の形式",
+      "formatHint": "ディスプレイの時計用",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "時刻を合わせる",
+      "timeHint": "スピーカーの時刻: {{time}}",
+      "timeUnknown": "スピーカーの時刻を読み取れません",
+      "sync": "OCT の時刻に合わせる",
+      "syncing": "設定中 …",
+      "manual": "手動で設定",
+      "manualHint": "日付と時刻を自分で入力します",
+      "date": "日付",
+      "timeOfDay": "時刻",
+      "hour": "時",
+      "minute": "分",
+      "set": "設定",
+      "dateInvalid": "2000年から2099年の日付を選んでください"
+    },
+    "level": {
+      "bass": {
+        "label": "低音",
+        "hint": "すぐに反映、すべてのソース"
+      },
+      "tone_bass": {
+        "label": "低音",
+        "hint": "サウンドバーの低音"
+      },
+      "treble": {
+        "label": "高音",
+        "hint": "すぐに反映、すべてのソース"
+      },
+      "balance": {
+        "label": "バランス",
+        "hint": "マイナス: 左寄り、プラス: 右寄り"
+      },
+      "center_level": {
+        "label": "センタースピーカー",
+        "hint": "中央の声の音量"
+      },
+      "surround_level": {
+        "label": "サラウンドスピーカー",
+        "hint": "後方スピーカーの音量"
+      }
+    },
+    "audioMode": {
+      "label": "サウンドモード",
+      "hint": "ダイアログで声が聞き取りやすくなります",
+      "normal": "ノーマル",
+      "dialog": "ダイアログ"
+    },
+    "bluetooth": {
+      "pair": "新しい機器とペアリング",
+      "pairHint": "新しい機器からスピーカーが見えるようにします。",
+      "pairActive": "ペアリングモードがオンです。",
+      "pairButton": "ペアリングを開始",
+      "pairing": "開始中 …",
+      "pairStarted": "スピーカーが見えるようになりました。機器の Bluetooth 設定で選んでください。",
+      "clear": "ペアリング済みの機器",
+      "clearHint": "ペアリング済みの機器をすべて削除します",
+      "clearButton": "リストを削除",
+      "clearing": "削除中 …",
+      "confirmTitle": "リストの削除を確認",
+      "confirmText": "ペアリング済みの機器をすべて削除しますか? 後で再度ペアリングが必要です。",
+      "confirmButton": "削除",
+      "cleared": "リストを削除しました。機器を再度ペアリングしてください。"
+    },
+    "error": {
+      "unreachable": "スピーカーが応答しません。元の値のままです。",
+      "notApplied": "スピーカーが値を反映しませんでした。元の値のままです。",
+      "unsupported": "このスピーカーではできません。",
+      "invalid": "スピーカーはこの値を受け付けません。",
+      "failed": "保存されていません。元の値のままです。"
+    },
+    "probed": "対応する設定の確認日: {{date}}",
+    "probeAgain": "もう一度確認",
+    "probing": "確認中 …",
+    "probeFailed": "確認に失敗しました。前のリストのままです。"
+  },
+  "restartPage": {
+    "title": "再起動",
+    "question": "{{name}} を再起動しますか?",
+    "consequence": "スピーカーが戻るまで音楽は止まります。1〜2 分ほどかかります。",
+    "confirm": "再起動",
+    "sending": "送信中 …",
+    "waitingTitle": "再起動中 …",
+    "waitingText": "スピーカーが再び応答するのを待っています。1〜2 分ほどかかります。",
+    "doneTitle": "復帰しました",
+    "doneText": "スピーカーは再起動し、再び応答しています。",
+    "timeoutTitle": "結果不明",
+    "timeoutText": "4 分たってもスピーカーが応答しません。電源と Wi-Fi を確認してください。",
+    "errorTitle": "再起動を送信できませんでした",
+    "errorText": "スピーカーはそのまま動作しています。",
+    "backToDevice": "{{name}} に戻る"
   }
 }

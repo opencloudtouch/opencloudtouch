@@ -528,7 +528,8 @@ describe("Step9Completion — one screen", () => {
     expect(screen.getByRole("heading", { name: "SoundTouch 10 is set up" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/Alexa/);
     expect(screen.getByText("If you do not want that")).toBeInTheDocument();
-    expect(screen.getByText(/never changes an existing one/)).toBeInTheDocument();
+    // "OCT left the file alone" is no information: only a created file gets a row
+    expect(screen.queryByText(/never changes an existing one|Sources file/)).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "To the speakers" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
@@ -541,7 +542,7 @@ describe("Step9Completion — one screen", () => {
       new Map<string, unknown>([
         ["power:sshDecision", true],
         ["backup:data", { success: true }],
-        ["verify:finalize", { language_changed: true }],
+        ["verify:finalize", { language_changed: true, sources_created: true }],
       ])
     );
 
@@ -549,6 +550,7 @@ describe("Step9Completion — one screen", () => {
       "Done · SSH stays on permanently.",
       "Done · Backup created. /backup/remote_services.bak",
       "Done · Time server set (pool.ntp.org).",
+      "Done · Sources file created.",
       "Done · Speaker language set.",
     ]);
   });
@@ -705,7 +707,7 @@ describe("wizard steps keep their result when the user comes back", () => {
     renderInWizard(memory, ui);
     expect(screen.getByText("/media/usb1/oct-backup/ST-20261215-103000-rootfs.tar")).toBeVisible();
     createBackup.mockClear();
-    await click(/create another backup/i);
+    await click(/back up again/i);
     expect(createBackup).toHaveBeenCalledTimes(1);
   });
 

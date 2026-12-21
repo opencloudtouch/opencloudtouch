@@ -13,6 +13,7 @@ import { Device } from "../api/devices";
 import { getServerInfo, enablePermanentSsh, completeWizard } from "../api/wizard";
 import { createWizardAudit, WizardAuditLogger } from "../hooks/useWizardAudit";
 import DeviceInfoHeader from "../components/wizard/DeviceInfoHeader";
+import BackToDevice from "../components/BackToDevice";
 import ProgressTracker, { WizardStep } from "../components/wizard/ProgressTracker";
 import Step2USBPreparation from "../components/wizard/Step2USBPreparation";
 import Step3PowerCycle from "../components/wizard/Step3PowerCycle";
@@ -22,7 +23,6 @@ import Step6HostsModification from "../components/wizard/Step6HostsModification"
 import Step7NtpPatch from "../components/wizard/Step7NtpPatch";
 import Step8Verification from "../components/wizard/Step8Verification";
 import Step9Completion from "../components/wizard/Step9Completion";
-import WizardChoice from "../components/wizard/WizardChoice";
 import RestoreChoice from "../components/wizard/RestoreChoice";
 import SetupWizardNoDevices from "./SetupWizardStates";
 import BackupScan from "../components/wizard/BackupScan";
@@ -113,17 +113,11 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   );
 
   const [selectedDevice, setSelectedDevice] = useState<Device | null>(null);
-  // Wizard mode: choice screen → setup or restore flow
-  // Auto-skip choice screen when ?step= or ?mode= is present in URL
-  const urlMode = searchParams.get("mode");
+  // Wizard mode comes from the URL: the gear menu links straight to ?mode=setup or ?mode=restore.
+  // Without a mode (EmptyState, old links) the setup flow starts directly; there is no choice screen.
   const urlStepParam = searchParams.get("step");
-  let initialMode: "choice" | "setup" | "restore" = "choice";
-  if (urlMode === "restore") {
-    initialMode = "restore";
-  } else if (urlStepParam || urlMode === "setup") {
-    initialMode = "setup";
-  }
-  const [wizardMode, setWizardMode] = useState<"choice" | "setup" | "restore">(initialMode);
+  const wizardMode: "setup" | "restore" =
+    searchParams.get("mode") === "restore" ? "restore" : "setup";
   // Restore flow state
   const [restoreStep, setRestoreStep] = useState(1); // 1=RestoreChoice, 2=BackupScan, 3=Execution, 4=Verification, 5=Completion
   const [restoreRunning, setRestoreRunning] = useState(false);
@@ -348,16 +342,13 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   };
 
-  /** Leaving the restore before its execution: a new choice starts a new restore. */
+  /** Leaving the restore before its execution: a new visit starts a new restore. */
   const forgetRestore = () => forgetWizardState(memory, "restore:");
 
-  const handleBackToChoice = () => {
+  /** Back on the first restore step leaves the wizard to the selected speaker (the gear menu's origin). */
+  const handleLeaveRestore = () => {
     forgetRestore();
-    setWizardMode("choice");
-    setRestoreStep(1);
-    setRestoreType("clean");
-    setSelectedBackupSet(null);
-    setRestoreResults([]);
+    handleBackToPresets();
   };
 
   const renderRestoreStep = () => {
@@ -377,7 +368,7 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
               setRestoreType("backup");
               setRestoreStep(2); // Go to backup scan
             }}
-            onPrevious={handleBackToChoice}
+            onPrevious={handleLeaveRestore}
           />
         );
 
@@ -438,19 +429,6 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
   };
 
   const renderStep = () => {
-    // Show choice screen before entering any flow
-    if (wizardMode === "choice") {
-      return (
-        <WizardChoice
-          onSelectSetup={() => setWizardMode("setup")}
-          onSelectRestore={() => {
-            setWizardMode("restore");
-            setRestoreStep(1);
-          }}
-        />
-      );
-    }
-
     // Restore flow
     if (wizardMode === "restore") {
       return renderRestoreStep();
@@ -576,19 +554,15 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
     }
   };
 
-  // Page title for assistive technology. On the choice screen it differs from the card titles on purpose
-  // (the cards are the visible "Setup Wizard" / "Restore Wizard" actions).
-  let pageTitle = t("restore.choice.title", "What would you like to do?");
-  if (wizardMode === "restore") pageTitle = t("restore.choice.restore_title", "Restore Wizard");
-  else if (wizardMode === "setup") pageTitle = t("restore.choice.setup_title", "Setup Wizard");
+  // Page title for assistive technology
+  const pageTitle =
+    wizardMode === "restore"
+      ? t("restore.choice.restore_title", "Restore Wizard")
+      : t("restore.choice.setup_title", "Setup Wizard");
 
   return (
     <div className="page setup-wizard-page">
-      <h1
-        className={`visually-hidden wz-page-title${wizardMode === "choice" ? " wz-page-title--sr" : ""}`}
-      >
-        {pageTitle}
-      </h1>
+      <h1 className="visually-hidden wz-page-title">{pageTitle}</h1>
       {/* Dev Banner - only visible in development mode, not in production */}
       {import.meta.env.DEV && (
         <div className="global-demo-banner">
@@ -596,6 +570,11 @@ export default function SetupWizard({ devices, isLoading = false }: Readonly<Set
         </div>
       )}
 
+      {selectedDevice && (
+        <div className="wz-back">
+          <BackToDevice deviceId={selectedDevice.device_id} name={selectedDevice.name} />
+        </div>
+      )}
       {selectedDevice && <DeviceInfoHeader device={selectedDevice} rebootLocked={restoreRunning} />}
 
       <WizardMemoryContext value={memory}>

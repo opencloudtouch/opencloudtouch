@@ -220,9 +220,6 @@ export default function Step3PowerCycle({
                   <span className="risk-card-label">
                     {t("setup.wizard.step3.sshPermanentLabel")}
                   </span>
-                  {sshDecision === true && (
-                    <span className="risk-card-check">{Icon.Check(20)}</span>
-                  )}
                 </button>
                 <button
                   className={`risk-card risk-card--temporary${sshDecision === false ? " selected" : ""}`}
@@ -233,9 +230,6 @@ export default function Step3PowerCycle({
                   <span className="risk-card-label">
                     {t("setup.wizard.step3.sshTemporaryLabel")}
                   </span>
-                  {sshDecision === false && (
-                    <span className="risk-card-check">{Icon.Check(20)}</span>
-                  )}
                 </button>
               </div>
             </div>

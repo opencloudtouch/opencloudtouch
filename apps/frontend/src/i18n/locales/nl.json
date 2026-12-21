@@ -14,7 +14,6 @@
     "retryHint": "Als het probleem aanhoudt: zorg ervoor dat uw OpenCloudTouch-server bereikbaar is en laad de pagina opnieuw.",
     "reloadPage": "Pagina opnieuw laden",
     "stationNotFound": "Station niet gevonden.",
-    "saveAsPreset": "Opslaan als preset",
     "or": "of",
     "enabled": "Ingeschakeld",
     "disabled": "Uitgeschakeld"
@@ -112,7 +111,6 @@
     "manualStationNamePlaceholder": "Stationsnaam",
     "manualFaviconPlaceholder": "Logo-URL (optioneel)",
     "manualStreamMode": "Stream-URL",
-    "manualUseStation": "Station gebruiken",
     "manualStreamUrlHelp": "Direct HTTP/HTTPS-adres naar een audiostream die door het SoundTouch-apparaat wordt ondersteund. Voorbeeld: https://example.com/live.mp3",
     "manualStationNameHelp": "Voorbeelden: SWR3, BBC Radio 1, Radio Paradise",
     "manualFaviconHelp": "Direct HTTP/HTTPS-adres naar een afbeeldingsbestand. Aanbevolen: vierkant, 128×128 tot 600×600 px, PNG of JPG/JPEG.",
@@ -142,7 +140,8 @@
     "syncedText": "De knoppen van {{name}} staan nu ook in OCT.",
     "keptTitle": "Opgeslagen presets blijven ongewijzigd",
     "keptOtherServer": "{{name}} gebruikt een andere OCT-server, daarom heeft OCT niets overgenomen. Stel {{name}} in met de installatiewizard van deze OCT als je de speaker hier wilt gebruiken.",
-    "keptUnreadable": "{{name}} heeft niet geantwoord, de knoppen konden niet worden gelezen. Controleer of {{name}} aan staat en met het netwerk verbonden is."
+    "keptUnreadable": "{{name}} heeft niet geantwoord, de knoppen konden niet worden gelezen. Controleer of {{name}} aan staat en met het netwerk verbonden is.",
+    "sourceStream": "Stream"
   },
   "settings": {
     "title": "Instellingen",
@@ -482,8 +481,8 @@
         "warning": "Een back-up is VERPLICHT! Zonder back-up kunt u het apparaat NIET herstellen als er problemen optreden.",
         "sectionTitle": "Volledige back-up maken",
         "backupInfo": "Van alle partities wordt een back-up gemaakt: RootFS (~141 MB), Persistent (~10 KB) en Update (~1 MB).",
-        "btnCreate": "Nu back-up maken",
-        "btnCreateAgain": "Nog een back-up maken",
+        "btnCreate": "Back-up maken",
+        "btnCreateAgain": "Nog een back-up",
         "btnCreating": "Back-up maken...",
         "progressMessage": "Back-up maken voor {{device}}",
         "progressNote": "Dit kan tot 10 minuten duren...",
@@ -596,7 +595,7 @@
         "btnRetryFinalize": "Opnieuw proberen",
         "finalizeUuid": "Apparaat-UUID ingesteld: {{uuid}}",
         "finalizeHouseholdAccount": "Luidspreker gebruikt het gedeelde OCT-account: {{uuid}}",
-        "finalizeSources": "Sources.xml gecontroleerd: OCT maakt het alleen aan als het ontbreekt en wijzigt nooit een bestaand bestand",
+        "finalizeSources": "Bronnenbestand aangemaakt (de speaker had er geen)",
         "finalizeSourcesFailed": "Sources.xml kon niet worden gecontroleerd",
         "groupSources": "Sources.xml",
         "groupConfig": "Configuratie",
@@ -656,13 +655,8 @@
         "resetBody": "Je hebt een eerdere stap herhaald. De speaker wordt opnieuw gecontroleerd.",
         "notChecked": "{{name}}: nog niet gecontroleerd",
         "btnStartVerify": "Controle starten",
-        "rebootSent": "Herstart gestart",
-        "rebootWasGone": "De speaker was weg",
-        "rebootWaitGone": "Wacht tot de speaker niet meer antwoordt",
-        "rebootWaitBack": "Wacht tot hij weer antwoordt",
-        "rebootThenBack": "Daarna: wacht tot hij weer antwoordt",
-        "rebootBackTitle": "‘{{name}}’ antwoordt weer",
-        "rebootBackBody": "De herstart is klaar. Daarna koppelt OCT de speaker.",
+        "rebootProgress": "Herstarten",
+        "rebootBackTitle": "Herstart van \"{{name}}\" is voltooid.",
         "rebootTimeoutTitle": "De speaker antwoordt al 4 minuten niet",
         "rebootTimeoutBody": "Controleer of hij stroom heeft en met wifi verbonden is. Controleer dan opnieuw. Er is niets teruggezet.",
         "rebootLocked": "Niet mogelijk tijdens de herstart.",
@@ -691,10 +685,9 @@
         "rowBackupNone": "Geen back-up gemaakt.",
         "rowNtp": "Tijdserver ingesteld ({{server}}).",
         "rowNtpNone": "Tijdserver niet ingesteld.",
+        "rowSources": "Bronnenbestand aangemaakt.",
         "rowLanguage": "Taal van de speaker ingesteld.",
-        "rowLanguageNone": "Taal van de speaker: later in te stellen in de apparaatdiagnose.",
-        "sourceTitle": "Bronbestand",
-        "sourceBody": "OCT maakt het alleen aan als het ontbreekt en wijzigt nooit een bestaand bestand."
+        "rowLanguageNone": "Taal van de speaker: later in te stellen in de apparaatdiagnose."
       }
     },
     "stepOf": "Stap {{current}} van {{total}}",
@@ -710,11 +703,8 @@
       "done": "Klaar"
     },
     "choice": {
-      "title": "Wat wil je doen?",
       "setup_title": "Installatiewizard",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Herstelwizard",
-      "restore_desc": "Alle OCT-wijzigingen ongedaan maken en fabrieksinstellingen herstellen"
+      "restore_title": "Herstelwizard"
     },
     "restore_choice": {
       "title": "Kies hersteltype",
@@ -964,15 +954,6 @@
     "helpManualAdd": "Voeg apparaat-IPs handmatig toe",
     "helpSetupWizard": "Volg de installatiewizard voor stapsgewijze instructies",
     "deviceSaved": "Opgeslagen"
-  },
-  "setupBadge": {
-    "unknown": "Apparaat instellen",
-    "unconfigured": "Installatie vereist — klik om te configureren",
-    "configured": "Apparaat geconfigureerd",
-    "pending": "Installatie bezig...",
-    "failed": "Installatie mislukt — klik om opnieuw te proberen",
-    "outdated": "Apparaat verwijst naar een oude OCT-instantie — klik om bij te werken",
-    "offline": "Apparaat niet bereikbaar"
   },
   "statusBadge": {
     "unconfigured": "Niet geconfigureerd",
@@ -1479,6 +1460,8 @@
       "enableUnavailable": "{{name}} is niet beschikbaar. Controleer of de server aan staat en bereikbaar is en probeer het opnieuw.",
       "enableFailed": "{{name}} kon niet worden ingesteld. Probeer het opnieuw.",
       "enableNoAccount": "{{name}} kon niet worden ingesteld: de speaker heeft nog geen OpenCloudTouch-account. Rond eerst de installatie van de speaker af.",
+      "noAccountTitle": "Speaker is niet ingesteld",
+      "noAccountText": "Mediaservers vereisen een ingestelde speaker. Daarna zijn de servers van het huishouden automatisch beschikbaar.",
       "empty": "Geen mediaservers gevonden",
       "emptyText": "Zorg dat er een DLNA-mediaserver in je netwerk draait.",
       "rescan": "Opnieuw zoeken",
@@ -1507,11 +1490,7 @@
       "filterLabel": "Deze map filteren",
       "noMatches": "Geen items komen overeen met het filter.",
       "loadMore": "Meer laden",
-      "select": "Selecteren",
-      "selectLabel": "{{title}} selecteren",
-      "selectFolderLabel": "Hele map {{title}} selecteren",
-      "wholeFolder": "Hele map als preset",
-      "wholeFolderPlay": "Hele map",
+      "wholeFolder": "Hele map",
       "folderContents": "Inhoud",
       "openLabel": "Map {{title}} openen",
       "retry": "Opnieuw proberen",
@@ -1520,7 +1499,11 @@
       "serverTimeout": "De server antwoordde niet. Probeer het opnieuw.",
       "objectGone": "Die map bestaat niet meer. Het hoogste niveau wordt getoond.",
       "flacNotice": "De speaker speelt FLAC alleen af als 8- of 16-bit stereo tot 48 kHz. Zet het nummer op de mediaserver om of kies een ander nummer.",
-      "loaded": "{{loaded}} van {{total}} items geladen"
+      "loaded": "{{loaded}} van {{total}} items geladen",
+      "trackCount_one": "{{count}} nummer",
+      "trackCount_other": "{{count}} nummers",
+      "entryCount_one": "{{count}} item",
+      "entryCount_other": "{{count}} items"
     },
     "search": {
       "clear": "Zoekveld wissen",
@@ -1588,12 +1571,15 @@
     "playAnyway": "Toch afspelen",
     "noAudioFirst": "Het eerste item in deze map is geen nummer (bijvoorbeeld een hoesafbeelding). De speaker kan het mogelijk niet afspelen. Toch afspelen?",
     "subfolderFirst": "Het eerste item in deze map is een submap, geen nummer. De speaker kan de map mogelijk niet afspelen. Toch afspelen?",
-    "saveAsPreset": "Opslaan als preset",
-    "saveLabel": "{{title}} opslaan als preset",
+    "saveLabel": "„{{title}}” opslaan als preset",
     "pickSlot": "Kies een preset",
     "slotEmpty": "Leeg",
     "slotOverwrite": "Wordt vervangen",
-    "streamNameHint": "Alleen nodig om op te slaan. Om af te spelen is de URL genoeg."
+    "streamNameHint": "Alleen nodig om op te slaan. Om af te spelen is de URL genoeg.",
+    "save": "Opslaan",
+    "saveToLabel": "„{{title}}” opslaan in preset {{number}}",
+    "saveFolderLabel": "Hele map „{{title}}” opslaan als preset",
+    "saveFolderToLabel": "Hele map „{{title}}” opslaan in preset {{number}}"
   },
   "emergency": {
     "title": "Noodherstel",
@@ -1630,7 +1616,7 @@
   "sleepTimer": {
     "zoneMember": "Deze speaker volgt de timer van de zonemaster.",
     "zone": "Geldt voor de hele groep ({{count}} speakers).",
-    "fading": "Het volume gaat omlaag. „Annuleren” zet het terug."
+    "fading": "Het volume gaat omlaag. Tik op de gele timer „Zachter” en dan op „Annuleren” om het terug te zetten."
   },
   "backups": {
     "title": "Back-ups op de OCT-server",
@@ -1680,14 +1666,13 @@
   },
   "alarms": {
     "title": "Wekkers",
-    "intro": "Wekt een luidspreker op het ingestelde tijdstip met een preset.",
+    "intro": "Wekt een of meer speakers op de wektijd met een preset.",
     "needsOct": "Wekkers gaan alleen af zolang OCT draait.",
     "timeZone": "Wektijden gelden in jouw tijdzone ({{zone}}).",
     "serverTime": "Volgt nog de tijdzone van de OCT-server ({{zone}}). Voor jouw tijdzone: bewerken en opslaan.",
     "loading": "Wekkers laden …",
     "none": "Nog geen wekker.",
     "add": "Wekker toevoegen",
-    "speaker": "Speaker",
     "time": "Tijd",
     "hour": "Uur",
     "minute": "Minuut",
@@ -1703,7 +1688,7 @@
     "edit": "Bewerken",
     "editAria": "Wekker {{time}} bewerken",
     "deleteTitle": "Wekker van {{time}} verwijderen?",
-    "deleteWarning": "{{when}}, {{preset}} op {{device}}. De wekker gaat daarna niet meer af.",
+    "deleteWarning": "{{when}}, {{preset}} op {{device}}. De wekker speelt daarna niet meer.",
     "saved": "Wekker opgeslagen.",
     "deleted": "Wekker verwijderd.",
     "switchedOn": "Wekker ingeschakeld.",
@@ -1713,28 +1698,57 @@
       "running": "Gaat nu af (sinds {{when}})",
       "played": "Laatst {{when}}: gespeeld",
       "no_playback": "Laatst {{when}}: niets gespeeld (preset leeg?)",
-      "failed": "Laatst {{when}}: mislukt (speaker niet bereikbaar?)"
+      "failed": "Laatst {{when}}: mislukt (speaker niet bereikbaar?)",
+      "perDevice": "Laatst {{when}}: {{details}}",
+      "partial": "Laatst {{when}}: deels gespeeld"
     },
-    "duration": "Duur (daarna uit)",
-    "unlimited": "Zonder duur, speelt tot hij wordt uitgezet",
-    "durationHint": "Na deze tijd gaat de speaker naar stand-by.",
-    "durationHintNone": "De speaker blijft spelen tot hij wordt uitgezet.",
-    "raiseVolume": "Volume langzaam verhogen",
-    "raiseVolumeHint": "Begint zacht en stijgt tot het eigen volume van de speaker.",
+    "durationHint": "Na {{n}} min. naar stand-by.",
+    "durationHintNone": "Speelt tot je hem uitzet.",
+    "raiseVolume": "Langzaam harder",
+    "raiseVolumeHint": "Begint zacht, stijgt naar het eigen volume.",
     "playsFor": "speelt {{minutes}} min",
     "playsUnlimited": "speelt tot uitgezet",
     "loadError": "De wekkers konden niet worden geladen. Opgeslagen wekkers zijn ongewijzigd.",
     "repeat": "Herhalen",
     "repeatOnce": "Eenmalig",
-    "repeatWeekly": "Weekdagen",
     "onceTag": "Eenmalig · {{date}}",
-    "onceLine": "Gaat één keer af, op {{date}} om {{time}}. Daarna schakelt de wekker zichzelf uit.",
-    "daysRequired": "Kies minstens één weekdag.",
+    "daysRequired": "Kies minstens één dag.",
     "newTitle": "Nieuwe wekker",
     "editTitle": "Wekker bewerken",
     "raiseVolumeOff": "Direct op het volume van de speaker",
-    "noDuration": "Geen",
-    "deleteAlarm": "Wekker verwijderen"
+    "deleteAlarm": "Wekker verwijderen",
+    "deleteConfirm": "Verwijderen",
+    "speakers": "Speakers",
+    "noSpeaker": "Geen gekozen",
+    "speakerRequired": "Kies minstens één speaker.",
+    "offline": "Offline",
+    "offlineHint": "{{name}} speelt alleen als hij op de wektijd bereikbaar is.",
+    "repeatChoice": {
+      "once": "Eenmalig",
+      "workdays": "Werkdagen",
+      "weekend": "Weekend",
+      "daily": "Dagelijks",
+      "custom": "Eigen dagen"
+    },
+    "onceShort": "{{date}}, daarna uit",
+    "presetNo": "Nr. {{n}}",
+    "presetNoPerDevice": "Nr. {{n}} · per apparaat",
+    "presetNoNamed": "Nr. {{n}} · {{station}}",
+    "presetPerDevice": "Preset nr. {{n}} · per apparaat",
+    "presetPerDeviceHint": "Elke speaker speelt zijn eigen preset met dit nummer.",
+    "slotEmpty": "leeg",
+    "stationOn": "{{name}}: {{station}}",
+    "turnOffAfter": "Uitzetten na (min.)",
+    "never": "Nooit",
+    "minutesShort": "{{n}} min.",
+    "raiseVolumeHintOff": "Begint meteen met het eigen volume.",
+    "saving": "Opslaan …",
+    "missing": "Deze wekker bestaat niet meer.",
+    "deviceResult": {
+      "played": "{{name}} gespeeld",
+      "no_playback": "{{name}} speelde niets",
+      "failed": "{{name}} niet bereikbaar"
+    }
   },
   "timer": {
     "title": "Timers",
@@ -1745,18 +1759,18 @@
     "stop": "Annuleren",
     "remove": "Verwijderen",
     "start": "Starten",
-    "close": "Sluiten",
     "extend": "+15 minuten",
     "minutes": "{{value}} min",
     "hours": "{{value}} u",
     "minusMinutes": "−{{value}} min",
     "plusMinutes": "+{{value}} min",
-    "customDuration": "Eigen duur",
-    "timeOfDay": "Tijdstip",
     "alarmsLink": "Elke dag? Stel een wekker in",
     "fadingPill": "Zachter · {{time}}",
-    "customRange": "Eigen duur: 1 tot 240 minuten",
-    "customHint": "Typ het getal of wijzig het met − en + (1 minuut)."
+    "sleepLegend": "Uitzetten over",
+    "wakeLegend": "Aanzetten over",
+    "sleepEndsAt": "Gaat om {{time}} uit, over {{duration}}",
+    "wakeStartsAt": "Gaat om {{time}} aan, over {{duration}}",
+    "hoursMinutes": "{{hours}} u {{minutes}} min"
   },
   "connection": {
     "reconnectingTitle": "Verbinding met OCT verbroken",
@@ -1766,5 +1780,183 @@
     "connectNow": "Nu verbinden",
     "offlineTitle": "Dit apparaat is offline",
     "offlineHint": "Geen netwerk. De pagina verbindt vanzelf opnieuw zodra het terug is. Getoonde statussen kunnen verouderd zijn."
+  },
+  "deviceMenu": {
+    "gear": "Instellingen",
+    "gearWithStatus": "Instellingen – {{status}}",
+    "label": "Instellingen van {{name}}",
+    "back": "Terug naar {{name}}",
+    "backUnnamed": "Terug naar de luidspreker",
+    "setup": "Installatie starten",
+    "setupAgain": "Opnieuw installeren",
+    "settings": "Speakerinstellingen",
+    "restore": "Herstellen",
+    "diagnosis": "Diagnose",
+    "restart": "Herstarten",
+    "status": {
+      "unknown": {
+        "title": "Status onbekend",
+        "text": "OCT weet nog niet of de speaker is ingesteld."
+      },
+      "unconfigured": {
+        "title": "Installatie nodig",
+        "text": "De speaker gebruikt OCT nog niet."
+      },
+      "configured": {
+        "title": "Ingesteld",
+        "text": "Verbonden met deze OCT."
+      },
+      "pending": {
+        "title": "Installatie loopt",
+        "text": "De installatie is nog niet klaar."
+      },
+      "failed": {
+        "title": "Installatie mislukt",
+        "text": "Start de installatie nog een keer."
+      },
+      "outdated": {
+        "title": "Wijst naar oude server",
+        "text": "De speaker is verbonden met een andere OCT."
+      },
+      "offline": {
+        "title": "Niet bereikbaar",
+        "text": "De speaker reageert nu niet."
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "Speakerinstellingen",
+    "loading": "Instellingen van de speaker lezen …",
+    "loadError": "De instellingen konden niet worden gelezen.",
+    "loadUnreachable": "De speaker reageert niet. Zijn instellingen zijn pas te lezen als hij weer bereikbaar is.",
+    "loadNotFound": "OCT kent deze speaker niet.",
+    "offline": {
+      "title": "Speaker reageert niet",
+      "text": "Instellingen zijn pas te wijzigen als hij weer bereikbaar is."
+    },
+    "group": {
+      "speaker": "Speaker",
+      "clock": "Klok",
+      "sound": "Geluid",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "Aan",
+    "off": "Uit",
+    "save": "Opslaan",
+    "saving": "Opslaan …",
+    "saved": "Opgeslagen",
+    "decrease": "{{label}} verlagen",
+    "increase": "{{label}} verhogen",
+    "name": {
+      "label": "Naam",
+      "hint": "Zo heet de speaker in OCT en in apps"
+    },
+    "language": {
+      "label": "Taal",
+      "hint": "Voor meldingen en het display van de speaker",
+      "notSet": "Niet ingesteld"
+    },
+    "autoStandby": {
+      "label": "Automatisch uitschakelen",
+      "hintOn": "Schakelt uit na 20 minuten stilte.",
+      "hintOff": "Blijft aan tot je hem uitschakelt."
+    },
+    "clock": {
+      "display": "Tijd tonen",
+      "displayHintOn": "Het display toont in stand-by de tijd.",
+      "displayHintOff": "Het display blijft in stand-by donker.",
+      "format": "Tijdnotatie",
+      "formatHint": "Voor de klok in het display",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "Tijd instellen",
+      "timeHint": "Op de speaker: {{time}}",
+      "timeUnknown": "Tijd van de speaker niet leesbaar",
+      "sync": "Gelijkzetten met OCT",
+      "syncing": "Instellen …",
+      "manual": "Handmatig instellen",
+      "manualHint": "Voer datum en tijd zelf in",
+      "date": "Datum",
+      "timeOfDay": "Tijd",
+      "hour": "Uur",
+      "minute": "Minuut",
+      "set": "Instellen",
+      "dateInvalid": "Kies een datum van 2000 tot 2099"
+    },
+    "level": {
+      "bass": {
+        "label": "Bas",
+        "hint": "Werkt meteen, op alle bronnen"
+      },
+      "tone_bass": {
+        "label": "Bas",
+        "hint": "Lage tonen van de soundbar"
+      },
+      "treble": {
+        "label": "Hoge tonen",
+        "hint": "Werkt meteen, op alle bronnen"
+      },
+      "balance": {
+        "label": "Balans",
+        "hint": "Min: meer links, plus: meer rechts"
+      },
+      "center_level": {
+        "label": "Centerspeaker",
+        "hint": "Volume van stemmen in het midden"
+      },
+      "surround_level": {
+        "label": "Surroundspeakers",
+        "hint": "Volume van de achterste speakers"
+      }
+    },
+    "audioMode": {
+      "label": "Geluidsmodus",
+      "hint": "Dialoog maakt stemmen duidelijker",
+      "normal": "Normaal",
+      "dialog": "Dialoog"
+    },
+    "bluetooth": {
+      "pair": "Nieuw apparaat koppelen",
+      "pairHint": "Maakt de speaker zichtbaar voor een nieuw apparaat.",
+      "pairActive": "Koppelmodus staat aan.",
+      "pairButton": "Koppelen starten",
+      "pairing": "Starten …",
+      "pairStarted": "De speaker is nu zichtbaar. Kies hem in de Bluetooth-instellingen van je apparaat.",
+      "clear": "Gekoppelde apparaten",
+      "clearHint": "Verwijdert alle gekoppelde apparaten",
+      "clearButton": "Lijst wissen",
+      "clearing": "Wissen …",
+      "confirmTitle": "Lijst wissen bevestigen",
+      "confirmText": "Alle gekoppelde apparaten verwijderen? Ze moeten daarna opnieuw worden gekoppeld.",
+      "confirmButton": "Verwijderen",
+      "cleared": "Lijst gewist. Apparaten moeten opnieuw worden gekoppeld."
+    },
+    "error": {
+      "unreachable": "De speaker reageert niet. De oude waarde blijft.",
+      "notApplied": "De speaker heeft de waarde niet overgenomen. De oude waarde blijft.",
+      "unsupported": "Deze speaker kan dat niet.",
+      "invalid": "De speaker accepteert deze waarde niet.",
+      "failed": "Niet opgeslagen. De oude waarde blijft."
+    },
+    "probed": "Ondersteunde instellingen gecontroleerd op {{date}}",
+    "probeAgain": "Opnieuw controleren",
+    "probing": "Controleren …",
+    "probeFailed": "Controle mislukt. De vorige lijst blijft."
+  },
+  "restartPage": {
+    "title": "Herstarten",
+    "question": "{{name}} herstarten?",
+    "consequence": "De muziek stopt tot de speaker terug is. Dat duurt ongeveer een tot twee minuten.",
+    "confirm": "Herstarten",
+    "sending": "Versturen …",
+    "waitingTitle": "Herstart …",
+    "waitingText": "Wachten tot de speaker weer reageert. Dat duurt ongeveer een tot twee minuten.",
+    "doneTitle": "Weer terug",
+    "doneText": "De speaker is herstart en reageert weer.",
+    "timeoutTitle": "Resultaat onbekend",
+    "timeoutText": "De speaker reageert na 4 minuten nog niet. Controleer stroom en wifi.",
+    "errorTitle": "Herstart niet verstuurd",
+    "errorText": "De speaker draait ongewijzigd door.",
+    "backToDevice": "Terug naar {{name}}"
   }
 }

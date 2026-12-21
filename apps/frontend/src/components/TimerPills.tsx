@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
@@ -26,14 +26,16 @@ export interface TimerPillsProps {
 }
 
 type Open = null | "sleep" | "wake";
-type Step = "pick" | "custom";
+/** The wake value: a duration from now (an hour chip), or a time of day once − or + was used. */
+type WakeChoice = { kind: "in"; minutes: number } | { kind: "at"; minuteOfDay: number };
 
-const SLEEP_PRESETS = [15, 30, 60, 90] as const;
-const WAKE_PRESETS = [1, 2, 4, 8] as const;
+const SLEEP_PRESETS = [30, 60, 90] as const;
+const WAKE_PRESETS = [1, 4, 8] as const;
 const SLEEP_STEP = 1;
 const SLEEP_MAX = 240;
 const WAKE_STEP = 15;
 const DAY = 1440;
+const MINUTE = 60_000;
 
 /** m:ss for the sleep countdown. */
 export function formatCountdown(totalSeconds: number): string {
@@ -49,28 +51,63 @@ export function secondsUntil(minuteOfDay: number, now: number = Date.now()): num
   return Math.round((target.getTime() - now) / 1000);
 }
 
+/** One wake step: the next (+1) or previous (−1) quarter hour, across midnight. */
+export function stepClock(minuteOfDay: number, direction: 1 | -1): number {
+  const next =
+    direction > 0
+      ? (Math.floor(minuteOfDay / WAKE_STEP) + 1) * WAKE_STEP
+      : (Math.ceil(minuteOfDay / WAKE_STEP) - 1) * WAKE_STEP;
+  return (next + DAY) % DAY;
+}
+
+const minuteOfDayAt = (ts: number) => {
+  const d = new Date(ts);
+  return d.getHours() * 60 + d.getMinutes();
+};
+
+/** The instant a time of day next comes round, from `now`. */
+const nextAt = (minuteOfDay: number, now: number) => now + secondsUntil(minuteOfDay, now) * 1000;
+
 function formatClock(ts: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
     new Date(ts)
   );
 }
 
-function clockLabel(minuteOfDay: number): string {
-  const h = String(Math.floor(minuteOfDay / 60)).padStart(2, "0");
-  const m = String(minuteOfDay % 60).padStart(2, "0");
-  return `${h}:${m}`;
+/** The current time, renewed at each full minute while `active`: the end time shown moves on. */
+function useMinuteClock(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(
+        () => {
+          setNow(Date.now());
+          schedule();
+        },
+        MINUTE - (Date.now() % MINUTE)
+      );
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [active]);
+  return now;
 }
 
 function chip(
   label: ReactNode,
   onClick: () => void,
-  opts: { cls?: string; aria?: string; testId?: string } = {}
+  opts: { cls?: string; aria?: string; testId?: string; pressed?: boolean } = {}
 ) {
   return (
     <button
+      key={opts.testId}
       type="button"
       className={opts.cls ? `tm-chip ${opts.cls}` : "tm-chip"}
       aria-label={opts.aria}
+      aria-pressed={opts.pressed}
       data-testid={opts.testId}
       onClick={onClick}
     >
@@ -79,23 +116,59 @@ function chip(
   );
 }
 
-function stepper(
-  value: string,
-  onMinus: () => void,
-  onPlus: () => void,
-  minusLabel: string,
-  plusLabel: string,
-  startLabel: string,
-  onStart: () => void
-) {
+/**
+ * The set-up panel of one timer: the presets as single-select chips, then
+ * [−] [clock time] [+] [Start]. A chip only selects; Start sets the timer.
+ */
+function SetupPanel({
+  legend,
+  chips,
+  time,
+  timeLabel,
+  minusLabel,
+  plusLabel,
+  onMinus,
+  onPlus,
+  onStart,
+}: Readonly<{
+  legend: string;
+  chips: ReactNode;
+  time: string;
+  timeLabel: string;
+  minusLabel: string;
+  plusLabel: string;
+  onMinus: () => void;
+  onPlus: () => void;
+  onStart: () => void;
+}>) {
+  const { t } = useTranslation();
+  const legendId = useId();
   return (
     <>
-      {chip("−", onMinus, { aria: minusLabel })}
-      <span className="tm-value" aria-live="polite">
-        {value}
+      <span className="tm-legend" id={legendId}>
+        {legend}
       </span>
-      {chip("+", onPlus, { aria: plusLabel })}
-      {chip(startLabel, onStart, { cls: "tm-chip--go", testId: "tm-start" })}
+      <div className="tm-grid" role="group" aria-labelledby={legendId}>
+        {chips}
+      </div>
+      <div className="tm-entry">
+        <div className="tm-step">
+          {chip("−", onMinus, { aria: minusLabel, testId: "tm-minus" })}
+          <output className="tm-value" aria-live="polite" aria-atomic="true" data-testid="tm-value">
+            <span aria-hidden="true">{time}</span>
+            <span className="visually-hidden">{timeLabel}</span>
+          </output>
+          {chip("+", onPlus, { aria: plusLabel, testId: "tm-plus" })}
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm tm-go"
+          data-testid="tm-start"
+          onClick={onStart}
+        >
+          {t("timer.start")}
+        </button>
+      </div>
     </>
   );
 }
@@ -116,26 +189,28 @@ function sleepPillText(
     return (
       <>
         {Icon.Moon(18)}
-        {idle}
+        <span className="tm-label">{idle}</span>
       </>
     );
   if (fading)
     return (
       <>
         {Icon.Volume1(18)}
-        {fadingLabel(formatCountdown(remaining))}
+        <span className="tm-label">{fadingLabel(formatCountdown(remaining))}</span>
       </>
     );
   return (
     <>
       {Icon.Moon(18)}
-      {formatCountdown(remaining)}
+      <span className="tm-label">{formatCountdown(remaining)}</span>
     </>
   );
 }
 
-/** The two pills in rest: each shows its timer, a tap opens the picker (the wake pill may link away). */
+/** The two pills; each shows its timer, a tap opens or closes its panel (the wake pill may link away). */
 function PillRow({
+  open,
+  panelId,
   sleepRemaining,
   sleepFading,
   wakeAt,
@@ -145,8 +220,10 @@ function PillRow({
   alarmsPath,
   sleepPillRef,
   wakePillRef,
-  onOpen,
+  onToggle,
 }: Readonly<{
+  open: Open;
+  panelId: string;
   sleepRemaining: number | null;
   sleepFading: boolean;
   wakeAt: number | null;
@@ -156,7 +233,7 @@ function PillRow({
   alarmsPath: string;
   sleepPillRef: RefObject<HTMLButtonElement | null>;
   wakePillRef: RefObject<HTMLButtonElement | null>;
-  onOpen: (which: Exclude<Open, null>) => void;
+  onToggle: (which: Exclude<Open, null>) => void;
 }>) {
   const { t, i18n } = useTranslation();
   return (
@@ -166,7 +243,9 @@ function PillRow({
         type="button"
         className={`tm-pill${sleepPillClass(sleepRemaining, sleepFading)}`}
         disabled={sleepDisabled}
-        onClick={() => onOpen("sleep")}
+        aria-expanded={open === "sleep"}
+        aria-controls={open === "sleep" ? panelId : undefined}
+        onClick={() => onToggle("sleep")}
         data-testid="tm-sleep"
       >
         {sleepPillText(sleepRemaining, sleepFading, t("timer.sleep"), (time) =>
@@ -179,16 +258,20 @@ function PillRow({
           type="button"
           className={`tm-pill${wakeAt === null ? "" : " tm-pill--on"}`}
           disabled={wakeDisabled}
-          onClick={() => onOpen("wake")}
+          aria-expanded={open === "wake"}
+          aria-controls={open === "wake" ? panelId : undefined}
+          onClick={() => onToggle("wake")}
           data-testid="tm-wake"
         >
           {Icon.Sun(18)}
-          {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
+          <span className="tm-label">
+            {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
+          </span>
         </button>
       ) : (
         <Link className="tm-pill" to={alarmsPath} data-testid="tm-wake">
           {Icon.Sun(18)}
-          {t("timer.wake")}
+          <span className="tm-label">{t("timer.wake")}</span>
         </Link>
       )}
     </div>
@@ -196,9 +279,10 @@ function PillRow({
 }
 
 /**
- * Sleep timer (switch off in X minutes) and wake timer (switch on in X hours or at a time) as one
- * row under the device name. Two pills; a tap turns the row into the picker for that timer, a
- * second tap sets it. Recurring wake-ups are not handled here: the picker links to the alarm page.
+ * Sleep timer (switch off after X minutes) and wake timer (switch on after X hours or at a time)
+ * as one row under the device name. A tap on a pill opens that timer's panel below the row: chips
+ * select a duration, − and + fine-tune it, the clock time in between says when it happens, and
+ * Start sets it. Recurring wake-ups are not handled here: the panel links to the alarm page.
  */
 export default function TimerPills({
   sleepRemaining,
@@ -215,214 +299,190 @@ export default function TimerPills({
 }: Readonly<TimerPillsProps>) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<Open>(null);
-  const [step, setStep] = useState<Step>("pick");
-  const [sleepCustom, setSleepCustom] = useState(45);
-  const [wakeCustom, setWakeCustom] = useState(390);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const returnFocusRef = useRef<Open>(null);
+  const [sleepMinutes, setSleepMinutes] = useState<number>(SLEEP_PRESETS[0]);
+  const [wake, setWake] = useState<WakeChoice>({ kind: "in", minutes: WAKE_PRESETS[0] * 60 });
+  const panelId = useId();
   const sleepPillRef = useRef<HTMLButtonElement>(null);
   const wakePillRef = useRef<HTMLButtonElement>(null);
-
-  // Move focus into the picker when it opens, back to the pill that opened it when it closes.
-  useEffect(() => {
-    if (open !== null) {
-      rowRef.current?.querySelector<HTMLElement>("button, a")?.focus();
-    } else if (returnFocusRef.current !== null) {
-      (returnFocusRef.current === "sleep" ? sleepPillRef : wakePillRef).current?.focus();
-      returnFocusRef.current = null;
-    }
-  }, [open, step]);
+  const settingUp =
+    (open === "sleep" && sleepRemaining === null) || (open === "wake" && wakeAt === null);
+  const now = useMinuteClock(settingUp);
 
   const close = () => {
-    returnFocusRef.current = open;
+    const pill = open === "wake" ? wakePillRef : sleepPillRef;
     setOpen(null);
-    setStep("pick");
+    pill.current?.focus();
   };
-  const openPicker = (which: Exclude<Open, null>) => {
-    setStep("pick");
+  const toggle = (which: Exclude<Open, null>) => {
+    if (open === which) {
+      setOpen(null);
+      return;
+    }
+    setSleepMinutes(SLEEP_PRESETS[0]);
+    setWake({ kind: "in", minutes: WAKE_PRESETS[0] * 60 });
     setOpen(which);
   };
 
-  const closeButton = (
-    <button
-      type="button"
-      className="tm-chip tm-chip--sq"
-      aria-label={t("timer.close")}
-      data-testid="tm-close"
-      onClick={close}
-    >
-      {Icon.X(18)}
-    </button>
-  );
+  const duration = (minutes: number) => {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h === 0) return t("timer.minutes", { value: m });
+    if (m === 0) return t("timer.hours", { value: h });
+    return t("timer.hoursMinutes", { hours: h, minutes: m });
+  };
 
-  let picker: ReactNode = null;
-  if (open === "sleep") {
-    if (sleepRemaining !== null) {
-      picker = (
-        <>
-          <span
-            className={`tm-pill${sleepPillClass(sleepRemaining, sleepFading)}`}
-            role="timer"
-            data-testid="tm-sleep-running"
+  let panel: ReactNode = null;
+  if (open === "sleep" && sleepRemaining !== null) {
+    panel = (
+      <>
+        <p className="tm-legend tm-status" role="timer" data-testid="tm-sleep-running">
+          {sleepFading ? (
+            sleepPillText(sleepRemaining, true, "", (time) => t("timer.fadingPill", { time }))
+          ) : (
+            <>
+              {Icon.Moon(16)}
+              {t("timer.offIn", { time: formatCountdown(sleepRemaining) })}
+            </>
+          )}
+        </p>
+        <div className="tm-actions">
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            aria-label={t("timer.extend")}
+            data-testid="tm-extend"
+            onClick={onSleepExtend}
           >
-            {sleepFading ? (
-              sleepPillText(sleepRemaining, true, "", (time) => t("timer.fadingPill", { time }))
-            ) : (
-              <>
-                {Icon.Moon(18)}
-                {t("timer.offIn", { time: formatCountdown(sleepRemaining) })}
-              </>
-            )}
-          </span>
-          {chip("+15", onSleepExtend, { aria: t("timer.extend"), testId: "tm-extend" })}
-          {chip(
-            t("timer.stop"),
-            () => {
+            +15
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger-outline btn-sm"
+            data-testid="tm-sleep-cancel"
+            onClick={() => {
               onSleepCancel();
               close();
-            },
-            { cls: "tm-chip--danger", testId: "tm-sleep-cancel" }
-          )}
-        </>
-      );
-    } else if (step === "custom") {
-      const clamp = (v: number) => Math.min(SLEEP_MAX, Math.max(1, Math.round(v) || 1));
-      picker = (
-        <>
-          {chip("−", () => setSleepCustom((v) => clamp(v - SLEEP_STEP)), {
-            aria: t("timer.minusMinutes", { value: SLEEP_STEP }),
-          })}
-          <input
-            className="tm-input"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={SLEEP_MAX}
-            step={1}
-            value={sleepCustom}
-            aria-label={t("timer.customRange")}
-            aria-describedby="tm-custom-hint"
-            data-testid="tm-sleep-minutes"
-            onChange={(e) => setSleepCustom(clamp(Number(e.target.value)))}
-          />
-          {chip("+", () => setSleepCustom((v) => clamp(v + SLEEP_STEP)), {
-            aria: t("timer.plusMinutes", { value: SLEEP_STEP }),
-          })}
-          {chip(
-            t("timer.start"),
-            () => {
-              onSleepStart(sleepCustom);
-              close();
-            },
-            { cls: "tm-chip--go", testId: "tm-start" }
-          )}
-        </>
-      );
-    } else {
-      picker = (
-        <>
-          {SLEEP_PRESETS.map((m) =>
-            chip(
-              m,
-              () => {
-                onSleepStart(m);
-                close();
-              },
-              { aria: t("timer.minutes", { value: m }), testId: `tm-sleep-${m}` }
-            )
-          )}
-          {chip("…", () => setStep("custom"), {
-            aria: t("timer.customDuration"),
-            testId: "tm-sleep-custom",
-          })}
-        </>
-      );
-    }
-  } else if (open === "wake") {
-    if (wakeAt !== null) {
-      picker = (
-        <>
-          <span className="tm-pill tm-pill--on" role="timer" data-testid="tm-wake-set">
-            {Icon.Sun(18)}
-            {t("timer.onAt", { time: formatClock(wakeAt, i18n.language) })}
-          </span>
-          {chip(
-            t("timer.remove"),
-            () => {
+            }}
+          >
+            {t("timer.stop")}
+          </button>
+        </div>
+      </>
+    );
+  } else if (open === "sleep") {
+    const clamp = (v: number) => Math.min(SLEEP_MAX, Math.max(1, v));
+    const time = formatClock(now + sleepMinutes * MINUTE, i18n.language);
+    panel = (
+      <SetupPanel
+        legend={t("timer.sleepLegend")}
+        chips={SLEEP_PRESETS.map((m) =>
+          chip(t("timer.minutes", { value: m }), () => setSleepMinutes(m), {
+            testId: `tm-sleep-${m}`,
+            pressed: sleepMinutes === m,
+          })
+        )}
+        time={time}
+        timeLabel={t("timer.sleepEndsAt", { time, duration: duration(sleepMinutes) })}
+        minusLabel={t("timer.minusMinutes", { value: SLEEP_STEP })}
+        plusLabel={t("timer.plusMinutes", { value: SLEEP_STEP })}
+        onMinus={() => setSleepMinutes((v) => clamp(v - SLEEP_STEP))}
+        onPlus={() => setSleepMinutes((v) => clamp(v + SLEEP_STEP))}
+        onStart={() => {
+          onSleepStart(sleepMinutes);
+          close();
+        }}
+      />
+    );
+  } else if (open === "wake" && wakeAt !== null) {
+    panel = (
+      <>
+        <p className="tm-legend tm-status" role="timer" data-testid="tm-wake-set">
+          {Icon.Sun(16)}
+          {t("timer.onAt", { time: formatClock(wakeAt, i18n.language) })}
+        </p>
+        <div className="tm-actions">
+          <button
+            type="button"
+            className="btn btn-danger-outline btn-sm tm-wide"
+            data-testid="tm-wake-cancel"
+            onClick={() => {
               onWakeCancel?.();
               close();
-            },
-            { cls: "tm-chip--danger", testId: "tm-wake-cancel" }
+            }}
+          >
+            {t("timer.remove")}
+          </button>
+        </div>
+      </>
+    );
+  } else if (open === "wake") {
+    const at = wake.kind === "in" ? now + wake.minutes * MINUTE : nextAt(wake.minuteOfDay, now);
+    // the clock minutes between now and then (what the user reads), a whole day at most
+    const minutes =
+      wake.kind === "in"
+        ? wake.minutes
+        : (wake.minuteOfDay - minuteOfDayAt(now) + DAY) % DAY || DAY;
+    const time = formatClock(at, i18n.language);
+    const step = (direction: 1 | -1) =>
+      setWake({ kind: "at", minuteOfDay: stepClock(minuteOfDayAt(at), direction) });
+    panel = (
+      <>
+        <SetupPanel
+          legend={t("timer.wakeLegend")}
+          chips={WAKE_PRESETS.map((h) =>
+            chip(t("timer.hours", { value: h }), () => setWake({ kind: "in", minutes: h * 60 }), {
+              testId: `tm-wake-${h}`,
+              pressed: wake.kind === "in" && wake.minutes === h * 60,
+            })
           )}
-        </>
-      );
-    } else if (step === "custom") {
-      picker = stepper(
-        clockLabel(wakeCustom),
-        () => setWakeCustom((v) => (v - WAKE_STEP + DAY) % DAY),
-        () => setWakeCustom((v) => (v + WAKE_STEP) % DAY),
-        t("timer.minusMinutes", { value: WAKE_STEP }),
-        t("timer.plusMinutes", { value: WAKE_STEP }),
-        t("timer.start"),
-        () => {
-          onWakeStart?.(secondsUntil(wakeCustom));
-          close();
-        }
-      );
-    } else {
-      picker = (
-        <>
-          {WAKE_PRESETS.map((h) =>
-            chip(
-              `${h}h`,
-              () => {
-                onWakeStart?.(h * 3600);
-                close();
-              },
-              { aria: t("timer.hours", { value: h }), testId: `tm-wake-${h}` }
-            )
-          )}
-          {chip(Icon.Clock(20), () => setStep("custom"), {
-            aria: t("timer.timeOfDay"),
-            testId: "tm-wake-custom",
-          })}
-        </>
-      );
-    }
+          time={time}
+          timeLabel={t("timer.wakeStartsAt", { time, duration: duration(minutes) })}
+          minusLabel={t("timer.minusMinutes", { value: WAKE_STEP })}
+          plusLabel={t("timer.plusMinutes", { value: WAKE_STEP })}
+          onMinus={() => step(-1)}
+          onPlus={() => step(1)}
+          onStart={() => {
+            onWakeStart?.(wake.kind === "in" ? wake.minutes * 60 : secondsUntil(wake.minuteOfDay));
+            close();
+          }}
+        />
+        <Link className="tm-link" to={alarmsPath} data-testid="tm-alarms-link">
+          {t("timer.alarmsLink")}
+        </Link>
+      </>
+    );
   }
 
   return (
     <fieldset className="tm" aria-label={t("timer.title")} data-testid="timer-pills">
-      {open === null ? (
-        <PillRow
-          sleepRemaining={sleepRemaining}
-          sleepFading={sleepFading}
-          wakeAt={wakeAt}
-          sleepDisabled={sleepDisabled}
-          wakeDisabled={wakeDisabled}
-          canWake={onWakeStart !== undefined}
-          alarmsPath={alarmsPath}
-          sleepPillRef={sleepPillRef}
-          wakePillRef={wakePillRef}
-          onOpen={openPicker}
-        />
-      ) : (
-        <>
-          <div className="tm-row" ref={rowRef}>
-            {picker}
-            {closeButton}
-          </div>
-          {open === "sleep" && sleepRemaining === null && step === "custom" && (
-            <p className="ui-small tm-hint" id="tm-custom-hint">
-              {t("timer.customHint")}
-            </p>
-          )}
-          {open === "wake" && wakeAt === null && (
-            <Link className="tm-link" to={alarmsPath} data-testid="tm-alarms-link">
-              {t("timer.alarmsLink")}
-            </Link>
-          )}
-        </>
+      <PillRow
+        open={open}
+        panelId={panelId}
+        sleepRemaining={sleepRemaining}
+        sleepFading={sleepFading}
+        wakeAt={wakeAt}
+        sleepDisabled={sleepDisabled}
+        wakeDisabled={wakeDisabled}
+        canWake={onWakeStart !== undefined}
+        alarmsPath={alarmsPath}
+        sleepPillRef={sleepPillRef}
+        wakePillRef={wakePillRef}
+        onToggle={toggle}
+      />
+      {panel && (
+        <div
+          className="tm-panel"
+          id={panelId}
+          data-testid="tm-panel"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              close();
+            }
+          }}
+        >
+          {panel}
+        </div>
       )}
     </fieldset>
   );

@@ -2407,6 +2407,656 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T96 — Sleep- und Wake-Timer passen auf schmale Handys
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Knöpfe heißen „Sleep-Timer“ und „Wake-Timer“. Mond und Sonne behalten ihre Größe. Offene Auswahl und Eingabe passen in die Karte; bei schmaler Karte stehen die Zeiten in drei Spalten, die Eingabe in zwei Zeilen. |
+| **Altes Verhalten** | „Einschlaf-Timer“/„Ein-Timer“; unter 383 px wurde der Mond winzig oder verschwand, bei 320 px ragten Text, die „…“-Pille, das Eingabefeld und „Start“ aus der Karte. |
+| **Vorher** | Ein eingerichteter Lautsprecher, Browser-Breite einstellbar (Entwicklerwerkzeuge). |
+
+**Schritte**
+1. Gerätekarte bei 320 px, 383 px und am Desktop öffnen.
+2. „Sleep-Timer“ antippen, dann „…“ antippen und eine Zahl eingeben.
+3. Schließen, „Wake-Timer“ antippen, dann die Uhr antippen.
+
+**Erwartet**
+- Schritt 1: beide Knöpfe zeigen Symbol und vollen Text, nichts ragt heraus.
+- Schritt 2: bei 320 px 15/30/60 und 90/…/× in zwei gleichen Reihen; die Eingabe zeigt −, die Zahl lesbar und +, darunter „Start“ und ×.
+- Schritt 3: 1h/2h/4h und 8h/Uhr/× in zwei Reihen; die Uhrzeit ist lesbar, „Start“ darunter.
+
+**Automatisch:** `apps/frontend/tests/unit/TimerPills*`, `src/components/DeviceTimers.test.tsx`. Hardware: nicht nötig (reine Darstellung), Sichtprüfung offen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T97 — Medienserver: Name, Adresse und Zustand überlappen nicht; Hinweis ohne Einrichtung
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein langer Servername wird nach zwei Zeilen mit „…“ gekürzt, der volle Name steht im Tooltip. Adresse und Zustand stehen in einer eigenen Zeile und brechen um. Hat der Lautsprecher kein OCT-Konto, steht oben „Lautsprecher ist nicht eingerichtet“ und „Einrichten“ ist gesperrt. |
+| **Altes Verhalten** | Lange Namen brachen Buchstabe für Buchstabe um, Adresse und Zustand überlappten. Ohne Konto ließ sich „Einrichten“ drücken und scheiterte mit einer Fehlermeldung. |
+| **Vorher** | Ein Lautsprecher ohne Einrichtung (z. B. frisch zurückgesetzt) und einer mit; ein Medienserver mit langem Namen im Netz. |
+
+**Schritte**
+1. Beim nicht eingerichteten Lautsprecher „Durchsuchen“ → „DLNA“ öffnen (320 px).
+2. Mit der Maus über einen gekürzten Namen fahren.
+3. Dasselbe beim eingerichteten Lautsprecher.
+
+**Erwartet**
+- Schritt 1: gelber Hinweis oben, „Einrichten“ gesperrt; nichts überlappt.
+- Schritt 2: der Tooltip zeigt den ganzen Namen und bleibt im Fenster.
+- Schritt 3: kein Hinweis, „Einrichten“ funktioniert wie bisher.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaServerList.test.tsx`; `apps/backend/tests/unit/dlna/test_native_service.py`, `test_native_routes.py`. Hardware: offen (Konto wird live von `/info` gelesen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T98 — Medienserver durchsuchen: keine Noten-Spalte mehr
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ordner zeigen nur noch ihr Ordnersymbol vor dem Namen (höchstens zwei Zeilen, Tooltip mit vollem Namen). Titel ohne Cover haben eine kleine Note vor Titel und Künstler. „Ganzer Ordner“ zeigt ein Ordnersymbol. |
+| **Altes Verhalten** | Jede Zeile hatte vorne eine Noten-Spalte, auch Ordner; Ordnernamen brachen deshalb bei 320 px früh um. |
+| **Vorher** | Ein eingerichteter Medienserver mit Ordnern und Titeln. |
+
+**Schritte**
+1. Einen Medienserver öffnen (320 px) und durch zwei Ordnerebenen bis zu einem Album gehen.
+
+**Erwartet**
+- Ordnerzeilen: Ordnersymbol + Name, kein Notensymbol; „PC Directory“ passt in eine Zeile.
+- Albumansicht: „Ganzer Ordner“ mit Ordnersymbol, Titel mit kleiner Note, Cover wo vorhanden.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`. Hardware: nicht nötig (reine Darstellung).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T99 — Einrichtung: kürzerer Backup-Knopf, ruhige Neustart-Anzeige, Quellen-Datei nur wenn angelegt
+
+| | |
+|---|---|
+| **Was wurde geändert** | Backup-Knopf „Backup erstellen“ / „Erneut sichern“. Beim Neustart steht nur „Neustart“ über dem Balken, danach „Neustart von „<Name>“ ist abgeschlossen.“ Die Quellen-Datei erscheint nur noch, wenn OCT sie angelegt hat. |
+| **Altes Verhalten** | „Backup jetzt erstellen“ brach bei 320 px um. Der Neustart zeigte „Neustart ausgelöst / Der Lautsprecher war weg / Wartet, bis er wieder antwortet“ und am Ende „„<Name>“ antwortet wieder“. Die Zusammenfassung erklärte immer, dass OCT die Quellen-Datei nicht ändert. |
+| **Vorher** | Ein Lautsprecher, der eingerichtet werden kann (am besten einer mit vorhandener Quellen-Datei und einer frisch zurückgesetzt). |
+
+**Schritte**
+1. Den Assistenten bei 320 px bis zum Backup-Schritt durchlaufen.
+2. Bis zur Prüfung weiter und den Neustart starten.
+3. Bis zur Zusammenfassung durchlaufen.
+
+**Erwartet**
+- Schritt 1: der Knopf ist einzeilig.
+- Schritt 2: nur „Neustart“ und der Balken; am Ende „Neustart von „<Name>“ ist abgeschlossen.“
+- Schritt 3: „Quellen-Datei angelegt.“ nur beim zurückgesetzten Lautsprecher, sonst keine Zeile dazu.
+
+**Automatisch:** `apps/frontend/tests/unit/Step8Verification.test.tsx`, `WizardSteps3to8.test.tsx`; `apps/backend/tests/unit/setup/wizard/test_step8_finalize_verify.py`. Hardware: `tests/hardware-pw/wizard-pairing.spec.ts` noch nicht mit diesem Stand gelaufen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T100 — Zahnrad an der Gerätekarte: Menü statt Einrichtungs-Plakette
+
+| | |
+|---|---|
+| **Was wurde geändert** | Rechts oben auf jeder Gerätekarte steht ein Zahnrad. Ein Tipp öffnet ein Menü mit dem Zustand des Lautsprechers und den Punkten „Einrichtung starten“, „Lautsprecher-Einstellungen“, „Wiederherstellen“, „Diagnose“ und „Neu starten“. Jeder Punkt führt auf eine eigene Seite; kein Dialog legt sich über die Seite. Jede dieser Seiten hat oben links den Link „← Zurück zu <Name>“ (gleiche Art wie „← Info“ auf der Diagnose-Seite), der auf „Geräte“ mit diesem Lautsprecher zurückführt. Ein Zeichen am Zahnrad erscheint nur, wenn etwas zu tun ist (z. B. gelbes Warnzeichen „Einrichtung nötig“); ohne Zeichen ist der Lautsprecher eingerichtet. |
+| **Altes Verhalten** | Eine Plakette („Einrichten“, „Eingerichtet“ …) stand auf der Karte und führte direkt in den Einrichtungs-Assistenten. Einstellungen, Diagnose und Neustart waren von der Karte aus nicht erreichbar. |
+| **Vorher** | Ein eingerichteter und ein nicht eingerichteter Lautsprecher (oder einer im Mock-Modus). Handy (320 px) und Desktop. |
+
+**Schritte**
+1. Auf „Geräte“ die Karte des nicht eingerichteten Lautsprechers ansehen.
+2. Das Zahnrad antippen. Danach neben das Menü tippen. Erneut öffnen und Esc drücken (Desktop).
+3. Das Menü öffnen und nacheinander jeden Punkt antippen; auf jeder Seite oben links „Zurück zu <Name>“ antippen.
+4. Die Karte des eingerichteten Lautsprechers ansehen.
+
+**Erwartet**
+- Schritt 1: Am Zahnrad steht ein kleines gelbes Warnzeichen.
+- Schritt 2: Das Menü zeigt oben „Einrichtung nötig“; ein Tipp daneben und Esc schließen es. Bei 320 px ragt es nicht aus dem Bild.
+- Schritt 3: „Einrichtung starten“ öffnet den Assistenten direkt bei der Einrichtung, „Wiederherstellen“ direkt bei der Wiederherstellung, „Lautsprecher-Einstellungen“ und „Neu starten“ öffnen eigene Seiten (T101, T103), „Diagnose“ öffnet die Diagnose mit diesem Lautsprecher hervorgehoben (T104). Auf jeder Seite steht oben „Zurück zu <Name>“; es führt zurück auf „Geräte“, und dort ist derselbe Lautsprecher ausgewählt.
+- Schritt 4: Das Zahnrad hat kein Zeichen; das Menü zeigt „Eingerichtet“ und „Erneut einrichten“ statt „Einrichtung starten“.
+
+**Automatisch:** `apps/frontend/src/components/DeviceGearMenu.test.tsx`, `apps/frontend/tests/e2e/wizard-device-persistence.cy.ts`. Hardware: `apps/frontend/tests/hardware-pw/speaker-settings.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T101 — Lautsprecher-Einstellungen: nur, was das Modell kann; jede Änderung gilt sofort
+
+| | |
+|---|---|
+| **Was wurde geändert** | Neue Seite „Lautsprecher-Einstellungen“ (Zahnrad → „Lautsprecher-Einstellungen“). OCT fragt beim ersten Öffnen einmal ab, was der Lautsprecher unterstützt, merkt es sich und zeigt nur diese Einstellungen: Name, Sprache, „Automatisch ausschalten“, Uhr-Anzeige an/aus mit 24/12 Std., „Uhrzeit stellen“ (mit OCT abgleichen), Bass, Höhen, Balance, Center/Surround und Klangmodus. Jede Änderung wird sofort geschrieben und danach vom Lautsprecher zurückgelesen; kurz erscheint „Gespeichert“. Unten steht, wann die Fähigkeiten geprüft wurden, mit „Erneut prüfen“. |
+| **Altes Verhalten** | Es gab nur den Namen auf der Karte und den Bass im Einrichtungs-Assistenten; Sprache, Uhr, Abschaltung und Klang ließen sich in OCT nicht einstellen. |
+| **Vorher** | Möglichst mehrere Modelle: SoundTouch 10, 20, 30, 300, Portable, Wave IV. Die Bose-App oder das Display am Gerät zum Gegenprüfen. |
+
+**Schritte**
+1. Bei jedem Modell die Seite öffnen und die gezeigten Karten notieren.
+2. Die Sprache auf eine andere stellen, dann zurück.
+3. „Automatisch ausschalten“ umschalten, dann zurück.
+4. Bei einem Modell mit Display: Uhr-Anzeige aus und wieder an, 12/24 Std. wechseln, „Mit OCT abgleichen“ tippen.
+5. Bass (bzw. Höhen/Balance) um einen Schritt ändern, Klangmodus wechseln (nur SoundTouch 300).
+6. Den Lautsprecher vom Strom trennen und die Seite neu laden; danach wieder einstecken und „Erneut versuchen“.
+
+**Erwartet**
+- Schritt 1: SoundTouch 10 zeigt keine Uhr und keine Balance; 20/30/Wave zeigen die Uhr; 300 zeigt Bass/Höhen/Center/Surround und Klangmodus statt des einfachen Basses. Keine Einstellung erscheint, die das Gerät nicht kann.
+- Schritt 2–5: Nach jedem Tipp kurz „Gespeichert“; die Ansage-Sprache, die Uhr am Display bzw. der Klang ändern sich am Gerät; nach einem Neuladen der Seite stehen die neuen Werte da.
+- Schritt 3: Die Zeile heißt „Automatisch ausschalten“, darunter „Schaltet sich nach 20 Minuten Stille aus.“
+- Schritt 6: Gelber Hinweis „Lautsprecher antwortet nicht“, alle Schalter gesperrt; nach dem Wiedereinstecken und „Erneut versuchen“ ist alles wieder bedienbar.
+
+**Automatisch:** `apps/frontend/src/pages/SpeakerSettings.test.tsx`, `apps/backend/tests/unit/devices/test_settings_client.py`, `test_speaker_settings_service.py`, `api/test_settings_routes.py`. Hardware: `apps/frontend/tests/hardware-pw/speaker-settings.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T102 — Bluetooth: Kopplungsmodus starten und gekoppelte Geräte löschen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Auf der Einstellungsseite gibt es die Karte „Bluetooth“ mit „Neues Gerät koppeln“ (Knopf „Koppeln starten“) und „Gekoppelte Geräte“ (Knopf „Liste löschen“, Hinweis „Löscht alle gekoppelten Geräte“). Das Löschen fragt an derselben Stelle nach („Abbrechen“ / „Löschen“), ohne Box über der Seite. |
+| **Altes Verhalten** | Die Bluetooth-Quelle schaltete nur Bluetooth als Quelle ein; einen Kopplungsmodus oder das Löschen der Liste gab es in OCT nicht. |
+| **Vorher** | Ein Lautsprecher mit Bluetooth und ein Handy, das schon einmal mit ihm gekoppelt war. |
+
+**Schritte**
+1. „Koppeln starten“ tippen und am Handy nach Bluetooth-Geräten suchen.
+2. „Liste löschen“ tippen, dann „Abbrechen“.
+3. Erneut „Liste löschen“, dann „Löschen“. Danach am Handy verbinden.
+
+**Erwartet**
+- Schritt 1: Der Lautsprecher meldet sich im Kopplungsmodus (Ton/Licht) und erscheint am Handy.
+- Schritt 2: Die Frage verschwindet, nichts wird gelöscht.
+- Schritt 3: „Liste gelöscht. Geräte müssen neu gekoppelt werden.“; das Handy verbindet sich erst nach neuem Koppeln.
+
+**Automatisch:** `apps/frontend/src/pages/SpeakerSettings.test.tsx`, `apps/backend/tests/unit/devices/test_speaker_settings_service.py`. Hardware: Kopplung und Löschen bisher nicht am Gerät geprüft.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T103 — Neu starten: eigene Seite mit Bestätigung, ohne Dialog
+
+| | |
+|---|---|
+| **Was wurde geändert** | Zahnrad → „Neu starten“ öffnet eine eigene Seite, die selbst die Bestätigung ist („Abbrechen“ / „Neu starten“). Danach zeigt sie, dass OCT auf den Lautsprecher wartet, und am Ende „Wieder da“ (oder einen Fehler mit „Erneut versuchen“) und einen Link zurück. |
+| **Altes Verhalten** | Ein Neustart war nur im Einrichtungs-Assistenten möglich. |
+| **Vorher** | Ein erreichbarer Lautsprecher. |
+
+**Schritte**
+1. Zahnrad → „Neu starten“, dann „Abbrechen“.
+2. Erneut öffnen und „Neu starten“ tippen; warten.
+
+**Erwartet**
+- Schritt 1: Zurück auf „Geräte“, nichts passiert.
+- Schritt 2: Der Lautsprecher startet neu (etwa 1–2 Minuten); die Seite zeigt das Warten und danach, dass er wieder da ist. Kein Fenster legt sich über die Seite.
+
+**Automatisch:** `apps/frontend/src/pages/DeviceRestart.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/speaker-settings.spec.ts` startet den Lautsprecher nicht neu; Neustart am Gerät noch nicht geprüft.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T104 — Diagnose springt zum Lautsprecher
+
+| | |
+|---|---|
+| **Was wurde geändert** | Zahnrad → „Diagnose“ öffnet die Diagnose, scrollt zum gewählten Lautsprecher und hebt ihn hervor; der Link oben heißt dann „Zurück zu <Name>“ statt „Info“. (Die frühere dritte Karte „Lautsprecher-Einstellungen“ in der Assistenten-Auswahl gibt es nicht mehr: die ganze Auswahlseite ist entfallen, siehe T121.) |
+| **Altes Verhalten** | Die Diagnose öffnete immer oben. |
+| **Vorher** | Mindestens zwei Lautsprecher. |
+
+**Schritte**
+1. Auf „Geräte“ beim unteren Lautsprecher Zahnrad → „Diagnose“.
+2. „Zurück zu <Name>“ antippen.
+3. Über „Info“ → „Diagnose“ öffnen.
+
+**Erwartet**
+- Schritt 1: Die Diagnose steht beim gewählten Lautsprecher, sein Abschnitt ist hervorgehoben. Oben steht „Zurück zu <Name>“.
+- Schritt 2: „Geräte“ mit diesem Lautsprecher.
+- Schritt 3: Oben steht weiter „Info“.
+
+**Automatisch:** `apps/frontend/src/pages/Diagnostics.test.tsx`, `apps/frontend/src/components/BackToDevice.test.tsx`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T121 — Keine Auswahlseite mehr: jeder Zahnrad-Punkt führt direkt ans Ziel
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Seite „Was möchten Sie tun?“ mit den Karten „Setup-Assistent“, „Lautsprecher-Einstellungen“ und „Wiederherstellungs-Assistent“ ist entfernt. Zahnrad → „Einrichtung starten“ öffnet sofort den ersten Schritt der Einrichtung („USB-Stick vorbereiten“), „Wiederherstellen“ sofort die Wahl der Wiederherstellungsart. Wer den Assistenten ohne Zahnrad öffnet (z. B. „Manuell einrichten“ auf der Startseite ohne gefundene Lautsprecher, alte Lesezeichen), landet ebenfalls direkt in der Einrichtung des zuletzt gewählten bzw. ersten Lautsprechers. „Zurück“ im ersten Schritt der Wiederherstellung führt zurück auf „Geräte“ zu diesem Lautsprecher (früher zur Auswahlseite). |
+| **Altes Verhalten** | Ohne `mode` in der Adresse erschien zuerst die Auswahlseite mit drei Karten; „Zurück“ in der Wiederherstellung führte dorthin. |
+| **Vorher** | Ein Lautsprecher, Handy (320 px) und Desktop. Nichts wird am Lautsprecher gestartet. |
+
+**Schritte**
+1. Auf „Geräte“ Zahnrad → „Einrichtung starten“.
+2. Oben „Zurück zu <Name>“ antippen. Dann Zahnrad → „Wiederherstellen“.
+3. Unten „Zurück“ antippen.
+4. In der Adresszeile `/setup-wizard` (ohne weitere Angaben) öffnen.
+
+**Erwartet**
+- Schritt 1: Sofort „USB-Stick vorbereiten“ mit Fortschrittsleiste; keine Seite „Was möchten Sie tun?“.
+- Schritt 2: Sofort „Wiederherstellungstyp wählen“ mit „Saubere Wiederherstellung“ und „Aus Backup wiederherstellen“.
+- Schritt 3: „Geräte“, derselbe Lautsprecher ist ausgewählt. Nichts wurde wiederhergestellt.
+- Schritt 4: Direkt „USB-Stick vorbereiten“ für den zuletzt gewählten Lautsprecher; kein seitliches Scrollen bei 320 px.
+
+**Automatisch:** `apps/frontend/tests/unit/pages/SetupWizard.test.tsx`, `apps/frontend/tests/e2e/restore-wizard.cy.ts`, `apps/frontend/tests/e2e/wizard-full-flow.cy.ts`. Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts` (noch nicht gelaufen), angepasst: `wizard-pairing.spec.ts`, `restore-clean.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T122 — Uhrzeit des Lautsprechers von Hand stellen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Auf der Seite „Lautsprecher-Einstellungen“ (Karte „Uhr“) gibt es unter „Uhrzeit stellen“ / „Mit OCT abgleichen“ die neue Zeile „Von Hand stellen“: Felder „Datum“ und „Uhrzeit“ (Stunde : Minute) und der Knopf „Stellen“. Vorbelegt ist die Uhrzeit, die der Lautsprecher gerade meldet. Nach „Stellen“ schreibt OCT Datum und Uhrzeit auf den Lautsprecher, liest sie zurück und zeigt kurz „Gespeichert“; die Zeile darüber zeigt dann „Am Lautsprecher: <neue Uhrzeit>“. Ein leeres Datum oder ein Jahr außerhalb 2000–2099 wird nicht gesendet; unter den Feldern steht „Bitte ein Datum von 2000 bis 2099 wählen“. Übernimmt der Lautsprecher die Zeit nicht, erscheint der Fehler mit „Erneut versuchen“. |
+| **Altes Verhalten** | Die Uhr ließ sich nur mit „Mit OCT abgleichen“ auf die Zeit des OCT-Servers stellen. |
+| **Vorher** | Ein Lautsprecher mit Display (SoundTouch 20/30 oder Wave). |
+
+**Schritte**
+1. Zahnrad → „Lautsprecher-Einstellungen“, Karte „Uhr“ ansehen.
+2. Datum leeren (oder 31.12.1999 eingeben) und „Stellen“ tippen.
+3. Datum 24.12.2026, Uhrzeit 18 : 30 wählen, „Stellen“ tippen. Display des Lautsprechers ansehen.
+4. „Mit OCT abgleichen“ tippen.
+5. Lautsprecher vom Strom trennen, Seite neu laden.
+
+**Erwartet**
+- Schritt 1: „Von Hand stellen“ mit Datum, Stunde, Minute und „Stellen“; vorbelegt mit der Uhrzeit des Lautsprechers. Bei 320 px stehen die Felder untereinander, nichts ragt heraus.
+- Schritt 2: Rot umrandetes Datum und der Satz „Bitte ein Datum von 2000 bis 2099 wählen“; am Lautsprecher ändert sich nichts.
+- Schritt 3: Im Knopf kurz „Wird gestellt …“, danach „Gespeichert“; oben „Am Lautsprecher: 18:30“; das Display zeigt 18:30.
+- Schritt 4: Die Uhr springt zurück auf die aktuelle Zeit.
+- Schritt 5: Gelber Hinweis, alle Felder und Knöpfe gesperrt.
+
+**Automatisch:** `apps/frontend/src/pages/SpeakerSettings.test.tsx`, `apps/frontend/src/api/speakerSettings.test.ts`, `apps/backend/tests/unit/devices/test_speaker_settings_service.py`, `apps/backend/tests/unit/devices/api/test_settings_routes.py`, `apps/backend/tests/unit/devices/test_settings_client.py`. Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T123 — Zeichen am Zahnrad: kleiner, mit Abstand zum Rand
+
+| | |
+|---|---|
+| **Was wurde geändert** | Das Zeichen am Zahnrad ist ein Kreis von 16 px (vorher 20 px) mit einem schlichten Symbol von 10 px, das auf allen Seiten 3 px Abstand zum Kreisrand hält. Statt gerahmter Symbole (Kreis im Kreis, Dreieck im Kreis) stehen dort nur noch „!“ (Einrichtung nötig, alte Einrichtung), „×“ (fehlgeschlagen), Sanduhr (läuft), „?“ (unbekannt) und WLAN-aus (nicht erreichbar). Ein schmaler Ring in Kartenfarbe trennt es vom Zahnrad. Im Menü selbst bleiben die bisherigen Symbole. |
+| **Altes Verhalten** | 20-px-Kreis mit 12-px-Symbol, das fast bis an den Rand reichte; gerahmte Symbole wirkten wuchtig. |
+| **Vorher** | Lautsprecher in verschiedenen Zuständen (z. B. einer nicht eingerichtet, einer vom Strom getrennt). Handy (320 px) und Desktop; unter Windows zusätzlich „Kontrastdesign“ einschalten. |
+
+**Schritte**
+1. Auf „Geräte“ die Zahnräder der Lautsprecher nacheinander ansehen (nah heranzoomen).
+2. Mit eingeschaltetem Kontrastdesign wiederholen.
+
+**Erwartet**
+- Schritt 1: Jedes Zeichen ist klein und ruhig; das Symbol berührt den Kreisrand nicht und sitzt mittig. Ein eingerichteter Lautsprecher hat kein Zeichen.
+- Schritt 2: Das Zeichen bleibt als umrandeter Kreis mit Symbol sichtbar.
+
+**Automatisch:** `apps/frontend/src/components/DeviceGearMenu.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts` (misst Kreis, Symbol und Abstand; noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T124 — Auswahl ohne Haken: Chips, Auswahlkarten, Sprachliste
+
+| | |
+|---|---|
+| **Was wurde geändert** | Gewählte Optionen zeigen keinen Haken mehr. Chips (z. B. „24 h“ / „12 h“ in den Lautsprecher-Einstellungen) sind blau getönt mit kräftigerem blauem Rand. Die Auswahlkarten in der Einrichtung (Schritt „Strom trennen“: dauerhaft / vorübergehend) zeigen die Wahl nur über Rahmen und Tönung. In der Sprachauswahl hat die aktive Sprache eine Tönung und links einen blauen Balken. Kontrollkästchen (z. B. Multiroom, Wecker-Lautsprecher) behalten ihren Haken. |
+| **Altes Verhalten** | Gewählte Chips, die Auswahlkarten und die aktive Sprache trugen zusätzlich einen Haken. |
+| **Vorher** | Ein eingerichteter Lautsprecher mit Uhr-Anzeige. Handy (320 px) und Desktop; unter Windows zusätzlich „Kontrastdesign“. |
+
+**Schritte**
+1. Zahnrad → „Lautsprecher-Einstellungen“ → bei „Zeitformat“ zwischen „24 h“ und „12 h“ wechseln.
+2. Sprachauswahl oben rechts öffnen.
+3. Einrichtung bis zum Schritt „Strom trennen“ öffnen und beide Karten nacheinander wählen.
+4. Schritte 1–3 mit Kontrastdesign wiederholen.
+
+**Erwartet**
+- Schritte 1–3: Kein Haken; die Wahl ist an Tönung und Rand (Sprachliste: Balken links) klar erkennbar.
+- Schritt 4: Die Wahl bleibt erkennbar (hervorgehobene Fläche bzw. Rahmen).
+
+**Automatisch:** `apps/frontend/tests/unit/LanguageSelector.test.tsx`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T114 — Sleep-Timer: 30/60/90 wählen, Uhrzeit sehen, mit „Start“ stellen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein Tipp auf „Sleep-Timer“ öffnet darunter ein Feld; die beiden Knöpfe bleiben stehen. Oben „Ausschalten in“ mit 30 Min., 60 Min. und 90 Min. (30 ist vorgewählt). Darunter − , die **Uhrzeit, zu der der Lautsprecher ausgeht** (z. B. 23:41), + und „Start“. Ein Zeitknopf wählt nur aus und wird hervorgehoben; gestellt wird erst mit „Start“. − und + ändern um je 1 Minute (1 bis 240 Minuten). Bleibt das Feld offen, wandert die Uhrzeit mit jeder Minute mit. Ein zweiter Tipp auf „Sleep-Timer“ (oder Esc) schließt das Feld. |
+| **Altes Verhalten** | Die Zeile wurde zur Auswahl 15/30/60/90/…/×; ein Tipp auf eine Zahl stellte den Timer sofort. Für andere Zeiten gab es „…“ mit einem Zahlenfeld (Minuten), eine Uhrzeit wurde nie gezeigt. |
+| **Vorher** | Ein Lautsprecher, der Radio spielt, leise. Browser bei 320 px, 383 px und am Desktop. |
+
+**Schritte**
+1. „Sleep-Timer“ antippen und auf die Uhr schauen.
+2. „90 Min.“ antippen.
+3. Zweimal „+“ antippen.
+4. Eine Minute warten, ohne etwas zu tippen.
+5. „Start“ antippen.
+
+**Erwartet**
+- Schritt 1: „30 Min.“ ist hervorgehoben, in der Mitte steht die Uhrzeit in 30 Minuten (24-Stunden-Format). Nichts ragt aus der Karte, jeder Knopf ist mindestens fingerbreit.
+- Schritt 2: „90 Min.“ ist hervorgehoben, „30 Min.“ nicht mehr; die Uhrzeit springt 60 Minuten weiter. Der Timer läuft noch **nicht** (der Knopf heißt weiter „Sleep-Timer“).
+- Schritt 3: die Uhrzeit steigt um 2 Minuten, kein Zeitknopf ist mehr hervorgehoben.
+- Schritt 4: die Uhrzeit springt um eine Minute weiter.
+- Schritt 5: das Feld schließt, der Knopf zählt ab 92:00 herunter.
+
+**Automatisch:** `apps/frontend/tests/unit/TimerPills.test.tsx`, `src/components/DeviceTimers.test.tsx`. Hardware: `tests/hardware-pw/sleep-timer-pills.spec.ts` (angepasst, noch nicht auf dem Testlautsprecher gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T115 — Wake-Timer: 1/4/8 Std. wählen, Einschaltzeit sehen, mit „Start“ stellen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Gleicher Aufbau wie beim Sleep-Timer: „Einschalten in“ mit 1 Std., 4 Std. und 8 Std. (1 Std. vorgewählt), darunter −, die **Uhrzeit, zu der der Lautsprecher angeht**, + und „Start“. − und + gehen in Viertelstunden (z. B. von 07:11 auf 07:15, dann 07:30). Der Link „Täglich? Wecker einrichten“ steht darunter. |
+| **Altes Verhalten** | 1h/2h/4h/8h stellten sofort; für eine Uhrzeit gab es ein eigenes Uhr-Symbol mit −/+ ab 06:30. |
+| **Vorher** | Ein Lautsprecher (Zustand egal). |
+
+**Schritte**
+1. „Wake-Timer“ antippen.
+2. „8 Std.“ antippen.
+3. Einmal „+“ antippen, dann „Start“.
+4. Den Knopf (jetzt mit Uhrzeit) antippen und „Löschen“ wählen.
+
+**Erwartet**
+- Schritt 1: „1 Std.“ hervorgehoben, Uhrzeit = jetzt + 1 Stunde.
+- Schritt 2: Uhrzeit = jetzt + 8 Stunden; noch nichts gestellt.
+- Schritt 3: die Uhrzeit springt auf die nächste Viertelstunde, „8 Std.“ ist nicht mehr hervorgehoben; nach „Start“ zeigt der Wake-Knopf genau diese Uhrzeit.
+- Schritt 4: der Knopf heißt wieder „Wake-Timer“.
+
+**Automatisch:** `apps/frontend/tests/unit/TimerPills.test.tsx`. Hardware: neu `tests/hardware-pw/wake-timer-panel.spec.ts` (noch nicht auf dem Testlautsprecher gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T116 — Letzte Minute des Sleep-Timers: Hinweis nennt den gelben Timer
+
+| | |
+|---|---|
+| **Was wurde geändert** | Unter den Timern steht in der letzten Minute: „Die Lautstärke sinkt. Gelben Timer „Leiser“ antippen, dann „Abbrechen“ – die Lautstärke kommt zurück.“ Der gelb umrandete Knopf „Leiser · 0:42“ bleibt immer vollständig lesbar (der Wake-Knopf daneben gibt Platz ab). |
+| **Altes Verhalten** | „Die Lautstärke sinkt. „Abbrechen“ stellt sie wieder her.“ – ein Knopf „Abbrechen“ war aber nicht zu sehen. |
+| **Vorher** | Ein Lautsprecher, der Radio spielt, leise. |
+
+**Schritte**
+1. Sleep-Timer stellen: „Sleep-Timer“, „30 Min.“, so oft „−“, bis die Uhrzeit 2 Minuten nach jetzt zeigt, „Start“.
+2. Warten, bis der Knopf gelb „Leiser · 0:…“ zeigt; den Hinweis lesen (auch bei 320 px).
+3. Den gelben Knopf antippen, dann „Abbrechen“.
+
+**Erwartet**
+- Schritt 2: der Hinweis nennt den gelben Timer „Leiser“ und „Abbrechen“; der gelbe Knopf ist nicht abgeschnitten.
+- Schritt 3: der Timer ist weg, die Lautstärke geht auf den Wert vor dem Leiserwerden zurück.
+
+**Automatisch:** `src/components/DeviceTimers.test.tsx`. Hardware: `tests/hardware-pw/sleep-timer-pills.spec.ts` prüft den Hinweistext und die zurückgeholte Lautstärke (noch nicht auf dem Testlautsprecher gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T105 — Wecker: eigene Bearbeitungsansicht mit Zusammenfassungszeilen
+
+| | |
+|---|---|
+| **Was wurde geändert** | „Neuer Wecker“ und „Bearbeiten“ öffnen eine eigene Ansicht (Adresse `/alarms/new` bzw. `/alarms/<Nr.>`); die Weckerliste ist dabei ausgeblendet, oben steht „‹ Wecker“. Unter der großen Uhrzeit stehen Zeilen „Wiederholen“, „Lautsprecher“, „Preset“, „Ausschalten nach (Min.)“ mit dem aktuellen Wert rechts; ein Tipp klappt die Zeile auf (immer nur eine). „Wiederholen“ bietet Einmalig, Werktags, Wochenende, Täglich und Eigene Tage (nur dort erscheinen die Tage). „Ausschalten nach (Min.)“: 15 · 30 · 60 · 90 · Nie. Der Schalter heißt „Langsam lauter“. Unten „Abbrechen“ und „Speichern“ nebeneinander, „Wecker löschen“ abgesetzt darunter. Ein neuer Wecker wiederholt sich zunächst werktags. |
+| **Altes Verhalten** | Das Formular erschien über der Liste, der bearbeitete Wecker war doppelt zu sehen; nur „Einmalig/Wochentage“; Dauer „Ohne“; drei Knöpfe verschiedener Breite nebeneinander, „Wecker löschen“ direkt neben „Speichern“. |
+| **Vorher** | OCT mit mindestens einem Lautsprecher; Seite „Wecker“. |
+
+**Schritte**
+1. „Neuer Wecker“ antippen.
+2. Nacheinander die Zeilen „Wiederholen“, „Lautsprecher“, „Preset“, „Ausschalten nach (Min.)“ antippen.
+3. Unter „Wiederholen“ „Eigene Tage“ wählen, alle Tage abwählen, dann „Mi“ wählen.
+4. „Ausschalten nach (Min.)“ → „Nie“, dann „Speichern“.
+5. Beim neuen Wecker „Bearbeiten“, dann „Abbrechen“.
+
+**Erwartet**
+- Schritt 1: Die Liste ist weg, oben „‹ Wecker“ und „Neuer Wecker“; „Wiederholen“ zeigt „Werktags“.
+- Schritt 2: Es ist immer nur eine Zeile offen; die zuletzt geöffnete schließt die vorige.
+- Schritt 3: Ohne Tag erscheint „Wähle mindestens einen Tag.“ und „Speichern“ ist gesperrt; mit „Mi“ zeigt die Zeile „Mi“.
+- Schritt 4: Unter den Knöpfen steht „Spielt, bis du ihn ausschaltest.“; nach dem Speichern zeigt die Liste den Wecker und „Wecker gespeichert.“.
+- Schritt 5: Zurück in der Liste, nichts geändert. Auf 320 px ragt nichts heraus.
+
+**Automatisch:** `apps/frontend/src/pages/Alarms.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/alarm-editor.spec.ts` (noch nicht auf dem Testlautsprecher gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T106 — Ein Wecker für mehrere Lautsprecher, auch einen gerade offline
+
+| | |
+|---|---|
+| **Was wurde geändert** | Unter „Lautsprecher“ ist eine Liste mit Häkchen; mehrere Lautsprecher können gewählt werden. Ein nicht erreichbarer Lautsprecher bleibt wählbar, trägt das Schild „Offline“ und den Satz „<Name> spielt nur, wenn er zur Weckzeit erreichbar ist.“ (bei zugeklappter Zeile unter den Zeilen). Bei mehreren Lautsprechern zeigt „Preset“ „Nr. 2 · je Gerät“; aufgeklappt stehen unter jeder Nummer die Sender je Lautsprecher („Küche: Radio Paradise · Bad: FM4“, leere Plätze „leer“). In der Liste zeigt die Karte alle Lautsprecher und „Preset Nr. 2 · je Gerät“. |
+| **Altes Verhalten** | Ein Wecker hatte genau einen Lautsprecher (Auswahlliste). Bestehende Wecker werden beim Update automatisch zu Weckern mit diesem einen Lautsprecher. |
+| **Vorher** | OCT mit zwei Lautsprechern; einen davon vom Strom trennen und die Seite neu laden. |
+
+**Schritte**
+1. „Neuer Wecker“ → „Lautsprecher“ aufklappen.
+2. Beide Lautsprecher ankreuzen, Zeile wieder zuklappen.
+3. „Preset“ aufklappen.
+4. Alle Häkchen entfernen.
+5. Beide wieder ankreuzen, „Speichern“.
+
+**Erwartet**
+- Schritt 1: Der getrennte Lautsprecher hat das Schild „Offline“ und den Satz „… spielt nur, wenn er zur Weckzeit erreichbar ist.“.
+- Schritt 2: Die Zeile zeigt beide Namen; darunter der gelbe Hinweis für den Offline-Lautsprecher.
+- Schritt 3: Die Zeile zeigt „Nr. 1 · je Gerät“ und den Satz „Jeder Lautsprecher spielt sein eigenes Preset dieser Nummer.“; unter jeder Nummer die Sender beider Lautsprecher.
+- Schritt 4: „Keiner gewählt“, „Wähle mindestens einen Lautsprecher.“, „Speichern“ gesperrt.
+- Schritt 5: Die Karte in der Liste zeigt beide Lautsprecher und „Preset Nr. 1 · je Gerät“.
+
+**Automatisch:** `apps/frontend/src/pages/Alarms.test.tsx`, `apps/backend/tests/unit/alarms/` (Migration, API, Service). Hardware: `apps/frontend/tests/hardware-pw/alarm-editor.spec.ts` mit `CYPRESS_HW_DEVICE_ID_2` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T107 — Mehrere Lautsprecher spielen zur Weckzeit gleichzeitig, jeder sein Preset
+
+| | |
+|---|---|
+| **Was wurde geändert** | Zur Weckzeit startet OCT alle Lautsprecher des Weckers gleichzeitig; jeder spielt **sein eigenes** Preset der gewählten Nummer, mit eigener Lautstärke, „Langsam lauter“ und „Ausschalten nach“ je Lautsprecher. Ein nicht erreichbarer Lautsprecher hält die anderen nicht auf. Die Karte meldet das Ergebnis je Lautsprecher, z. B. „Zuletzt 18.12.2026, 07:00:00: Küche gespielt, Bad nicht erreichbar“ (gelb mit Warnsymbol). |
+| **Altes Verhalten** | Nur ein Lautsprecher je Wecker, ein Ergebnis. |
+| **Vorher** | Zwei Lautsprecher im Standby mit belegtem Preset 1; einer davon vom Strom getrennt. |
+
+**Schritte**
+1. Einen Wecker für beide Lautsprecher anlegen: „Einmalig“, Uhrzeit 2 Minuten nach jetzt, „Preset“ Nr. 1, „Ausschalten nach (Min.)“ „Nie“, speichern.
+2. Bis zur Weckzeit warten, dann die Seite neu laden.
+3. Den zweiten Lautsprecher wieder anschließen, Test mit beiden erreichbaren Lautsprechern wiederholen.
+
+**Erwartet**
+- Schritt 2: Der erreichbare Lautsprecher spielt sein Preset 1; die Karte meldet „… <Name> gespielt, <Name> nicht erreichbar“ und der Schalter „Wecker aktiv“ ist aus.
+- Schritt 3: Beide spielen etwa gleichzeitig ihr jeweils eigenes Preset 1; die Karte meldet „Zuletzt …: gespielt“.
+
+**Automatisch:** `apps/backend/tests/unit/alarms/test_service.py` (gleichzeitig, Teilerfolg, entfernter Lautsprecher). Hardware: `apps/frontend/tests/hardware-pw/alarm.spec.ts` (ein Lautsprecher, noch nicht gelaufen); der Lauf mit zwei Lautsprechern ist offen.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T108 — Wecker löschen: Bestätigung in der Ansicht, kein Dialog darüber
+
+| | |
+|---|---|
+| **Was wurde geändert** | „Wecker löschen“ steht abgesetzt unter „Abbrechen“ und „Speichern“. Ein Tipp darauf öffnet keine Box über der Seite, sondern an derselben Stelle die Frage „Wecker 07:00 löschen?“ mit Tagen, Preset und Lautsprechern und den Knöpfen „Abbrechen“ (vorausgewählt) und „Löschen“; der Text endet mit „Der Wecker spielt danach nicht mehr.“ |
+| **Altes Verhalten** | Ein Bestätigungsdialog legte sich über das Formular. |
+| **Vorher** | Ein gespeicherter Wecker. |
+
+**Schritte**
+1. Beim Wecker „Bearbeiten“, dann „Wecker löschen“.
+2. „Abbrechen“ in der Frage antippen.
+3. Erneut „Wecker löschen“, dann in der Frage „Löschen“.
+
+**Erwartet**
+- Schritt 1: Die Frage erscheint in der Ansicht, rot umrandet; nichts verdeckt die Seite; der Fokus liegt auf „Abbrechen“.
+- Schritt 2: Die Frage verschwindet, der Wecker bleibt.
+- Schritt 3: Zurück in der Liste mit „Wecker gelöscht.“; der Wecker ist weg.
+
+**Automatisch:** `apps/frontend/src/pages/Alarms.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/alarm-editor.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T109 — Quellenauswahl im Preset- und Abspiel-Dialog: eine Leiste mit Symbol und Name
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Quellen stehen in einer gemeinsamen Leiste „TuneIn \| Radio-Browser \| Stream \| DLNA“, jede mit Symbol und Name. TuneIn und Radio-Browser haben dasselbe Radio-Symbol, Stream eine Schallwelle (siehe T117–T118). Die gewählte Quelle ist blau hinterlegt und umrandet und behält ihr Symbol. Die Leiste ist eine Auswahlgruppe: einmal mit Tab hinein, mit den Pfeiltasten wechseln. Der rosa gestrichelte Rahmen ist weg. |
+| **Altes Verhalten** | Einzelne Text-Knöpfe „TuneIn“, „RadioBrowser“, „Stream-URL“, „DLNA“ ohne Symbole, mit gestricheltem Rahmen; auf dem Handy zwei Zeilen. |
+| **Vorher** | Ein Lautsprecher in der Liste. |
+
+**Schritte**
+1. Auf der Gerätekarte „Durchsuchen“ antippen (320 px Breite, z. B. Handy hochkant).
+2. Nacheinander „Radio-Browser“, „Stream“, „DLNA“, „TuneIn“ antippen.
+3. Am Computer: mit Tab in die Leiste, dann Pfeil rechts und links drücken.
+4. Unter Windows den Kontrastmodus einschalten und Schritt 2 wiederholen.
+
+**Erwartet**
+- Alle vier Quellen passen nebeneinander; kein Name ist abgeschnitten („Radio-Browser“ darf umbrechen); Schrift gut lesbar.
+- Die gewählte Quelle ist blau hinterlegt und umrandet und behält ihr Symbol; der Inhalt darunter wechselt.
+- Pfeiltasten wechseln die Quelle; ein Tab verlässt die Leiste.
+- Im Kontrastmodus ist die gewählte Quelle deutlich umrandet.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T110 — Sender speichern: „Speichern“ direkt in jeder Zeile
+
+| | |
+|---|---|
+| **Was wurde geändert** | Jede Trefferzeile (TuneIn, Radio-Browser) hat einen Knopf „Speichern“ mit Diskettensymbol. Im Preset-Dialog („Preset 3 belegen“) speichert ein Tipp darauf den Sender sofort in dieses Preset, ohne Umweg über die Detailansicht und ohne Nachfrage, auch wenn das Preset schon belegt ist. Im Abspiel-Dialog stehen „Abspielen“ (blaues Symbol) und „Speichern“ nebeneinander; „Speichern“ fragt nach dem Preset-Platz. Ein Tipp auf den Sendernamen öffnet weiter die Detailansicht. |
+| **Altes Verhalten** | Im Preset-Dialog musste man den Sender antippen, die Detailansicht abwarten und dort „Als Preset speichern“ wählen; im Abspiel-Dialog hieß der Knopf „Als Preset speichern“. |
+| **Vorher** | Ein Lautsprecher mit einem freien und einem belegten Preset. |
+
+**Schritte**
+1. Beim freien Preset „+“ antippen, Quelle TuneIn, „Radio“ suchen, in einer Zeile „Speichern“ antippen.
+2. Beim belegten Preset „Ändern“, Radio-Browser, einen Sender suchen, „Speichern“ antippen.
+3. „Durchsuchen“ öffnen, einen Sender suchen, „Speichern“ antippen, einen Preset-Platz wählen.
+4. Mit Bildschirmleser (z. B. VoiceOver) den Knopf „Speichern“ einer Zeile ansagen lassen.
+
+**Erwartet**
+- Schritt 1 und 2: Der Dialog schließt sofort; das Preset zeigt den neuen Sender; keine Rückfrage.
+- Schritt 3: Die Platzauswahl erscheint wie bisher; nach der Wahl ist der Sender im Preset.
+- Schritt 4: Die Ansage nennt den Sender und das Ziel, z. B. „„Bayern 3“ in Preset 2 speichern“.
+- Auf dem Handy (320 px) zeigen die Knöpfe nur ihr Symbol, mindestens fingergroß.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`, `RadioSearch.play.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T111 — Detailansicht eines Senders: dieselben Knöpfe wie die Zeile
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Detailansicht (Tipp auf den Sendernamen) ist nur noch Zusatzinformation. Sie hat dieselben Aktionen wie die Zeile: im Preset-Dialog „Speichern“, im Abspiel-Dialog „Abspielen“ und „Speichern“. |
+| **Altes Verhalten** | Im Preset-Dialog war die Detailansicht der einzige Weg zum Speichern; im Abspiel-Dialog gab es dort nur „Abspielen“. |
+| **Vorher** | Wie T110. |
+
+**Schritte**
+1. Im Preset-Dialog einen Sendernamen antippen, dann „Speichern“.
+2. Im Abspiel-Dialog einen Sendernamen antippen; „Abspielen“, danach „Speichern“ antippen.
+
+**Erwartet**
+- Schritt 1: Der Sender landet im Preset; der Dialog schließt.
+- Schritt 2: „Abspielen“ startet den Sender auf dem Lautsprecher; „Speichern“ öffnet die Platzauswahl.
+
+**Automatisch:** `apps/frontend/tests/unit/StationDetail.test.tsx`, `RadioSearch.test.tsx`. Hardware: nicht nötig (gleiche Aktion wie T110).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T112 — Medienserver-Zeilen: Symbol vor zwei Zeilen, „Speichern“ statt „Auswählen“
+
+| | |
+|---|---|
+| **Was wurde geändert** | In der DLNA-Quelle steht das Noten- oder Ordnersymbol vor Haupt- und Nebenzeile und ist so hoch wie beide. Titel zeigen Titel und Interpret, „Ganzer Ordner“ zeigt den Ordnernamen und „Ganzer Ordner · 12 Titel“, sobald alle Titel des Ordners geladen sind. Der Knopf heißt „Speichern“ (Diskettensymbol), auch im Abspiel-Dialog neben „Abspielen“. Lange Namen brechen nach zwei Zeilen ab; der volle Name steht im Tooltip. |
+| **Altes Verhalten** | Das Symbol stand nur vor der ersten Zeile; der Knopf hieß „Auswählen“ bzw. „Als Preset speichern“; „Ganzer Ordner als Preset“ ohne Titelzahl. |
+| **Vorher** | Ein eingerichteter Medienserver mit Album-Ordnern. |
+
+**Schritte**
+1. Preset-Dialog öffnen, Quelle DLNA, Server und ein Album öffnen (320 px und Computer).
+2. In einer Titelzeile „Speichern“ antippen.
+
+**Erwartet**
+- Symbol links, Text in einer Spalte daneben; nichts überlappt.
+- „Ganzer Ordner“ nennt die Zahl der Titel.
+- Schritt 2: Der Titel landet sofort in diesem Preset (keine Rückfrage).
+- Bildschirmleser sagt z. B. „„Song“ in Preset 3 speichern“.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`, `RadioSearch.dlna.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T113 — Stream-Quelle: Knopf „Speichern“
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Quelle heißt „Stream“; der Knopf unter dem Formular heißt im Preset- und im Abspiel-Dialog einheitlich „Speichern“ (Bildschirmleser: „„Name“ in Preset 2 speichern“). |
+| **Altes Verhalten** | „Stream-URL“; der Knopf hieß „Sender verwenden“ bzw. „Als Preset speichern“. |
+| **Vorher** | Eine erreichbare Stream-Adresse. |
+
+**Schritte**
+1. Preset-Dialog öffnen, „Stream“ wählen, Adresse und Namen eingeben, „Speichern“ antippen.
+
+**Erwartet**
+- Ohne Adresse ist „Speichern“ gesperrt; danach landet der Stream im Preset und der Dialog schließt.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`, `RadioSearch.play.test.tsx`. Hardware: nicht nötig (nur Beschriftung).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T117 — Quellenleiste: die gewählte Quelle behält ihr Symbol
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die gewählte Quelle in der Leiste „TuneIn \| Radio-Browser \| Stream \| DLNA“ zeigt weiter ihr eigenes Symbol. Sie ist blau hinterlegt und blau umrandet; im Windows-Kontrastmodus ist sie in der Systemfarbe hinterlegt und dick umrandet. |
+| **Altes Verhalten** | Das Symbol der gewählten Quelle wurde durch einen Haken ersetzt. |
+| **Vorher** | Ein Lautsprecher in der Liste. |
+
+**Schritte**
+1. Auf der Gerätekarte „Durchsuchen“ antippen.
+2. Nacheinander „TuneIn“, „Radio-Browser“, „Stream“, „DLNA“ antippen.
+3. Unter Windows den Kontrastmodus einschalten und Schritt 2 wiederholen.
+
+**Erwartet**
+- Es erscheint nie ein Haken; jede Quelle zeigt immer ihr eigenes Symbol.
+- Die gewählte Quelle ist klar zu erkennen (Hintergrund und Rahmen), auch im Kontrastmodus.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T118 — Quellenleiste: ein Radio-Symbol für beide Senderdienste, Schallwelle für Stream
+
+| | |
+|---|---|
+| **Was wurde geändert** | TuneIn und Radio-Browser zeigen dasselbe Radio-Symbol (das bisherige von Radio-Browser). „Stream“ zeigt eine Schallwelle (senkrechte Balken) statt zweier Kettenglieder. |
+| **Altes Verhalten** | TuneIn hatte einen Funkturm, Radio-Browser Funkwellen, Stream zwei Kettenglieder. |
+| **Vorher** | Wie T117. |
+
+**Schritte**
+1. „Durchsuchen“ öffnen und die Symbole der vier Quellen ansehen (320 px und Computer).
+
+**Erwartet**
+- TuneIn und Radio-Browser haben das gleiche Symbol; Stream hat die Schallwelle; DLNA den Server.
+- Alle vier Quellen passen nebeneinander; kein Name ist abgeschnitten.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T119 — Medienserver: Unterordner zeigen ihre Größe
+
+| | |
+|---|---|
+| **Was wurde geändert** | Unter dem Namen eines Unterordners steht jetzt, wie viel er enthält: bei Alben „12 Titel“, bei anderen Ordnern „5 Einträge“ (dort zählt der Server auch Unterordner mit, deshalb nicht „Titel“). Meldet der Server keine Zahl, bleibt die Zeile wie bisher einzeilig. Der Bildschirmleser liest die Zahl nach dem Ordnernamen vor. |
+| **Altes Verhalten** | Unterordner zeigten nur ihren Namen; die Zahl gab es nur in der Zeile „Ganzer Ordner“. |
+| **Vorher** | Ein eingerichteter Medienserver mit Ordnern und Alben (z. B. Musik > Alben). |
+
+**Schritte**
+1. „Durchsuchen“ > DLNA > Server öffnen; durch die Ordner bis zu einer Liste von Alben gehen.
+2. Die zweite Zeile unter den Ordnernamen ansehen; einen Ordner öffnen und die Zahl vergleichen.
+
+**Erwartet**
+- Alben zeigen „N Titel“ (1 Titel / 12 Titel); andere Ordner „N Einträge“ (1 Eintrag).
+- Die Zahl stimmt mit dem Inhalt des geöffneten Ordners überein.
+- Bei einem Server ohne Zahlen fehlt die zweite Zeile, es steht nichts Falsches da.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`, `apps/backend/tests/unit/dlna/test_routes.py`, `apps/backend/tests/integration/test_api_contract.py`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T120 — Medienserver auf dem Handy: Pfadzeile sauber gekürzt, Suchbereich nebeneinander
+
+| | |
+|---|---|
+| **Was wurde geändert** | Die Pfadzeile über der Liste schneidet nichts mehr hart ab: zu lange Namen enden mit „…“, der volle Name steht im Tooltip. Zuerst wird der aktuelle Ordner und der Servername gekürzt, kurze Ordnernamen („Musik“) bleiben ganz. Jedes Pfadstück ist mindestens fingergroß (44 px). „In diesem Ordner“ und „Ganze Bibliothek“ unter „Suchen in“ stehen auch bei 320 px nebeneinander. |
+| **Altes Verhalten** | Bei 320 px war der aktuelle Ordner ohne „…“ abgeschnitten (z. B. „Albums mit e“), Zwischenstücke zeigten nur „S…“ und waren schmaler als ein Finger; die beiden Suchbereiche standen untereinander. |
+| **Vorher** | Ein eingerichteter Medienserver mit mindestens drei Ordnerebenen und langen Ordnernamen. |
+
+**Schritte**
+1. Handy hochkant (320 px), „Durchsuchen“ > DLNA > Server öffnen.
+2. Drei Ordnerebenen tief gehen, möglichst in einen Ordner mit langem Namen.
+3. Die Pfadzeile ansehen; am Computer mit der Maus über ein gekürztes Pfadstück fahren.
+4. Ein Pfadstück antippen.
+5. Unter dem Filterfeld „Suchen in“ ansehen.
+
+**Erwartet**
+- Gekürzte Namen enden mit „…“; nichts ist mitten im Buchstaben abgeschnitten; der Tooltip zeigt den vollen Namen.
+- Das Antippen trifft zuverlässig und springt in diesen Ordner.
+- „In diesem Ordner“ und „Ganze Bibliothek“ stehen in einer Zeile nebeneinander; nichts ragt über den Rand.
+
+**Automatisch:** `apps/frontend/tests/unit/DlnaBrowser.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/source-picker-save.spec.ts` (noch nicht gelaufen).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
