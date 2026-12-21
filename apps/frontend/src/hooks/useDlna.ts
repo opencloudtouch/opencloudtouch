@@ -11,6 +11,7 @@ import {
   type QueryClient,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ import {
   enableNativeServer,
   getDlnaObjectPath,
   getDlnaServers,
+  getFolderPlayability,
   getNativeServers,
   getSearchSettings,
   retestSearch,
@@ -109,6 +111,30 @@ export function useDlnaFolder(serverId: string, objectId: string) {
     gcTime: Infinity,
     retry: false,
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Folders that hold only FLAC the speaker cannot play: one request per batch of folder ids
+ * (one per loaded browse page). Long-lived, since the backend caches its verdict as well;
+ * a failed request marks nothing (the rows simply stay unmarked).
+ */
+export function useFolderPlayability(serverId: string, batches: string[][]) {
+  return useQueries({
+    queries: batches.map((ids) => ({
+      queryKey: ["dlna", "playability", serverId, ids],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getFolderPlayability(serverId, ids, signal),
+      staleTime: 10 * 60_000,
+      gcTime: 10 * 60_000,
+      retry: false,
+    })),
+    combine: (results) => {
+      const unplayable = new Set<string>();
+      for (const r of results)
+        for (const f of r.data?.folders ?? [])
+          if (f.playability === "unplayable") unplayable.add(f.object_id);
+      return unplayable;
+    },
   });
 }
 

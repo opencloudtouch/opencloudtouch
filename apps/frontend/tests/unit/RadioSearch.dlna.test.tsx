@@ -313,17 +313,36 @@ describe("RadioSearch play mode with DLNA", () => {
     expect(screen.getByRole("button", { name: "Play Album" })).toBeEnabled();
   });
 
-  it("names the format limit when the speaker cannot play a DLNA track", async () => {
+  it.each([1652, 3102, 1604])(
+    "names the format limit when the speaker reports decoder error %i",
+    async (code) => {
+      const { rerender } = render(view());
+      await openNas();
+      await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+      await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+      rerender(view(null, { code }));
+      expect(screen.getByRole("alert")).toHaveTextContent("16 bit/48 kHz");
+      const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
+      expect(row).toHaveAttribute("data-play", "failed");
+      expect(row).toHaveTextContent("Failed");
+    }
+  );
+
+  // Measured on an ST10 (2026-12-21): a folder whose server answer the speaker cannot parse
+  // (error 1621, "will not be reported") ends in a bare INVALID_SOURCE: no format is known.
+  it("does not blame the format when the speaker names no cause", async () => {
     const { rerender } = render(view());
     await openNas();
     await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
 
     rerender(view(null, { code: 0 }));
-    expect(screen.getByRole("alert")).toHaveTextContent("16 bit/48 kHz");
+    const alert = screen.getByRole("alert");
+    expect(alert).not.toHaveTextContent("16 bit/48 kHz");
+    expect(alert).toHaveTextContent("could not load this from the media server");
     const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
     expect(row).toHaveAttribute("data-play", "failed");
-    expect(row).toHaveTextContent("Failed");
   });
 
   it("plays the whole open folder from its entry", async () => {

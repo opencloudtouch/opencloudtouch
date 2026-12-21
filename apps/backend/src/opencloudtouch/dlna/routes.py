@@ -1,7 +1,7 @@
 """DLNA API routes."""
 
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, StringConstraints
@@ -56,6 +56,17 @@ class FirstChildAudio(BaseModel):
     first_child_is_audio: bool
     # Tells a subfolder from another non-audio item (cover image) in the save warning
     first_child_is_container: bool
+
+
+class DlnaFolderPlayabilityEntry(BaseModel):
+    object_id: str
+    # unplayable: audio found and all of it FLAC the speaker cannot play;
+    # unknown: no audio directly inside, too many children or the read failed.
+    playability: Literal["playable", "unplayable", "unknown"]
+
+
+class DlnaFolderPlayability(BaseModel):
+    folders: list[DlnaFolderPlayabilityEntry]
 
 
 @router.get("/servers")
@@ -158,6 +169,28 @@ async def first_child_audio(
         )
     except (LookupError, DlnaBrowseError) as exc:
         raise_coded(*classify(exc))
+
+
+@router.get("/servers/{server_id}/folder-playability")
+async def folder_playability(
+    server_id: str,
+    service: DlnaServiceDep,
+    object_id: Annotated[
+        list[Annotated[str, StringConstraints(max_length=512)]],
+        Query(min_length=1, max_length=50),
+    ],
+) -> DlnaFolderPlayability:
+    """Whether folders hold only FLAC the speaker cannot play (album rows)."""
+    try:
+        verdicts = await service.folder_playability(server_id, object_id)
+    except LookupError as exc:
+        raise_coded(*classify(exc))
+    return DlnaFolderPlayability(
+        folders=[
+            DlnaFolderPlayabilityEntry(object_id=oid, playability=value)
+            for oid, value in verdicts.items()
+        ]
+    )
 
 
 @router.get("/servers/{server_id}/objects/path")

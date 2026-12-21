@@ -440,6 +440,10 @@
 .rs-act-play svg {
   color: var(--primary-text);
 }
+/* A disabled Play looks disabled: its icon greys with the label instead of staying blue. */
+.rs-act-play:disabled svg {
+  color: inherit;
+}
 
 .rs-note {
   display: flex;

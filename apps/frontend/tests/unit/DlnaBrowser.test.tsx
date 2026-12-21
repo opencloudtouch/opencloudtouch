@@ -77,6 +77,7 @@ describe("DlnaBrowser", () => {
     vi.resetAllMocks();
     sessionStorage.clear();
     vi.mocked(api.searchDlna).mockResolvedValue(results([]));
+    vi.mocked(api.getFolderPlayability).mockResolvedValue({ folders: [] });
   });
 
   it("opens root and shows folders and tracks", async () => {
@@ -663,7 +664,7 @@ describe("DlnaBrowser", () => {
     it("mutes the track, tags it with an icon and disables its button", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([hiRes("t1"), track("t2", "Fine")]));
       const onSelect = setup();
-      const tag = (await screen.findByText("Not playable on the speaker")).closest(".ui-badge");
+      const tag = (await screen.findByText("Not playable on the speaker")).closest(".dlb-flac");
       expect(tag?.querySelector("svg")).not.toBeNull();
       expect(tag?.closest("li")).toHaveAttribute("data-unplayable", "true");
       expect(
@@ -688,6 +689,141 @@ describe("DlnaBrowser", () => {
       setup();
       await screen.findByText("Fine");
       expect(screen.queryByText(/plays FLAC only/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("folders the speaker cannot play", () => {
+    const album = (id: string, title: string, count?: number): api.DlnaItem => ({
+      ...folderItem(id, title),
+      media_class: "object.container.album.musicAlbum",
+      child_count: count,
+      album_art_url: "http://nas.example/a.jpg",
+    });
+    const hiRes = (id: string, title = "Hi-Res"): api.DlnaItem => ({
+      ...track(id, title),
+      protocol_info: "http-get:*:audio/flac:*",
+      bits_per_sample: 24,
+      sample_frequency: 96000,
+    });
+    const verdicts = (map: Record<string, api.FolderPlayability>) => ({
+      folders: Object.entries(map).map(([object_id, playability]) => ({
+        object_id,
+        playability,
+      })),
+    });
+    const why = "The speaker cannot play hi-res FLAC (above 16-bit/48 kHz).";
+
+    it("marks an album with only hi-res FLAC in the list and disables its buttons", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(
+        page([album("f1", "Hi Album", 13), album("f2", "Fine", 9), album("f3", "Odd")])
+      );
+      vi.mocked(api.getFolderPlayability).mockResolvedValue(
+        verdicts({ f1: "unplayable", f2: "playable", f3: "unknown" })
+      );
+      setup({ playMode: true, onSaveAs: vi.fn() });
+      const open = await screen.findByRole("button", { name: "Open folder Hi Album" });
+      const row = open.closest("li") as HTMLElement;
+      await waitFor(() => expect(row).toHaveAttribute("data-unplayable", "true"));
+      const mark = within(row).getByText("Only hi-res FLAC");
+      expect(mark.closest(".dlb-flac")?.querySelector("svg")).not.toBeNull();
+      expect(within(row).getByText("13 tracks")).toBeInTheDocument();
+      // Always visible, no disclosure: the reason sits in the row and describes the button.
+      expect(within(row).getByText(why)).toBeVisible();
+      expect(open).toHaveAccessibleDescription(`13 tracks · Only hi-res FLAC ${why}`);
+      expect(open).toBeEnabled();
+      expect(within(row).getByRole("button", { name: "Play Hi Album" })).toBeDisabled();
+      expect(
+        within(row).getByRole("button", { name: "Save \u201cHi Album\u201d as preset" })
+      ).toBeDisabled();
+      for (const name of ["Fine", "Odd"]) {
+        const other = screen.getByRole("button", { name: `Open folder ${name}` }).closest("li");
+        expect(other).not.toHaveAttribute("data-unplayable");
+        expect(
+          within(other as HTMLElement).getByRole("button", { name: `Play ${name}` })
+        ).toBeEnabled();
+      }
+      expect(screen.getAllByText("Only hi-res FLAC")).toHaveLength(1);
+      expect(api.getFolderPlayability).toHaveBeenCalledWith(
+        "s1",
+        ["f1", "f2", "f3"],
+        expect.anything()
+      );
+    });
+
+    it("marks an album without a known size with the warning alone", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([album("f1", "Hi Album")]));
+      vi.mocked(api.getFolderPlayability).mockResolvedValue(verdicts({ f1: "unplayable" }));
+      setup();
+      const open = await screen.findByRole("button", { name: "Open folder Hi Album" });
+      await waitFor(() => expect(open).toHaveAccessibleDescription(`Only hi-res FLAC ${why}`));
+    });
+
+    it("shows the rows unmarked until the answer arrives and when it fails", async () => {
+      vi.mocked(api.browseDlna).mockResolvedValue(page([album("f1", "Hi Album", 3)]));
+      vi.mocked(api.getFolderPlayability).mockRejectedValue(new Error("down"));
+      setup();
+      const open = await screen.findByRole("button", { name: "Open folder Hi Album" });
+      await waitFor(() => expect(api.getFolderPlayability).toHaveBeenCalled());
+      expect(open.closest("li")).not.toHaveAttribute("data-unplayable");
+      expect(screen.queryByText("Only hi-res FLAC")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Save \u201cHi Album\u201d as preset" })
+      ).toBeEnabled();
+    });
+
+    it("asks once per loaded page and not for a page without folders", async () => {
+      vi.mocked(api.browseDlna)
+        .mockResolvedValueOnce(page([album("f1", "One"), track("t1", "Song")], true, 2))
+        .mockResolvedValueOnce(page([track("t2", "Two")], true, 3))
+        .mockResolvedValueOnce(page([album("f2", "Three")]));
+      setup();
+      await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      await screen.findByText("Two");
+      await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await screen.findByRole("button", { name: "Open folder Three" });
+      await waitFor(() => expect(api.getFolderPlayability).toHaveBeenCalledTimes(2));
+      expect(api.getFolderPlayability).toHaveBeenNthCalledWith(1, "s1", ["f1"], expect.anything());
+      expect(api.getFolderPlayability).toHaveBeenNthCalledWith(2, "s1", ["f2"], expect.anything());
+    });
+
+    it("marks the open album's whole-folder entry when every track is hi-res FLAC", async () => {
+      vi.mocked(api.browseDlna).mockImplementation(async (_s, objectId) => {
+        if (objectId === "f1") return page([hiRes("t1"), hiRes("t2", "Two")]);
+        if (objectId === "f2") return page([hiRes("t3"), track("t4", "Fine")]);
+        return page([album("f1", "Hi Album"), album("f2", "Mixed")]);
+      });
+      setup({ playMode: true, onSaveAs: vi.fn() });
+      await userEvent.click(await screen.findByRole("button", { name: "Open folder Hi Album" }));
+      await screen.findByText("Two");
+      expect(screen.getByText("Whole folder · 2 tracks")).toBeInTheDocument();
+      const play = screen.getByRole("button", { name: "Play the whole folder Hi Album" });
+      expect(play).toBeDisabled();
+      const head = play.closest(".dlb-row--folder") as HTMLElement;
+      expect(head).toHaveAttribute("data-unplayable", "true");
+      expect(within(head).getByText("Only hi-res FLAC")).toBeInTheDocument();
+      expect(within(head).getByText(why)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Up" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Open folder Mixed" }));
+      await screen.findByText("Fine");
+      expect(screen.getByRole("button", { name: "Play the whole folder Mixed" })).toBeEnabled();
+      expect(screen.queryByText("Only hi-res FLAC")).not.toBeInTheDocument();
+    });
+
+    it("asks the server about the open album when not all of its tracks are loaded", async () => {
+      vi.mocked(api.browseDlna).mockImplementation(async (_s, objectId) => {
+        if (objectId === "f1") return page([hiRes("t1")], true, 1);
+        return page([album("f1", "Hi Album")]);
+      });
+      vi.mocked(api.getFolderPlayability).mockImplementation(async (_s, ids) =>
+        verdicts(Object.fromEntries(ids.map((id) => [id, "unplayable"])))
+      );
+      setup({ playMode: true });
+      await userEvent.click(await screen.findByRole("button", { name: "Open folder Hi Album" }));
+      await screen.findByText("Hi-Res");
+      const play = screen.getByRole("button", { name: "Play the whole folder Hi Album" });
+      await waitFor(() => expect(play).toBeDisabled());
+      expect(api.getFolderPlayability).toHaveBeenCalledWith("s1", ["f1"], expect.anything());
     });
   });
 

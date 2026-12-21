@@ -302,6 +302,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/dlna/servers/{server_id}/folder-playability:
+    get:
+      tags:
+      - dlna
+      summary: Folder Playability
+      description: Whether folders hold only FLAC the speaker cannot play (album rows).
+      operationId: folder_playability_api_dlna_servers__server_id__folder_playability_get
+      parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Server Id
+      - name: object_id
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 512
+          minItems: 1
+          maxItems: 50
+          title: Object Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlnaFolderPlayability'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/dlna/servers/{server_id}/objects/path:
     get:
       tags:
@@ -6116,6 +6154,34 @@ components:
       - next_index
       - has_more
       title: DlnaBrowseResponse
+    DlnaFolderPlayability:
+      properties:
+        folders:
+          items:
+            $ref: '#/components/schemas/DlnaFolderPlayabilityEntry'
+          type: array
+          title: Folders
+      type: object
+      required:
+      - folders
+      title: DlnaFolderPlayability
+    DlnaFolderPlayabilityEntry:
+      properties:
+        object_id:
+          type: string
+          title: Object Id
+        playability:
+          type: string
+          enum:
+          - playable
+          - unplayable
+          - unknown
+          title: Playability
+      type: object
+      required:
+      - object_id
+      - playability
+      title: DlnaFolderPlayabilityEntry
     DlnaItem:
       properties:
         id:
