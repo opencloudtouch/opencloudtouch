@@ -1869,19 +1869,9 @@
       "formatHint": "Voor de klok in het display",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "Tijd instellen",
-      "timeHint": "Op de speaker: {{time}}",
-      "timeUnknown": "Tijd van de speaker niet leesbaar",
-      "sync": "Gelijkzetten met OCT",
-      "syncing": "Instellen …",
-      "manual": "Handmatig instellen",
-      "manualHint": "Voer datum en tijd zelf in",
-      "date": "Datum",
-      "timeOfDay": "Tijd",
-      "hour": "Uur",
-      "minute": "Minuut",
-      "set": "Instellen",
-      "dateInvalid": "Kies een datum van 2000 tot 2099"
+      "time": "Tijd op de speaker",
+      "timeHint": "De speaker stelt die zelf in via internet.",
+      "timeUnknown": "Niet leesbaar"
     },
     "level": {
       "bass": {

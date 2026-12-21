@@ -1,6 +1,6 @@
 """Speaker settings: stored support (probe once), read-back writes, repository."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -84,9 +84,6 @@ class FakeClient(SpeakerSettingsClient):
         if fmt is not None:
             changes["clock_format"] = fmt
         self._set(**changes)
-
-    async def set_clock_time(self, now):
-        self._set(clock_time=now.replace(tzinfo=None).isoformat())
 
     async def set_auto_standby(self, enabled):
         self._set(auto_standby=enabled)
@@ -222,8 +219,6 @@ async def test_unsupported_settings_are_refused(repo):
     for call in (
         service.set_auto_standby("A", True),
         service.set_clock_display("A", True, None),
-        service.sync_clock_time("A"),
-        service.set_clock_time("A", datetime(2026, 12, 24, 18, 30)),
         service.set_level("A", "balance", 1),
         service.set_audio_mode("A", "AUDIO_MODE_DIALOG"),
         service.enter_bluetooth_pairing("A"),
@@ -239,54 +234,6 @@ async def test_clock_display_and_format(service):
     assert (result.values.clock_display, result.values.clock_format) == (False, "12")
     with pytest.raises(DomainValidationError):
         await service.set_clock_display("A", None, None)
-
-
-async def test_clock_sync_uses_oct_time(service, client):
-    result = await service.sync_clock_time("A")
-    assert result.values.clock_time == "2026-12-20T14:00:00"
-
-
-async def test_clock_sync_that_did_not_take_is_reported(repo):
-    client = FakeClient(apply=False)
-    service = SpeakerSettingsService(
-        repo, Devices(), lambda ip, model: client, lambda: NOW + timedelta(hours=3)
-    )
-    with pytest.raises(CodedApiError):
-        await service.sync_clock_time("A")
-    client.values.clock_time = None
-    with pytest.raises(CodedApiError):
-        await service.sync_clock_time("A")
-
-
-async def test_manual_clock_time_is_written_and_read_back(service, client):
-    result = await service.set_clock_time("A", datetime(2026, 12, 24, 18, 30))
-    assert result.values.clock_time == "2026-12-24T18:30:00"
-    assert client.calls[-1] == (("clock_time", "2026-12-24T18:30:00"),)
-
-
-async def test_manual_clock_time_with_a_zone_is_taken_as_that_instant(service):
-    # 17:30 UTC is a definite instant: the speaker gets it in OCT's local time
-    aware = datetime(2026, 12, 24, 17, 30, tzinfo=timezone.utc)
-    result = await service.set_clock_time("A", aware)
-    expected = aware.astimezone().replace(tzinfo=None).isoformat()
-    assert result.values.clock_time == expected
-
-
-async def test_manual_clock_time_outside_the_speakers_range_is_refused(service, client):
-    for value in (datetime(1999, 12, 31, 23, 59), datetime(2100, 1, 1, 0, 0)):
-        with pytest.raises(DomainValidationError):
-            await service.set_clock_time("A", value)
-    assert client.calls == []
-
-
-async def test_manual_clock_time_that_did_not_take_is_reported(repo):
-    client = FakeClient(apply=False)
-    service = SpeakerSettingsService(
-        repo, Devices(), lambda ip, model: client, lambda: NOW
-    )
-    with pytest.raises(CodedApiError) as raised:
-        await service.set_clock_time("A", datetime(2026, 12, 24, 18, 30))
-    assert raised.value.status_code == 502
 
 
 async def test_levels_are_checked_against_the_speakers_range(service):

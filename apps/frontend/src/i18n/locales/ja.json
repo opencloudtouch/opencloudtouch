@@ -1869,19 +1869,9 @@
       "formatHint": "ディスプレイの時計用",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "時刻を合わせる",
-      "timeHint": "スピーカーの時刻: {{time}}",
-      "timeUnknown": "スピーカーの時刻を読み取れません",
-      "sync": "OCT の時刻に合わせる",
-      "syncing": "設定中 …",
-      "manual": "手動で設定",
-      "manualHint": "日付と時刻を自分で入力します",
-      "date": "日付",
-      "timeOfDay": "時刻",
-      "hour": "時",
-      "minute": "分",
-      "set": "設定",
-      "dateInvalid": "2000年から2099年の日付を選んでください"
+      "time": "スピーカーの時刻",
+      "timeHint": "スピーカーがインターネット経由で自動で合わせます。",
+      "timeUnknown": "読み取れません"
     },
     "level": {
       "bass": {

@@ -1869,19 +1869,9 @@
       "formatHint": "For the clock in the display",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "Set the time",
-      "timeHint": "On the speaker: {{time}}",
-      "timeUnknown": "The speaker's time cannot be read",
-      "sync": "Match OCT's time",
-      "syncing": "Setting …",
-      "manual": "Set by hand",
-      "manualHint": "Enter the date and time yourself",
-      "date": "Date",
-      "timeOfDay": "Time",
-      "hour": "Hour",
-      "minute": "Minute",
-      "set": "Set",
-      "dateInvalid": "Choose a date from 2000 to 2099"
+      "time": "Time on the speaker",
+      "timeHint": "The speaker sets it itself over the internet.",
+      "timeUnknown": "Cannot be read"
     },
     "level": {
       "bass": {

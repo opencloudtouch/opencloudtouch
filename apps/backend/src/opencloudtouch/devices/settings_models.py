@@ -48,7 +48,13 @@ class SettingsSupport(BaseModel):
 
     language: bool = False
     clock_display: bool = False
-    clock_time: bool = False
+    clock_time: bool = Field(
+        default=False,
+        description=(
+            "The speaker reports its clock time (read only; the speaker sets it "
+            "itself over the internet)"
+        ),
+    )
     auto_standby: bool = False
     bass: LevelRange | None = None
     balance: LevelRange | None = None
@@ -103,16 +109,6 @@ class LanguageIn(BaseModel):
 class ClockDisplayIn(BaseModel):
     enabled: bool | None = None
     format: ClockFormat | None = None
-
-
-class ClockTimeIn(BaseModel):
-    local_time: datetime = Field(
-        description=(
-            "Date and time for the speaker's clock, ISO 8601. Without a zone it is the "
-            "wall-clock time OCT uses (its local time); with a zone it is that instant"
-        ),
-        examples=["2026-12-24T18:30:00"],
-    )
 
 
 class AutoStandbyIn(BaseModel):

@@ -17,6 +17,7 @@ it uses for the Bose hosts.
 entries and replaces the router hint.
 
 **Mechanism:**
+
 - A separate marker block (`# OCT block start` / `# OCT block end`) with
   `0.0.0.0 <host>` lines, next to the OCT redirect block, never inside it:
   `HostsService.update_oct_address` rewrites every line of the redirect block to the OCT
@@ -42,3 +43,33 @@ unaffected, byte-exact restore; a re-test guide entry.
 **Open questions:** which hosts exactly; opt-in default off or on; should
 `analytics.bose.com` and `telemetry.bose.com` (today redirected as optional hosts) be
 null-routed instead.
+
+## 2. Speaker clock: investigate setting the time
+
+**Status:** dropped from the settings page (re-test T133); needs a hardware experiment
+before any UI comes back.
+
+**Why:** the settings page used to set the speaker clock with `POST /clockTime` (OCT time
+or a time typed in by hand). The firmware research (opencloudtouch-research) never verified
+that write (`reports/pkg-01-api.md`, "GET /clockTime"), and the real SoundTouch Portable
+rejects it: the page said "saved" or "not applied" while the clock did not change. The
+speaker sets its wall clock itself after boot with its own NTP client in `APServer`, which
+reads `/etc/ntpservers.txt` (`reports/OCT_GAPS.md` GAP-20, `reports/pkg-04b-network-traffic.md`
+Part D, G2; `reports/p2-07b-clock-time_live.md`). `reports/MODELS_FAMILY.md` (display
+models) lists setting the clock time as not available over the documented API.
+
+**Today:** OCT only reads `/clockTime` and shows the speaker's time read-only; the clock
+display on/off and the 12/24 h format (`/clockDisplay`) are still written.
+
+**Open questions:**
+
+- Does a user time through `POST /clockDisplay` (`userEnable`, `userUtcTime`,
+  `userOffsetMinute`) change `/clockTime`? Never exercised (`reports/p2-07b-clock-time_live.md`).
+- Is `POST /clockTime` accepted on any model, and with which body
+  (`protos/ClockTime.proto.txt`)?
+- Without internet, does the speaker keep a correct time from its RTC, and what does
+  `clockError` report?
+
+**Next step:** a hardware experiment on the test speaker (with a backup of
+`ClockDisplay.xml`), reading `/clockTime` before and after each write and after a reboot.
+Only if a write is proven to stick does a design request for a "set time" control follow.

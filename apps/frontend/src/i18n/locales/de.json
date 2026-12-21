@@ -1869,19 +1869,9 @@
       "formatHint": "Für die Uhr im Display",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "Uhrzeit stellen",
-      "timeHint": "Am Lautsprecher: {{time}}",
-      "timeUnknown": "Uhrzeit am Lautsprecher nicht lesbar",
-      "sync": "Mit OCT abgleichen",
-      "syncing": "Wird gestellt …",
-      "manual": "Von Hand stellen",
-      "manualHint": "Datum und Uhrzeit selbst eingeben",
-      "date": "Datum",
-      "timeOfDay": "Uhrzeit",
-      "hour": "Stunde",
-      "minute": "Minute",
-      "set": "Stellen",
-      "dateInvalid": "Bitte ein Datum von 2000 bis 2099 wählen"
+      "time": "Uhrzeit am Lautsprecher",
+      "timeHint": "Stellt der Lautsprecher selbst über das Internet.",
+      "timeUnknown": "Nicht lesbar"
     },
     "level": {
       "bass": {

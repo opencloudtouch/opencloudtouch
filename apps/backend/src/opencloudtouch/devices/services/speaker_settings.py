@@ -37,11 +37,6 @@ from opencloudtouch.devices.settings_support_repository import (
 
 logger = logging.getLogger(__name__)
 
-# The speaker's clock counts as synchronised when it is this close to OCT's time.
-CLOCK_TOLERANCE_SECONDS = 120
-# Years a manually entered clock time may have (the firmware's clock counts from 2000).
-CLOCK_YEARS = range(2000, 2100)
-
 
 class _Devices(Protocol):
     async def get_by_device_id(self, device_id: str) -> Any: ...
@@ -176,44 +171,6 @@ class SpeakerSettingsService:
             lambda v: (enabled is None or v.clock_display == enabled)
             and (fmt is None or v.clock_format == fmt),
             "clock_display",
-        )
-
-    async def sync_clock_time(self, device_id: str) -> SpeakerSettings:
-        """Set the speaker's clock to OCT's local time."""
-        return await self._write_clock_time(device_id, self._clock())
-
-    async def set_clock_time(self, device_id: str, value: datetime) -> SpeakerSettings:
-        """Set the speaker's clock to a date and time entered by hand.
-
-        A value without a zone is the wall-clock time in OCT's local zone (the zone
-        ``sync_clock_time`` uses); a value with a zone is converted to it.
-        """
-        target = value.astimezone()
-        if target.year not in CLOCK_YEARS:
-            raise DomainValidationError(
-                f"The year must be between {CLOCK_YEARS.start} and {CLOCK_YEARS.stop - 1}",
-                field="local_time",
-            )
-        return await self._write_clock_time(device_id, target)
-
-    async def _write_clock_time(
-        self, device_id: str, target: datetime
-    ) -> SpeakerSettings:
-        """Write the clock, then check the read-back is close to the target."""
-
-        def applied(values: SettingsValues) -> bool:
-            if values.clock_time is None:
-                return False
-            speaker = datetime.fromisoformat(values.clock_time)
-            local = target.replace(tzinfo=None)
-            return abs((speaker - local).total_seconds()) <= CLOCK_TOLERANCE_SECONDS
-
-        return await self._write(
-            device_id,
-            lambda s: s.support.clock_time,
-            lambda c: c.set_clock_time(target),
-            applied,
-            "clock_time",
         )
 
     async def set_auto_standby(self, device_id: str, enabled: bool) -> SpeakerSettings:

@@ -1869,19 +1869,9 @@
       "formatHint": "Para o relógio da tela",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "Acertar a hora",
-      "timeHint": "No alto-falante: {{time}}",
-      "timeUnknown": "Não foi possível ler a hora do alto-falante",
-      "sync": "Igualar ao OCT",
-      "syncing": "Acertando …",
-      "manual": "Ajustar manualmente",
-      "manualHint": "Digite a data e a hora você mesmo",
-      "date": "Data",
-      "timeOfDay": "Hora",
-      "hour": "Hora",
-      "minute": "Minuto",
-      "set": "Ajustar",
-      "dateInvalid": "Escolha uma data entre 2000 e 2099"
+      "time": "Hora no alto-falante",
+      "timeHint": "O alto-falante acerta sozinho pela internet.",
+      "timeUnknown": "Não é possível ler"
     },
     "level": {
       "bass": {
