@@ -185,10 +185,26 @@ function playMarkOf(play: PlayStatus | null): PlayMark | undefined {
   return undefined;
 }
 
-/** Ends a running start as failed: a DLNA item (matched by location) gets the format limit. */
-function failedStart(play: PlayStatus | null, t: TFunction, notSetUp = false): PlayStatus | null {
+/** Speaker codes that name the format as the cause: it cannot decode the file (T26). */
+const FORMAT_CODES = new Set([1604, 1652, 3102]);
+
+/** The message for a failed start: the format limit only when the speaker named the format.
+ * A bare INVALID_SOURCE or a timeout names no cause (e.g. error 1621, a server answer the
+ * speaker cannot parse, is not reported; measured on an ST10, 2026-12-21). */
+function failedStartKey(play: { location?: string }, code: number | undefined): string {
+  if (code !== undefined && FORMAT_CODES.has(code)) return "browse.failedFormat";
+  return play.location ? "browse.failedDlna" : "browse.failedText";
+}
+
+/** Ends a running start as failed, with the cause the speaker reported (`code`), if any. */
+function failedStart(
+  play: PlayStatus | null,
+  t: TFunction,
+  notSetUp = false,
+  code?: number
+): PlayStatus | null {
   if (play?.state !== "starting") return play;
-  const message = t(play.location ? "browse.failedFormat" : "browse.failedText");
+  const message = t(failedStartKey(play, code));
   return { state: "failed", key: play.key, message: withSetUpHint(message, t, notSetUp) };
 }
 
@@ -866,8 +882,8 @@ function usePlayStatus(nowPlaying: NowPlayingState | null | undefined, sourceErr
   // Only a new source error ends a start; one already shown before the click does not.
   useEffect(() => {
     if (!sourceError) return;
-    const notSetUp = (sourceError as { notSetUp?: boolean }).notSetUp === true;
-    setPlay((p) => failedStart(p, t, notSetUp));
+    const { notSetUp, code } = sourceError as { notSetUp?: boolean; code?: number };
+    setPlay((p) => failedStart(p, t, notSetUp === true, code));
   }, [sourceError, t]);
   return { play, setPlay, playStarting };
 }

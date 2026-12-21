@@ -3281,6 +3281,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T135 — Medienserver: Formathinweis nur noch, wenn der Lautsprecher das Format als Ursache meldet
+
+| | |
+|---|---|
+| **Was wurde geändert** | Schlägt das Abspielen eines DLNA-Ordners oder -Titels fehl, nennt OCT die 16-Bit/48-kHz-Grenze nur noch, wenn der Lautsprecher einen Decoder- bzw. Formatfehler meldet (1652, 3102, 1604). Meldet er keine Ursache (nur „Quelle nicht verfügbar“) oder kommt nach 20 s keine Rückmeldung, steht dort: „Der Lautsprecher konnte das nicht vom Medienserver laden. Andere Ordner und Titel funktionieren eventuell trotzdem.“ |
+| **Altes Verhalten** | Jeder fehlgeschlagene DLNA-Start zeigte den Formathinweis „…in 16 Bit/48 kHz oder weniger um“, auch bei MP3-Alben. Beispiel: Das Album „Bad“ (nur MP3) scheiterte, weil der Lautsprecher die Antwort des Medienservers nicht lesen konnte (Fehler 1621 im Lautsprecher-Log, nicht nach außen gemeldet). |
+| **Vorher** | Ein eingerichteter Lautsprecher, ein Medienserver mit einem Hi-Res-FLAC-Titel (24 Bit oder 96 kHz) und ein Album, das der Lautsprecher nicht startet, obwohl es nur MP3 enthält (beim Test-Gerbera: „Bad“ unter „Albums“). |
+
+**Schritte**
+1. „Abspielen“ > DLNA > einen einzelnen Hi-Res-FLAC-Titel abspielen (falls er nicht gesperrt ist, z. B. über die Suche).
+2. „Zu allen Alben“ > „Bad“ > „Abspielen“.
+3. Ein normales Album abspielen.
+
+**Erwartet**
+- Schritt 1: „Wiedergabe nicht möglich“ mit dem Hinweis auf 16 Bit/48 kHz.
+- Schritt 2: „Wiedergabe nicht möglich“ mit „Der Lautsprecher konnte das nicht vom Medienserver laden…“, **ohne** den Hinweis auf 16 Bit/48 kHz; die Zeile zeigt „Fehlgeschlagen“.
+- Schritt 3: Das Album spielt.
+
+**Automatisch:** `apps/frontend/tests/unit/RadioSearch.dlna.test.tsx`, `apps/frontend/tests/e2e/play-now.cy.ts`. Hardware: manuell (das auslösende Album hängt vom Medienserver ab).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

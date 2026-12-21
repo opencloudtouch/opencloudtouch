@@ -365,6 +365,8 @@ ${queue.splice(0).join("")}`,
     // The pressed button keeps the focus while the start runs
     cy.focused().should("have.attr", "aria-busy", "true");
 
+    // The speaker reports its decoder error first, then INVALID_SOURCE (T26)
+    cy.then(() => push("source_error", { code: 1652 }));
     cy.then(() => push("source_error", { code: 0 }));
     cy.get('dialog.dlg [role="alert"]')
       .should("contain.text", "Wiedergabe nicht möglich")
