@@ -327,6 +327,21 @@ describe("RadioSearch Component", () => {
     });
   });
 
+  it("result name and country carry their whole text as tooltip (T129)", async () => {
+    render(
+      <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />
+    );
+    fireEvent.change(screen.getByPlaceholderText("e.g. SWR3, BBC Radio\u2026"), {
+      target: { value: "NPR" },
+    });
+    const name = await screen.findByText("NPR (National Public Radio)", {}, { timeout: 700 });
+    expect(name).toHaveAttribute("title", "NPR (National Public Radio)");
+    expect(screen.getByText("United States")).toHaveAttribute("title", "United States");
+    // the tooltip is no extra name: the row button is still named by its text only
+    const row = name.closest("button");
+    expect(row).not.toHaveAttribute("title");
+  });
+
   it("hides search results when detail view is open", async () => {
     render(
       <RadioSearch isOpen={true} onStationSelect={mockOnStationSelect} onClose={mockOnClose} />

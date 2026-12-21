@@ -2,6 +2,9 @@
 
 from datetime import datetime, timezone
 
+import asyncio
+import logging
+
 import httpx
 import pytest
 import respx
@@ -47,6 +50,7 @@ CAPABILITIES_ST10 = (
 )
 SUPPORTED = (
     '<supportedURLs deviceID="X"><URL location="/info" />'
+    '<URL location="/bass" /><URL location="/bassCapabilities" />'
     '<URL location="/enterBluetoothPairing" /><URL location="/clearBluetoothPaired" />'
     "</supportedURLs>"
 )
@@ -114,6 +118,8 @@ def test_parse_capability_flags_and_urls():
     assert parse_capability_flags(None) == {}
     assert parse_supported_urls(SUPPORTED) == {
         "/info",
+        "/bass",
+        "/bassCapabilities",
         "/enterBluetoothPairing",
         "/clearBluetoothPaired",
     }
@@ -275,14 +281,22 @@ def test_unreadable_values_stay_empty():
 # --- HTTP client --------------------------------------------------------------
 
 
+INFO = "<info deviceID='X'><name>Portable</name></info>"
+
+
+def _mock_speaker(answers: dict[str, str | None]) -> dict[str, respx.Route]:
+    routes = {"/info": respx.get(f"{BASE}/info").respond(200, text=INFO)}
+    for path, body in answers.items():
+        if body is None:
+            routes[path] = respx.get(f"{BASE}{path}").respond(404)
+        else:
+            routes[path] = respx.get(f"{BASE}{path}").respond(200, text=body)
+    return routes
+
+
 @respx.mock
 async def test_probe_reads_only():
-    routes = {path: body for path, body in _st30_answers().items()}
-    for path, body in routes.items():
-        if body is None:
-            respx.get(f"{BASE}{path}").mock(return_value=httpx.Response(404))
-        else:
-            respx.get(f"{BASE}{path}").mock(return_value=httpx.Response(200, text=body))
+    _mock_speaker(_st30_answers())
     pairing = respx.get(f"{BASE}/enterBluetoothPairing")
     support = await HttpSpeakerSettingsClient(IP).probe()
     assert support.clock_display is True
@@ -298,7 +312,123 @@ async def test_probe_of_an_unreachable_speaker_raises():
 
 
 @respx.mock
+async def test_probe_checks_reachability_first_and_stops_when_it_fails():
+    info = respx.get(f"{BASE}/info").mock(side_effect=httpx.ConnectTimeout("t"))
+    others = respx.get(url__regex=rf"^{BASE}/(?!info$).*").respond(200, text="<x/>")
+    with pytest.raises(DeviceConnectionError):
+        await HttpSpeakerSettingsClient(IP).probe()
+    assert info.called
+    assert not others.called
+
+
+@respx.mock
+async def test_one_endpoint_that_times_out_is_not_supported_the_rest_is_found(caplog):
+    _mock_speaker(_st30_answers())
+    respx.get(f"{BASE}/clockTime").mock(side_effect=httpx.ReadTimeout("slow"))
+    with caplog.at_level(logging.INFO, "opencloudtouch.devices.settings_client"):
+        support = await HttpSpeakerSettingsClient(IP).probe()
+    assert support.language is True
+    assert support.clock_display is True
+    assert support.clock_time is False
+    assert support.auto_standby is True
+    assert support.bass is not None
+    assert support.bluetooth is True
+    log = caplog.text
+    assert "/clockTime" in log and "ReadTimeout" in log
+    assert "http://" not in log
+
+
+@respx.mock
+async def test_a_dropped_connection_on_one_endpoint_is_not_supported():
+    _mock_speaker(_st30_answers())
+    respx.get(f"{BASE}/systemtimeout").mock(
+        side_effect=httpx.RemoteProtocolError("closed")
+    )
+    support = await HttpSpeakerSettingsClient(IP).probe()
+    assert support.auto_standby is False
+    assert support.language is True
+
+
+@respx.mock
+async def test_a_speaker_that_goes_offline_during_the_probe_is_unreachable():
+    _mock_speaker(_st30_answers())
+    respx.get(f"{BASE}/info").mock(
+        side_effect=[httpx.Response(200, text=INFO), httpx.ConnectError("gone")]
+    )
+    respx.get(f"{BASE}/language").mock(side_effect=httpx.ConnectError("gone"))
+    with pytest.raises(DeviceConnectionError):
+        await HttpSpeakerSettingsClient(IP).probe()
+
+
+@respx.mock
+async def test_endpoints_not_in_supported_urls_are_not_asked(caplog):
+    routes = _mock_speaker(
+        {
+            **_st30_answers(),
+            "/balance": BALANCE,
+            "/audioproducttonecontrols": TONE,
+            "/audioproductlevelcontrols": LEVELS,
+            "/audiodspcontrols": DSP,
+        }
+    )
+    with caplog.at_level(logging.INFO, "opencloudtouch.devices.settings_client"):
+        support = await HttpSpeakerSettingsClient(IP).probe()
+    for path in (
+        "/balance",
+        "/audioproducttonecontrols",
+        "/audioproductlevelcontrols",
+        "/audiodspcontrols",
+    ):
+        assert not routes[path].called, path
+        assert path in caplog.text
+    assert support.balance is None and support.treble is None
+    assert support.bass is not None
+
+
+@respx.mock
+async def test_probe_and_read_ask_at_most_two_endpoints_at_a_time():
+    answers = _st30_answers()
+    state = {"open": 0, "peak": 0}
+
+    async def answer(request: httpx.Request) -> httpx.Response:
+        state["open"] += 1
+        state["peak"] = max(state["peak"], state["open"])
+        await asyncio.sleep(0.01)
+        state["open"] -= 1
+        body = INFO if request.url.path == "/info" else answers.get(request.url.path)
+        if body is None:
+            return httpx.Response(404)
+        return httpx.Response(200, text=body)
+
+    respx.get(url__startswith=BASE).mock(side_effect=answer)
+    client = HttpSpeakerSettingsClient(IP)
+    support = await client.probe()
+    await client.read(support)
+    assert 1 <= state["peak"] <= 2
+
+
+@respx.mock
+async def test_read_leaves_a_timed_out_value_empty_while_the_speaker_answers():
+    respx.get(f"{BASE}/info").respond(200, text=INFO)
+    respx.get(f"{BASE}/language").respond(200, text=LANGUAGE)
+    respx.get(f"{BASE}/systemtimeout").mock(side_effect=httpx.ReadTimeout("slow"))
+    values = await HttpSpeakerSettingsClient(IP).read(
+        SettingsSupport(language=True, auto_standby=True)
+    )
+    assert values.language == 2
+    assert values.auto_standby is None
+
+
+@respx.mock
+async def test_read_of_an_unreachable_speaker_raises():
+    respx.get(url__startswith=BASE).mock(side_effect=httpx.ConnectError("down"))
+    with pytest.raises(DeviceConnectionError):
+        await HttpSpeakerSettingsClient(IP).read(SettingsSupport(language=True))
+
+
+@respx.mock
 async def test_read_asks_only_supported_endpoints():
+    respx.get(f"{BASE}/info").respond(200, text=INFO)
     language = respx.get(f"{BASE}/language").mock(
         return_value=httpx.Response(200, text=LANGUAGE)
     )

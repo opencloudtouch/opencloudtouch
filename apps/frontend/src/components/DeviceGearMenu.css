@@ -95,7 +95,8 @@
   width: 300px;
   max-width: calc(100vw - 4 * var(--space-md));
   padding: 6px;
-  background: var(--surface-color);
+  /* card surface like the language menu, so the bg-tertiary hover of the items shows */
+  background: var(--color-bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
   box-shadow: var(--elev-modal);
@@ -178,10 +179,19 @@
   color: var(--text-primary);
   font-size: var(--fs-body);
   text-decoration: none;
+  transition: background var(--motion-base);
 }
+/* hover and keyboard focus: the bg-tertiary row of the language menu; text and icon brighten */
 .gm-item:hover,
 .gm-item:focus-visible {
   background: var(--bg-tertiary);
+  color: var(--color-text-primary);
+}
+.gm-item:hover .gm-item-icon,
+.gm-item:focus-visible .gm-item-icon,
+.gm-item:hover .gm-item-chev,
+.gm-item:focus-visible .gm-item-chev {
+  color: var(--color-text-primary);
 }
 .gm-item-icon {
   display: flex;
@@ -203,7 +213,8 @@
   border-top: 1px solid var(--border-color);
 }
 @media (prefers-reduced-motion: reduce) {
-  .gm-gear {
+  .gm-gear,
+  .gm-item {
     transition: none;
   }
   .gm-pop {
@@ -211,6 +222,12 @@
   }
 }
 @media (forced-colors: active) {
+  /* backgrounds are dropped in forced colours: the hovered or focused item gets a system outline */
+  .gm-item:hover,
+  .gm-item:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
   .gm-badge,
   .gm-badge--off {
     forced-color-adjust: none;

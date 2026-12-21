@@ -424,6 +424,8 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(slot(1)).toHaveTextContent("SWR1");
     expect(slot(1)).toHaveTextContent(i18next.t("browse.slotOverwrite"));
     expect(slot(2)).toHaveTextContent(i18next.t("browse.slotEmpty"));
+    // a long preset name is cut off: its tooltip holds the whole name (T129)
+    expect(within(slot(1)).getByText("SWR1")).toHaveAttribute("title", "SWR1");
     fireEvent.click(slot(2));
 
     await waitFor(() =>

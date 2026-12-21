@@ -39,6 +39,18 @@ describe("Navigation Component", () => {
       expect(link).toHaveAttribute("href", path);
     });
   });
+  it("every entry carries its label as tooltip, so the icon-only phone menu still names it", () => {
+    renderNavigation();
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      const label = link.querySelector(".nav-label")?.textContent;
+      expect(label).toBeTruthy();
+      expect(link).toHaveAttribute("title", label);
+      expect(link).toHaveAccessibleName(label!);
+    }
+  });
+
   it.each([
     ["/about", true],
     ["/diagnostics", true],

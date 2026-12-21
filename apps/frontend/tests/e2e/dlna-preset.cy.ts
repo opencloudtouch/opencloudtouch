@@ -100,7 +100,7 @@ describe("DLNA in the preset dialog", () => {
   it("opens the album view from the dialog head", () => {
     openDialog(1);
     openServer();
-    cy.contains("button", "Open album view").click();
+    cy.contains("button", "Go to all albums").click();
     cy.get('.dlb-crumbs [aria-current="location"]', { timeout: 15000 }).should(
       "contain.text",
       "Albums"
@@ -115,9 +115,9 @@ describe("DLNA in the preset dialog", () => {
     });
     openDialog(1);
     openServer();
-    cy.contains("button", "Open album view").click();
+    cy.contains("button", "Go to all albums").click();
     cy.get('[role="alert"]').should("contain.text", "The server did not answer. Try again.");
-    cy.contains("button", "Open album view").should("not.be.disabled");
+    cy.contains("button", "Go to all albums").should("not.be.disabled");
   });
 
   it("warns before saving a folder whose first item is an image", () => {
@@ -345,8 +345,8 @@ describe("DLNA in the preset dialog", () => {
       ).as("albumRoot");
       openDialog(1);
       openServer();
-      cy.contains("button", "Open album view").click();
-      cy.contains("button", "Open album view")
+      cy.contains("button", "Go to all albums").click();
+      cy.contains("button", "Go to all albums")
         .should("be.disabled")
         .and("have.attr", "aria-busy", "true")
         .find(".spinner-small")
@@ -354,7 +354,7 @@ describe("DLNA in the preset dialog", () => {
       // Opening a folder meanwhile is the latest action: it cancels the lookup.
       openFolder("Photos");
       current().should("have.text", "Photos");
-      cy.contains("button", "Open album view")
+      cy.contains("button", "Go to all albums")
         .should("not.be.disabled")
         .and("have.attr", "aria-busy", "false")
         .find(".spinner-small")

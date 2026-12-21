@@ -7,6 +7,12 @@ Endpoints as in bosesoundtouchapi (soundtouchclient.py / models): /capabilities,
 An endpoint that answers with an HTTP error (404 on models without it) is "not supported".
 The probe only reads: /enterBluetoothPairing and /clearBluetoothPaired act on a GET and are
 never called while probing.
+
+The speaker's small web server is asked at most ``MAX_PARALLEL_REQUESTS`` endpoints at a time.
+Reachability is decided by ``/info`` alone (the endpoint every OCT feature uses): once it has
+answered, an optional endpoint that times out or drops the connection is "not supported", not
+"speaker unreachable". If an optional endpoint fails that way, ``/info`` is asked again, so a
+speaker that went offline during the probe still counts as unreachable (and nothing is stored).
 """
 
 from __future__ import annotations
@@ -16,6 +22,7 @@ import logging
 import os
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, ClassVar
@@ -50,6 +57,36 @@ _TONE = {"tone_bass": "bass", "treble": "treble"}
 _LEVELS = {
     "center_level": "frontCenterSpeakerLevel",
     "surround_level": "rearSurroundSpeakersLevel",
+}
+
+# Endpoints asked at the same time; the speaker's embedded web server is small
+MAX_PARALLEL_REQUESTS = 2
+# The endpoint that decides whether the speaker answers at all
+REACHABILITY_PATH = "/info"
+PROBE_PATHS = (
+    "/capabilities",
+    "/supportedURLs",
+    "/language",
+    "/clockDisplay",
+    "/clockTime",
+    "/systemtimeout",
+    "/bassCapabilities",
+    "/balance",
+    "/audioproducttonecontrols",
+    "/audioproductlevelcontrols",
+    "/audiodspcontrols",
+    "/bluetoothInfo",
+)
+# Probe endpoint -> the entry of /supportedURLs it needs. bosesoundtouchapi checks the same
+# entries before it calls these endpoints; when the speaker's list is readable and lacks the
+# entry, the endpoint is not asked (models without it may hang instead of answering 404).
+_LISTED_AS = {
+    "/bassCapabilities": "/bass",
+    "/balance": "/balance",
+    "/audioproducttonecontrols": "/audioproducttonecontrols",
+    "/audioproductlevelcontrols": "/audioproductlevelcontrols",
+    "/audiodspcontrols": "/audiodspcontrols",
+    "/bluetoothInfo": "/enterBluetoothPairing",
 }
 
 
@@ -351,7 +388,10 @@ class HttpSpeakerSettingsClient(SpeakerSettingsClient):
         self.timeout = timeout
 
     async def _get(self, client: httpx.AsyncClient, path: str) -> str | None:
-        """Body of a GET; None for an HTTP error (= not supported)."""
+        """Body of a GET; None for an HTTP error (= not supported).
+
+        A timeout or connection error raises DeviceConnectionError.
+        """
         try:
             response = await client.get(f"{self.base_url}{path}")
         except httpx.HTTPError as exc:
@@ -365,10 +405,83 @@ class HttpSpeakerSettingsClient(SpeakerSettingsClient):
             return None
         return response.text
 
-    async def _gets(self, paths: list[str]) -> dict[str, str | None]:
+    async def _optional(
+        self,
+        client: httpx.AsyncClient,
+        gate: asyncio.Semaphore,
+        path: str,
+        failed: dict[str, str],
+        dropped: set[str],
+    ) -> str | None:
+        """Body of an optional endpoint; a timeout or dropped connection = not supported."""
+        async with gate:
+            try:
+                response = await client.get(f"{self.base_url}{path}")
+            except httpx.HTTPError as exc:
+                failed[path] = type(exc).__name__
+                dropped.add(path)
+                logger.info(
+                    "Speaker settings: %s on %s did not answer (%s), "
+                    "treated as not supported",
+                    path,
+                    self.ip,
+                    type(exc).__name__,
+                )
+                return None
+        if response.is_error:
+            failed[path] = f"HTTP {response.status_code}"
+            return None
+        return response.text
+
+    async def _gets(
+        self,
+        paths: list[str],
+        failed: dict[str, str],
+        skip: Callable[[dict[str, str | None]], dict[str, str]] | None = None,
+    ) -> dict[str, str | None]:
+        """Bodies of *paths* from a speaker that answers ``/info``, with one client.
+
+        *skip* may name, from the answers to the first two paths, endpoints not to ask
+        (path -> reason). Raises DeviceConnectionError only when ``/info`` does not
+        answer, before or (when an endpoint failed to answer) after the other endpoints.
+        """
+        gate = asyncio.Semaphore(MAX_PARALLEL_REQUESTS)
+        bodies: dict[str, str | None] = {}
+        dropped: set[str] = set()
+
+        async def ask(client: httpx.AsyncClient, batch: list[str]) -> None:
+            answers = await asyncio.gather(
+                *(self._optional(client, gate, path, failed, dropped) for path in batch)
+            )
+            bodies.update(zip(batch, answers, strict=True))
+
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            bodies = await asyncio.gather(*(self._get(client, path) for path in paths))
-        return dict(zip(paths, bodies, strict=True))
+            await self._reachable(client)
+            if skip is None:
+                await ask(client, paths)
+            else:
+                await ask(client, paths[:2])
+                skipped = skip(bodies)
+                for path, reason in skipped.items():
+                    failed[path], bodies[path] = reason, None
+                await ask(client, [p for p in paths[2:] if p not in skipped])
+            if dropped:
+                # Still there? Otherwise the gaps are an offline speaker, not missing support
+                await self._reachable(client)
+        return bodies
+
+    async def _reachable(self, client: httpx.AsyncClient) -> None:
+        """Raise DeviceConnectionError (and log it) when ``/info`` does not answer."""
+        try:
+            await self._get(client, REACHABILITY_PATH)
+        except DeviceConnectionError as exc:
+            logger.warning(
+                "Speaker settings: %s on %s did not answer (%s), speaker unreachable",
+                REACHABILITY_PATH,
+                self.ip,
+                type(exc.__cause__).__name__,
+            )
+            raise
 
     async def _send(self, path: str, body: str | None = None) -> None:
         """POST an XML body (GET for the action endpoints); speaker errors raise."""
@@ -400,32 +513,28 @@ class HttpSpeakerSettingsClient(SpeakerSettingsClient):
             )
 
     async def _read_one(self, path: str) -> str | None:
-        return (await self._gets([path]))[path]
+        """One endpoint before a write; a timeout or dropped connection raises."""
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            return await self._get(client, path)
 
     async def probe(self) -> SettingsSupport:
-        bodies = await self._gets(
-            [
-                "/capabilities",
-                "/supportedURLs",
-                "/language",
-                "/clockDisplay",
-                "/clockTime",
-                "/systemtimeout",
-                "/bassCapabilities",
-                "/balance",
-                "/audioproducttonecontrols",
-                "/audioproductlevelcontrols",
-                "/audiodspcontrols",
-                "/bluetoothInfo",
-            ]
+        failed: dict[str, str] = {}
+        bodies = await self._gets(list(PROBE_PATHS), failed, _not_listed)
+        support = build_support(bodies)
+        logger.info(
+            "Speaker settings probe on %s: supported %s; endpoints not supported: %s",
+            self.ip,
+            ", ".join(_supported_names(support)) or "nothing",
+            "; ".join(f"{path} ({reason})" for path, reason in failed.items())
+            or "none",
         )
-        return build_support(bodies)
+        return support
 
     async def read(self, support: SettingsSupport) -> SettingsValues:
         paths = _paths_for(support)
         if not paths:
             return SettingsValues()
-        return build_values(support, await self._gets(paths))
+        return build_values(support, await self._gets(paths, {}))
 
     async def set_language(self, value: int) -> None:
         await self._send("/language", f"<sysLanguage>{value}</sysLanguage>")
@@ -532,6 +641,23 @@ def build_support(bodies: dict[str, str | None]) -> SettingsSupport:
         audio_modes=dsp.modes if dsp is not None and len(dsp.modes) > 1 else [],
         bluetooth=bluetooth,
     )
+
+
+def _not_listed(bodies: dict[str, str | None]) -> dict[str, str]:
+    """Probe endpoints a readable /supportedURLs does not list (path -> reason)."""
+    urls = parse_supported_urls(bodies.get("/supportedURLs"))
+    if urls is None:
+        return {}
+    return {
+        path: f"{listed_as} not in /supportedURLs"
+        for path, listed_as in _LISTED_AS.items()
+        if listed_as not in urls
+    }
+
+
+def _supported_names(support: SettingsSupport) -> list[str]:
+    """Names of the settings the speaker has, for the log."""
+    return [name for name, value in support if value]
 
 
 def _paths_for(support: SettingsSupport) -> list[str]:

@@ -36,11 +36,6 @@
   color: var(--primary-text);
   font-size: var(--fs-small);
 }
-.dlb-chev {
-  display: inline-flex;
-  margin-left: auto;
-  color: var(--color-text-tertiary);
-}
 .dlb-count {
   margin: 0;
   color: var(--color-text-secondary);
@@ -121,18 +116,19 @@ button.dlb-crumb:hover {
   width: 40px;
   height: 40px;
   flex: none;
+  align-self: center;
   border-radius: 4px;
   object-fit: cover;
 }
-/* No art: the note (track) or folder icon sits in front of both text lines and spans their
-   height; name and secondary line stack in one aligned column to its right. */
+/* No art: the note (track) or folder icon takes the art's 40 px column, spans the height of
+   both text lines, and name and secondary line stack in one aligned column to its right. */
 .dlb-kind {
   display: inline-flex;
   flex: none;
   align-self: stretch;
   align-items: center;
   justify-content: center;
-  width: 24px;
+  width: 40px;
   color: var(--color-text-secondary);
 }
 .dlb-text {
@@ -166,15 +162,15 @@ button.dlb-crumb:hover {
   height: auto;
   min-height: var(--touch-target-min);
   padding-block: var(--space-xs);
-  /* no start padding: the folder icon lines up with the note icons of the tracks */
+  /* no start padding: the folder icon lines up with the note icons of the tracks; a small end
+     padding only, so a folder name gets the room of a track title (no chevron: the folder icon
+     or cover and the "open" name already say it opens) */
   padding-inline-start: 0;
+  padding-inline-end: var(--space-xs);
   gap: var(--space-md);
 }
 .dlb-row button.dlb-title .dlb-text {
   justify-content: center;
-}
-.dlb-row button.dlb-title .dlb-chev {
-  align-self: center;
 }
 /* A track shows its artist on a second, quieter line; both lines cut off with an ellipsis. */
 .dlb-line {

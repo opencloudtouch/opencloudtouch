@@ -30,25 +30,25 @@ export default function Navigation() {
     <nav className="nav" aria-label={t("nav.ariaLabel")}>
       <div className="nav-inner">
         <div className="nav-container">
-          <NavLink to={withDevice("/")} className="nav-link">
+          <NavLink to={withDevice("/")} className="nav-link" title={t("nav.devices")}>
             <span className="nav-icon" aria-hidden="true">
               {Icon.Radio(22)}
             </span>
             <span className="nav-label">{t("nav.devices")}</span>
           </NavLink>
-          <NavLink to={withDevice("/multiroom")} className="nav-link">
+          <NavLink to={withDevice("/multiroom")} className="nav-link" title={t("nav.zones")}>
             <span className="nav-icon" aria-hidden="true">
               {Icon.Link(22)}
             </span>
             <span className="nav-label">{t("nav.zones")}</span>
           </NavLink>
-          <NavLink to={withDevice("/alarms")} className="nav-link">
+          <NavLink to={withDevice("/alarms")} className="nav-link" title={t("nav.alarms")}>
             <span className="nav-icon" aria-hidden="true">
               {Icon.Clock(22)}
             </span>
             <span className="nav-label">{t("nav.alarms")}</span>
           </NavLink>
-          <NavLink to={withDevice("/settings")} className="nav-link">
+          <NavLink to={withDevice("/settings")} className="nav-link" title={t("nav.settings")}>
             <span className="nav-icon" aria-hidden="true">
               {Icon.Settings(22)}
             </span>
@@ -58,6 +58,7 @@ export default function Navigation() {
             to={withDevice("/about")}
             className={`nav-link${aboutActive ? " active" : ""}`}
             aria-current={aboutActive ? "page" : undefined}
+            title={t("nav.about")}
           >
             <span className="nav-icon" aria-hidden="true">
               {Icon.Info(22)}

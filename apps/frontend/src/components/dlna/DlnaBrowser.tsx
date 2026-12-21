@@ -99,14 +99,12 @@ const OFF_KEYS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The album art if there is one. Without it no column is reserved: a track gets a small note
- * and the whole folder a folder icon in front of its text; a folder to open already shows its
- * folder icon in the button.
+ * One media column per row: the album art if there is one, else the note (track) or folder
+ * icon in the same 40 px column, so names line up whether a row has art or not.
  */
-function Cover({ url, kind }: Readonly<{ url?: string | null; kind?: "track" | "folder" }>) {
+function Cover({ url, kind }: Readonly<{ url?: string | null; kind: "track" | "folder" }>) {
   const [failed, setFailed] = useState(false);
   if (!url || failed) {
-    if (!kind) return null;
     return (
       <span className="dlb-kind" aria-hidden="true">
         {kind === "track" ? Icon.Music(20) : Icon.Folder(20)}
@@ -326,7 +324,7 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
       data-unplayable={isUnsupportedFlac(item) || undefined}
       data-last-opened={(item.is_container && focused) || undefined}
     >
-      <Cover url={item.album_art_url} kind={item.is_container ? undefined : "track"} />
+      {!item.is_container && <Cover url={item.album_art_url} kind="track" />}
       {item.is_container ? (
         <button
           type="button"
@@ -335,9 +333,7 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
           ref={focused ? focusRow : undefined}
           onClick={() => onOpen(item.id)}
         >
-          <span className="dlb-kind" aria-hidden="true">
-            {Icon.Folder(20)}
-          </span>
+          <Cover url={item.album_art_url} kind="folder" />
           <span className="dlb-text">
             <span className="dlb-fname" title={item.title}>
               {item.title}
@@ -348,9 +344,6 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
               </small>
             )}
           </span>
-          <span className="dlb-chev" aria-hidden="true">
-            {Icon.ChevronRight(18)}
-          </span>
         </button>
       ) : (
         <span className="dlb-title">
@@ -358,7 +351,11 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
             {item.title}
           </span>
           <RowBadge ctx={ctx} id={item.id} />
-          {where && <small className="dlb-line dlb-artist">{where}</small>}
+          {where && (
+            <small className="dlb-line dlb-artist" title={where}>
+              {where}
+            </small>
+          )}
           <Unplayable item={item} />
         </span>
       )}
@@ -404,7 +401,7 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
       data-play={ctx.rowPlay(item.id)}
       data-unplayable={isUnsupportedFlac(item) || undefined}
     >
-      <Cover url={item.album_art_url} kind={item.is_container ? undefined : "track"} />
+      {!item.is_container && <Cover url={item.album_art_url} kind="track" />}
       {item.is_container ? (
         <button
           type="button"
@@ -413,15 +410,13 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
           aria-describedby={size ? sizeId : undefined}
           onClick={go}
         >
-          <span className="dlb-kind" aria-hidden="true">
-            {Icon.Folder(20)}
-          </span>
+          <Cover url={item.album_art_url} kind="folder" />
           <span className="dlb-text">
             <span className="dlb-fname" title={item.title}>
               {item.title}
             </span>
             {size && (
-              <small id={sizeId} className="dlb-line dlb-artist">
+              <small id={sizeId} className="dlb-line dlb-artist" title={size}>
                 {size}
               </small>
             )}
@@ -433,7 +428,11 @@ function FolderRow({ item, ctx, objectId, index, focused, go }: Readonly<FolderR
             {item.title}
           </span>
           <RowBadge ctx={ctx} id={item.id} />
-          {item.artist && <small className="dlb-line dlb-artist">{item.artist}</small>}
+          {item.artist && (
+            <small className="dlb-line dlb-artist" title={item.artist}>
+              {item.artist}
+            </small>
+          )}
           <Unplayable item={item} />
         </span>
       )}
@@ -805,6 +804,10 @@ function WholeFolder({
 }: Readonly<WholeFolderProps>) {
   const { t } = useTranslation();
   const parentId = path.at(-2)?.object_id ?? "0";
+  const wholeLine =
+    trackCount === undefined
+      ? t("dlna.browser.wholeFolder")
+      : `${t("dlna.browser.wholeFolder")} · ${t("dlna.browser.trackCount", { count: trackCount })}`;
   return (
     <>
       <div className="dlb-row dlb-row--folder" data-play={ctx.rowPlay(current.object_id)}>
@@ -813,10 +816,8 @@ function WholeFolder({
           <span className="dlb-line" title={current.title}>
             {current.title}
           </span>
-          <small className="dlb-line dlb-artist">
-            {trackCount === undefined
-              ? t("dlna.browser.wholeFolder")
-              : `${t("dlna.browser.wholeFolder")} · ${t("dlna.browser.trackCount", { count: trackCount })}`}
+          <small className="dlb-line dlb-artist" title={wholeLine}>
+            {wholeLine}
           </small>
           <RowBadge ctx={ctx} id={current.object_id} />
         </span>
