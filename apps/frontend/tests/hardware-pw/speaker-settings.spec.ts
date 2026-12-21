@@ -2,7 +2,8 @@
  * Real hardware: the gear on the device card and the speaker settings page. The gear menu opens,
  * closes on Escape and leads to its own settings page; the page shows only what the speaker
  * supports, a switch is written to the speaker and read back, and the back link returns to the
- * speaker (re-test guide T100, T101).
+ * speaker (re-test guide T100, T101). A speaker that answers OCT's other calls is never shown as
+ * "antwortet nicht" on the settings page (T126).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Skips without CYPRESS_OCT_URL
  * and CYPRESS_HW_DEVICE_ID. Changes on the speaker: "Automatisch ausschalten" is toggled and set
@@ -80,4 +81,25 @@ test("the gear menu leads to the settings page, a switch is written and read bac
   // the way back leads to the device list with this speaker selected
   await page.locator('[data-test="back-to-device"]').click();
   await expect(page).toHaveURL(new RegExp(`[?&]device=${encodeURIComponent(deviceId)}`));
+});
+
+test("a speaker that answers OCT is not shown as unreachable on its settings page", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(2 * 60000);
+  // the speaker answers OCT's other features
+  const playing = await request.get(`${device}/now-playing`);
+  test.skip(!playing.ok(), "the speaker does not answer at all");
+
+  // a fresh probe asks the speaker's endpoints one or two at a time
+  const probe = await request.post(`${device}/settings/refresh`, { timeout: 90000 });
+  expect(probe.status()).toBe(200);
+  const settings = (await probe.json()) as Settings;
+  expect(settings.reachable).toBe(true);
+
+  await page.goto(`${oct}/devices/${encodeURIComponent(deviceId)}/settings`);
+  await expect(page.getByRole("heading", { name: "Lautsprecher-Einstellungen" })).toBeVisible();
+  await expect(page.locator('[data-test="speaker-settings"]')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/antwortet nicht/)).toHaveCount(0);
 });

@@ -166,6 +166,18 @@ async def test_an_offline_speaker_without_stored_support_raises(service, client)
         await service.get("A")
 
 
+async def test_a_probe_cut_short_by_an_offline_speaker_is_not_stored(
+    service, client, repo
+):
+    client.offline = True
+    with pytest.raises(DeviceConnectionError):
+        await service.get("A")
+    assert await repo.get("A") is None
+    client.offline = False
+    await service.get("A")
+    assert client.probes == 2
+
+
 async def test_an_offline_speaker_keeps_its_stored_support(service, client):
     await service.get("A")
     client.offline = True
