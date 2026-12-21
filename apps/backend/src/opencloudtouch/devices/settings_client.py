@@ -194,9 +194,8 @@ def parse_clock_time(xml: str | None) -> ClockTime | None:
         ]
         if all(part is not None for part in parts):
             year, month, day, hour, minute, second = parts
-            text = (
-                f"{year:04d}-{month:02d}-{day:02d}T{hour:02d}:{minute:02d}:{second:02d}"
-            )
+            # The speaker counts months from 0 (December = 11), like C's struct tm.
+            text = f"{year:04d}-{month + 1:02d}-{day:02d}T{hour:02d}:{minute:02d}:{second:02d}"
     return ClockTime(
         local=text, utc=_int(root.get("utcTime")), attributes=dict(root.attrib)
     )
@@ -321,7 +320,7 @@ def clock_time_body(current: dict[str, str], now: datetime) -> str:
     attributes = {**current, "utcTime": epoch, "utcSyncTime": epoch}
     local = {
         "year": now.year,
-        "month": now.month,
+        "month": now.month - 1,  # 0-based on the speaker (December = 11)
         "dayOfMonth": now.day,
         "dayOfWeek": now.isoweekday() % 7,
         "hour": now.hour,

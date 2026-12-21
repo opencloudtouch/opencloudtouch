@@ -63,7 +63,7 @@ CLOCK_DISPLAY = (
 CLOCK_TIME = (
     '<clockTime utcTime="1766236800" cueMusic="0" timeFormat="TIME_FORMAT_24HOUR_ID" '
     'brightness="70" clockError="0" utcSyncTime="1766236800"><localTime year="2026" '
-    'month="12" dayOfMonth="20" dayOfWeek="0" hour="14" minute="5" second="9" />'
+    'month="11" dayOfMonth="20" dayOfWeek="0" hour="14" minute="5" second="9" />'
     "</clockTime>"
 )
 TIMEOUT_ON = (
@@ -175,6 +175,20 @@ def test_write_bodies_keep_the_speakers_attributes():
     assert f'utcTime="{int(now.timestamp())}"' in body
     assert 'brightness="70"' in body
     assert 'hour="15"' in body and 'dayOfWeek="0"' in body
+    # the speaker counts months from 0: December is 11
+    assert 'month="11"' in body and 'year="2026"' in body
+
+
+def test_clock_month_is_zero_based_both_ways():
+    """A SoundTouch Portable reported 21 December as month="11"; writing month 12 failed."""
+    xml = (
+        '<clockTime utcTime="0"><localTime year="2026" month="0" dayOfMonth="5" '
+        'dayOfWeek="1" hour="7" minute="0" second="0" /></clockTime>'
+    )
+    time = parse_clock_time(xml)
+    assert time is not None and time.local == "2026-01-05T07:00:00"
+    body = clock_time_body({}, datetime(2026, 1, 5, 7, 0, 0))
+    assert 'month="0"' in body
 
 
 # --- support / values from the probe answers --------------------------------
