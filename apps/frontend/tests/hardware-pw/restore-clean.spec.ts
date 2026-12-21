@@ -78,6 +78,17 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
   const presetsBefore = presets(await speaker(ip, "/presets"));
   hw("backup", backupDir);
 
+  // Measurement for the failed verification: what the speaker answers while it reboots
+  const trace: string[] = [];
+  const started = Date.now();
+  const poll = setInterval(() => {
+    void speaker(ip, "/info").then((info) =>
+      trace.push(
+        `${Math.round((Date.now() - started) / 1000)}s ${info ? margeUrl(info) || "(no margeURL)" : "(no answer)"}`
+      )
+    );
+  }, 5000);
+
   try {
     // Redirect the speaker to the test OCT (files only; the clean restore must remove them)
     for (const step of ["modify-config", "modify-hosts"]) {
@@ -88,8 +99,8 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
       expect((await res.json()).success, step).toBe(true);
     }
 
-    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
-    await page.getByRole("button", { name: /Wiederherstellungs-Assistent/ }).click();
+    // The gear menu opens the restore wizard directly (no choice screen)
+    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=restore`);
     await page.getByRole("radio", { name: /Saubere Wiederherstellung/ }).check();
     await page.getByRole("button", { name: "Weiter" }).click();
     // The restore starts with the execution step
@@ -99,7 +110,18 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
     await page.getByRole("button", { name: "Weiter" }).click();
 
     // Confirmed only from the observed reboot plus the Bose address (no manual check)
-    await expect(page.getByText(/Wiederherstellung bestätigt/)).toBeVisible({ timeout: BOOT_MS });
+    try {
+      await expect(page.getByText(/Wiederherstellung bestätigt/)).toBeVisible({
+        timeout: BOOT_MS,
+      });
+    } catch (error) {
+      const diagnosis = await (
+        await request.get(`${oct}/api/diagnostics/devices/${deviceId}`)
+      ).json();
+      const codes = diagnosis.findings.map((f: { code: string }) => f.code).join(", ");
+      console.log(`restore-clean trace:\n${trace.join("\n")}\nfindings now: ${codes}`);
+      throw error;
+    }
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
 
     expect(margeUrl(await speaker(ip, "/info"))).toContain("bose.com");
@@ -120,6 +142,7 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
     expect(events).toContain("reboot:completed");
     expect(events.at(-1)).toBe("succeeded");
   } finally {
+    clearInterval(poll);
     hw("restore", backupDir);
     hw("restore-reboot");
     // The speaker answers for a few seconds after sys reboot: wait for it to go away first,
