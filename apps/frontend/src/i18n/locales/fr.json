@@ -1869,19 +1869,9 @@
       "formatHint": "Pour l’horloge de l’écran",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "Régler l’heure",
-      "timeHint": "Sur l’enceinte : {{time}}",
-      "timeUnknown": "Heure de l’enceinte illisible",
-      "sync": "Caler sur OCT",
-      "syncing": "Réglage …",
-      "manual": "Régler à la main",
-      "manualHint": "Saisissez vous-même la date et l'heure",
-      "date": "Date",
-      "timeOfDay": "Heure",
-      "hour": "Heure",
-      "minute": "Minute",
-      "set": "Régler",
-      "dateInvalid": "Choisissez une date entre 2000 et 2099"
+      "time": "Heure de l’enceinte",
+      "timeHint": "L’enceinte la règle elle-même via Internet.",
+      "timeUnknown": "Illisible"
     },
     "level": {
       "bass": {

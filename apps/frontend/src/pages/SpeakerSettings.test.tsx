@@ -213,13 +213,12 @@ describe("SpeakerSettings page", () => {
     expect(api.setSpeakerLevel).toHaveBeenCalledWith("AABB", "bass", -1);
   });
 
-  it("clock: switch, format and sync to OCT time", async () => {
+  it("clock: switch and format", async () => {
     vi.mocked(api.getSpeakerSettings).mockResolvedValue(ST30);
     vi.mocked(api.setClockDisplay).mockResolvedValue({
       ...ST30,
       values: { ...ST30.values, clock_format: "12" },
     });
-    vi.mocked(api.syncClockTime).mockResolvedValue(ST30);
     renderPage();
     fireEvent.click(
       await screen.findByRole("button", { name: t("speakerSettings.clock.format12") })
@@ -234,74 +233,45 @@ describe("SpeakerSettings page", () => {
     await waitFor(() =>
       expect(api.setClockDisplay).toHaveBeenLastCalledWith("AABB", { enabled: false })
     );
-    fireEvent.click(screen.getByRole("button", { name: t("speakerSettings.clock.sync") }));
-    await waitFor(() => expect(api.syncClockTime).toHaveBeenCalledWith("AABB"));
   });
 
-  it("clock: sets date and time by hand, read back from the speaker", async () => {
+  it("clock: the speaker's time is shown read only, with no way to set it", async () => {
     vi.mocked(api.getSpeakerSettings).mockResolvedValue(ST30);
-    vi.mocked(api.setClockTime).mockResolvedValue({
+    renderPage();
+    await screen.findByText(t("speakerSettings.clock.time"));
+    const clock = row(t("speakerSettings.clock.time"));
+    const time = new Date("2026-12-20T14:05:00").toLocaleTimeString(i18next.language, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    expect(await within(clock).findByText(time)).toBeInTheDocument();
+    expect(within(clock).getByText(t("speakerSettings.clock.timeHint"))).toBeInTheDocument();
+    expect(within(clock).queryByRole("button")).toBeNull();
+    expect(within(clock).queryByRole("textbox")).toBeNull();
+    expect(screen.queryByLabelText(/date|datum/i)).toBeNull();
+  });
+
+  it("clock: an unreadable speaker time says so", async () => {
+    vi.mocked(api.getSpeakerSettings).mockResolvedValue({
       ...ST30,
-      values: { ...ST30.values, clock_time: "2026-12-24T18:30:00" },
+      values: { ...ST30.values, clock_time: null },
     });
     renderPage();
-    const date = await screen.findByLabelText(t("speakerSettings.clock.date"));
-    // prefilled with the speaker's own clock
-    expect(date).toHaveValue("2026-12-20");
-    expect(screen.getByLabelText(t("speakerSettings.clock.hour"))).toHaveValue("14");
-    expect(screen.getByLabelText(t("speakerSettings.clock.minute"))).toHaveValue("05");
-    fireEvent.change(date, { target: { value: "2026-12-24" } });
-    fireEvent.change(screen.getByLabelText(t("speakerSettings.clock.hour")), {
-      target: { value: "18" },
-    });
-    fireEvent.change(screen.getByLabelText(t("speakerSettings.clock.minute")), {
-      target: { value: "30" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: t("speakerSettings.clock.set") }));
-    await waitFor(() =>
-      expect(api.setClockTime).toHaveBeenCalledWith("AABB", "2026-12-24T18:30:00")
-    );
+    await screen.findByText(t("speakerSettings.clock.time"));
+    const clock = row(t("speakerSettings.clock.time"));
     expect(
-      await within(row(t("speakerSettings.clock.manual"))).findByRole("status")
-    ).toHaveTextContent(t("speakerSettings.saved"));
+      await within(clock).findByText(t("speakerSettings.clock.timeUnknown"))
+    ).toBeInTheDocument();
   });
 
-  it("clock: an empty or out-of-range date is refused inline, nothing is sent", async () => {
-    vi.mocked(api.getSpeakerSettings).mockResolvedValue(ST30);
-    vi.mocked(api.setClockTime).mockReset();
-    renderPage();
-    const date = await screen.findByLabelText(t("speakerSettings.clock.date"));
-    for (const value of ["", "1999-12-31"]) {
-      fireEvent.change(date, { target: { value } });
-      fireEvent.click(screen.getByRole("button", { name: t("speakerSettings.clock.set") }));
-      expect(await screen.findByText(t("speakerSettings.clock.dateInvalid"))).toBeInTheDocument();
-      expect(date).toHaveAttribute("aria-invalid", "true");
-    }
-    expect(api.setClockTime).not.toHaveBeenCalled();
-    fireEvent.change(date, { target: { value: "2026-12-24" } });
-    expect(screen.queryByText(t("speakerSettings.clock.dateInvalid"))).toBeNull();
-  });
-
-  it("clock: a manual time the speaker did not take shows the error with retry", async () => {
-    vi.mocked(api.getSpeakerSettings).mockResolvedValue(ST30);
-    vi.mocked(api.setClockTime).mockRejectedValue(new ApiError("not applied", { status: 502 }));
-    renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: t("speakerSettings.clock.set") }));
-    const manual = row(t("speakerSettings.clock.manual"));
-    expect(await within(manual).findByRole("alert")).toHaveTextContent(
-      t("speakerSettings.error.notApplied")
-    );
-    fireEvent.click(within(manual).getByRole("button", { name: t("common.retry") }));
-    await waitFor(() => expect(api.setClockTime).toHaveBeenCalledTimes(2));
-  });
-
-  it("clock: no manual row when the speaker cannot set its clock", async () => {
+  it("clock: no time row when the speaker does not report its clock", async () => {
     vi.mocked(api.getSpeakerSettings).mockResolvedValue(
       settings({ clock_display: true, clock_time: false })
     );
     renderPage();
     expect(await screen.findByText(t("speakerSettings.clock.display"))).toBeInTheDocument();
-    expect(screen.queryByText(t("speakerSettings.clock.manual"))).toBeNull();
+    expect(screen.queryByText(t("speakerSettings.clock.time"))).toBeNull();
   });
 
   it("clearing the Bluetooth list asks inline first, never in a dialog", async () => {

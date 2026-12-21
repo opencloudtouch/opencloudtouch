@@ -1,11 +1,11 @@
 /**
  * Real hardware: the gear menu leads straight into each target (no "what would you like to do"
- * choice screen any more), the gear badge keeps its small, inset glyph, and the speaker clock can be
- * set by hand and is read back (re-test guide T121, T122, T123).
+ * choice screen any more), the gear badge keeps its small, inset glyph, and the settings page shows
+ * the speaker's own clock read only, with no way to set it (re-test guide T121, T123, T133).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Skips without CYPRESS_OCT_URL
- * and CYPRESS_HW_DEVICE_ID. Changes on the speaker: its clock is set by hand to a fixed time and
- * then synchronised with OCT again. The setup and restore wizards are only opened, never started.
+ * and CYPRESS_HW_DEVICE_ID. Changes nothing on the speaker: the setup and restore wizards are only
+ * opened, never started.
  */
 import { expect, test } from "@playwright/test";
 
@@ -67,27 +67,23 @@ test("the gear badge is a 16 px disc with a 10 px glyph inset by 3 px", async ({
   }
 });
 
-test("the speaker clock is set by hand, read back, and synchronised again", async ({
+test("the speaker clock is shown read only, with no controls to set it", async ({
   page,
   request,
 }) => {
   test.setTimeout(2 * 60000);
-  const before = (await (await request.get(`${device}/settings`)).json()) as Settings;
-  test.skip(!before.reachable, "the speaker does not answer");
-  test.skip(!before.support.clock_time, "this speaker has no clock");
+  const settings = (await (await request.get(`${device}/settings`)).json()) as Settings;
+  test.skip(!settings.reachable, "the speaker does not answer");
+  test.skip(!settings.support.clock_time, "this speaker has no clock");
+  expect(settings.values.clock_time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 
   await page.goto(`${oct}/devices/${encodeURIComponent(deviceId)}/settings`);
-  await page.getByLabel("Datum").fill("2026-12-24", { timeout: 20000 });
-  await page.getByLabel("Stunde").selectOption("18");
-  await page.getByLabel("Minute").selectOption("30");
-  await page.getByRole("button", { name: "Stellen", exact: true }).click();
-  await expect(page.getByText("Gespeichert").first()).toBeVisible({ timeout: 15000 });
-  const manual = (await (await request.get(`${device}/settings`)).json()) as Settings;
-  expect(manual.values.clock_time).toMatch(/^2026-12-24T18:3/);
-
-  // back to the real time
-  await page.getByRole("button", { name: "Mit OCT abgleichen" }).click();
-  await expect(page.getByText("Gespeichert").first()).toBeVisible({ timeout: 15000 });
-  const synced = (await (await request.get(`${device}/settings`)).json()) as Settings;
-  expect(synced.values.clock_time).not.toMatch(/^2026-12-24T18:3/);
+  const label = page.getByText("Uhrzeit am Lautsprecher", { exact: true });
+  await expect(label).toBeVisible({ timeout: 20000 });
+  const row = page.locator(".ss-row").filter({ has: label });
+  await expect(row.locator(".ss-value")).toHaveText(/^\d{2}:\d{2}/);
+  await expect(row.getByText("Stellt der Lautsprecher selbst über das Internet.")).toBeVisible();
+  await expect(row.getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mit OCT abgleichen" })).toHaveCount(0);
+  await expect(page.getByLabel("Datum")).toHaveCount(0);
 });

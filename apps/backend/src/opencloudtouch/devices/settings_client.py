@@ -20,7 +20,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -188,11 +187,12 @@ def parse_clock_time(xml: str | None) -> ClockTime | None:
     local = root.find("localTime")
     text = None
     if local is not None:
-        parts = [
+        read = [
             _int(local.get(key))
             for key in ("year", "month", "dayOfMonth", "hour", "minute", "second")
         ]
-        if all(part is not None for part in parts):
+        parts = [part for part in read if part is not None]
+        if len(parts) == len(read):
             year, month, day, hour, minute, second = parts
             # The speaker counts months from 0 (December = 11), like C's struct tm.
             text = f"{year:04d}-{month + 1:02d}-{day:02d}T{hour:02d}:{minute:02d}:{second:02d}"
@@ -314,25 +314,6 @@ def clock_display_body(
     return f"<clockDisplay><clockConfig{_attrs(attributes)} /></clockDisplay>"
 
 
-def clock_time_body(current: dict[str, str], now: datetime) -> str:
-    """``/clockTime`` with OCT's time; other attributes as the speaker reported them."""
-    epoch = str(int(now.timestamp()))
-    attributes = {**current, "utcTime": epoch, "utcSyncTime": epoch}
-    local = {
-        "year": now.year,
-        "month": now.month - 1,  # 0-based on the speaker (December = 11)
-        "dayOfMonth": now.day,
-        "dayOfWeek": now.isoweekday() % 7,
-        "hour": now.hour,
-        "minute": now.minute,
-        "second": now.second,
-    }
-    return (
-        f"<clockTime{_attrs(attributes)}>"
-        f"<localTime{_attrs({k: str(v) for k, v in local.items()})} /></clockTime>"
-    )
-
-
 # ---------------------------------------------------------------------------
 # Client interface
 # ---------------------------------------------------------------------------
@@ -356,9 +337,6 @@ class SpeakerSettingsClient(ABC):
     async def set_clock_display(
         self, enabled: bool | None, fmt: ClockFormat | None
     ) -> None: ...
-
-    @abstractmethod
-    async def set_clock_time(self, now: datetime) -> None: ...
 
     @abstractmethod
     async def set_auto_standby(self, enabled: bool) -> None: ...
@@ -547,11 +525,6 @@ class HttpSpeakerSettingsClient(SpeakerSettingsClient):
         await self._send(
             "/clockDisplay", clock_display_body(current.attributes, enabled, fmt)
         )
-
-    async def set_clock_time(self, now: datetime) -> None:
-        current = parse_clock_time(await self._read_one("/clockTime"))
-        attributes = {} if current is None else current.attributes
-        await self._send("/clockTime", clock_time_body(attributes, now))
 
     async def set_auto_standby(self, enabled: bool) -> None:
         value = "true" if enabled else "false"
@@ -770,7 +743,6 @@ class MockSpeakerSettingsClient(SpeakerSettingsClient):
                 "center_level": 0,
                 "surround_level": 0,
                 "audio_mode": "AUDIO_MODE_NORMAL",
-                "clock_offset": 0,
             },
         )
 
@@ -785,9 +757,7 @@ class MockSpeakerSettingsClient(SpeakerSettingsClient):
             clock_display=v["clock_display"] if support.clock_display else None,
             clock_format=v["clock_format"] if support.clock_display else None,
             clock_time=(
-                datetime.fromtimestamp(now.timestamp() + v["clock_offset"])
-                .replace(microsecond=0)
-                .isoformat()
+                now.replace(microsecond=0, tzinfo=None).isoformat()
                 if support.clock_time
                 else None
             ),
@@ -816,10 +786,6 @@ class MockSpeakerSettingsClient(SpeakerSettingsClient):
             self.values["clock_display"] = enabled
         if fmt is not None:
             self.values["clock_format"] = fmt
-
-    async def set_clock_time(self, now: datetime) -> None:
-        # The mock clock runs on from the time that was set (sync: about 0 s offset)
-        self.values["clock_offset"] = now.timestamp() - time.time()
 
     async def set_auto_standby(self, enabled: bool) -> None:
         self.values["auto_standby"] = enabled

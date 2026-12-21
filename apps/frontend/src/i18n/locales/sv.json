@@ -1869,19 +1869,9 @@
       "formatHint": "För klockan i displayen",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "Ställ klockan",
-      "timeHint": "På högtalaren: {{time}}",
-      "timeUnknown": "Högtalarens tid kan inte läsas",
-      "sync": "Synka med OCT",
-      "syncing": "Ställer in …",
-      "manual": "Ställ in manuellt",
-      "manualHint": "Ange datum och tid själv",
-      "date": "Datum",
-      "timeOfDay": "Tid",
-      "hour": "Timme",
-      "minute": "Minut",
-      "set": "Ställ in",
-      "dateInvalid": "Välj ett datum från 2000 till 2099"
+      "time": "Tid på högtalaren",
+      "timeHint": "Högtalaren ställer den själv via internet.",
+      "timeUnknown": "Kan inte läsas"
     },
     "level": {
       "bass": {

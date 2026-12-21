@@ -1,7 +1,5 @@
 """Speaker settings adapter: XML parsing, probe, read and write against port 8090."""
 
-from datetime import datetime, timezone
-
 import asyncio
 import logging
 
@@ -19,7 +17,6 @@ from opencloudtouch.devices.settings_client import (
     build_support,
     build_values,
     clock_display_body,
-    clock_time_body,
     get_settings_client,
     parse_audio_dsp,
     parse_balance,
@@ -170,25 +167,16 @@ def test_write_bodies_keep_the_speakers_attributes():
     assert 'userEnable="false"' in body
     assert 'timeFormat="TIME_FORMAT_12HOUR_ID"' in body
     assert 'timezoneInfo="Europe/Berlin"' in body
-    now = datetime(2026, 12, 20, 15, 4, 5, tzinfo=timezone.utc)
-    body = clock_time_body({"brightness": "70"}, now)
-    assert f'utcTime="{int(now.timestamp())}"' in body
-    assert 'brightness="70"' in body
-    assert 'hour="15"' in body and 'dayOfWeek="0"' in body
-    # the speaker counts months from 0: December is 11
-    assert 'month="11"' in body and 'year="2026"' in body
 
 
-def test_clock_month_is_zero_based_both_ways():
-    """A SoundTouch Portable reported 21 December as month="11"; writing month 12 failed."""
+def test_clock_month_is_zero_based():
+    """A SoundTouch Portable reported 21 December as month="11"."""
     xml = (
         '<clockTime utcTime="0"><localTime year="2026" month="0" dayOfMonth="5" '
         'dayOfWeek="1" hour="7" minute="0" second="0" /></clockTime>'
     )
     time = parse_clock_time(xml)
     assert time is not None and time.local == "2026-01-05T07:00:00"
-    body = clock_time_body({}, datetime(2026, 1, 5, 7, 0, 0))
-    assert 'month="0"' in body
 
 
 # --- support / values from the probe answers --------------------------------
@@ -516,13 +504,6 @@ async def test_writes_send_the_speakers_xml():
     await client.set_clock_display(None, "12")
     assert b"TIME_FORMAT_12HOUR_ID" in display.calls.last.request.content
 
-    respx.get(f"{BASE}/clockTime").mock(
-        return_value=httpx.Response(200, text=CLOCK_TIME)
-    )
-    time = respx.post(f"{BASE}/clockTime").mock(return_value=httpx.Response(200))
-    await client.set_clock_time(datetime(2026, 12, 20, 15, 0, tzinfo=timezone.utc))
-    assert b'hour="15"' in time.calls.last.request.content
-
     pairing = respx.get(f"{BASE}/enterBluetoothPairing").mock(
         return_value=httpx.Response(200)
     )
@@ -578,7 +559,6 @@ async def test_mock_client_follows_the_model(monkeypatch):
     await bar.set_language(5)
     await bar.set_auto_standby(False)
     await bar.set_clock_display(False, "12")
-    await bar.set_clock_time(datetime.now())
     await bar.enter_bluetooth_pairing()
     await bar.clear_bluetooth_paired()
     values = await get_settings_client("10.0.0.2", "SoundTouch 300").read(bar_support)
@@ -591,11 +571,6 @@ async def test_mock_client_follows_the_model(monkeypatch):
     st30 = get_settings_client("10.0.0.3", "SoundTouch 30")
     st30_values = await st30.read(await st30.probe())
     assert st30_values.clock_time is not None
-    # A time set by hand is what the mock clock reads back (and runs on from)
-    await st30.set_clock_time(datetime(2026, 12, 24, 18, 30).astimezone())
-    manual = await st30.read(await st30.probe())
-    assert manual.clock_time is not None
-    assert manual.clock_time.startswith("2026-12-24T18:3")
 
 
 def test_real_client_outside_mock_mode(monkeypatch):

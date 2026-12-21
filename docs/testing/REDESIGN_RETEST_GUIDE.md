@@ -2632,6 +2632,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ### T122 — Uhrzeit des Lautsprechers von Hand stellen
 
+> **Überholt durch T133:** Das Stellen der Uhr von Hand („Von Hand stellen“) und „Mit OCT abgleichen“ gibt es nicht mehr. Die Uhr wird nur noch angezeigt. Diesen Test nicht mehr ausführen.
+
 | | |
 |---|---|
 | **Was wurde geändert** | Auf der Seite „Lautsprecher-Einstellungen“ (Karte „Uhr“) gibt es unter „Uhrzeit stellen“ / „Mit OCT abgleichen“ die neue Zeile „Von Hand stellen“: Felder „Datum“ und „Uhrzeit“ (Stunde : Minute) und der Knopf „Stellen“. Vorbelegt ist die Uhrzeit, die der Lautsprecher gerade meldet. Nach „Stellen“ schreibt OCT Datum und Uhrzeit auf den Lautsprecher, liest sie zurück und zeigt kurz „Gespeichert“; die Zeile darüber zeigt dann „Am Lautsprecher: <neue Uhrzeit>“. Ein leeres Datum oder ein Jahr außerhalb 2000–2099 wird nicht gesendet; unter den Feldern steht „Bitte ein Datum von 2000 bis 2099 wählen“. Übernimmt der Lautsprecher die Zeit nicht, erscheint der Fehler mit „Erneut versuchen“. |
@@ -2831,6 +2833,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ### T131 — Uhrzeit: richtiger Monat, Abgleich mit OCT klappt
 
+> **Teilweise überholt durch T133:** Die Schritte zum Stellen und Abgleichen (Schritte 2–4) entfallen, weil OCT die Uhr nicht mehr stellt. Gültig bleibt nur das richtige Lesen des Monats (Monat ab 0); es wird automatisch geprüft (`test_clock_month_is_zero_based`). Auf der Seite ist nur noch die Uhrzeit zu sehen, kein Datum.
+
 | | |
 |---|---|
 | **Was wurde geändert** | Der Lautsprecher zählt Monate ab 0 (Dezember = 11). OCT las und schrieb den Monat bisher ab 1: Die Vorbelegung zeigte den Vormonat (21.11. statt 21.12.), „Mit OCT abgleichen“ und das Stellen eines Datums im richtigen Monat scheiterten mit „Der Lautsprecher hat den Wert nicht übernommen“, und ein Stellen im (falschen) Vormonat meldete „Gespeichert“, ohne etwas zu ändern. Jetzt rechnet OCT den Monat in beide Richtungen um. |
@@ -2849,7 +2853,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: „Gespeichert“; das Display zeigt die neue Uhrzeit.
 - Schritt 4: Die Uhrzeit ist wieder die aktuelle.
 
-**Automatisch:** `apps/backend/tests/unit/devices/test_settings_client.py` („test_clock_month_is_zero_based_both_ways“). Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts`.
+**Automatisch:** `apps/backend/tests/unit/devices/test_settings_client.py` („test_clock_month_is_zero_based“). Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts`.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
@@ -2866,6 +2870,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Erwartet**
 - Ordner- und Titelnamen gleich hell; „N Titel“ / „N Einträge“ und der Interpret gleich grau.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T133 — Uhr des Lautsprechers: nur noch anzeigen, nicht mehr stellen
+
+| | |
+|---|---|
+| **Was wurde geändert** | Auf der Seite „Lautsprecher-Einstellungen“ (Karte „Uhr“) zeigt die Zeile „Uhrzeit am Lautsprecher“ nur noch die Uhrzeit, die der Lautsprecher meldet (z. B. „14:05“), mit dem Hinweis „Stellt der Lautsprecher selbst über das Internet.“ Der Knopf „Mit OCT abgleichen“ und die Zeile „Von Hand stellen“ (Datum, Stunde, Minute, „Stellen“) sind entfernt. Grund: Der Lautsprecher stellt seine Uhr nach dem Start selbst über das Internet; das Stellen von außen wird von der SoundTouch Portable abgelehnt und war nie verlässlich. „Uhrzeit anzeigen“ und „Zeitformat“ bleiben unverändert. Kann der Lautsprecher die Uhrzeit nicht melden, steht dort „Nicht lesbar“. |
+| **Altes Verhalten** | „Uhrzeit stellen“ mit „Mit OCT abgleichen“ und darunter „Von Hand stellen“; an „Mimis Box“ (SoundTouch Portable) stand „Gespeichert“, die Uhrzeit änderte sich aber nicht. |
+| **Vorher** | Ein Lautsprecher mit Uhr (z. B. SoundTouch Portable, ST 20/30 oder Wave), mit Internet verbunden. |
+
+**Schritte**
+1. Zahnrad → „Lautsprecher-Einstellungen“, Karte „Uhr“ ansehen.
+2. Die angezeigte Uhrzeit mit der Uhr am Handy vergleichen.
+3. Fenster auf Handybreite (320 px) verkleinern oder am Handy öffnen.
+
+**Erwartet**
+- Schritt 1: Zeilen „Uhrzeit anzeigen“, „Zeitformat“ und „Uhrzeit am Lautsprecher“ mit der Uhrzeit rechts und dem Hinweis „Stellt der Lautsprecher selbst über das Internet.“ Kein Knopf „Mit OCT abgleichen“, keine Felder für Datum oder Uhrzeit, kein Knopf „Stellen“.
+- Schritt 2: Die Uhrzeit stimmt mit der Uhr am Handy überein (höchstens eine Minute Abweichung, Stand beim Laden der Seite).
+- Schritt 3: Text und Uhrzeit passen in die Karte, nichts ragt heraus.
+
+**Automatisch:** `apps/frontend/src/pages/SpeakerSettings.test.tsx`, `apps/backend/tests/unit/devices/test_settings_client.py`, `apps/backend/tests/unit/devices/api/test_settings_routes.py`. Hardware: `apps/frontend/tests/hardware-pw/gear-direct-and-clock.spec.ts` („the speaker clock is shown read only …“, noch nicht gelaufen).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

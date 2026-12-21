@@ -1869,19 +1869,9 @@
       "formatHint": "Para el reloj de la pantalla",
       "format24": "24 h",
       "format12": "12 h",
-      "time": "Ajustar la hora",
-      "timeHint": "En el altavoz: {{time}}",
-      "timeUnknown": "No se puede leer la hora del altavoz",
-      "sync": "Igualar con OCT",
-      "syncing": "Ajustando …",
-      "manual": "Ajustar a mano",
-      "manualHint": "Introduce tú la fecha y la hora",
-      "date": "Fecha",
-      "timeOfDay": "Hora",
-      "hour": "Hora",
-      "minute": "Minuto",
-      "set": "Ajustar",
-      "dateInvalid": "Elige una fecha entre 2000 y 2099"
+      "time": "Hora en el altavoz",
+      "timeHint": "El altavoz la ajusta solo a través de internet.",
+      "timeUnknown": "No se puede leer"
     },
     "level": {
       "bass": {

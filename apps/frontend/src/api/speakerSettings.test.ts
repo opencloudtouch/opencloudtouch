@@ -26,13 +26,6 @@ describe("speaker settings API", () => {
       "PUT",
       { format: "12" },
     ],
-    [() => api.syncClockTime("A"), "/api/devices/A/settings/clock-time/sync", "POST", undefined],
-    [
-      () => api.setClockTime("A", "2026-12-24T18:30:00"),
-      "/api/devices/A/settings/clock-time",
-      "PUT",
-      { local_time: "2026-12-24T18:30:00" },
-    ],
     [
       () => api.setAutoStandby("A", false),
       "/api/devices/A/settings/auto-standby",
