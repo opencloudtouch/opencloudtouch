@@ -5,6 +5,9 @@ import type { PresetRowState } from "../components/PresetRow";
 export const PAUSE_SETTLE_MS = 3000;
 /** "starting" ends at the latest after this; then the speaker's report applies. */
 export const START_TIMEOUT_MS = 20000;
+/** A DLNA start in the play dialog fails after this: an ST10 starts a folder in about 1-2 s and
+ * gives up on a server answer it cannot read just as fast, without reporting it (2026-12-22). */
+export const DLNA_START_TIMEOUT_MS = 5000;
 
 interface Settle {
   id: string | undefined;

@@ -276,6 +276,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/dlna/servers/{server_id}/start-failure": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Start Failure
+     * @description Why the speaker could not start a folder or track (read after it gave up).
+     */
+    get: operations["start_failure_api_dlna_servers__server_id__start_failure_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/dlna/native": {
     parameters: {
       query?: never;
@@ -4266,6 +4286,14 @@ export interface components {
        */
       timeout_seconds: number;
     };
+    /** DlnaStartFailure */
+    DlnaStartFailure: {
+      /**
+       * Cause
+       * @enum {string}
+       */
+      cause: "unreadable_listing" | "unsupported_flac" | "unknown";
+    };
     /**
      * EnablePermanentSSHRequest
      * @description Request to enable permanent SSH access on device.
@@ -6390,6 +6418,40 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DlnaAlbumRoot"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_failure_api_dlna_servers__server_id__start_failure_get: {
+    parameters: {
+      query: {
+        object_id: string;
+        is_container: boolean;
+      };
+      header?: never;
+      path: {
+        server_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DlnaStartFailure"];
         };
       };
       /** @description Validation Error */

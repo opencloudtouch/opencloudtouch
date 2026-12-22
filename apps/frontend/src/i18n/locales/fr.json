@@ -1565,6 +1565,7 @@
     "failedText": "L'enceinte n'a pas pu lire ceci.",
     "failedFormat": "L'enceinte ne peut pas lire ce format. Convertis le fichier sur le serveur multimédia en 16 bits/48 kHz ou moins.",
     "failedDlna": "L'enceinte n'a pas pu charger cet élément depuis le serveur multimédia. D'autres dossiers et titres peuvent fonctionner.",
+    "failedServerData": "Le serveur multimédia envoie pour ce dossier des données que l'enceinte ne peut pas lire (XML non valide). Vérifiez les informations des titres sur le serveur, par exemple les guillemets.",
     "notSetUp": "Cette enceinte n'est pas encore configurée pour OpenCloudTouch. Configure-la d'abord avec l'assistant de configuration.",
     "failedBadge": "Échec",
     "idleHint": "La lecture ne modifie aucun préréglage.",

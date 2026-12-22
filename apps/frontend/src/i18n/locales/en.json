@@ -1565,6 +1565,7 @@
     "failedText": "The speaker could not play this.",
     "failedFormat": "The speaker cannot play this format. Convert the file on the media server to 16 bit/48 kHz or less.",
     "failedDlna": "The speaker could not load this from the media server. Other folders and tracks may still work.",
+    "failedServerData": "The media server sends data for this folder that the speaker cannot read (invalid XML). Check the track details on the server, for example quotation marks.",
     "notSetUp": "This speaker is not set up for OpenCloudTouch yet. Set it up with the setup wizard first.",
     "failedBadge": "Failed",
     "idleHint": "Playing does not change any preset.",

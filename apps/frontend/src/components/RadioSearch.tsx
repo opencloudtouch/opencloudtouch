@@ -19,14 +19,14 @@ import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import DlnaPane from "./dlna/DlnaPane";
 import { PlayingBadge, type PlayMark } from "./dlna/DlnaBrowser";
-import type { DlnaSaveRequest } from "../api/dlna";
+import { getStartFailure, type DlnaSaveRequest } from "../api/dlna";
 import type { PresetSourceTab } from "../api/presets";
 import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { userErrorMessage } from "../utils/errorMessages";
 import { playItem, type NowPlayingState } from "../api/devices";
-import { START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
+import { DLNA_START_TIMEOUT_MS, START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
 import { getDeviceActionError } from "../utils/apiErrors";
 
 export interface RadioStation {
@@ -168,9 +168,24 @@ type PlayStatus =
    * `buffered`: the speaker reported BUFFERING since the click. Only a PLAY_STATE after it counts:
    * before it the speaker still reports the old item (a restart of the playing station), and a DLNA
    * start sends an early PLAY_STATE before its BUFFERING (measured on an ST10, 2026-12-09). */
-  | { state: "starting"; key: string; name?: string; location?: string; buffered?: boolean }
+  | {
+      state: "starting";
+      key: string;
+      name?: string;
+      location?: string;
+      buffered?: boolean;
+      dlna?: DlnaStart;
+    }
   | { state: "playing"; key: string; name: string }
-  | { state: "failed"; key: string; message: string };
+  /** `check`: a DLNA start without a known cause; OCT asks the server why, then drops it. */
+  | { state: "failed"; key: string; message: string; check?: DlnaStart };
+
+/** The DLNA object a start asked for: OCT asks the server about it after a failure. */
+interface DlnaStart {
+  serverId: string;
+  objectId: string;
+  isContainer: boolean;
+}
 
 /** The speaker plays the accepted item: a DLNA item by its location, a station by its name. */
 function speakerPlays(play: PlayStatus | null, np: NowPlayingState | null | undefined): boolean {
@@ -204,9 +219,17 @@ function failedStart(
   code?: number
 ): PlayStatus | null {
   if (play?.state !== "starting") return play;
-  const message = t(failedStartKey(play, code));
-  return { state: "failed", key: play.key, message: withSetUpHint(message, t, notSetUp) };
+  const message = withSetUpHint(t(failedStartKey(play, code)), t, notSetUp);
+  const known = notSetUp || (code !== undefined && FORMAT_CODES.has(code));
+  const check = known ? undefined : play.dlna;
+  return { state: "failed", key: play.key, message, ...(check ? { check } : {}) };
 }
+
+/** The message for a cause found after the failure; null keeps the plain one. */
+const CAUSE_KEYS: Record<string, string | undefined> = {
+  unreadable_listing: "browse.failedServerData",
+  unsupported_flac: "browse.failedFormat",
+};
 
 /** A speaker whose margeURL is not this OCT cannot play OCT's items: say how to fix it. */
 function withSetUpHint(message: string, t: TFunction, notSetUp: boolean): string {
@@ -218,9 +241,10 @@ function startedPlay(
   p: PlayStatus | null,
   key: string,
   name: string,
-  location: string | undefined
+  location: string | undefined,
+  dlna: DlnaStart | undefined
 ): PlayStatus | null {
-  return p?.state === "starting" ? { ...p, key, name, location } : p;
+  return p?.state === "starting" ? { ...p, key, name, location, ...(dlna ? { dlna } : {}) } : p;
 }
 
 function failedPlay(t: TFunction, err: unknown, key: string): PlayStatus {
@@ -874,11 +898,15 @@ function usePlayStatus(nowPlaying: NowPlayingState | null | undefined, sourceErr
   const settled = settlePlay(play, nowPlaying);
   if (settled !== play) setPlay(settled);
   const playStarting = play?.state === "starting";
+  // A DLNA start fails sooner: the speaker gives up on a folder within seconds, silently.
+  const dlnaStarting = playStarting && !!play.dlna;
   useEffect(() => {
     if (!playStarting) return;
-    const timer = setTimeout(() => setPlay((p) => failedStart(p, t)), START_TIMEOUT_MS);
+    const wait = dlnaStarting ? DLNA_START_TIMEOUT_MS : START_TIMEOUT_MS;
+    const timer = setTimeout(() => setPlay((p) => failedStart(p, t)), wait);
     return () => clearTimeout(timer);
-  }, [playStarting, t]);
+  }, [playStarting, dlnaStarting, t]);
+  useStartFailureCause(play, setPlay);
   // Only a new source error ends a start; one already shown before the click does not.
   useEffect(() => {
     if (!sourceError) return;
@@ -886,6 +914,36 @@ function usePlayStatus(nowPlaying: NowPlayingState | null | undefined, sourceErr
     setPlay((p) => failedStart(p, t, notSetUp === true, code));
   }, [sourceError, t]);
   return { play, setPlay, playStarting };
+}
+
+/** After a DLNA start failed without a known cause, asks the server why and names it. */
+function useStartFailureCause(
+  play: PlayStatus | null,
+  setPlay: Dispatch<SetStateAction<PlayStatus | null>>
+) {
+  const { t } = useTranslation();
+  const check = play?.state === "failed" ? play.check : undefined;
+  useEffect(() => {
+    if (!check) return;
+    let live = true;
+    const settle = (causeKey: string | undefined) => {
+      if (!live) return;
+      setPlay((p) =>
+        p?.state === "failed" && p.check === check
+          ? { state: "failed", key: p.key, message: causeKey ? t(causeKey) : p.message }
+          : p
+      );
+    };
+    Promise.resolve()
+      .then(() => getStartFailure(check.serverId, check.objectId, check.isContainer))
+      .then(
+        (r) => settle(CAUSE_KEYS[r?.cause ?? ""]),
+        () => settle(undefined)
+      );
+    return () => {
+      live = false;
+    };
+  }, [check, setPlay, t]);
 }
 
 interface PlayStartOptions {
@@ -916,8 +974,12 @@ function usePlayStart({ deviceId, setPlay, onPlayStarted }: PlayStartOptions) {
     try {
       const body = await request();
       const item = await playItem(deviceId, body);
-      const location = body.kind === "dlna" ? item.location : undefined;
-      setPlay((p) => startedPlay(p, key, item.name, location));
+      const dlna =
+        body.kind === "dlna"
+          ? { serverId: body.server_id, objectId: body.object_id, isContainer: body.is_container }
+          : undefined;
+      const location = dlna ? item.location : undefined;
+      setPlay((p) => startedPlay(p, key, item.name, location, dlna));
       onPlayStarted?.();
     } catch (err) {
       setPlay(failedPlay(t, err, key));

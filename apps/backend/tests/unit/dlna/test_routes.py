@@ -248,3 +248,29 @@ def test_folder_playability_unknown_server_404():
     service.folder_playability.side_effect = LookupError("x")
     res = _client(service).get("/api/dlna/servers/s1/folder-playability?object_id=a")
     assert res.status_code == 404
+
+
+def test_start_failure_route():
+    service = AsyncMock()
+    service.start_failure_cause.return_value = "unreadable_listing"
+    res = _client(service).get(
+        "/api/dlna/servers/s1/start-failure?object_id=158622&is_container=true"
+    )
+    assert res.status_code == 200
+    assert res.json() == {"cause": "unreadable_listing"}
+    service.start_failure_cause.assert_awaited_once_with("s1", "158622", True)
+
+
+def test_start_failure_needs_object_and_kind_422():
+    c = _client(AsyncMock())
+    assert c.get("/api/dlna/servers/s1/start-failure?object_id=a").status_code == 422
+    assert c.get("/api/dlna/servers/s1/start-failure?is_container=1").status_code == 422
+
+
+def test_start_failure_unknown_server_404():
+    service = AsyncMock()
+    service.start_failure_cause.side_effect = LookupError("x")
+    res = _client(service).get(
+        "/api/dlna/servers/s1/start-failure?object_id=a&is_container=false"
+    )
+    assert res.status_code == 404

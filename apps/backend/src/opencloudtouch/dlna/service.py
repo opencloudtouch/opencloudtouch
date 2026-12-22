@@ -46,6 +46,8 @@ SEARCH_FIELD_TIMEOUT = 3.0  # seconds per field query; slower fields are skipped
 SearchKind = Literal["all", "tracks", "folders"]
 # Album rows: "unplayable" = audio, all of it FLAC the speaker cannot play.
 Playability = Literal["playable", "unplayable", "unknown"]
+# Why a DLNA start failed, read once the speaker gave up (it reports no cause).
+StartFailureCause = Literal["unreadable_listing", "unsupported_flac", "unknown"]
 PLAYABILITY_READ_COUNT = 200  # direct children read per folder (albums are small)
 PLAYABILITY_TTL = 600.0  # seconds: scrolling back does not browse again
 # Gerbera's thread pool stalls under parallel browses: at most two folders at a time.
@@ -556,6 +558,35 @@ class DlnaService:
             }
         self._playability[key] = (now + PLAYABILITY_TTL, verdict)
         return verdict
+
+    async def start_failure_cause(
+        self, server_id: str, object_id: str, is_container: bool
+    ) -> StartFailureCause:
+        """Why the speaker could not start a folder or track, as far as OCT can tell.
+
+        unreadable_listing: the server answers the speaker's own read of the folder
+        with XML that is not well-formed (the speaker fails with error 1621, which
+        it does not report); unsupported_flac: only FLAC the speaker cannot play.
+        A track is checked by its folder's listing (assumption: the speaker reads
+        the folder of a track it starts) and by its own format.
+        """
+        server = await self.resolve(server_id)
+        folder: str | None = object_id
+        flac = False
+        try:
+            if is_container:
+                flac = await self._folder_playability(server, object_id) == "unplayable"
+            else:
+                item = await self.client.get_object(server, object_id)
+                flac = is_unsupported_flac(item)
+                folder = item.parent_id if item.parent_id not in ("", "-1") else None
+            if folder is not None and not await self.client.speaker_listing_parses(
+                server, folder
+            ):
+                return "unreadable_listing"
+        except DlnaBrowseError as exc:
+            logger.debug("DLNA start failure check failed: %s", type(exc).__name__)
+        return "unsupported_flac" if flac else "unknown"
 
     async def get_object_path(self, server_id: str, object_id: str) -> ObjectPath:
         """Object plus its ancestors, read live."""

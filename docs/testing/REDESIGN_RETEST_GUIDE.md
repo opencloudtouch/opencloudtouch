@@ -1853,7 +1853,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ### T72 — Medienserver-Browser: nicht abspielbare Titel, Zähler, Weg zurück zur Suche
 
-> **Teilweise überholt durch T134:** Hi-Res-FLAC-Titel sind nur noch gekennzeichnet, nicht mehr gesperrt: „Auswählen“/„Abspielen“ bleiben bedienbar, das Schild ist gelber Text ohne Rahmen. Die übrigen Schritte gelten weiter.
+> **Teilweise überholt durch T134:** Hi-Res-FLAC-Titel sind nur noch gekennzeichnet, nicht mehr gesperrt: „Auswählen“/„Abspielen“ bleiben bedienbar, die Zeile ist nicht mehr gedämpft, das Schild ist gelber Text ohne Rahmen. Die übrigen Schritte gelten weiter.
 
 | | |
 |---|---|
@@ -3260,7 +3260,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Ein Ordner oder Album, dessen Titel alle hochauflösendes FLAC sind (mehr als 16 Bit oder mehr als 48 kHz), ist schon in der Liste gekennzeichnet: Der Name ist gedämpft, das Cover leicht abgeblendet, in der zweiten Zeile steht „13 Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb (ohne Rahmen), darunter immer sichtbar „Hi-Res-FLAC (über 16 Bit/48 kHz) spielt der Lautsprecher nicht ab.“ „Abspielen“ und „Speichern“ bleiben bedienbar: Es ist nur ein Hinweis, denn andere Lautsprechermodelle können solche Dateien eventuell abspielen. Dasselbe gilt jetzt für einzelne Hi-Res-FLAC-Titel, die vorher gesperrt waren. Im geöffneten Album trägt die Zeile „Ganzer Ordner“ dieselbe Kennzeichnung. Der Hinweis „Auf dem Lautsprecher nicht abspielbar“ an einzelnen Titeln ist jetzt ebenfalls gelber Text mit Warnsymbol ohne Rahmen und bricht auf schmalen Bildschirmen um, statt abgeschnitten zu werden. Die Kennzeichnung erscheint kurz nach der Liste (OCT schaut im Hintergrund in jedes Album); Alben mit gemischten Titeln, mit abspielbaren Titeln oder ohne Titel (nur Unterordner) bleiben unverändert. |
+| **Was wurde geändert** | Ein Ordner oder Album, dessen Titel alle hochauflösendes FLAC sind (mehr als 16 Bit oder mehr als 48 kHz), ist schon in der Liste gekennzeichnet: Name und Cover sehen normal aus; in der zweiten Zeile steht „13 Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb (ohne Rahmen), darunter immer sichtbar „Hi-Res-FLAC (über 16 Bit/48 kHz) spielt der Lautsprecher nicht ab.“ „Abspielen“ und „Speichern“ bleiben bedienbar: Es ist nur ein Hinweis, denn andere Lautsprechermodelle können solche Dateien eventuell abspielen. Dasselbe gilt jetzt für einzelne Hi-Res-FLAC-Titel, die vorher gesperrt waren. Im geöffneten Album trägt die Zeile „Ganzer Ordner“ dieselbe Kennzeichnung. Der Hinweis „Auf dem Lautsprecher nicht abspielbar“ an einzelnen Titeln ist jetzt ebenfalls gelber Text mit Warnsymbol ohne Rahmen und bricht auf schmalen Bildschirmen um, statt abgeschnitten zu werden. Die Kennzeichnung erscheint kurz nach der Liste (OCT schaut im Hintergrund in jedes Album); Alben mit gemischten Titeln, mit abspielbaren Titeln oder ohne Titel (nur Unterordner) bleiben unverändert. |
 | **Altes Verhalten** | Nur einzelne Titel im geöffneten Album waren gekennzeichnet; die Erklärung stand ganz unten unter der Liste. In der Albenliste sah ein nicht abspielbares Album aus wie jedes andere, sein „Abspielen“ war bedienbar und schlug am Lautsprecher fehl. |
 | **Vorher** | Ein eingerichteter Lautsprecher und ein Medienserver mit mindestens einem Album nur aus FLAC in 24 Bit oder 96 kHz und einem normalen Album (MP3 oder FLAC 16 Bit/44,1 kHz). |
 
@@ -3273,7 +3273,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 6. Handy hochkant (320 px) und breites Fenster (1200 px) ansehen.
 
 **Erwartet**
-- Schritt 2: Das Hi-Res-Album zeigt gedämpften Namen, „N Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb und darunter den Satz zu 16 Bit/48 kHz. Das normale Album sieht aus wie bisher.
+- Schritt 2: Das Hi-Res-Album zeigt normalen Namen und normales Cover, „N Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb und darunter den Satz zu 16 Bit/48 kHz. Das normale Album sieht aus wie bisher.
 - Schritt 3: Beide Knöpfe sind bedienbar. „Abspielen“ startet; auf einer SoundTouch 10/20 kommt danach „Wiedergabe nicht möglich“ mit dem Hinweis auf 16 Bit/48 kHz. „Speichern“ legt das Preset an.
 - Schritt 4: „Ganzer Ordner · N Titel · ⚠ Nur Hi-Res-FLAC“ mit demselben Satz darunter; „Abspielen“/„Speichern“ der Zeile bleiben bedienbar; alle Titel tragen „⚠ Auf dem Lautsprecher nicht abspielbar“ als gelben Text ohne Rahmen, vollständig lesbar (bei 320 px umgebrochen, nicht abgeschnitten).
 - Schritt 5: Beim Zurückscrollen sind die Kennzeichen sofort da (kein erneutes Laden), die Liste springt nicht.
@@ -3302,6 +3302,28 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 3: Das Album spielt.
 
 **Automatisch:** `apps/frontend/tests/unit/RadioSearch.dlna.test.tsx`, `apps/frontend/tests/e2e/play-now.cy.ts`. Hardware: manuell (das auslösende Album hängt vom Medienserver ab).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
+### T136 — Medienserver: OCT nennt nach einem Fehlstart die Ursache und gibt nach 5 s auf
+
+| | |
+|---|---|
+| **Was wurde geändert** | Scheitert der Start eines DLNA-Ordners oder -Titels ohne gemeldete Ursache, fragt OCT danach den Medienserver mit genau der Anfrage, die der Lautsprecher stellt (leerer Filter, 20 Einträge), und prüft die Antwort auf gültiges XML. Ist sie kaputt, steht dort: „Der Medienserver liefert für diesen Ordner Daten, die der Lautsprecher nicht lesen kann (ungültiges XML)…“. Enthält der Ordner nur Hi-Res-FLAC, kommt der Formathinweis, sonst die bisherige Meldung aus T135. Ein DLNA-Start gilt schon nach **5 s** ohne Wiedergabe als gescheitert (Radio weiter 20 s). |
+| **Altes Verhalten** | Bei einem Album wie „Bad“ stand etwa 20 s lang „Wird auf … gestartet“, danach nur die allgemeine Meldung. Die Ursache stand nur im Lautsprecher-Log (Fehler 1621): Gerbera 3.3.0 schickt dem Lautsprecher für ein `"` im Titel das ungültige `&quote;`. |
+| **Vorher** | Ein eingerichteter Lautsprecher und der Test-Gerbera. In Gerbera bei einem Titel eines kleinen Albums (z. B. „Bad“ > Titel 17) über den Stift Anführungszeichen in den Titel setzen, z. B. `Voice-Over Intro "Fly Away"`. |
+
+**Schritte**
+1. „Abspielen“ > DLNA > „Zu allen Alben“ > das präparierte Album > „Abspielen“; die Zeit bis zur Meldung stoppen.
+2. Ein normales MP3-Album abspielen.
+3. Die Anführungszeichen in Gerbera wieder entfernen, das präparierte Album noch einmal abspielen.
+
+**Erwartet**
+- Schritt 1: Nach etwa 5 s „Wiedergabe nicht möglich“ mit „…Daten, die der Lautsprecher nicht lesen kann (ungültiges XML)…“; die Zeile zeigt „Fehlgeschlagen“.
+- Schritt 2: Das Album spielt, ohne dass vorher eine Fehlermeldung erscheint.
+- Schritt 3: Das Album spielt.
+
+**Automatisch:** `apps/backend/tests/unit/dlna/test_client.py`, `test_service_start_failure.py`, `test_routes.py`, `apps/frontend/tests/unit/RadioSearch.dlna.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/dlna-start-failure.spec.ts` (braucht `HW_DLNA_BROKEN_ALBUM`).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

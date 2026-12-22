@@ -402,6 +402,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/dlna/servers/{server_id}/start-failure:
+    get:
+      tags:
+      - dlna
+      summary: Start Failure
+      description: Why the speaker could not start a folder or track (read after it
+        gave up).
+      operationId: start_failure_api_dlna_servers__server_id__start_failure_get
+      parameters:
+      - name: server_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Server Id
+      - name: object_id
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+          title: Object Id
+      - name: is_container
+        in: query
+        required: true
+        schema:
+          type: boolean
+          title: Is Container
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlnaStartFailure'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/dlna/native:
     get:
       tags:
@@ -6574,6 +6616,19 @@ components:
       title: DlnaSearchStatus
       description: State of a server's library search, with the facts the UI texts
         need.
+    DlnaStartFailure:
+      properties:
+        cause:
+          type: string
+          enum:
+          - unreadable_listing
+          - unsupported_flac
+          - unknown
+          title: Cause
+      type: object
+      required:
+      - cause
+      title: DlnaStartFailure
     EnablePermanentSSHRequest:
       properties:
         device_id:
