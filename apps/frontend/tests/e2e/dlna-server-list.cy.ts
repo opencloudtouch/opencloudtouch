@@ -13,8 +13,6 @@ describe("DLNA media server list", () => {
   type List = { servers: Server[]; migration_failed: boolean; migration_reason: string | null };
 
   beforeEach(() => {
-    // Mock speakers have no OCT account; without one the list blocks "Set up".
-    cy.assumeSpeakerAccount();
     // Selectors use English labels; the browser locale must not decide the UI language.
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));
     cy.window().then((win) => win.sessionStorage.clear());

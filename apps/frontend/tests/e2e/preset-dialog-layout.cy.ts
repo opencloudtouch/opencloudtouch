@@ -11,8 +11,6 @@ describe("Preset dialog chrome and layout", () => {
   let lang = "de";
 
   beforeEach(() => {
-    // Mock speakers have no OCT account; without one the list blocks "Set up".
-    cy.assumeSpeakerAccount();
     // The browser locale must not decide the UI language; the DLNA selectors use English labels.
     lang = "de";
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", lang));

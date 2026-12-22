@@ -16,8 +16,6 @@ describe("Library search setting", () => {
   const SEARCH_SWITCH = '[role="switch"][aria-label^="Library search"]';
 
   beforeEach(() => {
-    // Mock speakers have no OCT account; without one the list blocks "Set up".
-    cy.assumeSpeakerAccount();
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));
     cy.window().then((win) => win.sessionStorage.clear());
     cy.request("DELETE", `${apiUrl}/devices`);

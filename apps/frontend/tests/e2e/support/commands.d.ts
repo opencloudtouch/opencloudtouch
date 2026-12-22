@@ -26,13 +26,6 @@ declare namespace Cypress {
     chooseSource(test: string): Chainable<void>;
 
     /**
-     * Report the speaker as having an OCT account in every DLNA media server list (mock
-     * speakers have none, which would block setting up a media server)
-     * @example cy.assumeSpeakerAccount()
-     */
-    assumeSpeakerAccount(): Chainable<void>;
-
-    /**
      * Open manual IP configuration modal
      * @example cy.openIPConfigModal()
      */

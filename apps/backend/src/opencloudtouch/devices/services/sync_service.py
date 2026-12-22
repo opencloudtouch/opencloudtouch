@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# The account every mock speaker reports (same value as the mock group client).
+MOCK_MARGE_ACCOUNT_UUID = "1234567"
+
 # A speaker that accepts no connection needs 12 s to fail (4 attempts of 3 s)
 SPEAKER_TIMEOUT_SECONDS = 8.0
 
@@ -408,14 +411,15 @@ class DeviceSyncService:
         Uses the existing account_pairing_service function which
         parses the raw /info XML for the <margeAccountUUID> element.
 
-        Skipped in mock mode — mock devices have no real /info endpoint.
+        Mock mode: mock devices have no real /info endpoint; they report a fixed
+        account so mock speakers count as set up (DLNA servers can be set up).
 
         Returns:
             The UUID string if present, None otherwise.
             Never raises — logs warnings on failure.
         """
         if os.getenv("OCT_MOCK_MODE", "false").lower() == "true":
-            return None
+            return MOCK_MARGE_ACCOUNT_UUID
 
         try:
             from opencloudtouch.setup.account_pairing_service import (

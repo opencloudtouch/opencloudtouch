@@ -50,22 +50,6 @@ Cypress.Commands.add("chooseSource", (test: string) => {
 });
 
 /**
- * Report the speaker as having an OCT account in every DLNA media server list.
- * Mock speakers have no account (the wizard's pairing never runs in mock mode), so the list
- * would block "Set up". Middleware runs before every spec-level intercept of the same route,
- * and its before:response listener edits the answer before their continue() callbacks see it.
- */
-Cypress.Commands.add("assumeSpeakerAccount", () => {
-  cy.intercept({ method: "GET", url: "**/api/dlna/native*", middleware: true }, (request) => {
-    request.on("before:response", (response) => {
-      if (response.body && typeof response.body === "object") {
-        response.body.speaker_has_account = true;
-      }
-    });
-  });
-});
-
-/**
  * Open manual IP configuration modal
  */
 Cypress.Commands.add("openIPConfigModal", () => {
