@@ -475,7 +475,7 @@ describe("Devices Page", () => {
       });
 
       expect(await screen.findByText(i18next.t("presets.syncedTitle"))).toBeVisible();
-      expect(screen.getByTestId("sync-result").closest("[role=status]")).not.toBeNull();
+      expect(screen.getByTestId("sync-result").closest("output")).not.toBeNull();
       expect(mockShowToast).not.toHaveBeenCalled();
     });
 

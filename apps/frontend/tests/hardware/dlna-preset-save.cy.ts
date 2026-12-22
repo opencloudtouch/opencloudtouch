@@ -48,7 +48,8 @@ const openServerRoot = () => {
   cy.get(`[data-testid="preset-change-${preset}"], [data-testid="preset-empty-${preset}"]`)
     .first()
     .click();
-  cy.get('[data-test="dlna-mode"]').check({ force: true });
+  // The radio itself is visually hidden; a user clicks its label
+  cy.get('[data-test="dlna-mode"]').next("label").click();
   // A DLNA slot reopens at its saved folder (the server list may show first, then gives way):
   // OCT's own record says which view to wait for.
   cy.request({

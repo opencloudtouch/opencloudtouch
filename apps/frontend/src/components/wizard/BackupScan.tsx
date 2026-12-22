@@ -51,7 +51,8 @@ export default function BackupScan({
           .filter((s) => s.device_id === selected.device_id)
           .sort((a, b) => (b.backup_date ?? "").localeCompare(a.backup_date ?? ""))
       : [];
-  const sets = offered.length > 0 ? offered : selected ? [selected] : [];
+  const fallback = selected ? [selected] : [];
+  const sets = offered.length > 0 ? offered : fallback;
   const usable = sets.filter((s) => !invalidFile(s));
   // The server's choice if it can be restored, else the newest usable one
   const preselected = usable.find((s) => s.backup_date === selected?.backup_date) ?? usable[0];
@@ -196,7 +197,7 @@ export default function BackupScan({
             />
           )}
           {usable.length === 0 && (
-            <div className="wz-status wz-status--warning" role="status">
+            <output className="wz-status wz-status--warning">
               <span className="wz-icon" aria-hidden="true">
                 {Icon.Alert()}
               </span>
@@ -206,7 +207,7 @@ export default function BackupScan({
                 </strong>
                 <p>{t("restore.backup_scan.noneUsable")}</p>
               </div>
-            </div>
+            </output>
           )}
         </div>
       )}

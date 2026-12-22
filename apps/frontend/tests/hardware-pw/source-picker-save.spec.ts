@@ -97,6 +97,7 @@ test("DLNA rows: the kind icon or cover spans both lines of the text column", as
   await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
   await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  // Needs a ready media server in the network: skipped otherwise.
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   await expect(dialog.locator(".dlb-list")).toBeVisible({ timeout: 60000 });
@@ -143,6 +144,7 @@ test("320 px: own icons when chosen, folder sizes, a clean path row, the scope p
   await group.locator("label", { hasText: "DLNA" }).click();
   const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
   await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  // Needs a ready media server in the network: skipped otherwise.
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   await expect(dialog.locator(".dlb-list")).toBeVisible({ timeout: 60000 });

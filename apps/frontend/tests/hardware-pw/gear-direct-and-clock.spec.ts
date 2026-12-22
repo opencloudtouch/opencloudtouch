@@ -73,7 +73,9 @@ test("the speaker clock is shown read only, with no controls to set it", async (
 }) => {
   test.setTimeout(2 * 60000);
   const settings = (await (await request.get(`${device}/settings`)).json()) as Settings;
+  // Needs a speaker that answers: skipped otherwise.
   test.skip(!settings.reachable, "the speaker does not answer");
+  // Needs a speaker with a clock: skipped otherwise.
   test.skip(!settings.support.clock_time, "this speaker has no clock");
   expect(settings.values.clock_time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 

@@ -10,6 +10,7 @@
  *    or the restart wait runs, and "Run verification again" after a passed check (the restart is not repeated).
  */
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   verifyRedirect,
@@ -87,6 +88,137 @@ interface TestResult {
   message: string;
 }
 
+function formatBmxHostPort(bmxUrl: string | undefined): string | null {
+  if (!bmxUrl) return null;
+  try {
+    const parsed = new URL(bmxUrl);
+    return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
+  } catch {
+    return null;
+  }
+}
+
+const PASS_KEY_MAP: Record<string, string> = {
+  uuid_in_db: "setup.wizard.step8.checkUuidInDb",
+  sources_complete: "setup.wizard.step8.checkSourcesComplete",
+  config_files_present: "setup.wizard.step8.checkConfigPresent",
+  config_files_identical: "setup.wizard.step8.checkConfigIdentical",
+  hosts_oct_block: "setup.wizard.step8.checkHostsOctBlock",
+  hosts_domains_complete: "setup.wizard.step8.checkHostsDomains",
+  system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuid",
+};
+
+const FAIL_KEY_MAP: Record<string, string> = {
+  sources_complete: "setup.wizard.step8.checkSourcesMissing",
+  config_files_present: "setup.wizard.step8.checkConfigMissing",
+  config_files_identical: "setup.wizard.step8.checkConfigDiffer",
+  hosts_oct_block: "setup.wizard.step8.checkHostsOctBlockMissing",
+  hosts_domains_complete: "setup.wizard.step8.checkHostsDomainsMissing",
+  hosts_ip_correct: "setup.wizard.step8.checkHostsIpWrong",
+  system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuidMismatch",
+  uuid_in_db: "setup.wizard.step8.checkUuidNotInDb",
+};
+
+const UNMAPPED_FAIL_KEYS: Record<string, string> = {
+  config_bmx_url: "setup.wizard.step8.checkBmxUrlWrong",
+  connection: "setup.wizard.step8.checkConnectionFailed",
+};
+
+/** Translate verify check messages — both passed and failed use i18n when available */
+function checkMessage(
+  check: VerifyCheck,
+  t: TFunction,
+  octIp: string,
+  ntpServer: string | null | undefined
+): string {
+  if (check.name === "config_bmx_url" && check.passed) {
+    const hostPort = formatBmxHostPort(check.details?.bmx_url as string);
+    if (hostPort) return t("setup.wizard.step8.checkBmxUrl", { hostPort });
+    return check.message;
+  }
+
+  if (check.name === "hosts_ip_correct" && check.passed) {
+    return t("setup.wizard.step8.checkHostsIp", { ip: octIp });
+  }
+
+  if (check.name === "ntp_server_correct") {
+    return check.passed
+      ? t("setup.wizard.step8.checkNtpServer", {
+          server: (check.details?.ntp_server as string) || ntpServer || "",
+        })
+      : t("setup.wizard.step8.checkNtpServerWrong", {
+          found: (check.details?.ntp_server as string) || "—",
+          expected: ntpServer ?? "",
+        });
+  }
+
+  if (!check.passed) {
+    const failKey = FAIL_KEY_MAP[check.name];
+    if (failKey) {
+      const missing = (check.details?.missing as string[])?.join(", ");
+      return t(failKey, { missing: missing || "", defaultValue: check.message });
+    }
+    // never show the raw backend text (always translated)
+    return t(UNMAPPED_FAIL_KEYS[check.name] ?? "setup.wizard.step8.checkFailedGeneric");
+  }
+
+  const key = PASS_KEY_MAP[check.name];
+  return key ? t(key) : check.message;
+}
+
+/** DNS redirect checks of the given domains on the speaker, one after the other. */
+async function runRedirectTests(
+  deviceIp: string,
+  octIp: string,
+  domains: string[],
+  t: TFunction
+): Promise<TestResult[]> {
+  const dnsResults: TestResult[] = [];
+  for (const domain of domains) {
+    try {
+      // NOSONAR(S9382): sequential on purpose, each check opens its own SSH session (ping) on the
+      // speaker; one session at a time keeps the embedded SSH server from refusing connections
+      const result = await verifyRedirect({
+        device_ip: deviceIp,
+        domain,
+        expected_ip: octIp,
+      });
+      dnsResults.push({
+        domain,
+        success: result.success,
+        resolved_ip: result.resolved_ip,
+        expected_ip: result.expected_ip || octIp,
+        matches_expected: result.matches_expected,
+        message: result.message,
+      });
+    } catch (err) {
+      const message = userErrorMessage(err);
+      dnsResults.push({
+        domain,
+        success: false,
+        resolved_ip: "N/A",
+        expected_ip: octIp,
+        matches_expected: false,
+        message: `${t("common.error")}: ${message}`,
+      });
+    }
+  }
+  return dnsResults;
+}
+
+/** Why "Back" is locked, if it is. */
+function backLockedReason(
+  rebootState: string,
+  setupPhase: string,
+  t: TFunction
+): string | undefined {
+  if (rebootState === "waiting" || rebootState === "rebooting") {
+    return t("setup.wizard.step8.rebootLocked");
+  }
+  if (setupPhase === "post_reboot_verify") return t("setup.wizard.step8.pairLocked");
+  return undefined;
+}
+
 export default function Step8Verification({
   deviceIp,
   deviceId,
@@ -133,79 +265,6 @@ export default function Step8Verification({
     setupPhase === "post_reboot_verify" ||
     rebootState === "rebooting" ||
     rebootState === "waiting";
-
-  const formatBmxHostPort = (bmxUrl: string | undefined): string | null => {
-    if (!bmxUrl) return null;
-    try {
-      const parsed = new URL(bmxUrl);
-      return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
-    } catch {
-      return null;
-    }
-  };
-
-  const PASS_KEY_MAP: Record<string, string> = {
-    uuid_in_db: "setup.wizard.step8.checkUuidInDb",
-    sources_complete: "setup.wizard.step8.checkSourcesComplete",
-    config_files_present: "setup.wizard.step8.checkConfigPresent",
-    config_files_identical: "setup.wizard.step8.checkConfigIdentical",
-    hosts_oct_block: "setup.wizard.step8.checkHostsOctBlock",
-    hosts_domains_complete: "setup.wizard.step8.checkHostsDomains",
-    system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuid",
-  };
-
-  const FAIL_KEY_MAP: Record<string, string> = {
-    sources_complete: "setup.wizard.step8.checkSourcesMissing",
-    config_files_present: "setup.wizard.step8.checkConfigMissing",
-    config_files_identical: "setup.wizard.step8.checkConfigDiffer",
-    hosts_oct_block: "setup.wizard.step8.checkHostsOctBlockMissing",
-    hosts_domains_complete: "setup.wizard.step8.checkHostsDomainsMissing",
-    hosts_ip_correct: "setup.wizard.step8.checkHostsIpWrong",
-    system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuidMismatch",
-    uuid_in_db: "setup.wizard.step8.checkUuidNotInDb",
-  };
-
-  const UNMAPPED_FAIL_KEYS: Record<string, string> = {
-    config_bmx_url: "setup.wizard.step8.checkBmxUrlWrong",
-    connection: "setup.wizard.step8.checkConnectionFailed",
-  };
-
-  /** Translate verify check messages — both passed and failed use i18n when available */
-  const getCheckMessage = (check: VerifyCheck): string => {
-    if (check.name === "config_bmx_url" && check.passed) {
-      const hostPort = formatBmxHostPort(check.details?.bmx_url as string);
-      if (hostPort) return t("setup.wizard.step8.checkBmxUrl", { hostPort });
-      return check.message;
-    }
-
-    if (check.name === "hosts_ip_correct" && check.passed) {
-      return t("setup.wizard.step8.checkHostsIp", { ip: octIp });
-    }
-
-    if (check.name === "ntp_server_correct") {
-      return check.passed
-        ? t("setup.wizard.step8.checkNtpServer", {
-            server: (check.details?.ntp_server as string) || ntpServer || "",
-          })
-        : t("setup.wizard.step8.checkNtpServerWrong", {
-            found: (check.details?.ntp_server as string) || "—",
-            expected: ntpServer ?? "",
-          });
-    }
-
-    if (!check.passed) {
-      const failKey = FAIL_KEY_MAP[check.name];
-      if (failKey) {
-        const missing = (check.details?.missing as string[])?.join(", ");
-        return t(failKey, { missing: missing || "", defaultValue: check.message });
-      }
-      // never show the raw backend text (always translated)
-      return t(UNMAPPED_FAIL_KEYS[check.name] ?? "setup.wizard.step8.checkFailedGeneric");
-    }
-
-    const key = PASS_KEY_MAP[check.name];
-    return key ? t(key) : check.message;
-  };
 
   // The speaker was gone (mirrored for the words only)
   useRestartWait(rebootState === "waiting", deviceId, setRebootState);
@@ -291,36 +350,12 @@ export default function Step8Verification({
       setVerifyChecks(verResult.checks);
 
       // Phase 2: Run DNS redirect tests (only a hosts-based setup redirects Bose names to OCT)
-      const dnsResults: TestResult[] = [];
-      for (const { domain } of hostsExpected ? TEST_DOMAINS : []) {
-        try {
-          // NOSONAR(S9382): sequential on purpose, each check opens its own SSH session (ping) on the
-          // speaker; one session at a time keeps the embedded SSH server from refusing connections
-          const result = await verifyRedirect({
-            device_ip: deviceIp,
-            domain,
-            expected_ip: octIp,
-          });
-          dnsResults.push({
-            domain,
-            success: result.success,
-            resolved_ip: result.resolved_ip,
-            expected_ip: result.expected_ip || octIp,
-            matches_expected: result.matches_expected,
-            message: result.message,
-          });
-        } catch (err) {
-          const message = userErrorMessage(err);
-          dnsResults.push({
-            domain,
-            success: false,
-            resolved_ip: "N/A",
-            expected_ip: octIp,
-            matches_expected: false,
-            message: `${t("common.error")}: ${message}`,
-          });
-        }
-      }
+      const dnsResults = await runRedirectTests(
+        deviceIp,
+        octIp,
+        hostsExpected ? TEST_DOMAINS.map((d) => d.domain) : [],
+        t
+      );
       setTestResults(dnsResults);
 
       const allVerifyPassed = verResult.checks.every((c: VerifyCheck) => c.passed);
@@ -351,6 +386,8 @@ export default function Step8Verification({
     return n === currentPhase ? "active" : "pending";
   };
 
+  const previousDisabledReason = backLockedReason(rebootState, setupPhase, t);
+
   const checkIcon = (passed: boolean) => (
     <span className="check-icon wz-icon">{passed ? Icon.Check(18) : Icon.X(18)}</span>
   );
@@ -363,20 +400,14 @@ export default function Step8Verification({
       onNext={onNext}
       onPrevious={onPrevious}
       isPreviousDisabled={busy}
-      previousDisabledReason={
-        rebootState === "waiting" || rebootState === "rebooting"
-          ? t("setup.wizard.step8.rebootLocked")
-          : setupPhase === "post_reboot_verify"
-            ? t("setup.wizard.step8.pairLocked")
-            : undefined
-      }
+      previousDisabledReason={previousDisabledReason}
       isNextDisabled={!allTestsPassed}
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}
     >
       <div className="verification">
         {restarted && setupPhase === "idle" ? (
           <>
-            <div className="wz-status" role="status">
+            <output className="wz-status">
               <span className="wz-icon" aria-hidden="true">
                 {Icon.Info(22)}
               </span>
@@ -384,7 +415,7 @@ export default function Step8Verification({
                 <strong className="wz-status-title">{t("setup.wizard.step8.resetTitle")}</strong>
                 <p>{t("setup.wizard.step8.resetBody")}</p>
               </div>
-            </div>
+            </output>
             <ul className="verify-checklist">
               {PHASES.map((p) => (
                 <li key={p.n} className="verify-check-item">
@@ -688,7 +719,9 @@ export default function Step8Verification({
                       className={`verify-check-item ${check.passed ? "passed" : "failed"}`}
                     >
                       {checkIcon(check.passed)}
-                      <span className="check-message">{getCheckMessage(check)}</span>
+                      <span className="check-message">
+                        {checkMessage(check, t, octIp, ntpServer)}
+                      </span>
                     </div>
                   ))}
                 {/* Grouped checks by file */}
@@ -709,7 +742,9 @@ export default function Step8Verification({
                             className={`verify-check-item ${check.passed ? "passed" : "failed"}`}
                           >
                             {checkIcon(check.passed)}
-                            <span className="check-message">{getCheckMessage(check)}</span>
+                            <span className="check-message">
+                              {checkMessage(check, t, octIp, ntpServer)}
+                            </span>
                           </div>
                         ))}
                       </div>

@@ -179,6 +179,8 @@ export default function DeviceGearMenu({
             id={menuId}
             ref={menuRef}
             role="menu"
+            // Focusable as a container (not a tab stop): the items keep the roving focus
+            tabIndex={-1}
             aria-label={t("deviceMenu.label", { name: deviceName })}
             onKeyDown={onMenuKey}
             className="gm-menu"
@@ -207,7 +209,7 @@ export default function DeviceGearMenu({
               Icon.Bug(20),
               "diagnosis"
             )}
-            <div role="separator" className="gm-sep" />
+            <hr className="gm-sep" />
             {item(`/devices/${id}/restart`, t("deviceMenu.restart"), Icon.Power(20), "restart")}
           </div>
         </div>

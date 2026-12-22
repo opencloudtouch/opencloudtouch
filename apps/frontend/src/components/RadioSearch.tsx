@@ -817,6 +817,23 @@ function dockText(play: PlayStatus | null, t: TFunction, device: string): string
 }
 
 /** Fixed status area of the play mode: the content above never moves when the state changes. */
+/** Icon of the dock line: buffered stream, starting playback or a plain hint. */
+function DockIcon({ play }: Readonly<{ play: PlayStatus | null }>) {
+  if (play?.state === "starting" && play.buffered) {
+    return (
+      <span className="rs-dock-info" aria-hidden="true">
+        {Icon.Equalizer(20)}
+      </span>
+    );
+  }
+  if (play) return <span className="wz-spinner" aria-hidden="true" />;
+  return (
+    <span className="rs-dock-info" aria-hidden="true">
+      {Icon.Info(20)}
+    </span>
+  );
+}
+
 function PlayDock({
   device,
   play,
@@ -855,17 +872,7 @@ function PlayDock({
         </div>
       ) : (
         <div className="rs-dock-line">
-          {play?.state === "starting" && play.buffered ? (
-            <span className="rs-dock-info" aria-hidden="true">
-              {Icon.Equalizer(20)}
-            </span>
-          ) : play ? (
-            <span className="wz-spinner" aria-hidden="true" />
-          ) : (
-            <span className="rs-dock-info" aria-hidden="true">
-              {Icon.Info(20)}
-            </span>
-          )}
+          <DockIcon play={play} />
           <span className={play ? "rs-dock-title" : "ui-small"}>{dockText(play, t, device)}</span>
         </div>
       )}

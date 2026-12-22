@@ -22,6 +22,7 @@ test("the pick boxes are 22 px design-system boxes inside a 44 px target", async
     .toBeEnabled({ timeout: 20000 })
     .then(() => true)
     .catch(() => false);
+  // Needs two free SoundTouch 10 on this OCT: skipped otherwise.
   test.skip(
     !usable && (await page.locator(".sp-reason").isVisible()),
     "needs two free SoundTouch 10 on this OCT"

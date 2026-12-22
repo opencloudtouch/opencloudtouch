@@ -3305,25 +3305,23 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
-### T136 — Medienserver: OCT nennt nach einem Fehlstart die Ursache und gibt nach 5 s auf
+### T136 — Medienserver: OCT gibt einen DLNA-Start nach 5 s auf und prüft dann die Antwort des Servers
 
 | | |
 |---|---|
-| **Was wurde geändert** | Scheitert der Start eines DLNA-Ordners oder -Titels ohne gemeldete Ursache, fragt OCT danach den Medienserver mit genau der Anfrage, die der Lautsprecher stellt (leerer Filter, 20 Einträge), und prüft die Antwort auf gültiges XML. Ist sie kaputt, steht dort: „Der Medienserver liefert für diesen Ordner Daten, die der Lautsprecher nicht lesen kann (ungültiges XML)…“. Enthält der Ordner nur Hi-Res-FLAC, kommt der Formathinweis, sonst die bisherige Meldung aus T135. Ein DLNA-Start gilt schon nach **5 s** ohne Wiedergabe als gescheitert (Radio weiter 20 s). |
-| **Altes Verhalten** | Bei einem Album wie „Bad“ stand etwa 20 s lang „Wird auf … gestartet“, danach nur die allgemeine Meldung. Die Ursache stand nur im Lautsprecher-Log (Fehler 1621): Gerbera 3.3.0 schickt dem Lautsprecher für ein `"` im Titel das ungültige `&quote;`. |
-| **Vorher** | Ein eingerichteter Lautsprecher und der Test-Gerbera. In Gerbera bei einem Titel eines kleinen Albums (z. B. „Bad“ > Titel 17) über den Stift Anführungszeichen in den Titel setzen, z. B. `Voice-Over Intro "Fly Away"`. |
+| **Was wurde geändert** | Ein DLNA-Start gilt schon nach **5 s** ohne Wiedergabe als gescheitert (Radio weiter 20 s). Nennt der Lautsprecher keine Ursache, fragt OCT danach den Medienserver mit der Anfrage, die der Lautsprecher stellt (leerer Filter, 20 Einträge), und prüft die Antwort auf gültiges XML. Ist sie kaputt, steht dort „…Daten, die der Lautsprecher nicht lesen kann (ungültiges XML)…“; enthält der Ordner nur Hi-Res-FLAC, kommt der Formathinweis; sonst die Meldung aus T135. **Grenze:** Gerbera 3.3.0 schickt `&quote;` nur an Geräte mit dem Client-Profil „Standard UPnP“ (den Lautsprecher), OCT bekommt gültiges XML. Diesen Fall erkennt OCT daher nicht; er endet mit der Meldung aus T135. |
+| **Altes Verhalten** | Bei einem Album wie „Bad“ stand etwa 20 s lang „Wird auf … gestartet“, danach die allgemeine Meldung. |
+| **Vorher** | Ein eingerichteter Lautsprecher und der Test-Gerbera mit einem Album, das der Lautsprecher nicht startet (z. B. „Bad“ mit Anführungszeichen in Titel 17). |
 
 **Schritte**
-1. „Abspielen“ > DLNA > „Zu allen Alben“ > das präparierte Album > „Abspielen“; die Zeit bis zur Meldung stoppen.
+1. „Abspielen“ > DLNA > „Zu allen Alben“ > das Album > „Abspielen“; die Zeit bis zur Meldung stoppen.
 2. Ein normales MP3-Album abspielen.
-3. Die Anführungszeichen in Gerbera wieder entfernen, das präparierte Album noch einmal abspielen.
 
 **Erwartet**
-- Schritt 1: Nach etwa 5 s „Wiedergabe nicht möglich“ mit „…Daten, die der Lautsprecher nicht lesen kann (ungültiges XML)…“; die Zeile zeigt „Fehlgeschlagen“.
+- Schritt 1: Nach etwa 5 s „Wiedergabe nicht möglich“; die Zeile zeigt „Fehlgeschlagen“. Bei „Bad“ steht die Meldung aus T135 (siehe Grenze oben).
 - Schritt 2: Das Album spielt, ohne dass vorher eine Fehlermeldung erscheint.
-- Schritt 3: Das Album spielt.
 
-**Automatisch:** `apps/backend/tests/unit/dlna/test_client.py`, `test_service_start_failure.py`, `test_routes.py`, `apps/frontend/tests/unit/RadioSearch.dlna.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/dlna-start-failure.spec.ts` (braucht `HW_DLNA_BROKEN_ALBUM`).
+**Automatisch:** `apps/backend/tests/unit/dlna/test_client.py`, `test_service_start_failure.py`, `test_routes.py`, `apps/frontend/tests/unit/RadioSearch.dlna.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/dlna-start-failure.spec.ts` (braucht `HW_DLNA_BROKEN_ALBUM`: ein Album, dessen Server **jedem** Client ungültiges XML schickt).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

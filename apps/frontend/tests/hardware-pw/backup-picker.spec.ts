@@ -29,6 +29,7 @@ test("the backups on the stick are rows with date and time, the newest is presel
 
   const result = page.locator(".backup-scan__result");
   await expect(result.or(page.getByText(/Kein USB-Stick erkannt/))).toBeVisible({ timeout: 60000 });
+  // Needs a USB stick with a backup in the speaker: skipped otherwise.
   test.skip(!(await result.isVisible()), "no USB stick with a backup in the speaker");
 
   const group = page.getByRole("radiogroup", { name: "Sicherung zum Wiederherstellen" });

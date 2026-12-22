@@ -18,12 +18,9 @@ export function useSpeakerSettings(deviceId: string) {
  * One write of the page: the answer is the speaker's read-back state, so it replaces the cached
  * settings. `saved` is true for a short moment after success (quiet inline check).
  */
-export function useSettingWrite<V>(
-  deviceId: string,
-  write: (value: V) => Promise<SpeakerSettings | unknown>
-) {
+export function useSettingWrite<V>(deviceId: string, write: (value: V) => Promise<unknown>) {
   const queryClient = useQueryClient();
-  const mutation = useMutation<SpeakerSettings | unknown, Error, V>({
+  const mutation = useMutation<unknown, Error, V>({
     mutationFn: write,
     onSuccess: (data) => {
       if (data && typeof data === "object" && "support" in data) {

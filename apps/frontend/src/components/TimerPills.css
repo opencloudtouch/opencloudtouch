@@ -112,6 +112,11 @@
   font-variant-numeric: tabular-nums;
 }
 .tm-grid {
+  /* <fieldset> reset: semantic group only, no visible box */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-sm);

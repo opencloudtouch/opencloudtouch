@@ -57,7 +57,8 @@ const saveStation = (provider: keyof typeof stations) => {
 const openStreamTab = (saved: Saved) => {
   cy.get(`[data-testid="preset-change-${preset}"]`).scrollIntoView().click();
   cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-  cy.get('[data-test="manual-stream-mode"]').check({ force: true });
+  // The radio itself is visually hidden; a user clicks its label
+  cy.get('[data-test="manual-stream-mode"]').next("label").click();
   cy.get('[data-test="manual-stream-mode"]').should("be.checked");
   cy.get('[data-test="manual-station-name"]').should("have.value", saved.station_name);
   cy.get('[data-test="manual-favicon-url"]').should("have.value", saved.station_favicon ?? "");

@@ -78,7 +78,9 @@ function writeErrorKey(error: unknown): string {
 
 function formatLevel(value: number | null | undefined): string {
   if (value === null || value === undefined) return "–";
-  return value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "0";
+  if (value > 0) return `+${value}`;
+  if (value < 0) return `−${Math.abs(value)}`;
+  return "0";
 }
 
 /** One setting: label and consequence on the left, the control on the right, result under it. */
@@ -110,10 +112,10 @@ function Row({
       </div>
       <div className="ss-row-control">
         {saved && (
-          <span className="ss-saved" role="status">
+          <output className="ss-saved">
             <span aria-hidden="true">{Icon.Check(16)}</span>
             {t("speakerSettings.saved")}
-          </span>
+          </output>
         )}
         {children}
       </div>
@@ -146,6 +148,7 @@ function Switch({
   onToggle: () => void;
 }>) {
   const { t } = useTranslation();
+  const stateKey = checked ? "speakerSettings.on" : "speakerSettings.off";
   return (
     <button
       type="button"
@@ -158,11 +161,7 @@ function Switch({
       onClick={onToggle}
     >
       <span className="ui-switch-val" aria-hidden="true">
-        {busy ? (
-          <span className="ui-spin">{Icon.Loader(16)}</span>
-        ) : (
-          t(checked ? "speakerSettings.on" : "speakerSettings.off")
-        )}
+        {busy ? <span className="ui-spin">{Icon.Loader(16)}</span> : t(stateKey)}
       </span>
       <span className="ui-switch-track" aria-hidden="true" />
     </button>
@@ -430,7 +429,7 @@ function LevelRow({
       onRetry={() => write.variables !== undefined && write.mutate(write.variables)}
       saved={write.saved}
     >
-      <div className="ss-stepper" role="group" aria-labelledby={id}>
+      <fieldset className="ss-stepper" aria-labelledby={id}>
         <button
           type="button"
           className="btn btn-outline btn-icon ss-step"
@@ -458,7 +457,7 @@ function LevelRow({
         >
           {Icon.Plus(18)}
         </button>
-      </div>
+      </fieldset>
     </Row>
   );
 }
@@ -541,10 +540,10 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
         </button>
       </Row>
       {pairing.isSuccess && (
-        <p className="ss-note" role="status">
+        <output className="ss-note">
           <span aria-hidden="true">{Icon.CircleCheck(18)}</span>
           {t("speakerSettings.bluetooth.pairStarted")}
-        </p>
+        </output>
       )}
       <Row
         label={t("speakerSettings.bluetooth.clear")}
@@ -573,11 +572,7 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
         )}
       </Row>
       {confirming && (
-        <div
-          className="ss-confirm"
-          role="group"
-          aria-label={t("speakerSettings.bluetooth.confirmTitle")}
-        >
+        <fieldset className="ss-confirm" aria-label={t("speakerSettings.bluetooth.confirmTitle")}>
           <p className="ss-confirm-text">
             <span aria-hidden="true">{Icon.Alert(18)}</span>
             {t("speakerSettings.bluetooth.confirmText")}
@@ -603,13 +598,13 @@ function BluetoothRows({ deviceId, locked }: Readonly<{ deviceId: string; locked
               {t("speakerSettings.bluetooth.confirmButton")}
             </button>
           </div>
-        </div>
+        </fieldset>
       )}
       {clear.isSuccess && (
-        <p className="ss-note" role="status">
+        <output className="ss-note">
           <span aria-hidden="true">{Icon.CircleCheck(18)}</span>
           {t("speakerSettings.bluetooth.cleared")}
-        </p>
+        </output>
       )}
     </>
   );
@@ -683,7 +678,7 @@ export default function SpeakerSettings({ devices }: Readonly<{ devices: Device[
     <div className="ss" data-test="speaker-settings">
       {header}
       {locked && (
-        <div className="wz-status wz-status--warning" id={noticeId} role="status">
+        <output className="wz-status wz-status--warning" id={noticeId}>
           <span className="wz-icon" aria-hidden="true">
             {Icon.WifiOff(22)}
           </span>
@@ -699,7 +694,7 @@ export default function SpeakerSettings({ devices }: Readonly<{ devices: Device[
           >
             {t("common.retry")}
           </button>
-        </div>
+        </output>
       )}
       <div className="ss-cards" aria-describedby={locked ? noticeId : undefined}>
         <Card title={t("speakerSettings.group.speaker")} icon={Icon.Speaker(22)}>

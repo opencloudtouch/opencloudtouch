@@ -26,6 +26,7 @@ test.afterEach(async ({ request }) => {
 test("the sleep timer pill counts down, fades and cancels", async ({ page, request }) => {
   test.setTimeout(4 * 60000);
   const playing = await (await request.get(`${device}/now-playing`)).json();
+  // Needs a station playing on the speaker: skipped otherwise.
   test.skip(playing?.state !== "PLAY_STATE", "start a station on the speaker first");
   const before = (await (await request.get(`${device}/volume`)).json())?.actual;
 

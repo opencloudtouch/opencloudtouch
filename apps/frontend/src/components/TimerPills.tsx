@@ -148,9 +148,9 @@ function SetupPanel({
       <span className="tm-legend" id={legendId}>
         {legend}
       </span>
-      <div className="tm-grid" role="group" aria-labelledby={legendId}>
+      <fieldset className="tm-grid" aria-labelledby={legendId}>
         {chips}
-      </div>
+      </fieldset>
       <div className="tm-entry">
         <div className="tm-step">
           {chip("−", onMinus, { aria: minusLabel, testId: "tm-minus" })}

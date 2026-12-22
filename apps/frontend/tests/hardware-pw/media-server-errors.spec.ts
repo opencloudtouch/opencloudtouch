@@ -62,6 +62,7 @@ async function volumeOne(ip: string) {
 
 for (const c of CASES) {
   test(c.name, async ({ page, request }) => {
+    // Needs the object id of this case in the environment: skipped otherwise.
     test.skip(!c.objectId, "needs the object id of this case");
     const { devices }: { devices: { device_id: string; ip: string }[] } = await (
       await request.get(`${oct}/api/devices`)

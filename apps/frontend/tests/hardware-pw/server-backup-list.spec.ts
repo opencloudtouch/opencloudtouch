@@ -30,6 +30,7 @@ test("the backup list explains keep-five and no download, and restore asks first
   await expect(card.getByRole("link", { name: /download/i })).toHaveCount(0);
 
   const rows = card.getByTestId("backup-row");
+  // Needs a server backup of this speaker: skipped otherwise.
   test.skip((await rows.count()) === 0, "no backup of this speaker yet");
   expect(await rows.count()).toBeLessThanOrEqual(5);
   await expect(rows.first()).toContainText("Neueste");

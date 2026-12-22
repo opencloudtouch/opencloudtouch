@@ -101,7 +101,7 @@ export default function Step9Completion({
           <SummaryRow state="notSet">{t("setup.wizard.step9.rowLanguageNone")}</SummaryRow>
         )}
       </ul>
-      <div className="wz-status" role="status">
+      <output className="wz-status">
         <span className="wz-icon" aria-hidden="true">
           {Icon.Globe(22)}
         </span>
@@ -111,7 +111,7 @@ export default function Step9Completion({
           </strong>
           <p className="wz-status-text">{t("setup.wizard.step9.notReplacedNotice")}</p>
         </div>
-      </div>
+      </output>
       <div className="wz-repeat">
         <h3 className="wz-sum-heading">{t("setup.wizard.step9.routerTitle")}</h3>
         <p className="wz-repeat-cost">{t("setup.wizard.step9.routerBody")}</p>

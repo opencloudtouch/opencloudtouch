@@ -4,8 +4,9 @@
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID and HW_DLNA_BROKEN_ALBUM (the title of an album in
- * "Zu allen Alben" whose server sends invalid XML to the speaker, e.g. Gerbera 3.3.0 with a
- * double quote in a track title). Plays that album on the speaker; nothing is saved.
+ * "Zu allen Alben" whose server sends invalid XML to every client, OCT included; Gerbera 3.3.0
+ * sends "&quote;" only to clients of its "Standard UPnP" profile, so OCT cannot see that case).
+ * Plays that album on the speaker; nothing is saved.
  */
 import { expect, test } from "@playwright/test";
 
@@ -31,6 +32,7 @@ test("a broken server answer fails fast and is named as the cause", async ({ pag
   await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
   await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  // Needs a ready media server in the network: skipped otherwise.
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   await dialog.getByRole("button", { name: "Zu allen Alben" }).click();

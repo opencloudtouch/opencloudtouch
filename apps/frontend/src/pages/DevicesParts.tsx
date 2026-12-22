@@ -253,7 +253,7 @@ function PresetSync({
           <span>{syncing ? t("presets.syncFromDeviceSyncing") : t("presets.syncAction")}</span>
         </button>
       </div>
-      <div role="status">
+      <output className="dv-sync-status">
         {!syncing && result === "synced" && (
           <div className="wz-status wz-status--success" data-testid="sync-result">
             <span className="wz-icon" aria-hidden="true">
@@ -287,7 +287,7 @@ function PresetSync({
             </div>
           </div>
         )}
-      </div>
+      </output>
     </div>
   );
 }
