@@ -1099,6 +1099,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/presets/dlna/from-recent": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set Dlna Preset From Recent
+     * @description Save a media library entry of the device's recents as a native preset.
+     */
+    post: operations["set_dlna_preset_from_recent_api_presets_dlna_from_recent_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/presets/{device_id}": {
     parameters: {
       query?: never;
@@ -4837,6 +4857,30 @@ export interface components {
       has_ssh: boolean;
     };
     /**
+     * PresetDlnaFromRecentRequest
+     * @description Request model for saving a media library recent as a native preset.
+     */
+    PresetDlnaFromRecentRequest: {
+      /** Device Id */
+      device_id: string;
+      /**
+       * Preset Number
+       * @description Preset number (1-6)
+       */
+      preset_number: number;
+      /**
+       * Recent Id
+       * @description id of the entry in the device's recents
+       */
+      recent_id: number;
+      /**
+       * Confirm
+       * @description Save a folder without audio first
+       * @default false
+       */
+      confirm: boolean;
+    };
+    /**
      * PresetDlnaRequest
      * @description Request model for saving a DLNA folder/track as a native preset.
      */
@@ -8226,6 +8270,67 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  set_dlna_preset_from_recent_api_presets_dlna_from_recent_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PresetDlnaFromRecentRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresetResponse"];
+        };
+      };
+      /** @description Device not found, recent_not_saveable, dlna_server_not_found or dlna_object_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description dlna_folder_no_audio_first (unless confirm) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Speaker or media server error */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Media server or speaker browse timed out */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

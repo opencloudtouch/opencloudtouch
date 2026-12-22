@@ -1859,6 +1859,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/presets/dlna/from-recent:
+    post:
+      tags:
+      - presets
+      summary: Set Dlna Preset From Recent
+      description: Save a media library entry of the device's recents as a native
+        preset.
+      operationId: set_dlna_preset_from_recent_api_presets_dlna_from_recent_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresetDlnaFromRecentRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresetResponse'
+        '404':
+          description: Device not found, recent_not_saveable, dlna_server_not_found
+            or dlna_object_not_found
+        '409':
+          description: dlna_folder_no_audio_first (unless confirm)
+        '502':
+          description: Speaker or media server error
+        '504':
+          description: Media server or speaker browse timed out
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/presets/{device_id}:
     get:
       tags:
@@ -7389,6 +7425,33 @@ components:
       - message
       title: PortCheckResponse
       description: Response with port check results.
+    PresetDlnaFromRecentRequest:
+      properties:
+        device_id:
+          type: string
+          title: Device Id
+        preset_number:
+          type: integer
+          maximum: 6.0
+          minimum: 1.0
+          title: Preset Number
+          description: Preset number (1-6)
+        recent_id:
+          type: integer
+          title: Recent Id
+          description: id of the entry in the device's recents
+        confirm:
+          type: boolean
+          title: Confirm
+          description: Save a folder without audio first
+          default: false
+      type: object
+      required:
+      - device_id
+      - preset_number
+      - recent_id
+      title: PresetDlnaFromRecentRequest
+      description: Request model for saving a media library recent as a native preset.
     PresetDlnaRequest:
       properties:
         device_id:

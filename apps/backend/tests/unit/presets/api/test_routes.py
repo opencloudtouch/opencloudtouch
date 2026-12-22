@@ -470,3 +470,69 @@ class TestSourceTab:
             return_value=_make_preset(source="STORED_MUSIC", source_account="u/0")
         )
         assert client.get("/api/presets/DEV1/1").json()["source_tab"] == "dlna"
+
+
+class TestSetDlnaPresetFromRecent:
+    """Tests for POST /api/presets/dlna/from-recent."""
+
+    _PAYLOAD = dict(device_id="DEV1", preset_number=3, recent_id=9)
+
+    @pytest.fixture
+    def recents(self):
+        from opencloudtouch.core.dependencies import get_recents_service
+        from opencloudtouch.recents.models import RecentPlay
+
+        service = AsyncMock()
+        mine = RecentPlay("DEV1", "STORED_MUSIC", "42 TRACK", "Song", id=9)
+        service.get_recents = AsyncMock(return_value=[mine])
+        app.dependency_overrides[get_recents_service] = lambda: service
+        return service, mine
+
+    def test_saves_the_devices_recent_and_returns_201(
+        self, client, mock_service, recents
+    ):
+        service, mine = recents
+        mock_service.set_dlna_preset_from_recent = AsyncMock(
+            return_value=_make_preset(
+                source="STORED_MUSIC", source_account="uuid:abc/0"
+            )
+        )
+        r = client.post(
+            "/api/presets/dlna/from-recent", json={**self._PAYLOAD, "confirm": True}
+        )
+        assert r.status_code == 201
+        assert r.json()["dlna"] is True
+        service.get_recents.assert_awaited_once_with("DEV1")
+        mock_service.set_dlna_preset_from_recent.assert_awaited_once_with(
+            "DEV1", 3, mine, True
+        )
+
+    def test_unknown_recent_id_passes_none(self, client, mock_service, recents):
+        mock_service.set_dlna_preset_from_recent = AsyncMock(
+            return_value=_make_preset(source="STORED_MUSIC")
+        )
+        client.post(
+            "/api/presets/dlna/from-recent", json={**self._PAYLOAD, "recent_id": 5}
+        )
+        mock_service.set_dlna_preset_from_recent.assert_awaited_once_with(
+            "DEV1", 3, None, False
+        )
+
+    def test_other_devices_recent_is_never_offered(self, client, mock_service, recents):
+        service, _ = recents
+        mock_service.set_dlna_preset_from_recent = AsyncMock(
+            return_value=_make_preset(source="STORED_MUSIC")
+        )
+        client.post(
+            "/api/presets/dlna/from-recent", json={**self._PAYLOAD, "device_id": "DEV2"}
+        )
+        service.get_recents.assert_awaited_once_with("DEV2")
+        mock_service.set_dlna_preset_from_recent.assert_awaited_once_with(
+            "DEV2", 3, None, False
+        )
+
+    def test_slot_out_of_range_422(self, client, recents):
+        r = client.post(
+            "/api/presets/dlna/from-recent", json={**self._PAYLOAD, "preset_number": 0}
+        )
+        assert r.status_code == 422
