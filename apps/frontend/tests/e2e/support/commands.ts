@@ -39,6 +39,33 @@ Cypress.Commands.add("waitForUiSettled", () => {
 });
 
 /**
+ * Choose a source in the preset dialog's source switch. The native radio is visually hidden
+ * (opacity 0, no pointer events) behind its segment, so the user clicks the segment's label.
+ */
+Cypress.Commands.add("chooseSource", (test: string) => {
+  cy.get(`input[data-test="${test}"]`).then(($input) => {
+    cy.get(`label[for="${$input.attr("id")}"]`).click();
+  });
+  cy.get(`input[data-test="${test}"]`).should("be.checked");
+});
+
+/**
+ * Report the speaker as having an OCT account in every DLNA media server list.
+ * Mock speakers have no account (the wizard's pairing never runs in mock mode), so the list
+ * would block "Set up". Middleware runs before every spec-level intercept of the same route,
+ * and its before:response listener edits the answer before their continue() callbacks see it.
+ */
+Cypress.Commands.add("assumeSpeakerAccount", () => {
+  cy.intercept({ method: "GET", url: "**/api/dlna/native*", middleware: true }, (request) => {
+    request.on("before:response", (response) => {
+      if (response.body && typeof response.body === "object") {
+        response.body.speaker_has_account = true;
+      }
+    });
+  });
+});
+
+/**
  * Open manual IP configuration modal
  */
 Cypress.Commands.add("openIPConfigModal", () => {

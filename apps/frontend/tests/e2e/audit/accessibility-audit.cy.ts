@@ -312,7 +312,7 @@ describe("Accessibility Audit — WCAG 2.1 AA", () => {
       });
       cy.visit("/");
       cy.get('[data-testid="preset-empty-1"]', { timeout: 8000 }).click();
-      cy.get('[data-test="dlna-mode"]').click();
+      cy.chooseSource("dlna-mode");
       cy.get(".dsl-row").should("have.length", 3);
       cy.injectAxe();
       // Unlike the other entries this one fails on serious/critical violations.

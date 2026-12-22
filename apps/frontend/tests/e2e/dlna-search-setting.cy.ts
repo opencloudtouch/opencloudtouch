@@ -16,6 +16,8 @@ describe("Library search setting", () => {
   const SEARCH_SWITCH = '[role="switch"][aria-label^="Library search"]';
 
   beforeEach(() => {
+    // Mock speakers have no OCT account; without one the list blocks "Set up".
+    cy.assumeSpeakerAccount();
     cy.on("window:before:load", (win) => win.localStorage.setItem("oct-lang", "en"));
     cy.window().then((win) => win.sessionStorage.clear());
     cy.request("DELETE", `${apiUrl}/devices`);
@@ -33,7 +35,7 @@ describe("Library search setting", () => {
   const openServerInDialog = (name = "Mock Media Server") => {
     cy.visit("/");
     cy.get('[data-testid="preset-empty-4"]', { timeout: 15000 }).click();
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.chooseSource("dlna-mode");
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find(`button[aria-label="Set up ${name}"]`).length) {

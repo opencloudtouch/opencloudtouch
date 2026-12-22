@@ -19,6 +19,20 @@ declare namespace Cypress {
     waitForUiSettled(): Chainable<void>;
 
     /**
+     * Choose a source in the preset dialog's source switch by clicking its visible segment
+     * @param test - data-test of the source's radio input, e.g. "dlna-mode"
+     * @example cy.chooseSource("dlna-mode")
+     */
+    chooseSource(test: string): Chainable<void>;
+
+    /**
+     * Report the speaker as having an OCT account in every DLNA media server list (mock
+     * speakers have none, which would block setting up a media server)
+     * @example cy.assumeSpeakerAccount()
+     */
+    assumeSpeakerAccount(): Chainable<void>;
+
+    /**
      * Open manual IP configuration modal
      * @example cy.openIPConfigModal()
      */

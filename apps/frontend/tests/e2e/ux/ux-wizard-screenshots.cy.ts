@@ -22,7 +22,7 @@ import { mockSpeakerRestart, passRestartWait } from "../support/wizardMocks";
  *   Step 3: SSH-Entscheidung (innerhalb Step 2)
  *   Step 4: Backup (optional)
  *   Step 5: Konfiguration ändern
- *   Step 6: Hosts-Datei ändern
+ *   Step 6: Hosts-Datei ändern (only with an HTTPS proxy, skipped otherwise)
  *   Step 7: NTP-Server patchen (optional, wird hier übersprungen)
  *   Step 8: Verifikation
  *   Step 9: Abschluss
@@ -381,13 +381,11 @@ function completeConfigStep() {
   cy.waitForUiSettled();
 }
 
-/** Complete Hosts step: trigger modification → Weiter */
-function completeHostsStep() {
-  cy.contains("button", /hosts.*datei/i, { timeout: 8000 })
-    .scrollIntoView()
-    .click();
-  cy.contains(/hosts.*geändert|einträge|erfolgreich/i, { timeout: 10000 }).should("exist");
-  cy.contains("button", /weiter/i)
+/** Config step with an HTTPS proxy: nothing to change, "Weiter" leads to the hosts step. */
+function passConfigStepWithProxy() {
+  cy.get(".config-proxy-hint", { timeout: 8000 }).should("be.visible");
+  cy.contains("button", /weiter/i, { timeout: 8000 })
+    .should("not.be.disabled")
     .scrollIntoView()
     .click();
   cy.waitForUiSettled();
@@ -632,15 +630,20 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
   // SCHRITT 5: Hosts-Datei ändern
   // ===========================================================================
 
+  // The hosts step runs only with an HTTPS proxy (strategy "hosts_only"); without one it is skipped.
   describe("Schritt 5 — Hosts-Datei ändern", () => {
     beforeEach(() => {
+      cy.intercept("GET", "/api/setup/wizard/detect-strategy", {
+        statusCode: 200,
+        body: { proxy_available: true, strategy: "hosts_only", message: "Proxy erkannt" },
+      }).as("detectStrategy");
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}`);
       cy.wait("@getDevices");
       selectManualMode();
       completeUSBPrep();
       completePowerCycleStep();
       skipBackupStep();
-      completeConfigStep();
+      passConfigStepWithProxy();
     });
 
     it("wiz_05a — Hosts: Initialzustand", () => {
@@ -686,8 +689,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       completeUSBPrep();
       completePowerCycleStep();
       skipBackupStep();
+      // Without a proxy the wizard skips the hosts step.
       completeConfigStep();
-      completeHostsStep();
       skipNtpStep();
     });
 
@@ -759,8 +762,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       completeUSBPrep();
       completePowerCycleStep();
       skipBackupStep();
+      // Without a proxy the wizard skips the hosts step.
       completeConfigStep();
-      completeHostsStep();
       skipNtpStep();
 
       // Verification step: finalize → reboot → countdown → full verify → advance

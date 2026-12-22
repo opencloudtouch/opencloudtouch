@@ -253,11 +253,12 @@ ${queue.splice(0).join("")}`,
 
     cy.get("dialog.dlg").within(() => {
       cy.contains(".rs-open", "BBC Radio 1").click();
-      cy.contains("button", /^Abspielen$/).click();
+      // The detail view's buttons start with an icon: their text is " Abspielen".
+      cy.contains(".sd-acts button", /^\s*Abspielen$/).click();
     });
     // The detail view's play button stays locked while the start runs
     cy.get("dialog.dlg")
-      .contains("button", /^Abspielen$/)
+      .contains(".sd-acts button", /^\s*Abspielen$/)
       .should("have.attr", "aria-disabled", "true")
       .and("have.attr", "aria-busy", "true");
     cy.wait("@play").its("request.body.name").should("eq", "BBC Radio 1");
