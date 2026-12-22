@@ -19,20 +19,10 @@
   border-color: var(--primary);
   color: var(--primary-text);
 }
-/* A track the speaker cannot play is muted; its tag and the notice below say why. */
-.dlb-row[data-unplayable] .dlb-line:first-child {
-  color: var(--color-text-secondary);
-}
-/* A folder of only hi-res FLAC: name muted and cover dimmed like an unplayable track; the
-   second line carries the warning (icon + words, no badge frame) and the reason stays below,
-   always visible, because the notice under a long album list is never scrolled to. */
-.dlb-row[data-unplayable] button.dlb-title .dlb-fname {
-  color: var(--color-text-secondary);
-}
-.dlb-row[data-unplayable] button.dlb-title .dlb-cover,
-.dlb-row--folder[data-unplayable] > .dlb-cover {
-  opacity: 0.6;
-}
+/* A track or a folder of only hi-res FLAC the speaker cannot play keeps its normal look and
+   stays playable (another model may decode it): only the yellow mark says so. A folder also
+   keeps the reason below, always visible, because the notice under a long album list is never
+   scrolled to. */
 .dlb-row.dlb-row--why {
   flex-wrap: wrap;
   row-gap: 0;

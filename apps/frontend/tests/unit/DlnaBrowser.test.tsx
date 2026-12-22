@@ -661,7 +661,7 @@ describe("DlnaBrowser", () => {
       audio_channels: 2,
     });
 
-    it("mutes the track and tags it with an icon, but keeps it selectable", async () => {
+    it("tags the track with an icon and keeps it selectable", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([hiRes("t1"), track("t2", "Fine")]));
       const onSelect = setup();
       const tag = (await screen.findByText("Not playable on the speaker")).closest(".dlb-flac");
