@@ -52,11 +52,12 @@ test("an album of only hi-res FLAC is marked in the list and cannot be played", 
   const row = marked.first();
   await expect(row.getByText("Nur Hi-Res-FLAC")).toBeVisible();
   await expect(row.getByText(WHY)).toBeVisible();
+  // Only a hint: Play and Save stay usable (another speaker model may play the files).
   for (const button of await row.locator(".dlb-acts button").all()) {
-    await expect(button).toBeDisabled();
+    await expect(button).toBeEnabled();
   }
 
-  // Inside, every track row is marked too and the whole-folder entry is disabled.
+  // Inside, every track row is marked too and the whole-folder entry stays usable.
   const title = (await row.locator(".dlb-fname").textContent())?.trim() ?? "";
   await row.getByRole("button", { name: `Ordner ${title} öffnen` }).click();
   await expect(dialog.locator(".dlb-row--folder[data-unplayable]")).toBeVisible({
@@ -73,5 +74,5 @@ test("an album of only hi-res FLAC is marked in the list and cannot be played", 
       .getByRole("button", { name: `Ganzen Ordner ${title} abspielen` })
       .or(dialog.getByRole("button", { name: `Ganzen Ordner „${title}“ als Preset speichern` }))
       .first()
-  ).toBeDisabled();
+  ).toBeEnabled();
 });

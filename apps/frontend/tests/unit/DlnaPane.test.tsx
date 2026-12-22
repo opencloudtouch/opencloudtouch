@@ -176,7 +176,7 @@ describe("DlnaPane", () => {
     ["24 bit audio/x-flac", { bits_per_sample: 24 }, "audio/x-flac"],
     ["16 bit/96 kHz stereo", { bits_per_sample: 16, sample_frequency: 96000, audio_channels: 2 }],
   ] as const)(
-    "unsupported FLAC track (%s) is tagged, explained and cannot be selected",
+    "unsupported FLAC track (%s) is tagged and explained, but can still be selected",
     async (_label, format, mime?: string) => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([flac(format, mime)]));
       const onSave = setup();
@@ -188,10 +188,10 @@ describe("DlnaPane", () => {
       expect(
         screen.getByText(/The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz\./)
       ).toBeInTheDocument();
-      expect(select).toBeDisabled();
+      // Only a hint: another speaker model may play it, so the user is not stopped.
+      expect(select).toBeEnabled();
       await userEvent.click(select);
-      expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
-      expect(onSave).not.toHaveBeenCalled();
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
     }
   );
 

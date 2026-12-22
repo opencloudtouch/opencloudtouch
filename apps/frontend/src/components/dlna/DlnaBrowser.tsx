@@ -139,8 +139,6 @@ interface ActionProps {
   args: SelectArgs;
   rowRef?: (el: HTMLButtonElement | null) => void;
   folderEntry?: boolean;
-  /** The speaker cannot play it: the buttons stay, disabled. */
-  unplayable?: boolean;
 }
 
 function errorCode(error: unknown): string | undefined {
@@ -163,7 +161,7 @@ function saveName(t: TFunction, ctx: RowCtx, title: string, folderEntry?: boolea
 }
 
 /** Save button of preset mode: the same button as next to Play in play mode. */
-function SaveAction({ ctx, title, args, rowRef, folderEntry, unplayable }: Readonly<ActionProps>) {
+function SaveAction({ ctx, title, args, rowRef, folderEntry }: Readonly<ActionProps>) {
   const { t } = useTranslation();
   const label = saveName(t, ctx, title, folderEntry);
   return (
@@ -174,7 +172,7 @@ function SaveAction({ ctx, title, args, rowRef, folderEntry, unplayable }: Reado
         aria-label={label}
         title={label}
         ref={rowRef}
-        disabled={ctx.busy || unplayable}
+        disabled={ctx.busy}
         onClick={() => ctx.onSelect(...args)}
       >
         {Icon.Save(18)}
@@ -185,15 +183,7 @@ function SaveAction({ ctx, title, args, rowRef, folderEntry, unplayable }: Reado
 }
 
 /** Play button and the save button of play mode. */
-function PlayActions({
-  ctx,
-  id,
-  title,
-  args,
-  rowRef,
-  folderEntry,
-  unplayable,
-}: Readonly<ActionProps>) {
+function PlayActions({ ctx, id, title, args, rowRef, folderEntry }: Readonly<ActionProps>) {
   const { t } = useTranslation();
   const { locked, onSelect, onSaveAs } = ctx;
   const starting = ctx.rowPlay(id) === "starting";
@@ -208,7 +198,7 @@ function PlayActions({
         // The started button stays focusable (aria-disabled): the focus remains on it.
         aria-disabled={starting || undefined}
         ref={rowRef}
-        disabled={(locked && !starting) || unplayable}
+        disabled={locked && !starting}
         onClick={starting ? undefined : () => onSelect(...args)}
       >
         {starting ? <span className="spinner-small" aria-hidden="true" /> : Icon.Play(18)}
@@ -220,7 +210,7 @@ function PlayActions({
           className="btn btn-secondary btn-sm"
           aria-label={saveName(t, ctx, title, folderEntry)}
           title={saveName(t, ctx, title, folderEntry)}
-          disabled={locked || unplayable}
+          disabled={locked}
           onClick={() => onSaveAs(...args)}
         >
           {Icon.Save(18)}
@@ -383,13 +373,7 @@ function SearchRow({ item, ctx, focused, onOpen }: Readonly<SearchRowProps>) {
           <Unplayable item={item} />
         </span>
       )}
-      <RowAction
-        ctx={ctx}
-        id={item.id}
-        title={item.title}
-        args={[item, item.parent_id]}
-        unplayable={isUnsupportedFlac(item)}
-      />
+      <RowAction ctx={ctx} id={item.id} title={item.title} args={[item, item.parent_id]} />
     </li>
   );
 }
@@ -491,7 +475,6 @@ function FolderRow({
         title={item.title}
         args={[item, objectId, index]}
         rowRef={focused ? focusRow : undefined}
-        unplayable={off}
       />
       {folderOff && <FlacWhy id={whyId} />}
     </li>
@@ -901,7 +884,6 @@ function WholeFolder({
             parentId,
           ]}
           folderEntry
-          unplayable={folderOff}
         />
         {folderOff && <FlacWhy />}
       </div>

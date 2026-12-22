@@ -661,7 +661,7 @@ describe("DlnaBrowser", () => {
       audio_channels: 2,
     });
 
-    it("mutes the track, tags it with an icon and disables its button", async () => {
+    it("mutes the track and tags it with an icon, but keeps it selectable", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([hiRes("t1"), track("t2", "Fine")]));
       const onSelect = setup();
       const tag = (await screen.findByText("Not playable on the speaker")).closest(".dlb-flac");
@@ -669,12 +669,13 @@ describe("DlnaBrowser", () => {
       expect(tag?.closest("li")).toHaveAttribute("data-unplayable", "true");
       expect(
         screen.getByRole("button", { name: "Save \u201cHi-Res\u201d as preset" })
-      ).toBeDisabled();
+      ).toBeEnabled();
       expect(screen.getByRole("button", { name: "Save \u201cFine\u201d as preset" })).toBeEnabled();
       await userEvent.click(
         screen.getByRole("button", { name: "Save \u201cHi-Res\u201d as preset" })
       );
-      expect(onSelect).not.toHaveBeenCalled();
+      // Only a hint: another speaker model may play it, so the user is not stopped.
+      expect(onSelect).toHaveBeenCalled();
     });
 
     it("explains the FLAC limit once in a warning notice below the list", async () => {
@@ -713,7 +714,7 @@ describe("DlnaBrowser", () => {
     });
     const why = "The speaker cannot play hi-res FLAC (above 16-bit/48 kHz).";
 
-    it("marks an album with only hi-res FLAC in the list and disables its buttons", async () => {
+    it("marks an album with only hi-res FLAC in the list and keeps its buttons", async () => {
       vi.mocked(api.browseDlna).mockResolvedValue(
         page([album("f1", "Hi Album", 13), album("f2", "Fine", 9), album("f3", "Odd")])
       );
@@ -731,10 +732,10 @@ describe("DlnaBrowser", () => {
       expect(within(row).getByText(why)).toBeVisible();
       expect(open).toHaveAccessibleDescription(`13 tracks · Only hi-res FLAC ${why}`);
       expect(open).toBeEnabled();
-      expect(within(row).getByRole("button", { name: "Play Hi Album" })).toBeDisabled();
+      expect(within(row).getByRole("button", { name: "Play Hi Album" })).toBeEnabled();
       expect(
         within(row).getByRole("button", { name: "Save \u201cHi Album\u201d as preset" })
-      ).toBeDisabled();
+      ).toBeEnabled();
       for (const name of ["Fine", "Odd"]) {
         const other = screen.getByRole("button", { name: `Open folder ${name}` }).closest("li");
         expect(other).not.toHaveAttribute("data-unplayable");
@@ -797,7 +798,7 @@ describe("DlnaBrowser", () => {
       await screen.findByText("Two");
       expect(screen.getByText("Whole folder · 2 tracks")).toBeInTheDocument();
       const play = screen.getByRole("button", { name: "Play the whole folder Hi Album" });
-      expect(play).toBeDisabled();
+      expect(play).toBeEnabled();
       const head = play.closest(".dlb-row--folder") as HTMLElement;
       expect(head).toHaveAttribute("data-unplayable", "true");
       expect(within(head).getByText("Only hi-res FLAC")).toBeInTheDocument();
@@ -822,7 +823,10 @@ describe("DlnaBrowser", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Open folder Hi Album" }));
       await screen.findByText("Hi-Res");
       const play = screen.getByRole("button", { name: "Play the whole folder Hi Album" });
-      await waitFor(() => expect(play).toBeDisabled());
+      await waitFor(() =>
+        expect(play.closest(".dlb-row--folder")).toHaveAttribute("data-unplayable", "true")
+      );
+      expect(play).toBeEnabled();
       expect(api.getFolderPlayability).toHaveBeenCalledWith("s1", ["f1"], expect.anything());
     });
   });
