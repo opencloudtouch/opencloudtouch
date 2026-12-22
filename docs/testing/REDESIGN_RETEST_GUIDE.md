@@ -1853,6 +1853,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 ### T72 — Medienserver-Browser: nicht abspielbare Titel, Zähler, Weg zurück zur Suche
 
+> **Teilweise überholt durch T134:** Hi-Res-FLAC-Titel sind nur noch gekennzeichnet, nicht mehr gesperrt: „Auswählen“/„Abspielen“ bleiben bedienbar, das Schild ist gelber Text ohne Rahmen. Die übrigen Schritte gelten weiter.
+
 | | |
 |---|---|
 | **Was wurde geändert** | (1) Ein Titel, den der Lautsprecher nicht abspielen kann (hochauflösendes FLAC), steht gedämpft in der Liste, trägt das gelbe Schild „Auf dem Lautsprecher nicht abspielbar“ mit Warndreieck, sein Knopf „Auswählen“/„Abspielen“ ist ausgegraut, und unter der Liste erklärt ein gelb umrandeter Hinweis die Grenze (FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz). (2) Hat ein Ordner mehr als eine Seite, steht unter der Liste „50 von 128 Einträgen geladen“. (3) Die Trefferzahl der Suche ist sichtbar: „Treffer für „blue“: 12“. (4) Wurde ein Ordner aus den Suchergebnissen geöffnet, stehen oben zwei Knöpfe nebeneinander: „Suchergebnisse“ (Lupe, blau umrandet) und „Eine Ebene hoch“ (Pfeil nach oben); der Zurück-Pfeil im Pfad entfällt dann. Beim Zurückkehren trägt der zuletzt geöffnete Ordner „Zuletzt geöffnet“ mit Uhr-Symbol und einen Rahmen. Ordnerzeilen in den Treffern haben am Ende einen Pfeil „>“. |
@@ -3258,7 +3260,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | Ein Ordner oder Album, dessen Titel alle hochauflösendes FLAC sind (mehr als 16 Bit oder mehr als 48 kHz), ist schon in der Liste gekennzeichnet: Der Name ist gedämpft, das Cover leicht abgeblendet, in der zweiten Zeile steht „13 Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb (ohne Rahmen), darunter immer sichtbar „Hi-Res-FLAC (über 16 Bit/48 kHz) spielt der Lautsprecher nicht ab.“ „Abspielen“ und „Speichern“ sind ausgegraut; das Abspielsymbol wird dabei grau statt blau. Öffnen lässt sich das Album weiterhin. Im geöffneten Album trägt die Zeile „Ganzer Ordner“ dieselbe Kennzeichnung. Der Hinweis „Auf dem Lautsprecher nicht abspielbar“ an einzelnen Titeln ist jetzt ebenfalls gelber Text mit Warnsymbol ohne Rahmen und bricht auf schmalen Bildschirmen um, statt abgeschnitten zu werden. Die Kennzeichnung erscheint kurz nach der Liste (OCT schaut im Hintergrund in jedes Album); Alben mit gemischten Titeln, mit abspielbaren Titeln oder ohne Titel (nur Unterordner) bleiben unverändert. |
+| **Was wurde geändert** | Ein Ordner oder Album, dessen Titel alle hochauflösendes FLAC sind (mehr als 16 Bit oder mehr als 48 kHz), ist schon in der Liste gekennzeichnet: Der Name ist gedämpft, das Cover leicht abgeblendet, in der zweiten Zeile steht „13 Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb (ohne Rahmen), darunter immer sichtbar „Hi-Res-FLAC (über 16 Bit/48 kHz) spielt der Lautsprecher nicht ab.“ „Abspielen“ und „Speichern“ bleiben bedienbar: Es ist nur ein Hinweis, denn andere Lautsprechermodelle können solche Dateien eventuell abspielen. Dasselbe gilt jetzt für einzelne Hi-Res-FLAC-Titel, die vorher gesperrt waren. Im geöffneten Album trägt die Zeile „Ganzer Ordner“ dieselbe Kennzeichnung. Der Hinweis „Auf dem Lautsprecher nicht abspielbar“ an einzelnen Titeln ist jetzt ebenfalls gelber Text mit Warnsymbol ohne Rahmen und bricht auf schmalen Bildschirmen um, statt abgeschnitten zu werden. Die Kennzeichnung erscheint kurz nach der Liste (OCT schaut im Hintergrund in jedes Album); Alben mit gemischten Titeln, mit abspielbaren Titeln oder ohne Titel (nur Unterordner) bleiben unverändert. |
 | **Altes Verhalten** | Nur einzelne Titel im geöffneten Album waren gekennzeichnet; die Erklärung stand ganz unten unter der Liste. In der Albenliste sah ein nicht abspielbares Album aus wie jedes andere, sein „Abspielen“ war bedienbar und schlug am Lautsprecher fehl. |
 | **Vorher** | Ein eingerichteter Lautsprecher und ein Medienserver mit mindestens einem Album nur aus FLAC in 24 Bit oder 96 kHz und einem normalen Album (MP3 oder FLAC 16 Bit/44,1 kHz). |
 
@@ -3272,8 +3274,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 **Erwartet**
 - Schritt 2: Das Hi-Res-Album zeigt gedämpften Namen, „N Titel · ⚠ Nur Hi-Res-FLAC“ in Gelb und darunter den Satz zu 16 Bit/48 kHz. Das normale Album sieht aus wie bisher.
-- Schritt 3: Beide Knöpfe sind ausgegraut (auch das Abspielsymbol grau) und tun nichts.
-- Schritt 4: „Ganzer Ordner · N Titel · ⚠ Nur Hi-Res-FLAC“ mit demselben Satz darunter; „Abspielen“/„Speichern“ der Zeile sind ausgegraut; alle Titel tragen „⚠ Auf dem Lautsprecher nicht abspielbar“ als gelben Text ohne Rahmen, vollständig lesbar (bei 320 px umgebrochen, nicht abgeschnitten).
+- Schritt 3: Beide Knöpfe sind bedienbar. „Abspielen“ startet; auf einer SoundTouch 10/20 kommt danach „Wiedergabe nicht möglich“ mit dem Hinweis auf 16 Bit/48 kHz. „Speichern“ legt das Preset an.
+- Schritt 4: „Ganzer Ordner · N Titel · ⚠ Nur Hi-Res-FLAC“ mit demselben Satz darunter; „Abspielen“/„Speichern“ der Zeile bleiben bedienbar; alle Titel tragen „⚠ Auf dem Lautsprecher nicht abspielbar“ als gelben Text ohne Rahmen, vollständig lesbar (bei 320 px umgebrochen, nicht abgeschnitten).
 - Schritt 5: Beim Zurückscrollen sind die Kennzeichen sofort da (kein erneutes Laden), die Liste springt nicht.
 - Schritt 6: Nichts ragt über den Rand; bei 320 px darf „Nur Hi-Res-FLAC“ in die nächste Zeile umbrechen.
 
