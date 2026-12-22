@@ -1565,6 +1565,7 @@
     "failedText": "L'altoparlante non è riuscito a riprodurlo.",
     "failedFormat": "L'altoparlante non può riprodurre questo formato. Converti il file sul media server a 16 bit/48 kHz o meno.",
     "failedDlna": "Il diffusore non è riuscito a caricarlo dal server multimediale. Altre cartelle e brani potrebbero funzionare.",
+    "failedServerData": "Il server multimediale invia per questa cartella dati che il diffusore non riesce a leggere (XML non valido). Controlla i dati dei brani sul server, ad esempio le virgolette.",
     "notSetUp": "Questo altoparlante non è ancora configurato per OpenCloudTouch. Configuralo prima con la procedura guidata di configurazione.",
     "failedBadge": "Non riuscito",
     "idleHint": "La riproduzione non modifica alcun preset.",

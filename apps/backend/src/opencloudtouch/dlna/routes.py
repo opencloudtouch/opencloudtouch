@@ -69,6 +69,13 @@ class DlnaFolderPlayability(BaseModel):
     folders: list[DlnaFolderPlayabilityEntry]
 
 
+class DlnaStartFailure(BaseModel):
+    # unreadable_listing: the server answers the speaker's own read of the folder
+    # with XML that is not well-formed (speaker error 1621, not reported);
+    # unsupported_flac: only FLAC the speaker cannot play; unknown: neither found.
+    cause: Literal["unreadable_listing", "unsupported_flac", "unknown"]
+
+
 @router.get("/servers")
 async def get_dlna_servers(service: DlnaServiceDep) -> list[dict]:
     """Discover DLNA media servers."""
@@ -221,3 +228,18 @@ async def get_dlna_album_root(server_id: str, service: DlnaServiceDep) -> DlnaAl
         return DlnaAlbumRoot(object_id=await service.find_album_root(server_id))
     except (LookupError, DlnaBrowseError) as exc:
         raise_coded(*classify(exc))
+
+
+@router.get("/servers/{server_id}/start-failure")
+async def start_failure(
+    server_id: str,
+    service: DlnaServiceDep,
+    object_id: Annotated[str, Query(min_length=1, max_length=512)],
+    is_container: bool,
+) -> DlnaStartFailure:
+    """Why the speaker could not start a folder or track (read after it gave up)."""
+    try:
+        cause = await service.start_failure_cause(server_id, object_id, is_container)
+    except LookupError as exc:
+        raise_coded(*classify(exc))
+    return DlnaStartFailure(cause=cause)

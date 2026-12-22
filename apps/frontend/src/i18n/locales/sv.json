@@ -1565,6 +1565,7 @@
     "failedText": "Högtalaren kunde inte spela upp detta.",
     "failedFormat": "Högtalaren kan inte spela upp det här formatet. Konvertera filen på mediaservern till 16 bitar/48 kHz eller lägre.",
     "failedDlna": "Högtalaren kunde inte läsa in detta från mediaservern. Andra mappar och spår kan fungera.",
+    "failedServerData": "Mediaservern skickar data för den här mappen som högtalaren inte kan läsa (ogiltig XML). Kontrollera spåruppgifterna på servern, till exempel citattecken.",
     "notSetUp": "Den här högtalaren är inte konfigurerad för OpenCloudTouch ännu. Konfigurera den först med installationsguiden.",
     "failedBadge": "Misslyckades",
     "idleHint": "Uppspelning ändrar inga förval.",

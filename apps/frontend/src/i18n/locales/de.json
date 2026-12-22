@@ -1565,6 +1565,7 @@
     "failedText": "Der Lautsprecher konnte das nicht abspielen.",
     "failedFormat": "Der Lautsprecher kann dieses Format nicht abspielen. Wandle die Datei auf dem Medienserver in 16 Bit/48 kHz oder weniger um.",
     "failedDlna": "Der Lautsprecher konnte das nicht vom Medienserver laden. Andere Ordner und Titel funktionieren eventuell trotzdem.",
+    "failedServerData": "Der Medienserver liefert für diesen Ordner Daten, die der Lautsprecher nicht lesen kann (ungültiges XML). Prüfe die Titelangaben auf dem Server, zum Beispiel Anführungszeichen.",
     "notSetUp": "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.",
     "failedBadge": "Fehlgeschlagen",
     "idleHint": "Abspielen ändert keine Presets.",

@@ -11,6 +11,9 @@ from opencloudtouch.dlna.models import BrowsePage, DlnaItem, DlnaServer
 
 logger = logging.getLogger(__name__)
 
+# Entries the speaker asks for per Browse when it starts a folder (tcpdump, 2026-12-22).
+SPEAKER_PAGE_SIZE = 20
+
 
 class DlnaBrowseError(Exception):
     """Raised when a DLNA ContentDirectory browse operation fails."""
@@ -83,6 +86,37 @@ class DlnaClient:
         )
         text = await self._soap(server, "Browse", body, self.timeout)
         return self._parse_response(server, text, "BrowseResponse")
+
+    async def speaker_listing_parses(self, server: DlnaServer, object_id: str) -> bool:
+        """Whether the speaker can parse the server's first page of a folder.
+
+        Sends the speaker's own request (empty filter, 20 entries; captured from an
+        ST10) and parses the DIDL strictly: some servers answer it with text that is
+        not well-formed XML (Gerbera 3.3.0 sends ``&quote;`` for a double quote), and
+        the speaker then gives up with error 1621. Raises DlnaBrowseError when the
+        server does not answer or the SOAP envelope itself is broken.
+        """
+        if server.control_url.startswith(mock.MOCK_SCHEME):
+            return True
+        body = self._build_browse_request(
+            object_id, 0, SPEAKER_PAGE_SIZE, "BrowseDirectChildren", browse_filter=""
+        )
+        text = await self._soap(server, "Browse", body, self.timeout)
+        try:
+            root = parse_xml_string(text)
+        except Exception as exc:
+            raise DlnaBrowseError(
+                f"Invalid browse response from DLNA server: {server.name}"
+            ) from exc
+        self._raise_fault(root)
+        result = self._find_text(root, "Result")
+        if not result:
+            return True
+        try:
+            parse_xml_string(result)
+        except Exception:  # undefined entity, bad character, broken markup
+            return False
+        return True
 
     async def get_search_capabilities(self, server: DlnaServer) -> list[str]:
         """Properties the server can search by; empty if it lists none."""
@@ -193,6 +227,7 @@ class DlnaClient:
         starting_index: int = 0,
         requested_count: int = 0,
         browse_flag: str = "BrowseDirectChildren",
+        browse_filter: str = "*",
     ) -> str:
         """Build a SOAP Browse request."""
         return f"""<?xml version="1.0" encoding="utf-8"?>
@@ -203,7 +238,7 @@ class DlnaClient:
     <u:Browse xmlns:u="{cls.CONTENT_DIRECTORY_SERVICE}">
       <ObjectID>{cls._escape_xml(object_id)}</ObjectID>
       <BrowseFlag>{browse_flag}</BrowseFlag>
-      <Filter>*</Filter>
+      <Filter>{browse_filter}</Filter>
       <StartingIndex>{starting_index}</StartingIndex>
       <RequestedCount>{requested_count}</RequestedCount>
       <SortCriteria></SortCriteria>

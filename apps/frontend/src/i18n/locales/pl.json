@@ -1565,6 +1565,7 @@
     "failedText": "Głośnik nie mógł tego odtworzyć.",
     "failedFormat": "Głośnik nie może odtworzyć tego formatu. Przekonwertuj plik na serwerze multimediów do 16 bitów/48 kHz lub mniej.",
     "failedDlna": "Głośnik nie mógł wczytać tego z serwera multimediów. Inne foldery i utwory mogą działać.",
+    "failedServerData": "Serwer multimediów wysyła dla tego folderu dane, których głośnik nie potrafi odczytać (nieprawidłowy XML). Sprawdź dane utworów na serwerze, np. cudzysłowy.",
     "notSetUp": "Ten głośnik nie jest jeszcze skonfigurowany dla OpenCloudTouch. Najpierw skonfiguruj go za pomocą kreatora konfiguracji.",
     "failedBadge": "Niepowodzenie",
     "idleHint": "Odtwarzanie nie zmienia żadnego presetu.",

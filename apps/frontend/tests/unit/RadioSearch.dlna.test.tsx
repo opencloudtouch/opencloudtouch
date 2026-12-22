@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RadioSearch from "../../src/components/RadioSearch";
 import * as api from "../../src/api/dlna";
 import type { NowPlayingState } from "../../src/api/devices";
+import { DLNA_START_TIMEOUT_MS } from "../../src/hooks/useSettledPresetState";
 
 vi.mock("../../src/api/dlna");
 
@@ -343,6 +344,74 @@ describe("RadioSearch play mode with DLNA", () => {
     expect(alert).toHaveTextContent("could not load this from the media server");
     const row = screen.getByRole("button", { name: "Play Song" }).closest("li");
     expect(row).toHaveAttribute("data-play", "failed");
+  });
+
+  // Measured 2026-12-22: Gerbera 3.3.0 answers the speaker's own read with "&quote;" for a
+  // double quote; the speaker gives up (1621, not reported). OCT asks why after the failure.
+  it.each([
+    ["unreadable_listing", "the speaker cannot read"],
+    ["unsupported_flac", "16 bit/48 kHz"],
+    ["unknown", "could not load this from the media server"],
+  ] as const)("names the cause %s found after the speaker gave up", async (cause, text) => {
+    vi.mocked(api.getStartFailure).mockResolvedValue({ cause });
+    const { rerender } = render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(null, { code: 0 }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(text));
+    expect(api.getStartFailure).toHaveBeenCalledWith("s1", "t1", false);
+  });
+
+  it("does not ask for a cause when the speaker named the format", async () => {
+    const { rerender } = render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(null, { code: 1652 }));
+    expect(screen.getByRole("alert")).toHaveTextContent("16 bit/48 kHz");
+    expect(api.getStartFailure).not.toHaveBeenCalled();
+  });
+
+  it("keeps the plain failure when the cause check fails", async () => {
+    vi.mocked(api.getStartFailure).mockRejectedValue(new Error("offline"));
+    const { rerender } = render(view());
+    await openNas();
+    await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+    await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+    rerender(view(null, { code: 0 }));
+    await waitFor(() => expect(api.getStartFailure).toHaveBeenCalled());
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "could not load this from the media server"
+    );
+  });
+
+  it("gives up on a DLNA start after 5 s and checks why", async () => {
+    vi.mocked(api.getStartFailure).mockResolvedValue({ cause: "unreadable_listing" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(view());
+      await openNas();
+      await userEvent.click(await screen.findByRole("button", { name: "Play Song" }));
+      await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
+
+      act(() => {
+        vi.advanceTimersByTime(DLNA_START_TIMEOUT_MS - 100);
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      await waitFor(() =>
+        expect(screen.getByRole("alert")).toHaveTextContent("the speaker cannot read")
+      );
+      expect(api.getStartFailure).toHaveBeenCalledWith("s1", "t1", false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("plays the whole open folder from its entry", async () => {

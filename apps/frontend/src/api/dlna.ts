@@ -118,6 +118,18 @@ export async function getFolderPlayability(
   return response.json();
 }
 
+/** Why the speaker could not start a folder or track; asked once the speaker gave up. */
+export async function getStartFailure(
+  serverId: string,
+  objectId: string,
+  isContainer: boolean
+): Promise<Schemas["DlnaStartFailure"]> {
+  const query = new URLSearchParams({ object_id: objectId, is_container: String(isContainer) });
+  const response = await fetch(`${serverUrl(serverId)}/start-failure?${query}`);
+  await throwIfNotOk(response, "Failed to check the failed start");
+  return response.json();
+}
+
 /**
  * Live server states plus the speaker's migration state (migration_failed disables enable).
  * discover=false answers at once from the known servers instead of a ~6 s SSDP search.

@@ -446,6 +446,18 @@ class TestDlnaBrowseContract:
             assert {"type": "integer"} in props["child_count"]["anyOf"]
             assert "ref_id" not in props
 
+    def test_start_failure_documented(self, openapi_spec, openapi_live):
+        """The cause of a failed DLNA start is an enum, read after the speaker gave up."""
+        for spec in (openapi_spec, openapi_live):
+            path = spec["paths"]["/api/dlna/servers/{server_id}/start-failure"]
+            assert "get" in path
+            entry = spec["components"]["schemas"]["DlnaStartFailure"]
+            assert set(entry["properties"]["cause"]["enum"]) == {
+                "unreadable_listing",
+                "unsupported_flac",
+                "unknown",
+            }
+
     def test_folder_playability_documented(self, openapi_spec, openapi_live):
         """Album rows marked 'only hi-res FLAC': the per-folder verdict is an enum."""
         for spec in (openapi_spec, openapi_live):
