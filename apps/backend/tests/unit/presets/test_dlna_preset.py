@@ -339,3 +339,129 @@ async def test_save_without_artist_stores_none(service, speaker, repo):
 async def test_save_stores_the_dlna_source_tab(service, speaker, repo):
     await _save(service)
     assert repo.set_preset.await_args.args[0].source_tab == "dlna"
+
+
+# --- set_dlna_preset_from_recent ---------------------------------------------
+
+
+def _recent(location="42 TRACK", source="STORED_MUSIC", account=f"{SERVER}/0"):
+    from opencloudtouch.recents.models import RecentPlay
+
+    return RecentPlay(
+        device_id="D1",
+        source=source,
+        location=location,
+        name="Song",
+        id=9,
+        source_account=account,
+    )
+
+
+def _track_path(dlna, parent="7"):
+    song = DlnaItem(
+        "42", parent, "Song", False, artist="Ann", album_art_url="http://nas:1/a.jpg"
+    )
+    dlna.get_object_path.return_value = ObjectPath("NAS", song, [])
+
+
+@pytest.mark.asyncio
+async def test_from_recent_resolves_parent_and_saves(service, speaker, dlna):
+    _track_path(dlna)
+    speaker.browse_stored_music.return_value = StoredMusicBrowse(
+        [_item("42 TRACK", is_directory=False, name="Song")]
+    )
+    preset = await service.set_dlna_preset_from_recent("D1", 3, _recent())
+    dlna.get_object_path.assert_awaited_once_with(SERVER, "42")
+    speaker.browse_stored_music.assert_awaited_once_with(f"{SERVER}/0", "7", 1, 50)
+    assert preset.preset_number == 3
+    assert preset.station_artist == "Ann"
+    assert preset.source_account == f"{SERVER}/0"
+    assert preset.station_url == "42 TRACK"
+    assert preset.station_favicon == "http://nas:1/a.jpg"
+
+
+@pytest.mark.asyncio
+async def test_from_recent_strips_only_trailing_track_suffix(service, speaker, dlna):
+    _track_path(dlna)
+    speaker.browse_stored_music.return_value = StoredMusicBrowse(
+        [_item("a TRACK b TRACK", is_directory=False, name="Song")]
+    )
+    await service.set_dlna_preset_from_recent(
+        "D1", 3, _recent(location="a TRACK b TRACK")
+    )
+    dlna.get_object_path.assert_awaited_once_with(SERVER, "a TRACK b")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "recent",
+    [
+        None,
+        _recent(source="LOCAL_INTERNET_RADIO"),
+        _recent(account=None),
+        _recent(account=SERVER),
+    ],
+)
+async def test_from_recent_rejects_unsaveable(service, speaker, dlna, recent):
+    with pytest.raises(CodedApiError) as exc:
+        await service.set_dlna_preset_from_recent("D1", 3, recent)
+    assert (exc.value.status_code, exc.value.code) == (404, "recent_not_saveable")
+    dlna.get_object_path.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_from_recent_checks_device_before_media_server(
+    service, device_repo, dlna
+):
+    device_repo.get_by_device_id.return_value = None
+    with pytest.raises(DeviceNotFoundError):
+        await service.set_dlna_preset_from_recent("D1", 3, _recent())
+    dlna.get_object_path.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (LookupError("gone"), (404, "dlna_server_not_found")),
+        ("browse701", (404, "dlna_object_not_found")),
+    ],
+)
+async def test_from_recent_maps_server_errors(service, speaker, dlna, error, expected):
+    from opencloudtouch.dlna.client import DlnaBrowseError
+
+    if error == "browse701":
+        error = DlnaBrowseError("missing", error_code="701")
+    dlna.get_object_path.side_effect = error
+    with pytest.raises(CodedApiError) as exc:
+        await service.set_dlna_preset_from_recent("D1", 3, _recent())
+    assert (exc.value.status_code, exc.value.code) == expected
+    speaker.store_native_preset.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_from_recent_folder_without_audio_needs_confirm(service, speaker, dlna):
+    folder = DlnaItem("42", "0", "Album", True)
+    dlna.get_object_path.return_value = ObjectPath("NAS", folder, [])
+    dlna.first_child_is_audio.return_value = False
+    with pytest.raises(CodedApiError) as exc:
+        await service.set_dlna_preset_from_recent("D1", 3, _recent(location="42"))
+    assert (exc.value.status_code, exc.value.code) == (
+        409,
+        "dlna_folder_no_audio_first",
+    )
+    preset = await service.set_dlna_preset_from_recent(
+        "D1", 3, _recent(location="42"), confirm=True
+    )
+    assert preset.station_name == "Album"
+
+
+@pytest.mark.asyncio
+async def test_from_recent_uses_live_parent_after_move(service, speaker, dlna):
+    speaker.browse_stored_music.return_value = StoredMusicBrowse(
+        [_item("42 TRACK", is_directory=False, name="Song")]
+    )
+    for parent in ("7", "8"):
+        _track_path(dlna, parent)
+        await service.set_dlna_preset_from_recent("D1", 3, _recent())
+    assert speaker.browse_stored_music.await_args.args[1] == "8"

@@ -55,6 +55,7 @@ DLNA_FOLDER_NO_AUDIO_FIRST = "dlna_folder_no_audio_first"
 DLNA_PRESET_NOT_STREAMABLE = "dlna_preset_not_streamable"
 DLNA_MIGRATION_FAILED = "dlna_migration_failed"
 DLNA_SPEAKER_NO_ACCOUNT = "dlna_speaker_no_account"
+RECENT_NOT_SAVEABLE = "recent_not_saveable"
 DLNA_SEARCH_UNSUPPORTED = "dlna_search_unsupported"
 
 # Play now / play recent
