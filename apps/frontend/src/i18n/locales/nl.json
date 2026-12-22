@@ -840,7 +840,8 @@
       "dlna_server_timeout": "De mediaserver antwoordde niet. Probeer het opnieuw.",
       "dlna_server_not_found": "Mediaserver niet gevonden. Controleer of hij aanstaat.",
       "dlna_object_not_found": "Het gekozen item staat niet meer op de mediaserver.",
-      "dlna_folder_no_audio_first": "Het eerste item in deze map is geen nummer. Kies een nummer of een andere map."
+      "dlna_folder_no_audio_first": "Het eerste item in deze map is geen nummer. Kies een nummer of een andere map.",
+      "recent_not_saveable": "Dit item kan niet als preset worden opgeslagen. Speel het opnieuw af of kies het in de mediabibliotheek."
     },
     "loadFailed": "Laden mislukt. Probeer het opnieuw.",
     "unknown": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",

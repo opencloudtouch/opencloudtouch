@@ -20,8 +20,14 @@ import {
   type PresetSourceTab,
 } from "../api/presets";
 import { useDeviceEventContext } from "../contexts/DeviceEventContext";
-import { saveDlnaPreset, type DlnaSaveRequest } from "../api/dlna";
+import {
+  saveDlnaFromRecent,
+  saveDlnaPreset,
+  type DlnaRecentSaveRequest,
+  type DlnaSaveRequest,
+} from "../api/dlna";
 import { userErrorMessage } from "../utils/errorMessages";
+import { isApiErrorInstance } from "../api/types";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { getCachedDeviceData, setCachedDeviceData } from "../utils/deviceDataCache";
 import { buildPresetsMap } from "../utils/presetsMap";
@@ -69,6 +75,8 @@ export interface UsePresetsResult {
   removePreset: (presetNumber: number, deviceId: string) => Promise<void>;
   /** Resolves to true when the DLNA item was saved, false when it failed (the error is set). */
   saveDlna: (request: DlnaSaveRequest) => Promise<boolean>;
+  /** "confirm": the folder does not start with a title; ask, then save with confirm: true. */
+  saveDlnaRecent: (request: DlnaRecentSaveRequest) => Promise<boolean | "confirm">;
 }
 
 export function usePresets(deviceId: string | undefined): UsePresetsResult {
@@ -285,23 +293,25 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
   // ------------------------------------------------------------------
   // Save a DLNA item to a preset slot
   // ------------------------------------------------------------------
+  const applySaved = (saved: Awaited<ReturnType<typeof saveDlnaPreset>>) =>
+    setPresets((prev) => ({
+      ...prev,
+      [saved.preset_number]: {
+        station_uuid: saved.station_uuid,
+        station_name: saved.station_name,
+        station_url: saved.station_url,
+        station_favicon: saved.station_favicon ?? undefined,
+        source: saved.source ?? undefined,
+        dlna: saved.dlna,
+        source_account: saved.source_account,
+        station_artist: saved.station_artist,
+      },
+    }));
+
   const saveDlna = async (request: DlnaSaveRequest): Promise<boolean> => {
     setError(null);
     try {
-      const saved = await saveDlnaPreset(request);
-      setPresets((prev) => ({
-        ...prev,
-        [saved.preset_number]: {
-          station_uuid: saved.station_uuid,
-          station_name: saved.station_name,
-          station_url: saved.station_url,
-          station_favicon: saved.station_favicon ?? undefined,
-          source: saved.source ?? undefined,
-          dlna: saved.dlna,
-          source_account: saved.source_account,
-          station_artist: saved.station_artist,
-        },
-      }));
+      applySaved(await saveDlnaPreset(request));
       return true;
     } catch (err) {
       console.error("[usePresets] Failed to save media preset:", err);
@@ -310,8 +320,22 @@ export function usePresets(deviceId: string | undefined): UsePresetsResult {
     }
   };
 
+  const saveDlnaRecent = async (request: DlnaRecentSaveRequest): Promise<boolean | "confirm"> => {
+    setError(null);
+    try {
+      applySaved(await saveDlnaFromRecent(request));
+      return true;
+    } catch (err) {
+      if (isApiErrorInstance(err) && err.code === "dlna_folder_no_audio_first") return "confirm";
+      console.error("[usePresets] Failed to save media preset:", err);
+      setError(userErrorMessage(err));
+      return false;
+    }
+  };
+
   return {
     saveDlna,
+    saveDlnaRecent,
     presets,
     loading,
     syncing,

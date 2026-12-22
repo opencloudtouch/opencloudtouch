@@ -34,7 +34,7 @@ vi.mock("../../src/api/stereoPairs", async (importOriginal) => ({
   dissolveStereoPair: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../../src/api/dlna", () => ({ saveDlnaPreset: vi.fn() }));
+vi.mock("../../src/api/dlna", () => ({ saveDlnaPreset: vi.fn(), saveDlnaFromRecent: vi.fn() }));
 
 // Mock API module
 vi.mock("../../src/api/presets", () => ({
@@ -229,7 +229,10 @@ vi.mock("../../src/hooks/useZones", () => ({
   useZones: () => ({ zones: mockZones, isLoading: false, error: null }),
 }));
 
-vi.mock("../../src/components/RadioSearch", () => ({
+vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
+  // the real SlotPicker: the recents list saves through it
+  SlotPicker: (await importOriginal<typeof import("../../src/components/RadioSearch")>())
+    .SlotPicker,
   default: ({
     isOpen,
     onClose,
@@ -2528,5 +2531,109 @@ describe("Devices Page", () => {
         expect(alert).toHaveClass("wz-status--error");
       }
     );
+  });
+
+  describe("Saving a media library recent", () => {
+    const libraryRecent = {
+      id: 7,
+      name: "Song 7",
+      source: "STORED_MUSIC",
+      image_url: null,
+      played_at: "2026-12-01T18:30:00Z",
+      playable: true,
+      stream_url: null,
+      tunein_id: null,
+    };
+    const saved = {
+      id: 1,
+      device_id: "AABBCC123456",
+      preset_number: 3,
+      station_uuid: "STORED_MUSIC_3",
+      station_name: "Song 7",
+      station_url: "42 TRACK",
+      source: "STORED_MUSIC",
+      dlna: true,
+      created_at: "2024-01-01T00:00:00Z",
+      updated_at: "2024-01-01T00:00:00Z",
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ ok: true, status: 200, json: async () => [libraryRecent] }))
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const saveIntoSlot3 = async () => {
+      await renderAndWaitForLoad();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: i18next.t("browse.saveLabel", { title: "Song 7" }),
+        })
+      );
+      const sheet = screen.getByRole("dialog", { name: i18next.t("browse.pickSlot") });
+      fireEvent.click(
+        within(sheet).getByRole("button", {
+          name: new RegExp(`^${i18next.t("player.dlna.preset", { number: 3 })},`),
+        })
+      );
+      await waitFor(() => expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalled());
+    };
+
+    it("saves a media library recent through the new route", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent).mockResolvedValue(saved as never);
+      await saveIntoSlot3();
+      await waitFor(() =>
+        expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalledWith({
+          device_id: "AABBCC123456",
+          preset_number: 3,
+          recent_id: 7,
+          confirm: false,
+        })
+      );
+      expect(presetsApi.setPreset).not.toHaveBeenCalled();
+    });
+
+    it("asks before saving a folder whose first entry is not audio", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent)
+        .mockRejectedValueOnce(
+          new ApiError("no audio", { status: 409, code: "dlna_folder_no_audio_first" })
+        )
+        .mockResolvedValueOnce(saved as never);
+      await saveIntoSlot3();
+      expect(await screen.findByText(i18next.t("dlna.save.noAudioFirst"))).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: i18next.t("dlna.save.saveAnyway") }));
+      await waitFor(() =>
+        expect(dlnaApi.saveDlnaFromRecent).toHaveBeenLastCalledWith(
+          expect.objectContaining({ recent_id: 7, confirm: true })
+        )
+      );
+      expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalledTimes(2);
+    });
+
+    it("saves nothing when the folder question is declined", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent).mockRejectedValueOnce(
+        new ApiError("no audio", { status: 409, code: "dlna_folder_no_audio_first" })
+      );
+      await saveIntoSlot3();
+      fireEvent.click(
+        await screen.findByRole("button", { name: i18next.t("dlna.save.chooseAnother") })
+      );
+      await waitFor(() =>
+        expect(screen.queryByText(i18next.t("dlna.save.noAudioFirst"))).toBeNull()
+      );
+      expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a save failure of a media library recent in the preset error box", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent).mockRejectedValue(
+        new ApiError("gone", { status: 404, code: "dlna_server_not_found" })
+      );
+      await saveIntoSlot3();
+      expect(await screen.findByTestId("error-message")).toHaveTextContent(
+        i18next.t("errors.api.dlna_server_not_found")
+      );
+    });
   });
 });

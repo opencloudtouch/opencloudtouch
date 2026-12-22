@@ -170,14 +170,25 @@ describe("RecentsSection (the Recently played list)", () => {
     expect(screen.queryByRole("dialog", { name: i18next.t("browse.pickSlot") })).toBeNull();
   });
 
-  it("offers no save for a media library entry", async () => {
-    withRecents([recent(1, { source: "STORED_MUSIC", stream_url: null })]);
+  it("offers a save button for a playable media library entry", async () => {
+    withRecents([recent(1, { source: "STORED_MUSIC", stream_url: null, playable: true })]);
     renderList();
 
-    await screen.findByText("Station 1");
-    expect(
-      screen.queryByRole("button", { name: i18next.t("browse.saveLabel", { title: "Station 1" }) })
-    ).toBeNull();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: i18next.t("browse.saveLabel", { title: "Station 1" }),
+      })
+    );
+    const sheet = screen.getByRole("dialog", { name: i18next.t("browse.pickSlot") });
+    fireEvent.click(
+      within(sheet).getByRole("button", {
+        name: new RegExp(`^${i18next.t("player.dlna.preset", { number: 3 })},`),
+      })
+    );
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 1, source: "STORED_MUSIC" }),
+      3
+    );
   });
 
   it("explains an empty list", async () => {

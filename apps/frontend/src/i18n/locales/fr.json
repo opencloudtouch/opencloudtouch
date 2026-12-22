@@ -840,7 +840,8 @@
       "dlna_server_timeout": "Le serveur multimédia n'a pas répondu. Réessayez.",
       "dlna_server_not_found": "Serveur multimédia introuvable. Vérifiez qu'il est allumé.",
       "dlna_object_not_found": "L'élément choisi n'est plus sur le serveur multimédia.",
-      "dlna_folder_no_audio_first": "Le premier élément de ce dossier n'est pas un morceau. Choisissez un titre ou un autre dossier."
+      "dlna_folder_no_audio_first": "Le premier élément de ce dossier n'est pas un morceau. Choisissez un titre ou un autre dossier.",
+      "recent_not_saveable": "Cette entrée ne peut pas être enregistrée comme préréglage. Relancez-la ou choisissez-la dans la médiathèque."
     },
     "loadFailed": "Échec du chargement. Veuillez réessayer.",
     "unknown": "Une erreur inattendue s'est produite. Veuillez réessayer.",

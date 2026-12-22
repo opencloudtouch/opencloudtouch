@@ -840,7 +840,8 @@
       "dlna_server_timeout": "Mediaservern svarade inte. Försök igen.",
       "dlna_server_not_found": "Mediaservern hittades inte. Kontrollera att den är påslagen.",
       "dlna_object_not_found": "Det valda objektet finns inte längre på mediaservern.",
-      "dlna_folder_no_audio_first": "Det första objektet i den här mappen är inte ett spår. Välj ett spår eller en annan mapp."
+      "dlna_folder_no_audio_first": "Det första objektet i den här mappen är inte ett spår. Välj ett spår eller en annan mapp.",
+      "recent_not_saveable": "Det här objektet kan inte sparas som förinställning. Spela det igen eller välj det i mediebiblioteket."
     },
     "loadFailed": "Inläsning misslyckades. Försök igen.",
     "unknown": "Ett oväntat fel uppstod. Försök igen.",

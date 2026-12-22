@@ -840,7 +840,8 @@
       "dlna_server_timeout": "Il media server non ha risposto. Riprova.",
       "dlna_server_not_found": "Media server non trovato. Verifica che sia acceso.",
       "dlna_object_not_found": "L'elemento selezionato non è più sul media server.",
-      "dlna_folder_no_audio_first": "Il primo elemento di questa cartella non è un brano. Scegli un brano o un'altra cartella."
+      "dlna_folder_no_audio_first": "Il primo elemento di questa cartella non è un brano. Scegli un brano o un'altra cartella.",
+      "recent_not_saveable": "Questa voce non può essere salvata come preset. Riproducila di nuovo o sceglila nella libreria multimediale."
     },
     "loadFailed": "Caricamento fallito. Riprovare.",
     "unknown": "Si è verificato un errore imprevisto. Riprovare.",

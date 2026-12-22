@@ -840,7 +840,8 @@
       "dlna_server_timeout": "El servidor multimedia no respondió. Inténtalo de nuevo.",
       "dlna_server_not_found": "Servidor multimedia no encontrado. Comprueba que esté encendido.",
       "dlna_object_not_found": "El elemento seleccionado ya no está en el servidor multimedia.",
-      "dlna_folder_no_audio_first": "El primer elemento de esta carpeta no es una canción. Elige una pista u otra carpeta."
+      "dlna_folder_no_audio_first": "El primer elemento de esta carpeta no es una canción. Elige una pista u otra carpeta.",
+      "recent_not_saveable": "Esta entrada no se puede guardar como preset. Reprodúcela de nuevo o elígela en la biblioteca multimedia."
     },
     "loadFailed": "Error al cargar. Inténtelo de nuevo.",
     "unknown": "Se produjo un error inesperado. Inténtelo de nuevo.",

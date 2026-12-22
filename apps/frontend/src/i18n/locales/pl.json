@@ -840,7 +840,8 @@
       "dlna_server_timeout": "Serwer multimediów nie odpowiedział. Spróbuj ponownie.",
       "dlna_server_not_found": "Nie znaleziono serwera multimediów. Sprawdź, czy jest włączony.",
       "dlna_object_not_found": "Wybranego elementu nie ma już na serwerze multimediów.",
-      "dlna_folder_no_audio_first": "Pierwszy element w tym folderze nie jest utworem. Wybierz utwór lub inny folder."
+      "dlna_folder_no_audio_first": "Pierwszy element w tym folderze nie jest utworem. Wybierz utwór lub inny folder.",
+      "recent_not_saveable": "Tej pozycji nie można zapisać jako presetu. Odtwórz ją ponownie lub wybierz w bibliotece multimediów."
     },
     "loadFailed": "Ładowanie nie powiodło się. Spróbuj ponownie.",
     "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",

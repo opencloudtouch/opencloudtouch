@@ -840,7 +840,8 @@
       "dlna_server_timeout": "Der Medienserver hat nicht geantwortet. Versuche es erneut.",
       "dlna_server_not_found": "Medienserver nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "dlna_object_not_found": "Der gewählte Eintrag ist nicht mehr auf dem Medienserver.",
-      "dlna_folder_no_audio_first": "Das erste Element in diesem Ordner ist kein Titel. Wähle einen Titel oder einen anderen Ordner."
+      "dlna_folder_no_audio_first": "Das erste Element in diesem Ordner ist kein Titel. Wähle einen Titel oder einen anderen Ordner.",
+      "recent_not_saveable": "Dieser Eintrag kann nicht als Preset gespeichert werden. Spiele ihn erneut ab oder wähle ihn in der Mediathek."
     },
     "loadFailed": "Laden fehlgeschlagen. Bitte erneut versuchen.",
     "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",

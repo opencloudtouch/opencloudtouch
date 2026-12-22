@@ -840,7 +840,8 @@
       "dlna_server_timeout": "The media server did not answer. Try again.",
       "dlna_server_not_found": "Media server not found. Check that it is switched on.",
       "dlna_object_not_found": "The selected item is no longer on the media server.",
-      "dlna_folder_no_audio_first": "The first item in this folder is not a song. Choose a track or another folder."
+      "dlna_folder_no_audio_first": "The first item in this folder is not a song. Choose a track or another folder.",
+      "recent_not_saveable": "This entry cannot be saved as a preset. Play it again or choose it in the media library."
     },
     "loadFailed": "Failed to load. Please try again.",
     "unknown": "An unexpected error occurred. Please try again.",

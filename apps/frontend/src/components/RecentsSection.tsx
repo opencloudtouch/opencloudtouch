@@ -13,8 +13,10 @@ const LIMIT = 50;
 const PAGE = 10;
 const RADIO_SOURCE = "LOCAL_INTERNET_RADIO";
 
-/** Only radio played through OCT carries what a preset needs (stream URL or TuneIn id). */
-const canSave = (r: RecentItem) => r.source === RADIO_SOURCE && !!(r.stream_url || r.tunein_id);
+/** Radio played through OCT (stream URL or TuneIn id) and replayable media library entries. */
+const canSave = (r: RecentItem) =>
+  (r.source === RADIO_SOURCE && !!(r.stream_url || r.tunein_id)) ||
+  (r.source === "STORED_MUSIC" && r.playable);
 
 /** Source icon and word of an entry; never the icon alone. */
 const SOURCES: Record<string, { icon: (s?: number) => ReactElement; label: string }> = {

@@ -231,6 +231,7 @@ export default function Devices({
     assignStation,
     removePreset,
     saveDlna,
+    saveDlnaRecent,
   } = usePresets(deviceId);
   const { show: showVolumeToast } = useToast();
   const { volume, muted, setDeviceVolume, toggleMute } = useVolume(deviceId, (message) =>
@@ -247,6 +248,10 @@ export default function Devices({
   const { show: showToast, hide: hideToast } = useToast();
   const [powerLoading, setPowerLoading] = useState(false);
   const [clearingPreset, setClearingPreset] = useState<number | null>(null);
+  // A media library recent whose folder does not start with a title: saved only after a yes.
+  const [noAudioRecent, setNoAudioRecent] = useState<{ recent: RecentItem; num: number } | null>(
+    null
+  );
   const [failedPreset, setFailedPreset] = useState<number | null>(null);
   // A DLNA save runs here, not in the dialog: closing the dialog must not cancel it.
   const [savingPreset, setSavingPreset] = useState<{ deviceId: string; num: number } | null>(null);
@@ -592,11 +597,32 @@ export default function Devices({
     }
   };
 
-  // Saved like a station from the preset dialog; a failure shows in the preset error box
+  // A media library recent becomes a native preset like an item of the DLNA browser.
+  const saveRecentDlna = async (recent: RecentItem, num: number, confirm = false) => {
+    if (!deviceId) return;
+    setSavingPreset({ deviceId, num });
+    setAnnouncement(t("dlna.save.saving", { number: num }));
+    const result = await saveDlnaRecent({
+      device_id: deviceId,
+      preset_number: num,
+      recent_id: recent.id,
+      confirm,
+    });
+    if (result === "confirm") setNoAudioRecent({ recent, num });
+    else if (result) {
+      setReplaced({ np: npStateRef.current, num });
+      showToast(t("presets.presetSaved", { number: num }), "success");
+    }
+    setSavingPreset((s) => (s?.deviceId === deviceId && s.num === num ? null : s));
+  };
+
+  // Radio is saved like a station from the preset dialog; a failure shows in the preset error box
   const handleSaveRecent = (recent: RecentItem, num: number) =>
-    void doAssign(num, recentStation(recent), recent.tunein_id ? "tunein" : "stream").catch(
-      () => {}
-    );
+    recent.source === "STORED_MUSIC"
+      ? void saveRecentDlna(recent, num)
+      : void doAssign(num, recentStation(recent), recent.tunein_id ? "tunein" : "stream").catch(
+          () => {}
+        );
 
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
@@ -870,6 +896,19 @@ export default function Devices({
         destructive
         onConfirm={handleConfirmClear}
         onCancel={() => setClearingPreset(null)}
+      />
+
+      <ConfirmDialog
+        open={noAudioRecent !== null}
+        message={t("dlna.save.noAudioFirst")}
+        confirmLabel={t("dlna.save.saveAnyway")}
+        cancelLabel={t("dlna.save.chooseAnother")}
+        onConfirm={() => {
+          const pending = noAudioRecent;
+          setNoAudioRecent(null);
+          if (pending) void saveRecentDlna(pending.recent, pending.num, true);
+        }}
+        onCancel={() => setNoAudioRecent(null)}
       />
     </div>
   );
