@@ -157,3 +157,7 @@ nicht abspielen." plus the sentence that the speaker must be set up with the set
 the retry button. Writes no speaker configuration; ends in standby with volume 1. The speaker must
 not reach this OCT's station URL: one that does plays the station anyway (it fetches the Orion
 URL directly), so the check only holds against an OCT the speaker cannot reach.
+`recents-dlna-save.spec.ts` needs `CYPRESS_HW_DLNA_PRESET` (an empty slot) and a media library
+entry in the speaker's recents (play a title from the media library first); it skips when the speaker
+plays. It saves that entry into the slot through its save button in "Zuletzt gespielt", presses the
+preset key, expects the speaker to play it and empties the slot again. Ends in standby with volume 1.

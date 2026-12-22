@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A media library entry in "Recently played" can be saved as a native DLNA preset like a radio entry (`POST /api/presets/dlna/from-recent`); the object is read live from the media server, a folder without a title first asks for confirmation, an entry that cannot be saved answers 404 `recent_not_saveable`
 - DLNA media servers can be browsed page by page from OCT, with a folder filter, an album view, a "whole folder" entry and automatic loading while scrolling; folder lists are read live, discovered servers are cached and rediscovered in the background (see [ADR 009](docs/adr/009-dlna-native-presets-speaker-as-truth.md))
 - Native DLNA presets: a folder or track is stored on the speaker exactly as the speaker's `/navigate` returns it (`POST /api/presets/dlna`); a folder whose first entry is not audio needs a confirmation (409 `dlna_folder_no_audio_first`). The preset list is answered from OCT's rows at once and synced from the speaker in the background; every preset change (from OCT, another app or the speaker) is pushed to all open pages as a `presets` event. A hi-res FLAC track (above 48 kHz) shows a warning before saving, and DLNA preset rows show title and artist
 - Media server setup per speaker (`/api/dlna/native`): list the servers with their live state (`ready`, `not_enabled`, `unavailable`), enable one through the speaker's own registration, remove one; if presets use it, OCT lists the affected slots and "remove anyway" keeps them

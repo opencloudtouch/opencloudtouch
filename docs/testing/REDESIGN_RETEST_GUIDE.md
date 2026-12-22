@@ -3325,6 +3325,30 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T137 — Zuletzt gespielt: ein Mediathek-Eintrag wird als Preset gespeichert
+
+| | |
+|---|---|
+| **Was wurde geändert** | Ein Eintrag aus der Mediathek (Quelle „Mediathek“) in „Zuletzt gespielt“ hat jetzt denselben Speichern-Knopf wie ein Radio-Eintrag. OCT liest den Titel oder Ordner beim Speichern frisch vom Medienserver und speichert ihn wie im DLNA-Browser als Preset auf dem Lautsprecher. Beginnt ein Ordner nicht mit einem Titel, fragt OCT vorher nach („Trotzdem speichern“). |
+| **Altes Verhalten** | Mediathek-Einträge in „Zuletzt gespielt“ hatten keinen Speichern-Knopf; nur Radio ließ sich von dort speichern. |
+| **Vorher** | Ein eingerichteter Lautsprecher mit einem Medienserver; ein Titel aus der Mediathek wurde einmal gespielt, ein Preset-Platz ist frei. |
+
+**Schritte**
+1. Geräteseite öffnen, in „Zuletzt gespielt“ beim Mediathek-Eintrag auf den Speichern-Knopf tippen.
+2. Den freien Preset-Platz wählen.
+3. Am Lautsprecher (oder in OCT) die Preset-Taste dieses Platzes drücken.
+4. Den Platz wieder leeren.
+
+**Erwartet**
+- Schritt 1: Die Auswahl „Preset wählen“ öffnet sich.
+- Schritt 2: „Preset N gespeichert.“; der Platz zeigt Titel und Interpret des Eintrags.
+- Schritt 3: Der Lautsprecher spielt den Eintrag.
+- Ist der Medienserver aus, steht die Meldung „Medienserver nicht gefunden …“ in der Preset-Fehlerbox, der Platz bleibt unverändert.
+
+**Automatisch:** `apps/backend/tests/unit/presets/test_dlna_preset.py`, `tests/unit/presets/api/test_routes.py`, `tests/integration/presets/test_dlna_recent_preset.py`, `apps/frontend/tests/unit/RecentsSection.test.tsx`, `Devices.test.tsx`, `api/dlna.test.ts`. Hardware: `apps/frontend/tests/hardware-pw/recents-dlna-save.spec.ts` (braucht `CYPRESS_HW_DLNA_PRESET`: ein leerer Platz).
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung
