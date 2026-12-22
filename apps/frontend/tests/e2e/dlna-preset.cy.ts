@@ -35,7 +35,7 @@ describe("DLNA in the preset dialog", () => {
   const openDialog = (slot: number) => {
     cy.visit("/");
     cy.get(`[data-testid="preset-empty-${slot}"]`, { timeout: 15000 }).click();
-    cy.get('[data-test="dlna-mode"]').check({ force: true });
+    cy.chooseSource("dlna-mode");
   };
 
   /** Sets a mock server up when needed (state lives in the backend process) and opens it. */
@@ -407,7 +407,11 @@ describe("DLNA in the preset dialog", () => {
         .should("be.visible")
         .within(() => {
           cy.get("svg").should("be.visible");
-          cy.get(".dlb-lbl").should("not.be.visible");
+          // Visually hidden (1px, clipped) but still in the DOM. Cypress does not count a
+          // CSS clip as hidden, so the clip and the size are asserted directly.
+          cy.get(".dlb-lbl")
+            .should("have.css", "clip", "rect(0px, 0px, 0px, 0px)")
+            .and(($label) => expect($label[0]!.getBoundingClientRect().width).to.be.at.most(1));
         })
         .invoke("outerWidth")
         .should("be.lessThan", 60);
@@ -594,16 +598,17 @@ describe("DLNA in the preset dialog", () => {
       cy.get('button[aria-label^="Save “Song 001” to preset"]').should("exist");
     };
 
-    it("mutes a FLAC the speaker cannot play, by bit depth, channels and sample rate", () => {
+    it("marks a FLAC the speaker cannot play, by bit depth, channels and sample rate", () => {
       cy.intercept("POST", SAVE_URL).as("save");
       openManyTracks(1);
       // Mock FLAC: Hi-Res = 24 bit/96 kHz stereo (flac, x-flac), Mono = 16 bit mono:
-      // all fail on the ST10 (T31) and ST20 (T43). Tag with icon, disabled button, one notice.
+      // all fail on the ST10 (T31) and ST20 (T43). Tag with icon and one notice; the mark is only
+      // a hint (another model may play them), so the save button stays enabled.
       ["Hi-Res FLAC", "Hi-Res X-FLAC", "Mono FLAC"].forEach((title) => {
         cy.contains(".dlb-row", title).within(() => {
-          cy.get(".ui-badge svg").should("exist");
+          cy.get(".dlb-flac .dlb-flac-icon svg").should("exist");
           cy.contains("Not playable on the speaker").should("be.visible");
-          cy.get(".dlb-select").should("be.disabled");
+          cy.get(".dlb-select").should("be.enabled");
         });
       });
       cy.get(".wz-status--warning").should("have.length", 1).and("contain.text", FLAC_WARNING);

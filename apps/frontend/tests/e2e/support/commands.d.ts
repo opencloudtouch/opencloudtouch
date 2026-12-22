@@ -19,6 +19,13 @@ declare namespace Cypress {
     waitForUiSettled(): Chainable<void>;
 
     /**
+     * Choose a source in the preset dialog's source switch by clicking its visible segment
+     * @param test - data-test of the source's radio input, e.g. "dlna-mode"
+     * @example cy.chooseSource("dlna-mode")
+     */
+    chooseSource(test: string): Chainable<void>;
+
+    /**
      * Open manual IP configuration modal
      * @example cy.openIPConfigModal()
      */

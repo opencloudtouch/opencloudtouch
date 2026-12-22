@@ -550,7 +550,7 @@ describe("UX Screenshots — App-Workflow Dokumentation", () => {
           screenshotViewport("02f_presets_radio-search-modal__open");
 
           // Manuellen Stream-Modus öffnen.
-          cy.get('[data-test="manual-stream-mode"]').check({ force: true });
+          cy.chooseSource("manual-stream-mode");
           cy.get('[data-test="manual-stream-url"]').should("be.visible");
           screenshotViewport("02f_presets_manual-stream__empty");
 

@@ -39,6 +39,17 @@ Cypress.Commands.add("waitForUiSettled", () => {
 });
 
 /**
+ * Choose a source in the preset dialog's source switch. The native radio is visually hidden
+ * (opacity 0, no pointer events) behind its segment, so the user clicks the segment's label.
+ */
+Cypress.Commands.add("chooseSource", (test: string) => {
+  cy.get(`input[data-test="${test}"]`).then(($input) => {
+    cy.get(`label[for="${$input.attr("id")}"]`).click();
+  });
+  cy.get(`input[data-test="${test}"]`).should("be.checked");
+});
+
+/**
  * Open manual IP configuration modal
  */
 Cypress.Commands.add("openIPConfigModal", () => {

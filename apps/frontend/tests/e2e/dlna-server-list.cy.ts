@@ -20,12 +20,21 @@ describe("DLNA media server list", () => {
     cy.visit("/welcome");
     cy.get('[data-test="discover-button"]').click();
     cy.waitForDevices();
+    // Presets other specs left on the speaker would block removing a server (slots affected).
+    cy.request(`${apiUrl}/devices`).then((response) => {
+      const deviceId = response.body.devices[0].device_id;
+      cy.request("GET", `${apiUrl}/presets/${deviceId}`).then((presets) => {
+        presets.body.forEach((p: { preset_number: number }) =>
+          cy.request("DELETE", `${apiUrl}/presets/${deviceId}/${p.preset_number}`)
+        );
+      });
+    });
   });
 
   const openDialog = (slot: number) => {
     cy.visit("/");
     cy.get(`[data-testid="preset-empty-${slot}"]`, { timeout: 15000 }).click();
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.chooseSource("dlna-mode");
   };
 
   /** Registers the Mock Media Server on the speaker so the quick list (discover=false) has it. */

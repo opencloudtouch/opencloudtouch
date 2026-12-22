@@ -37,7 +37,7 @@ describe("Preset dialog chrome and layout", () => {
 
   const openManyTracks = () => {
     openEmpty(1);
-    cy.get('[data-test="dlna-mode"]').check({ force: true });
+    cy.chooseSource("dlna-mode");
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
@@ -76,10 +76,10 @@ describe("Preset dialog chrome and layout", () => {
         cy.get(".rs-search").should("be.visible");
       }
     });
-    cy.get('[data-test="manual-stream-mode"]').check({ force: true });
+    cy.chooseSource("manual-stream-mode");
     cy.get(".rs-search").should("not.exist");
     cy.get('[data-test="manual-stream-url"]').should("be.visible");
-    cy.get('[data-test="dlna-mode"]').check({ force: true });
+    cy.chooseSource("dlna-mode");
     cy.get(".rs-search").should("not.exist");
   });
 
@@ -154,7 +154,7 @@ describe("Preset dialog chrome and layout", () => {
       })
     );
     openEmpty(3);
-    cy.get('[data-test="dlna-mode"]').check({ force: true });
+    cy.chooseSource("dlna-mode");
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {

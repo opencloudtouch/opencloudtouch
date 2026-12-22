@@ -588,7 +588,7 @@ describe("Preset Management Advanced", () => {
       waitForPresetsReady();
 
       cy.get('[data-testid="preset-change-2"]', { timeout: 10000 }).click();
-      cy.get('[data-test="manual-stream-mode"]').check({ force: true });
+      cy.chooseSource("manual-stream-mode");
       cy.get('[data-test="manual-stream-url"]').should("have.value", stationB.url);
       cy.get('[data-test="manual-station-name"]').should("have.value", stationB.name);
       cy.get('[data-test="manual-favicon-url"]').should(
@@ -599,7 +599,7 @@ describe("Preset Management Advanced", () => {
 
       cy.get('[data-testid="preset-change-1"]').click();
       cy.wait("@resolveTunein");
-      cy.get('[data-test="manual-stream-mode"]').check({ force: true });
+      cy.chooseSource("manual-stream-mode");
       cy.get('[data-test="manual-stream-url"]').should(
         "have.value",
         "https://tunein.example/resolved.mp3"

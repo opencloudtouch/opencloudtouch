@@ -219,6 +219,64 @@ function backLockedReason(
   return undefined;
 }
 
+/** The three phases, or the "not checked" list after an earlier step was repeated. */
+function PhaseOverview({
+  showReset,
+  phaseState,
+  t,
+}: Readonly<{
+  showReset: boolean;
+  phaseState: (n: number) => "done" | "active" | "pending";
+  t: TFunction;
+}>) {
+  if (showReset) {
+    return (
+      <>
+        <output className="wz-status">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Info(22)}
+          </span>
+          <div className="wz-status-body">
+            <strong className="wz-status-title">{t("setup.wizard.step8.resetTitle")}</strong>
+            <p>{t("setup.wizard.step8.resetBody")}</p>
+          </div>
+        </output>
+        <ul className="verify-checklist">
+          {PHASES.map((p) => (
+            <li key={p.n} className="verify-check-item">
+              <span className="check-icon wz-icon" aria-hidden="true">
+                {Icon.CircleHelp(18)}
+              </span>
+              <span className="check-message">
+                {t("setup.wizard.step8.notChecked", { name: t(p.key, p.fallback) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+  return (
+    <ol className="verify-phases">
+      {PHASES.map((p) => {
+        const state = phaseState(p.n);
+        return (
+          <li
+            key={p.n}
+            className={`verify-phase verify-phase--${state}`}
+            aria-current={state === "active" ? "step" : undefined}
+          >
+            <span className="verify-phase-num" aria-hidden="true">
+              {state === "done" ? Icon.Check(14) : p.n}
+            </span>
+            <span className="verify-phase-label">{t(p.key, p.fallback)}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default function Step8Verification({
   deviceIp,
   deviceId,
@@ -405,49 +463,11 @@ export default function Step8Verification({
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}
     >
       <div className="verification">
-        {restarted && setupPhase === "idle" ? (
-          <>
-            <output className="wz-status">
-              <span className="wz-icon" aria-hidden="true">
-                {Icon.Info(22)}
-              </span>
-              <div className="wz-status-body">
-                <strong className="wz-status-title">{t("setup.wizard.step8.resetTitle")}</strong>
-                <p>{t("setup.wizard.step8.resetBody")}</p>
-              </div>
-            </output>
-            <ul className="verify-checklist">
-              {PHASES.map((p) => (
-                <li key={p.n} className="verify-check-item">
-                  <span className="check-icon wz-icon" aria-hidden="true">
-                    {Icon.CircleHelp(18)}
-                  </span>
-                  <span className="check-message">
-                    {t("setup.wizard.step8.notChecked", { name: t(p.key, p.fallback) })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <ol className="verify-phases">
-            {PHASES.map((p) => {
-              const state = phaseState(p.n);
-              return (
-                <li
-                  key={p.n}
-                  className={`verify-phase verify-phase--${state}`}
-                  aria-current={state === "active" ? "step" : undefined}
-                >
-                  <span className="verify-phase-num" aria-hidden="true">
-                    {state === "done" ? Icon.Check(14) : p.n}
-                  </span>
-                  <span className="verify-phase-label">{t(p.key, p.fallback)}</span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+        <PhaseOverview
+          showReset={restarted && setupPhase === "idle"}
+          phaseState={phaseState}
+          t={t}
+        />
 
         {/* Phase 1: Finalize Section */}
         {setupPhase === "idle" && (

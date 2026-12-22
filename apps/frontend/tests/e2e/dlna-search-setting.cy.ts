@@ -33,7 +33,7 @@ describe("Library search setting", () => {
   const openServerInDialog = (name = "Mock Media Server") => {
     cy.visit("/");
     cy.get('[data-testid="preset-empty-4"]', { timeout: 15000 }).click();
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.chooseSource("dlna-mode");
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find(`button[aria-label="Set up ${name}"]`).length) {

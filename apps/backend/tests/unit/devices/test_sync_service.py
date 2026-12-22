@@ -14,6 +14,7 @@ from opencloudtouch.discovery import DiscoveredDevice
 
 # Preserve the real implementation before the autouse fixture patches it.
 original_fetch_capabilities = DeviceSyncService._fetch_device_capabilities
+original_fetch_marge_uuid = DeviceSyncService._fetch_marge_account_uuid
 
 
 @pytest.fixture
@@ -75,6 +76,16 @@ def mock_device_metadata_queries(monkeypatch):
         "_fetch_marge_account_uuid",
         staticmethod(mock_fetch_marge_uuid),
     )
+
+
+@pytest.mark.asyncio
+async def test_mock_speakers_report_a_fixed_account(monkeypatch):
+    """Mock speakers count as set up, so their DLNA servers can be set up."""
+    from opencloudtouch.devices.services.sync_service import MOCK_MARGE_ACCOUNT_UUID
+
+    monkeypatch.setenv("OCT_MOCK_MODE", "true")
+    assert await original_fetch_marge_uuid("192.168.1.100") == MOCK_MARGE_ACCOUNT_UUID
+    assert MOCK_MARGE_ACCOUNT_UUID
 
 
 @pytest.mark.asyncio
