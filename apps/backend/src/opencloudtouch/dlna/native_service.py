@@ -49,7 +49,8 @@ async def live_account(device: Device) -> str | None:
     return await check_marge_account_uuid(device.ip, raise_on_error=True)
 
 
-async def stored_account(device: Device) -> str | None:
+# NOSONAR below: async to match the account_reader contract (live_account awaits the speaker).
+async def stored_account(device: Device) -> str | None:  # NOSONAR
     """The account OCT stored for the speaker (mock mode: mock speakers have no /info)."""
     return device.marge_account_uuid
 

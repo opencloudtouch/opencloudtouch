@@ -27,6 +27,7 @@ test("every media server card shows its address and a tag with icon and word", a
   const cards = dialog.locator(".dsl-row");
   // Needs a media server in the network: skipped otherwise.
   await expect(cards.first().or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  // Needs a media server in the network: skipped otherwise.
   test.skip((await cards.count()) === 0, "no media server in the network");
   await expect(dialog.locator(".dsl-loading")).toHaveCount(0, { timeout: 60000 });
 

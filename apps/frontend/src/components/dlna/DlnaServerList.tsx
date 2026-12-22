@@ -158,7 +158,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
         </div>
       )}
       {noAccount && (
-        <div className="wz-status wz-status--warning" id="dsl-no-account" role="status">
+        <output className="wz-status wz-status--warning" id="dsl-no-account">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert(22)}
           </span>
@@ -166,7 +166,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
             <span className="wz-status-title">{t("dlna.servers.noAccountTitle")}</span>
             <span className="wz-status-text">{t("dlna.servers.noAccountText")}</span>
           </div>
-        </div>
+        </output>
       )}
       <ul className="dsl-list">
         {servers.map((s) => {
@@ -176,6 +176,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           const openable = state === "ready" && s.discovered;
           // The search may still find it: removable only once the search ended without it.
           const pending = searching && !s.discovered;
+          const tone = !pending && TAG[state].tone ? ` ui-badge--${TAG[state].tone}` : "";
           return (
             <li key={s.server_id} className="dsl-row" data-state={pending ? "searching" : state}>
               <div className="dsl-head">
@@ -189,9 +190,7 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
                   </span>
                   <span className="dsl-meta">
                     {s.host && <span className="dsl-host ui-small">{s.host}</span>}
-                    <span
-                      className={`dsl-state ui-badge ${!pending && TAG[state].tone ? `ui-badge--${TAG[state].tone}` : ""}`}
-                    >
+                    <span className={"dsl-state ui-badge" + tone}>
                       {!pending && TAG[state].icon && (
                         <span className="ui-badge-icon" aria-hidden="true">
                           {TAG[state].icon(14)}

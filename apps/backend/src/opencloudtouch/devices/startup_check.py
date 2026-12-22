@@ -136,7 +136,9 @@ class StartupCheck:
     @staticmethod
     async def _determine_status(marge_url: str) -> str | None:
         """Determine setup_status from margeURL value."""
-        from opencloudtouch.devices.marge_url import points_at_this_oct  # import cycle
+        from opencloudtouch.devices.marge_url import (
+            points_at_this_oct,
+        )  # local import: breaks a cycle
 
         if await points_at_this_oct(marge_url):
             return "configured"

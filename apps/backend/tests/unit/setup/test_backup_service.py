@@ -480,5 +480,6 @@ class TestBackupNamesWithTime:
 
         commands = [c[0][0] for c in mock_ssh.execute.await_args_list]
         assert not any("tar cf" in c for c in commands)
-        assert results and all(not r.success for r in results)
+        assert results
+        assert all((not r.success for r in results))
         assert "already exists" in results[0].error

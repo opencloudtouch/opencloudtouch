@@ -53,10 +53,11 @@
 .bk-notice div span {
   color: var(--color-text-secondary);
 }
-.bk-notice[role="status"] {
+/* a success result is an <output> (implicit role=status); an error result is role=alert */
+output.bk-notice {
   border-color: var(--color-success);
 }
-.bk-notice[role="status"] > span:first-child {
+output.bk-notice > span:first-child {
   color: var(--color-success);
 }
 .bk-notice--error {

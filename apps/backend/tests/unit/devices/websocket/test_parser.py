@@ -393,14 +393,16 @@ def test_now_playing_reads_track_position_and_duration():
     """``<time total="…">position</time>`` of a media server track (W11)."""
     xml = NOW_PLAYING_XML.replace("<art>", '<time total="245">12</time><art>')
     event = parse_event(xml)
-    assert event is not None and event.now_playing is not None
+    assert event is not None
+    assert event.now_playing is not None
     assert event.now_playing.position == 12
     assert event.now_playing.duration == 245
 
 
 def test_now_playing_without_time_has_no_position():
     event = parse_event(NOW_PLAYING_XML)
-    assert event is not None and event.now_playing is not None
+    assert event is not None
+    assert event.now_playing is not None
     assert event.now_playing.position is None
     assert event.now_playing.duration is None
 
@@ -496,4 +498,7 @@ def test_wave_console_source_is_local_without_track_fields():
     np = event.now_playing
     assert np is not None
     assert np.source == "LOCAL"
-    assert (np.station_name, np.track, np.artist, np.album) == (None,) * 4
+    assert np.station_name is None
+    assert np.track is None
+    assert np.artist is None
+    assert np.album is None

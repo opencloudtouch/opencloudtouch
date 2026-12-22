@@ -176,7 +176,8 @@ def test_clock_month_is_zero_based():
         'dayOfWeek="1" hour="7" minute="0" second="0" /></clockTime>'
     )
     time = parse_clock_time(xml)
-    assert time is not None and time.local == "2026-01-05T07:00:00"
+    assert time is not None
+    assert time.local == "2026-01-05T07:00:00"
 
 
 # --- support / values from the probe answers --------------------------------
@@ -201,10 +202,14 @@ def _st30_answers() -> dict[str, str | None]:
 
 def test_support_of_a_speaker_with_display():
     support = build_support(_st30_answers())
-    assert support.language and support.clock_display and support.clock_time
-    assert support.auto_standby and support.bluetooth
+    assert support.language
+    assert support.clock_display
+    assert support.clock_time
+    assert support.auto_standby
+    assert support.bluetooth
     assert support.bass == LevelRange(minimum=-9, maximum=0, default=0)
-    assert support.balance is None and support.treble is None
+    assert support.balance is None
+    assert support.treble is None
     assert support.audio_modes == []
 
 
@@ -235,8 +240,10 @@ def test_a_soundbar_shows_tone_controls_instead_of_the_plain_bass():
     }
     support = build_support(answers)
     assert support.bass is None
-    assert support.tone_bass is not None and support.treble is not None
-    assert support.center_level is not None and support.surround_level is not None
+    assert support.tone_bass is not None
+    assert support.treble is not None
+    assert support.center_level is not None
+    assert support.surround_level is not None
     assert support.audio_modes == ["AUDIO_MODE_DIALOG", "AUDIO_MODE_NORMAL"]
     assert support.balance is not None
     values = build_values(
@@ -277,7 +284,8 @@ def test_values_of_a_speaker_with_display():
 def test_unreadable_values_stay_empty():
     support = build_support(_st30_answers())
     values = build_values(support, {})
-    assert values.language is None and values.clock_display is None
+    assert values.language is None
+    assert values.clock_display is None
 
 
 # --- HTTP client --------------------------------------------------------------
@@ -309,16 +317,18 @@ async def test_probe_reads_only():
 @respx.mock
 async def test_probe_of_an_unreachable_speaker_raises():
     respx.get(url__startswith=BASE).mock(side_effect=httpx.ConnectError("down"))
+    client = HttpSpeakerSettingsClient(IP)
     with pytest.raises(DeviceConnectionError):
-        await HttpSpeakerSettingsClient(IP).probe()
+        await client.probe()
 
 
 @respx.mock
 async def test_probe_checks_reachability_first_and_stops_when_it_fails():
     info = respx.get(f"{BASE}/info").mock(side_effect=httpx.ConnectTimeout("t"))
     others = respx.get(url__regex=rf"^{BASE}/(?!info$).*").respond(200, text="<x/>")
+    client = HttpSpeakerSettingsClient(IP)
     with pytest.raises(DeviceConnectionError):
-        await HttpSpeakerSettingsClient(IP).probe()
+        await client.probe()
     assert info.called
     assert not others.called
 
@@ -336,7 +346,8 @@ async def test_one_endpoint_that_times_out_is_not_supported_the_rest_is_found(ca
     assert support.bass is not None
     assert support.bluetooth is True
     log = caplog.text
-    assert "/clockTime" in log and "ReadTimeout" in log
+    assert "/clockTime" in log
+    assert "ReadTimeout" in log
     assert "http://" not in log
 
 
@@ -358,8 +369,9 @@ async def test_a_speaker_that_goes_offline_during_the_probe_is_unreachable():
         side_effect=[httpx.Response(200, text=INFO), httpx.ConnectError("gone")]
     )
     respx.get(f"{BASE}/language").mock(side_effect=httpx.ConnectError("gone"))
+    client = HttpSpeakerSettingsClient(IP)
     with pytest.raises(DeviceConnectionError):
-        await HttpSpeakerSettingsClient(IP).probe()
+        await client.probe()
 
 
 @respx.mock
@@ -383,7 +395,8 @@ async def test_endpoints_not_in_supported_urls_are_not_asked(caplog):
     ):
         assert not routes[path].called, path
         assert path in caplog.text
-    assert support.balance is None and support.treble is None
+    assert support.balance is None
+    assert support.treble is None
     assert support.bass is not None
 
 
@@ -424,8 +437,10 @@ async def test_read_leaves_a_timed_out_value_empty_while_the_speaker_answers():
 @respx.mock
 async def test_read_of_an_unreachable_speaker_raises():
     respx.get(url__startswith=BASE).mock(side_effect=httpx.ConnectError("down"))
+    client = HttpSpeakerSettingsClient(IP)
+    support = SettingsSupport(language=True)
     with pytest.raises(DeviceConnectionError):
-        await HttpSpeakerSettingsClient(IP).read(SettingsSupport(language=True))
+        await client.read(support)
 
 
 @respx.mock
@@ -437,7 +452,8 @@ async def test_read_asks_only_supported_endpoints():
     clock = respx.get(f"{BASE}/clockDisplay")
     values = await HttpSpeakerSettingsClient(IP).read(SettingsSupport(language=True))
     assert values.language == 2
-    assert language.called and not clock.called
+    assert language.called
+    assert not clock.called
     assert (
         await HttpSpeakerSettingsClient(IP).read(SettingsSupport())
     ).language is None
@@ -473,7 +489,8 @@ async def test_writes_send_the_speakers_xml():
     )
     await client.set_level("treble", 0)
     sent = tone.calls.last.request.content.decode()
-    assert '<bass value="25" />' in sent and '<treble value="0" />' in sent
+    assert '<bass value="25" />' in sent
+    assert '<treble value="0" />' in sent
 
     respx.get(f"{BASE}/audioproductlevelcontrols").mock(
         return_value=httpx.Response(200, text=LEVELS)
@@ -493,9 +510,8 @@ async def test_writes_send_the_speakers_xml():
     dsp = respx.post(f"{BASE}/audiodspcontrols").mock(return_value=httpx.Response(200))
     await client.set_audio_mode("AUDIO_MODE_DIALOG")
     sent = dsp.calls.last.request.content.decode()
-    assert (
-        'audiomode="AUDIO_MODE_DIALOG"' in sent and 'videosyncaudiodelay="10"' in sent
-    )
+    assert 'audiomode="AUDIO_MODE_DIALOG"' in sent
+    assert 'videosyncaudiodelay="10"' in sent
 
     respx.get(f"{BASE}/clockDisplay").mock(
         return_value=httpx.Response(200, text=CLOCK_DISPLAY)
@@ -512,7 +528,8 @@ async def test_writes_send_the_speakers_xml():
     )
     await client.enter_bluetooth_pairing()
     await client.clear_bluetooth_paired()
-    assert pairing.called and clear.called
+    assert pairing.called
+    assert clear.called
 
 
 @respx.mock
@@ -522,23 +539,26 @@ async def test_a_rejected_write_raises_with_the_speakers_error():
             500, text='<errors><error value="1019" name="CLIENT_XML_ERROR" /></errors>'
         )
     )
+    client = HttpSpeakerSettingsClient(IP)
     with pytest.raises(DeviceCommandRejectedError) as raised:
-        await HttpSpeakerSettingsClient(IP).set_language(99)
+        await client.set_language(99)
     assert raised.value.error_value == "1019"
 
 
 @respx.mock
 async def test_clock_display_needs_a_readable_config():
     respx.get(f"{BASE}/clockDisplay").mock(return_value=httpx.Response(404))
+    client = HttpSpeakerSettingsClient(IP)
     with pytest.raises(DeviceCommandRejectedError):
-        await HttpSpeakerSettingsClient(IP).set_clock_display(True, None)
+        await client.set_clock_display(True, None)
 
 
 @respx.mock
 async def test_an_unreachable_speaker_on_write_raises_connection_error():
     respx.post(f"{BASE}/language").mock(side_effect=httpx.ConnectTimeout("t"))
+    client = HttpSpeakerSettingsClient(IP)
     with pytest.raises(DeviceConnectionError):
-        await HttpSpeakerSettingsClient(IP).set_language(2)
+        await client.set_language(2)
 
 
 # --- mock mode ----------------------------------------------------------------
@@ -550,10 +570,12 @@ async def test_mock_client_follows_the_model(monkeypatch):
     st10 = get_settings_client("10.0.0.1", "SoundTouch 10")
     assert isinstance(st10, MockSpeakerSettingsClient)
     support = await st10.probe()
-    assert support.clock_display is False and support.balance is None
+    assert support.clock_display is False
+    assert support.balance is None
     bar = get_settings_client("10.0.0.2", "SoundTouch 300")
     bar_support = await bar.probe()
-    assert bar_support.bass is None and bar_support.audio_modes
+    assert bar_support.bass is None
+    assert bar_support.audio_modes
     await bar.set_level("treble", 25)
     await bar.set_audio_mode("AUDIO_MODE_DIALOG")
     await bar.set_language(5)
@@ -567,7 +589,8 @@ async def test_mock_client_follows_the_model(monkeypatch):
         "AUDIO_MODE_DIALOG",
         5,
     )
-    assert values.auto_standby is False and values.clock_time is None
+    assert values.auto_standby is False
+    assert values.clock_time is None
     st30 = get_settings_client("10.0.0.3", "SoundTouch 30")
     st30_values = await st30.read(await st30.probe())
     assert st30_values.clock_time is not None

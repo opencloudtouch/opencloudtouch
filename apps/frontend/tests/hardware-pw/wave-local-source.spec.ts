@@ -19,6 +19,7 @@ test("the device page names the console's own source", async ({ page, request })
   const playing = await (
     await request.get(`${oct}/api/devices/${encodeURIComponent(deviceId)}/now-playing`)
   ).json();
+  // Needs a CD playing on the Wave console: skipped otherwise.
   test.skip(playing?.source !== "LOCAL", "start a CD on the Wave console first");
 
   await page.goto(`${oct}/?device=${encodeURIComponent(deviceId)}`);

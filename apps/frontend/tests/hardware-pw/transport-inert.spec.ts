@@ -19,6 +19,7 @@ test.skip(!oct || !deviceId, "needs CYPRESS_OCT_URL and CYPRESS_HW_DEVICE_ID");
 
 test("the playback keys are inert on AUX and Bluetooth", async ({ page, request }) => {
   const playing = await (await request.get(`${device}/now-playing`)).json();
+  // Needs AUX or Bluetooth selected on the speaker: skipped otherwise.
   test.skip(!["AUX", "BLUETOOTH"].includes(playing?.source), "select AUX or Bluetooth first");
 
   await page.goto(`${oct}/?device=${encodeURIComponent(deviceId)}`);

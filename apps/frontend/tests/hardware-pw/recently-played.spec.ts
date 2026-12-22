@@ -22,6 +22,7 @@ test("a tapped recent plays and is marked as playing", async ({ page, request })
     await request.get(`${device}/recents`)
   ).json();
   const playable = recents.filter((r) => r.playable);
+  // Needs two playable recents (play two presets first): skipped otherwise.
   test.skip(playable.length < 2, "needs two playable recents: play two presets first");
   const target = playable[1]?.name ?? "";
 

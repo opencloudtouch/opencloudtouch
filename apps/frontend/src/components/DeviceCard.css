@@ -446,7 +446,9 @@
   flex: none;
   gap: var(--space-xs);
 }
-.dv-sync [role="status"] {
+/* the result line: an <output> (implicit role=status), inline by default */
+.dv-sync-status {
+  display: block;
   align-self: stretch;
 }
 .dv-sync-retry {

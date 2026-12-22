@@ -50,7 +50,9 @@ def oct_base_url() -> str:
     return legacy_base_url()
 
 
-async def bind_request_base(request: Request) -> None:
+# NOSONAR below: must stay async; FastAPI runs sync dependencies in a worker thread,
+# where the ContextVar would be set in a copied context the request never sees.
+async def bind_request_base(request: Request) -> None:  # NOSONAR
     """Router dependency: remember the address a speaker used to reach OCT."""
     netloc = request.url.netloc
     _request_netloc.set(netloc if _NETLOC_RE.match(netloc) else None)

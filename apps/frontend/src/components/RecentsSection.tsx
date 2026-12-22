@@ -138,10 +138,10 @@ export default function RecentsSection({
       )}
 
       {!failed && recents === null && (
-        <div className="rp-loading" role="status">
+        <output className="rp-loading">
           <span className="spinner-small rp-loading-spinner" aria-hidden="true" />
           {t("common.loading")}
-        </div>
+        </output>
       )}
 
       {!failed && recents?.length === 0 && (

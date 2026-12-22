@@ -69,14 +69,9 @@ function SummaryRow({
         </span>
       </button>
       {open && (
-        <div
-          className="al-panel"
-          id={`${baseId}-panel`}
-          role="group"
-          aria-labelledby={`${baseId}-label`}
-        >
+        <fieldset className="al-panel" id={`${baseId}-panel`} aria-labelledby={`${baseId}-label`}>
           {children}
-        </div>
+        </fieldset>
       )}
     </div>
   );
@@ -486,9 +481,8 @@ export default function AlarmEditor({
         <>
           <hr className="al-divider" />
           {confirming ? (
-            <div
+            <fieldset
               className="al-confirm"
-              role="group"
               aria-labelledby={`${confirmId}-title`}
               aria-describedby={`${confirmId}-text`}
               data-testid="alarm-delete-confirm"
@@ -530,7 +524,7 @@ export default function AlarmEditor({
                   {t("alarms.deleteConfirm")}
                 </button>
               </div>
-            </div>
+            </fieldset>
           ) : (
             <button
               type="button"

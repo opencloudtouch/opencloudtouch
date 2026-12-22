@@ -88,7 +88,7 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
       )}
 
       {phase === "done" && (
-        <div className="wz-status wz-status--success" role="status">
+        <output className="wz-status wz-status--success">
           <span className="wz-icon" aria-hidden="true">
             {Icon.CircleCheck(22)}
           </span>
@@ -96,11 +96,11 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
             <span className="wz-status-title">{t("restartPage.doneTitle")}</span>
             <span className="wz-status-text">{t("restartPage.doneText")}</span>
           </div>
-        </div>
+        </output>
       )}
 
       {phase === "timeout" && (
-        <div className="wz-status wz-status--warning" role="status">
+        <output className="wz-status wz-status--warning">
           <span className="wz-icon" aria-hidden="true">
             {Icon.Alert(22)}
           </span>
@@ -108,7 +108,7 @@ export default function DeviceRestart({ devices }: Readonly<{ devices: Device[] 
             <span className="wz-status-title">{t("restartPage.timeoutTitle")}</span>
             <span className="wz-status-text">{t("restartPage.timeoutText")}</span>
           </div>
-        </div>
+        </output>
       )}
 
       {phase === "error" && (

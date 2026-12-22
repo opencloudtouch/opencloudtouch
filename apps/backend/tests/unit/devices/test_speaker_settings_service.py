@@ -142,7 +142,8 @@ async def test_the_support_is_probed_once_and_stored(service, client, repo):
     second = await service.get("A")
     assert client.probes == 1
     assert first.support == SUPPORT == second.support
-    assert first.reachable and first.values.language == 2
+    assert first.reachable
+    assert first.values.language == 2
     assert (await repo.get("A")).probed_at == NOW
 
 

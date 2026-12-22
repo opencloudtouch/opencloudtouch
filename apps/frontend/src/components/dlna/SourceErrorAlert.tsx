@@ -46,10 +46,12 @@ export default function SourceErrorAlert({
   const lost = name === "MEDIA_SERVER_LOST";
   const key = lost ? "serverLost" : (KEYS[code] ?? "generic");
   const warning = !lost && WARNING.has(code);
+  // A warning is a polite <output> (implicit role=status); an error interrupts (role=alert)
+  const Box = warning ? "output" : "div";
   return (
-    <div
+    <Box
       className={`wz-status wz-status--${warning ? "warning" : "error"}`}
-      role={warning ? "status" : "alert"}
+      role={warning ? undefined : "alert"}
       data-testid="source-error"
     >
       <span className="wz-icon" aria-hidden="true">
@@ -75,6 +77,6 @@ export default function SourceErrorAlert({
       >
         {Icon.X(18)}
       </button>
-    </div>
+    </Box>
   );
 }

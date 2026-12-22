@@ -232,25 +232,47 @@ class RestoreService:
 
         return None
 
+    async def _empty_scan_result(self, device_ip: str) -> BackupScanResult:
+        """Scan result without backup files: USB stick missing or just empty."""
+        async with ssh_operation(device_ip, "check-usb") as ssh:
+            result = await ssh.execute("ls -d /media/sda1 2>/dev/null")
+            usb_mounted = result.exit_code == 0 and bool(result.output.strip())
+
+        if not usb_mounted:
+            return BackupScanResult(
+                usb_mounted=False,
+                error="USB stick not detected at /media/sda1. Please insert USB stick and try again.",
+            )
+        return BackupScanResult(
+            usb_mounted=True,
+            error="No backup files found in /media/sda1/oct-backup/.",
+        )
+
+    async def _validate_choosable_sets(
+        self, device_ip: str, sets: list[BackupSet], selected: BackupSet
+    ) -> None:
+        """Validate the archives of the sets the user can choose for the selected device."""
+        choosable = [selected]
+        if not selected.is_legacy:
+            choosable = [s for s in sets if s.device_id == selected.device_id]
+        async with ssh_operation(device_ip, "validate-archives") as ssh:
+            for backup_set in choosable:
+                has_config_archive = any(
+                    f.volume_type == "config" for f in backup_set.files
+                )
+                for file_info in backup_set.files:
+                    # the restore reads the small config archive instead of the rootfs archive, so
+                    # the 140 MB rootfs archive is not listed (about 30 s) when a config archive exists
+                    if file_info.volume_type == "rootfs" and has_config_archive:
+                        continue
+                    await self._validate_archive(ssh, file_info)
+
     async def scan_backups(self, device_ip: str, device_id: str) -> BackupScanResult:
         """Scan USB stick for backup files and auto-select matching set."""
         files = await self._find_usb_backups(device_ip)
 
         if not files:
-            # Determine if USB not mounted or just empty
-            async with ssh_operation(device_ip, "check-usb") as ssh:
-                result = await ssh.execute("ls -d /media/sda1 2>/dev/null")
-                usb_mounted = result.exit_code == 0 and bool(result.output.strip())
-
-            if not usb_mounted:
-                return BackupScanResult(
-                    usb_mounted=False,
-                    error="USB stick not detected at /media/sda1. Please insert USB stick and try again.",
-                )
-            return BackupScanResult(
-                usb_mounted=True,
-                error="No backup files found in /media/sda1/oct-backup/.",
-            )
+            return await self._empty_scan_result(device_ip)
 
         sets = self._group_into_sets(files)
 
@@ -259,20 +281,7 @@ class RestoreService:
         # Validate only the archives the user can choose to restore: the sets of the selected device
         # (each check lists a whole archive on the slow device CPU), so other devices' sets are not read.
         if selected is not None:
-            choosable = [selected]
-            if not selected.is_legacy:
-                choosable = [s for s in sets if s.device_id == selected.device_id]
-            async with ssh_operation(device_ip, "validate-archives") as ssh:
-                for backup_set in choosable:
-                    has_config_archive = any(
-                        f.volume_type == "config" for f in backup_set.files
-                    )
-                    for file_info in backup_set.files:
-                        # the restore reads the small config archive instead of the rootfs archive, so
-                        # the 140 MB rootfs archive is not listed (about 30 s) when a config archive exists
-                        if file_info.volume_type == "rootfs" and has_config_archive:
-                            continue
-                        await self._validate_archive(ssh, file_info)
+            await self._validate_choosable_sets(device_ip, sets, selected)
 
         error = None
         if selected is None:

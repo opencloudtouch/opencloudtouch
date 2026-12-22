@@ -58,34 +58,51 @@ _LEVELS = {
     "surround_level": "rearSurroundSpeakersLevel",
 }
 
+# Speaker endpoints (local API, port 8090)
+CAPABILITIES_PATH = "/capabilities"
+SUPPORTED_URLS_PATH = "/supportedURLs"
+LANGUAGE_PATH = "/language"
+CLOCK_DISPLAY_PATH = "/clockDisplay"
+CLOCK_TIME_PATH = "/clockTime"
+SYSTEM_TIMEOUT_PATH = "/systemtimeout"
+BASS_PATH = "/bass"
+BASS_CAPABILITIES_PATH = "/bassCapabilities"
+BALANCE_PATH = "/balance"
+TONE_CONTROLS_PATH = "/audioproducttonecontrols"
+LEVEL_CONTROLS_PATH = "/audioproductlevelcontrols"
+DSP_CONTROLS_PATH = "/audiodspcontrols"
+BLUETOOTH_INFO_PATH = "/bluetoothInfo"
+ENTER_PAIRING_PATH = "/enterBluetoothPairing"
+CLEAR_PAIRED_PATH = "/clearBluetoothPaired"
+
 # Endpoints asked at the same time; the speaker's embedded web server is small
 MAX_PARALLEL_REQUESTS = 2
 # The endpoint that decides whether the speaker answers at all
 REACHABILITY_PATH = "/info"
 PROBE_PATHS = (
-    "/capabilities",
-    "/supportedURLs",
-    "/language",
-    "/clockDisplay",
-    "/clockTime",
-    "/systemtimeout",
-    "/bassCapabilities",
-    "/balance",
-    "/audioproducttonecontrols",
-    "/audioproductlevelcontrols",
-    "/audiodspcontrols",
-    "/bluetoothInfo",
+    CAPABILITIES_PATH,
+    SUPPORTED_URLS_PATH,
+    LANGUAGE_PATH,
+    CLOCK_DISPLAY_PATH,
+    CLOCK_TIME_PATH,
+    SYSTEM_TIMEOUT_PATH,
+    BASS_CAPABILITIES_PATH,
+    BALANCE_PATH,
+    TONE_CONTROLS_PATH,
+    LEVEL_CONTROLS_PATH,
+    DSP_CONTROLS_PATH,
+    BLUETOOTH_INFO_PATH,
 )
 # Probe endpoint -> the entry of /supportedURLs it needs. bosesoundtouchapi checks the same
 # entries before it calls these endpoints; when the speaker's list is readable and lacks the
 # entry, the endpoint is not asked (models without it may hang instead of answering 404).
 _LISTED_AS = {
-    "/bassCapabilities": "/bass",
-    "/balance": "/balance",
-    "/audioproducttonecontrols": "/audioproducttonecontrols",
-    "/audioproductlevelcontrols": "/audioproductlevelcontrols",
-    "/audiodspcontrols": "/audiodspcontrols",
-    "/bluetoothInfo": "/enterBluetoothPairing",
+    BASS_CAPABILITIES_PATH: BASS_PATH,
+    BALANCE_PATH: BALANCE_PATH,
+    TONE_CONTROLS_PATH: TONE_CONTROLS_PATH,
+    LEVEL_CONTROLS_PATH: LEVEL_CONTROLS_PATH,
+    DSP_CONTROLS_PATH: DSP_CONTROLS_PATH,
+    BLUETOOTH_INFO_PATH: ENTER_PAIRING_PATH,
 }
 
 
@@ -514,36 +531,37 @@ class HttpSpeakerSettingsClient(SpeakerSettingsClient):
         return build_values(support, await self._gets(paths, {}))
 
     async def set_language(self, value: int) -> None:
-        await self._send("/language", f"<sysLanguage>{value}</sysLanguage>")
+        await self._send(LANGUAGE_PATH, f"<sysLanguage>{value}</sysLanguage>")
 
     async def set_clock_display(
         self, enabled: bool | None, fmt: ClockFormat | None
     ) -> None:
-        current = parse_clock_display(await self._read_one("/clockDisplay"))
+        current = parse_clock_display(await self._read_one(CLOCK_DISPLAY_PATH))
         if current is None:
             raise DeviceCommandRejectedError(self.ip, "clockDisplay not readable")
         await self._send(
-            "/clockDisplay", clock_display_body(current.attributes, enabled, fmt)
+            CLOCK_DISPLAY_PATH, clock_display_body(current.attributes, enabled, fmt)
         )
 
     async def set_auto_standby(self, enabled: bool) -> None:
         value = "true" if enabled else "false"
         await self._send(
-            "/systemtimeout",
+            SYSTEM_TIMEOUT_PATH,
             f"<systemtimeout><powersaving_enabled>{value}</powersaving_enabled></systemtimeout>",
         )
 
     async def set_level(self, control: LevelControl, value: int) -> None:
         if control == "bass":
-            await self._send("/bass", f"<bass>{value}</bass>")
+            await self._send(BASS_PATH, f"<bass>{value}</bass>")
         elif control == "balance":
             await self._send(
-                "/balance", f"<balance><targetBalance>{value}</targetBalance></balance>"
+                BALANCE_PATH,
+                f"<balance><targetBalance>{value}</targetBalance></balance>",
             )
         elif control in _TONE:
-            await self._set_pair("/audioproducttonecontrols", _TONE, control, value)
+            await self._set_pair(TONE_CONTROLS_PATH, _TONE, control, value)
         else:
-            await self._set_pair("/audioproductlevelcontrols", _LEVELS, control, value)
+            await self._set_pair(LEVEL_CONTROLS_PATH, _LEVELS, control, value)
 
     async def _set_pair(
         self, path: str, names: dict[str, str], control: str, value: int
@@ -559,49 +577,47 @@ class HttpSpeakerSettingsClient(SpeakerSettingsClient):
         await self._send(path, f"<{tag}>{inner}</{tag}>")
 
     async def set_audio_mode(self, mode: str) -> None:
-        current = parse_audio_dsp(await self._read_one("/audiodspcontrols"))
+        current = parse_audio_dsp(await self._read_one(DSP_CONTROLS_PATH))
         attributes = {"audiomode": mode}
         delay = (
             None if current is None else current.attributes.get("videosyncaudiodelay")
         )
         if delay is not None:
             attributes["videosyncaudiodelay"] = delay
-        await self._send(
-            "/audiodspcontrols", f"<audiodspcontrols{_attrs(attributes)} />"
-        )
+        await self._send(DSP_CONTROLS_PATH, f"<audiodspcontrols{_attrs(attributes)} />")
 
     async def enter_bluetooth_pairing(self) -> None:
-        await self._send("/enterBluetoothPairing")
+        await self._send(ENTER_PAIRING_PATH)
 
     async def clear_bluetooth_paired(self) -> None:
-        await self._send("/clearBluetoothPaired")
+        await self._send(CLEAR_PAIRED_PATH)
 
 
 def build_support(bodies: dict[str, str | None]) -> SettingsSupport:
     """The support of a speaker from the answers of the read-only probe."""
-    flags = parse_capability_flags(bodies.get("/capabilities"))
-    urls = parse_supported_urls(bodies.get("/supportedURLs"))
-    clock = parse_clock_display(bodies.get("/clockDisplay"))
+    flags = parse_capability_flags(bodies.get(CAPABILITIES_PATH))
+    urls = parse_supported_urls(bodies.get(SUPPORTED_URLS_PATH))
+    clock = parse_clock_display(bodies.get(CLOCK_DISPLAY_PATH))
     clock_display = clock is not None and flags.get("clockDisplay", True)
-    timeout = parse_system_timeout(bodies.get("/systemtimeout"))
-    tone = parse_control_levels(bodies.get("/audioproducttonecontrols"), _TONE)
-    levels = parse_control_levels(bodies.get("/audioproductlevelcontrols"), _LEVELS)
-    balance, _ = parse_balance(bodies.get("/balance"))
-    dsp = parse_audio_dsp(bodies.get("/audiodspcontrols"))
-    bluetooth = bodies.get("/bluetoothInfo") is not None and (
-        urls is None or "/enterBluetoothPairing" in urls
+    timeout = parse_system_timeout(bodies.get(SYSTEM_TIMEOUT_PATH))
+    tone = parse_control_levels(bodies.get(TONE_CONTROLS_PATH), _TONE)
+    levels = parse_control_levels(bodies.get(LEVEL_CONTROLS_PATH), _LEVELS)
+    balance, _ = parse_balance(bodies.get(BALANCE_PATH))
+    dsp = parse_audio_dsp(bodies.get(DSP_CONTROLS_PATH))
+    bluetooth = bodies.get(BLUETOOTH_INFO_PATH) is not None and (
+        urls is None or ENTER_PAIRING_PATH in urls
     )
     return SettingsSupport(
-        language=parse_language(bodies.get("/language")) is not None,
+        language=parse_language(bodies.get(LANGUAGE_PATH)) is not None,
         clock_display=clock_display,
         clock_time=clock_display
-        and parse_clock_time(bodies.get("/clockTime")) is not None,
+        and parse_clock_time(bodies.get(CLOCK_TIME_PATH)) is not None,
         auto_standby=timeout is not None and flags.get("disablePowerSaving", True),
         # A soundbar's tone controls carry its bass; one bass control, not two
         bass=(
             None
             if "tone_bass" in tone
-            else parse_bass_capabilities(bodies.get("/bassCapabilities"))
+            else parse_bass_capabilities(bodies.get(BASS_CAPABILITIES_PATH))
         ),
         balance=balance,
         treble=tone["treble"][0] if "treble" in tone else None,
@@ -617,7 +633,7 @@ def build_support(bodies: dict[str, str | None]) -> SettingsSupport:
 
 def _not_listed(bodies: dict[str, str | None]) -> dict[str, str]:
     """Probe endpoints a readable /supportedURLs does not list (path -> reason)."""
-    urls = parse_supported_urls(bodies.get("/supportedURLs"))
+    urls = parse_supported_urls(bodies.get(SUPPORTED_URLS_PATH))
     if urls is None:
         return {}
     return {
@@ -629,29 +645,29 @@ def _not_listed(bodies: dict[str, str | None]) -> dict[str, str]:
 
 def _supported_names(support: SettingsSupport) -> list[str]:
     """Names of the settings the speaker has, for the log."""
-    return [name for name, value in support if value]
+    return [name for name in type(support).model_fields if getattr(support, name)]
 
 
 def _paths_for(support: SettingsSupport) -> list[str]:
     paths = []
     if support.language:
-        paths.append("/language")
+        paths.append(LANGUAGE_PATH)
     if support.clock_display:
-        paths.append("/clockDisplay")
+        paths.append(CLOCK_DISPLAY_PATH)
     if support.clock_time:
-        paths.append("/clockTime")
+        paths.append(CLOCK_TIME_PATH)
     if support.auto_standby:
-        paths.append("/systemtimeout")
+        paths.append(SYSTEM_TIMEOUT_PATH)
     if support.bass:
-        paths.append("/bass")
+        paths.append(BASS_PATH)
     if support.balance:
-        paths.append("/balance")
+        paths.append(BALANCE_PATH)
     if support.treble or support.tone_bass:
-        paths.append("/audioproducttonecontrols")
+        paths.append(TONE_CONTROLS_PATH)
     if support.center_level or support.surround_level:
-        paths.append("/audioproductlevelcontrols")
+        paths.append(LEVEL_CONTROLS_PATH)
     if support.audio_modes:
-        paths.append("/audiodspcontrols")
+        paths.append(DSP_CONTROLS_PATH)
     return paths
 
 
@@ -660,35 +676,49 @@ def build_values(
 ) -> SettingsValues:
     """Values of the supported settings from the speaker's answers."""
     values = SettingsValues()
+    _read_system_values(values, support, bodies)
+    _read_audio_values(values, support, bodies)
+    return values
+
+
+def _read_system_values(
+    values: SettingsValues, support: SettingsSupport, bodies: dict[str, str | None]
+) -> None:
+    """Language, clock and auto standby."""
     if support.language:
-        values.language = parse_language(bodies.get("/language"))
+        values.language = parse_language(bodies.get(LANGUAGE_PATH))
     if support.clock_display:
-        clock = parse_clock_display(bodies.get("/clockDisplay"))
+        clock = parse_clock_display(bodies.get(CLOCK_DISPLAY_PATH))
         if clock is not None:
             values.clock_display, values.clock_format = clock.enabled, clock.format
     if support.clock_time:
-        time = parse_clock_time(bodies.get("/clockTime"))
+        time = parse_clock_time(bodies.get(CLOCK_TIME_PATH))
         values.clock_time = None if time is None else time.local
     if support.auto_standby:
-        values.auto_standby = parse_system_timeout(bodies.get("/systemtimeout"))
+        values.auto_standby = parse_system_timeout(bodies.get(SYSTEM_TIMEOUT_PATH))
+
+
+def _read_audio_values(
+    values: SettingsValues, support: SettingsSupport, bodies: dict[str, str | None]
+) -> None:
+    """Bass, balance, tone and level controls and the audio mode."""
     if support.bass:
-        values.bass = parse_bass(bodies.get("/bass"))
+        values.bass = parse_bass(bodies.get(BASS_PATH))
     if support.balance:
-        values.balance = parse_balance(bodies.get("/balance"))[1]
-    tone = parse_control_levels(bodies.get("/audioproducttonecontrols"), _TONE)
+        values.balance = parse_balance(bodies.get(BALANCE_PATH))[1]
+    tone = parse_control_levels(bodies.get(TONE_CONTROLS_PATH), _TONE)
     if support.treble and "treble" in tone:
         values.treble = tone["treble"][1]
     if support.tone_bass and "tone_bass" in tone:
         values.tone_bass = tone["tone_bass"][1]
-    levels = parse_control_levels(bodies.get("/audioproductlevelcontrols"), _LEVELS)
+    levels = parse_control_levels(bodies.get(LEVEL_CONTROLS_PATH), _LEVELS)
     if support.center_level and "center_level" in levels:
         values.center_level = levels["center_level"][1]
     if support.surround_level and "surround_level" in levels:
         values.surround_level = levels["surround_level"][1]
     if support.audio_modes:
-        dsp = parse_audio_dsp(bodies.get("/audiodspcontrols"))
+        dsp = parse_audio_dsp(bodies.get(DSP_CONTROLS_PATH))
         values.audio_mode = None if dsp is None else dsp.mode
-    return values
 
 
 # ---------------------------------------------------------------------------

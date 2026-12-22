@@ -28,6 +28,7 @@ test("the restore wait shows its steps and reports the speaker only after the re
   const card = page.locator(`section[aria-labelledby="bk-${deviceId}"]`);
   const rows = card.getByTestId("backup-row");
   await expect(card).toBeVisible({ timeout: 20000 });
+  // Needs a server backup of this speaker: skipped otherwise.
   test.skip((await rows.count()) === 0, "no backup of this speaker yet");
 
   await rows.first().getByTestId("backup-restore").click();

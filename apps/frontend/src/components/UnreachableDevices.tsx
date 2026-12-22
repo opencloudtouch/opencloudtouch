@@ -28,7 +28,7 @@ export default function UnreachableDevices({ devices }: Readonly<{ devices: Fail
   };
 
   return (
-    <div className="wz-status wz-status--warning ud" role="status" data-test="unreachable-devices">
+    <output className="wz-status wz-status--warning ud" data-test="unreachable-devices">
       <span className="wz-icon" aria-hidden="true">
         {Icon.Alert(22)}
       </span>
@@ -74,6 +74,6 @@ export default function UnreachableDevices({ devices }: Readonly<{ devices: Fail
           })}
         </ul>
       </div>
-    </div>
+    </output>
   );
 }

@@ -145,6 +145,11 @@
 
 /* level stepper: [-] value [+] */
 .ss-stepper {
+  /* <fieldset> reset: semantic group only, no visible box */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -184,6 +189,8 @@
   color: var(--color-success);
 }
 .ss-confirm {
+  /* <fieldset> reset (the box below is its own) */
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);

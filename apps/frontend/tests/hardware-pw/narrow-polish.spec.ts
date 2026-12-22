@@ -71,6 +71,7 @@ test("T129 + T130: cut-off DLNA names have a tooltip, the album button names its
   await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
   await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  // Needs a ready media server in the network: skipped otherwise.
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   await expect(dialog.locator(".dlb-list")).toBeVisible({ timeout: 60000 });

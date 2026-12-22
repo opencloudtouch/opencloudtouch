@@ -27,6 +27,7 @@ test("search hits count, open a folder, back to the results and one level up", a
   const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
   // Needs a ready media server in the network: skipped otherwise.
   await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  // Needs a ready media server in the network: skipped otherwise.
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   const list = dialog.locator(".dlb-list");
@@ -37,6 +38,7 @@ test("search hits count, open a folder, back to the results and one level up", a
   if (await count.count()) await expect(count).toHaveText(/^\d+ von \d+ Einträgen geladen$/);
 
   const library = dialog.getByRole("button", { name: "Ganze Bibliothek" });
+  // Needs the library search switched on: skipped otherwise.
   test.skip((await library.getAttribute("aria-disabled")) === "true", "library search is off");
   await library.click();
   await dialog.getByRole("searchbox").fill("a");
@@ -44,6 +46,7 @@ test("search hits count, open a folder, back to the results and one level up", a
   await expect(dialog.getByText(/^Treffer für „an“: \d+$/)).toBeVisible({ timeout: 60000 });
 
   const folder = dialog.getByRole("button", { name: /^Ordner .+ öffnen$/ }).first();
+  // Needs a folder among the search hits: skipped otherwise.
   test.skip((await folder.count()) === 0, "no folder among the hits");
   await folder.click();
   const back = dialog.getByRole("button", { name: "Suchergebnisse" });

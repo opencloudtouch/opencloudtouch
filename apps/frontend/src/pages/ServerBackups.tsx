@@ -247,13 +247,16 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
         <p className="ui-field-hint" data-testid="backup-create-hint">
           {t("backups.keepHint", { count: KEEP })} {full && t("backups.keepFull")}
         </p>
-        {status && (
-          <div
-            className={`bk-notice${status.ok ? "" : " bk-notice--error"}`}
-            role={status.ok ? "status" : "alert"}
-            data-testid="backup-status"
-          >
-            <span aria-hidden="true">{status.ok ? Icon.CircleCheck(20) : Icon.CircleX(20)}</span>
+        {status?.ok && (
+          // A success is a polite <output> (implicit role=status)
+          <output className="bk-notice" data-testid="backup-status">
+            <span aria-hidden="true">{Icon.CircleCheck(20)}</span>
+            <span>{status.text}</span>
+          </output>
+        )}
+        {status && !status.ok && (
+          <div className="bk-notice bk-notice--error" role="alert" data-testid="backup-status">
+            <span aria-hidden="true">{Icon.CircleX(20)}</span>
             <span>{status.text}</span>
           </div>
         )}
@@ -275,17 +278,17 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
           </output>
         )}
         {wait === "done" && restoredFrom && (
-          <div className="bk-notice" role="status" data-testid="backup-status">
+          <output className="bk-notice" data-testid="backup-status">
             <span aria-hidden="true">{Icon.CircleCheck(20)}</span>
             <div>
               <b>{t("backups.restart.backTitle", { name })}</b>
               <span>{t("backups.restart.backBody", { when: when(restoredFrom) })}</span>
             </div>
-          </div>
+          </output>
         )}
         {wait === "timeout" && (
           <>
-            <div className="wz-status wz-status--warning" role="status" data-testid="backup-status">
+            <output className="wz-status wz-status--warning" data-testid="backup-status">
               <span className="wz-icon" aria-hidden="true">
                 {Icon.Alert(22)}
               </span>
@@ -295,7 +298,7 @@ function DeviceBackups({ deviceId, name }: Readonly<{ deviceId: string; name: st
                 </strong>
                 <p>{t("backups.restart.timeoutBody")}</p>
               </div>
-            </div>
+            </output>
             <button
               type="button"
               className="btn btn-primary"

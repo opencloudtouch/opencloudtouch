@@ -1087,7 +1087,7 @@ describe("DlnaBrowser", () => {
         top = 240;
         await userEvent.click(screen.getByRole("button", { name: "Open folder Mariah Carey" }));
         expect(screen.queryByText("Hero")).not.toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Search results" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Search results" })).toBeInTheDocument();
         resolveFolder(page([track("t2", "Inside")]));
         expect(await screen.findByText("Inside")).toBeInTheDocument();
         expect(

@@ -31,10 +31,12 @@ test("an album of only hi-res FLAC is marked in the list and cannot be played", 
   await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   const open = dialog.getByRole("button", { name: /^.+ öffnen$/ }).first();
   await expect(open.or(dialog.locator(".dsl-empty"))).toBeVisible({ timeout: 60000 });
+  // Needs a ready media server in the network: skipped otherwise.
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   await expect(dialog.locator(".dlb-list")).toBeVisible({ timeout: 60000 });
   const albums = dialog.getByRole("button", { name: "Zu allen Alben" });
+  // Needs a media server with an album view: skipped otherwise.
   test.skip((await albums.count()) === 0, "media server without an album view");
   await albums.click();
   await expect(dialog.locator(".dlb-list")).toBeVisible({ timeout: 60000 });
@@ -47,6 +49,7 @@ test("an album of only hi-res FLAC is marked in the list and cannot be played", 
     .poll(() => marked.count(), { timeout: 60000 })
     .toBeGreaterThan(0)
     .catch(() => undefined);
+  // Needs an album of only hi-res FLAC on the first page: skipped otherwise.
   test.skip((await marked.count()) === 0, "no album of only hi-res FLAC on the first page");
 
   const row = marked.first();

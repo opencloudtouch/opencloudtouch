@@ -35,6 +35,7 @@ test("the gear menu leads to the settings page, a switch is written and read bac
   const probe = await request.post(`${device}/settings/refresh`);
   expect(probe.ok()).toBeTruthy();
   const before = (await probe.json()) as Settings;
+  // Needs a speaker that answers: skipped otherwise.
   test.skip(!before.reachable, "the speaker does not answer");
 
   await page.goto(`${oct}/?device=${encodeURIComponent(deviceId)}`);
@@ -90,6 +91,7 @@ test("a speaker that answers OCT is not shown as unreachable on its settings pag
   test.setTimeout(2 * 60000);
   // the speaker answers OCT's other features
   const playing = await request.get(`${device}/now-playing`);
+  // Needs a speaker that answers at all: skipped otherwise.
   test.skip(!playing.ok(), "the speaker does not answer at all");
 
   // a fresh probe asks the speaker's endpoints one or two at a time
