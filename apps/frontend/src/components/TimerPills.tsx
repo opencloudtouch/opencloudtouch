@@ -74,6 +74,10 @@ function formatClock(ts: number, locale: string): string {
   );
 }
 
+/** A set wake time on the clock: it is stored as "now + seconds" and may land just before the minute. */
+const formatWake = (ts: number, locale: string) =>
+  formatClock(Math.round(ts / MINUTE) * MINUTE, locale);
+
 /** The current time, renewed at each full minute while `active`: the end time shown moves on. */
 function useMinuteClock(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -265,7 +269,7 @@ function PillRow({
         >
           {Icon.Sun(18)}
           <span className="tm-label">
-            {wakeAt === null ? t("timer.wake") : formatClock(wakeAt, i18n.language)}
+            {wakeAt === null ? t("timer.wake") : formatWake(wakeAt, i18n.language)}
           </span>
         </button>
       ) : (
@@ -398,7 +402,7 @@ export default function TimerPills({
       <>
         <p className="tm-legend tm-status" role="timer" data-testid="tm-wake-set">
           {Icon.Sun(16)}
-          {t("timer.onAt", { time: formatClock(wakeAt, i18n.language) })}
+          {t("timer.onAt", { time: formatWake(wakeAt, i18n.language) })}
         </p>
         <div className="tm-actions">
           <button

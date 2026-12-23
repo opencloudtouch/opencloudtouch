@@ -3349,6 +3349,27 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
+### T138 — Wake-Timer: die Pille zeigt genau die gewählte Uhrzeit
+
+| | |
+|---|---|
+| **Was wurde geändert** | OCT speichert den Wake-Timer als „jetzt + Sekunden“; der gespeicherte Zeitpunkt liegt dadurch oft Bruchteile einer Sekunde vor der vollen Minute. Die Pille und „Schaltet um … ein“ runden jetzt auf die nächste Minute. |
+| **Altes Verhalten** | „+“ auf 08:15, dann „Start“: die Pille zeigte manchmal 08:14. |
+| **Vorher** | Ein eingerichteter Lautsprecher, kein Wake-Timer gesetzt. |
+
+**Schritte**
+1. Auf der Geräteseite die Pille „Wake-Timer“ öffnen, „8 Std.“ wählen, einmal „+“ tippen und die angezeigte Uhrzeit merken.
+2. „Start“ tippen.
+3. Die Pille öffnen und „Löschen“ tippen.
+
+**Erwartet**
+- Schritt 2: Die Pille zeigt genau die gemerkte Uhrzeit (eine Viertelstunde, z. B. 08:15), auch nach mehreren Versuchen.
+- Schritt 3: Die Pille zeigt wieder „Wake-Timer“.
+
+**Automatisch:** `apps/frontend/src/components/DeviceTimers.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/wake-timer-panel.spec.ts`.
+
+Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
+
 ## 5. Ausgangszustand wiederherstellen
 
 1. Lautsprecher auf den vorherigen OCT zurückstellen und die Dateien aus der Sicherung

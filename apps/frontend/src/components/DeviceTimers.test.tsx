@@ -219,5 +219,18 @@ describe("DeviceTimers", () => {
       await pass(0);
       expect(screen.getByTestId("tm-wake")).toHaveTextContent(/12:00/);
     });
+
+    it("shows a wake time stored a moment before the full minute as that minute", async () => {
+      vi.setSystemTime(new Date(2026, 11, 13, 10, 0));
+      vi.spyOn(api, "getWakeTimer").mockResolvedValue({
+        device_id: "A",
+        server_time: new Date(2026, 11, 13, 10, 0).toISOString(),
+        // "now + seconds" arrives a fraction of a second early
+        wakes_at: new Date(2026, 11, 13, 12, 14, 59, 400).toISOString(),
+      });
+      renderTimer();
+      await pass(0);
+      expect(screen.getByTestId("tm-wake")).toHaveTextContent(/12:15/);
+    });
   });
 });
