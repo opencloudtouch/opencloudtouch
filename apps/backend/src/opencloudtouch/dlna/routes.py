@@ -71,7 +71,7 @@ class DlnaFolderPlayability(BaseModel):
 
 class DlnaStartFailure(BaseModel):
     # unreadable_listing: the server answers the speaker's own read of the folder
-    # with XML that is not well-formed (speaker error 1621, not reported);
+    # with XML that is not well-formed (the speaker reports no cause);
     # unsupported_flac: only FLAC the speaker cannot play; unknown: neither found.
     cause: Literal["unreadable_listing", "unsupported_flac", "unknown"]
 

@@ -3288,7 +3288,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 | | |
 |---|---|
 | **Was wurde geändert** | Schlägt das Abspielen eines DLNA-Ordners oder -Titels fehl, nennt OCT die 16-Bit/48-kHz-Grenze nur noch, wenn der Lautsprecher einen Decoder- bzw. Formatfehler meldet (1652, 3102, 1604). Meldet er keine Ursache (nur „Quelle nicht verfügbar“) oder kommt nach 20 s keine Rückmeldung, steht dort: „Der Lautsprecher konnte das nicht vom Medienserver laden. Andere Ordner und Titel funktionieren eventuell trotzdem.“ |
-| **Altes Verhalten** | Jeder fehlgeschlagene DLNA-Start zeigte den Formathinweis „…in 16 Bit/48 kHz oder weniger um“, auch bei MP3-Alben. Beispiel: Das Album „Bad“ (nur MP3) scheiterte, weil der Lautsprecher die Antwort des Medienservers nicht lesen konnte (Fehler 1621 im Lautsprecher-Log, nicht nach außen gemeldet). |
+| **Altes Verhalten** | Jeder fehlgeschlagene DLNA-Start zeigte den Formathinweis „…in 16 Bit/48 kHz oder weniger um“, auch bei MP3-Alben. Beispiel: Das Album „Bad“ (nur MP3) scheiterte, weil der Lautsprecher die Antwort des Medienservers nicht lesen konnte. |
 | **Vorher** | Ein eingerichteter Lautsprecher, ein Medienserver mit einem Hi-Res-FLAC-Titel (24 Bit oder 96 kHz) und ein Album, das der Lautsprecher nicht startet, obwohl es nur MP3 enthält (beim Test-Gerbera: „Bad“ unter „Albums“). |
 
 **Schritte**
@@ -3321,7 +3321,7 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 - Schritt 1: Nach etwa 5 s „Wiedergabe nicht möglich“; die Zeile zeigt „Fehlgeschlagen“. Bei „Bad“ steht die Meldung aus T135 (siehe Grenze oben).
 - Schritt 2: Das Album spielt, ohne dass vorher eine Fehlermeldung erscheint.
 
-**Automatisch:** `apps/backend/tests/unit/dlna/test_client.py`, `test_service_start_failure.py`, `test_routes.py`, `apps/frontend/tests/unit/RadioSearch.dlna.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/dlna-start-failure.spec.ts` (braucht `HW_DLNA_BROKEN_ALBUM`: ein Album, dessen Server **jedem** Client ungültiges XML schickt).
+**Automatisch:** `apps/backend/tests/unit/dlna/test_client.py`, `test_service_start_failure.py`, `test_routes.py`, `apps/frontend/tests/unit/RadioSearch.dlna.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/dlna-start-failure.spec.ts` (braucht `HW_DLNA_BROKEN_ALBUM`: der genaue Titel eines Albums, das der Lautsprecher nicht startet, z. B. „Bad“; erwartet die Meldung aus T135 nach höchstens 15 s).
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 

@@ -330,8 +330,8 @@ describe("RadioSearch play mode with DLNA", () => {
     }
   );
 
-  // Measured on an ST10 (2026-12-21): a folder whose server answer the speaker cannot parse
-  // (error 1621, "will not be reported") ends in a bare INVALID_SOURCE: no format is known.
+  // A folder whose server answer the speaker cannot parse ends in a bare INVALID_SOURCE:
+  // no format is known.
   it("does not blame the format when the speaker names no cause", async () => {
     const { rerender } = render(view());
     await openNas();
@@ -347,7 +347,7 @@ describe("RadioSearch play mode with DLNA", () => {
   });
 
   // Measured 2026-12-22: Gerbera 3.3.0 answers the speaker's own read with "&quote;" for a
-  // double quote; the speaker gives up (1621, not reported). OCT asks why after the failure.
+  // double quote; the speaker gives up without a cause. OCT asks why after the failure.
   it.each([
     ["unreadable_listing", "the speaker cannot read"],
     ["unsupported_flac", "16 bit/48 kHz"],

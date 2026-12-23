@@ -90,9 +90,9 @@ class DlnaClient:
     async def speaker_listing_parses(self, server: DlnaServer, object_id: str) -> bool:
         """Whether the speaker can parse the server's first page of a folder.
 
-        Sends the speaker's own request (empty filter, 20 entries; captured from an
-        ST10) and parses the DIDL strictly: a server that answers it with text that
-        is not well-formed XML makes the speaker give up with error 1621. Limit: a
+        Sends the speaker's request (empty filter, 20 entries) and parses the DIDL
+        strictly: a server that answers it with text that is not well-formed XML
+        makes the speaker give up without naming a cause. Limit: a
         server may answer per client; Gerbera 3.3.0 sends ``&quote;`` for a double
         quote only to its "Standard UPnP" profile (the speaker), so OCT sees valid XML. Raises DlnaBrowseError when the
         server does not answer or the SOAP envelope itself is broken.

@@ -565,8 +565,8 @@ class DlnaService:
         """Why the speaker could not start a folder or track, as far as OCT can tell.
 
         unreadable_listing: the server answers the speaker's own read of the folder
-        with XML that is not well-formed (the speaker fails with error 1621, which
-        it does not report); unsupported_flac: only FLAC the speaker cannot play.
+        with XML that is not well-formed (the speaker fails without naming a
+        cause); unsupported_flac: only FLAC the speaker cannot play.
         A track is checked by its folder's listing (assumption: the speaker reads
         the folder of a track it starts) and by its own format.
         """

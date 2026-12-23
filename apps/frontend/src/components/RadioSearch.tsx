@@ -204,8 +204,8 @@ function playMarkOf(play: PlayStatus | null): PlayMark | undefined {
 const FORMAT_CODES = new Set([1604, 1652, 3102]);
 
 /** The message for a failed start: the format limit only when the speaker named the format.
- * A bare INVALID_SOURCE or a timeout names no cause (e.g. error 1621, a server answer the
- * speaker cannot parse, is not reported; measured on an ST10, 2026-12-21). */
+ * A bare INVALID_SOURCE or a timeout names no cause (e.g. a server answer the speaker
+ * cannot parse). */
 function failedStartKey(play: { location?: string }, code: number | undefined): string {
   if (code !== undefined && FORMAT_CODES.has(code)) return "browse.failedFormat";
   return play.location ? "browse.failedDlna" : "browse.failedText";
