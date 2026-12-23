@@ -198,6 +198,16 @@ describe("TimerPills", () => {
     expect(props.onWakeStart).toHaveBeenCalledWith(secondsUntil(7 * 60, NIGHT.getTime()));
   });
 
+  it("+ shows the quarter hour also when the clock stands within a second", () => {
+    // whole seconds to the target round down: the time must not land just before it
+    vi.useFakeTimers({ now: new Date(2030, 0, 1, 9, 54, 30, 600) });
+    renderPills(base());
+    fireEvent.click(screen.getByRole("button", { name: "Wake timer" }));
+    fireEvent.click(screen.getByRole("button", { name: "8 h" }));
+    fireEvent.click(screen.getByRole("button", { name: "+15 min" }));
+    expect(value()).toHaveTextContent("06:00 PM");
+  });
+
   it("deletes a set wake timer and hides the alarm link", () => {
     const props = { ...base(), wakeAt: new Date(2030, 0, 1, 6, 30).getTime() };
     renderPills(props);

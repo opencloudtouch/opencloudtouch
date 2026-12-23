@@ -45,10 +45,15 @@ export function formatCountdown(totalSeconds: number): string {
 
 /** Seconds from `now` until the next occurrence of `minuteOfDay` (today if still ahead, else tomorrow). */
 export function secondsUntil(minuteOfDay: number, now: number = Date.now()): number {
+  return Math.round((nextAt(minuteOfDay, now) - now) / 1000);
+}
+
+/** The instant a time of day next comes round, from `now`: exact, not via rounded seconds. */
+function nextAt(minuteOfDay: number, now: number): number {
   const target = new Date(now);
   target.setHours(Math.floor(minuteOfDay / 60), minuteOfDay % 60, 0, 0);
   if (target.getTime() <= now) target.setDate(target.getDate() + 1);
-  return Math.round((target.getTime() - now) / 1000);
+  return target.getTime();
 }
 
 /** One wake step: the next (+1) or previous (−1) quarter hour, across midnight. */
@@ -64,9 +69,6 @@ const minuteOfDayAt = (ts: number) => {
   const d = new Date(ts);
   return d.getHours() * 60 + d.getMinutes();
 };
-
-/** The instant a time of day next comes round, from `now`. */
-const nextAt = (minuteOfDay: number, now: number) => now + secondsUntil(minuteOfDay, now) * 1000;
 
 function formatClock(ts: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(

@@ -3353,8 +3353,8 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
 | | |
 |---|---|
-| **Was wurde geändert** | OCT speichert den Wake-Timer als „jetzt + Sekunden“; der gespeicherte Zeitpunkt liegt dadurch oft Bruchteile einer Sekunde vor der vollen Minute. Die Pille und „Schaltet um … ein“ runden jetzt auf die nächste Minute. |
-| **Altes Verhalten** | „+“ auf 08:15, dann „Start“: die Pille zeigte manchmal 08:14. |
+| **Was wurde geändert** | OCT speichert den Wake-Timer als „jetzt + Sekunden“; der gespeicherte Zeitpunkt liegt dadurch oft Bruchteile einer Sekunde vor der vollen Minute. Die Pille und „Schaltet um … ein“ runden jetzt auf die nächste Minute. Auch das Einstellfeld rechnet die Uhrzeit nach „+“/„−“ jetzt exakt statt über gerundete Sekunden. |
+| **Altes Verhalten** | „+“ auf 08:15, dann „Start“: die Pille zeigte manchmal 08:14. Schon das Einstellfeld zeigte nach „+“ manchmal 17:59 statt 18:00. |
 | **Vorher** | Ein eingerichteter Lautsprecher, kein Wake-Timer gesetzt. |
 
 **Schritte**
@@ -3363,10 +3363,11 @@ Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 3. Die Pille öffnen und „Löschen“ tippen.
 
 **Erwartet**
+- Schritt 1: Nach „+“ zeigt das Feld eine Viertelstunde (:00, :15, :30 oder :45), nie eine Minute davor.
 - Schritt 2: Die Pille zeigt genau die gemerkte Uhrzeit (eine Viertelstunde, z. B. 08:15), auch nach mehreren Versuchen.
 - Schritt 3: Die Pille zeigt wieder „Wake-Timer“.
 
-**Automatisch:** `apps/frontend/src/components/DeviceTimers.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/wake-timer-panel.spec.ts`.
+**Automatisch:** `apps/frontend/src/components/DeviceTimers.test.tsx`, `apps/frontend/tests/unit/TimerPills.test.tsx`. Hardware: `apps/frontend/tests/hardware-pw/wake-timer-panel.spec.ts`.
 
 Ergebnis: ☐ bestanden ☐ Fehler — Notiz: ______________________________
 
