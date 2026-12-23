@@ -36,10 +36,12 @@ test("a broken server answer fails fast and is named as the cause", async ({ pag
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   await dialog.getByRole("button", { name: "Zu allen Alben" }).click();
-  await dialog.getByPlaceholder("Diesen Ordner filtern").fill(album);
-
   const row = dialog.locator("li.dlb-row", { hasText: album }).first();
-  await expect(row).toBeVisible({ timeout: 60000 });
+  // The folder switch clears a filter typed while it is still opening: type it again until it holds.
+  await expect(async () => {
+    await dialog.getByPlaceholder("Diesen Ordner filtern").fill(album);
+    await expect(row).toBeVisible({ timeout: 20000 });
+  }).toPass({ timeout: 90000 });
   const started = Date.now();
   await row
     .getByRole("button", { name: /abspielen/i })

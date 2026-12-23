@@ -38,10 +38,16 @@ test("a tapped recent plays and is marked as playing", async ({ page, request })
   await section.getByRole("button", { name: `${target} abspielen` }).click();
   await request.put(`${device}/volume`, { data: { level: 1 } });
   await expect
-    .poll(async () => (await (await request.get(`${device}/now-playing`)).json())?.station_name, {
-      timeout: 45000,
-    })
-    .toBe(target);
+    .poll(
+      async () => {
+        const np = await (await request.get(`${device}/now-playing`)).json();
+        // a media library title is named in `track`, a folder in `album`, a station in `station_name`
+        const names = np?.source === "STORED_MUSIC" ? [np.track, np.album] : [np?.station_name];
+        return names.includes(target);
+      },
+      { timeout: 45000, message: `the speaker plays ${target}` }
+    )
+    .toBe(true);
   await request.put(`${device}/volume`, { data: { level: 1 } });
 
   const row = section.getByRole("button", { name: `${target} abspielen` });

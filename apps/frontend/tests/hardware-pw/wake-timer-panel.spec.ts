@@ -37,8 +37,10 @@ test("the wake timer panel sets the time shown and deletes it", async ({ page, r
   expect((await (await request.get(`${device}/wake-timer`)).json())?.wakes_at).toBeNull();
 
   await page.getByTestId("tm-plus").click();
-  const shown = (await page.getByTestId("tm-value").locator("[aria-hidden]").innerText()).trim();
-  expect(shown).toMatch(/^\d\d:(00|15|30|45)$/);
+  const value = page.getByTestId("tm-value").locator("[aria-hidden]");
+  // waits for the new time: read at once, the text may still be the old one
+  await expect(value).toHaveText(/^\d\d:(00|15|30|45)$/);
+  const shown = (await value.innerText()).trim();
   await page.getByTestId("tm-start").click();
 
   await expect(pill).toHaveText(shown, { timeout: 10000 });
