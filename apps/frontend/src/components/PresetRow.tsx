@@ -19,7 +19,14 @@ export interface Preset {
   source_tab?: PresetSourceTab;
 }
 
-export type PresetRowState = "idle" | "playing" | "paused" | "starting" | "failed" | "saving";
+export type PresetRowState =
+  | "idle"
+  | "playing"
+  | "paused"
+  | "starting"
+  | "buffering"
+  | "failed"
+  | "saving";
 
 interface PresetRowProps {
   number: number;
@@ -87,7 +94,7 @@ export default function PresetRow({
   const name = preset.station_name;
   const logo = preset.station_favicon;
   const showLogo = !!logo && logo !== failedLogo;
-  const busy = state === "starting" || saving;
+  const busy = state === "starting" || state === "buffering" || saving;
   const label =
     state === "playing"
       ? t("device.presetPause", { n: number, name })
@@ -138,7 +145,11 @@ export default function PresetRow({
           <span className="pr-name">{name}</span>
           {/* Line 2 is always rendered with a fixed height: rows never change height. */}
           <span className="pr-state" aria-hidden="true">
-            {preset.station_artist && <span className="pr-artist">{preset.station_artist}</span>}
+            {preset.station_artist && (
+              <span className="pr-artist" title={preset.station_artist}>
+                {preset.station_artist}
+              </span>
+            )}
             {state === "playing" && (
               <>
                 {Icon.Volume2(16)}
@@ -155,6 +166,12 @@ export default function PresetRow({
               <>
                 <span className="ui-spin">{Icon.Loader(16)}</span>
                 <span>{t("device.prStarting")}</span>
+              </>
+            )}
+            {state === "buffering" && (
+              <>
+                <span className="pr-eq">{Icon.Equalizer(16)}</span>
+                <span>{t("device.prBuffering")}</span>
               </>
             )}
             {savingLine}

@@ -115,6 +115,44 @@ describe("useZoneBuilder", () => {
     expect(mockCreateZone).toHaveBeenCalledWith("device-1", ["device-2"]);
   });
 
+  it("names the reason when the master plays the Wave console's own source", async () => {
+    const { ApiError } = await import("../../src/api/types");
+    mockCreateZone.mockRejectedValueOnce(
+      new ApiError("plays its own source", { status: 409, code: "zone_master_plays_local" })
+    );
+    const { useZoneBuilder } = await import("../../src/hooks/useZoneBuilder");
+    const { result } = renderHook(() => useZoneBuilder());
+
+    act(() => {
+      result.current.handleDeviceToggle("wave");
+      result.current.handleDeviceToggle("device-2");
+    });
+    await act(async () => {
+      await result.current.handleCreateZone();
+    });
+
+    expect(mockShowToast).toHaveBeenCalledWith(
+      "The console's own source cannot be shared with other speakers.",
+      "error"
+    );
+  });
+
+  it("keeps the general message for other failures", async () => {
+    mockCreateZone.mockRejectedValueOnce(new Error("boom"));
+    const { useZoneBuilder } = await import("../../src/hooks/useZoneBuilder");
+    const { result } = renderHook(() => useZoneBuilder({ zoneCreateFailed: "failed" }));
+
+    act(() => {
+      result.current.handleDeviceToggle("device-1");
+      result.current.handleDeviceToggle("device-2");
+    });
+    await act(async () => {
+      await result.current.handleCreateZone();
+    });
+
+    expect(mockShowToast).toHaveBeenCalledWith("failed", "error");
+  });
+
   it("handleDissolveZone calls dissolveZone and removeZoneName", async () => {
     const { useZoneBuilder } = await import("../../src/hooks/useZoneBuilder");
     const { result } = renderHook(() => useZoneBuilder());

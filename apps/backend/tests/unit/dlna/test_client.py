@@ -232,3 +232,91 @@ def test_browse_page_skips_unusable_elements_and_counts_items():
     assert page.items[0].title == "ok"
     assert page.items[0].resource_url is None
     assert page.number_returned == 1
+
+
+# --- the speaker's own first read of a folder (empty filter, 20 entries) ---
+
+
+def _speaker_response(title_xml: str) -> str:
+    """A Browse response whose DIDL holds one item titled ``title_xml`` (DIDL text)."""
+    didl = (
+        '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" '
+        'xmlns:dc="http://purl.org/dc/elements/1.1/">'
+        f'<item id="1" parentID="p"><dc:title>{title_xml}</dc:title></item>'
+        "</DIDL-Lite>"
+    )
+    escaped = didl.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return (
+        '<?xml version="1.0"?><s:Envelope '
+        'xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+        '<u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">'
+        f"<Result>{escaped}</Result><NumberReturned>1</NumberReturned>"
+        "<TotalMatches>1</TotalMatches></u:BrowseResponse></s:Body></s:Envelope>"
+    )
+
+
+async def _speaker_read(respond):
+    from unittest.mock import patch
+
+    import httpx
+
+    from opencloudtouch.dlna.models import DlnaServer
+
+    server = DlnaServer("s", "N", "http://192.0.2.1/d", "http://192.0.2.1/c")
+    http_client = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    with patch(
+        "opencloudtouch.dlna.client.httpx.AsyncClient", return_value=http_client
+    ):
+        return await DlnaClient().speaker_listing_parses(server, "158622")
+
+
+@pytest.mark.asyncio
+async def test_speaker_read_sends_the_speakers_request():
+    import httpx
+
+    seen = []
+
+    def respond(request):
+        seen.append(request.content.decode())
+        return httpx.Response(200, text=_speaker_response("Fly Away"))
+
+    assert await _speaker_read(respond) is True
+    assert "<ObjectID>158622</ObjectID>" in seen[0]
+    assert "<BrowseFlag>BrowseDirectChildren</BrowseFlag>" in seen[0]
+    assert "<Filter></Filter>" in seen[0]
+    assert "<StartingIndex>0</StartingIndex>" in seen[0]
+    assert "<RequestedCount>20</RequestedCount>" in seen[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("title", "parses"),
+    [
+        ("Intro &quot;Fly Away&quot;", True),
+        ("Can&apos;t Stop", True),
+        ("M&amp;J", True),
+        # Gerbera 3.3.0 sends this for a double quote under an empty filter
+        ("Intro &quote;Fly Away&quote;", False),
+        # any other non-well-formed text fails as well: a control character, a bare "&"
+        ("Bell &#1;", False),
+        ("Tom & Jerry", False),
+    ],
+)
+async def test_speaker_read_tells_whether_the_listing_parses(title, parses):
+    import httpx
+
+    def respond(request):
+        return httpx.Response(200, text=_speaker_response(title))
+
+    assert await _speaker_read(respond) is parses
+
+
+@pytest.mark.asyncio
+async def test_speaker_read_raises_when_the_envelope_is_broken():
+    import httpx
+
+    def respond(request):
+        return httpx.Response(200, text="<s:Envelope")
+
+    with pytest.raises(DlnaBrowseError):
+        await _speaker_read(respond)

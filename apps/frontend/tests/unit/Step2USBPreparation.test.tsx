@@ -12,8 +12,9 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import Step2USBPreparation from "../../src/components/wizard/Step2USBPreparation";
+import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 
 // Mock framer-motion to avoid issues in jsdom
 vi.mock("framer-motion", () => ({
@@ -148,5 +149,30 @@ describe("Step2USBPreparation - createFileDesc markup", () => {
     expect(description?.querySelector("code")?.textContent).toBe("remote_services");
     expect(description?.querySelector("strong")).not.toBeNull();
     unmount();
+  });
+});
+
+describe("Step2USBPreparation - going back keeps the step as it was left (plan W8)", () => {
+  it("keeps the ticked checkboxes and the chosen operating system", async () => {
+    const memory = new Map<string, unknown>();
+    const ui = (
+      <WizardMemoryContext value={memory}>
+        <Step2USBPreparation deviceModel="SoundTouch 10" {...defaultProps} />
+      </WizardMemoryContext>
+    );
+    const first = render(ui);
+    fireEvent.change(screen.getByLabelText("Select operating system"), {
+      target: { value: "linux" },
+    });
+    fireEvent.click(screen.getByLabelText("USB drive is formatted with FAT32"));
+    fireEvent.click(screen.getByLabelText("USB drive is ready to insert into the device"));
+    first.unmount();
+
+    render(ui);
+    expect(screen.getByLabelText("Select operating system")).toHaveValue("linux");
+    expect(screen.getByLabelText("USB drive is formatted with FAT32")).toBeChecked();
+    expect(screen.getByLabelText("USB drive is ready to insert into the device")).toBeChecked();
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+    await waitFor(() => expect(getPageText()).toContain("MICRO-USB"));
   });
 });

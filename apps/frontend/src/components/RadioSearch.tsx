@@ -1,5 +1,6 @@
 import {
   type Dispatch,
+  type ReactElement,
   type SetStateAction,
   useCallback,
   useEffect,
@@ -18,14 +19,14 @@ import ConfirmDialog from "./ConfirmDialog";
 import Modal from "./Modal";
 import DlnaPane from "./dlna/DlnaPane";
 import { PlayingBadge, type PlayMark } from "./dlna/DlnaBrowser";
-import type { DlnaSaveRequest } from "../api/dlna";
+import { getStartFailure, type DlnaSaveRequest } from "../api/dlna";
 import type { PresetSourceTab } from "../api/presets";
 import { nativeServersQuery } from "../hooks/useDlna";
 import { Icon } from "./Icon";
 import "./RadioSearch.css";
 import { userErrorMessage } from "../utils/errorMessages";
 import { playItem, type NowPlayingState } from "../api/devices";
-import { START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
+import { DLNA_START_TIMEOUT_MS, START_TIMEOUT_MS } from "../hooks/useSettledPresetState";
 import { getDeviceActionError } from "../utils/apiErrors";
 
 export interface RadioStation {
@@ -88,8 +89,9 @@ interface RadioSearchProps {
 
 const SLOTS = [1, 2, 3, 4, 5, 6];
 
-/** Play mode's "Save as preset": six slots; the native modal dialog traps the focus, Esc cancels. */
-function SlotPicker({
+/** "Save as preset" (play mode, Recently played): six slots; the native modal dialog traps the
+ * focus, Esc cancels. */
+export function SlotPicker({
   title,
   presets,
   onPick,
@@ -141,7 +143,7 @@ function SlotPicker({
               >
                 <span className="pn-slot-no">{n}</span>
                 <span className="pn-slot-name">
-                  <span>{name ?? slotName}</span>
+                  <span title={name ?? slotName}>{name ?? slotName}</span>
                   <span className={name ? "ui-small pn-slot-warn" : "ui-small"}>{state}</span>
                 </span>
                 {name && (
@@ -166,9 +168,24 @@ type PlayStatus =
    * `buffered`: the speaker reported BUFFERING since the click. Only a PLAY_STATE after it counts:
    * before it the speaker still reports the old item (a restart of the playing station), and a DLNA
    * start sends an early PLAY_STATE before its BUFFERING (measured on an ST10, 2026-12-09). */
-  | { state: "starting"; key: string; name?: string; location?: string; buffered?: boolean }
+  | {
+      state: "starting";
+      key: string;
+      name?: string;
+      location?: string;
+      buffered?: boolean;
+      dlna?: DlnaStart;
+    }
   | { state: "playing"; key: string; name: string }
-  | { state: "failed"; key: string; message: string };
+  /** `check`: a DLNA start without a known cause; OCT asks the server why, then drops it. */
+  | { state: "failed"; key: string; message: string; check?: DlnaStart };
+
+/** The DLNA object a start asked for: OCT asks the server about it after a failure. */
+interface DlnaStart {
+  serverId: string;
+  objectId: string;
+  isContainer: boolean;
+}
 
 /** The speaker plays the accepted item: a DLNA item by its location, a station by its name. */
 function speakerPlays(play: PlayStatus | null, np: NowPlayingState | null | undefined): boolean {
@@ -183,12 +200,36 @@ function playMarkOf(play: PlayStatus | null): PlayMark | undefined {
   return undefined;
 }
 
-/** Ends a running start as failed: a DLNA item (matched by location) gets the format limit. */
-function failedStart(play: PlayStatus | null, t: TFunction, notSetUp = false): PlayStatus | null {
-  if (play?.state !== "starting") return play;
-  const message = t(play.location ? "browse.failedFormat" : "browse.failedText");
-  return { state: "failed", key: play.key, message: withSetUpHint(message, t, notSetUp) };
+/** Speaker codes that name the format as the cause: it cannot decode the file (T26). */
+const FORMAT_CODES = new Set([1604, 1652, 3102]);
+
+/** The message for a failed start: the format limit only when the speaker named the format.
+ * A bare INVALID_SOURCE or a timeout names no cause (e.g. a server answer the speaker
+ * cannot parse). */
+function failedStartKey(play: { location?: string }, code: number | undefined): string {
+  if (code !== undefined && FORMAT_CODES.has(code)) return "browse.failedFormat";
+  return play.location ? "browse.failedDlna" : "browse.failedText";
 }
+
+/** Ends a running start as failed, with the cause the speaker reported (`code`), if any. */
+function failedStart(
+  play: PlayStatus | null,
+  t: TFunction,
+  notSetUp = false,
+  code?: number
+): PlayStatus | null {
+  if (play?.state !== "starting") return play;
+  const message = withSetUpHint(t(failedStartKey(play, code)), t, notSetUp);
+  const known = notSetUp || (code !== undefined && FORMAT_CODES.has(code));
+  const check = known ? undefined : play.dlna;
+  return { state: "failed", key: play.key, message, ...(check ? { check } : {}) };
+}
+
+/** The message for a cause found after the failure; null keeps the plain one. */
+const CAUSE_KEYS: Record<string, string | undefined> = {
+  unreadable_listing: "browse.failedServerData",
+  unsupported_flac: "browse.failedFormat",
+};
 
 /** A speaker whose margeURL is not this OCT cannot play OCT's items: say how to fix it. */
 function withSetUpHint(message: string, t: TFunction, notSetUp: boolean): string {
@@ -200,9 +241,10 @@ function startedPlay(
   p: PlayStatus | null,
   key: string,
   name: string,
-  location: string | undefined
+  location: string | undefined,
+  dlna: DlnaStart | undefined
 ): PlayStatus | null {
-  return p?.state === "starting" ? { ...p, key, name, location } : p;
+  return p?.state === "starting" ? { ...p, key, name, location, ...(dlna ? { dlna } : {}) } : p;
 }
 
 function failedPlay(t: TFunction, err: unknown, key: string): PlayStatus {
@@ -268,7 +310,7 @@ const SEARCH_TYPES: { value: SearchType }[] = [
 
 const ALL_PROVIDERS: { value: RadioProviderType; label: string }[] = [
   { value: "tunein", label: "TuneIn" },
-  { value: "radiobrowser", label: "RadioBrowser" },
+  { value: "radiobrowser", label: "Radio-Browser" },
 ];
 
 const PROVIDERS = HAS_TUNEIN_SUPPORT
@@ -428,7 +470,16 @@ interface SourceSwitchProps {
   readonly onDlnaMode?: () => void;
 }
 
-/** The primary switch: one joined segmented control for the providers, the stream URL and DLNA. */
+type SourceValue = RadioProviderType | "manual" | "dlna";
+
+interface SourceOption {
+  value: SourceValue;
+  label: string;
+  icon: (size?: number) => ReactElement;
+  test: string;
+}
+
+/** The primary switch: one row of icon + label segments (native radios: one tab stop, arrow keys). */
 function SourceSwitch({
   query,
   searchType,
@@ -441,42 +492,66 @@ function SourceSwitch({
   onDlnaMode,
 }: Readonly<SourceSwitchProps>) {
   const { t } = useTranslation();
+  const groupId = useId();
   const canSearch = query.trim().length >= 2;
+  const current: SourceValue = searchMode === "provider" ? radioProvider : searchMode;
+  const options: SourceOption[] = [
+    ...PROVIDERS.map((p) => ({
+      value: p.value,
+      label: p.label,
+      icon: Icon.Radio,
+      test: `source-${p.value}`,
+    })),
+    {
+      value: "manual",
+      label: t("presets.sourceStream"),
+      icon: Icon.AudioLines,
+      test: "manual-stream-mode",
+    },
+    ...(onDlnaMode
+      ? [
+          {
+            value: "dlna" as const,
+            label: t("dlna.pane.tab"),
+            icon: Icon.Server,
+            test: "dlna-mode",
+          },
+        ]
+      : []),
+  ];
+  const choose = (value: SourceValue) => {
+    if (value === "manual") return onManualMode();
+    if (value === "dlna") return onDlnaMode?.();
+    onModeChange("provider");
+    onProviderChange(value);
+    if (canSearch) onSearch(query, value, searchType);
+  };
 
   return (
-    <fieldset className="rs-src" aria-label={t("presets.providerGroup")}>
-      {PROVIDERS.map((p) => (
-        <button
-          key={p.value}
-          type="button"
-          aria-pressed={searchMode === "provider" && radioProvider === p.value}
-          onClick={() => {
-            onModeChange("provider");
-            onProviderChange(p.value);
-            if (canSearch) onSearch(query, p.value, searchType);
-          }}
-        >
-          {p.label}
-        </button>
-      ))}
-      <button
-        type="button"
-        data-test="manual-stream-mode"
-        aria-pressed={searchMode === "manual"}
-        onClick={onManualMode}
-      >
-        {t("presets.manualStreamMode")}
-      </button>
-      {onDlnaMode && (
-        <button
-          type="button"
-          data-test="dlna-mode"
-          aria-pressed={searchMode === "dlna"}
-          onClick={onDlnaMode}
-        >
-          {t("dlna.pane.tab")}
-        </button>
-      )}
+    <fieldset className="rs-src">
+      <legend className="visually-hidden">{t("presets.providerGroup")}</legend>
+      {options.map((o) => {
+        const id = `${groupId}-${o.value}`;
+        return (
+          <span key={o.value} className="rs-src-opt">
+            <input
+              type="radio"
+              id={id}
+              name={groupId}
+              value={o.value}
+              data-test={o.test}
+              checked={current === o.value}
+              onChange={() => choose(o.value)}
+            />
+            <label htmlFor={id}>
+              <span className="rs-src-ic" aria-hidden="true">
+                {o.icon(20)}
+              </span>
+              <span className="rs-src-t">{o.label}</span>
+            </label>
+          </span>
+        );
+      })}
     </fieldset>
   );
 }
@@ -523,10 +598,14 @@ interface SearchResultsProps {
   readonly savedStation?: ExistingPreset | null;
   readonly onOpenDetail: (stationUuid: string) => void;
   readonly onLoadMore: () => void;
-  /** Play mode: each row gets a Play button; the name still opens the detail view. */
+  /** Play mode: each row gets a Play button; the name opens the optional detail view. */
   readonly onPlay?: (station: RadioStation) => void;
-  /** Play mode: "Save as preset" next to Play. */
-  readonly onSave?: (station: RadioStation) => void;
+  /** Every row's save button: into the slot of the preset mode, or into a picked slot. */
+  readonly onSave: (station: RadioStation) => void;
+  /** Accessible name of the save button, with its target. */
+  readonly saveLabel: (name: string) => string;
+  /** A save runs: the save buttons are locked. */
+  readonly saving?: boolean;
   readonly playMark?: PlayMark;
 }
 
@@ -555,6 +634,8 @@ function SearchResults({
   onLoadMore,
   onPlay,
   onSave,
+  saveLabel,
+  saving,
   playMark,
 }: Readonly<SearchResultsProps>) {
   const { t } = useTranslation();
@@ -639,68 +720,66 @@ function SearchResults({
               </span>
             </div>
             <div className="rs-info">
-              <div className="rs-name">{station.name}</div>
+              <div className="rs-name" title={station.name}>
+                {station.name}
+              </div>
               {playMark?.id === station.stationuuid && <PlayingBadge state={playMark.state} />}
-              <div className="rs-country">{station.country}</div>
+              {/* cut off with an ellipsis: the tooltip holds the whole name and country */}
+              <div className="rs-country" title={station.country || undefined}>
+                {station.country}
+              </div>
             </div>
           </>
         );
         const starting = playMark?.state === "starting";
         const mark = playMark?.id === station.stationuuid ? playMark.state : undefined;
-        return onPlay ? (
+        const saved = station.stationuuid === savedUuid;
+        const save = saveLabel(station.name);
+        return (
           <div key={station.stationuuid} className="rs-item rs-item--play" data-play={mark}>
             <button
               type="button"
               className="rs-open"
+              aria-current={saved ? "true" : undefined}
+              ref={saved ? scrollIntoList : undefined}
               onClick={() => onOpenDetail(station.stationuuid)}
             >
               {face}
             </button>
             <span className="dlb-acts">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                aria-label={t("browse.playLabel", { title: station.name })}
-                aria-busy={mark === "starting" || undefined}
-                // The started button stays focusable (aria-disabled): the focus remains on it.
-                aria-disabled={mark === "starting" || undefined}
-                disabled={starting && mark !== "starting"}
-                onClick={mark === "starting" ? undefined : () => onPlay(station)}
-              >
-                {mark === "starting" ? (
-                  <span className="spinner-small" aria-hidden="true" />
-                ) : (
-                  Icon.Play(18)
-                )}
-                <span className="dlb-lbl">{t("browse.play")}</span>
-              </button>
-              {onSave && (
+              {onPlay && (
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
-                  aria-label={t("browse.saveLabel", { title: station.name })}
-                  disabled={starting}
-                  onClick={() => onSave(station)}
+                  className="btn btn-secondary btn-sm rs-act-play"
+                  aria-label={t("browse.playLabel", { title: station.name })}
+                  title={t("browse.playLabel", { title: station.name })}
+                  aria-busy={mark === "starting" || undefined}
+                  // The started button stays focusable (aria-disabled): the focus remains on it.
+                  aria-disabled={mark === "starting" || undefined}
+                  disabled={starting && mark !== "starting"}
+                  onClick={mark === "starting" ? undefined : () => onPlay(station)}
                 >
-                  {Icon.Save(18)}
-                  <span className="dlb-lbl">{t("browse.saveAsPreset")}</span>
+                  {mark === "starting" ? (
+                    <span className="spinner-small" aria-hidden="true" />
+                  ) : (
+                    Icon.Play(18)
+                  )}
+                  <span className="dlb-lbl">{t("browse.play")}</span>
                 </button>
               )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label={save}
+                title={save}
+                disabled={starting || saving}
+                onClick={() => onSave(station)}
+              >
+                {Icon.Save(18)}
+                <span className="dlb-lbl">{t("browse.save")}</span>
+              </button>
             </span>
           </div>
-        ) : (
-          <button
-            key={station.stationuuid}
-            className="rs-item"
-            aria-current={station.stationuuid === savedUuid ? "true" : undefined}
-            ref={station.stationuuid === savedUuid ? scrollIntoList : undefined}
-            onClick={() => onOpenDetail(station.stationuuid)}
-          >
-            {face}
-            <span className="rs-chevron" aria-hidden="true">
-              {Icon.ChevronRight(20)}
-            </span>
-          </button>
         );
       })}
       {loadingMore && (
@@ -730,7 +809,31 @@ function SearchResults({
   );
 }
 
+function dockText(play: PlayStatus | null, t: TFunction, device: string): string {
+  if (!play) return t("browse.idleHint");
+  return t(play.state === "starting" && play.buffered ? "browse.buffering" : "browse.starting", {
+    device,
+  });
+}
+
 /** Fixed status area of the play mode: the content above never moves when the state changes. */
+/** Icon of the dock line: buffered stream, starting playback or a plain hint. */
+function DockIcon({ play }: Readonly<{ play: PlayStatus | null }>) {
+  if (play?.state === "starting" && play.buffered) {
+    return (
+      <span className="rs-dock-info" aria-hidden="true">
+        {Icon.Equalizer(20)}
+      </span>
+    );
+  }
+  if (play) return <span className="wz-spinner" aria-hidden="true" />;
+  return (
+    <span className="rs-dock-info" aria-hidden="true">
+      {Icon.Info(20)}
+    </span>
+  );
+}
+
 function PlayDock({
   device,
   play,
@@ -769,16 +872,8 @@ function PlayDock({
         </div>
       ) : (
         <div className="rs-dock-line">
-          {play ? (
-            <span className="wz-spinner" aria-hidden="true" />
-          ) : (
-            <span className="rs-dock-info" aria-hidden="true">
-              {Icon.Info(20)}
-            </span>
-          )}
-          <span className={play ? "rs-dock-title" : "ui-small"}>
-            {play ? t("browse.starting", { device }) : t("browse.idleHint")}
-          </span>
+          <DockIcon play={play} />
+          <span className={play ? "rs-dock-title" : "ui-small"}>{dockText(play, t, device)}</span>
         </div>
       )}
     </div>
@@ -810,18 +905,52 @@ function usePlayStatus(nowPlaying: NowPlayingState | null | undefined, sourceErr
   const settled = settlePlay(play, nowPlaying);
   if (settled !== play) setPlay(settled);
   const playStarting = play?.state === "starting";
+  // A DLNA start fails sooner: the speaker gives up on a folder within seconds, silently.
+  const dlnaStarting = playStarting && !!play.dlna;
   useEffect(() => {
     if (!playStarting) return;
-    const timer = setTimeout(() => setPlay((p) => failedStart(p, t)), START_TIMEOUT_MS);
+    const wait = dlnaStarting ? DLNA_START_TIMEOUT_MS : START_TIMEOUT_MS;
+    const timer = setTimeout(() => setPlay((p) => failedStart(p, t)), wait);
     return () => clearTimeout(timer);
-  }, [playStarting, t]);
+  }, [playStarting, dlnaStarting, t]);
+  useStartFailureCause(play, setPlay);
   // Only a new source error ends a start; one already shown before the click does not.
   useEffect(() => {
     if (!sourceError) return;
-    const notSetUp = (sourceError as { notSetUp?: boolean }).notSetUp === true;
-    setPlay((p) => failedStart(p, t, notSetUp));
+    const { notSetUp, code } = sourceError as { notSetUp?: boolean; code?: number };
+    setPlay((p) => failedStart(p, t, notSetUp === true, code));
   }, [sourceError, t]);
   return { play, setPlay, playStarting };
+}
+
+/** After a DLNA start failed without a known cause, asks the server why and names it. */
+function useStartFailureCause(
+  play: PlayStatus | null,
+  setPlay: Dispatch<SetStateAction<PlayStatus | null>>
+) {
+  const { t } = useTranslation();
+  const check = play?.state === "failed" ? play.check : undefined;
+  useEffect(() => {
+    if (!check) return;
+    let live = true;
+    const settle = (causeKey: string | undefined) => {
+      if (!live) return;
+      setPlay((p) =>
+        p?.state === "failed" && p.check === check
+          ? { state: "failed", key: p.key, message: causeKey ? t(causeKey) : p.message }
+          : p
+      );
+    };
+    Promise.resolve()
+      .then(() => getStartFailure(check.serverId, check.objectId, check.isContainer))
+      .then(
+        (r) => settle(CAUSE_KEYS[r?.cause ?? ""]),
+        () => settle(undefined)
+      );
+    return () => {
+      live = false;
+    };
+  }, [check, setPlay, t]);
 }
 
 interface PlayStartOptions {
@@ -852,8 +981,12 @@ function usePlayStart({ deviceId, setPlay, onPlayStarted }: PlayStartOptions) {
     try {
       const body = await request();
       const item = await playItem(deviceId, body);
-      const location = body.kind === "dlna" ? item.location : undefined;
-      setPlay((p) => startedPlay(p, key, item.name, location));
+      const dlna =
+        body.kind === "dlna"
+          ? { serverId: body.server_id, objectId: body.object_id, isContainer: body.is_container }
+          : undefined;
+      const location = dlna ? item.location : undefined;
+      setPlay((p) => startedPlay(p, key, item.name, location, dlna));
       onPlayStarted?.();
     } catch (err) {
       setPlay(failedPlay(t, err, key));
@@ -1040,8 +1173,9 @@ function useRadioDialog(props: RadioSearchProps) {
   const [manualName, setManualName] = useState("");
   const [manualFavicon, setManualFavicon] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [detailUuid, setDetailUuid] = useState<string | null>(null);
-  // Play mode's "Save as preset": what the slot picker saves, through the preset mode's paths.
+  // Play mode's "Save": what the slot picker saves, through the preset mode's paths.
   const [pick, setPick] = useState<{ title: string; save: (presetNumber: number) => void } | null>(
     null
   );
@@ -1057,6 +1191,7 @@ function useRadioDialog(props: RadioSearchProps) {
     const manualFields = getManualPresetFields(existingPreset);
     resetSearch(existingPreset);
     setSaveError(null);
+    setSaving(false);
     setDetailUuid(null);
     setPlay(null);
     setPick(null);
@@ -1071,6 +1206,7 @@ function useRadioDialog(props: RadioSearchProps) {
   const handleSelect = async (station: RadioStation, ...target: [PresetSourceTab, number?]) => {
     search.setError(null);
     setSaveError(null);
+    setSaving(true);
 
     try {
       await onStationSelect(station, ...target);
@@ -1080,6 +1216,8 @@ function useRadioDialog(props: RadioSearchProps) {
     } catch (err) {
       setSaveError(t(saveErrorKey(err)));
       console.error("Failed to save station:", err);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -1091,8 +1229,17 @@ function useRadioDialog(props: RadioSearchProps) {
       station.favicon
     );
 
-  const saveStation = (station: RadioStation, sourceTab: PresetSourceTab) =>
+  /** Preset mode saves into its own slot at once; play mode asks for the slot first. */
+  const saveStation = (station: RadioStation, sourceTab: PresetSourceTab) => {
+    if (!playOn) return void handleSelect(station, sourceTab);
     setPick({ title: station.name, save: (n) => void handleSelect(station, sourceTab, n) });
+  };
+
+  /** Accessible name of a save button: the target slot, or "as preset" when one is picked next. */
+  const saveLabel = (name: string) =>
+    presetNumber
+      ? t("browse.saveToLabel", { title: name, number: presetNumber })
+      : t("browse.saveLabel", { title: name });
 
   const dlnaTab = !!deviceId && (!!presetNumber || !!playOn);
   return {
@@ -1114,6 +1261,7 @@ function useRadioDialog(props: RadioSearchProps) {
     setManualFavicon,
     saveError,
     setSaveError,
+    saving,
     detailUuid,
     setDetailUuid,
     pick,
@@ -1126,6 +1274,7 @@ function useRadioDialog(props: RadioSearchProps) {
     handleSelect,
     playStation,
     saveStation,
+    saveLabel,
     urlInvalid: isInvalidUrlInput(manualUrl),
     faviconInvalid: isInvalidUrlInput(manualFavicon),
     dlnaTab,
@@ -1156,21 +1305,17 @@ function DialogDock({ d }: Readonly<{ d: Dialog }>) {
   return <PlayDock device={d.playOn} play={d.play} onRetry={d.retryPlay} />;
 }
 
-/** The detail view of one station: back to the list, play or select it. */
+/** The optional detail of one station: back to the list, and the row's own actions. */
 function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
-  const { t } = useTranslation();
-  const { playOn, playStation, handleSelect } = d;
-  const select = (s: StationDetailData) => {
-    const station = {
-      stationuuid: s.uuid,
-      name: s.name,
-      country: s.country,
-      url: s.url,
-      favicon: s.favicon ?? undefined,
-    };
-    if (playOn) return playStation(station);
-    return handleSelect({ ...station, homepage: s.homepage ?? undefined }, d.search.radioProvider);
-  };
+  const { playOn, playStation, saveStation } = d;
+  const station = (s: StationDetailData): RadioStation => ({
+    stationuuid: s.uuid,
+    name: s.name,
+    country: s.country,
+    url: s.url,
+    favicon: s.favicon ?? undefined,
+    homepage: s.homepage ?? undefined,
+  });
   return (
     <>
       <div className="rs-head rs-head--detail">
@@ -1183,9 +1328,11 @@ function DetailView({ d, uuid }: Readonly<{ d: Dialog; uuid: string }>) {
         stationUuid={uuid}
         provider={d.search.radioProvider}
         onBack={() => d.setDetailUuid(null)}
-        selectLabel={playOn ? t("browse.play") : undefined}
+        saveLabel={d.saveLabel}
+        saving={d.saving}
         busy={d.playStarting}
-        onSelect={select}
+        onPlay={playOn ? (s) => playStation(station(s)) : undefined}
+        onSelect={(s) => saveStation(station(s), d.search.radioProvider)}
       />
       <DialogDock d={d} />
     </>
@@ -1421,6 +1568,7 @@ function ManualPlaySection({ d }: Readonly<{ d: Dialog }>) {
       </button>
       <button
         className="btn btn-secondary btn-block-phone rs-submit"
+        aria-label={manualName.trim() ? d.saveLabel(manualName.trim()) : undefined}
         disabled={!manualName.trim() || !isValidHttpUrl(manualUrl) || playStarting}
         onClick={() =>
           d.saveStation(
@@ -1435,7 +1583,7 @@ function ManualPlaySection({ d }: Readonly<{ d: Dialog }>) {
         }
       >
         {Icon.Save(18)}
-        {t("browse.saveAsPreset")}
+        {t("browse.save")}
       </button>
     </section>
   );
@@ -1489,7 +1637,9 @@ function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
       </div>
       <button
         className="btn btn-primary btn-block-phone rs-submit"
-        disabled={incomplete}
+        aria-label={manualName.trim() ? d.saveLabel(manualName.trim()) : undefined}
+        disabled={incomplete || d.saving}
+        aria-busy={d.saving || undefined}
         onClick={() =>
           d.handleSelect(
             {
@@ -1503,7 +1653,8 @@ function ManualPresetSection({ d }: Readonly<{ d: Dialog }>) {
           )
         }
       >
-        {t("presets.manualUseStation")}
+        {Icon.Save(18)}
+        {t("browse.save")}
       </button>
     </section>
   );
@@ -1525,7 +1676,9 @@ function ProviderResults({ d }: Readonly<{ d: Dialog }>) {
       onOpenDetail={d.setDetailUuid}
       onLoadMore={d.search.handleLoadMore}
       onPlay={playOn ? d.playStation : undefined}
-      onSave={playOn ? (station) => saveStation(station, radioProvider) : undefined}
+      onSave={(station) => saveStation(station, radioProvider)}
+      saveLabel={d.saveLabel}
+      saving={d.saving}
       playMark={d.playMark}
     />
   );

@@ -4,6 +4,77 @@
   flex-direction: column;
   gap: var(--space-md);
 }
+/* A folder opened from the search results: the way back to the hits and the way up, side by side. */
+.dlb-ctx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.dlb-ctx .btn {
+  flex: 1 1 150px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.dlb-ctx .dlb-ret {
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+/* A track or a folder of only hi-res FLAC the speaker cannot play keeps its normal look and
+   stays playable (another model may decode it): only the yellow mark says so. A folder also
+   keeps the reason below, always visible, because the notice under a long album list is never
+   scrolled to. */
+.dlb-row.dlb-row--why {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.dlb-sub {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+}
+.dlb-flac {
+  color: var(--warning-color);
+}
+/* The short folder mark moves to the next line as one piece instead of breaking at its hyphen;
+   below 375 px its column is narrower than the mark, so it may break there. */
+@media (min-width: 375px) {
+  .dlb-flac--keep {
+    white-space: nowrap;
+  }
+}
+.dlb-flac-icon {
+  display: inline-block;
+  margin-inline-end: var(--space-xs);
+  vertical-align: -2px;
+}
+/* Starts under the row's text column (40 px media column + gap), spans to the right edge. */
+.dlb-why {
+  flex-basis: 100%;
+  margin: 0;
+  padding-inline-start: calc(40px + var(--space-md));
+  color: var(--color-text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+/* The folder that was opened from the results, when you come back to them. */
+.dlb-row[data-last-opened] {
+  outline: 1px solid var(--ui-control-border);
+  outline-offset: -1px;
+  border-radius: var(--border-radius-md);
+}
+.dlb-opened {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary-text);
+  font-size: var(--fs-small);
+}
+.dlb-count {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
 .dlb-crumbs {
   display: flex;
   flex-wrap: wrap;
@@ -80,13 +151,36 @@ button.dlb-crumb:hover {
   width: 40px;
   height: 40px;
   flex: none;
+  align-self: center;
   border-radius: 4px;
   object-fit: cover;
 }
-.dlb-cover--icon {
+/* No art: the note (track) or folder icon takes the art's 40 px column, spans the height of
+   both text lines, and name and secondary line stack in one aligned column to its right. */
+.dlb-kind {
   display: inline-flex;
+  flex: none;
+  align-self: stretch;
   align-items: center;
   justify-content: center;
+  width: 40px;
+  color: var(--color-text-secondary);
+}
+.dlb-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+/* folder names: at most two lines, the title attribute holds the whole name */
+.dlb-fname {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
 }
 /* Row scope beats the centring of .btn: icon and name start at the left. */
 .dlb-row .dlb-title {
@@ -96,6 +190,25 @@ button.dlb-crumb:hover {
   text-align: left;
   justify-content: flex-start;
   gap: var(--space-sm);
+}
+/* A folder to open: icon column and text column inside the button, like a track row. */
+.dlb-row button.dlb-title {
+  align-items: stretch;
+  height: auto;
+  min-height: var(--touch-target-min);
+  padding-block: var(--space-xs);
+  /* no start padding: the folder icon lines up with the note icons of the tracks; a small end
+     padding only, so a folder name gets the room of a track title (no chevron: the folder icon
+     or cover and the "open" name already say it opens) */
+  padding-inline-start: 0;
+  padding-inline-end: var(--space-xs);
+  gap: var(--space-md);
+  /* the folder name is the row's name, as bright as a track title (btn-ghost would grey it);
+     only the second line stays secondary */
+  color: var(--color-text-primary);
+}
+.dlb-row button.dlb-title .dlb-text {
+  justify-content: center;
 }
 /* A track shows its artist on a second, quieter line; both lines cut off with an ellipsis. */
 .dlb-line {
@@ -116,24 +229,6 @@ button.dlb-crumb:hover {
   align-items: center;
   gap: var(--space-sm);
 }
-/* Phones: "Select" shrinks to its check icon, so titles keep their width and whole words. */
-.dlb-select svg {
-  display: none;
-}
-@media (max-width: 600px) {
-  .dlb-select {
-    width: var(--touch-target-min);
-    padding: 0;
-    flex: none;
-  }
-  .dlb-select svg {
-    display: block;
-  }
-  .dlb-select .dlb-select-lbl {
-    display: none;
-  }
-}
-
 /* ===== 4. DLNA tab: library scope switched off ===== */
 .rs-sub-seg button.ls-off,
 .rs-sub-seg button[aria-disabled="true"] {
@@ -211,4 +306,20 @@ button.dlb-crumb:hover {
 }
 .dlb-filter .rs-sub {
   margin-top: var(--space-xs);
+}
+/* "In this folder" and "Whole library" always sit side by side, even at 320 px: the pair
+   never wraps onto two rows; tighter padding first, then a long translation wraps inside
+   its own button instead of pushing the other one down. */
+.dlb-filter .rs-sub-seg {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.dlb-filter .rs-sub-seg button {
+  min-width: 0;
+  padding: 0 var(--space-sm);
+  line-height: 1.2;
+}
+.dlb-filter .rs-sub-seg button[aria-pressed="true"]::after {
+  left: var(--space-sm);
+  right: var(--space-sm);
 }

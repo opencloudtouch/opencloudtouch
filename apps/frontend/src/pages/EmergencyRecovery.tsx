@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Icon } from "../components/Icon";
 import "./Diagnostics.css";
+import "./EmergencyRecovery.css";
 
 const STEPS = ["step1", "step2", "step3", "step4", "step5"] as const;
 const NEEDS = ["need1", "need2", "need3"] as const;
@@ -35,13 +36,9 @@ export default function EmergencyRecovery() {
     <div className="dg" data-test="emergency-recovery-page">
       <h1 className="ui-h1">{k("title")}</h1>
       <p>{k("intro")}</p>
-      <p className="ui-small">
-        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
-      </p>
-
-      <p className="wz-status wz-status--warning" role="note">
+      <p className="wz-status" role="note" data-testid="em-not-oct">
         <span className="wz-icon" aria-hidden="true">
-          {Icon.Alert()}
+          {Icon.Info(22)}
         </span>
         <span>{k("notOct")}</span>
       </p>
@@ -67,30 +64,50 @@ export default function EmergencyRecovery() {
       </Section>
 
       <Section id="em-variants" title={k("variantsTitle")}>
-        <h3 className="ui-h3">{k("keepTitle")}</h3>
-        <p>{k("keepText")}</p>
-        <h3 className="ui-h3">{k("eraseTitle")}</h3>
-        <p>{k("eraseText")}</p>
+        <div className="em-variants">
+          <div className="em-variant" data-testid="em-variant">
+            <h3 className="ui-h3">{k("keepTitle")}</h3>
+            <p>{k("keepText")}</p>
+          </div>
+          <div className="em-variant em-variant--danger" data-testid="em-variant">
+            <h3 className="ui-h3">
+              <span aria-hidden="true">{Icon.Trash(18)}</span>
+              {k("eraseTitle")}
+            </h3>
+            <p>{k("eraseText")}</p>
+          </div>
+        </div>
       </Section>
 
       <Section id="em-steps" title={k("stepsTitle")}>
-        <ol aria-label={k("stepsTitle")}>
+        <ol className="em-steps" aria-label={k("stepsTitle")} data-testid="em-steps">
           {STEPS.map((key) => (
             <li key={key}>{k(key)}</li>
           ))}
         </ol>
       </Section>
 
-      <Section id="em-risk" title={k("riskTitle")}>
-        <p>{k("risk")}</p>
-      </Section>
+      <p className="wz-status wz-status--warning em-risk" role="note" data-testid="em-risk">
+        <span className="wz-icon" aria-hidden="true">
+          {Icon.Alert(22)}
+        </span>
+        <span>
+          <b>{k("riskTitle")}</b> {k("risk")}
+        </span>
+      </p>
 
       <Section id="em-after" title={k("afterTitle")}>
         <p>{k("after")}</p>
         <p>
-          <Link to="/diagnostics">{k("diagnosticsLink")}</Link>
+          <Link className="btn btn-primary" to="/diagnostics">
+            {k("diagnosticsLink")}
+          </Link>
         </p>
       </Section>
+
+      <p className="ui-small">
+        <Link to="/recovery/backups">{t("backups.linkHint")}</Link>
+      </p>
     </div>
   );
 }

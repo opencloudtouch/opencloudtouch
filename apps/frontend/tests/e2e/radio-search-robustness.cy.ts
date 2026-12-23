@@ -298,14 +298,14 @@ describe("Radio Search Robustness", () => {
     }
 
     function search(label: string) {
-      cy.get(".rs-src button").contains(label).click();
-      cy.get(".rs-src button").contains(label).should("have.attr", "aria-pressed", "true");
+      cy.contains(".rs-src label", label).click();
+      cy.contains(".rs-src-opt", label).find("input").should("be.checked");
       cy.get(".rs-search").type("pagetest");
     }
 
     const providers = [
       { label: "TuneIn", value: "tunein" },
-      { label: "RadioBrowser", value: "radiobrowser" },
+      { label: "Radio-Browser", value: "radiobrowser" },
     ];
 
     providers.forEach(({ label, value }) => {
@@ -314,7 +314,7 @@ describe("Radio Search Robustness", () => {
           stubPages(value, 25, [], 800);
           search(label);
           cy.get(".rs-item").should("have.length", PAGE);
-          cy.get(".rs-item").last().focus();
+          cy.get(".rs-open").last().focus();
 
           cy.get(".rs-results").scrollTo("bottom");
           cy.get('.rs-results [role="status"][aria-live="polite"]')
@@ -322,7 +322,7 @@ describe("Radio Search Robustness", () => {
             .and("contain.text", "Lädt");
           cy.get(".rs-item").should("have.length", 2 * PAGE);
           cy.get('.rs-results [role="status"]').should("not.exist");
-          cy.focused().should("have.class", "rs-item").and("contain.text", `${value} Station 9`);
+          cy.focused().should("have.class", "rs-open").and("contain.text", `${value} Station 9`);
           cy.focused().closest(".rs-results").should("exist");
           offsetsRequested().should("deep.equal", [0, 10]);
 

@@ -126,3 +126,14 @@
     justify-content: space-between;
   }
 }
+/* Save and play: the same actions as the result row; on phones each takes the full width */
+.sd-acts {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+}
+@media (min-width: 601px) {
+  .sd-acts {
+    flex-direction: row;
+  }
+}

@@ -476,7 +476,7 @@ Separate from the DLNA/shuffle-repeat `progress.txt` (different workstream).
 
 ## Milestone 6 (Firmware feasibility, research only) - 2026-12-05
 
-- [x] Tasks 25-27: `docs/firmware/FEASIBILITY.md` (allowlisted in `.gitignore`). Evidence inventory
+- [x] Tasks 25-27: `FEASIBILITY.md` (since 2026-12-16 in the private research notes, not part of this repository). Evidence inventory
   from the local research corpus (packages 9, 10, 12, 15, RECOVERY, UNVERIFIED_FACTS, OCT_GAPS
   security notes) classified as verified / static / hypothesis / unknown; barriers; a bounded
   future research plan (R1-R4, sacrificial device only, stop conditions); licence limits.
@@ -1050,7 +1050,7 @@ Closes the open hardware item of task 71 (wizard path).
   Side finding: the name lives in `SystemConfigurationDB.xml`, which a restore of the OCT files does
   not write back; it was set back with `POST /name`.
 - **GAP-37, catalogue:** all error messages the speaker can send, how to trigger them and where OCT
-  shows them today are in `docs/firmware/speaker-error-messages.md`.
+  shows them today are in `speaker-error-messages.md` (since 2026-12-16 in the private research notes).
 - **GAP-12, header found and left out by decision:** the speaker reads exactly `Authorization`, copies
   the value unchecked (`STSOAuth2::UseBoseAuthServer`, libSTSClient 0x10effc) into the token refresh of
   Spotify and Amazon and logs it. A made-up value has no use while OCT has no sign-in server, so a first

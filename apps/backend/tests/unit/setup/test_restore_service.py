@@ -1195,3 +1195,88 @@ class TestConfigArchiveRestore:
         assert (
             len(result.selected_set.files) == 3
         )  # the rootfs file is still part of the set
+
+
+class TestBackupSetsWithTime:
+    """W8A: backup names carry date and time, so two backups of one day are two sets."""
+
+    def test_new_name_with_time_is_parsed(self):
+        info = RestoreService._parse_backup_filename(
+            "soundtouch-ABC123-20261215-103000-rootfs.tar"
+        )
+        assert info.device_id == "ABC123"
+        assert info.backup_date == "20261215-103000"
+        assert info.volume_type == "rootfs"
+        assert info.is_pre_restore is False
+
+    def test_pre_restore_name_with_time_is_parsed(self):
+        info = RestoreService._parse_backup_filename(
+            "soundtouch-ABC123-20261215-103000-pre-restore-nv.tar"
+        )
+        assert info.backup_date == "20261215-103000"
+        assert info.is_pre_restore is True
+        assert info.volume_type == "persistent"
+
+    def test_old_date_only_name_still_parsed(self):
+        info = RestoreService._parse_backup_filename(
+            "soundtouch-ABC123-20261215-config.tar"
+        )
+        assert info.backup_date == "20261215"
+        assert info.volume_type == "config"
+
+    def test_two_backups_on_one_day_are_two_sets_next_to_an_old_one(self):
+        names = [
+            "soundtouch-ABC123-20261215-rootfs.tar",
+            "soundtouch-ABC123-20261215-nv.tar",
+            "soundtouch-ABC123-20261215-090000-rootfs.tar",
+            "soundtouch-ABC123-20261215-090000-nv.tar",
+            "soundtouch-ABC123-20261215-174500-rootfs.tar",
+            "soundtouch-ABC123-20261215-174500-nv.tar",
+            "soundtouch-rootfs.tar",
+        ]
+        files = [RestoreService._parse_backup_filename(n) for n in names]
+
+        sets = RestoreService._group_into_sets(files)
+
+        by_date = {s.backup_date: len(s.files) for s in sets}
+        assert by_date == {
+            "20261215": 2,
+            "20261215-090000": 2,
+            "20261215-174500": 2,
+            None: 1,
+        }
+        selected = RestoreService._select_backup_set(sets, "ABC123")
+        assert selected.backup_date == "20261215-174500"
+
+    async def test_scan_validates_every_set_of_the_device_so_each_can_be_chosen(self):
+        service = RestoreService()
+        files = [
+            RestoreService._parse_backup_filename(n)
+            for n in (
+                "soundtouch-ABC123-20261215-090000-nv.tar",
+                "soundtouch-ABC123-20261215-174500-nv.tar",
+                "soundtouch-OTHER-20261215-174500-nv.tar",
+            )
+        ]
+        validated = []
+
+        async def fake_validate(ssh, info):
+            validated.append(info.filename)
+
+        ctx = AsyncMock()
+        ctx.__aenter__.return_value = AsyncMock()
+        ctx.__aexit__.return_value = False
+        with (
+            patch.object(service, "_find_usb_backups", AsyncMock(return_value=files)),
+            patch.object(service, "_validate_archive", side_effect=fake_validate),
+            patch(
+                "opencloudtouch.setup.restore_service.ssh_operation", return_value=ctx
+            ),
+        ):
+            result = await service.scan_backups("192.168.1.100", "ABC123")
+
+        assert result.selected_set.backup_date == "20261215-174500"
+        assert sorted(validated) == [
+            "soundtouch-ABC123-20261215-090000-nv.tar",
+            "soundtouch-ABC123-20261215-174500-nv.tar",
+        ]

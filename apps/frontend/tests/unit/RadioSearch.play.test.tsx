@@ -86,19 +86,20 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     station_name,
   });
   const starting = () => i18next.t("browse.starting", { device: "Living Room" });
+  const buffering = () => i18next.t("browse.buffering", { device: "Living Room" });
   const playingOn = () => i18next.t("browse.nowPlayingOn", { device: "Living Room" });
 
   const urlInput = () =>
     screen.getByRole("textbox", { name: i18next.t("presets.manualStreamUrlPlaceholder") });
   const playButton = () => screen.getByRole("button", { name: i18next.t("browse.play") });
   const toStreamUrl = () =>
-    fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.manualStreamMode") }));
+    fireEvent.click(screen.getByRole("radio", { name: i18next.t("presets.sourceStream") }));
   const playBody = () =>
     JSON.parse(
       String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/play"))?.[1]?.body)
     );
   const search = async (provider: string) => {
-    fireEvent.click(screen.getByRole("button", { name: provider }));
+    fireEvent.click(screen.getByRole("radio", { name: provider }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "SWR" } });
     return screen.findByRole(
       "button",
@@ -118,7 +119,9 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(screen.getByText(i18next.t("presets.browseSub"))).toBeInTheDocument();
     expect(screen.getByText(i18next.t("browse.idleHint"))).toBeInTheDocument();
     // No preset fields: the station name and the save button belong to the preset mode
-    expect(screen.queryByText(i18next.t("presets.manualUseStation"))).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: i18next.t("presets.manualFaviconPlaceholder") })
+    ).toBeNull();
   });
 
   it("enables Play only for an http(s) stream URL", () => {
@@ -177,7 +180,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     rerender(view(playingReport("Some other station")));
     expect(screen.getByText(starting())).toBeInTheDocument();
     rerender(view({ ...playingReport("radio.example"), state: "BUFFERING_STATE" }));
-    expect(screen.getByText(starting())).toBeInTheDocument();
+    expect(screen.getByText(buffering())).toBeInTheDocument();
 
     rerender(view(playingReport("radio.example")));
     expect(screen.getByText(playingOn())).toBeInTheDocument();
@@ -194,7 +197,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     rerender(view(playingReport("radio.example")));
     expect(screen.getByText(starting())).toBeInTheDocument();
     rerender(view({ ...playingReport("radio.example"), state: "BUFFERING_STATE" }));
-    expect(screen.getByText(starting())).toBeInTheDocument();
+    expect(screen.getByText(buffering())).toBeInTheDocument();
     rerender(view(playingReport("radio.example")));
     expect(screen.getByText(playingOn())).toBeInTheDocument();
   });
@@ -300,18 +303,18 @@ describe("RadioSearch play mode (play now without a preset)", () => {
   it("offers the station providers, the stream URL and DLNA", () => {
     renderPlay();
 
-    expect(screen.getByRole("button", { name: "TuneIn" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "RadioBrowser" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "TuneIn" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Radio-Browser" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: i18next.t("presets.manualStreamMode") })
+      screen.getByRole("radio", { name: i18next.t("presets.sourceStream") })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: i18next.t("dlna.pane.tab") })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: i18next.t("dlna.pane.tab") })).toBeInTheDocument();
   });
 
   it("plays a RadioBrowser row at once with its stream URL and logo", async () => {
     renderPlay();
 
-    fireEvent.click(await search("RadioBrowser"));
+    fireEvent.click(await search("Radio-Browser"));
 
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
     expect(playBody()).toEqual({
@@ -327,7 +330,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     const accepted = playAnswer;
     playAnswer = async () => ({ ...(await accepted()), json: async () => ({ name: "SWR3" }) });
     const { rerender } = renderPlay();
-    const row = await search("RadioBrowser");
+    const row = await search("Radio-Browser");
     fireEvent.click(row);
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalled());
     // Locked but still focusable: the focus stays on the pressed button
@@ -344,7 +347,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
   it("marks the failed row, keeps the focus on it and plays it again from the alert", async () => {
     const { rerender } = renderPlay();
-    const row = await search("RadioBrowser");
+    const row = await search("Radio-Browser");
     row.focus();
     fireEvent.click(row);
     await waitFor(() => expect(onPlayStarted).toHaveBeenCalledTimes(1));
@@ -380,7 +383,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
   it("opens the detail view from the row name, which plays too", async () => {
     renderPlay();
-    await search("RadioBrowser");
+    await search("Radio-Browser");
 
     fireEvent.click(screen.getByText("SWR3"));
     fireEvent.click(await screen.findByRole("button", { name: i18next.t("browse.play") }));
@@ -393,7 +396,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
   it("locks the play button of the detail view while the start runs", async () => {
     renderPlay();
-    await search("RadioBrowser");
+    await search("Radio-Browser");
     fireEvent.click(screen.getByText("SWR3"));
     const play = await screen.findByRole("button", { name: i18next.t("browse.play") });
 
@@ -411,7 +414,7 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
   it("saves a row as a preset in the chosen slot; an occupied slot says it is replaced", async () => {
     renderPlay();
-    await search("RadioBrowser");
+    await search("Radio-Browser");
     fireEvent.click(
       screen.getByRole("button", { name: i18next.t("browse.saveLabel", { title: "SWR3" }) })
     );
@@ -421,6 +424,8 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     expect(slot(1)).toHaveTextContent("SWR1");
     expect(slot(1)).toHaveTextContent(i18next.t("browse.slotOverwrite"));
     expect(slot(2)).toHaveTextContent(i18next.t("browse.slotEmpty"));
+    // a long preset name is cut off: its tooltip holds the whole name (T129)
+    expect(within(slot(1)).getByText("SWR1")).toHaveAttribute("title", "SWR1");
     fireEvent.click(slot(2));
 
     await waitFor(() =>
@@ -435,10 +440,14 @@ describe("RadioSearch play mode (play now without a preset)", () => {
 
   it("closes the slot picker without saving on cancel", async () => {
     renderPlay();
-    await search("RadioBrowser");
-    fireEvent.click(
-      screen.getByRole("button", { name: i18next.t("browse.saveLabel", { title: "SWR3" }) })
-    );
+    await search("Radio-Browser");
+    const save = screen.getByRole("button", {
+      name: i18next.t("browse.saveLabel", { title: "SWR3" }),
+    });
+    // One short label for every save button; the accessible name carries the station
+    expect(save).toHaveTextContent(i18next.t("browse.save"));
+    expect(save).toHaveClass("btn-secondary");
+    fireEvent.click(save);
     fireEvent.click(within(sheet()).getByRole("button", { name: i18next.t("common.cancel") }));
 
     expect(screen.queryByRole("dialog", { name: i18next.t("browse.pickSlot") })).toBeNull();
@@ -450,13 +459,14 @@ describe("RadioSearch play mode (play now without a preset)", () => {
     renderPlay();
     toStreamUrl();
     fireEvent.change(urlInput(), { target: { value: STREAM } });
-    const save = screen.getByRole("button", { name: i18next.t("browse.saveAsPreset") });
-    expect(save).toBeDisabled();
+    expect(screen.getByRole("button", { name: i18next.t("browse.save") })).toBeDisabled();
     fireEvent.change(
       screen.getByRole("textbox", { name: i18next.t("presets.manualStationNamePlaceholder") }),
       { target: { value: "My Radio" } }
     );
-    fireEvent.click(save);
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("browse.saveLabel", { title: "My Radio" }) })
+    );
     fireEvent.click(slot(3));
 
     await waitFor(() =>

@@ -8,6 +8,7 @@ import { render, screen, act, fireEvent } from "@testing-library/react";
 import React from "react";
 import RestoreVerification from "../../src/components/wizard/RestoreVerification";
 import type { DeviceDiagnosticReport } from "../../src/api/diagnostics";
+import { WizardMemoryContext } from "../../src/hooks/useWizardState";
 
 vi.mock("framer-motion", () => ({
   motion: {
@@ -57,7 +58,7 @@ function report(...codes: string[]): DeviceDiagnosticReport {
 }
 
 const HEALTHY = ["reachable.ok", "identity.ok"];
-const props = { stepNumber: 4, deviceId: "AABBCC", onVerified: vi.fn(), onPrevious: vi.fn() };
+const props = { deviceId: "AABBCC", onVerified: vi.fn(), onPrevious: vi.fn() };
 
 async function emit(state: string) {
   await act(async () => connectionCallback?.({ connection_state: state }));
@@ -112,6 +113,32 @@ describe("RestoreVerification", () => {
     expect(auditLog.mock.calls.map((c) => c[1])).toContain("outcome_unknown");
   });
 
+  it("offers to check again or to confirm by hand when the outcome is unknown", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    render(<RestoreVerification {...props} restoreType="backup" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    });
+
+    expect(await screen.findByText("Outcome not confirmed")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveAttribute("data-phase", "outcome_unknown");
+    // never green on its own: no way on except the manual confirmation, which is the second choice
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    expect(screen.getByRole("button", { name: /I can see it/ })).toHaveClass("btn-outline");
+
+    diagnose.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    });
+    expect(diagnose).toHaveBeenCalledOnce();
+  });
+
+  it("waits with an indeterminate bar and no remaining time", () => {
+    const { container } = render(<RestoreVerification {...props} restoreType="clean" />);
+    expect(container.querySelector(".wz-progress--indeterminate")).not.toBeNull();
+    expect(container.querySelector(".wz-progress-bar")).not.toHaveAttribute("style");
+  });
+
   it("fails when the speaker went offline and did not come back", async () => {
     render(<RestoreVerification {...props} restoreType="clean" />);
     await emit("reconnecting");
@@ -135,5 +162,30 @@ describe("RestoreVerification", () => {
     // the user can still go on after checking the speaker themselves
     fireEvent.click(screen.getByRole("button", { name: /I can see it/ }));
     expect(props.onVerified).toHaveBeenCalled();
+  });
+
+  // Plan W7: the restart often happens before "Continue"; the execution step records what it saw
+  function renderAfterRestart(restart: "gone" | "back") {
+    const memory = new Map<string, unknown>([["restore:restart", restart]]);
+    render(
+      <WizardMemoryContext value={memory}>
+        <RestoreVerification {...props} restoreType="backup" />
+      </WizardMemoryContext>
+    );
+  }
+
+  it("waits for the return when the speaker went away before Continue", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    renderAfterRestart("gone");
+    expect(screen.getByText(/restarting/i)).toBeInTheDocument();
+    await emit("connected");
+    expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+  });
+
+  it("checks at once when the speaker already went away and came back before Continue", async () => {
+    diagnose.mockResolvedValue(report(...HEALTHY));
+    renderAfterRestart("back");
+    expect(await screen.findByText(/Restore confirmed/)).toBeInTheDocument();
+    expect(diagnose).toHaveBeenCalledTimes(1);
   });
 });

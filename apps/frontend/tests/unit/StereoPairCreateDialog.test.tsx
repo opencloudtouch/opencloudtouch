@@ -65,6 +65,8 @@ describe("StereoPairCreateDialog", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(3);
     expect(screen.queryByText("Wave")).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Speaker C" })).toBeDisabled();
+    // design-system box (Design: Checkbox)
+    for (const box of screen.getAllByRole("checkbox")) expect(box).toHaveClass("ui-check");
     expect(screen.getByText("In a zone")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });

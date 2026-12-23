@@ -48,7 +48,8 @@ const openServerRoot = () => {
   cy.get(`[data-testid="preset-change-${preset}"], [data-testid="preset-empty-${preset}"]`)
     .first()
     .click();
-  cy.get('[data-test="dlna-mode"]').click();
+  // The radio itself is visually hidden; a user clicks its label
+  cy.get('[data-test="dlna-mode"]').next("label").click();
   // A DLNA slot reopens at its saved folder (the server list may show first, then gives way):
   // OCT's own record says which view to wait for.
   cy.request({
@@ -78,14 +79,14 @@ const openServerRoot = () => {
   cy.get('.dlb-crumb--current[aria-current="location"]').should("have.text", server);
 };
 
-/** Opens every folder of the path but the last segment, then presses "Select" on that one. */
+/** Opens every folder of the path but the last segment, then presses "Save" on that one. */
 const selectPath = (path: string) => {
   cy.intercept("POST", "**/api/presets/dlna").as("save");
   const parts = segments(path);
   parts.slice(0, -1).forEach((title) => {
     cy.get(`button[aria-label="Open folder ${title}"]`, { timeout: 30000 }).click();
   });
-  cy.get(`button[aria-label="Select ${parts.at(-1)}"]`, { timeout: 30000 }).click();
+  cy.get(`button[aria-label^="Save “${parts.at(-1)}” to preset"]`, { timeout: 30000 }).click();
 };
 
 /** Saved, then confirmed by the speaker's own preset list. */

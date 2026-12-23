@@ -25,7 +25,6 @@ vi.mock("framer-motion", () => ({
 
 describe("RestoreChoice", () => {
   const defaultProps = {
-    stepNumber: 1,
     onCleanRestore: vi.fn(),
     onBackupRestore: vi.fn(),
     onPrevious: vi.fn(),
@@ -41,18 +40,29 @@ describe("RestoreChoice", () => {
     expect(screen.getByText("Restore original config files from USB backup.")).toBeInTheDocument();
   });
 
-  it("calls onCleanRestore when clean option is clicked", () => {
+  it("offers the two options as radio rows with the clean restore preselected", () => {
+    render(<RestoreChoice {...defaultProps} />);
+    expect(screen.getByRole("radiogroup", { name: "Choose Restore Type" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Clean Restore/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Restore from Backup/ })).not.toBeChecked();
+  });
+
+  it("chooses nothing by itself: Next starts the clean restore", () => {
     const onClean = vi.fn();
     render(<RestoreChoice {...defaultProps} onCleanRestore={onClean} />);
-    fireEvent.click(screen.getByText("Clean Restore"));
+    expect(onClean).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(onClean).toHaveBeenCalledOnce();
   });
 
-  it("calls onBackupRestore when backup option is clicked", () => {
+  it("goes on with the backup choice after it was selected", () => {
     const onBackup = vi.fn();
-    render(<RestoreChoice {...defaultProps} onBackupRestore={onBackup} />);
-    fireEvent.click(screen.getByText("Restore from Backup"));
+    const onClean = vi.fn();
+    render(<RestoreChoice {...defaultProps} onBackupRestore={onBackup} onCleanRestore={onClean} />);
+    fireEvent.click(screen.getByRole("radio", { name: /Restore from Backup/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(onBackup).toHaveBeenCalledOnce();
+    expect(onClean).not.toHaveBeenCalled();
   });
 });
 
@@ -61,7 +71,6 @@ import { getRestoreRun } from "../../src/api/restore";
 
 describe("RestoreChoice – last restore run (Milestone 4, task 17)", () => {
   const props = {
-    stepNumber: 1,
     deviceId: "AABBCC",
     onCleanRestore: vi.fn(),
     onBackupRestore: vi.fn(),

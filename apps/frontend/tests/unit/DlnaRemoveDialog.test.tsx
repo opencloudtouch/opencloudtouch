@@ -36,6 +36,9 @@ describe("DlnaRemoveDialog", () => {
     const onClose = setup();
     await userEvent.click(screen.getByTestId("confirm-dialog-confirm"));
     expect(await screen.findByText(/slots 2, 5/i)).toBeInTheDocument();
+    // The effect stays readable next to the slot warning, which sits in a bordered notice.
+    expect(screen.getByText(/removed from all speakers/i)).toBeInTheDocument();
+    expect(screen.getByText(/slots 2, 5/i).closest(".wz-status--warning")).not.toBeNull();
     expect(screen.getByTestId("confirm-dialog-cancel")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Remove anyway" }));

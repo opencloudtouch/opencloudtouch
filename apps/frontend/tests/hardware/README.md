@@ -46,6 +46,15 @@ test speaker; it only reads the answers.
 
 Multi-user latency (second browser follows a change): `node scripts/state-sync-latency.mjs`, usage at the top of the script; writes volume, playback, power and a preset name.
 
+Listening: `tests/hardware-pw/listen.ts` lets `preset-buffering.spec.ts`, `sleep-timer.spec.ts` and
+`alarm.spec.ts` check that the speaker really is audible or silent, through the test PC's
+microphone. Opt-in with `HW_LISTEN=1` and `HW_MIC` (the DirectShow name of the input, for example
+`Mikrofon (Realtek(R) Audio)`); needs ffmpeg on the PATH and runs on Windows only. The room noise is
+measured right before the speaker plays, then the volume is raised in steps (20, 30, 40, 50; the
+highest with `HW_LISTEN_MAX`) until the speaker is 10 dB over it. This raises the volume above 1
+for that check only; the specs put it back to 1 at the end. It only tells sound from silence, not
+which station plays.
+
 Choosing the slots: the speaker keeps each content on one slot only; storing it on a second slot
 silently removes it from the first. `CYPRESS_HW_DLNA_PRESET` must therefore be an empty slot that
 no other spec uses (not `CYPRESS_HW_PRESET`, not a slot in `CYPRESS_HW_PRESET_KINDS`), and
@@ -148,3 +157,7 @@ nicht abspielen." plus the sentence that the speaker must be set up with the set
 the retry button. Writes no speaker configuration; ends in standby with volume 1. The speaker must
 not reach this OCT's station URL: one that does plays the station anyway (it fetches the Orion
 URL directly), so the check only holds against an OCT the speaker cannot reach.
+`recents-dlna-save.spec.ts` needs `CYPRESS_HW_DLNA_PRESET` (an empty slot) and a media library
+entry in the speaker's recents (play a title from the media library first); it skips when the speaker
+plays. It saves that entry into the slot through its save button in "Zuletzt gespielt", presses the
+preset key, expects the speaker to play it and empties the slot again. Ends in standby with volume 1.

@@ -2,13 +2,15 @@
  * Step 8: Verification & Test (tracker step 7, "Prüfung")
  *
  * Flow: Finalize → Reboot (mandatory) → Pair account (setMargeAccount) → Post-reboot full verification
- * Props, state machine, API calls, 100 s countdown, check mapping and t() keys unchanged.
- * Markup/classNames/icons only, plus:
+ * After the restart command it asks OCT's diagnosis of the speaker every 3 s and continues once the speaker was gone
+ * and came back (plan W7); the progress bar slows down and never reaches 100 % by itself.
  *  - a three-segment phase indicator at the top (fixed height, never changes size),
  *  - `nextDisabledReason` (new key setup.wizard.step8.nextDisabled),
- *  - a countdown progress bar (aria-hidden, no text).
+ *  - results kept in the wizard memory (going back shows them as they were left), Back locked while an action
+ *    or the restart wait runs, and "Run verification again" after a passed check (the restart is not repeated).
  */
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   verifyRedirect,
@@ -18,18 +20,24 @@ import {
   verifySetup,
 } from "../../api/wizard";
 import type { VerifyCheck, FinalizeResponse } from "../../api/wizard";
+import { speakerAnswers, useRestartWait } from "../../hooks/useRestartWait";
 import WizardStep from "./WizardStep";
+import StatusLine from "./StatusLine";
 import { Icon } from "./Icon";
 import "./wizard-base.css";
 import "./Step8Verification.css";
 import { userErrorMessage } from "../../utils/errorMessages";
+import { useWizardState } from "../../hooks/useWizardState";
 
 interface Step8Props {
   readonly deviceIp: string;
   readonly deviceId: string;
+  readonly deviceName: string;
   readonly octIp: string;
   /** NTP server applied in the (optional, skippable) NTP step — null if skipped. */
   readonly ntpServer: string | null;
+  /** The hosts step ran (HTTPS proxy path): the backend then checks the hosts file. */
+  readonly hostsExpected?: boolean;
   readonly onNext: () => void;
   readonly onPrevious: () => void;
   readonly onSkip?: () => void;
@@ -80,24 +88,217 @@ interface TestResult {
   message: string;
 }
 
+function formatBmxHostPort(bmxUrl: string | undefined): string | null {
+  if (!bmxUrl) return null;
+  try {
+    const parsed = new URL(bmxUrl);
+    return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
+  } catch {
+    return null;
+  }
+}
+
+const PASS_KEY_MAP: Record<string, string> = {
+  uuid_in_db: "setup.wizard.step8.checkUuidInDb",
+  sources_complete: "setup.wizard.step8.checkSourcesComplete",
+  config_files_present: "setup.wizard.step8.checkConfigPresent",
+  config_files_identical: "setup.wizard.step8.checkConfigIdentical",
+  hosts_oct_block: "setup.wizard.step8.checkHostsOctBlock",
+  hosts_domains_complete: "setup.wizard.step8.checkHostsDomains",
+  system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuid",
+};
+
+const FAIL_KEY_MAP: Record<string, string> = {
+  sources_complete: "setup.wizard.step8.checkSourcesMissing",
+  config_files_present: "setup.wizard.step8.checkConfigMissing",
+  config_files_identical: "setup.wizard.step8.checkConfigDiffer",
+  hosts_oct_block: "setup.wizard.step8.checkHostsOctBlockMissing",
+  hosts_domains_complete: "setup.wizard.step8.checkHostsDomainsMissing",
+  hosts_ip_correct: "setup.wizard.step8.checkHostsIpWrong",
+  system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuidMismatch",
+  uuid_in_db: "setup.wizard.step8.checkUuidNotInDb",
+};
+
+const UNMAPPED_FAIL_KEYS: Record<string, string> = {
+  config_bmx_url: "setup.wizard.step8.checkBmxUrlWrong",
+  connection: "setup.wizard.step8.checkConnectionFailed",
+};
+
+/** Translate verify check messages — both passed and failed use i18n when available */
+function checkMessage(
+  check: VerifyCheck,
+  t: TFunction,
+  octIp: string,
+  ntpServer: string | null | undefined
+): string {
+  if (check.name === "config_bmx_url" && check.passed) {
+    const hostPort = formatBmxHostPort(check.details?.bmx_url as string);
+    if (hostPort) return t("setup.wizard.step8.checkBmxUrl", { hostPort });
+    return check.message;
+  }
+
+  if (check.name === "hosts_ip_correct" && check.passed) {
+    return t("setup.wizard.step8.checkHostsIp", { ip: octIp });
+  }
+
+  if (check.name === "ntp_server_correct") {
+    return check.passed
+      ? t("setup.wizard.step8.checkNtpServer", {
+          server: (check.details?.ntp_server as string) || ntpServer || "",
+        })
+      : t("setup.wizard.step8.checkNtpServerWrong", {
+          found: (check.details?.ntp_server as string) || "—",
+          expected: ntpServer ?? "",
+        });
+  }
+
+  if (!check.passed) {
+    const failKey = FAIL_KEY_MAP[check.name];
+    if (failKey) {
+      const missing = (check.details?.missing as string[])?.join(", ");
+      return t(failKey, { missing: missing || "", defaultValue: check.message });
+    }
+    // never show the raw backend text (always translated)
+    return t(UNMAPPED_FAIL_KEYS[check.name] ?? "setup.wizard.step8.checkFailedGeneric");
+  }
+
+  const key = PASS_KEY_MAP[check.name];
+  return key ? t(key) : check.message;
+}
+
+/** DNS redirect checks of the given domains on the speaker, one after the other. */
+async function runRedirectTests(
+  deviceIp: string,
+  octIp: string,
+  domains: string[],
+  t: TFunction
+): Promise<TestResult[]> {
+  const dnsResults: TestResult[] = [];
+  for (const domain of domains) {
+    try {
+      // NOSONAR(S9382): sequential on purpose, each check opens its own SSH session (ping) on the
+      // speaker; one session at a time keeps the embedded SSH server from refusing connections
+      const result = await verifyRedirect({
+        device_ip: deviceIp,
+        domain,
+        expected_ip: octIp,
+      });
+      dnsResults.push({
+        domain,
+        success: result.success,
+        resolved_ip: result.resolved_ip,
+        expected_ip: result.expected_ip || octIp,
+        matches_expected: result.matches_expected,
+        message: result.message,
+      });
+    } catch (err) {
+      const message = userErrorMessage(err);
+      dnsResults.push({
+        domain,
+        success: false,
+        resolved_ip: "N/A",
+        expected_ip: octIp,
+        matches_expected: false,
+        message: `${t("common.error")}: ${message}`,
+      });
+    }
+  }
+  return dnsResults;
+}
+
+/** Why "Back" is locked, if it is. */
+function backLockedReason(
+  rebootState: string,
+  setupPhase: string,
+  t: TFunction
+): string | undefined {
+  if (rebootState === "waiting" || rebootState === "rebooting") {
+    return t("setup.wizard.step8.rebootLocked");
+  }
+  if (setupPhase === "post_reboot_verify") return t("setup.wizard.step8.pairLocked");
+  return undefined;
+}
+
+/** The three phases, or the "not checked" list after an earlier step was repeated. */
+function PhaseOverview({
+  showReset,
+  phaseState,
+  t,
+}: Readonly<{
+  showReset: boolean;
+  phaseState: (n: number) => "done" | "active" | "pending";
+  t: TFunction;
+}>) {
+  if (showReset) {
+    return (
+      <>
+        <output className="wz-status">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Info(22)}
+          </span>
+          <div className="wz-status-body">
+            <strong className="wz-status-title">{t("setup.wizard.step8.resetTitle")}</strong>
+            <p>{t("setup.wizard.step8.resetBody")}</p>
+          </div>
+        </output>
+        <ul className="verify-checklist">
+          {PHASES.map((p) => (
+            <li key={p.n} className="verify-check-item">
+              <span className="check-icon wz-icon" aria-hidden="true">
+                {Icon.CircleHelp(18)}
+              </span>
+              <span className="check-message">
+                {t("setup.wizard.step8.notChecked", { name: t(p.key, p.fallback) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+  return (
+    <ol className="verify-phases">
+      {PHASES.map((p) => {
+        const state = phaseState(p.n);
+        return (
+          <li
+            key={p.n}
+            className={`verify-phase verify-phase--${state}`}
+            aria-current={state === "active" ? "step" : undefined}
+          >
+            <span className="verify-phase-num" aria-hidden="true">
+              {state === "done" ? Icon.Check(14) : p.n}
+            </span>
+            <span className="verify-phase-label">{t(p.key, p.fallback)}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default function Step8Verification({
   deviceIp,
   deviceId,
+  deviceName,
   octIp,
   ntpServer,
+  hostsExpected = false,
   onNext,
   onPrevious,
   onSkip,
 }: Readonly<Step8Props>) {
   const { t, i18n } = useTranslation();
-  const [testResults, setTestResults] = useState<TestResult[]>([]);
-  const [allTestsPassed, setAllTestsPassed] = useState(false);
+  // Results live in the wizard memory (keys "verify:*"); the wizard forgets them when steps 4 to 6 change the speaker
+  const [testResults, setTestResults] = useWizardState<TestResult[]>("verify:dns", []);
+  const [allTestsPassed, setAllTestsPassed] = useWizardState("verify:allPassed", false);
 
-  type RebootState = "idle" | "rebooting" | "waiting" | "done" | "error";
-  const [rebootState, setRebootState] = useState<RebootState>("idle");
-  const [rebootCountdown, setRebootCountdown] = useState(0);
-  const [rebootError, setRebootError] = useState("");
-  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  type RebootState = "idle" | "rebooting" | "waiting" | "done" | "timeout" | "error";
+  const [rebootState, setRebootState] = useWizardState<RebootState>("verify:reboot", "idle");
+  // Which part of the pairing runs, for the words only: pairing (and the speaker writing its files), then the check
+  const [pairStage, setPairStage] = useState<"pairing" | "verifying">("pairing");
+  const [checkingAgain, setCheckingAgain] = useState(false);
+  const [rebootError, setRebootError] = useWizardState("verify:rebootError", "");
 
   // Finalize & Verify state (Issue #184)
   type SetupPhase =
@@ -108,91 +309,32 @@ export default function Step8Verification({
     | "post_reboot_verify"
     | "done"
     | "error";
-  const [setupPhase, setSetupPhase] = useState<SetupPhase>("idle");
-  const [finalizeResult, setFinalizeResult] = useState<FinalizeResponse | null>(null);
-  const [verifyChecks, setVerifyChecks] = useState<VerifyCheck[]>([]);
-  const [setupError, setSetupError] = useState("");
+  const [setupPhase, setSetupPhase] = useWizardState<SetupPhase>("verify:phase", "idle");
+  const [finalizeResult, setFinalizeResult] = useWizardState<FinalizeResponse | null>(
+    "verify:finalize",
+    null
+  );
+  const [verifyChecks, setVerifyChecks] = useWizardState<VerifyCheck[]>("verify:checks", []);
+  const [setupError, setSetupError] = useWizardState("verify:error", "");
+  // Set by the wizard when an earlier step was repeated after a check had started: this step begins again
+  const [restarted, setRestarted] = useWizardState("verify:reset", false);
+  const busy =
+    setupPhase === "finalizing" ||
+    setupPhase === "post_reboot_verify" ||
+    rebootState === "rebooting" ||
+    rebootState === "waiting";
 
-  const formatBmxHostPort = (bmxUrl: string | undefined): string | null => {
-    if (!bmxUrl) return null;
-    try {
-      const parsed = new URL(bmxUrl);
-      return parsed.port ? `${parsed.hostname}:${parsed.port}` : parsed.hostname;
-    } catch {
-      return null;
-    }
+  // The speaker was gone (mirrored for the words only)
+  useRestartWait(rebootState === "waiting", deviceId, setRebootState);
+
+  const handleCheckAgain = async () => {
+    setCheckingAgain(true);
+    if (await speakerAnswers(deviceId)) setRebootState("done");
+    setCheckingAgain(false);
   };
-
-  const PASS_KEY_MAP: Record<string, string> = {
-    uuid_in_db: "setup.wizard.step8.checkUuidInDb",
-    sources_complete: "setup.wizard.step8.checkSourcesComplete",
-    config_files_present: "setup.wizard.step8.checkConfigPresent",
-    config_files_identical: "setup.wizard.step8.checkConfigIdentical",
-    hosts_oct_block: "setup.wizard.step8.checkHostsOctBlock",
-    hosts_domains_complete: "setup.wizard.step8.checkHostsDomains",
-    system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuid",
-  };
-
-  const FAIL_KEY_MAP: Record<string, string> = {
-    sources_complete: "setup.wizard.step8.checkSourcesMissing",
-    config_files_present: "setup.wizard.step8.checkConfigMissing",
-    config_files_identical: "setup.wizard.step8.checkConfigDiffer",
-    hosts_oct_block: "setup.wizard.step8.checkHostsOctBlockMissing",
-    hosts_domains_complete: "setup.wizard.step8.checkHostsDomainsMissing",
-    hosts_ip_correct: "setup.wizard.step8.checkHostsIpWrong",
-    system_config_uuid_match: "setup.wizard.step8.checkSysConfigUuidMismatch",
-    uuid_in_db: "setup.wizard.step8.checkUuidNotInDb",
-  };
-
-  const UNMAPPED_FAIL_KEYS: Record<string, string> = {
-    config_bmx_url: "setup.wizard.step8.checkBmxUrlWrong",
-    connection: "setup.wizard.step8.checkConnectionFailed",
-  };
-
-  /** Translate verify check messages — both passed and failed use i18n when available */
-  const getCheckMessage = (check: VerifyCheck): string => {
-    if (check.name === "config_bmx_url" && check.passed) {
-      const hostPort = formatBmxHostPort(check.details?.bmx_url as string);
-      if (hostPort) return t("setup.wizard.step8.checkBmxUrl", { hostPort });
-      return check.message;
-    }
-
-    if (check.name === "hosts_ip_correct" && check.passed) {
-      return t("setup.wizard.step8.checkHostsIp", { ip: octIp });
-    }
-
-    if (check.name === "ntp_server_correct") {
-      return check.passed
-        ? t("setup.wizard.step8.checkNtpServer", {
-            server: (check.details?.ntp_server as string) || ntpServer || "",
-          })
-        : t("setup.wizard.step8.checkNtpServerWrong", {
-            found: (check.details?.ntp_server as string) || "—",
-            expected: ntpServer ?? "",
-          });
-    }
-
-    if (!check.passed) {
-      const failKey = FAIL_KEY_MAP[check.name];
-      if (failKey) {
-        const missing = (check.details?.missing as string[])?.join(", ");
-        return t(failKey, { missing: missing || "", defaultValue: check.message });
-      }
-      // never show the raw backend text (always translated)
-      return t(UNMAPPED_FAIL_KEYS[check.name] ?? "setup.wizard.step8.checkFailedGeneric");
-    }
-
-    const key = PASS_KEY_MAP[check.name];
-    return key ? t(key) : check.message;
-  };
-
-  useEffect(() => {
-    return () => {
-      if (countdownRef.current) clearInterval(countdownRef.current);
-    };
-  }, []);
 
   const handleFinalizeAndVerify = async () => {
+    setRestarted(false);
     setSetupPhase("finalizing");
     setSetupError("");
     setFinalizeResult(null);
@@ -229,17 +371,6 @@ export default function Step8Verification({
     try {
       await rebootDevice({ ip: deviceIp });
       setRebootState("waiting");
-      setRebootCountdown(100);
-      countdownRef.current = setInterval(() => {
-        setRebootCountdown((prev) => {
-          if (prev <= 1) {
-            if (countdownRef.current) clearInterval(countdownRef.current);
-            setRebootState("done");
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
     } catch (err) {
       const msg = userErrorMessage(err);
       setRebootError(msg);
@@ -248,6 +379,7 @@ export default function Step8Verification({
   };
 
   const handleFullVerification = async () => {
+    setPairStage("pairing");
     setSetupPhase("post_reboot_verify");
     setVerifyChecks([]);
     setTestResults([]);
@@ -264,46 +396,24 @@ export default function Step8Verification({
         return;
       }
 
+      setPairStage("verifying");
       // Run verify_setup (comprehensive checks)
       const verResult = await verifySetup({
         device_ip: deviceIp,
         device_id: deviceId,
         expected_oct_ip: octIp,
         expected_ntp_server: ntpServer ?? undefined,
+        hosts_expected: hostsExpected,
       });
       setVerifyChecks(verResult.checks);
 
-      // Phase 2: Run DNS redirect tests
-      const dnsResults: TestResult[] = [];
-      for (const { domain } of TEST_DOMAINS) {
-        try {
-          // NOSONAR(S9382): sequential on purpose, each check opens its own SSH session (ping) on the
-          // speaker; one session at a time keeps the embedded SSH server from refusing connections
-          const result = await verifyRedirect({
-            device_ip: deviceIp,
-            domain,
-            expected_ip: octIp,
-          });
-          dnsResults.push({
-            domain,
-            success: result.success,
-            resolved_ip: result.resolved_ip,
-            expected_ip: result.expected_ip || octIp,
-            matches_expected: result.matches_expected,
-            message: result.message,
-          });
-        } catch (err) {
-          const message = userErrorMessage(err);
-          dnsResults.push({
-            domain,
-            success: false,
-            resolved_ip: "N/A",
-            expected_ip: octIp,
-            matches_expected: false,
-            message: `${t("common.error")}: ${message}`,
-          });
-        }
-      }
+      // Phase 2: Run DNS redirect tests (only a hosts-based setup redirects Bose names to OCT)
+      const dnsResults = await runRedirectTests(
+        deviceIp,
+        octIp,
+        hostsExpected ? TEST_DOMAINS.map((d) => d.domain) : [],
+        t
+      );
       setTestResults(dnsResults);
 
       const allVerifyPassed = verResult.checks.every((c: VerifyCheck) => c.passed);
@@ -334,45 +444,38 @@ export default function Step8Verification({
     return n === currentPhase ? "active" : "pending";
   };
 
+  const previousDisabledReason = backLockedReason(rebootState, setupPhase, t);
+
   const checkIcon = (passed: boolean) => (
     <span className="check-icon wz-icon">{passed ? Icon.Check(18) : Icon.X(18)}</span>
   );
 
   return (
     <WizardStep
-      stepNumber={7}
       title={t("setup.wizard.step8.title")}
       description={t("setup.wizard.step8.description")}
       warning={t("setup.wizard.step8.warning")}
       onNext={onNext}
       onPrevious={onPrevious}
+      isPreviousDisabled={busy}
+      previousDisabledReason={previousDisabledReason}
       isNextDisabled={!allTestsPassed}
       nextDisabledReason={t("setup.wizard.step8.nextDisabled")}
     >
       <div className="verification">
-        <ol className="verify-phases">
-          {PHASES.map((p) => {
-            const state = phaseState(p.n);
-            return (
-              <li
-                key={p.n}
-                className={`verify-phase verify-phase--${state}`}
-                aria-current={state === "active" ? "step" : undefined}
-              >
-                <span className="verify-phase-num" aria-hidden="true">
-                  {state === "done" ? Icon.Check(14) : p.n}
-                </span>
-                <span className="verify-phase-label">{t(p.key, p.fallback)}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <PhaseOverview
+          showReset={restarted && setupPhase === "idle"}
+          phaseState={phaseState}
+          t={t}
+        />
 
         {/* Phase 1: Finalize Section */}
         {setupPhase === "idle" && (
           <div className="finalize-section">
             <button className="btn btn-primary" onClick={handleFinalizeAndVerify}>
-              {t("setup.wizard.step8.btnFinalize", "Finalize Device Setup")}
+              {restarted
+                ? t("setup.wizard.step8.btnStartVerify")
+                : t("setup.wizard.step8.btnFinalize", "Finalize Device Setup")}
             </button>
           </div>
         )}
@@ -402,16 +505,19 @@ export default function Step8Verification({
                 {t(uuidMessageKey(finalizeResult.uuid_source), { uuid: finalizeResult.uuid })}
               </span>
             </div>
-            <div
-              className={`verify-check-item ${finalizeResult.sources_written ? "passed" : "failed"}`}
-            >
-              {checkIcon(finalizeResult.sources_written)}
-              <span className="check-message">{t("setup.wizard.step8.finalizeSources")}</span>
-            </div>
-            <div className="verify-check-item passed">
-              {checkIcon(true)}
-              <span className="check-message">{t("setup.wizard.step8.finalizeSystemConfig")}</span>
-            </div>
+            {/* Sources.xml: only a created file or a failure is worth a line; "left alone" is not */}
+            {(!finalizeResult.sources_written || finalizeResult.sources_created) && (
+              <div
+                className={`verify-check-item ${finalizeResult.sources_written ? "passed" : "failed"}`}
+              >
+                {checkIcon(finalizeResult.sources_written)}
+                <span className="check-message">
+                  {finalizeResult.sources_written
+                    ? t("setup.wizard.step8.finalizeSources")
+                    : t("setup.wizard.step8.finalizeSourcesFailed")}
+                </span>
+              </div>
+            )}
             {finalizeResult.language_changed && (
               <div className="verify-check-item passed">
                 {checkIcon(true)}
@@ -419,8 +525,8 @@ export default function Step8Verification({
               </div>
             )}
             {finalizeResult.language_error && (
-              <div className="verify-check-item failed">
-                {checkIcon(false)}
+              <div className="verify-check-item warning">
+                <span className="check-icon wz-icon">{Icon.Alert(18)}</span>
                 <span className="check-message">
                   {t("setup.wizard.step8.finalizeLanguageFailed")}
                 </span>
@@ -464,24 +570,57 @@ export default function Step8Verification({
 
             {rebootState === "waiting" && (
               <output className="reboot-status reboot-status--waiting">
-                <span className="reboot-countdown" aria-hidden="true">
-                  {rebootCountdown}s
+                {/* OCT cannot know the remaining time: no countdown, a bar that only says things move.
+                    The sub-steps (gone, back) stay internal: the user only needs "restarting". */}
+                <span className="reboot-status-label">
+                  {t("setup.wizard.step8.rebootProgress")}
                 </span>
-                <span className="reboot-status-text">{t("setup.wizard.step8.rebootWaiting")}</span>
-                <span className="reboot-progress" aria-hidden="true">
-                  <span
-                    className="reboot-progress-bar"
-                    style={{ width: `${100 - rebootCountdown}%` }}
-                  />
+                <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+                  <span className="wz-progress-bar" />
+                </span>
+                <span className="reboot-status-hint">
+                  {t("setup.wizard.step8.rebootWaitingHint")}
                 </span>
               </output>
             )}
 
             {rebootState === "done" && (
-              <output className="reboot-status reboot-status--done">
-                <span className="wz-icon">{Icon.CircleCheck()}</span>
-                <span className="reboot-status-text">{t("setup.wizard.step8.rebootDone")}</span>
+              <output className="reboot-status--done wz-status wz-status--success">
+                <span className="wz-icon" aria-hidden="true">
+                  {Icon.CircleCheck()}
+                </span>
+                <div className="wz-status-body">
+                  <strong className="wz-status-title">
+                    {t("setup.wizard.step8.rebootBackTitle", { name: deviceName })}
+                  </strong>
+                </div>
               </output>
+            )}
+
+            {rebootState === "timeout" && (
+              <>
+                <div className="wz-status wz-status--warning" role="alert">
+                  <span className="wz-icon" aria-hidden="true">
+                    {Icon.Alert()}
+                  </span>
+                  <div className="wz-status-body">
+                    <strong className="wz-status-title">
+                      {t("setup.wizard.step8.rebootTimeoutTitle")}
+                    </strong>
+                    <p>{t("setup.wizard.step8.rebootTimeoutBody")}</p>
+                  </div>
+                </div>
+                <button
+                  className="btn btn-primary reboot-retry"
+                  onClick={handleCheckAgain}
+                  disabled={checkingAgain}
+                >
+                  {checkingAgain && <span className="spinner-small" />}
+                  {checkingAgain
+                    ? t("setup.wizard.step8.btnCheckingAgain")
+                    : t("setup.wizard.step8.btnCheckAgain")}
+                </button>
+              </>
             )}
 
             {rebootState === "error" && (
@@ -521,12 +660,14 @@ export default function Step8Verification({
                       "Configuration files intact after reboot"
                     )}
                   </li>
-                  <li>
-                    {t(
-                      "setup.wizard.step8.fullVerifyItem4",
-                      "DNS redirects resolve to OpenCloudTouch server"
-                    )}
-                  </li>
+                  {hostsExpected && (
+                    <li>
+                      {t(
+                        "setup.wizard.step8.fullVerifyItem4",
+                        "DNS redirects resolve to OpenCloudTouch server"
+                      )}
+                    </li>
+                  )}
                   {ntpServer && (
                     <li>
                       {t("setup.wizard.step8.fullVerifyItem5", "NTP server configured on device")}
@@ -546,15 +687,45 @@ export default function Step8Verification({
         )}
 
         {setupPhase === "post_reboot_verify" && (
-          <div className="verify-status wz-status" role="status" aria-live="polite">
-            <span className="spinner-small" />
-            {t("setup.wizard.step8.fullVerifying", "Running full system verification...")}
-          </div>
+          <output className="verify-status">
+            <ul className="wz-lines">
+              <StatusLine state="done">{t("setup.wizard.step8.pairRestartDone")}</StatusLine>
+              {pairStage === "pairing" ? (
+                <StatusLine state="run">
+                  {t("setup.wizard.step8.pairingNow", { name: deviceName })}
+                </StatusLine>
+              ) : (
+                <>
+                  <StatusLine state="done">{t("setup.wizard.step8.paired")}</StatusLine>
+                  <StatusLine state="run">
+                    {t("setup.wizard.step8.fullVerifying", "Running full system verification...")}
+                  </StatusLine>
+                </>
+              )}
+            </ul>
+            <span className="wz-progress wz-progress--indeterminate" aria-hidden="true">
+              <span className="wz-progress-bar" />
+            </span>
+            {/* The speaker writes its own files: OCT writes none to it in this step */}
+            <span className="reboot-status-hint">{t("setup.wizard.step8.pairHint")}</span>
+          </output>
         )}
 
         {/* Combined Results: verify_setup checks + DNS tests */}
         {setupPhase === "done" && (
           <>
+            {/* Pairing came first and succeeded: the checks below follow from it */}
+            <output className="wz-status wz-status--success pairing-done">
+              <span className="wz-icon" aria-hidden="true">
+                {Icon.CircleCheck()}
+              </span>
+              <div className="wz-status-body">
+                <strong className="wz-status-title">
+                  {t("setup.wizard.step8.pairedTitle", { name: deviceName })}
+                </strong>
+                <p>{t("setup.wizard.step8.pairedBody")}</p>
+              </div>
+            </output>
             {/* Grouped Verify Checks */}
             {verifyChecks.length > 0 && (
               <div className="verify-checklist">
@@ -568,7 +739,9 @@ export default function Step8Verification({
                       className={`verify-check-item ${check.passed ? "passed" : "failed"}`}
                     >
                       {checkIcon(check.passed)}
-                      <span className="check-message">{getCheckMessage(check)}</span>
+                      <span className="check-message">
+                        {checkMessage(check, t, octIp, ntpServer)}
+                      </span>
                     </div>
                   ))}
                 {/* Grouped checks by file */}
@@ -589,7 +762,9 @@ export default function Step8Verification({
                             className={`verify-check-item ${check.passed ? "passed" : "failed"}`}
                           >
                             {checkIcon(check.passed)}
-                            <span className="check-message">{getCheckMessage(check)}</span>
+                            <span className="check-message">
+                              {checkMessage(check, t, octIp, ntpServer)}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -637,6 +812,13 @@ export default function Step8Verification({
                 <div className="success-icon">{Icon.PartyPopper(28)}</div>
                 <h3 className="success-title">{t("setup.wizard.step8.allPassedTitle")}</h3>
                 <p className="success-message">{t("setup.wizard.step8.allPassedMessage")}</p>
+                <button
+                  className="btn btn-secondary verification-retry-btn"
+                  onClick={handleFullVerification}
+                >
+                  {Icon.Rotate()}{" "}
+                  {t("setup.wizard.step8.btnRetryFullVerify", "Run Verification Again")}
+                </button>
               </output>
             ) : (
               <div className="verification-failed wz-result wz-result--warning" role="alert">

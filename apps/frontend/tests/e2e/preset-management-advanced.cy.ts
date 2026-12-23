@@ -48,7 +48,7 @@ describe("Preset Management Advanced", () => {
   /** Click search result → StationDetail → "Als Preset speichern" */
   const selectFirstSearchResult = () => {
     cy.get(".rs-item", { timeout: 10000 }).should("have.length.at.least", 1);
-    cy.get(".rs-item").first().click();
+    cy.get(".rs-open").first().click();
     // StationDetail opens — click the select button
     cy.get(".sd-actions .btn-primary", { timeout: 10000 }).should("be.visible").click();
   };
@@ -504,14 +504,14 @@ describe("Preset Management Advanced", () => {
 
       const providerCases = [
         { slot: 1, provider: "TuneIn", station: stationA },
-        { slot: 2, provider: "RadioBrowser", station: stationB },
+        { slot: 2, provider: "Radio-Browser", station: stationB },
       ];
       providerCases.forEach(({ slot, provider, station }) => {
         cy.get(`[data-testid="preset-change-${slot}"]`, { timeout: 10000 }).click();
         cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-        cy.contains(".rs-src button", provider).should("have.attr", "aria-pressed", "true");
+        cy.contains(".rs-src-opt", provider).find("input").should("be.checked");
         cy.get(".rs-search").should("have.value", station.name);
-        cy.get('.rs-item[aria-current="true"]', { timeout: 10000 })
+        cy.get('.rs-open[aria-current="true"]', { timeout: 10000 })
           .should("have.length", 1)
           .and("contain", station.name)
           .and("be.visible");
@@ -519,7 +519,7 @@ describe("Preset Management Advanced", () => {
       });
 
       cy.get('[data-testid="preset-change-3"]').click();
-      cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "true");
+      cy.get('[data-test="manual-stream-mode"]').should("be.checked");
       cy.get('[data-test="manual-station-name"]').should("have.value", "Stream Test");
       cy.get('[data-test="manual-stream-url"]').should(
         "have.value",
@@ -559,8 +559,8 @@ describe("Preset Management Advanced", () => {
 
       cy.get('[data-testid="preset-change-1"]', { timeout: 10000 }).click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-      cy.get('[data-test="manual-stream-mode"]').should("have.attr", "aria-pressed", "false");
-      cy.contains(".rs-src button", "TuneIn").should("have.attr", "aria-pressed", "true");
+      cy.get('[data-test="manual-stream-mode"]').should("not.be.checked");
+      cy.contains(".rs-src-opt", "TuneIn").find("input").should("be.checked");
       cy.get(".rs-search").should("have.value", stationA.name);
       closeDialog();
     });
@@ -588,7 +588,7 @@ describe("Preset Management Advanced", () => {
       waitForPresetsReady();
 
       cy.get('[data-testid="preset-change-2"]', { timeout: 10000 }).click();
-      cy.get('[data-test="manual-stream-mode"]').click();
+      cy.chooseSource("manual-stream-mode");
       cy.get('[data-test="manual-stream-url"]').should("have.value", stationB.url);
       cy.get('[data-test="manual-station-name"]').should("have.value", stationB.name);
       cy.get('[data-test="manual-favicon-url"]').should(
@@ -599,7 +599,7 @@ describe("Preset Management Advanced", () => {
 
       cy.get('[data-testid="preset-change-1"]').click();
       cy.wait("@resolveTunein");
-      cy.get('[data-test="manual-stream-mode"]').click();
+      cy.chooseSource("manual-stream-mode");
       cy.get('[data-test="manual-stream-url"]').should(
         "have.value",
         "https://tunein.example/resolved.mp3"
@@ -618,7 +618,7 @@ describe("Preset Management Advanced", () => {
 
       cy.get('[data-testid="preset-empty-4"]').scrollIntoView().click();
       cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-      cy.contains(".rs-src button", "RadioBrowser").click();
+      cy.contains(".rs-src label", "Radio-Browser").click();
       cy.get(".rs-search").type("France");
       selectFirstSearchResult();
       cy.wait("@setPreset").its("request.body.source_tab").should("eq", "radiobrowser");
@@ -627,9 +627,9 @@ describe("Preset Management Advanced", () => {
       cy.reload();
       waitForPresetsReady();
       cy.get('[data-testid="preset-change-4"]', { timeout: 10000 }).click();
-      cy.contains(".rs-src button", "RadioBrowser").should("have.attr", "aria-pressed", "true");
+      cy.contains(".rs-src-opt", "Radio-Browser").find("input").should("be.checked");
       cy.get(".rs-search").should("have.value", stationC.name);
-      cy.get('.rs-item[aria-current="true"]', { timeout: 10000 }).should("contain", stationC.name);
+      cy.get('.rs-open[aria-current="true"]', { timeout: 10000 }).should("contain", stationC.name);
       closeDialog();
     });
   });

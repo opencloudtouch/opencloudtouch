@@ -113,6 +113,17 @@ describe("EmptyState Component", () => {
   });
 
   describe("Welcome & Setup Steps", () => {
+    it("names a speaker the search could not read, after the search", () => {
+      mockDiscoveryState = {
+        ...mockDiscoveryState,
+        completed: true,
+        failedDevices: [{ ip: "192.168.1.57" }],
+      } as typeof mockDiscoveryState;
+      renderWithProviders(<EmptyState />);
+      expect(screen.getByText("192.168.1.57")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Check 192.168.1.57 again" })).toBeInTheDocument();
+    });
+
     it("should display welcome message and setup instructions", () => {
       // Uses default createFetchMock from beforeEach
       renderWithProviders(<EmptyState />);

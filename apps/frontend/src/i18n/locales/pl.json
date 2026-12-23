@@ -14,7 +14,6 @@
     "retryHint": "Jeśli problem nie ustępuje: upewnij się, że serwer OpenCloudTouch jest dostępny i załaduj stronę ponownie.",
     "reloadPage": "Załaduj stronę ponownie",
     "stationNotFound": "Nie znaleziono stacji.",
-    "saveAsPreset": "Zapisz jako preset",
     "or": "lub",
     "enabled": "Włączono",
     "disabled": "Wyłączono"
@@ -64,7 +63,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Biblioteka multimediów"
+      "storedMusic": "Biblioteka multimediów",
+      "local": "Odtwarza własne źródło (CD, radio lub AUX)"
     }
   },
   "presets": {
@@ -72,19 +72,19 @@
     "presetSaved": "Preset {{number}} zapisany.",
     "presetDeleted": "Preset {{number}} usunięty.",
     "noDevices": "Nie znaleziono urządzeń",
-    "syncedFromDevice": "Presety załadowane z urządzenia pomyślnie.",
-    "keptStoredPresets": "Ten głośnik korzysta z innego serwera, zapisane presety pozostają bez zmian.",
     "savedStations": "Presety",
-    "syncFromDevice": "Załaduj z urządzenia",
-    "syncFromDeviceSyncing": "Synchronizacja...",
-    "syncFromDeviceTitle": "Synchronizuj presety z urządzenia",
+    "syncFromDevice": "Wczytaj presety z głośnika",
+    "syncFromDeviceSyncing": "Wczytywanie presetów …",
+    "syncRowLabel": "Przyciski głośnika",
+    "syncRowConsequence": "Zastępuje presety OCT o tym samym numerze",
+    "syncAction": "Wczytaj",
     "infoTitle": "Uwagi o urządzeniu",
     "infoItem1": "Dotknij pustego presetu, aby przypisać mu stację radiową, adres URL strumienia lub muzykę z serwera multimediów (DLNA)",
     "infoItem2": "Dotknij ołówka obok presetu, aby go zmienić lub usunąć",
     "infoItem7": "Muzyka z NAS-a lub serwera multimediów: w oknie presetu raz skonfiguruj serwer w sekcji „DLNA”, a potem wybierz folder lub utwór",
     "infoItem3": "Dotknij presetu, aby go odtworzyć, i dotknij ponownie, aby wstrzymać. Przyciski źródła nad okładką przełączają między Presetami, Bluetooth i AUX",
     "infoItem5": "Ikona stanu w prawym górnym rogu karty urządzenia otwiera kreator konfiguracji urządzenia",
-    "infoItem6": "\"Załaduj z urządzenia\" synchronizuje presety z SoundTouch",
+    "infoItem6": "\"Wczytaj\" przy \"Przyciski głośnika\" przejmuje presety z SoundTouch",
     "assignPreset": "Przypisz preset",
     "searchClose": "Zamknij wyszukiwanie",
     "searchLoading": "Wyszukiwanie...",
@@ -111,7 +111,6 @@
     "manualStationNamePlaceholder": "Nazwa stacji",
     "manualFaviconPlaceholder": "URL logo (opcjonalnie)",
     "manualStreamMode": "URL strumienia",
-    "manualUseStation": "Użyj stacji",
     "manualStreamUrlHelp": "Bezpośredni adres HTTP/HTTPS do strumienia audio obsługiwanego przez urządzenie SoundTouch. Przykład: https://example.com/live.mp3",
     "manualStationNameHelp": "Przykłady: SWR3, BBC Radio 1, Radio Paradise",
     "manualFaviconHelp": "Bezpośredni adres HTTP/HTTPS do pliku obrazu. Zalecane: kwadrat, od 128×128 do 600×600 px, PNG lub JPG/JPEG.",
@@ -136,7 +135,13 @@
     "removeDeviceFailed": "Nie udało się usunąć „{{name}}”. Spróbuj ponownie.",
     "browse": "Przeglądaj",
     "browseTitle": "Odtwórz na {{device}}",
-    "browseSub": "Nie zmienia żadnego presetu."
+    "browseSub": "Nie zmienia żadnego presetu.",
+    "syncedTitle": "Presety przejęte",
+    "syncedText": "Przyciski głośnika {{name}} są teraz także w OCT.",
+    "keptTitle": "Zapisane presety pozostają bez zmian",
+    "keptOtherServer": "{{name}} korzysta z innego serwera OCT, więc OCT niczego nie przejął. Skonfiguruj {{name}} kreatorem w tym OCT, jeśli chcesz go tu używać.",
+    "keptUnreadable": "{{name}} nie odpowiedział, nie udało się odczytać przycisków. Sprawdź, czy {{name}} jest włączony i podłączony do sieci.",
+    "sourceStream": "Strumień"
   },
   "settings": {
     "title": "Ustawienia",
@@ -284,7 +289,7 @@
     "creating": "Tworzenie...",
     "standby": "Czuwanie",
     "loadingZones": "Ładowanie stref...",
-    "errorLoading": "Błąd ładowania",
+    "errorLoading": "Nie udało się wczytać stref. Twoje strefy nie zostały zmienione.",
     "activeZones": "Aktywne strefy",
     "noActiveZones": "Brak aktywnych stref",
     "noActiveZonesHint": "Wybierz co najmniej 2 urządzenia, aby utworzyć strefę.",
@@ -371,11 +376,6 @@
       "description": "Konfiguracja zakończona"
     },
     "skip": "Pomiń",
-    "stepLabel": "Krok {{step}}",
-    "stepAriaCompleted": "Krok {{id}}: {{label}} — {{description}} – zakończony",
-    "stepAriaError": "Krok {{id}}: {{label}} — {{description}} – błąd",
-    "stepAriaInProgress": "Krok {{id}}: {{label}} — {{description}} – w toku",
-    "stepAriaPending": "Krok {{id}}: {{label}} — {{description}} – oczekujący",
     "wizard": {
       "step2": {
         "title": "Przygotuj dysk USB",
@@ -481,7 +481,8 @@
         "warning": "Kopia zapasowa jest WYMAGANA! Bez kopii zapasowej NIE można przywrócić urządzenia w przypadku problemów.",
         "sectionTitle": "Utwórz pełną kopię zapasową",
         "backupInfo": "Wszystkie partycje zostaną zarchiwizowane: RootFS (~141 MB), Persistent (~10 KB) i Update (~1 MB).",
-        "btnCreate": "Utwórz kopię zapasową teraz",
+        "btnCreate": "Utwórz kopię",
+        "btnCreateAgain": "Utwórz kolejną",
         "btnCreating": "Tworzenie kopii zapasowej...",
         "progressMessage": "Tworzenie kopii zapasowej dla {{device}}",
         "progressNote": "Może to potrwać do 10 minut...",
@@ -525,6 +526,7 @@
         "changeFrom": "Z:",
         "changeTo": "Na:",
         "btnApply": "Zastosuj konfigurację",
+        "btnApplyAgain": "Zastosuj konfigurację ponownie",
         "btnApplying": "Stosowanie...",
         "btnShowChanges": "▶ Pokaż zmiany",
         "btnHideChanges": "▼ Ukryj zmiany",
@@ -555,6 +557,7 @@
         "domainRequiredTitle": "Ta domena jest wymagana, aby radio internetowe nadal działało. Nie można jej odznaczyć.",
         "domainRequiredAria": "Wymagana domena: potrzebna dla radia internetowego",
         "btnModify": "Modyfikuj plik hosts teraz",
+        "btnModifyAgain": "Modyfikuj plik hosts ponownie",
         "btnModifying": "Modyfikowanie pliku hosts...",
         "errorTitle": "Modyfikacja nie powiodła się",
         "successTitle": "Plik hosts zmodyfikowany pomyślnie!",
@@ -570,6 +573,7 @@
         "serverLabel": "Serwer NTP:",
         "serverHint": "Na przykład adres IP routera lub publiczny serwer NTP.",
         "btnPatch": "Zastosuj serwer NTP",
+        "btnPatchAgain": "Zastosuj serwer NTP ponownie",
         "btnPatching": "Stosowanie...",
         "errorTitle": "Patch NTP nie powiódł się",
         "successTitle": "Serwer NTP zaktualizowany!",
@@ -582,16 +586,17 @@
         "rebootHeader": "Restart urządzenia",
         "btnReboot": "Restartuj urządzenie teraz",
         "rebootRebooting": "Wysyłanie polecenia restartu...",
-        "rebootWaiting": "Urządzenie restartuje się — poczekaj...",
-        "rebootDone": "Restart zakończony — urządzenie powinno być znowu dostępne.",
+        "rebootWaitingHint": "Zwykle trwa to około minuty, czasem do dwóch. Zostaw tę stronę otwartą.",
+        "btnCheckAgain": "Sprawdź ponownie",
+        "btnCheckingAgain": "Sprawdzanie…",
         "btnRetryReboot": "Spróbuj ponownie",
         "btnFinalize": "Zakończ konfigurację urządzenia",
         "finalizing": "Konfigurowanie urządzenia...",
         "btnRetryFinalize": "Spróbuj ponownie",
         "finalizeUuid": "UUID urządzenia ustawiony: {{uuid}}",
         "finalizeHouseholdAccount": "Głośnik używa wspólnego konta OCT: {{uuid}}",
-        "finalizeSources": "Sources.xml obecny",
-        "finalizeSystemConfig": "SystemConfigurationDB.xml obecny",
+        "finalizeSources": "Utworzono plik źródeł (głośnik go nie miał)",
+        "finalizeSourcesFailed": "Nie udało się sprawdzić Sources.xml",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguracja",
         "groupHosts": "/etc/hosts",
@@ -624,7 +629,7 @@
         "domainInternetRadio": "Radio internetowe",
         "domainStreaming": "Usługi streamingowe",
         "allPassedTitle": "Wszystkie testy zaliczone!",
-        "allPassedMessage": "Przekierowania domen działają poprawnie. Urządzenie jest gotowe do użycia.",
+        "allPassedMessage": "Urządzenie jest gotowe do użycia.",
         "someFailedTitle": "Niektóre testy nie powiodły się",
         "someFailedMessage": "Zmiany DNS mogą jeszcze nie być aktywne. Wypróbuj następujące kroki:",
         "btnSkip": "Kontynuuj mimo to — urządzenie nie zostanie oznaczone jako skonfigurowane",
@@ -645,39 +650,49 @@
         "phaseVerify": "Weryfikacja",
         "nextDisabled": "Najpierw pomyślnie ukończ wszystkie testy.",
         "finalizeLanguageSet": "Język głośnika ustawiony (nie budzi się już w trybie konfiguracji)",
-        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia"
+        "finalizeLanguageFailed": "Nie udało się ustawić języka głośnika; można to zrobić później w diagnostyce urządzenia",
+        "resetTitle": "Sprawdzanie zaczyna się od nowa",
+        "resetBody": "Powtórzono wcześniejszy krok. Głośnik zostanie sprawdzony ponownie.",
+        "notChecked": "{{name}}: jeszcze nie sprawdzono",
+        "btnStartVerify": "Rozpocznij sprawdzanie",
+        "rebootProgress": "Ponowne uruchamianie",
+        "rebootBackTitle": "Ponowne uruchomienie „{{name}}” zakończone.",
+        "rebootTimeoutTitle": "Głośnik nie odpowiada od 4 minut",
+        "rebootTimeoutBody": "Sprawdź, czy ma zasilanie i jest połączony z Wi-Fi, a potem sprawdź ponownie. Nic nie zostało zresetowane.",
+        "rebootLocked": "Niemożliwe podczas restartu.",
+        "pairRestartDone": "Restart zakończony",
+        "pairingNow": "„{{name}}” jest parowany z OCT",
+        "paired": "Sparowano z OCT",
+        "pairHint": "Głośnik zapisuje swoje pliki sam. OCT nie zapisuje na nim żadnych plików.",
+        "pairLocked": "Powrót będzie możliwy, gdy parowanie się zakończy.",
+        "pairedTitle": "„{{name}}” jest sparowany z OCT",
+        "pairedBody": "Głośnik zapisał swoje pliki."
       },
       "step9": {
-        "title": "Konfiguracja zakończona!",
-        "description": "Urządzenie zostało pomyślnie skonfigurowane i jest gotowe do użycia.",
-        "heroTitle": "Gratulacje!",
-        "heroMessage": "{{device}} zostało pomyślnie skonfigurowane dla OpenCloudTouch.",
-        "summaryTitle": "Co zostało zrobione:",
-        "summaryItem1": "Dysk USB z remote_services przygotowany",
-        "summaryItem2": "SSH włączony",
-        "summaryItem3": "Pełna kopia zapasowa utworzona",
-        "summaryItem4": "Plik konfiguracyjny zmodyfikowany (bmxRegistryUrl)",
-        "summaryItem5": "Plik hosts zmodyfikowany (przekierowania domen)",
-        "summaryItem6": "Konfiguracja przetestowana i zweryfikowana",
-        "backupTitle": "Lokalizacja kopii zapasowej:",
-        "backupNote": "Przechowuj tę kopię zapasową w bezpiecznym miejscu! Możesz jej użyć do przywrócenia urządzenia w nagłym przypadku.",
-        "noBackupTitle": "Brak kopii zapasowej",
-        "noBackupWarning": "Nie utworzono kopii zapasowej urządzenia. Wykonaj kopię zapasową ręcznie przed wprowadzeniem dalszych zmian.",
-        "nextTitle": "Następne kroki:",
-        "nextStep1Title": "Bezpiecznie wyjmij dysk USB",
-        "nextStep1Desc": "Możesz teraz wyjąć dysk USB z urządzenia.",
-        "nextStep2Title": "Korzystaj z radia internetowego",
-        "nextStep2Desc": "Twoje urządzenie może teraz uzyskiwać dostęp do radia internetowego i presetów przez OpenCloudTouch.",
-        "nextStep3Title": "Konfiguruj więcej urządzeń",
-        "nextStep3Desc": "Powtórz kreator dla dodatkowych urządzeń SoundTouch.",
-        "btnDone": "Gotowe",
-        "supportText": "Problemy lub pytania?",
-        "supportLink": "Skontaktuj się z pomocą techniczną →",
-        "summaryItem7": "Serwer NTP zaktualizowany ({{server}})"
+        "btnDone": "Do głośników",
+        "notReplacedNoticeTitle": "Dwie usługi nadal łączą się z internetem",
+        "notReplacedNotice": "Asystent głosowy Alexa i statystyki użycia głośnika nadal działają bez zmian przez serwery w internecie.",
+        "routerTitle": "Jeśli tego nie chcesz",
+        "routerBody": "Zablokuj te dwa połączenia głośnika w routerze (filtr według urządzenia). OCT nie zrobi tego za Ciebie.",
+        "doneTitle": "{{device}} jest skonfigurowany",
+        "stateDone": "Gotowe",
+        "stateSkipped": "Pominięto",
+        "stateTemporary": "Tymczasowo",
+        "stateNotSet": "Nie ustawiono",
+        "rowSshPermanent": "SSH pozostaje włączony na stałe.",
+        "rowSshTemporary": "SSH był otwarty tylko na czas konfiguracji i nie pozostaje włączony na stałe.",
+        "rowBackup": "Utworzono kopię zapasową.",
+        "rowBackupNone": "Nie utworzono kopii zapasowej.",
+        "rowNtp": "Ustawiono serwer czasu ({{server}}).",
+        "rowNtpNone": "Nie ustawiono serwera czasu.",
+        "rowSources": "Utworzono plik źródeł.",
+        "rowLanguage": "Ustawiono język głośnika.",
+        "rowLanguageNone": "Język głośnika: ustaw go później w diagnostyce urządzenia."
       }
     },
-    "trackerCompact": "Krok {{current}} z {{total}} – {{label}}",
-    "stepAriaSkipped": "Krok {{id}}: {{label}} — {{description}} – pominięty"
+    "stepOf": "Krok {{current}} z {{total}}",
+    "backLocked": "Powrót będzie możliwy, gdy ten krok się zakończy.",
+    "repeatCost": "Krok „Sprawdzanie” zaczyna się potem od nowa."
   },
   "restore": {
     "steps": {
@@ -688,11 +703,8 @@
       "done": "Gotowe"
     },
     "choice": {
-      "title": "Co chcesz zrobić?",
       "setup_title": "Kreator konfiguracji",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Kreator przywracania",
-      "restore_desc": "Cofnij wszystkie zmiany OCT i przywróć stan fabryczny"
+      "restore_title": "Kreator przywracania"
     },
     "restore_choice": {
       "title": "Wybierz typ przywracania",
@@ -708,21 +720,33 @@
       "scanning": "Skanowanie pamięci USB...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Nie wykryto pamięci USB. Włóż pamięć USB i spróbuj ponownie.",
-      "found": "Znaleziono kopię zapasową",
       "legacy": "starszy",
-      "use_backup": "Użyj tej kopii zapasowej"
+      "groupLabel": "Kopia zapasowa do przywrócenia",
+      "pickTitle": "Wybierz kopię zapasową",
+      "singleTitle": "Kopia zapasowa",
+      "newest": "Najnowsza",
+      "dateOnly": "Tylko data",
+      "timeNotStored": "Godzina nie została zapisana",
+      "unusable": "Nie do użycia",
+      "usedAsIs": "Ta kopia zapasowa zostanie użyta",
+      "preRestore": "Utworzona przed przywracaniem",
+      "noneUsableTitle": "Brak użytecznej kopii zapasowej",
+      "noneUsable": "Wybierz czyste przywracanie, które nie wymaga kopii zapasowej."
     },
     "execution": {
       "title": "Przywracanie urządzenia",
       "description": "Cofanie wszystkich modyfikacji OCT...",
       "running": "Przywracanie w toku...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Kontynuuj",
       "running_hint": "Może to potrwać kilka minut (zwykle 8–9). Pozostaw tę stronę otwartą i nie odłączaj urządzenia.",
       "running_warning": "Nie uruchamiaj ponownie urządzenia i nie odłączaj zasilania podczas przywracania.",
       "error_hint": "Wróć i spróbuj ponownie.",
-      "failed_title": "Przywracanie niekompletne"
+      "failed_title": "Przywracanie niekompletne",
+      "doneTitle": "Wynik przywracania",
+      "doneFromBackup": "Z kopii zapasowej z {{when}}. Powrót nie uruchamia niczego ponownie.",
+      "doneClean": "Powrót nie uruchamia niczego ponownie.",
+      "logSummary": "Dziennik ({{count}})"
     },
     "verification": {
       "title": "Oczekiwanie na urządzenie",
@@ -737,7 +761,8 @@
       "succeededBackup": "Przywracanie potwierdzone: głośnik uruchomił się ponownie i odpowiada.",
       "failed": "Głośnik nie wrócił zgodnie z oczekiwaniami. Sprawdź zasilanie i sieć.",
       "unknown": "Nie zaobserwowano ponownego uruchomienia, więc wynik jest nieznany. Sprawdź głośnik samodzielnie.",
-      "checkNow": "Sprawdź teraz"
+      "checkNow": "Sprawdź teraz",
+      "unknownTitle": "Wynik niepotwierdzony"
     },
     "completion": {
       "title": "Przywracanie zakończone",
@@ -805,6 +830,7 @@
     "api": {
       "unknown": "Coś poszło nie tak.",
       "unknownWithCode": "Coś poszło nie tak (kod: {{code}}).",
+      "zone_master_plays_local": "Własnego źródła konsoli nie można udostępnić innym głośnikom.",
       "device_not_found": "Nie znaleziono urządzenia.",
       "device_unreachable": "Urządzenie jest nieosiągalne. Sprawdź, czy jest włączone i połączone z siecią. Akcja nie została wykonana. Spróbuj ponownie, gdy urządzenie będzie znów online.",
       "not_found": "Nie znaleziono żądanego zasobu.",
@@ -814,7 +840,8 @@
       "dlna_server_timeout": "Serwer multimediów nie odpowiedział. Spróbuj ponownie.",
       "dlna_server_not_found": "Nie znaleziono serwera multimediów. Sprawdź, czy jest włączony.",
       "dlna_object_not_found": "Wybranego elementu nie ma już na serwerze multimediów.",
-      "dlna_folder_no_audio_first": "Pierwszy element w tym folderze nie jest utworem. Wybierz utwór lub inny folder."
+      "dlna_folder_no_audio_first": "Pierwszy element w tym folderze nie jest utworem. Wybierz utwór lub inny folder.",
+      "recent_not_saveable": "Tej pozycji nie można zapisać jako presetu. Odtwórz ją ponownie lub wybierz w bibliotece multimediów."
     },
     "loadFailed": "Ładowanie nie powiodło się. Spróbuj ponownie.",
     "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
@@ -895,6 +922,15 @@
     "runningSince": "Działa od {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} głośnik jest niedostępny",
+      "title_other": "{{count}} głośniki są niedostępne",
+      "hint": "Wyszukiwanie zakończyło się dla wszystkich pozostałych. Sprawdź, czy głośnik jest włączony i w tej samej sieci.",
+      "recheck": "Sprawdź {{who}} ponownie",
+      "checking": "Sprawdzanie …",
+      "added": "Dodano {{who}}",
+      "stillFailed": "{{who}} nadal nie odpowiada"
+    },
     "alreadyRunning": "Wyszukiwanie urządzeń już trwa. Poczekaj...",
     "failed": "Błąd podczas wyszukiwania urządzeń. Spróbuj ponownie.",
     "noDevicesNetwork": "Nie znaleziono urządzeń. Sprawdź, czy są włączone i w tej samej sieci.",
@@ -919,15 +955,6 @@
     "helpManualAdd": "Dodaj ręcznie adresy IP urządzeń",
     "helpSetupWizard": "Postępuj zgodnie z kreatorem konfiguracji, aby uzyskać instrukcje krok po kroku",
     "deviceSaved": "Zapisano"
-  },
-  "setupBadge": {
-    "unknown": "Skonfiguruj urządzenie",
-    "unconfigured": "Konfiguracja wymagana — kliknij, aby skonfigurować",
-    "configured": "Urządzenie skonfigurowane",
-    "pending": "Konfiguracja w toku...",
-    "failed": "Konfiguracja nieudana — kliknij, aby spróbować ponownie",
-    "outdated": "Urządzenie wskazuje na starą instancję OCT — kliknij, aby zaktualizować",
-    "offline": "Urządzenie niedostępne"
   },
   "statusBadge": {
     "unconfigured": "Nieskonfigurowane",
@@ -976,13 +1003,13 @@
       "export": "Eksportuj raport",
       "nextStep": "Następny krok",
       "impact": "Skutek",
-      "collectedAt": "Sprawdzono {{time}}",
+      "collectedAt": "Sprawdzono {{when}}",
       "listLabel": "Wyniki sprawdzenia urządzenia",
       "unknownImpact": "Nieznane.",
       "unknownNext": "Sprawdź ponownie, gdy głośnik będzie osiągalny.",
       "status": {
-        "ok": "OK",
-        "warning": "Ostrzeżenie",
+        "ok": "W porządku",
+        "warning": "Uwaga",
         "problem": "Problem",
         "unknown": "Nieznane"
       },
@@ -990,7 +1017,20 @@
       "setLanguageTitle": "Ustawić język głośnika?",
       "setLanguageMessage": "Głośnik otrzyma język tej strony. Potem budzi się z ostatnim źródłem zamiast w trybie konfiguracji. Już ustawiony język nie jest zmieniany.",
       "setLanguageDone": "Język ustawiony. Głośnik budzi się teraz z ostatnim źródłem.",
-      "setLanguageFailed": "Nie udało się ustawić języka. Sprawdź, czy głośnik jest osiągalny, i spróbuj ponownie."
+      "setLanguageFailed": "Nie udało się ustawić języka. Sprawdź, czy głośnik jest osiągalny, i spróbuj ponownie.",
+      "readOnly": "Sprawdzanie tylko odczytuje dane i niczego nie zmienia w głośniku. Niczego nie naprawia samo.",
+      "exportHint": "Raport nie zawiera adresów IP, numerów seryjnych ani identyfikatorów kont.",
+      "topic": {
+        "reachable": "Dostępność",
+        "identity": "Tożsamość",
+        "firmware": "Firmware",
+        "marge": "Adres usługi",
+        "account": "Powiązanie z OCT",
+        "network": "Sieć",
+        "services": "Usługi",
+        "device_error": "Ostatni błąd głośnika",
+        "language": "Język"
+      }
     },
     "finding": {
       "reachable": {
@@ -1143,7 +1183,8 @@
           "title": "Nie odczytano języka głośnika"
         }
       }
-    }
+    },
+    "loadError": "Nie udało się wczytać diagnostyki. Nic nie zostało zmienione."
   },
   "deviceRename": {
     "clickToEdit": "Kliknij, aby zmienić nazwę",
@@ -1195,10 +1236,40 @@
         "title": "Nie można odtworzyć całego folderu",
         "body": "Tego folderu nie można odtworzyć w całości: jego pierwszy element nie jest utworem. Wybierz folder, który zaczyna się od utworów."
       },
+      "fileMissing": {
+        "title": "Nie znaleziono pliku na serwerze multimediów",
+        "body": "Serwer multimediów nie ma już tego pliku. Mógł zostać przeniesiony, zmieniony lub usunięty. Odśwież bibliotekę lub wybierz inny element."
+      },
+      "serverNoAnswer": {
+        "title": "Serwer multimediów nie odpowiada",
+        "body": "Serwer multimediów przyjął żądanie, ale nie wysłał muzyki. Sprawdź, czy serwer działa i nie jest przeciążony, a następnie spróbuj ponownie."
+      },
+      "brokenFile": {
+        "title": "Nie można odtworzyć pliku",
+        "body": "Ten plik wydaje się uszkodzony lub niekompletny. Wybierz inny plik lub zastąp go na serwerze multimediów."
+      },
+      "busy": {
+        "title": "Głośnik zajęty",
+        "body": "Głośnik nie mógł teraz przetworzyć żądania. Poczekaj chwilę i spróbuj ponownie."
+      },
+      "underrun": {
+        "title": "Odtwarzanie przerwane",
+        "body": "Muzyka docierała zbyt wolno, więc głośnik się zatrzymał. Sprawdź sieć i źródło, a następnie spróbuj ponownie."
+      },
+      "badPlaylist": {
+        "title": "Adres strumienia nie nadaje się do użycia",
+        "body": "Głośnik nie mógł odczytać playlisty pod tym adresem strumienia. Wybierz inny strumień tej stacji."
+      },
+      "serverLost": {
+        "title": "Serwer multimediów jest już niedostępny",
+        "body": "Serwer multimediów jest już niedostępny, więc odtwarzanie zostało zatrzymane. Sprawdź, czy serwer działa i jest w tej samej sieci, a następnie uruchom muzykę ponownie."
+      },
       "generic": {
         "title": "Nie udało się rozpocząć odtwarzania",
         "body": "Głośnik nie mógł odtworzyć tego elementu. Spróbuj ponownie lub wybierz inny."
-      }
+      },
+      "error": "Błąd",
+      "warning": "Ostrzeżenie"
     }
   },
   "device": {
@@ -1209,17 +1280,33 @@
     "slaveHint": "Źródło ustawia urządzenie główne {{master}}.",
     "standbyTitle": "Tryb gotowości",
     "standbyHint": "Urządzenie w trybie gotowości. Włącz je, aby słuchać.",
-    "noControl": "Odtwarzaniem steruje się na podłączonym urządzeniu.",
+    "inert": {
+      "aux": "AUX: przyciski odtwarzania nie działają tutaj. Steruj urządzeniem przy wejściu AUX.",
+      "bluetooth": "Bluetooth: przyciski odtwarzania nie działają tutaj. Steruj urządzeniem na telefonie."
+    },
     "presetPlay": "Odtwórz preset {{n}}: {{name}}",
     "presetPause": "Wstrzymaj preset {{n}}: {{name}}",
     "presetChange": "Zmień stację dla presetu {{n}}",
     "prRunning": "Odtwarzanie",
     "prPaused": "Wstrzymano",
     "prStarting": "Uruchamianie…",
+    "prBuffering": "Buforowanie…",
     "prFailed": "Nie udało się uruchomić",
     "presetStarted": "{{name}} jest odtwarzane (preset {{n}})",
     "recentStarted": "{{name}} jest odtwarzane",
     "nothingToPlay": "Nic jeszcze nie było odtwarzane. Uruchom preset, a „Odtwórz” wznowi tutaj odtwarzanie.",
+    "recentsTitle": "Ostatnio odtwarzane",
+    "recentsCount": "{{shown}} z {{limit}}",
+    "recentsMore": "Pokaż więcej",
+    "recentsEmpty": "Jeszcze nic nie odtworzono.",
+    "recentsEmptyHint": "Tu pojawią się stacje i utwory odtwarzane przez ten głośnik.",
+    "recentsLoadFailed": "Nie wczytano historii",
+    "recentsLoadFailedText": "Lista na serwerze pozostaje bez zmian. Sprawdź połączenie i spróbuj ponownie.",
+    "recentsKeepHint": "Każdy głośnik zachowuje ostatnie {{limit}} pozycji. Starsze są zastępowane.",
+    "recentsAllShown": "To wszystkie pozycje. Nowe odtworzenia zastępują najstarsze.",
+    "recentsSourceRadio": "Radio internetowe",
+    "recentsToday": "Dziś, {{time}}",
+    "recentsYesterday": "Wczoraj, {{time}}",
     "presetPausedAnn": "{{name}} wstrzymano",
     "presetFailedAnn": "Nie udało się uruchomić presetu {{n}} ({{name}}). Dotknij ponownie, aby spróbować jeszcze raz.",
     "noPresetToStart": "Nie zapisano jeszcze żadnego presetu. Najpierw przypisz stację do presetu.",
@@ -1374,6 +1461,8 @@
       "enableUnavailable": "{{name}} jest niedostępny. Sprawdź, czy jest włączony i osiągalny, i spróbuj ponownie.",
       "enableFailed": "Nie udało się skonfigurować {{name}}. Spróbuj ponownie.",
       "enableNoAccount": "Nie udało się skonfigurować {{name}}: głośnik nie ma jeszcze konta OpenCloudTouch. Najpierw dokończ konfigurację głośnika.",
+      "noAccountTitle": "Głośnik nie jest skonfigurowany",
+      "noAccountText": "Serwery multimediów wymagają skonfigurowanego głośnika. Potem serwery domowe są dostępne automatycznie.",
       "empty": "Nie znaleziono serwerów multimediów",
       "emptyText": "Upewnij się, że w Twojej sieci działa serwer multimediów DLNA.",
       "rescan": "Skanuj ponownie",
@@ -1389,7 +1478,9 @@
       "removeAnyway": "Usuń mimo to",
       "removeFailed": "Nie udało się usunąć serwera. Spróbuj ponownie.",
       "hidden": "Ukryte serwery multimediów: {{count}}",
-      "hiddenManage": "Pokaż w ustawieniach"
+      "hiddenManage": "Pokaż w ustawieniach",
+      "pending": "Oczekuje",
+      "unavailableHint": "Sprawdź, czy serwer jest włączony i osiągalny."
     },
     "browser": {
       "unplayable": "Nie do odtworzenia na głośniku",
@@ -1400,18 +1491,22 @@
       "filterLabel": "Filtruj ten folder",
       "noMatches": "Żaden element nie pasuje do filtra.",
       "loadMore": "Wczytaj więcej",
-      "select": "Wybierz",
-      "selectLabel": "Wybierz {{title}}",
-      "selectFolderLabel": "Wybierz cały folder {{title}}",
-      "wholeFolder": "Cały folder jako preset",
-      "wholeFolderPlay": "Cały folder",
+      "wholeFolder": "Cały folder",
       "folderContents": "Zawartość",
       "openLabel": "Otwórz folder {{title}}",
       "retry": "Spróbuj ponownie",
       "error": "Nie udało się wczytać folderu.",
       "serverNotFound": "Nie znaleziono serwera. Sprawdź, czy jest włączony.",
       "serverTimeout": "Serwer nie odpowiedział. Spróbuj ponownie.",
-      "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom."
+      "objectGone": "Ten folder już nie istnieje. Wyświetlany jest najwyższy poziom.",
+      "flacNotice": "Głośnik odtwarza FLAC tylko jako 8- lub 16-bitowe stereo do 48 kHz. Przekonwertuj utwór na serwerze multimediów lub wybierz inny.",
+      "onlyHiResFlac": "Tylko FLAC hi-res",
+      "onlyHiResFlacWhy": "Głośnik nie odtwarza FLAC hi-res (powyżej 16 bitów/48 kHz).",
+      "loaded": "Wczytano {{loaded}} z {{total}} pozycji",
+      "trackCount_one": "Utwory: {{count}}",
+      "trackCount_other": "Utwory: {{count}}",
+      "entryCount_one": "Elementy: {{count}}",
+      "entryCount_other": "Elementy: {{count}}"
     },
     "search": {
       "clear": "Wyczyść pole wyszukiwania",
@@ -1423,12 +1518,13 @@
       },
       "minLength": "Wpisz co najmniej 2 znaki.",
       "searching": "Wyszukiwanie",
-      "results": "Wyniki: {{count}}",
+      "results": "Wyniki dla „{{term}}”: {{count}}",
       "noResults": "Brak wyników.",
       "error": "Wyszukiwanie nie powiodło się.",
       "unsupported": "Ten serwer nie oferuje wyszukiwania. Pole filtruje otwarty folder.",
       "moreHits": "Jest więcej wyników – zawęź wyszukiwanie.",
       "partial": "Nie wszystkie pola odpowiedziały na czas.",
+      "back": "Wyniki wyszukiwania",
       "off": {
         "title": "Wyszukiwanie w bibliotece jest wyłączone",
         "autoSlow": "Brak odpowiedzi w ciągu {{seconds}} s podczas testu z {{date}}. Pole filtruje otwarty folder.",
@@ -1437,10 +1533,12 @@
         "user": "Wyłączono je w Ustawieniach. Pole filtruje otwarty folder.",
         "link": "Zmień w Ustawieniach"
       },
-      "unsupportedTitle": "Wyszukiwanie niedostępne"
+      "unsupportedTitle": "Wyszukiwanie niedostępne",
+      "up": "Poziom wyżej",
+      "lastOpened": "Ostatnio otwarte"
     },
     "album": {
-      "open": "Otwórz widok albumu"
+      "open": "Przejdź do wszystkich albumów"
     },
     "pane": {
       "tab": "DLNA",
@@ -1453,7 +1551,6 @@
     "save": {
       "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Zapisać mimo to?",
       "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Zapisać mimo to?",
-      "unsupportedFlac": "Głośnik odtwarza pliki FLAC tylko jako 8 lub 16 bitów stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go zapisać; przekonwertuj go na serwerze multimediów lub wybierz inny utwór.",
       "saveAnyway": "Zapisz mimo to",
       "chooseAnother": "Wybierz coś innego",
       "saving": "Zapisywanie w presecie {{number}} …"
@@ -1463,10 +1560,13 @@
     "play": "Odtwórz",
     "playLabel": "Odtwórz {{title}}",
     "starting": "Uruchamianie na {{device}} …",
+    "buffering": "{{device}} buforuje …",
     "nowPlayingOn": "Odtwarzanie na {{device}}",
     "failedTitle": "Odtwarzanie nie powiodło się",
     "failedText": "Głośnik nie mógł tego odtworzyć.",
     "failedFormat": "Głośnik nie może odtworzyć tego formatu. Przekonwertuj plik na serwerze multimediów do 16 bitów/48 kHz lub mniej.",
+    "failedDlna": "Głośnik nie mógł wczytać tego z serwera multimediów. Inne foldery i utwory mogą działać.",
+    "failedServerData": "Serwer multimediów wysyła dla tego folderu dane, których głośnik nie potrafi odczytać (nieprawidłowy XML). Sprawdź dane utworów na serwerze, np. cudzysłowy.",
     "notSetUp": "Ten głośnik nie jest jeszcze skonfigurowany dla OpenCloudTouch. Najpierw skonfiguruj go za pomocą kreatora konfiguracji.",
     "failedBadge": "Niepowodzenie",
     "idleHint": "Odtwarzanie nie zmienia żadnego presetu.",
@@ -1476,13 +1576,15 @@
     "playAnyway": "Odtwórz mimo to",
     "noAudioFirst": "Pierwszy element w tym folderze nie jest utworem (np. obraz okładki). Głośnik może nie być w stanie go odtworzyć. Odtworzyć mimo to?",
     "subfolderFirst": "Pierwszy element w tym folderze to podfolder, a nie utwór. Głośnik może nie być w stanie odtworzyć folderu. Odtworzyć mimo to?",
-    "unsupportedFlac": "Głośnik odtwarza FLAC tylko jako 8- lub 16-bitowe stereo do 48 kHz. Ten utwór taki nie jest, więc nie można go odtworzyć; przekonwertuj go na serwerze multimediów lub wybierz inny utwór.",
-    "saveAsPreset": "Zapisz jako preset",
-    "saveLabel": "Zapisz {{title}} jako preset",
+    "saveLabel": "Zapisz „{{title}}” jako preset",
     "pickSlot": "Wybierz preset",
     "slotEmpty": "Pusty",
     "slotOverwrite": "Zostanie zastąpiony",
-    "streamNameHint": "Potrzebne tylko do zapisania. Do odtwarzania wystarczy URL."
+    "streamNameHint": "Potrzebne tylko do zapisania. Do odtwarzania wystarczy URL.",
+    "save": "Zapisz",
+    "saveToLabel": "Zapisz „{{title}}” w presecie {{number}}",
+    "saveFolderLabel": "Zapisz cały folder „{{title}}” jako preset",
+    "saveFolderToLabel": "Zapisz cały folder „{{title}}” w presecie {{number}}"
   },
   "emergency": {
     "title": "Odzyskiwanie awaryjne",
@@ -1518,15 +1620,14 @@
   },
   "sleepTimer": {
     "zoneMember": "Ten głośnik podąża za timerem mastera strefy.",
-    "zone": "(strefa, głośników: {{count}})",
-    "fading": "– ściszanie"
+    "zone": "Dotyczy całej grupy ({{count}} głośniki).",
+    "fading": "Głośność spada. Dotknij żółtego timera „Ciszej”, a potem „Anuluj”, aby ją przywrócić."
   },
   "backups": {
     "title": "Kopie zapasowe na serwerze OCT",
     "intro": "OCT może zapisać ustawienia głośnika na serwerze.",
     "linkHint": "Kopie zapasowe na serwerze OCT",
     "create": "Utwórz kopię teraz",
-    "createHint": "Kopia zawiera dane logowania do usług muzycznych i zostaje na serwerze.",
     "created": "Kopia utworzona.",
     "none": "Brak kopii.",
     "loading": "Wczytywanie …",
@@ -1536,30 +1637,54 @@
     "restoreWarning": "Głośnik odzyska adresy usług i pliki sieciowe z tej kopii i uruchomi się ponownie (około 2 minut). Presety i konto na głośniku pozostaną bez zmian.",
     "restored": "Przywrócono; głośnik uruchamia się ponownie.",
     "restoreFailed": "Przywracanie nie powiodło się; głośnik nie został uruchomiony ponownie.",
+    "restart": {
+      "title": "Przywracanie {{name}}",
+      "written": "Kopia zapisana z powrotem",
+      "wasGone": "Głośnik uruchomił się ponownie",
+      "waitGone": "Czekam na ponowne uruchomienie głośnika …",
+      "waitBack": "Czekam, aż znów się połączy …",
+      "thenBack": "Potem musi znów odpowiadać",
+      "hint": "Sukces jest zgłaszany dopiero, gdy głośnik uruchomi się ponownie i znów odpowiada. Zostaw tę stronę otwartą i nie odłączaj głośnika od zasilania.",
+      "backTitle": "{{name}} jest z powrotem",
+      "backBody": "Kopia z {{when}} przywrócona. Głośnik uruchomił się ponownie.",
+      "timeoutTitle": "{{name}} nie odpowiada po 4 minutach",
+      "timeoutBody": "Nie wiadomo, czy przywracanie się udało. Sprawdź, czy głośnik jest włączony i w sieci, a potem sprawdź ponownie.",
+      "checkAgain": "Sprawdź ponownie",
+      "checking": "Sprawdzanie …"
+    },
     "delete": "Usuń",
     "deleteTitle": "Usunąć tę kopię?",
     "deleteWarning": "Ta kopia zostanie usunięta z serwera.",
-    "deleted": "Kopia usunięta."
+    "deleted": "Kopia usunięta.",
+    "loadError": "Nie udało się wczytać kopii zapasowych. Zapisane kopie nie zostały zmienione.",
+    "keepHint": "OCT zachowuje {{count}} najnowszych kopii zapasowych na głośnik.",
+    "keepFull": "Lista jest pełna: przy tworzeniu kopii najstarsza zostanie usunięta.",
+    "newest": "Najnowsza",
+    "noDownloadTitle": "Brak pobierania",
+    "noDownload": "Kopie zawierają dane logowania do usług muzycznych. Pozostają na serwerze OCT i można je przywrócić tylko tutaj.",
+    "deleteAria": "Usuń kopię {{when}}",
+    "creating": "Tworzę kopię {{name}} …",
+    "createTitle": "Utworzyć nową kopię?",
+    "createFull": "Zostaje {{count}} kopii. Najstarsza zostanie usunięta: {{when}}.",
+    "createAndDelete": "Utwórz i usuń najstarszą",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Budziki",
-    "intro": "Budzi głośnik o ustawionej godzinie z presetem.",
+    "intro": "Budzi jeden lub kilka głośników o ustawionej godzinie presetem.",
     "needsOct": "Budziki dzwonią tylko wtedy, gdy OCT działa.",
     "timeZone": "Godziny budzenia są w Twojej strefie czasowej ({{zone}}).",
     "serverTime": "Działa jeszcze według strefy czasowej serwera OCT ({{zone}}). Aby użyć swojej strefy czasowej: edytuj i zapisz.",
     "loading": "Wczytywanie budzików …",
     "none": "Brak budzików.",
     "add": "Dodaj budzik",
-    "speaker": "Głośnik",
     "time": "Godzina",
     "hour": "Godzina",
     "minute": "Minuta",
     "days": "Dni tygodnia",
-    "daysHint": "Bez wybranego dnia: jednorazowo, potem budzik sam się wyłącza.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
     "save": "Zapisz",
-    "once": "jednorazowo",
     "enabled": "Budzik aktywny",
     "enabledHint": {
       "on": "Budzi głośnik o tej godzinie, z jego własną głośnością.",
@@ -1567,10 +1692,8 @@
     },
     "edit": "Edytuj",
     "editAria": "Edytuj budzik {{time}}",
-    "delete": "Usuń",
-    "deleteAria": "Usuń budzik {{time}}",
-    "deleteTitle": "Usunąć budzik?",
-    "deleteWarning": "Budzik o {{time}} zostanie usunięty.",
+    "deleteTitle": "Usunąć budzik {{time}}?",
+    "deleteWarning": "{{when}}, {{preset}} na {{device}}. Budzik nie będzie już odtwarzany.",
     "saved": "Budzik zapisany.",
     "deleted": "Budzik usunięty.",
     "switchedOn": "Budzik włączony.",
@@ -1580,35 +1703,79 @@
       "running": "Dzwoni teraz (od {{when}})",
       "played": "Ostatnio {{when}}: odtworzono",
       "no_playback": "Ostatnio {{when}}: nic nie odtworzono (pusty preset?)",
-      "failed": "Ostatnio {{when}}: błąd (głośnik nieosiągalny?)"
+      "failed": "Ostatnio {{when}}: błąd (głośnik nieosiągalny?)",
+      "perDevice": "Ostatnio {{when}}: {{details}}",
+      "partial": "Ostatnio {{when}}: odtworzono częściowo"
     },
-    "duration": "Czas (potem wyłączenie)",
-    "unlimited": "Bez limitu",
-    "durationHint": "Po tym czasie głośnik przechodzi w tryb czuwania.",
-    "durationHintNone": "Głośnik gra, dopóki nie zostanie wyłączony.",
-    "raiseVolume": "Zwiększaj głośność stopniowo",
-    "raiseVolumeHint": "Zaczyna cicho i rośnie do własnej głośności głośnika.",
+    "durationHint": "Po {{n}} min przechodzi w tryb czuwania.",
+    "durationHintNone": "Gra, dopóki go nie wyłączysz.",
+    "raiseVolume": "Powoli głośniej",
+    "raiseVolumeHint": "Zaczyna cicho, rośnie do własnej głośności.",
     "playsFor": "gra {{minutes}} min",
-    "playsUnlimited": "gra do wyłączenia"
+    "playsUnlimited": "gra do wyłączenia",
+    "loadError": "Nie udało się wczytać budzików. Zapisane budziki nie zostały zmienione.",
+    "repeat": "Powtarzaj",
+    "repeatOnce": "Jednorazowo",
+    "onceTag": "Jednorazowo · {{date}}",
+    "daysRequired": "Wybierz co najmniej jeden dzień.",
+    "newTitle": "Nowy budzik",
+    "editTitle": "Edytuj budzik",
+    "raiseVolumeOff": "Od razu z głośnością głośnika",
+    "deleteAlarm": "Usuń budzik",
+    "deleteConfirm": "Usuń",
+    "speakers": "Głośniki",
+    "noSpeaker": "Nie wybrano",
+    "speakerRequired": "Wybierz co najmniej jeden głośnik.",
+    "offline": "Offline",
+    "offlineHint": "{{name}} gra tylko, jeśli jest osiągalny o godzinie budzika.",
+    "repeatChoice": {
+      "once": "Jednorazowo",
+      "workdays": "Dni robocze",
+      "weekend": "Weekend",
+      "daily": "Codziennie",
+      "custom": "Wybrane dni"
+    },
+    "onceShort": "{{date}}, potem wyłączony",
+    "presetNo": "Nr {{n}}",
+    "presetNoPerDevice": "Nr {{n}} · na urządzenie",
+    "presetNoNamed": "Nr {{n}} · {{station}}",
+    "presetPerDevice": "Preset nr {{n}} · na urządzenie",
+    "presetPerDeviceHint": "Każdy głośnik gra własny preset o tym numerze.",
+    "slotEmpty": "pusty",
+    "stationOn": "{{name}}: {{station}}",
+    "turnOffAfter": "Wyłącz po (min)",
+    "never": "Nigdy",
+    "minutesShort": "{{n}} min",
+    "raiseVolumeHintOff": "Zaczyna od razu z własną głośnością.",
+    "saving": "Zapisywanie …",
+    "missing": "Ten budzik już nie istnieje.",
+    "deviceResult": {
+      "played": "{{name}} grał",
+      "no_playback": "{{name}} nic nie grał",
+      "failed": "{{name}} nieosiągalny"
+    }
   },
   "timer": {
     "title": "Timery",
-    "sleep": "Timer wyłączenia",
+    "sleep": "Wyłącznik czasowy",
     "wake": "Timer włączenia",
-    "offIn": "Wyłączenie za {{time}}",
+    "offIn": "Uśnie za {{time}}",
     "onAt": "Włączenie o {{time}}",
-    "stop": "Zatrzymaj",
+    "stop": "Anuluj",
     "remove": "Usuń",
     "start": "Start",
-    "close": "Zamknij",
     "extend": "+15 minut",
     "minutes": "{{value}} min",
     "hours": "{{value}} godz.",
     "minusMinutes": "−{{value}} min",
     "plusMinutes": "+{{value}} min",
-    "customDuration": "Własny czas",
-    "timeOfDay": "Godzina",
-    "alarmsLink": "Codziennie? Ustaw budzik"
+    "alarmsLink": "Codziennie? Ustaw budzik",
+    "fadingPill": "Ciszej · {{time}}",
+    "sleepLegend": "Wyłącz za",
+    "wakeLegend": "Włącz za",
+    "sleepEndsAt": "Wyłączy się o {{time}}, za {{duration}}",
+    "wakeStartsAt": "Włączy się o {{time}}, za {{duration}}",
+    "hoursMinutes": "{{hours}} godz. {{minutes}} min"
   },
   "connection": {
     "reconnectingTitle": "Utracono połączenie z OCT",
@@ -1618,5 +1785,173 @@
     "connectNow": "Połącz teraz",
     "offlineTitle": "To urządzenie jest offline",
     "offlineHint": "Brak sieci. Strona połączy się sama, gdy sieć wróci. Wyświetlane stany mogą być nieaktualne."
+  },
+  "deviceMenu": {
+    "gear": "Ustawienia",
+    "gearWithStatus": "Ustawienia – {{status}}",
+    "label": "Ustawienia: {{name}}",
+    "back": "Wróć do: {{name}}",
+    "backUnnamed": "Wróć do głośnika",
+    "setup": "Rozpocznij konfigurację",
+    "setupAgain": "Skonfiguruj ponownie",
+    "settings": "Ustawienia głośnika",
+    "restore": "Przywróć",
+    "diagnosis": "Diagnostyka",
+    "restart": "Uruchom ponownie",
+    "status": {
+      "unknown": {
+        "title": "Stan nieznany",
+        "text": "OCT nie wie jeszcze, czy głośnik jest skonfigurowany."
+      },
+      "unconfigured": {
+        "title": "Wymagana konfiguracja",
+        "text": "Głośnik nie używa jeszcze OCT."
+      },
+      "configured": {
+        "title": "Skonfigurowany",
+        "text": "Połączony z tym OCT."
+      },
+      "pending": {
+        "title": "Trwa konfiguracja",
+        "text": "Konfiguracja jeszcze się nie zakończyła."
+      },
+      "failed": {
+        "title": "Konfiguracja nie powiodła się",
+        "text": "Uruchom konfigurację jeszcze raz."
+      },
+      "outdated": {
+        "title": "Wskazuje stary serwer",
+        "text": "Głośnik jest połączony z innym OCT."
+      },
+      "offline": {
+        "title": "Niedostępny",
+        "text": "Głośnik teraz nie odpowiada."
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "Ustawienia głośnika",
+    "loading": "Odczytywanie ustawień głośnika …",
+    "loadError": "Nie udało się odczytać ustawień.",
+    "loadUnreachable": "Głośnik nie odpowiada. Jego ustawienia będzie można odczytać, gdy znów będzie dostępny.",
+    "loadNotFound": "OCT nie zna tego głośnika.",
+    "offline": {
+      "title": "Głośnik nie odpowiada",
+      "text": "Ustawienia będzie można zmienić, gdy znów będzie dostępny."
+    },
+    "group": {
+      "speaker": "Głośnik",
+      "clock": "Zegar",
+      "sound": "Dźwięk",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "Wł.",
+    "off": "Wył.",
+    "save": "Zapisz",
+    "saving": "Zapisywanie …",
+    "saved": "Zapisano",
+    "decrease": "Zmniejsz: {{label}}",
+    "increase": "Zwiększ: {{label}}",
+    "name": {
+      "label": "Nazwa",
+      "hint": "Nazwa głośnika w OCT i w aplikacjach"
+    },
+    "language": {
+      "label": "Język",
+      "hint": "Dla komunikatów i wyświetlacza głośnika",
+      "notSet": "Nie ustawiono"
+    },
+    "autoStandby": {
+      "label": "Wyłączaj automatycznie",
+      "hintOn": "Wyłącza się po 20 minutach ciszy.",
+      "hintOff": "Pozostaje włączony, dopóki go nie wyłączysz."
+    },
+    "clock": {
+      "display": "Pokazuj godzinę",
+      "displayHintOn": "Wyświetlacz pokazuje godzinę w trybie czuwania.",
+      "displayHintOff": "Wyświetlacz pozostaje ciemny w trybie czuwania.",
+      "format": "Format godziny",
+      "formatHint": "Dla zegara na wyświetlaczu",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "Godzina na głośniku",
+      "timeHint": "Głośnik ustawia ją sam przez internet.",
+      "timeUnknown": "Nie można odczytać"
+    },
+    "level": {
+      "bass": {
+        "label": "Basy",
+        "hint": "Działa od razu, dla wszystkich źródeł"
+      },
+      "tone_bass": {
+        "label": "Basy",
+        "hint": "Niskie tony soundbara"
+      },
+      "treble": {
+        "label": "Soprany",
+        "hint": "Działa od razu, dla wszystkich źródeł"
+      },
+      "balance": {
+        "label": "Balans",
+        "hint": "Minus: więcej w lewo, plus: więcej w prawo"
+      },
+      "center_level": {
+        "label": "Głośnik centralny",
+        "hint": "Głośność głosów pośrodku"
+      },
+      "surround_level": {
+        "label": "Głośniki surround",
+        "hint": "Głośność tylnych głośników"
+      }
+    },
+    "audioMode": {
+      "label": "Tryb dźwięku",
+      "hint": "Dialog sprawia, że głosy są wyraźniejsze",
+      "normal": "Normalny",
+      "dialog": "Dialog"
+    },
+    "bluetooth": {
+      "pair": "Sparuj nowe urządzenie",
+      "pairHint": "Sprawia, że głośnik jest widoczny dla nowego urządzenia.",
+      "pairActive": "Tryb parowania jest włączony.",
+      "pairButton": "Rozpocznij parowanie",
+      "pairing": "Uruchamianie …",
+      "pairStarted": "Głośnik jest teraz widoczny. Wybierz go w ustawieniach Bluetooth swojego urządzenia.",
+      "clear": "Sparowane urządzenia",
+      "clearHint": "Usuwa wszystkie sparowane urządzenia",
+      "clearButton": "Wyczyść listę",
+      "clearing": "Usuwanie …",
+      "confirmTitle": "Potwierdź czyszczenie listy",
+      "confirmText": "Usunąć wszystkie sparowane urządzenia? Trzeba je będzie sparować ponownie.",
+      "confirmButton": "Usuń",
+      "cleared": "Lista wyczyszczona. Urządzenia trzeba sparować ponownie."
+    },
+    "error": {
+      "unreachable": "Głośnik nie odpowiada. Zostaje poprzednia wartość.",
+      "notApplied": "Głośnik nie przyjął wartości. Zostaje poprzednia wartość.",
+      "unsupported": "Ten głośnik tego nie potrafi.",
+      "invalid": "Głośnik nie akceptuje tej wartości.",
+      "failed": "Nie zapisano. Zostaje poprzednia wartość."
+    },
+    "probed": "Obsługiwane ustawienia sprawdzono {{date}}",
+    "probeAgain": "Sprawdź ponownie",
+    "probing": "Sprawdzanie …",
+    "probeFailed": "Sprawdzanie nie powiodło się. Zostaje poprzednia lista."
+  },
+  "restartPage": {
+    "title": "Uruchom ponownie",
+    "question": "Uruchomić ponownie: {{name}}?",
+    "consequence": "Muzyka zatrzyma się, aż głośnik wróci. Trwa to około jednej do dwóch minut.",
+    "confirm": "Uruchom ponownie",
+    "sending": "Wysyłanie …",
+    "waitingTitle": "Ponowne uruchamianie …",
+    "waitingText": "Czekam, aż głośnik znów odpowie. Trwa to około jednej do dwóch minut.",
+    "doneTitle": "Znowu działa",
+    "doneText": "Głośnik uruchomił się ponownie i znów odpowiada.",
+    "timeoutTitle": "Wynik nieznany",
+    "timeoutText": "Głośnik nadal nie odpowiada po 4 minutach. Sprawdź zasilanie i Wi-Fi.",
+    "errorTitle": "Nie wysłano ponownego uruchomienia",
+    "errorText": "Głośnik działa dalej bez zmian.",
+    "backToDevice": "Wróć do: {{name}}"
   }
 }

@@ -24,6 +24,7 @@ Keep your SoundTouch® speakers (e.g. SoundTouch® 10/30/300) running — withou
 - Responsive web UI for desktop and mobile
 - Device discovery via SSDP/UPnP + manual IP fallbacks
 - Preset programming with local descriptor and playlist endpoints
+- DLNA media library presets, saved from the media server browser or from "Recently played"
 - Setup wizard for manual device configuration (SSH/USB)
 - Multi-room zone management and stereo pairs (LEFT/RIGHT) for SoundTouch 10
 - BMX-compatible endpoints for SoundTouch® (including TuneIn stream resolver)

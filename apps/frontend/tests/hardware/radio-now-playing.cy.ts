@@ -24,7 +24,7 @@ const api = (path: string) => `${octUrl}/api/devices/${encodeURIComponent(device
 const card = '[data-test="device-card"]';
 
 /** Save `term` from the provider tab into the preset slot and start it from its row at volume 1. */
-function saveAndPlay(provider: "TuneIn" | "RadioBrowser", term: string, tab: string) {
+function saveAndPlay(provider: "TuneIn" | "Radio-Browser", term: string, tab: string) {
   cy.visit(`/?device=${encodeURIComponent(deviceId)}`);
   cy.get(`[data-testid="preset-${preset}"]`, { timeout: 20000 }).should("exist");
 
@@ -33,9 +33,9 @@ function saveAndPlay(provider: "TuneIn" | "RadioBrowser", term: string, tab: str
     .first()
     .click();
   cy.get("dialog.dlg", { timeout: 10000 }).should("be.visible");
-  cy.contains(".rs-src button", provider).click();
+  cy.contains(".rs-src label", provider).click();
   cy.get(".rs-search").clear().type(term);
-  cy.contains(".rs-item", term, { timeout: 30000 }).first().click();
+  cy.contains(".rs-open", term, { timeout: 30000 }).first().click();
   cy.get(".sd-actions .btn-primary", { timeout: 10000 }).should("be.visible").click();
   cy.wait("@save", { timeout: 30000 }).then(({ request, response }) => {
     expect(response?.statusCode, `save: ${JSON.stringify(response?.body)}`).to.eq(201);
@@ -102,7 +102,7 @@ function saveAndPlay(provider: "TuneIn" | "RadioBrowser", term: string, tab: str
   });
 
   (rbStation ? it : it.skip)("marks the preset row of a playing RadioBrowser station", () => {
-    saveAndPlay("RadioBrowser", rbStation, "radiobrowser");
+    saveAndPlay("Radio-Browser", rbStation, "radiobrowser");
     cy.get(`[data-testid="preset-${preset}"]`, { timeout: 60000 }).should(
       "have.class",
       "pr--playing"

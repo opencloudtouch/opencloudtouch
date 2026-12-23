@@ -158,7 +158,7 @@
   color: var(--color-text-primary);
 }
 
-/* phase 2: reboot. Every status row has the same min-height, so nothing moves while the countdown runs. */
+/* phase 2: reboot. Every status row has the same min-height, so nothing moves while the wait runs. */
 .reboot-section {
   display: flex;
   flex-direction: column;
@@ -218,19 +218,13 @@
   overflow-wrap: anywhere;
 }
 .reboot-status--progress .spinner-small,
-.verify-status .spinner-small,
 .finalize-status .spinner-small {
   border-color: rgba(var(--primary-rgb), 0.35);
   border-top-color: var(--primary-color);
 }
 .reboot-status--waiting {
-  border-color: var(--warning-color);
-}
-.reboot-status--done {
-  border-color: var(--color-success);
-}
-.reboot-status--done .wz-icon {
-  color: var(--color-success);
+  flex-direction: column;
+  align-items: stretch;
 }
 .reboot-status--error {
   border-color: var(--color-danger);
@@ -238,28 +232,16 @@
 .reboot-status--error .wz-icon {
   color: var(--color-danger);
 }
-.reboot-countdown {
-  flex: none;
-  min-width: 4ch;
-  font-size: var(--fs-2xl);
-  line-height: 1.2;
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-  color: var(--warning-color);
-  text-align: left;
+/* one word above the bar ("Neustart"): the bar says it moves, the label says what */
+.reboot-status-label {
+  font-size: var(--fs-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
 }
-.reboot-progress {
+.reboot-status-hint {
   flex: 1 1 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--border-color);
-  overflow: hidden;
-}
-.reboot-progress-bar {
-  display: block;
-  height: 100%;
-  background: var(--warning-color);
-  transition: width 1s linear;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
 }
 .reboot-retry {
   flex: 1 1 100%;
@@ -339,11 +321,11 @@
   font-size: var(--fs-h3);
 }
 
-/* verifying (status box) */
+/* pairing and checking: lines, one spinner, a calm bar */
 .verify-status {
-  align-items: center;
-  color: var(--color-text-primary);
-  font-size: var(--fs-body);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 /* overall result */

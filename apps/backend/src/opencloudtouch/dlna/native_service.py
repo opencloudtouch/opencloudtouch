@@ -4,7 +4,9 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from enum import Enum
+from time import monotonic
 
+import httpx
 from defusedxml import ElementTree
 
 from opencloudtouch.core import error_codes
@@ -39,6 +41,20 @@ def _default_client(device: Device) -> DeviceClient:
     )
 
 
+async def live_account(device: Device) -> str | None:
+    """The speaker's own Marge account from /info; raises when the speaker cannot be asked."""
+    # Imported here: the setup package imports the dependencies module, which imports this one.
+    from opencloudtouch.setup.account_pairing_service import check_marge_account_uuid
+
+    return await check_marge_account_uuid(device.ip, raise_on_error=True)
+
+
+# NOSONAR below: async to match the account_reader contract (live_account awaits the speaker).
+async def stored_account(device: Device) -> str | None:  # NOSONAR
+    """The account OCT stored for the speaker (mock mode: mock speakers have no /info)."""
+    return device.marge_account_uuid
+
+
 def _speaker_spelling(server_id: str, known: list[str]) -> str:
     """The speaker's spelling of a UDN (decision 48); the given id if unknown."""
     return next((u for u in known if u.lower() == server_id.lower()), server_id)
@@ -58,6 +74,7 @@ class DlnaNativeService:
         migration_service: SpeakerMigrationService | None = None,
         presets_xml: Callable[[str], Awaitable[bytes]] = fetch_device_presets,
         preset_repo: PresetRepository | None = None,
+        account_reader: Callable[[Device], Awaitable[str | None]] = live_account,
     ):
         self._source_repo = source_repo
         self._device_repo = device_repo
@@ -69,6 +86,19 @@ class DlnaNativeService:
         self._presets_xml = presets_xml
         # Mock mode only: mock speakers have no /presets, so the OCT rows stand in.
         self._preset_repo = preset_repo
+        self._account_reader = account_reader
+
+    async def speaker_has_account(self, device_id: str) -> bool | None:
+        """Whether the speaker has an OCT account, read live; None = it could not be asked.
+
+        Registering a server needs it (error 1022 otherwise), so the UI can say so up front.
+        The stored account is not used: it survives a factory reset of the speaker.
+        """
+        device = await self._device(device_id)
+        try:
+            return bool(await self._account_reader(device))
+        except (httpx.HTTPError, SyntaxError, ValueError):
+            return None
 
     async def read_state(self, device_id: str, server_id: str) -> NativeState:
         states = await self._read(device_id, server_id)
@@ -129,6 +159,7 @@ class DlnaNativeService:
                 )
             # No re-register and no re-pair loop: waiting is all that can help.
             waited = 0.0
+            deadline = monotonic() + self._ready_timeout
             while udn.lower() not in await self._listed(client):
                 if waited >= self._ready_timeout:
                     break
@@ -136,7 +167,17 @@ class DlnaNativeService:
                 waited += self._poll_interval
         finally:
             await client.close()
+        # The speaker lists a server before it has contacted it. A state read can be slow
+        # itself, so the clock counts as well as the pauses.
         state = await self.read_state(device_id, udn)
+        while (
+            state is not NativeState.READY
+            and waited < self._ready_timeout
+            and monotonic() < deadline
+        ):
+            await self._sleep(self._poll_interval)
+            waited += self._poll_interval
+            state = await self.read_state(device_id, udn)
         # Registered here but not picked up: this speaker failed, a restart will not help.
         return NativeState.UNAVAILABLE if state is NativeState.PENDING else state
 

@@ -10,6 +10,7 @@ from opencloudtouch.core.config import get_config
 from opencloudtouch.core.dependencies import WizardServiceDep
 from opencloudtouch.setup.api_models import ConfigModifyRequest, ConfigModifyResponse
 from opencloudtouch.setup.config_service import SoundTouchConfigService
+from opencloudtouch.setup.hosts_service import SoundTouchHostsService
 from opencloudtouch.setup.wizard_helpers import snapshot_config_files, ssh_operation
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,12 @@ class Step5ConfigMixin:
                     "success": False,
                     "message": result.error or "Modification failed",
                 }
+
+            # An old setup's hosts block must follow OCT's new address; none is created.
+            try:
+                await SoundTouchHostsService(ssh).update_oct_address(target_host)
+            except Exception:
+                logger.warning("Could not update the OCT hosts block", exc_info=True)
 
             return {
                 "success": True,

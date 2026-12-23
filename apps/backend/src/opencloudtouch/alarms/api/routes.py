@@ -34,11 +34,11 @@ async def list_alarms(alarms: Alarms) -> AlarmList:
 
 @router.post("", status_code=201, responses=_NOT_FOUND)
 async def create_alarm(body: AlarmIn, alarms: Alarms) -> Alarm:
-    """Add an alarm: at the time the speaker wakes on the preset and fades in to the volume."""
+    """Add an alarm: at the time every chosen speaker wakes on its own preset of the slot."""
     try:
         return await alarms.create(body)
     except LookupError as exc:
-        raise DeviceNotFoundError(body.device_id) from exc
+        raise DeviceNotFoundError(exc.args[0]) from exc
 
 
 @router.put("/{alarm_id}", responses=_NOT_FOUND)
@@ -47,7 +47,7 @@ async def update_alarm(alarm_id: int, body: AlarmIn, alarms: Alarms) -> Alarm:
     try:
         alarm = await alarms.update(alarm_id, body)
     except LookupError as exc:
-        raise DeviceNotFoundError(body.device_id) from exc
+        raise DeviceNotFoundError(exc.args[0]) from exc
     if alarm is None:
         _alarm_not_found(alarm_id)
     return alarm

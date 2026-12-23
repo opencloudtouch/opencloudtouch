@@ -65,6 +65,52 @@ describe("DeviceDiagnosis", () => {
     expect(within(items[0]!).getByText("Problem")).toBeVisible();
   });
 
+  it("names the rating with a word and the topic, and keeps fine findings to one line", async () => {
+    mocked.mockResolvedValue(REPORT);
+    render(<DeviceDiagnosis deviceId="AABBCC" />);
+    await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+    const items = await screen.findAllByRole("listitem");
+    // problem: topic above the title, tag with the word, effect and next step as labelled lines
+    expect(within(items[0]!).getByText("Service address")).toBeVisible();
+    expect(within(items[0]!).getByText("Problem")).toBeVisible();
+    const effect = within(items[0]!).getByText(/Presets, recents and the account are not served/);
+    expect(effect).toHaveTextContent(/^Effect · /);
+    expect(effect.querySelector("b")).toHaveTextContent("Effect");
+    expect(within(items[0]!).getByText(/Run the setup wizard/)).toHaveTextContent(/^Next step · /);
+    // notice and fine use the new words
+    expect(within(items[1]!).getByText("Notice")).toBeVisible();
+    expect(within(items[3]!).getByText("Fine")).toBeVisible();
+    // fine: the topic is the bold name, the title the one fact, no effect or next step
+    expect(within(items[3]!).getByText("Reachability").tagName).toBe("STRONG");
+    expect(within(items[3]!).getByText("The speaker answers")).toBeVisible();
+    expect(within(items[3]!).queryByText(/Effect/)).toBeNull();
+    // every finding carries a decorative icon
+    for (const item of items) expect(item.querySelector(".dg-finding-icon svg")).not.toBeNull();
+  });
+
+  it("says openly that the check is read only and that the report is redacted", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-03T03:02:00Z") });
+    try {
+      mocked.mockResolvedValue(REPORT);
+      render(<DeviceDiagnosis deviceId="AABBCC" />);
+      expect(screen.getByTestId("diagnosis-read-only")).toHaveTextContent(
+        "The check only reads and changes nothing on the speaker. It repairs nothing by itself."
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Check device" }));
+      const time = await screen.findByTestId("diagnosis-checked");
+      expect(time).toHaveTextContent(
+        "Checked 2 minutes ago · The report contains no IP addresses, serial numbers or account IDs."
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("makes the check the primary action", () => {
+    render(<DeviceDiagnosis deviceId="AABBCC" />);
+    expect(screen.getByRole("button", { name: "Check device" })).toHaveClass("btn-primary");
+  });
+
   it("offers the redacted export after a check", async () => {
     mocked.mockResolvedValue(REPORT);
     render(<DeviceDiagnosis deviceId="AABBCC" />);

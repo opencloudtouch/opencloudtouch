@@ -72,17 +72,20 @@ _BACKUP_VOLUME_SUFFIXES: dict[VolumeType, str] = {
 }
 
 
-def _backup_filename(volume: VolumeType, device_id: str | None = None) -> str:
-    """Build a unique backup filename with device ID and date.
+def _backup_filename(
+    volume: VolumeType, device_id: str | None = None, stamp: str = ""
+) -> str:
+    """Build a backup filename with device ID, date and time (UTC).
 
-    Format: soundtouch-{device_id}-{YYYYMMDD}-{volume}.tar (uncompressed; older backups use .tgz)
+    Format: soundtouch-{device_id}-{YYYYMMDD}-{HHMMSS}-{volume}.tar (uncompressed; older backups use .tgz
+    and carry only the date). ``stamp`` is the backup's "YYYYMMDD-HHMMSS"; all volumes of one backup share it.
     Fallback (no device_id): soundtouch-{volume}.tar (legacy)
     """
     suffix = _BACKUP_VOLUME_SUFFIXES[volume]
     if device_id:
-        date_str = datetime.now(UTC).strftime("%Y%m%d")
+        stamp = stamp or datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         safe_id = device_id.replace(":", "").replace(" ", "_")[:20]
-        return f"soundtouch-{safe_id}-{date_str}-{suffix}.tar"
+        return f"soundtouch-{safe_id}-{stamp}-{suffix}.tar"
     return f"soundtouch-{suffix}.tar"
 
 
@@ -138,15 +141,36 @@ class SoundTouchBackupService:
                 "mkdir failed (may already exist): %s", mkdir_result.error
             )
 
-        results: List[BackupResult] = []
-        for volume in [
+        volumes = [
             VolumeType.ROOTFS,
             VolumeType.CONFIG,
             VolumeType.PERSISTENT,
             VolumeType.UPDATE,
-        ]:
+        ]
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        paths = {
+            v: f"{backup_dir}/{_backup_filename(v, device_id, stamp)}" for v in volumes
+        }
+
+        # Never overwrite an earlier backup (it may hold the speaker's original state), e.g. two backups
+        # in the same second or a repeated backup with the legacy names: refuse instead.
+        exists = await self.ssh.execute(f"ls -d {' '.join(paths.values())} 2>/dev/null")
+        if exists.output.strip():
+            error = (
+                "Backup file already exists, nothing was overwritten: "
+                + exists.output.split()[0]
+            )
+            self.logger.error(error)
+            return [
+                BackupResult(volume=v, success=False, backup_path=paths[v], error=error)
+                for v in volumes
+                if v is not VolumeType.CONFIG
+            ]
+
+        results: List[BackupResult] = []
+        for volume in volumes:
             try:
-                result = await self._backup_volume(volume, backup_dir, device_id)
+                result = await self._backup_volume(volume, backup_dir, device_id, stamp)
                 if volume is VolumeType.CONFIG and not result.success:
                     # optional: the restore falls back to the rootfs archive, the backup stays valid
                     self.logger.warning("Config archive not created: %s", result.error)
@@ -189,7 +213,11 @@ class SoundTouchBackupService:
         return "/media/sda1"
 
     async def _backup_volume(
-        self, volume: VolumeType, backup_dir: str, device_id: str | None = None
+        self,
+        volume: VolumeType,
+        backup_dir: str,
+        device_id: str | None = None,
+        stamp: str = "",
     ) -> BackupResult:
         """
         Create a tar.gz backup of one volume on the device.
@@ -198,11 +226,12 @@ class SoundTouchBackupService:
             volume: Which partition to back up.
             backup_dir: Destination directory on USB (e.g. /media/sda1/oct-backup).
             device_id: Optional device identifier for unique filenames.
+            stamp: "YYYYMMDD-HHMMSS" shared by all volumes of one backup.
 
         Returns:
             BackupResult with real size and duration.
         """
-        backup_file = f"{backup_dir}/{_backup_filename(volume, device_id)}"
+        backup_file = f"{backup_dir}/{_backup_filename(volume, device_id, stamp)}"
         cmd = _BACKUP_COMMANDS[volume].format(path=backup_file)
         timeout = _BACKUP_TIMEOUTS[volume]
 

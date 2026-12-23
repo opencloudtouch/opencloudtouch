@@ -85,7 +85,9 @@ describe("Diagnostics Page", () => {
     );
     await waitFor(() => {
       expectNoRawText(document, "Network failure");
-      expect(screen.getByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "The diagnostics could not be loaded. Nothing was changed."
+      );
     });
   });
 
@@ -427,5 +429,31 @@ describe("Diagnostics Page", () => {
       });
       expect(screen.getByText("Not enabled")).toBeInTheDocument();
     });
+  });
+
+  it("brings the speaker from the gear menu (?deviceId=) into view", async () => {
+    mockedGetDiagnostics.mockResolvedValue(MOCK_RESPONSE);
+    const router = await import("react-router");
+    const spy = vi
+      .spyOn(router, "useSearchParams")
+      .mockReturnValue([new URLSearchParams("deviceId=AABBCCDDEEFF"), vi.fn()]);
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    scroll.mockClear();
+    render(
+      <MemoryRouter>
+        <Diagnostics />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    const section = document.getElementById("dg-device-AABBCCDDEEFF");
+    expect(section).toHaveAttribute("aria-current", "true");
+    expect(section).toHaveFocus();
+    // the way back leads to that speaker, not to "About"
+    expect(screen.getByRole("link", { name: /Living Room/ })).toHaveAttribute(
+      "href",
+      "/?device=AABBCCDDEEFF"
+    );
+    expect(screen.queryByRole("link", { name: "Info" })).not.toBeInTheDocument();
+    spy.mockRestore();
   });
 });

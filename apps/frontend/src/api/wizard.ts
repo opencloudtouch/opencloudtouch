@@ -275,6 +275,8 @@ export interface FinalizeResponse {
   /** "household" = the shared OCT account every speaker set up by OCT uses */
   uuid_source?: "household" | "unknown";
   sources_written: boolean;
+  /** True only when OCT created the missing Sources.xml (factory-new speaker). */
+  sources_created?: boolean;
   sources_backup_path: string;
   system_config_written: boolean;
   message: string;
@@ -297,6 +299,8 @@ export interface VerifySetupRequest {
   expected_oct_ip: string;
   /** Omit if the optional NTP step was skipped. */
   expected_ntp_server?: string;
+  /** True only when the hosts step ran (HTTPS proxy path); else the hosts checks are left out. */
+  hosts_expected?: boolean;
 }
 
 export interface VerifySetupResponse {

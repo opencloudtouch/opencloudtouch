@@ -92,8 +92,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
 
   let paired = false;
   try {
-    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
-    await page.getByRole("button", { name: /Setup-Assistent/ }).click();
+    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=setup`);
 
     // 1 USB: checklist
     for (const box of await page.getByRole("checkbox").all()) await box.check();
@@ -112,10 +111,7 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     expect(config.success, JSON.stringify(config)).toBe(true);
     expect(config.old_url).not.toBe(PLACEHOLDER);
     await page.getByRole("button", { name: "Weiter" }).click();
-    // 5 hosts, 6 NTP (GAP-04)
-    await page.getByRole("button", { name: "Hosts-Datei jetzt ändern" }).click();
-    await expect(page.getByRole("button", { name: "Weiter" })).toBeEnabled({ timeout: 60000 });
-    await page.getByRole("button", { name: "Weiter" }).click();
+    // 5 hosts: skipped without an HTTPS proxy on port 443 (the test OCT has none); 6 NTP (GAP-04)
     await page.getByRole("button", { name: "NTP-Server anwenden" }).click();
     await expect(page.getByRole("button", { name: "Weiter" })).toBeEnabled({ timeout: 60000 });
     await page.getByRole("button", { name: "Weiter" }).click();
@@ -123,16 +119,51 @@ test("the wizard sets up and pairs the speaker", async ({ page, request }) => {
     await page.getByRole("button", { name: "Geräte-Setup abschließen" }).click();
     const restart = page.getByRole("button", { name: "Gerät jetzt neu starten" });
     await expect(restart).toBeVisible({ timeout: 60000 });
+    // Plan W9: the finalize list does not claim that OCT wrote Sources.xml or SystemConfigurationDB.xml
+    await expect(page.getByText(/^Sources\.xml geprüft/)).toBeVisible();
+    await expect(page.getByText(/SystemConfigurationDB\.xml vorhanden/)).toHaveCount(0);
     // GAP-02: finalize leaves Sources.xml alone. Checked before pairing, because the firmware
     // itself rewrites it when the account (and so its source list) changes.
     expect(hw("run", "md5sum /mnt/nv/BoseApp-Persistence/1/Sources.xml").trim()).toBe(
       sourcesBefore
     );
+    // Plan W7: the step asks OCT's diagnosis and continues only after the speaker was gone and is back
+    const outageSeen = page.waitForResponse(
+      async (r) =>
+        r.url().includes("/api/diagnostics/devices/") &&
+        (await r.text()).includes("reachable.no_answer"),
+      { timeout: BOOT_MS }
+    );
     await restart.click();
-    await expect(page.getByText("Neustart abgeschlossen")).toBeVisible({ timeout: BOOT_MS });
+    // RebootWait (T81, T99): one word over the bar, no sub-steps, no countdown, Back locked with its reason
+    // OCT waits 10 s before the restart so the speaker can write its files
+    await expect(page.locator(".reboot-status-label")).toHaveText("Neustart", { timeout: 30000 });
+    await expect(page.getByText(/meist etwa eine Minute, manchmal bis zu zwei/)).toBeVisible();
+    await expect(page.locator(".reboot-status--waiting .wz-spinner")).toHaveCount(0);
+    await expect(page.getByText("Während des Neustarts nicht möglich.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Zurück" })).toBeDisabled();
+    await outageSeen;
+    await expect(page.getByText(/ist abgeschlossen\.$/)).toBeVisible({ timeout: BOOT_MS });
+    expect(await speaker(ip, "/info"), "the speaker answers when the step continues").toContain(
+      "<info"
+    );
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
     await page.getByRole("button", { name: "Vollständige Überprüfung starten" }).click();
     await expect(page.getByText("Alle Checks bestanden!")).toBeVisible({ timeout: 120000 });
+    // WizardPairing (T82): the result says what is true: the speaker wrote its own files
+    await expect(page.getByText(/^„.*“ ist an OCT gekoppelt$/)).toBeVisible();
+    await expect(page.getByText("Der Lautsprecher hat seine Dateien geschrieben.")).toBeVisible();
+    // Plan W9: the summary shows the SSH choice and no backup, because step 3 was skipped
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // WizardSummary (T83): one screen with the honest summary and what OCT does not replace
+    await expect(page.getByText("Zwei Dienste sprechen weiter mit dem Internet")).toBeVisible();
+    const summary = page.locator(".wz-sum-list");
+    await expect(summary).toContainText("Vorübergehend · SSH war nur für die Einrichtung offen");
+    await expect(summary).toContainText("Übersprungen · Kein Backup erstellt.");
+    await expect(page.getByRole("button", { name: "Zu den Lautsprechern" })).toBeVisible();
+    // The final button reports the completion and leaves the wizard by itself (after about 0.5 s)
+    await page.getByRole("button", { name: "Zu den Lautsprechern" }).click();
+    await expect(page).not.toHaveURL(/setup-wizard/, { timeout: 10000 });
 
     // The UI paired before it verified (GAP-03 order)
     const order = ["finalize", "reboot-device", "pair-account", "verify-setup"];

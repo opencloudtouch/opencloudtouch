@@ -100,6 +100,8 @@ class TestResolveRoutesFallback:
     def test_fallback_uses_config_port(self, monkeypatch):
         monkeypatch.delenv("OCT_BACKEND_URL", raising=False)
         monkeypatch.setenv("OCT_PORT", "8080")
+        # the default (localhost) base, overriding a station address in a local .env
+        monkeypatch.setenv("OCT_STATION_DESCRIPTOR_BASE_URL", "http://localhost:8080")
         clear_config()
         try:
             from opencloudtouch.bmx.resolve_routes import _build_oct_resolved_xml
@@ -154,16 +156,17 @@ class TestCorsValidatorPort:
 
 
 class TestTuneInFallback:
-    """get_oct_base_url fallback must use configured port."""
+    """oct_base_url fallback must use configured port."""
 
     def test_fallback_uses_config_port(self, monkeypatch):
         monkeypatch.delenv("OCT_BACKEND_URL", raising=False)
         monkeypatch.setenv("OCT_PORT", "8080")
+        monkeypatch.setenv("OCT_STATION_DESCRIPTOR_BASE_URL", "http://localhost:8080")
         clear_config()
         try:
-            from opencloudtouch.bmx.tunein import get_oct_base_url
+            from opencloudtouch.core.base_url import oct_base_url
 
-            url = get_oct_base_url()
+            url = oct_base_url()
             assert ":8080" in url
             assert ":7777" not in url
         finally:
@@ -175,9 +178,9 @@ class TestTuneInFallback:
         monkeypatch.setenv("OCT_BACKEND_URL", "http://myproxy.local:9999")
         clear_config()
         try:
-            from opencloudtouch.bmx.tunein import get_oct_base_url
+            from opencloudtouch.core.base_url import oct_base_url
 
-            url = get_oct_base_url()
+            url = oct_base_url()
             assert url == "http://myproxy.local:9999"
         finally:
             monkeypatch.delenv("OCT_BACKEND_URL", raising=False)

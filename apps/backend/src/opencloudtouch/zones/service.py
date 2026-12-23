@@ -4,7 +4,10 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Callable
 
-from opencloudtouch.core.error_codes import STEREO_PAIR_DEVICE_IN_PAIR
+from opencloudtouch.core.error_codes import (
+    STEREO_PAIR_DEVICE_IN_PAIR,
+    ZONE_MASTER_PLAYS_LOCAL,
+)
 from opencloudtouch.core.exceptions import (
     CodedApiError,
     DeviceConnectionError,
@@ -67,6 +70,17 @@ class ZoneService:
                     f"Device {device_id} is part of a stereo pair",
                     params={"device_id": device_id},
                 )
+
+    @staticmethod
+    async def _reject_local_master(client: "DeviceClient", master_id: str) -> None:
+        """The console's own source reaches no member, though the zone forms (W6)."""
+        if (await client.get_now_playing()).source == "LOCAL":
+            raise CodedApiError(
+                409,
+                ZONE_MASTER_PLAYS_LOCAL,
+                f"Device {master_id} plays its own source, which cannot be shared",
+                params={"device_id": master_id},
+            )
 
     async def _release_from_other_zones(
         self, master_id: str, slave_ids: list[str]
@@ -199,6 +213,7 @@ class ZoneService:
         ]
 
         client = await self._get_client(master.ip)
+        await self._reject_local_master(client, master.device_id)
         volumes = await self._standby_volumes([master, *slaves])
         try:
             status = await client.create_zone(master.ip, members)
@@ -243,6 +258,7 @@ class ZoneService:
         ]
 
         client = await self._get_client(master.ip)
+        await self._reject_local_master(client, master.device_id)
         volumes = await self._standby_volumes([master, *slaves])
         try:
             await client.add_zone_members(members)

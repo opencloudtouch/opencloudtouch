@@ -34,7 +34,7 @@ vi.mock("../../src/api/stereoPairs", async (importOriginal) => ({
   dissolveStereoPair: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../../src/api/dlna", () => ({ saveDlnaPreset: vi.fn() }));
+vi.mock("../../src/api/dlna", () => ({ saveDlnaPreset: vi.fn(), saveDlnaFromRecent: vi.fn() }));
 
 // Mock API module
 vi.mock("../../src/api/presets", () => ({
@@ -229,7 +229,10 @@ vi.mock("../../src/hooks/useZones", () => ({
   useZones: () => ({ zones: mockZones, isLoading: false, error: null }),
 }));
 
-vi.mock("../../src/components/RadioSearch", () => ({
+vi.mock("../../src/components/RadioSearch", async (importOriginal) => ({
+  // the real SlotPicker: the recents list saves through it
+  SlotPicker: (await importOriginal<typeof import("../../src/components/RadioSearch")>())
+    .SlotPicker,
   default: ({
     isOpen,
     onClose,
@@ -313,8 +316,8 @@ vi.mock("../../src/components/RadioSearch", () => ({
   },
 }));
 
-vi.mock("../../src/components/SetupBadge", () => ({
-  default: () => <span data-testid="setup-badge" />,
+vi.mock("../../src/components/DeviceGearMenu", () => ({
+  default: () => <span data-testid="gear-menu" />,
 }));
 
 /** The preset slots render once the first presets answer arrived (a skeleton before). */
@@ -439,7 +442,27 @@ describe("Devices Page", () => {
   });
 
   describe("Preset Assignment Flow", () => {
-    it("shows the success toast only after the sync from the device worked", async () => {
+    it("offers the sync as a setting row under the preset list with its consequence", async () => {
+      await act(async () => {
+        render(
+          <MemoryRouter>
+            <Devices devices={mockDevices} />
+          </MemoryRouter>
+        );
+      });
+      await presetsLoaded();
+
+      const button = screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") });
+      // label in name: the short visible label is part of the accessible name
+      expect(button).toHaveTextContent(i18next.t("presets.syncAction"));
+      const row = button.closest('[data-test="dv-sync"]') as HTMLElement;
+      expect(row).toHaveTextContent(i18next.t("presets.syncRowLabel"));
+      expect(row).toHaveTextContent(i18next.t("presets.syncRowConsequence"));
+      const list = screen.getByTestId("preset-list");
+      expect(list.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows the success notice under the button only after the sync from the device worked", async () => {
       await act(async () => {
         render(
           <MemoryRouter>
@@ -454,10 +477,12 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.syncedFromDevice"), "success");
+      expect(await screen.findByText(i18next.t("presets.syncedTitle"))).toBeVisible();
+      expect(screen.getByTestId("sync-result").closest("output")).not.toBeNull();
+      expect(mockShowToast).not.toHaveBeenCalled();
     });
 
-    it("shows the kept-presets hint instead of success when the speaker uses another server", async () => {
+    it("says that the stored presets stay unchanged when the speaker uses another server", async () => {
       vi.mocked(presetsApi.syncPresetsFromDevice).mockResolvedValue({
         message: "Synced 0",
         kept_stored_presets: true,
@@ -476,14 +501,17 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).toHaveBeenCalledWith(i18next.t("presets.keptStoredPresets"), "info");
-      expect(mockShowToast).not.toHaveBeenCalledWith(
-        i18next.t("presets.syncedFromDevice"),
-        "success"
-      );
+      expect(await screen.findByText(i18next.t("presets.keptTitle"))).toBeVisible();
+      expect(screen.queryByText(i18next.t("presets.syncedTitle"))).toBeNull();
+      // retrying a speaker of another server changes nothing: no retry
+      expect(
+        within(screen.getByTestId("sync-result")).queryByRole("button", {
+          name: i18next.t("common.retry"),
+        })
+      ).toBeNull();
     });
 
-    it("does not show the success toast when the sync from the device fails", async () => {
+    it("offers a retry and no success when the speaker cannot be read", async () => {
       await act(async () => {
         render(
           <MemoryRouter>
@@ -491,6 +519,7 @@ describe("Devices Page", () => {
           </MemoryRouter>
         );
       });
+      await presetsLoaded();
       mockShowToast.mockClear();
       vi.mocked(presetsApi.syncPresetsFromDevice).mockRejectedValue(new Error("sync failed"));
 
@@ -498,10 +527,14 @@ describe("Devices Page", () => {
         fireEvent.click(screen.getByRole("button", { name: i18next.t("presets.syncFromDevice") }));
       });
 
-      expect(mockShowToast).not.toHaveBeenCalledWith(
-        i18next.t("presets.syncedFromDevice"),
-        "success"
-      );
+      expect(await screen.findByText(i18next.t("presets.keptTitle"))).toBeVisible();
+      expect(screen.queryByText(i18next.t("presets.syncedTitle"))).toBeNull();
+      expect(screen.queryByTestId("error-message")).toBeNull();
+      expect(
+        within(screen.getByTestId("sync-result")).getByRole("button", {
+          name: i18next.t("common.retry"),
+        })
+      ).toBeVisible();
     });
 
     it("should open radio search modal when clicking assign button", async () => {
@@ -1674,7 +1707,7 @@ describe("Devices Page", () => {
         );
         return screen.getByTestId("preset-1-play").getAttribute("data-state");
       };
-      expect(report("BUFFERING_STATE")).toBe("starting");
+      expect(report("BUFFERING_STATE")).toBe("buffering");
       expect(report("PLAY_STATE")).toBe("playing");
       expect(report("STOP_STATE")).toBe("playing");
       expect(report("BUFFERING_STATE")).toBe("playing");
@@ -1722,7 +1755,7 @@ describe("Devices Page", () => {
         );
         return screen.getByTestId("preset-2-play").getAttribute("data-state");
       };
-      expect(report("BUFFERING_STATE")).toBe("starting");
+      expect(report("BUFFERING_STATE")).toBe("buffering");
       expect(report("PLAY_STATE")).toBe("playing");
     });
 
@@ -1784,9 +1817,9 @@ describe("Devices Page", () => {
       );
     });
 
-    it("shows previous and next for Bluetooth and sends the keys", async () => {
-      mockNowPlayingState = playing("BLUETOOTH", {
-        station_name: "iPhone",
+    it("sends previous and next for a source with tracks", async () => {
+      mockNowPlayingState = playing("STORED_MUSIC", {
+        station_name: "Album",
         skip_enabled: true,
         skip_previous_enabled: true,
       });
@@ -1803,7 +1836,7 @@ describe("Devices Page", () => {
       expect(devicesApi.prevTrack).toHaveBeenCalledWith("AABBCC123456");
     });
 
-    it("disables previous/next for radio, and a note instead of keys for AUX", async () => {
+    it("disables previous/next for radio, and dashed keys with a note for AUX", async () => {
       mockNowPlayingState = playing("INTERNET_RADIO", { station_name: "SWR3" });
       const { unmount } = render(
         <MemoryRouter>
@@ -1820,8 +1853,25 @@ describe("Devices Page", () => {
           <Devices devices={mockDevices} />
         </MemoryRouter>
       );
+      expect(screen.getByRole("button", { name: "Pause" })).toHaveAttribute(
+        "aria-disabled",
+        "true"
+      );
+      expect(screen.getByText(/^AUX: the playback keys have no effect here/)).toBeInTheDocument();
+    });
+
+    it("shows the three keys inert on Bluetooth, with the reason", async () => {
+      mockNowPlayingState = playing("BLUETOOTH");
+      render(
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      for (const name of ["Previous track", "Pause", "Next track"]) {
+        expect(screen.getByRole("button", { name })).toHaveAttribute("aria-disabled", "true");
+      }
       expect(
-        screen.getByText("Playback is controlled on the connected device.")
+        screen.getByText(/^Bluetooth: the playback keys have no effect here/)
       ).toBeInTheDocument();
     });
 
@@ -1832,7 +1882,7 @@ describe("Devices Page", () => {
       );
 
     it("enables previous and next only as far as the speaker allows", async () => {
-      mockNowPlayingState = playing("BLUETOOTH", {
+      mockNowPlayingState = playing("STORED_MUSIC", {
         skip_enabled: true,
         skip_previous_enabled: false,
       });
@@ -2478,8 +2528,112 @@ describe("Devices Page", () => {
         await renderDevices();
         const alert = screen.getByTestId("source-error");
         expect(alert).toHaveTextContent(i18next.t("devices.sourceError.badFormat.title"));
-        expect(alert).toHaveClass("wz-status--warning");
+        expect(alert).toHaveClass("wz-status--error");
       }
     );
+  });
+
+  describe("Saving a media library recent", () => {
+    const libraryRecent = {
+      id: 7,
+      name: "Song 7",
+      source: "STORED_MUSIC",
+      image_url: null,
+      played_at: "2026-12-01T18:30:00Z",
+      playable: true,
+      stream_url: null,
+      tunein_id: null,
+    };
+    const saved = {
+      id: 1,
+      device_id: "AABBCC123456",
+      preset_number: 3,
+      station_uuid: "STORED_MUSIC_3",
+      station_name: "Song 7",
+      station_url: "42 TRACK",
+      source: "STORED_MUSIC",
+      dlna: true,
+      created_at: "2024-01-01T00:00:00Z",
+      updated_at: "2024-01-01T00:00:00Z",
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ ok: true, status: 200, json: async () => [libraryRecent] }))
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const saveIntoSlot3 = async () => {
+      await renderAndWaitForLoad();
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: i18next.t("browse.saveLabel", { title: "Song 7" }),
+        })
+      );
+      const sheet = screen.getByRole("dialog", { name: i18next.t("browse.pickSlot") });
+      fireEvent.click(
+        within(sheet).getByRole("button", {
+          name: new RegExp(`^${i18next.t("player.dlna.preset", { number: 3 })},`),
+        })
+      );
+      await waitFor(() => expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalled());
+    };
+
+    it("saves a media library recent through the new route", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent).mockResolvedValue(saved as never);
+      await saveIntoSlot3();
+      await waitFor(() =>
+        expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalledWith({
+          device_id: "AABBCC123456",
+          preset_number: 3,
+          recent_id: 7,
+          confirm: false,
+        })
+      );
+      expect(presetsApi.setPreset).not.toHaveBeenCalled();
+    });
+
+    it("asks before saving a folder whose first entry is not audio", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent)
+        .mockRejectedValueOnce(
+          new ApiError("no audio", { status: 409, code: "dlna_folder_no_audio_first" })
+        )
+        .mockResolvedValueOnce(saved as never);
+      await saveIntoSlot3();
+      expect(await screen.findByText(i18next.t("dlna.save.noAudioFirst"))).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: i18next.t("dlna.save.saveAnyway") }));
+      await waitFor(() =>
+        expect(dlnaApi.saveDlnaFromRecent).toHaveBeenLastCalledWith(
+          expect.objectContaining({ recent_id: 7, confirm: true })
+        )
+      );
+      expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalledTimes(2);
+    });
+
+    it("saves nothing when the folder question is declined", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent).mockRejectedValueOnce(
+        new ApiError("no audio", { status: 409, code: "dlna_folder_no_audio_first" })
+      );
+      await saveIntoSlot3();
+      fireEvent.click(
+        await screen.findByRole("button", { name: i18next.t("dlna.save.chooseAnother") })
+      );
+      await waitFor(() =>
+        expect(screen.queryByText(i18next.t("dlna.save.noAudioFirst"))).toBeNull()
+      );
+      expect(dlnaApi.saveDlnaFromRecent).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a save failure of a media library recent in the preset error box", async () => {
+      vi.mocked(dlnaApi.saveDlnaFromRecent).mockRejectedValue(
+        new ApiError("gone", { status: 404, code: "dlna_server_not_found" })
+      );
+      await saveIntoSlot3();
+      expect(await screen.findByTestId("error-message")).toHaveTextContent(
+        i18next.t("errors.api.dlna_server_not_found")
+      );
+    });
   });
 });

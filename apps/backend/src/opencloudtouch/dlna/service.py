@@ -23,6 +23,7 @@ from opencloudtouch.dlna.models import (
     ObjectPath,
     SearchPage,
     is_audio_item,
+    is_unsupported_flac,
 )
 from opencloudtouch.dlna.repository import DlnaSearchProbeRepository
 from opencloudtouch.dlna.search_state import (
@@ -43,6 +44,15 @@ SEARCH_PAGE_SIZE = 200
 SEARCH_FIELD_TIMEOUT = 3.0  # seconds per field query; slower fields are skipped
 
 SearchKind = Literal["all", "tracks", "folders"]
+# Album rows: "unplayable" = audio, all of it FLAC the speaker cannot play.
+Playability = Literal["playable", "unplayable", "unknown"]
+# Why a DLNA start failed, read once the speaker gave up (it reports no cause).
+StartFailureCause = Literal["unreadable_listing", "unsupported_flac", "unknown"]
+PLAYABILITY_READ_COUNT = 200  # direct children read per folder (albums are small)
+PLAYABILITY_TTL = 600.0  # seconds: scrolling back does not browse again
+# Gerbera's thread pool stalls under parallel browses: at most two folders at a time.
+PLAYABILITY_CONCURRENCY = 2
+PLAYABILITY_CACHE_PRUNE_AT = 1024  # cache size at which expired verdicts are dropped
 _TITLE = "dc:title"
 _SEARCH_FIELDS = (_TITLE, "upnp:artist", "upnp:album")
 # Staggered probe (B2a): each field only after the previous one answered in time.
@@ -124,6 +134,8 @@ class DlnaService:
         # One probe per server at a time; its fields are queried one after another.
         self._probe_locks: dict[str, asyncio.Lock] = {}
         self._probe_tasks: set[asyncio.Task[None]] = set()
+        self._playability: dict[tuple[str, str], tuple[float, Playability]] = {}
+        self._playability_slots = asyncio.Semaphore(PLAYABILITY_CONCURRENCY)
 
     async def get_servers(self) -> list[DlnaServer]:
         """Explicitly refresh the list of available DLNA media servers."""
@@ -508,6 +520,74 @@ class DlnaService:
         first = await self.first_child(server_id, container_id)
         return first is not None and is_audio_item(first)
 
+    async def folder_playability(
+        self, server_id: str, object_ids: list[str]
+    ) -> dict[str, Playability]:
+        """Per folder: playable, unplayable (only unsupported FLAC) or unknown.
+
+        Direct children only; folders are read one after another (at most two at a
+        time across requests) and the verdict is cached per folder for a while.
+        """
+        server = await self.resolve(server_id)
+        result: dict[str, Playability] = {}
+        for object_id in dict.fromkeys(object_ids):
+            result[object_id] = await self._folder_playability(server, object_id)
+        return result
+
+    async def _folder_playability(
+        self, server: DlnaServer, object_id: str
+    ) -> Playability:
+        key = (server.id, object_id)
+        cached = self._playability.get(key)
+        if cached is not None and self._clock() < cached[0]:
+            return cached[1]
+        try:
+            async with self._playability_slots:
+                page = await self.client.browse(
+                    server, object_id, 0, PLAYABILITY_READ_COUNT
+                )
+        except DlnaBrowseError as exc:  # not cached: the next request tries again
+            logger.debug("DLNA playability check failed: %s", type(exc).__name__)
+            return "unknown"
+        verdict = _playability_of(page)
+        now = self._clock()
+        if len(self._playability) >= PLAYABILITY_CACHE_PRUNE_AT:
+            # Expired entries must not accumulate over a long session.
+            self._playability = {
+                k: v for k, v in self._playability.items() if now < v[0]
+            }
+        self._playability[key] = (now + PLAYABILITY_TTL, verdict)
+        return verdict
+
+    async def start_failure_cause(
+        self, server_id: str, object_id: str, is_container: bool
+    ) -> StartFailureCause:
+        """Why the speaker could not start a folder or track, as far as OCT can tell.
+
+        unreadable_listing: the server answers the speaker's own read of the folder
+        with XML that is not well-formed (the speaker fails without naming a
+        cause); unsupported_flac: only FLAC the speaker cannot play.
+        A track is checked by its folder's listing (assumption: the speaker reads
+        the folder of a track it starts) and by its own format.
+        """
+        server = await self.resolve(server_id)
+        folder: str | None = object_id
+        flac = False
+        try:
+            if is_container:
+                flac = await self._folder_playability(server, object_id) == "unplayable"
+            else:
+                item = await self.client.get_object(server, object_id)
+                flac = is_unsupported_flac(item)
+                folder = item.parent_id if item.parent_id not in ("", "-1") else None
+            if folder is not None and not await self.client.speaker_listing_parses(
+                server, folder
+            ):
+                return "unreadable_listing"
+        except DlnaBrowseError as exc:
+            logger.debug("DLNA start failure check failed: %s", type(exc).__name__)
+        return "unsupported_flac" if flac else "unknown"
+
     async def get_object_path(self, server_id: str, object_id: str) -> ObjectPath:
         """Object plus its ancestors, read live."""
         server = await self.resolve(server_id)
@@ -542,6 +622,21 @@ class DlnaService:
             if depth < ALBUM_SEARCH_MAX_DEPTH:
                 queue.extend((i.id, depth + 1) for i in containers)
         return None
+
+
+def _playability_of(page: BrowsePage) -> Playability:
+    """Verdict of one read of a folder's direct children."""
+    audio = [i for i in page.items if is_audio_item(i)]
+    if not audio:
+        return "unknown"
+    if not all(is_unsupported_flac(i) for i in audio):
+        return "playable"
+    complete = (
+        page.total_matches <= page.number_returned
+        if page.total_matches is not None
+        else page.number_returned < PLAYABILITY_READ_COUNT
+    )
+    return "unplayable" if complete else "unknown"
 
 
 def _since(start: float) -> float:

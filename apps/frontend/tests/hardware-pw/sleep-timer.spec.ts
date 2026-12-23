@@ -6,9 +6,12 @@
  * CYPRESS_OCT_URL (the LAN address the speakers reach, for the Orion test station),
  * CYPRESS_HW_DEVICE_ID, CYPRESS_HW_OTHER_DEVICE_ID and CYPRESS_HW_SLEEP=1. Changes: plays a
  * public radio stream at volume 1, forms and dissolves a zone of the two speakers; in every
- * case both speakers end in standby at volume 1 with no zone.
+ * case both speakers end in standby at volume 1 with no zone. With HW_LISTEN=1 and HW_MIC (see
+ * listen.ts) the first test runs at the volume that is audible over the room noise and also
+ * checks that the speaker is silent after the timer.
  */
 import { expect, test } from "@playwright/test";
+import { audibleVolume, expectDropFrom, listening, room } from "./listen";
 
 const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 const testId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
@@ -85,7 +88,16 @@ test.afterAll(async ({ request }) => {
 test("a timer fades the speaker out, puts it into standby and restores its volume", async ({
   request,
 }) => {
+  const noise = listening ? await room() : 0; // before the speaker plays
   await play(testId);
+  // Listening: the timer starts at the volume that is audible over the room, and gives it back
+  let startVolume = 1;
+  let sound = 0;
+  if (listening) {
+    ({ volume: startVolume, sound } = await audibleVolume(noise, (v) =>
+      speaker(testId, "/volume", `<volume>${v}</volume>`)
+    ));
+  }
   const set = await request.put(`${oct}/api/devices/${testId}/sleep-timer`, {
     data: { minutes: 2 },
   });
@@ -96,7 +108,8 @@ test("a timer fades the speaker out, puts it into standby and restores its volum
   expect(await source(testId)).not.toBe("STANDBY");
   await expect.poll(() => source(testId), { timeout: 90000, intervals: [5000] }).toBe("STANDBY");
   // The volume is set back right after the standby: give it a moment
-  await expect.poll(() => volume(testId), { timeout: 15000 }).toBe(1);
+  await expect.poll(() => volume(testId), { timeout: 15000 }).toBe(startVolume);
+  if (listening) await expectDropFrom(sound);
   const left = await (await request.get(`${oct}/api/devices/${testId}/sleep-timer`)).json();
   expect(left.ends_at).toBeNull();
 });

@@ -59,7 +59,7 @@ async function serverRow(page: Page, deviceId: string) {
     .getByRole("button", { name: "Durchsuchen" })
     .click();
   const dialog = page.locator("dialog.dlg");
-  await dialog.locator(".rs-src button", { hasText: "DLNA" }).click();
+  await dialog.locator(".rs-src label", { hasText: "DLNA" }).click();
   await expect(dialog.locator(".dsl-row").first()).toBeVisible({ timeout: 60000 });
   await expect(dialog.locator(".dsl-loading")).toHaveCount(0, { timeout: 60000 });
   return dialog.locator(".dsl-row", { has: page.locator(".dsl-name", { hasText: server }) });
@@ -93,9 +93,12 @@ test("a server set up on one speaker reaches the other speaker of the household"
     const live = await waitStatus(ipB, udn, "READY", SYNC_MS);
     console.log(live >= 0 ? `B READY live after ${live} ms` : `B not READY within ${SYNC_MS} ms`);
     const rowB = await serverRow(page, deviceB);
-    await expect(rowB.locator(".dsl-state")).toHaveText(
-      live >= 0 ? "Bereit" : /^Wird verfügbar, sobald dieser Lautsprecher wieder erreichbar ist/
-    );
+    await expect(rowB.locator(".dsl-state")).toHaveText(live >= 0 ? "Bereit" : "Ausstehend");
+    if (live < 0) {
+      await expect(rowB.locator(".dsl-hint")).toHaveText(
+        /^Wird verfügbar, sobald dieser Lautsprecher wieder erreichbar ist/
+      );
+    }
   } finally {
     const res = await request.delete(`${oct}/api/dlna/native/${deviceA}/servers/${udn}`);
     console.log(`remove on A -> ${res.status()}`);

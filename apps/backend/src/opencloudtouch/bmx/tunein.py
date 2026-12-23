@@ -5,14 +5,13 @@ as a replacement for the Bose Cloud TuneIn integration.
 """
 
 import logging
-import os
 import re
 
 import httpx
 from defusedxml.ElementTree import fromstring as parse_xml_string
 
 from opencloudtouch.bmx.models import BmxAudio, BmxPlaybackResponse, BmxStream
-from opencloudtouch.core.config import get_config
+from opencloudtouch.core.base_url import oct_base_url
 from opencloudtouch.core.logging import clip_for_log
 
 logger = logging.getLogger(__name__)
@@ -21,17 +20,6 @@ TUNEIN_DESCRIBE_URL = "https://opml.radiotime.com/describe.ashx?id=%s"
 TUNEIN_STREAM_URL = "http://opml.radiotime.com/Tune.ashx?id=%s&formats=mp3,aac,ogg"
 
 _STATION_ID_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
-
-
-def get_oct_base_url() -> str:
-    """Get OCT backend URL from environment.
-
-    Returns hostname-based URL so device can resolve via /etc/hosts.
-    Device knows 'content.api.bose.io' from modified /etc/hosts.
-    """
-    return os.getenv(
-        "OCT_BACKEND_URL", f"http://content.api.bose.io:{get_config().port}"
-    )
 
 
 def _parse_tunein_describe_xml(describe_xml: str) -> tuple[str, str]:
@@ -60,7 +48,7 @@ def _build_tunein_playback_response(
 ) -> BmxPlaybackResponse:
     """Build a BmxPlaybackResponse from resolved TuneIn stream data."""
     primary_url = stream_urls[0]
-    base_url = get_oct_base_url()
+    base_url = oct_base_url()
     bmx_reporting = f"{base_url}/bmx/tunein/v1/reporting/station/{station_id}"
 
     streams = [

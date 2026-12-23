@@ -47,7 +47,10 @@ The server runs uvicorn with the h11 HTTP protocol (`python -m opencloudtouch` d
 | `OCT_DEVICE_HTTP_PORT` | `8090` | SoundTouch device HTTP API port |
 | `OCT_DEVICE_WS_PORT` | `8080` | SoundTouch device WebSocket port |
 | `OCT_STATE_CACHE_MAX_AGE` | `10.0` | Max age (seconds) for WebSocket-fed state cache before falling back to an HTTP poll |
-| `OCT_STATION_DESCRIPTOR_BASE_URL` | `http://localhost:7777` | Base URL OCT advertises to devices for preset programming. If left as `localhost`, it's automatically replaced with `content.api.bose.io:<port>` (devices resolve this via `/etc/hosts` redirect) since devices can't reach the server's own `localhost`. |
+| `OCT_STATION_DESCRIPTOR_BASE_URL` | `http://localhost:7777` | Base URL OCT advertises to speakers. Only a value whose host is not a Bose name is used as given; the default (`localhost`) means "not configured". |
+| `OCT_BACKEND_URL` | unset | Explicit base URL for all links OCT serves to speakers; wins over everything else. |
+
+Speakers reach OCT under the address in the links OCT hands out. In order: `OCT_BACKEND_URL`, a configured `OCT_STATION_DESCRIPTOR_BASE_URL`, the address the speaker itself used for the request (Host header), and last the legacy name `content.api.bose.io:<port>` that older setups resolve through an `/etc/hosts` redirect. A hosts-file redirect of Bose names is therefore no longer needed; it stays only for the HTTPS reverse-proxy strategy (`hosts_only`, proxy on port 443). Old setups with a redirect keep working.
 
 ## Bug Reports & Production Safety
 

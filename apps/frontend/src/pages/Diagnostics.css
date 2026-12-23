@@ -103,6 +103,16 @@
   flex-direction: column;
   gap: 8px;
 }
+.dg-device {
+  scroll-margin-top: var(--space-md);
+}
+.dg-device[aria-current="true"] {
+  border-color: var(--primary-color); /* the speaker opened from its gear menu */
+}
+.dg-device:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 .dg-device-head {
   display: flex;
   flex-wrap: wrap;
@@ -200,12 +210,64 @@
   gap: var(--space-sm);
 }
 
+.dg-readonly {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+/* one finding: icon, name and rating tag, then effect and next step; the border follows the rating */
 .dg-finding {
   display: flex;
   align-items: flex-start;
   gap: var(--space-sm);
+  min-height: var(--touch-target-min);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  background: var(--bg-tertiary);
 }
-
+.dg-finding[data-status="problem"] {
+  border-color: var(--color-danger);
+}
+.dg-finding[data-status="warning"] {
+  border-color: var(--warning-color);
+}
+.dg-finding-icon {
+  display: flex;
+  flex: none;
+  padding-top: 2px;
+  color: var(--color-text-secondary);
+}
+.dg-finding[data-status="ok"] .dg-finding-icon {
+  color: var(--color-success);
+}
+.dg-finding[data-status="warning"] .dg-finding-icon {
+  color: var(--warning-color);
+}
+.dg-finding[data-status="problem"] .dg-finding-icon {
+  color: var(--danger-text);
+}
+.dg-finding-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.dg-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-sm);
+}
+.dg-finding-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 .dg-finding-body p {
   margin: 0;
   color: var(--color-text-secondary);

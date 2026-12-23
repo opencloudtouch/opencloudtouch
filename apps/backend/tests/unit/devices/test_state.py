@@ -416,6 +416,87 @@ class TestStateManagerOnEvent:
 
         assert self._source_errors(mgr, queue) == []
 
+    @staticmethod
+    async def _track(mgr, state, position=None, duration=None):
+        np = NowPlayingInfo(
+            source="STORED_MUSIC", state=state, position=position, duration=duration
+        )
+        await mgr.on_event(
+            DeviceEvent(
+                device_id="D1", event_type=EventType.NOW_PLAYING, now_playing=np
+            )
+        )
+
+    @pytest.mark.asyncio
+    async def test_media_server_lost_while_playing_publishes_source_error(self):
+        """W11: the speaker retries ~20 s, then STOP_STATE and INVALID_SOURCE, no error.
+
+        Captured on a SoundTouch 10 (2026-12-14): a 200 s track stopped after 40 s.
+        """
+        mgr = DeviceStateManager()
+        now = [1000.0]
+        mgr._clock = lambda: now[0]
+        await self._track(mgr, "BUFFERING_STATE")
+        await self._track(mgr, "PLAY_STATE", position=0, duration=200)
+        queue = mgr.subscribe()
+
+        now[0] += 40.0  # 20 s of music, then four retries 5 s apart
+        await self._track(mgr, "STOP_STATE", position=0, duration=200)
+        await self._press(mgr, "INVALID_SOURCE")
+
+        errors = self._source_errors(mgr, queue)
+        assert [(e.error_code, e.error_name) for e in errors] == [
+            (0, "MEDIA_SERVER_LOST")
+        ]
+
+    @pytest.mark.asyncio
+    async def test_end_of_last_track_stays_silent(self):
+        """A queue that played to the end goes the same STOP, INVALID_SOURCE way."""
+        mgr = DeviceStateManager()
+        now = [1000.0]
+        mgr._clock = lambda: now[0]
+        await self._track(mgr, "PLAY_STATE", position=150, duration=200)
+        queue = mgr.subscribe()
+
+        now[0] += 49.0
+        await self._track(mgr, "STOP_STATE")
+        await self._press(mgr, "INVALID_SOURCE")
+
+        assert self._source_errors(mgr, queue) == []
+
+    @pytest.mark.asyncio
+    async def test_stop_without_known_duration_stays_silent(self):
+        mgr = DeviceStateManager()
+        now = [1000.0]
+        mgr._clock = lambda: now[0]
+        await self._track(mgr, "PLAY_STATE")
+        queue = mgr.subscribe()
+
+        now[0] += 5.0
+        await self._track(mgr, "STOP_STATE")
+        await self._press(mgr, "INVALID_SOURCE")
+
+        assert self._source_errors(mgr, queue) == []
+
+    @pytest.mark.asyncio
+    async def test_resumed_track_counts_from_the_new_position(self):
+        """A pause sends a new PLAY_STATE with its position on resume."""
+        mgr = DeviceStateManager()
+        now = [1000.0]
+        mgr._clock = lambda: now[0]
+        await self._track(mgr, "PLAY_STATE", position=0, duration=200)
+        now[0] += 100.0
+        await self._track(mgr, "PAUSE_STATE", position=100, duration=200)
+        now[0] += 600.0
+        await self._track(mgr, "PLAY_STATE", position=100, duration=200)
+        queue = mgr.subscribe()
+
+        now[0] += 30.0
+        await self._track(mgr, "STOP_STATE")
+        await self._press(mgr, "INVALID_SOURCE")
+
+        assert len(self._source_errors(mgr, queue)) == 1
+
     @pytest.mark.asyncio
     async def test_repeated_invalid_source_publishes_no_further_error(self):
         mgr = DeviceStateManager()

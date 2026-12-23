@@ -9,6 +9,7 @@ import logging
 from typing import Dict, Optional
 
 from opencloudtouch.core.config import get_config
+from opencloudtouch.devices.marge_url import any_url_points_at_this_oct
 from opencloudtouch.setup.hosts_check import (
     HOSTS_MARKER_COUNT_COMMAND,
     hosts_redirect_present,
@@ -111,12 +112,7 @@ class SetupService:
             result["bmx_url"] = check.output.strip()
 
             # Strategy A: BMX URL points directly to our server
-            config = get_config()
-            our_server = (
-                config.station_descriptor_base_url
-                or f"http://{config.host}:{config.port}"  # NOSONAR — LAN only
-            )
-            result["bmx_configured"] = our_server in check.output
+            result["bmx_configured"] = await any_url_points_at_this_oct(check.output)
 
             # Strategy B: /etc/hosts redirects Bose domains to OCT
             hosts_check = await client.execute(HOSTS_MARKER_COUNT_COMMAND)

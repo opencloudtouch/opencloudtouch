@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi import Path as FastAPIPath
 from pydantic import BaseModel, Field
 
-from opencloudtouch.core.dependencies import get_preset_service
+from opencloudtouch.core.dependencies import RecentsServiceDep, get_preset_service
 from opencloudtouch.core.exceptions import DeviceConnectionError, DeviceNotFoundError
 from opencloudtouch.core.logging import clip_for_log
 from opencloudtouch.presets.models import SourceTab
@@ -77,6 +77,15 @@ class PresetResponse(BaseModel):
     dlna: bool = False
     created_at: str
     updated_at: str
+
+
+class PresetDlnaFromRecentRequest(BaseModel):
+    """Request model for saving a media library recent as a native preset."""
+
+    device_id: str
+    preset_number: int = Field(..., ge=1, le=6, description=_PRESET_NUMBER_DESC)
+    recent_id: int = Field(..., description="id of the entry in the device's recents")
+    confirm: bool = Field(False, description="Save a folder without audio first")
 
 
 class MessageResponse(BaseModel):
@@ -155,6 +164,40 @@ async def set_dlna_preset(
         index=request.index,
         artwork_url=request.artwork_url,
         artist=request.artist,
+    )
+    return PresetResponse(**preset.to_dict(), dlna=preset.is_dlna)
+
+
+@router.post(
+    "/dlna/from-recent",
+    response_model=PresetResponse,
+    status_code=201,
+    responses={
+        404: {
+            "description": "Device not found, recent_not_saveable, "
+            "dlna_server_not_found or dlna_object_not_found"
+        },
+        409: {"description": "dlna_folder_no_audio_first (unless confirm)"},
+        502: {"description": "Speaker or media server error"},
+        504: {"description": "Media server or speaker browse timed out"},
+    },
+)
+async def set_dlna_preset_from_recent(
+    request: PresetDlnaFromRecentRequest,
+    preset_service: Annotated[PresetService, Depends(get_preset_service)],
+    recents: RecentsServiceDep,
+):
+    """Save a media library entry of the device's recents as a native preset."""
+    recent = next(
+        (
+            r
+            for r in await recents.get_recents(request.device_id)
+            if r.id == request.recent_id and r.device_id == request.device_id
+        ),
+        None,
+    )
+    preset = await preset_service.set_dlna_preset_from_recent(
+        request.device_id, request.preset_number, recent, request.confirm
     )
     return PresetResponse(**preset.to_dict(), dlna=preset.is_dlna)
 

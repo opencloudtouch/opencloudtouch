@@ -16,11 +16,12 @@ import {
   mockApi,
   mockRestoreReboot,
   mockSetupWizardApi,
+  passRestartWait,
   visitDe,
 } from "./support/wizardMocks";
 
 const SCREENS = [
-  { name: "choice", path: `/setup-wizard?deviceId=${DEVICE.device_id}` },
+  { name: "setup-start", path: `/setup-wizard?deviceId=${DEVICE.device_id}` },
   ...[2, 3, 4, 5, 6, 7, 8, 9].map((step) => ({
     name: `setup-step-${step}`,
     path: `/setup-wizard?deviceId=${DEVICE.device_id}&step=${step}`,
@@ -77,9 +78,9 @@ describe("Accessibility: wizard screens", { retries: 0 }, () => {
       it(`${screen.name} @ ${width}px has no axe violations`, () => {
         cy.viewport(width, 800);
         visitDe(screen.path);
-        cy.get(".wizard-step, .wizard-choice__cards", { timeout: 10000 }).should("exist");
+        cy.get(".wizard-step", { timeout: 10000 }).should("exist");
         // The step fades in; axe would measure the text contrast through a half-transparent parent.
-        cy.get(".wizard-step, .wizard-choice__cards")
+        cy.get(".wizard-step")
           .parents()
           .should(($parents) => {
             const faded = $parents.toArray().filter((el) => getComputedStyle(el).opacity !== "1");
@@ -109,7 +110,9 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       cy.viewport(width, 800);
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
 
-      cy.get(".wizard-choice__card").eq(1).click();
+      cy.get(".wz-radio").eq(1).click();
+
+      cy.get(".wizard-btn-next").click();
       cy.get(".backup-scan__result").should("be.visible");
       assertNoAxeViolations(`restore-scan@${width}`);
 
@@ -138,7 +141,8 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       });
       cy.viewport(width, 800);
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
-      cy.get(".wizard-choice__card").eq(0).click();
+      cy.get(".wz-radio").eq(0).click();
+      cy.get(".wizard-btn-next").click();
       cy.get(".restore-execution__progress").should("be.visible");
       assertNoAxeViolations(`restore-running@${width}`);
       cy.get(".restore-execution__failed", { timeout: 15000 }).should("be.visible");
@@ -154,7 +158,8 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
       cy.clock(Date.now(), ["setInterval", "clearInterval"]);
       cy.viewport(width, 800);
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}&mode=restore`);
-      cy.get(".wizard-choice__card").eq(0).click();
+      cy.get(".wz-radio").eq(0).click();
+      cy.get(".wizard-btn-next").click();
       cy.get(".restore-execution__steps").should("be.visible");
       cy.get(".wizard-btn-next:not([disabled])").click();
       cy.get('.restore-verification__state[data-phase="waiting_offline"]').should("be.visible");
@@ -221,7 +226,7 @@ describe("Accessibility: wizard dynamic states", { retries: 0 }, () => {
         cy.get(".reboot-btn").click();
         cy.get(".reboot-status--waiting").should("be.visible");
         assertNoAxeViolations(`verify-countdown@${width}`);
-        cy.tick(101000);
+        passRestartWait();
         cy.get(".verification-test-btn").click();
         cy.get(passed ? ".verification-success" : ".verification-failed")
           .scrollIntoView()

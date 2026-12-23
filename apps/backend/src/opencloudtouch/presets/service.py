@@ -46,6 +46,7 @@ _INDEX_SLACK = 5  # the speaker may hide items, so an index hint starts a bit ea
 if TYPE_CHECKING:
     from opencloudtouch.devices.client import NowPlayingInfo
     from opencloudtouch.dlna.service import DlnaService
+    from opencloudtouch.recents.models import RecentPlay
 
 logger = logging.getLogger(__name__)
 
@@ -265,8 +266,8 @@ class PresetService:
         if not device:
             raise DeviceNotFoundError(device_id)
 
-        from opencloudtouch.core.config import get_config
         from opencloudtouch.devices.adapter import get_device_client
+        from opencloudtouch.devices.marge_url import device_base_url
 
         base_url = f"http://{device.ip}:{SOUNDTOUCH_HTTP_PORT}"  # NOSONAR — Bose devices only support HTTP
         client = await asyncio.to_thread(get_device_client, base_url)
@@ -276,7 +277,7 @@ class PresetService:
                 preset_number=preset_number,
                 station_url=station_url,
                 station_name=station_name,
-                oct_backend_url=get_config().station_descriptor_base_url,
+                oct_backend_url=await device_base_url(device.ip),
                 station_image_url=station_favicon or "",
                 station_uuid=station_uuid,
             )
@@ -385,6 +386,48 @@ class PresetService:
         )
         await self._publish_all(device_id)
         return saved
+
+    async def set_dlna_preset_from_recent(
+        self,
+        device_id: str,
+        preset_number: int,
+        recent: "RecentPlay | None",
+        confirm: bool = False,
+    ) -> Preset:
+        """Save a media library recent as a native preset.
+
+        The recent knows server and object, not the parent folder: the object is
+        read live from the media server, then ``set_dlna_preset`` stores it.
+
+        Raises:
+            DeviceNotFoundError: If the device is unknown (before any server call)
+            CodedApiError: 404 recent_not_saveable, plus the codes of set_dlna_preset
+        """
+        if self.dlna_service is None:
+            raise RuntimeError("PresetService has no DlnaService")
+        if not await self.device_repository.get_by_device_id(device_id):
+            raise DeviceNotFoundError(device_id)
+        account = recent.source_account if recent else None
+        if (
+            recent is None
+            or recent.source != "STORED_MUSIC"
+            or not account
+            or not account.endswith("/0")
+        ):
+            raise_coded(404, error_codes.RECENT_NOT_SAVEABLE, "Recent cannot be saved")
+        server_id = account.removesuffix("/0")
+        object_id = recent.location.removesuffix(" TRACK")
+        path = await self._dlna(self.dlna_service.get_object_path(server_id, object_id))
+        return await self.set_dlna_preset(
+            device_id,
+            preset_number,
+            server_id,
+            path.item.parent_id,
+            object_id,
+            confirm,
+            artwork_url=path.item.album_art_url,
+            artist=path.item.artist,
+        )
 
     @staticmethod
     async def _dlna(call: Any) -> Any:

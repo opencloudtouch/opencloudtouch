@@ -74,8 +74,8 @@ ${queue.splice(0).join("")}`,
   const openAlbumOne = () => {
     openBrowse();
     cy.get("dialog.dlg").within(() => {
-      cy.get(".rs-src button").should("have.length", 4);
-      cy.contains(".rs-src button", "DLNA").click();
+      cy.get('.rs-src input[type="radio"]').should("have.length", 4);
+      cy.contains(".rs-src label", "DLNA").click();
       cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     });
     // The mock server's setup lives in the backend process: set it up once when needed
@@ -95,7 +95,7 @@ ${queue.splice(0).join("")}`,
     openBrowse();
 
     cy.get("dialog.dlg").within(() => {
-      cy.contains(".rs-src button", "Stream-URL").click();
+      cy.contains(".rs-src label", "Stream").click();
       cy.contains("button", /^Abspielen$/).should("be.disabled");
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
@@ -118,7 +118,7 @@ ${queue.splice(0).join("")}`,
       })
     );
     cy.wait(["@stream", "@stream"]);
-    cy.get('dialog.dlg [role="status"]').should("contain.text", "gestartet");
+    cy.get('dialog.dlg [role="status"]').should("contain.text", "puffert");
 
     cy.then(() =>
       push("now_playing", {
@@ -138,7 +138,7 @@ ${queue.splice(0).join("")}`,
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
     openBrowse();
     cy.get("dialog.dlg").within(() => {
-      cy.contains(".rs-src button", "Stream-URL").click();
+      cy.contains(".rs-src label", "Stream").click();
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
     });
@@ -157,7 +157,7 @@ ${queue.splice(0).join("")}`,
     openBrowse();
 
     cy.get("dialog.dlg").within(() => {
-      cy.contains(".rs-src button", "Stream-URL").click();
+      cy.contains(".rs-src label", "Stream").click();
       cy.get('[data-test="manual-stream-url"]').type(STREAM);
       cy.contains("button", /^Abspielen$/).click();
     });
@@ -176,7 +176,7 @@ ${queue.splice(0).join("")}`,
     const startStream = () => {
       openBrowse();
       cy.get("dialog.dlg").within(() => {
-        cy.contains(".rs-src button", "Stream-URL").click();
+        cy.contains(".rs-src label", "Stream").click();
         cy.get('[data-test="manual-stream-url"]').type(STREAM);
         cy.contains("button", /^Abspielen$/).click();
       });
@@ -221,7 +221,7 @@ ${queue.splice(0).join("")}`,
     cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
     openBrowse();
     cy.get("dialog.dlg").within(() => {
-      cy.contains(".rs-src button", "RadioBrowser").click();
+      cy.contains(".rs-src label", "Radio-Browser").click();
       cy.get('input[type="search"]').type("BBC");
       cy.get('button[aria-label="BBC Radio 1 abspielen"]', { timeout: 10000 }).click();
     });
@@ -253,11 +253,12 @@ ${queue.splice(0).join("")}`,
 
     cy.get("dialog.dlg").within(() => {
       cy.contains(".rs-open", "BBC Radio 1").click();
-      cy.contains("button", /^Abspielen$/).click();
+      // The detail view's buttons start with an icon: their text is " Abspielen".
+      cy.contains(".sd-acts button", /^\s*Abspielen$/).click();
     });
     // The detail view's play button stays locked while the start runs
     cy.get("dialog.dlg")
-      .contains("button", /^Abspielen$/)
+      .contains(".sd-acts button", /^\s*Abspielen$/)
       .should("have.attr", "aria-disabled", "true")
       .and("have.attr", "aria-busy", "true");
     cy.wait("@play").its("request.body.name").should("eq", "BBC Radio 1");
@@ -275,7 +276,7 @@ ${queue.splice(0).join("")}`,
     );
     openBrowse();
     cy.get("dialog.dlg").within(() => {
-      cy.contains(".rs-src button", "RadioBrowser").click();
+      cy.contains(".rs-src label", "Radio-Browser").click();
       cy.get('input[type="search"]').type("BBC");
       cy.get('button[aria-label="BBC Radio 1 abspielen"]', { timeout: 10000 }).click();
     });
@@ -365,6 +366,8 @@ ${queue.splice(0).join("")}`,
     // The pressed button keeps the focus while the start runs
     cy.focused().should("have.attr", "aria-busy", "true");
 
+    // The speaker reports its decoder error first, then INVALID_SOURCE (T26)
+    cy.then(() => push("source_error", { code: 1652 }));
     cy.then(() => push("source_error", { code: 0 }));
     cy.get('dialog.dlg [role="alert"]')
       .should("contain.text", "Wiedergabe nicht möglich")
@@ -404,10 +407,10 @@ ${queue.splice(0).join("")}`,
       cy.intercept("POST", `**/api/devices/${DEVICE}/play`).as("play");
       openBrowse();
       cy.get("dialog.dlg").within(() => {
-        cy.contains(".rs-src button", "RadioBrowser").click();
+        cy.contains(".rs-src label", "Radio-Browser").click();
         cy.get('input[type="search"]').type("BBC");
       });
-      cy.get('button[aria-label="BBC Radio 1 als Preset speichern"]', { timeout: 10000 }).click();
+      cy.get('button[aria-label="„BBC Radio 1“ als Preset speichern"]', { timeout: 10000 }).click();
 
       cy.get(sheet).should("be.visible").and("contain.text", "Preset wählen");
       cy.get(`${sheet} .pn-slot`).should("have.length", 6);
@@ -420,7 +423,7 @@ ${queue.splice(0).join("")}`,
       cy.get(sheet).should("not.exist");
       cy.contains("h2", /^Auf .+ abspielen$/).should("be.visible");
 
-      cy.get('button[aria-label="BBC Radio 1 als Preset speichern"]').click();
+      cy.get('button[aria-label="„BBC Radio 1“ als Preset speichern"]').click();
       slot(2).click();
       cy.get('[data-testid="preset-2"]', { timeout: 15000 }).should("contain.text", "BBC Radio 1");
       cy.request(`${apiUrl}/presets/${DEVICE}`)
@@ -436,11 +439,11 @@ ${queue.splice(0).join("")}`,
       cy.intercept("POST", "**/api/presets/set", { statusCode: 200, body: {} }).as("set");
       openBrowse();
       cy.get("dialog.dlg").within(() => {
-        cy.contains(".rs-src button", "Stream-URL").click();
+        cy.contains(".rs-src label", "Stream").click();
         cy.get('[data-test="manual-stream-url"]').type(STREAM);
-        cy.contains("button", "Als Preset speichern").should("be.disabled");
+        cy.contains("button", /^\s*Speichern\s*$/).should("be.disabled");
         cy.get('[data-test="manual-station-name"]').type("E2E Stream");
-        cy.contains("button", "Als Preset speichern").click();
+        cy.contains("button", /^\s*Speichern\s*$/).click();
       });
       slot(3).click();
       cy.wait("@set").its("request.body").should("deep.include", {
@@ -454,7 +457,7 @@ ${queue.splice(0).join("")}`,
 
       cy.intercept("POST", "**/api/presets/dlna").as("save");
       openAlbumOne();
-      cy.get('button[aria-label="Album One Track 2 als Preset speichern"]').click();
+      cy.get('button[aria-label="„Album One Track 2“ als Preset speichern"]').click();
       slot(1).click();
       cy.wait("@save").its("request.body").should("deep.include", {
         preset_number: 1,

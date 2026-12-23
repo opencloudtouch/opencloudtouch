@@ -32,7 +32,8 @@ const backupDir = path.resolve(
 const python = process.env.CYPRESS_HW_PYTHON ?? "python";
 const BOOT_MS = 300000;
 
-test.use({ locale: "de-DE" });
+// A changed wizard fails in seconds, not after the whole test timeout.
+test.use({ locale: "de-DE", actionTimeout: 30000 });
 // Real-speaker test: skipped, not failed, without its hardware environment.
 test.skip(
   !oct || !deviceId || !enabled,
@@ -77,23 +78,50 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
   const presetsBefore = presets(await speaker(ip, "/presets"));
   hw("backup", backupDir);
 
+  // Measurement for the failed verification: what the speaker answers while it reboots
+  const trace: string[] = [];
+  const started = Date.now();
+  const poll = setInterval(() => {
+    void speaker(ip, "/info").then((info) =>
+      trace.push(
+        `${Math.round((Date.now() - started) / 1000)}s ${info ? margeUrl(info) || "(no margeURL)" : "(no answer)"}`
+      )
+    );
+  }, 5000);
+
   try {
     // Redirect the speaker to the test OCT (files only; the clean restore must remove them)
     for (const step of ["modify-config", "modify-hosts"]) {
       const res = await request.post(`${oct}/api/setup/wizard/${step}`, {
         data: { device_ip: ip, target_addr: oct },
+        maxRetries: 3, // the backup before keeps the connection idle: its keep-alive expires
       });
       expect((await res.json()).success, step).toBe(true);
     }
 
-    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}`);
-    await page.getByRole("button", { name: /Wiederherstellungs-Assistent/ }).click();
-    await page.getByRole("button", { name: /Saubere Wiederherstellung/ }).click();
-    await expect(page.getByText(/erfolgreich abgeschlossen/i)).toBeVisible({ timeout: 180000 });
+    // The gear menu opens the restore wizard directly (no choice screen)
+    await page.goto(`/setup-wizard?deviceId=${encodeURIComponent(deviceId)}&mode=restore`);
+    await page.getByRole("radio", { name: /Saubere Wiederherstellung/ }).check();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    // The restore starts with the execution step
+    await expect(page.getByText("Wiederherstellung abgeschlossen")).toBeVisible({
+      timeout: 180000,
+    });
     await page.getByRole("button", { name: "Weiter" }).click();
 
     // Confirmed only from the observed reboot plus the Bose address (no manual check)
-    await expect(page.getByText(/Wiederherstellung bestätigt/)).toBeVisible({ timeout: BOOT_MS });
+    try {
+      await expect(page.getByText(/Wiederherstellung bestätigt/)).toBeVisible({
+        timeout: BOOT_MS,
+      });
+    } catch (error) {
+      const diagnosis = await (
+        await request.get(`${oct}/api/diagnostics/devices/${deviceId}`)
+      ).json();
+      const codes = diagnosis.findings.map((f: { code: string }) => f.code).join(", ");
+      console.log(`restore-clean trace:\n${trace.join("\n")}\nfindings now: ${codes}`);
+      throw error;
+    }
     await request.put(`${oct}/api/devices/${deviceId}/volume`, { data: { level: 1 } });
 
     expect(margeUrl(await speaker(ip, "/info"))).toContain("bose.com");
@@ -114,6 +142,7 @@ test("a clean restore removes the redirect and is confirmed after the reboot", a
     expect(events).toContain("reboot:completed");
     expect(events.at(-1)).toBe("succeeded");
   } finally {
+    clearInterval(poll);
     hw("restore", backupDir);
     hw("restore-reboot");
     // The speaker answers for a few seconds after sys reboot: wait for it to go away first,

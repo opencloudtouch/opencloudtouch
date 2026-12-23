@@ -29,6 +29,7 @@ function makeDiscoveryState(overrides: Partial<DiscoveryState> = {}): DiscoveryS
   return {
     isDiscovering: false,
     devicesFound: [],
+    failedDevices: [],
     completed: false,
     error: null,
     errorKind: null,
@@ -485,4 +486,18 @@ describe("Settings — failed scan feedback", () => {
       expect(document.body.textContent).not.toContain(error);
     }
   );
+});
+
+describe("Settings — speaker the search could not read", () => {
+  it("names it with its address and offers to check it again", async () => {
+    const { useDiscoveryStream } = await import("../../src/hooks/useDiscoveryStream");
+    (useDiscoveryStream as Mock).mockReturnValue({
+      ...makeDiscoveryState({ completed: true, failedDevices: [{ ip: "192.168.1.57" }] }),
+      startDiscovery: mockStartDiscovery,
+    });
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ ips: [] }) });
+    renderSettings();
+    expect(await screen.findByText("192.168.1.57")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check 192.168.1.57 again" })).toBeInTheDocument();
+  });
 });

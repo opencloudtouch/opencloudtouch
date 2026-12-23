@@ -1588,6 +1588,7 @@ class TestWizardFinalize:
                 "had_uuid": False,
                 "uuid_source": "household",
                 "sources_written": True,
+                "sources_created": True,
                 "sources_backup_path": "/tmp/backup",
                 "system_config_written": True,
                 "message": "Finalized",
@@ -1603,6 +1604,7 @@ class TestWizardFinalize:
             assert body["uuid"] == "1234567"
             assert body["uuid_source"] == "household"
             assert body["sources_written"] is True
+            assert body["sources_created"] is True
 
     def test_finalize_drops_uuid_was_collision(self, client):
         """The field was removed (no client read it); a stray service value must not leak."""

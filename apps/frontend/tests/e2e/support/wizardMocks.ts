@@ -208,8 +208,35 @@ export const VERIFY_SOME_FAILED = {
   ),
 };
 
+/**
+ * The speaker's restart in the verification step as OCT's diagnosis sees it (plan W7): gone at the first poll,
+ * back from the second on. Pair with passRestartWait() under a cy.clock that controls setInterval.
+ */
+export function mockSpeakerRestart() {
+  let polls = 0;
+  cy.intercept("GET", "/api/diagnostics/devices/*", (req) => {
+    polls += 1;
+    req.reply({ findings: [{ code: polls === 1 ? "reachable.no_answer" : "reachable.ok" }] });
+  }).as("speakerDiagnosis");
+}
+
+/** The step asks every 3 s: one tick for "gone", one for "back". */
+export function passRestartWait() {
+  // A tick before the wait has started its interval would do nothing
+  cy.get(".reboot-status--waiting").should("exist");
+  cy.tick(3000);
+  cy.wait("@speakerDiagnosis");
+  // The step skips a poll while it still reads the last answer, which lands a moment after the response;
+  // a short real pause before the next tick lets it finish (only the interval is fake, the request is not)
+  cy.wait(300);
+  cy.tick(3000);
+  cy.wait("@speakerDiagnosis");
+  cy.get(".reboot-status--done").should("exist");
+}
+
 export function mockSetupWizardApi() {
   mockApi();
+  mockSpeakerRestart();
   cy.intercept("POST", "/api/setup/wizard/validate-hostname", {
     statusCode: 200,
     body: { resolvable: true, matches_expected: true, oct_reachable: true },

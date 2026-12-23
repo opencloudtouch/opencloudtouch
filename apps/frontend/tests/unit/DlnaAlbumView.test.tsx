@@ -28,11 +28,19 @@ describe("AlbumViewButton", () => {
     expect(api.getAlbumRoot).not.toHaveBeenCalled();
   });
 
+  it("album button says where it goes: its name as tooltip and an album icon, not a folder (T130)", () => {
+    const { container } = render(<AlbumViewButton serverId="s1" folderId="0" onOpen={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Go to all albums" });
+    expect(button).toHaveAttribute("title", "Go to all albums");
+    // the album icon: a sleeve with its disc (circle), unlike the folder icon of the rows
+    expect(container.querySelector("svg circle")).not.toBeNull();
+  });
+
   it("album button opens the album root", async () => {
     vi.mocked(api.getAlbumRoot).mockResolvedValue("albums");
     const onOpen = vi.fn();
     render(<AlbumViewButton serverId="s1" folderId="0" onOpen={onOpen} />);
-    await userEvent.click(screen.getByRole("button", { name: "Open album view" }));
+    await userEvent.click(screen.getByRole("button", { name: "Go to all albums" }));
     expect(onOpen).toHaveBeenCalledWith("albums");
   });
 
@@ -41,7 +49,7 @@ describe("AlbumViewButton", () => {
     vi.mocked(api.getAlbumRoot).mockReturnValue(new Promise((r) => (resolve = r)));
     const onOpen = vi.fn();
     const { container } = render(<AlbumViewButton serverId="s1" folderId="0" onOpen={onOpen} />);
-    const button = screen.getByRole("button", { name: "Open album view" });
+    const button = screen.getByRole("button", { name: "Go to all albums" });
     await userEvent.click(button);
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
@@ -55,9 +63,9 @@ describe("AlbumViewButton", () => {
     vi.mocked(api.getAlbumRoot).mockResolvedValue(null);
     const onOpen = vi.fn();
     render(<AlbumViewButton serverId="s1" folderId="0" onOpen={onOpen} />);
-    await userEvent.click(screen.getByRole("button", { name: "Open album view" }));
+    await userEvent.click(screen.getByRole("button", { name: "Go to all albums" }));
     expect(onOpen).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Open album view" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Go to all albums" })).not.toBeInTheDocument();
   });
 });
 
@@ -83,7 +91,7 @@ describe("DlnaBrowser album view", () => {
     });
     vi.mocked(api.browseDlna).mockResolvedValue(emptyPage());
     setup();
-    await userEvent.click(await screen.findByRole("button", { name: "Open album view" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Go to all albums" }));
     expect(await screen.findByText("Albums", { selector: "[aria-current]" })).toBeInTheDocument();
     // The album folder is browsed directly, not the root again.
     expect(api.browseDlna).toHaveBeenLastCalledWith(
@@ -101,7 +109,7 @@ describe("DlnaBrowser album view", () => {
     vi.mocked(api.getAlbumRoot).mockReturnValue(new Promise(() => {}));
     setup();
     expect(await screen.findByText("Loading folder")).toBeInTheDocument();
-    const album = screen.getByRole("button", { name: "Open album view" });
+    const album = screen.getByRole("button", { name: "Go to all albums" });
     expect(album).not.toBeDisabled();
 
     await userEvent.click(album);
@@ -123,7 +131,7 @@ describe("DlnaBrowser album view", () => {
     );
     setup();
     await userEvent.click(await screen.findByRole("button", { name: "Open folder A" }));
-    const album = screen.getByRole("button", { name: "Open album view" });
+    const album = screen.getByRole("button", { name: "Go to all albums" });
     await userEvent.click(album);
     expect(album).toHaveAttribute("aria-busy", "true");
 
@@ -143,7 +151,7 @@ describe("DlnaBrowser album view", () => {
       new ApiError("timeout", { status: 504, code: "dlna_server_timeout" })
     );
     setup();
-    const album = await screen.findByRole("button", { name: "Open album view" });
+    const album = await screen.findByRole("button", { name: "Go to all albums" });
     await userEvent.click(album);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The server did not answer. Try again."

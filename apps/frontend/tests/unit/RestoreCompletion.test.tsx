@@ -54,38 +54,19 @@ describe("RestoreCompletion", () => {
     },
   ] as const)("$title", ({ restoreType, text }) => {
     render(
-      <RestoreCompletion
-        stepNumber={5}
-        restoreType={restoreType}
-        steps={completedSteps}
-        onFinish={vi.fn()}
-      />
+      <RestoreCompletion restoreType={restoreType} steps={completedSteps} onFinish={vi.fn()} />
     );
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it("lists completed steps", () => {
-    render(
-      <RestoreCompletion
-        stepNumber={5}
-        restoreType="clean"
-        steps={completedSteps}
-        onFinish={vi.fn()}
-      />
-    );
+    render(<RestoreCompletion restoreType="clean" steps={completedSteps} onFinish={vi.fn()} />);
     expect(screen.getByText("Config files restored")).toBeInTheDocument();
     expect(screen.getByText("Presets cleared")).toBeInTheDocument();
   });
 
   it("lists skipped steps separately", () => {
-    render(
-      <RestoreCompletion
-        stepNumber={5}
-        restoreType="clean"
-        steps={completedSteps}
-        onFinish={vi.fn()}
-      />
-    );
+    render(<RestoreCompletion restoreType="clean" steps={completedSteps} onFinish={vi.fn()} />);
     expect(screen.getByText("No OCT block found")).toBeInTheDocument();
   });
 
@@ -100,28 +81,14 @@ describe("RestoreCompletion", () => {
         duration_seconds: 0.5,
       },
     ];
-    render(
-      <RestoreCompletion
-        stepNumber={5}
-        restoreType="clean"
-        steps={stepsWithFailure}
-        onFinish={vi.fn()}
-      />
-    );
+    render(<RestoreCompletion restoreType="clean" steps={stepsWithFailure} onFinish={vi.fn()} />);
     expect(screen.getByText(/Could not remove/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain("Permission denied"); // raw device error is not shown
   });
 
   it("calls onFinish when Done button is clicked", () => {
     const onFinish = vi.fn();
-    render(
-      <RestoreCompletion
-        stepNumber={5}
-        restoreType="clean"
-        steps={completedSteps}
-        onFinish={onFinish}
-      />
-    );
+    render(<RestoreCompletion restoreType="clean" steps={completedSteps} onFinish={onFinish} />);
     fireEvent.click(screen.getByRole("button", { name: /done/i }));
     expect(onFinish).toHaveBeenCalledOnce();
   });

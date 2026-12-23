@@ -1,0 +1,265 @@
+/* ss-: speaker settings page (/devices/:id/settings) and restart page. One column, max. 720px. */
+.ss {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.ss > * {
+  min-width: 0;
+}
+@media (min-width: 769px) {
+  .ss {
+    padding: var(--space-lg);
+  }
+}
+.ss-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ss-sub {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.ss-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.ss-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ss-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ss-card-icon {
+  display: flex;
+  flex: none;
+  color: var(--primary-text);
+}
+.ss-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* setting row: label + consequence left, control right; wraps under the text on narrow screens */
+.ss-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-md);
+  row-gap: var(--space-sm);
+  padding: 12px 0;
+}
+.ss-row + .ss-row,
+.ss-note + .ss-row,
+.ss-confirm + .ss-row {
+  border-top: 1px solid var(--border-color);
+}
+.ss-row-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ss-label {
+  font-size: var(--fs-md);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ss-hint {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ss-row-control {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+.ss-row-error {
+  flex-basis: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ss-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-small);
+  color: var(--color-success);
+}
+.ss-busy {
+  display: flex;
+  color: var(--color-text-secondary);
+}
+.ss-select {
+  width: auto;
+  min-width: 12rem;
+  max-width: 100%;
+}
+.ss-chips {
+  justify-content: flex-end;
+}
+.ss-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  min-width: 0;
+  max-width: 100%;
+}
+.ss-name .ui-input {
+  flex: 1 1 12rem;
+  width: auto;
+}
+
+/* read-only value on the right of a row (the speaker's clock) */
+.ss-value {
+  font-size: var(--fs-lg);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+/* level stepper: [-] value [+] */
+.ss-stepper {
+  /* <fieldset> reset: semantic group only, no visible box */
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.ss-step {
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ss-step-value {
+  min-width: 3.5ch;
+  display: inline-flex;
+  justify-content: center;
+  font-size: var(--fs-lg);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+/* inline results and the inline "clear list" confirmation (no dialog) */
+.ss-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.ss-note > span {
+  display: flex;
+  color: var(--color-success);
+}
+.ss-confirm {
+  /* <fieldset> reset (the box below is its own) */
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0 0 12px;
+  padding: var(--space-md);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--border-radius-md);
+}
+.ss-confirm-text {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+.ss-confirm-text > span {
+  display: flex;
+  flex: none;
+  color: var(--warning-color);
+}
+.ss-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+.ss-offline-retry {
+  margin-left: auto;
+  flex: none;
+}
+.wz-status:has(.ss-offline-retry) {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.wz-status:has(.ss-offline-retry) .wz-status-body {
+  flex: 1 1 10rem;
+}
+
+/* support probe line under the cards */
+.ss-probe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.ss-probe-text {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--color-text-secondary);
+}
+
+/* restart page */
+.ss-restart-text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+.ss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+@media (max-width: 480px) {
+  .ss-actions > * {
+    flex: 1 1 100%;
+  }
+}

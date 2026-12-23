@@ -37,12 +37,28 @@ describe("PresetRow", () => {
 
   it.each([
     ["starting", "Starting…"],
+    ["buffering", "Buffering…"],
     ["failed", "Could not start"],
   ] as const)("shows the %s state as a word, not only as a colour", (state, word) => {
     render(
       <PresetRow number={3} preset={preset} state={state} onToggle={vi.fn()} onChange={vi.fn()} />
     );
     expect(screen.getByText(word)).toBeInTheDocument();
+  });
+
+  it("ignores taps while the preset is buffering (busy)", () => {
+    const onToggle = vi.fn();
+    render(
+      <PresetRow
+        number={1}
+        preset={preset}
+        state="buffering"
+        onToggle={onToggle}
+        onChange={vi.fn()}
+      />
+    );
+    const main = screen.getByRole("button", { name: "Play preset 1: SWR3" });
+    expect(main).toHaveAttribute("aria-busy", "true");
   });
 
   it("ignores taps while the preset is starting (busy)", () => {
@@ -193,8 +209,11 @@ describe("PresetRow", () => {
     const line2 = title.nextElementSibling;
     expect(line2).toHaveClass("pr-state");
     const artistEl = line2?.querySelector(".pr-artist");
-    if (artist) expect(artistEl).toHaveTextContent(artist);
-    else expect(artistEl).toBeNull();
+    if (artist) {
+      expect(artistEl).toHaveTextContent(artist);
+      // cut off with an ellipsis: the tooltip holds the whole artist (T129)
+      expect(artistEl).toHaveAttribute("title", artist);
+    } else expect(artistEl).toBeNull();
     if (state === "playing") expect(line2).toHaveTextContent("Playing");
   });
 });

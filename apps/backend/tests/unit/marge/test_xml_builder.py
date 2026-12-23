@@ -12,6 +12,7 @@ from opencloudtouch.marge.xml_builder import (
     build_recents_xml,
     build_sources_xml,
 )
+from opencloudtouch.presets.parser import orion_station
 
 
 def _soundtouch_preset(
@@ -386,3 +387,19 @@ def test_orion_location_is_not_wrapped_twice():
     orion = build_orion_location("http://stream.example.com/radio", "SLAM!", "")
     elem = build_preset_xml(_radiobrowser_preset(station_url=orion))
     assert elem.find("ContentItem").get("location") == orion
+
+
+def test_tunein_preset_keeps_its_station_id_in_the_marge_sync():
+    """Without the id the speaker's slot buffers for ever after the next boot sync."""
+    preset = _radiobrowser_preset(station_url="")
+    preset.station_uuid = "s24896"
+    location = build_preset_xml(preset).find("ContentItem").get("location")
+    station = orion_station(location)
+    assert (station["streamUrl"], station["tuneinId"]) == ("", "s24896")
+
+
+def test_radio_preset_with_stream_url_carries_no_tunein_id():
+    preset = _radiobrowser_preset()
+    preset.station_uuid = "960594a5-0601-11e8-ae97-52543be04c81"
+    location = build_preset_xml(preset).find("ContentItem").get("location")
+    assert "tuneinId" not in orion_station(location)

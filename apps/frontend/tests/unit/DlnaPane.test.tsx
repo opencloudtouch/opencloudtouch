@@ -67,7 +67,9 @@ describe("DlnaPane", () => {
 
   async function openAndSelect(title: string) {
     await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
-    await userEvent.click(await screen.findByRole("button", { name: `Select ${title}` }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: `Save \u201c${title}\u201d to preset 2` })
+    );
   }
 
   it("a folder whose check found audio first is handed over with index and confirm", async () => {
@@ -174,18 +176,22 @@ describe("DlnaPane", () => {
     ["24 bit audio/x-flac", { bits_per_sample: 24 }, "audio/x-flac"],
     ["16 bit/96 kHz stereo", { bits_per_sample: 16, sample_frequency: 96000, audio_channels: 2 }],
   ] as const)(
-    "unsupported FLAC track (%s) is marked and refused without a save option",
+    "unsupported FLAC track (%s) is tagged and explained, but can still be selected",
     async (_label, format, mime?: string) => {
       vi.mocked(api.browseDlna).mockResolvedValue(page([flac(format, mime)]));
       const onSave = setup();
-      await openAndSelect("Song");
+      await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
+      const select = await screen.findByRole("button", {
+        name: "Save \u201cSong\u201d to preset 2",
+      });
       expect(screen.getByText("Not playable on the speaker")).toBeInTheDocument();
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz."
-      );
-      expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Choose something else" })).toHaveFocus();
-      expect(onSave).not.toHaveBeenCalled();
+      expect(
+        screen.getByText(/The speaker plays FLAC only as 8-bit or 16-bit stereo up to 48 kHz\./)
+      ).toBeInTheDocument();
+      // Only a hint: another speaker model may play it, so the user is not stopped.
+      expect(select).toBeEnabled();
+      await userEvent.click(select);
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
     }
   );
 
@@ -224,7 +230,7 @@ describe("DlnaPane", () => {
           }
     );
     setup({ dlna: true, source_account: "s1/0", station_url: "t1 TRACK" });
-    const select = await screen.findByRole("button", { name: "Select Song" });
+    const select = await screen.findByRole("button", { name: "Save \u201cSong\u201d to preset 2" });
     expect(api.getDlnaObjectPath).toHaveBeenCalledWith("s1", "t1", expect.anything());
     expect(api.browseDlna).toHaveBeenCalledWith("s1", "p1", 0, undefined, expect.anything());
     // The start folder is the last breadcrumb (prefill breadcrumb fix).
@@ -257,7 +263,9 @@ describe("DlnaPane", () => {
 
     async function openOnce(client: QueryClient) {
       setup(saved, client);
-      expect(await screen.findByRole("button", { name: "Select Song" })).toHaveFocus();
+      expect(
+        await screen.findByRole("button", { name: "Save \u201cSong\u201d to preset 2" })
+      ).toHaveFocus();
       cleanup();
     }
 
@@ -277,7 +285,9 @@ describe("DlnaPane", () => {
       setup(saved, client);
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       expect(screen.getByText("Parent", { selector: "[aria-current]" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Select Song" })).toHaveFocus();
+      expect(
+        screen.getByRole("button", { name: "Save \u201cSong\u201d to preset 2" })
+      ).toHaveFocus();
     });
 
     it("updates the list from the background revalidation without moving the user", async () => {
@@ -289,9 +299,13 @@ describe("DlnaPane", () => {
       setup(saved, client);
       await waitFor(() => expect(api.browseDlna).toHaveBeenCalled());
       answer(page([item("t1", "Song", false), item("t2", "New song", false)]));
-      expect(await screen.findByRole("button", { name: "Select New song" })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("button", { name: "Save \u201cNew song\u201d to preset 2" })
+      ).toBeInTheDocument();
       expect(screen.getByText("Parent", { selector: "[aria-current]" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Select Song" })).toHaveFocus();
+      expect(
+        screen.getByRole("button", { name: "Save \u201cSong\u201d to preset 2" })
+      ).toHaveFocus();
     });
 
     it("never caches a failed lookup: the next open asks again", async () => {
@@ -331,7 +345,9 @@ describe("DlnaPane", () => {
     expect(screen.queryByText(/no longer available/)).not.toBeInTheDocument();
 
     finish({ servers: [nas], migration_failed: false, migration_reason: null });
-    expect(await screen.findByRole("button", { name: "Select Song" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Save \u201cSong\u201d to preset 2" })
+    ).toBeInTheDocument();
     expect(api.browseDlna).toHaveBeenCalledWith("s1", "p1", 0, undefined, expect.anything());
     expect(screen.queryByText(/no longer available/)).not.toBeInTheDocument();
   });
@@ -340,7 +356,9 @@ describe("DlnaPane", () => {
     vi.mocked(api.getDlnaObjectPath).mockRejectedValue(notFound("dlna_object_not_found"));
     setup({ dlna: true, source_account: "s1/0", station_url: "gone" });
     expect(await screen.findByText(/no longer exists on the server/)).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Select Album" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Save \u201cAlbum\u201d to preset 2" })
+    ).toBeInTheDocument();
     expect(api.browseDlna).toHaveBeenCalledWith("s1", "0", 0, undefined, expect.anything());
   });
 
@@ -364,8 +382,12 @@ describe("DlnaPane", () => {
     const onSave = setup();
     await openAndSelect("Album");
     expect(await screen.findByText("Saving to preset 2 …")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Select Song" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Select Album" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Save \u201cSong\u201d to preset 2" })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Save \u201cAlbum\u201d to preset 2" })
+    ).toBeDisabled();
     resolve(AUDIO_FIRST);
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(screen.queryByText("Saving to preset 2 …")).not.toBeInTheDocument();
@@ -381,7 +403,11 @@ describe("DlnaPane", () => {
     const onSave = setup();
     await userEvent.click(await screen.findByRole("button", { name: "Open Nas" }));
     await userEvent.click(await screen.findByRole("button", { name: "Open folder Album" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Select whole folder Album" }));
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Save the whole folder \u201cAlbum\u201d to preset 2",
+      })
+    );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(api.getFirstChildAudio).toHaveBeenCalledWith("s1", "f1");
     expect(onSave).toHaveBeenCalledWith({

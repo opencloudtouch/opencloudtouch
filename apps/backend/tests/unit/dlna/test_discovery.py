@@ -240,5 +240,26 @@ async def test_discover_parses_description_into_server(monkeypatch):
     monkeypatch.setattr(discovery, "_fetch_server_descriptions", fetch)
 
     assert await discovery.discover() == []
-    search.assert_called_once_with()
+    search.assert_called_once()
     fetch.assert_awaited_once_with(locations)
+
+
+async def _call_inline(func, *args):
+    return func(*args)
+
+
+@pytest.mark.asyncio
+async def test_discover_searches_on_the_configured_lan_interface():
+    """A multi-homed host must not search on whatever adapter the OS prefers (GAP-39)."""
+    sock = _fake_socket()
+    config = MagicMock(discovery_interface_ip="192.0.2.5")
+    with (
+        patch.dict("os.environ", {"OCT_MOCK_MODE": "false"}),
+        patch("opencloudtouch.dlna.discovery.get_config", return_value=config),
+        patch("opencloudtouch.dlna.discovery.asyncio.to_thread", _call_inline),
+        patch("opencloudtouch.dlna.discovery.socket.socket", return_value=sock),
+    ):
+        assert await DlnaDiscovery(timeout=0.01).discover() == []
+    sock.setsockopt.assert_any_call(
+        socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton("192.0.2.5")
+    )

@@ -20,7 +20,11 @@ export type DlnaRetestResult = Schemas["DlnaRetestResponse"];
 export type NativeServerList = Schemas["NativeServerList"];
 export type DlnaPresetRequest = Schemas["PresetDlnaRequest"];
 export type PresetResponse = Schemas["PresetResponse"];
+export type FolderPlayability = Schemas["DlnaFolderPlayabilityEntry"]["playability"];
 export type DlnaSaveRequest = Omit<DlnaPresetRequest, "confirm"> & { confirm?: boolean };
+export type DlnaRecentSaveRequest = Omit<Schemas["PresetDlnaFromRecentRequest"], "confirm"> & {
+  confirm?: boolean;
+};
 
 export const DLNA_PAGE_SIZE = 50;
 
@@ -99,6 +103,33 @@ export async function getFirstChildAudio(
     { signal }
   );
   await throwIfNotOk(response, "Failed to check folder content");
+  return response.json();
+}
+
+/** Max. folders per playability request (one browse page); the backend refuses more. */
+export const PLAYABILITY_BATCH = 50;
+
+/** Per folder: "unplayable" when all of its tracks are FLAC the speaker cannot play. */
+export async function getFolderPlayability(
+  serverId: string,
+  objectIds: string[],
+  signal?: AbortSignal
+): Promise<Schemas["DlnaFolderPlayability"]> {
+  const query = new URLSearchParams(objectIds.map((id) => ["object_id", id]));
+  const response = await fetch(`${serverUrl(serverId)}/folder-playability?${query}`, { signal });
+  await throwIfNotOk(response, "Failed to check folder playability");
+  return response.json();
+}
+
+/** Why the speaker could not start a folder or track; asked once the speaker gave up. */
+export async function getStartFailure(
+  serverId: string,
+  objectId: string,
+  isContainer: boolean
+): Promise<Schemas["DlnaStartFailure"]> {
+  const query = new URLSearchParams({ object_id: objectId, is_container: String(isContainer) });
+  const response = await fetch(`${serverUrl(serverId)}/start-failure?${query}`);
+  await throwIfNotOk(response, "Failed to check the failed start");
   return response.json();
 }
 
@@ -188,6 +219,17 @@ export async function retestSearch(serverId: string): Promise<DlnaRetestResult> 
 /** 409 dlna_folder_no_audio_first carries extra.title; resend with confirm: true to save anyway. */
 export async function saveDlnaPreset(request: DlnaSaveRequest): Promise<PresetResponse> {
   const response = await fetch(`${API_BASE_URL}/api/presets/dlna`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  await throwIfNotOk(response, "Failed to save media preset");
+  return response.json();
+}
+
+/** Saves a media library recent; the same 409 dlna_folder_no_audio_first as saveDlnaPreset. */
+export async function saveDlnaFromRecent(request: DlnaRecentSaveRequest): Promise<PresetResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/presets/dlna/from-recent`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),

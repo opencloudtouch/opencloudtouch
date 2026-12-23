@@ -20,7 +20,8 @@ const UI_SELECTOR =
 
 const TOLERANCE_PX = 2;
 
-const NO_SCROLL_SELECTOR = ".progress-steps, .progress-tracker, .wizard-step, .device-info-header";
+const NO_SCROLL_SELECTOR =
+  ".progress-segments, .progress-tracker, .wizard-step, .device-info-header";
 
 function describe(el: Element): string {
   const id = el.id ? `#${el.id}` : "";

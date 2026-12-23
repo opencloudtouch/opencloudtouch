@@ -40,6 +40,10 @@ STEREO_PAIR_NOT_FOUND = "stereo_pair_not_found"
 STEREO_PAIR_INVALID_REQUEST = "stereo_pair_invalid_request"
 STEREO_PAIR_OPERATION_NOT_FOUND = "stereo_pair_operation_not_found"
 
+# Zones
+# Master plays its own source (Wave console: CD, DAB+, AM/FM, AUX); no member hears it
+ZONE_MASTER_PLAYS_LOCAL = "zone_master_plays_local"
+
 # DLNA
 DLNA_SERVER_NOT_FOUND = "dlna_server_not_found"
 DLNA_SERVER_TIMEOUT = "dlna_server_timeout"
@@ -51,6 +55,7 @@ DLNA_FOLDER_NO_AUDIO_FIRST = "dlna_folder_no_audio_first"
 DLNA_PRESET_NOT_STREAMABLE = "dlna_preset_not_streamable"
 DLNA_MIGRATION_FAILED = "dlna_migration_failed"
 DLNA_SPEAKER_NO_ACCOUNT = "dlna_speaker_no_account"
+RECENT_NOT_SAVEABLE = "recent_not_saveable"
 DLNA_SEARCH_UNSUPPORTED = "dlna_search_unsupported"
 
 # Play now / play recent
@@ -58,3 +63,7 @@ PLAY_FAILED = "play_failed"
 # A refused play on a speaker whose margeURL does not point at this OCT
 SPEAKER_NOT_SET_UP = "speaker_not_set_up"
 NO_RECENT_ITEM = "no_recent_item"
+
+# Speaker settings
+SPEAKER_SETTING_UNSUPPORTED = "speaker_setting_unsupported"
+SPEAKER_SETTING_NOT_APPLIED = "speaker_setting_not_applied"

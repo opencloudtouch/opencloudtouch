@@ -45,6 +45,7 @@ def deps():
     native.read_states.return_value = {}
     native.display_names.return_value = {}
     native.enable.return_value = NativeState.READY
+    native.speaker_has_account.return_value = True
     dlna = AsyncMock()
     dlna.get_servers.return_value = [_server()]
     dlna.known_servers = MagicMock(return_value=[])
@@ -324,3 +325,14 @@ def test_list_tells_a_household_server_not_yet_on_this_speaker(deps):
     body = client.get("/api/dlna/native", params={"device_id": "device-a"}).json()
 
     assert [(s["server_id"], s["state"]) for s in body["servers"]] == [(UDN, "pending")]
+
+
+@pytest.mark.parametrize("has_account", [True, False, None])
+def test_list_tells_whether_the_speaker_has_an_oct_account(deps, has_account):
+    client, native, _, _ = deps
+    native.speaker_has_account.return_value = has_account
+
+    body = client.get("/api/dlna/native", params={"device_id": "device-a"}).json()
+
+    assert body["speaker_has_account"] is has_account
+    native.speaker_has_account.assert_awaited_once_with("device-a")

@@ -1,6 +1,6 @@
 /**
  * Real hardware: an alarm set on the "Wecker" page wakes the speaker on its preset (Milestone 13,
- * task 78/79; re-test guide T43).
+ * task 78/79; re-test guides T43 and T107).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
  * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID, CYPRESS_HW_PRESET (a radio slot) and CYPRESS_HW_ALARM=1.
@@ -9,9 +9,11 @@
  * one-time alarm two minutes ahead (unlimited duration, no slow volume raise), waits for the speaker to play
  * the preset, checks the page reports "played" and the alarm switched itself off, then deletes it.
  * The alarm sets no volume of its own: the speaker keeps the volume it had in standby (1). The
- * speaker ends in standby at volume 1.
+ * speaker ends in standby at volume 1. With HW_LISTEN=1 and HW_MIC (see listen.ts) it also checks,
+ * after the volume assertion, that the ringing speaker is audible over the room noise.
  */
 import { expect, test } from "@playwright/test";
+import { audibleVolume, listening, room } from "./listen";
 
 const oct = (process.env.CYPRESS_OCT_URL ?? "").replace(/\/$/, "");
 const deviceId = process.env.CYPRESS_HW_DEVICE_ID ?? "";
@@ -41,7 +43,7 @@ test.beforeAll(async ({ request }) => {
 
 test.afterAll(async ({ request }) => {
   for (const alarm of (await (await request.get(`${oct}/api/alarms`)).json()).alarms) {
-    if (alarm.device_id === deviceId) await request.delete(`${oct}/api/alarms/${alarm.id}`);
+    if (alarm.device_ids.includes(deviceId)) await request.delete(`${oct}/api/alarms/${alarm.id}`);
   }
   await speaker("/volume", "<volume>1</volume>");
   if ((await source()) !== "STANDBY") {
@@ -54,6 +56,7 @@ test.afterAll(async ({ request }) => {
 test("a one-time alarm wakes the speaker on its preset and keeps its standby volume", async ({
   page,
 }) => {
+  const noise = listening ? await room() : 0; // the room while the speaker is in standby
   // Two minutes ahead, so the alarm cannot fall into the minute it is saved in
   const time = new Date(Date.now() + 120000).toLocaleTimeString("de-DE", {
     hour: "2-digit",
@@ -63,12 +66,19 @@ test("a one-time alarm wakes the speaker on its preset and keeps its standby vol
 
   await page.goto(`${oct}/alarms?device=${deviceId}`);
   await page.getByTestId("alarm-add").click();
+  await expect(page).toHaveURL(/\/alarms\/new/);
   const form = page.getByTestId("alarm-form");
-  await form.getByTestId("alarm-device").selectOption(deviceId);
+  // ?device= preselects the speaker of the page
+  await form.getByTestId("alarm-row-speakers").click();
+  await expect(form.getByTestId(`alarm-device-${deviceId}`)).toBeChecked();
   const [hour = "00", minute = "00"] = time.split(":");
   await form.getByTestId("alarm-time-hour").selectOption(hour);
   await form.getByTestId("alarm-time-minute").selectOption(minute);
-  await form.getByTestId("alarm-preset").selectOption(String(slot));
+  await form.getByTestId("alarm-row-repeat").click();
+  await form.getByTestId("alarm-repeat-once").check();
+  await form.getByTestId("alarm-row-preset").click();
+  await form.getByTestId(`alarm-preset-${slot}`).check();
+  await form.getByTestId("alarm-row-duration").click();
   await form.getByTestId("alarm-duration-none").click();
   await form.getByTestId("alarm-save").click();
   await expect(page.getByTestId("alarm-form")).toHaveCount(0);
@@ -80,6 +90,10 @@ test("a one-time alarm wakes the speaker on its preset and keeps its standby vol
   await expect.poll(() => speaker("/now_playing"), { timeout: 30000 }).toContain("PLAY_STATE");
   await expect.poll(volume, { timeout: 10000 }).toBe(1);
   expect(await speaker("/now_playing")).not.toContain("INVALID_SOURCE");
+  // Listening: it rang at volume 1 as asserted; only now it goes up until it is audible (afterAll: 1)
+  if (listening) {
+    await audibleVolume(noise, (v) => speaker("/volume", `<volume>${v}</volume>`));
+  }
 
   await expect
     .poll(

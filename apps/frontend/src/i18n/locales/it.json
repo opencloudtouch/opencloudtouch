@@ -14,7 +14,6 @@
     "retryHint": "Se il problema persiste: assicurarsi che il server OpenCloudTouch sia raggiungibile e ricaricare la pagina.",
     "reloadPage": "Ricarica pagina",
     "stationNotFound": "Stazione non trovata.",
-    "saveAsPreset": "Salva come preset",
     "or": "o",
     "enabled": "Attivato",
     "disabled": "Disattivato"
@@ -64,7 +63,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Libreria multimediale"
+      "storedMusic": "Libreria multimediale",
+      "local": "Riproduce la propria sorgente (CD, radio o AUX)"
     }
   },
   "presets": {
@@ -72,19 +72,19 @@
     "presetSaved": "Preset {{number}} salvato.",
     "presetDeleted": "Preset {{number}} eliminato.",
     "noDevices": "Nessun dispositivo trovato",
-    "syncedFromDevice": "Preset caricati con successo dal dispositivo.",
-    "keptStoredPresets": "Questo altoparlante usa un altro server, i preset salvati restano invariati.",
     "savedStations": "Preset",
-    "syncFromDevice": "Carica dal dispositivo",
-    "syncFromDeviceSyncing": "Sync...",
-    "syncFromDeviceTitle": "Sincronizza preset dal dispositivo",
+    "syncFromDevice": "Carica preset dall’altoparlante",
+    "syncFromDeviceSyncing": "Caricamento preset …",
+    "syncRowLabel": "Tasti dell’altoparlante",
+    "syncRowConsequence": "Sostituisce i preset OCT con lo stesso numero",
+    "syncAction": "Carica",
     "infoTitle": "Note sul dispositivo",
     "infoItem1": "Tocca un preset vuoto per assegnargli una stazione radio, un URL di streaming o musica da un media server (DLNA)",
     "infoItem2": "Tocca la matita accanto a un preset per modificarlo o eliminarlo",
     "infoItem7": "Musica dal tuo NAS o media server: nella finestra del preset configura una volta il server in «DLNA», poi scegli una cartella o un brano",
     "infoItem3": "Tocca un preset per riprodurlo, tocca di nuovo per mettere in pausa. I pulsanti della sorgente sopra la copertina passano tra Preset, Bluetooth e AUX",
     "infoItem5": "L'icona di stato in alto a destra nella scheda del dispositivo apre la procedura guidata di configurazione del dispositivo",
-    "infoItem6": "\"Carica dal dispositivo\" sincronizza i preset da SoundTouch",
+    "infoItem6": "\"Carica\" accanto a \"Tasti dell’altoparlante\" prende i preset dal SoundTouch",
     "assignPreset": "Assegna preset",
     "searchClose": "Chiudi ricerca",
     "searchLoading": "Ricerca...",
@@ -111,7 +111,6 @@
     "manualStationNamePlaceholder": "Nome stazione",
     "manualFaviconPlaceholder": "URL logo (opzionale)",
     "manualStreamMode": "URL stream",
-    "manualUseStation": "Usa stazione",
     "manualStreamUrlHelp": "Indirizzo HTTP/HTTPS diretto a uno stream audio supportato dal dispositivo SoundTouch. Esempio: https://example.com/live.mp3",
     "manualStationNameHelp": "Esempi: SWR3, BBC Radio 1, Radio Paradise",
     "manualFaviconHelp": "Indirizzo HTTP/HTTPS diretto a un file immagine. Consigliato: quadrato, da 128×128 a 600×600 px, PNG o JPG/JPEG.",
@@ -136,7 +135,13 @@
     "removeDeviceFailed": "Impossibile rimuovere «{{name}}». Riprova.",
     "browse": "Sfoglia",
     "browseTitle": "Riproduci su {{device}}",
-    "browseSub": "Non modifica alcun preset."
+    "browseSub": "Non modifica alcun preset.",
+    "syncedTitle": "Preset acquisiti",
+    "syncedText": "I tasti di {{name}} ora sono anche in OCT.",
+    "keptTitle": "I preset salvati restano invariati",
+    "keptOtherServer": "{{name}} punta a un altro server OCT, quindi OCT non ha acquisito nulla. Configura {{name}} con la procedura guidata su questo OCT se vuoi usarlo qui.",
+    "keptUnreadable": "{{name}} non ha risposto, i suoi tasti non sono leggibili. Controlla che {{name}} sia acceso e in rete.",
+    "sourceStream": "Stream"
   },
   "settings": {
     "title": "Impostazioni",
@@ -284,7 +289,7 @@
     "creating": "Creazione...",
     "standby": "Standby",
     "loadingZones": "Caricamento zone...",
-    "errorLoading": "Errore di caricamento",
+    "errorLoading": "Impossibile caricare le zone. Le tue zone non sono cambiate.",
     "activeZones": "Zone attive",
     "noActiveZones": "Nessuna zona attiva",
     "noActiveZonesHint": "Seleziona almeno 2 dispositivi per creare una zona.",
@@ -371,11 +376,6 @@
       "description": "Configurazione completata"
     },
     "skip": "Salta",
-    "stepLabel": "Passaggio {{step}}",
-    "stepAriaCompleted": "Passaggio {{id}}: {{label}} — {{description}} – completato",
-    "stepAriaError": "Passaggio {{id}}: {{label}} — {{description}} – errore",
-    "stepAriaInProgress": "Passaggio {{id}}: {{label}} — {{description}} – in corso",
-    "stepAriaPending": "Passaggio {{id}}: {{label}} — {{description}} – in attesa",
     "wizard": {
       "step2": {
         "title": "Preparare la chiavetta USB",
@@ -481,7 +481,8 @@
         "warning": "Un backup è OBBLIGATORIO! Senza backup NON è possibile ripristinare il dispositivo in caso di problemi.",
         "sectionTitle": "Creare un backup completo",
         "backupInfo": "Verranno salvate tutte le partizioni: RootFS (~141 MB), Persistent (~10 KB) e Update (~1 MB).",
-        "btnCreate": "Crea backup ora",
+        "btnCreate": "Crea backup",
+        "btnCreateAgain": "Crea un altro",
         "btnCreating": "Creazione in corso...",
         "progressMessage": "Creazione del backup per {{device}}",
         "progressNote": "Questa operazione può richiedere fino a 10 minuti...",
@@ -525,6 +526,7 @@
         "changeFrom": "Da:",
         "changeTo": "A:",
         "btnApply": "Applica configurazione",
+        "btnApplyAgain": "Applica di nuovo la configurazione",
         "btnApplying": "Applicazione in corso...",
         "btnShowChanges": "▶ Mostra modifiche",
         "btnHideChanges": "▼ Nascondi modifiche",
@@ -555,6 +557,7 @@
         "domainRequiredTitle": "Questo dominio è necessario per il corretto funzionamento della radio Internet. Non può essere deselezionato.",
         "domainRequiredAria": "Dominio obbligatorio: necessario per la radio Internet",
         "btnModify": "Modifica file hosts ora",
+        "btnModifyAgain": "Modifica di nuovo il file hosts",
         "btnModifying": "Modifica in corso...",
         "errorTitle": "Modifica non riuscita",
         "successTitle": "File hosts modificato con successo!",
@@ -570,6 +573,7 @@
         "serverLabel": "Server NTP:",
         "serverHint": "Ad esempio l'indirizzo IP del router o un server NTP pubblico.",
         "btnPatch": "Applica server NTP",
+        "btnPatchAgain": "Applica di nuovo il server NTP",
         "btnPatching": "Applicazione in corso...",
         "errorTitle": "Patch NTP fallita",
         "successTitle": "Server NTP aggiornato!",
@@ -582,16 +586,17 @@
         "rebootHeader": "Riavvio del dispositivo",
         "btnReboot": "Riavvia il dispositivo ora",
         "rebootRebooting": "Invio del comando di riavvio...",
-        "rebootWaiting": "Il dispositivo si riavvia — attendere...",
-        "rebootDone": "Riavvio completato — il dispositivo dovrebbe essere nuovamente raggiungibile.",
+        "rebootWaitingHint": "Di solito ci vuole circa un minuto, a volte fino a due. Lascia aperta questa pagina.",
+        "btnCheckAgain": "Controlla di nuovo",
+        "btnCheckingAgain": "Controllo in corso…",
         "btnRetryReboot": "Riprova",
         "btnFinalize": "Finalizza configurazione",
         "finalizing": "Configurazione in corso...",
         "btnRetryFinalize": "Riprova",
         "finalizeUuid": "UUID del dispositivo impostato: {{uuid}}",
         "finalizeHouseholdAccount": "Il diffusore usa l'account OCT condiviso: {{uuid}}",
-        "finalizeSources": "Sources.xml presente",
-        "finalizeSystemConfig": "SystemConfigurationDB.xml presente",
+        "finalizeSources": "File delle sorgenti creato (l’altoparlante non lo aveva)",
+        "finalizeSourcesFailed": "Impossibile verificare Sources.xml",
         "groupSources": "Sources.xml",
         "groupConfig": "Configurazione",
         "groupHosts": "/etc/hosts",
@@ -624,7 +629,7 @@
         "domainInternetRadio": "Radio Internet",
         "domainStreaming": "Servizi di streaming",
         "allPassedTitle": "Tutti i test superati!",
-        "allPassedMessage": "I reindirizzamenti di dominio funzionano correttamente. Il dispositivo è pronto per l'uso.",
+        "allPassedMessage": "Il dispositivo è pronto per l'uso.",
         "someFailedTitle": "Alcuni test sono falliti",
         "someFailedMessage": "Le modifiche DNS potrebbero non essere ancora attive. Provare i seguenti passaggi:",
         "btnSkip": "Continua comunque — il dispositivo non sarà contrassegnato come configurato",
@@ -645,39 +650,49 @@
         "phaseVerify": "Verifica",
         "nextDisabled": "Completa prima con successo tutti i controlli.",
         "finalizeLanguageSet": "Lingua dell'altoparlante impostata (non si riattiva più in modalità di configurazione)",
-        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo"
+        "finalizeLanguageFailed": "Impossibile impostare la lingua dell'altoparlante; puoi farlo più tardi nella diagnostica del dispositivo",
+        "resetTitle": "La verifica ricomincia",
+        "resetBody": "Hai ripetuto un passaggio precedente. Lo speaker viene controllato di nuovo.",
+        "notChecked": "{{name}}: non ancora controllato",
+        "btnStartVerify": "Avvia la verifica",
+        "rebootProgress": "Riavvio",
+        "rebootBackTitle": "Il riavvio di «{{name}}» è completato.",
+        "rebootTimeoutTitle": "Lo speaker non risponde da 4 minuti",
+        "rebootTimeoutBody": "Controlla che sia alimentato e connesso al Wi-Fi, poi controlla di nuovo. Non è stato reimpostato nulla.",
+        "rebootLocked": "Non è possibile durante il riavvio.",
+        "pairRestartDone": "Riavvio completato",
+        "pairingNow": "«{{name}}» viene associato a OCT",
+        "paired": "Associato a OCT",
+        "pairHint": "Lo speaker scrive i suoi file da solo. OCT non scrive alcun file su di esso.",
+        "pairLocked": "Potrai tornare indietro appena l'associazione sarà conclusa.",
+        "pairedTitle": "«{{name}}» è associato a OCT",
+        "pairedBody": "Lo speaker ha scritto i suoi file."
       },
       "step9": {
-        "title": "Configurazione completata!",
-        "description": "Il dispositivo è stato configurato con successo ed è pronto per l'uso.",
-        "heroTitle": "Congratulazioni!",
-        "heroMessage": "{{device}} è stato configurato con successo per OpenCloudTouch.",
-        "summaryTitle": "Cosa è stato fatto:",
-        "summaryItem1": "Chiavetta USB con remote_services preparata",
-        "summaryItem2": "SSH attivato",
-        "summaryItem3": "Backup completo creato",
-        "summaryItem4": "File di configurazione modificato (bmxRegistryUrl)",
-        "summaryItem5": "File hosts modificato (reindirizzamenti di dominio)",
-        "summaryItem6": "Configurazione testata e verificata",
-        "backupTitle": "Posizione del backup:",
-        "backupNote": "Conservare questo backup in modo sicuro! Può essere utilizzato per ripristinare il dispositivo in caso di emergenza.",
-        "noBackupTitle": "Nessun backup creato",
-        "noBackupWarning": "Non è stato creato alcun backup del dispositivo. Eseguire un backup manuale prima di apportare ulteriori modifiche.",
-        "nextTitle": "Prossimi passaggi:",
-        "nextStep1Title": "Rimuovere la chiavetta USB in modo sicuro",
-        "nextStep1Desc": "È ora possibile rimuovere la chiavetta USB dal dispositivo.",
-        "nextStep2Title": "Utilizzare la radio Internet",
-        "nextStep2Desc": "Il dispositivo può ora accedere alla radio Internet e ai preset tramite OpenCloudTouch.",
-        "nextStep3Title": "Configurare altri dispositivi",
-        "nextStep3Desc": "Ripetere la procedura guidata per altri dispositivi SoundTouch.",
-        "btnDone": "Fatto",
-        "supportText": "Problemi o domande?",
-        "supportLink": "Contatta il supporto →",
-        "summaryItem7": "Server NTP patchato ({{server}})"
+        "btnDone": "Agli speaker",
+        "notReplacedNoticeTitle": "Due servizi continuano a parlare con internet",
+        "notReplacedNotice": "L'assistente vocale Alexa e le statistiche d'uso dello speaker continuano a passare, invariati, da server su internet.",
+        "routerTitle": "Se non lo vuoi",
+        "routerBody": "Blocca queste due connessioni dello speaker nel router (filtro per dispositivo). OCT non può farlo per te.",
+        "doneTitle": "{{device}} è configurato",
+        "stateDone": "Fatto",
+        "stateSkipped": "Saltato",
+        "stateTemporary": "Temporaneo",
+        "stateNotSet": "Non impostato",
+        "rowSshPermanent": "SSH resta attivo in modo permanente.",
+        "rowSshTemporary": "SSH è rimasto aperto solo per la configurazione e non resta attivo in modo permanente.",
+        "rowBackup": "Backup creato.",
+        "rowBackupNone": "Nessun backup creato.",
+        "rowNtp": "Server dell'ora impostato ({{server}}).",
+        "rowNtpNone": "Server dell'ora non impostato.",
+        "rowSources": "File delle sorgenti creato.",
+        "rowLanguage": "Lingua dello speaker impostata.",
+        "rowLanguageNone": "Lingua dello speaker: impostala più tardi nella diagnosi del dispositivo."
       }
     },
-    "trackerCompact": "Passo {{current}} di {{total}} – {{label}}",
-    "stepAriaSkipped": "Passo {{id}}: {{label}} — {{description}} – saltato"
+    "stepOf": "Passo {{current}} di {{total}}",
+    "backLocked": "Potrai tornare indietro appena questo passaggio sarà concluso.",
+    "repeatCost": "Dopo, il passaggio «Verifica» ricomincia da capo."
   },
   "restore": {
     "steps": {
@@ -688,11 +703,8 @@
       "done": "Fine"
     },
     "choice": {
-      "title": "Cosa vorresti fare?",
       "setup_title": "Procedura guidata di configurazione",
-      "setup_desc": "Configure device for OpenCloudTouch",
-      "restore_title": "Procedura guidata di ripristino",
-      "restore_desc": "Annulla tutte le modifiche OCT e ripristina lo stato di fabbrica"
+      "restore_title": "Procedura guidata di ripristino"
     },
     "restore_choice": {
       "title": "Scegli il tipo di ripristino",
@@ -708,21 +720,33 @@
       "scanning": "Scansione chiavetta USB...",
       "error": "Scan failed: {{message}}",
       "no_usb": "Nessuna chiavetta USB rilevata. Inserisci la chiavetta USB e riprova.",
-      "found": "Backup trovato",
       "legacy": "legacy",
-      "use_backup": "Usa questo backup"
+      "groupLabel": "Backup da ripristinare",
+      "pickTitle": "Scegli un backup",
+      "singleTitle": "Backup",
+      "newest": "Più recente",
+      "dateOnly": "Solo data",
+      "timeNotStored": "Ora non salvata",
+      "unusable": "Non utilizzabile",
+      "usedAsIs": "Verrà usato questo backup",
+      "preRestore": "Creato prima di un ripristino",
+      "noneUsableTitle": "Nessun backup utilizzabile",
+      "noneUsable": "Scegli il ripristino pulito: non richiede un backup."
     },
     "execution": {
       "title": "Ripristino del dispositivo",
       "description": "Annullamento di tutte le modifiche OCT...",
       "running": "Ripristino in corso...",
       "error": "Restore failed: {{message}}",
-      "success": "All steps completed successfully! Total: {{time}}s",
       "continue": "Continua",
       "running_hint": "Può richiedere diversi minuti (di solito 8-9). Tieni aperta questa pagina e non scollegare il dispositivo.",
       "running_warning": "Non riavviare il dispositivo e non scollegarlo dall'alimentazione durante il ripristino.",
       "error_hint": "Torna indietro e riprova.",
-      "failed_title": "Ripristino incompleto"
+      "failed_title": "Ripristino incompleto",
+      "doneTitle": "Esito del ripristino",
+      "doneFromBackup": "Dal backup del {{when}}. Tornando indietro non viene rieseguito nulla.",
+      "doneClean": "Tornando indietro non viene rieseguito nulla.",
+      "logSummary": "Registro ({{count}})"
     },
     "verification": {
       "title": "In attesa del dispositivo",
@@ -737,7 +761,8 @@
       "succeededBackup": "Ripristino confermato: l'altoparlante si è riavviato e risponde.",
       "failed": "L'altoparlante non è tornato come previsto. Controllare alimentazione e rete.",
       "unknown": "Non è stato osservato alcun riavvio, quindi il risultato è sconosciuto. Controllare l'altoparlante.",
-      "checkNow": "Verifica ora"
+      "checkNow": "Verifica ora",
+      "unknownTitle": "Esito non confermato"
     },
     "completion": {
       "title": "Ripristino completato",
@@ -805,6 +830,7 @@
     "api": {
       "unknown": "Qualcosa è andato storto.",
       "unknownWithCode": "Qualcosa è andato storto (codice: {{code}}).",
+      "zone_master_plays_local": "La sorgente propria della console non può essere condivisa con altri altoparlanti.",
       "device_not_found": "Il dispositivo non è stato trovato.",
       "device_unreachable": "Il dispositivo non è raggiungibile. Verifica che sia acceso e collegato alla rete. L'azione non è stata eseguita. Riprova quando torna online.",
       "not_found": "La risorsa richiesta non è stata trovata.",
@@ -814,7 +840,8 @@
       "dlna_server_timeout": "Il media server non ha risposto. Riprova.",
       "dlna_server_not_found": "Media server non trovato. Verifica che sia acceso.",
       "dlna_object_not_found": "L'elemento selezionato non è più sul media server.",
-      "dlna_folder_no_audio_first": "Il primo elemento di questa cartella non è un brano. Scegli un brano o un'altra cartella."
+      "dlna_folder_no_audio_first": "Il primo elemento di questa cartella non è un brano. Scegli un brano o un'altra cartella.",
+      "recent_not_saveable": "Questa voce non può essere salvata come preset. Riproducila di nuovo o sceglila nella libreria multimediale."
     },
     "loadFailed": "Caricamento fallito. Riprovare.",
     "unknown": "Si è verificato un errore imprevisto. Riprovare.",
@@ -895,6 +922,15 @@
     "runningSince": "In esecuzione dal {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} altoparlante non raggiungibile",
+      "title_other": "{{count}} altoparlanti non raggiungibili",
+      "hint": "La ricerca è andata a buon fine per tutti gli altri. Controlla che l’altoparlante sia acceso e sulla stessa rete.",
+      "recheck": "Controlla di nuovo {{who}}",
+      "checking": "Controllo in corso …",
+      "added": "{{who}} è stato aggiunto",
+      "stillFailed": "{{who}} continua a non rispondere"
+    },
     "alreadyRunning": "Ricerca dispositivi già in corso. Attendere...",
     "failed": "Errore durante la ricerca dei dispositivi. Riprovare.",
     "noDevicesNetwork": "Nessun dispositivo trovato. Verificare se i dispositivi sono accesi e sulla stessa rete.",
@@ -919,15 +955,6 @@
     "helpManualAdd": "Aggiungi manualmente gli IP dei dispositivi",
     "helpSetupWizard": "Seguire la procedura guidata di configurazione per istruzioni passo dopo passo",
     "deviceSaved": "Salvato"
-  },
-  "setupBadge": {
-    "unknown": "Configura dispositivo",
-    "unconfigured": "Configurazione necessaria — clicca per configurare",
-    "configured": "Dispositivo configurato",
-    "pending": "Configurazione in corso...",
-    "failed": "Configurazione fallita — clicca per riprovare",
-    "outdated": "Il dispositivo punta a una vecchia istanza OCT — clicca per aggiornare",
-    "offline": "Dispositivo non raggiungibile"
   },
   "statusBadge": {
     "unconfigured": "Non configurato",
@@ -976,12 +1003,12 @@
       "export": "Esporta rapporto",
       "nextStep": "Passo successivo",
       "impact": "Effetto",
-      "collectedAt": "Verificato {{time}}",
+      "collectedAt": "Controllato {{when}}",
       "listLabel": "Risultati della verifica",
       "unknownImpact": "Non noto.",
       "unknownNext": "Verificare di nuovo quando l'altoparlante è raggiungibile.",
       "status": {
-        "ok": "OK",
+        "ok": "In ordine",
         "warning": "Avviso",
         "problem": "Problema",
         "unknown": "Sconosciuto"
@@ -990,7 +1017,20 @@
       "setLanguageTitle": "Impostare la lingua dell'altoparlante?",
       "setLanguageMessage": "L'altoparlante riceve la lingua di questa pagina. Poi si riattiva con l'ultima sorgente invece che in modalità di configurazione. Una lingua già impostata non viene modificata.",
       "setLanguageDone": "Lingua impostata. Ora l'altoparlante si riattiva con l'ultima sorgente.",
-      "setLanguageFailed": "Impossibile impostare la lingua. Verifica che l'altoparlante sia raggiungibile e riprova."
+      "setLanguageFailed": "Impossibile impostare la lingua. Verifica che l'altoparlante sia raggiungibile e riprova.",
+      "readOnly": "Il controllo legge soltanto e non modifica nulla sull'altoparlante. Non ripara nulla da solo.",
+      "exportHint": "Il report non contiene indirizzi IP, numeri di serie né ID account.",
+      "topic": {
+        "reachable": "Raggiungibilità",
+        "identity": "Identità",
+        "firmware": "Firmware",
+        "marge": "Indirizzo del servizio",
+        "account": "Abbinamento a OCT",
+        "network": "Rete",
+        "services": "Servizi",
+        "device_error": "Ultimo errore dell'altoparlante",
+        "language": "Lingua"
+      }
     },
     "finding": {
       "reachable": {
@@ -1143,7 +1183,8 @@
           "title": "Lingua dell'altoparlante non letta"
         }
       }
-    }
+    },
+    "loadError": "Impossibile caricare la diagnosi. Non è stato modificato nulla."
   },
   "deviceRename": {
     "clickToEdit": "Clicca per rinominare",
@@ -1195,10 +1236,40 @@
         "title": "La cartella non può essere riprodotta per intero",
         "body": "Questa cartella non può essere riprodotta per intero: il suo primo elemento non è un brano. Scegli una cartella che inizi con dei brani."
       },
+      "fileMissing": {
+        "title": "File non trovato sul media server",
+        "body": "Il media server non ha più questo file. Potrebbe essere stato spostato, rinominato o eliminato. Aggiorna la libreria o scegli un altro elemento."
+      },
+      "serverNoAnswer": {
+        "title": "Il media server non risponde",
+        "body": "Il media server ha accettato la richiesta ma non ha inviato musica. Verifica che il server sia attivo e non sovraccarico, poi riprova."
+      },
+      "brokenFile": {
+        "title": "Impossibile riprodurre il file",
+        "body": "Questo file sembra danneggiato o incompleto. Scegli un altro file o sostituiscilo sul media server."
+      },
+      "busy": {
+        "title": "Altoparlante occupato",
+        "body": "L'altoparlante non ha potuto elaborare la richiesta in questo momento. Attendi un attimo e riprova."
+      },
+      "underrun": {
+        "title": "Riproduzione interrotta",
+        "body": "La musica arrivava troppo lentamente, quindi l'altoparlante si è fermato. Verifica la rete e la sorgente, poi riprova."
+      },
+      "badPlaylist": {
+        "title": "Indirizzo dello stream non utilizzabile",
+        "body": "L'altoparlante non è riuscito a leggere la playlist dietro questo indirizzo di stream. Scegli un altro stream di questa stazione."
+      },
+      "serverLost": {
+        "title": "Media server non più raggiungibile",
+        "body": "Il media server non è più raggiungibile, quindi la riproduzione si è fermata. Verifica che il server sia attivo e nella stessa rete, poi riavvia la musica."
+      },
       "generic": {
         "title": "Impossibile avviare la riproduzione",
         "body": "L'altoparlante non è riuscito a riprodurre questo elemento. Riprova o scegline un altro."
-      }
+      },
+      "error": "Errore",
+      "warning": "Avviso"
     }
   },
   "device": {
@@ -1209,17 +1280,33 @@
     "slaveHint": "La sorgente è impostata dal master {{master}}.",
     "standbyTitle": "Standby",
     "standbyHint": "Dispositivo in standby. Accendilo per ascoltare.",
-    "noControl": "La riproduzione si controlla sul dispositivo collegato.",
+    "inert": {
+      "aux": "AUX: i tasti di riproduzione qui non hanno effetto. Controlla il dispositivo sull’ingresso AUX.",
+      "bluetooth": "Bluetooth: i tasti di riproduzione qui non hanno effetto. Controlla il dispositivo sul telefono."
+    },
     "presetPlay": "Riproduci il preset {{n}}: {{name}}",
     "presetPause": "Metti in pausa il preset {{n}}: {{name}}",
     "presetChange": "Cambia la stazione del preset {{n}}",
     "prRunning": "In riproduzione",
     "prPaused": "In pausa",
     "prStarting": "Avvio…",
+    "prBuffering": "Buffering…",
     "prFailed": "Avvio non riuscito",
     "presetStarted": "{{name}} è in riproduzione (preset {{n}})",
     "recentStarted": "{{name}} è in riproduzione",
     "nothingToPlay": "Non hai ancora riprodotto nulla. Avvia un preset, poi «Riproduci» riprenderà da qui.",
+    "recentsTitle": "Ascoltati di recente",
+    "recentsCount": "{{shown}} di {{limit}}",
+    "recentsMore": "Mostra altro",
+    "recentsEmpty": "Ancora nulla riprodotto.",
+    "recentsEmptyHint": "Qui compaiono le stazioni e i brani riprodotti da questo altoparlante.",
+    "recentsLoadFailed": "Cronologia non caricata",
+    "recentsLoadFailedText": "L’elenco sul server resta invariato. Controlla la connessione e riprova.",
+    "recentsKeepHint": "Ogni altoparlante conserva le ultime {{limit}} voci. Le più vecchie vengono sostituite.",
+    "recentsAllShown": "Queste sono tutte le voci. Le nuove riproduzioni sostituiscono le più vecchie.",
+    "recentsSourceRadio": "Radio Internet",
+    "recentsToday": "Oggi, {{time}}",
+    "recentsYesterday": "Ieri, {{time}}",
     "presetPausedAnn": "{{name}} in pausa",
     "presetFailedAnn": "Impossibile avviare il preset {{n}} ({{name}}). Tocca di nuovo per riprovare.",
     "noPresetToStart": "Nessun preset salvato. Assegna prima una stazione a un preset.",
@@ -1374,6 +1461,8 @@
       "enableUnavailable": "{{name}} non è disponibile. Verifica che sia acceso e raggiungibile, poi riprova.",
       "enableFailed": "Impossibile configurare {{name}}. Riprova.",
       "enableNoAccount": "Impossibile configurare {{name}}: l'altoparlante non ha ancora un account OpenCloudTouch. Completa prima la configurazione dell'altoparlante.",
+      "noAccountTitle": "L’altoparlante non è configurato",
+      "noAccountText": "I server multimediali richiedono un altoparlante configurato. Dopo, quelli della casa sono subito disponibili.",
       "empty": "Nessun server multimediale trovato",
       "emptyText": "Assicurati che nella tua rete sia in funzione un server multimediale DLNA.",
       "rescan": "Cerca di nuovo",
@@ -1389,7 +1478,9 @@
       "removeAnyway": "Rimuovi comunque",
       "removeFailed": "Impossibile rimuovere il server. Riprova.",
       "hidden": "Media server nascosti: {{count}}",
-      "hiddenManage": "Mostra nelle impostazioni"
+      "hiddenManage": "Mostra nelle impostazioni",
+      "pending": "In attesa",
+      "unavailableHint": "Verifica che il server sia acceso e raggiungibile."
     },
     "browser": {
       "unplayable": "Non riproducibile sul diffusore",
@@ -1400,18 +1491,22 @@
       "filterLabel": "Filtra questa cartella",
       "noMatches": "Nessun elemento corrisponde al filtro.",
       "loadMore": "Carica altro",
-      "select": "Seleziona",
-      "selectLabel": "Seleziona {{title}}",
-      "selectFolderLabel": "Seleziona l'intera cartella {{title}}",
-      "wholeFolder": "Intera cartella come preset",
-      "wholeFolderPlay": "Cartella intera",
+      "wholeFolder": "Cartella intera",
       "folderContents": "Contenuto",
       "openLabel": "Apri cartella {{title}}",
       "retry": "Riprova",
       "error": "Impossibile caricare la cartella.",
       "serverNotFound": "Server non trovato. Verifica che sia acceso.",
       "serverTimeout": "Il server non ha risposto. Riprova.",
-      "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore."
+      "objectGone": "Questa cartella non esiste più. Viene mostrato il livello superiore.",
+      "flacNotice": "L'altoparlante riproduce FLAC solo in stereo a 8 o 16 bit fino a 48 kHz. Converti il brano sul server multimediale o scegline un altro.",
+      "onlyHiResFlac": "Solo FLAC ad alta risoluzione",
+      "onlyHiResFlacWhy": "L'altoparlante non riproduce FLAC ad alta risoluzione (oltre 16 bit/48 kHz).",
+      "loaded": "{{loaded}} voci caricate su {{total}}",
+      "trackCount_one": "{{count}} brano",
+      "trackCount_other": "{{count}} brani",
+      "entryCount_one": "{{count}} elemento",
+      "entryCount_other": "{{count}} elementi"
     },
     "search": {
       "clear": "Svuota il campo di ricerca",
@@ -1423,12 +1518,13 @@
       },
       "minLength": "Inserisci almeno 2 caratteri.",
       "searching": "Ricerca in corso",
-      "results": "Risultati: {{count}}",
+      "results": "Risultati per «{{term}}»: {{count}}",
       "noResults": "Nessun risultato.",
       "error": "La ricerca non è riuscita.",
       "unsupported": "Questo server non offre una ricerca. Il campo filtra la cartella aperta.",
       "moreHits": "Ci sono altri risultati – affina la ricerca.",
       "partial": "Non tutti i campi hanno risposto in tempo.",
+      "back": "Risultati di ricerca",
       "off": {
         "title": "La ricerca nella libreria è disattivata",
         "autoSlow": "Nessuna risposta entro {{seconds}} secondi nel test del {{date}}. Il campo filtra la cartella aperta.",
@@ -1437,10 +1533,12 @@
         "user": "L'hai disattivata nelle Impostazioni. Il campo filtra la cartella aperta.",
         "link": "Modifica nelle Impostazioni"
       },
-      "unsupportedTitle": "Nessuna ricerca disponibile"
+      "unsupportedTitle": "Nessuna ricerca disponibile",
+      "up": "Un livello su",
+      "lastOpened": "Aperto per ultimo"
     },
     "album": {
-      "open": "Apri vista album"
+      "open": "Vai a tutti gli album"
     },
     "pane": {
       "tab": "DLNA",
@@ -1453,7 +1551,6 @@
     "save": {
       "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Salvare comunque?",
       "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Salvare comunque?",
-      "unsupportedFlac": "Il diffusore riproduce i FLAC solo a 8 o 16 bit stereo fino a 48 kHz. Questo brano non lo è e quindi non può essere salvato; convertilo sul media server o scegli un altro brano.",
       "saveAnyway": "Salva comunque",
       "chooseAnother": "Scegli altro",
       "saving": "Salvataggio sul preset {{number}} …"
@@ -1463,10 +1560,13 @@
     "play": "Riproduci",
     "playLabel": "Riproduci {{title}}",
     "starting": "Avvio su {{device}} …",
+    "buffering": "{{device}} sta eseguendo il buffering …",
     "nowPlayingOn": "In riproduzione su {{device}}",
     "failedTitle": "Riproduzione non riuscita",
     "failedText": "L'altoparlante non è riuscito a riprodurlo.",
     "failedFormat": "L'altoparlante non può riprodurre questo formato. Converti il file sul media server a 16 bit/48 kHz o meno.",
+    "failedDlna": "Il diffusore non è riuscito a caricarlo dal server multimediale. Altre cartelle e brani potrebbero funzionare.",
+    "failedServerData": "Il server multimediale invia per questa cartella dati che il diffusore non riesce a leggere (XML non valido). Controlla i dati dei brani sul server, ad esempio le virgolette.",
     "notSetUp": "Questo altoparlante non è ancora configurato per OpenCloudTouch. Configuralo prima con la procedura guidata di configurazione.",
     "failedBadge": "Non riuscito",
     "idleHint": "La riproduzione non modifica alcun preset.",
@@ -1476,13 +1576,15 @@
     "playAnyway": "Riproduci comunque",
     "noAudioFirst": "Il primo elemento di questa cartella non è un brano (ad esempio un'immagine di copertina). L'altoparlante potrebbe non riuscire a riprodurlo. Riprodurre comunque?",
     "subfolderFirst": "Il primo elemento di questa cartella è una sottocartella, non un brano. L'altoparlante potrebbe non riuscire a riprodurre la cartella. Riprodurre comunque?",
-    "unsupportedFlac": "L'altoparlante riproduce FLAC solo in stereo a 8 o 16 bit fino a 48 kHz. Questo brano non lo è, quindi non può essere riprodotto; convertilo sul server multimediale o scegli un altro brano.",
-    "saveAsPreset": "Salva come preset",
-    "saveLabel": "Salva {{title}} come preset",
+    "saveLabel": "Salva «{{title}}» come preset",
     "pickSlot": "Scegli un preset",
     "slotEmpty": "Vuoto",
     "slotOverwrite": "Verrà sostituito",
-    "streamNameHint": "Serve solo per salvare. Per riprodurre basta l'URL."
+    "streamNameHint": "Serve solo per salvare. Per riprodurre basta l'URL.",
+    "save": "Salva",
+    "saveToLabel": "Salva «{{title}}» nel preset {{number}}",
+    "saveFolderLabel": "Salva tutta la cartella «{{title}}» come preset",
+    "saveFolderToLabel": "Salva tutta la cartella «{{title}}» nel preset {{number}}"
   },
   "emergency": {
     "title": "Ripristino di emergenza",
@@ -1518,15 +1620,14 @@
   },
   "sleepTimer": {
     "zoneMember": "Questo altoparlante segue il timer del master della zona.",
-    "zone": "(zona: {{count}} altoparlanti)",
-    "fading": "– volume in calo"
+    "zone": "Vale per tutto il gruppo ({{count}} altoparlanti).",
+    "fading": "Il volume si abbassa. Tocca il timer giallo «Più piano», poi «Annulla», per ripristinarlo."
   },
   "backups": {
     "title": "Backup sul server OCT",
     "intro": "OCT può salvare sul server le impostazioni di un altoparlante.",
     "linkHint": "Backup sul server OCT",
     "create": "Esegui backup ora",
-    "createHint": "Un backup contiene gli accessi ai servizi musicali e resta sul server.",
     "created": "Backup creato.",
     "none": "Ancora nessun backup.",
     "loading": "Caricamento …",
@@ -1536,30 +1637,54 @@
     "restoreWarning": "L'altoparlante riceve gli indirizzi dei servizi e i file di rete di questo backup e si riavvia (circa 2 minuti). Preset e account sull'altoparlante restano invariati.",
     "restored": "Ripristinato; l'altoparlante si riavvia.",
     "restoreFailed": "Ripristino non riuscito; l'altoparlante non è stato riavviato.",
+    "restart": {
+      "title": "Ripristino di {{name}} in corso",
+      "written": "Backup riscritto",
+      "wasGone": "L’altoparlante si è riavviato",
+      "waitGone": "In attesa del riavvio dell’altoparlante …",
+      "waitBack": "In attesa che si ricolleghi …",
+      "thenBack": "Poi deve rispondere di nuovo",
+      "hint": "Il successo viene indicato solo quando l’altoparlante si è riavviato e risponde di nuovo. Lascia aperta questa pagina e non scollegare l’altoparlante.",
+      "backTitle": "{{name}} è tornato",
+      "backBody": "Backup del {{when}} ripristinato. L’altoparlante si è riavviato.",
+      "timeoutTitle": "{{name}} non risponde dopo 4 minuti",
+      "timeoutBody": "Non si sa se il ripristino ha funzionato. Controlla che l’altoparlante sia acceso e in rete, poi controlla di nuovo.",
+      "checkAgain": "Controlla di nuovo",
+      "checking": "Controllo in corso …"
+    },
     "delete": "Elimina",
     "deleteTitle": "Eliminare questo backup?",
     "deleteWarning": "Questo backup viene eliminato dal server.",
-    "deleted": "Backup eliminato."
+    "deleted": "Backup eliminato.",
+    "loadError": "Impossibile caricare i backup. I backup salvati non sono cambiati.",
+    "keepHint": "OCT conserva gli ultimi {{count}} backup per altoparlante.",
+    "keepFull": "L'elenco è pieno: facendo un backup viene eliminato il più vecchio.",
+    "newest": "Più recente",
+    "noDownloadTitle": "Nessun download",
+    "noDownload": "I backup contengono gli accessi ai servizi musicali. Restano sul server OCT e si possono ripristinare solo qui.",
+    "deleteAria": "Elimina backup {{when}}",
+    "creating": "Backup di {{name}} …",
+    "createTitle": "Creare un nuovo backup?",
+    "createFull": "Restano {{count}} backup. Il più vecchio viene eliminato: {{when}}.",
+    "createAndDelete": "Esegui backup ed elimina il più vecchio",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Sveglie",
-    "intro": "Sveglia un altoparlante all'ora scelta con un preset.",
+    "intro": "Sveglia uno o più altoparlanti all'ora impostata con un preset.",
     "needsOct": "Le sveglie suonano solo mentre OCT è in esecuzione.",
     "timeZone": "Gli orari sono nel tuo fuso orario ({{zone}}).",
     "serverTime": "Segue ancora il fuso orario del server OCT ({{zone}}). Per il tuo fuso orario: modifica e salva.",
     "loading": "Caricamento sveglie …",
     "none": "Ancora nessuna sveglia.",
     "add": "Aggiungi sveglia",
-    "speaker": "Altoparlante",
     "time": "Ora",
     "hour": "Ora",
     "minute": "Minuto",
     "days": "Giorni della settimana",
-    "daysHint": "Nessun giorno scelto: una volta sola, poi la sveglia si disattiva.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
     "save": "Salva",
-    "once": "una volta",
     "enabled": "Sveglia attiva",
     "enabledHint": {
       "on": "Sveglia l'altoparlante a quest'ora, con il suo volume.",
@@ -1567,10 +1692,8 @@
     },
     "edit": "Modifica",
     "editAria": "Modifica la sveglia {{time}}",
-    "delete": "Elimina",
-    "deleteAria": "Elimina la sveglia {{time}}",
-    "deleteTitle": "Eliminare la sveglia?",
-    "deleteWarning": "La sveglia delle {{time}} verrà eliminata.",
+    "deleteTitle": "Eliminare la sveglia delle {{time}}?",
+    "deleteWarning": "{{when}}, {{preset}} su {{device}}. La sveglia non verrà più riprodotta.",
     "saved": "Sveglia salvata.",
     "deleted": "Sveglia eliminata.",
     "switchedOn": "Sveglia attivata.",
@@ -1580,35 +1703,79 @@
       "running": "Sta suonando (dalle {{when}})",
       "played": "Ultima {{when}}: riprodotta",
       "no_playback": "Ultima {{when}}: nessuna riproduzione (preset vuoto?)",
-      "failed": "Ultima {{when}}: non riuscita (altoparlante non raggiungibile?)"
+      "failed": "Ultima {{when}}: non riuscita (altoparlante non raggiungibile?)",
+      "perDevice": "Ultima {{when}}: {{details}}",
+      "partial": "Ultima {{when}}: riprodotta in parte"
     },
-    "duration": "Durata (poi spegnimento)",
-    "unlimited": "Illimitata",
-    "durationHint": "Trascorso questo tempo l'altoparlante passa in standby.",
-    "durationHintNone": "L'altoparlante continua a suonare finché non viene spento.",
-    "raiseVolume": "Aumenta il volume gradualmente",
-    "raiseVolumeHint": "Parte piano e sale fino al volume proprio dell'altoparlante.",
+    "durationHint": "Va in standby dopo {{n}} min.",
+    "durationHintNone": "Suona finché non lo spegni.",
+    "raiseVolume": "Più forte piano piano",
+    "raiseVolumeHint": "Inizia piano, sale al volume dell'altoparlante.",
     "playsFor": "suona per {{minutes}} min",
-    "playsUnlimited": "suona fino allo spegnimento"
+    "playsUnlimited": "suona fino allo spegnimento",
+    "loadError": "Impossibile caricare le sveglie. Le sveglie salvate non sono cambiate.",
+    "repeat": "Ripeti",
+    "repeatOnce": "Una volta",
+    "onceTag": "Una volta · {{date}}",
+    "daysRequired": "Scegli almeno un giorno.",
+    "newTitle": "Nuova sveglia",
+    "editTitle": "Modifica sveglia",
+    "raiseVolumeOff": "Subito al volume dell'altoparlante",
+    "deleteAlarm": "Elimina sveglia",
+    "deleteConfirm": "Elimina",
+    "speakers": "Altoparlanti",
+    "noSpeaker": "Nessuno scelto",
+    "speakerRequired": "Scegli almeno un altoparlante.",
+    "offline": "Offline",
+    "offlineHint": "{{name}} suona solo se è raggiungibile all'ora della sveglia.",
+    "repeatChoice": {
+      "once": "Una volta",
+      "workdays": "Feriali",
+      "weekend": "Fine settimana",
+      "daily": "Ogni giorno",
+      "custom": "Giorni a scelta"
+    },
+    "onceShort": "{{date}}, poi spenta",
+    "presetNo": "N. {{n}}",
+    "presetNoPerDevice": "N. {{n}} · per dispositivo",
+    "presetNoNamed": "N. {{n}} · {{station}}",
+    "presetPerDevice": "Preset n. {{n}} · per dispositivo",
+    "presetPerDeviceHint": "Ogni altoparlante riproduce il proprio preset con questo numero.",
+    "slotEmpty": "vuoto",
+    "stationOn": "{{name}}: {{station}}",
+    "turnOffAfter": "Spegni dopo (min)",
+    "never": "Mai",
+    "minutesShort": "{{n}} min",
+    "raiseVolumeHintOff": "Inizia subito al volume dell'altoparlante.",
+    "saving": "Salvataggio …",
+    "missing": "Questa sveglia non esiste più.",
+    "deviceResult": {
+      "played": "{{name}} ha suonato",
+      "no_playback": "{{name}} senza riproduzione",
+      "failed": "{{name}} non raggiungibile"
+    }
   },
   "timer": {
     "title": "Timer",
     "sleep": "Timer di spegnimento",
     "wake": "Timer di accensione",
-    "offIn": "Spegnimento tra {{time}}",
+    "offIn": "Si addormenta tra {{time}}",
     "onAt": "Accensione alle {{time}}",
-    "stop": "Interrompi",
+    "stop": "Annulla",
     "remove": "Elimina",
     "start": "Avvia",
-    "close": "Chiudi",
     "extend": "+15 minuti",
     "minutes": "{{value}} min",
     "hours": "{{value}} h",
     "minusMinutes": "−{{value}} min",
     "plusMinutes": "+{{value}} min",
-    "customDuration": "Durata personalizzata",
-    "timeOfDay": "Orario",
-    "alarmsLink": "Ogni giorno? Imposta una sveglia"
+    "alarmsLink": "Ogni giorno? Imposta una sveglia",
+    "fadingPill": "Più piano · {{time}}",
+    "sleepLegend": "Spegni tra",
+    "wakeLegend": "Accendi tra",
+    "sleepEndsAt": "Si spegne alle {{time}}, tra {{duration}}",
+    "wakeStartsAt": "Si accende alle {{time}}, tra {{duration}}",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "connection": {
     "reconnectingTitle": "Connessione a OCT persa",
@@ -1618,5 +1785,173 @@
     "connectNow": "Connetti ora",
     "offlineTitle": "Questo dispositivo è offline",
     "offlineHint": "Nessuna rete. La pagina si ricollega da sola appena torna. Gli stati mostrati potrebbero essere obsoleti."
+  },
+  "deviceMenu": {
+    "gear": "Impostazioni",
+    "gearWithStatus": "Impostazioni – {{status}}",
+    "label": "Impostazioni di {{name}}",
+    "back": "Torna a {{name}}",
+    "backUnnamed": "Torna all’altoparlante",
+    "setup": "Avvia configurazione",
+    "setupAgain": "Configura di nuovo",
+    "settings": "Impostazioni altoparlante",
+    "restore": "Ripristina",
+    "diagnosis": "Diagnosi",
+    "restart": "Riavvia",
+    "status": {
+      "unknown": {
+        "title": "Stato sconosciuto",
+        "text": "OCT non sa ancora se l’altoparlante è configurato."
+      },
+      "unconfigured": {
+        "title": "Configurazione necessaria",
+        "text": "L’altoparlante non usa ancora OCT."
+      },
+      "configured": {
+        "title": "Configurato",
+        "text": "Collegato a questo OCT."
+      },
+      "pending": {
+        "title": "Configurazione in corso",
+        "text": "La configurazione non è ancora finita."
+      },
+      "failed": {
+        "title": "Configurazione non riuscita",
+        "text": "Avvia di nuovo la configurazione."
+      },
+      "outdated": {
+        "title": "Punta a un vecchio server",
+        "text": "L’altoparlante è collegato a un altro OCT."
+      },
+      "offline": {
+        "title": "Non raggiungibile",
+        "text": "L’altoparlante non risponde in questo momento."
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "Impostazioni altoparlante",
+    "loading": "Lettura delle impostazioni dell’altoparlante …",
+    "loadError": "Impossibile leggere le impostazioni.",
+    "loadUnreachable": "L’altoparlante non risponde. Le sue impostazioni si potranno leggere quando sarà di nuovo raggiungibile.",
+    "loadNotFound": "OCT non conosce questo altoparlante.",
+    "offline": {
+      "title": "L’altoparlante non risponde",
+      "text": "Le impostazioni si potranno cambiare quando sarà di nuovo raggiungibile."
+    },
+    "group": {
+      "speaker": "Altoparlante",
+      "clock": "Orologio",
+      "sound": "Suono",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "Sì",
+    "off": "No",
+    "save": "Salva",
+    "saving": "Salvataggio …",
+    "saved": "Salvato",
+    "decrease": "Diminuisci {{label}}",
+    "increase": "Aumenta {{label}}",
+    "name": {
+      "label": "Nome",
+      "hint": "Il nome dell’altoparlante in OCT e nelle app"
+    },
+    "language": {
+      "label": "Lingua",
+      "hint": "Per annunci e display dell’altoparlante",
+      "notSet": "Non impostata"
+    },
+    "autoStandby": {
+      "label": "Spegnimento automatico",
+      "hintOn": "Si spegne dopo 20 minuti di silenzio.",
+      "hintOff": "Resta acceso finché non lo spegni."
+    },
+    "clock": {
+      "display": "Mostra l’ora",
+      "displayHintOn": "Il display mostra l’ora in standby.",
+      "displayHintOff": "Il display resta spento in standby.",
+      "format": "Formato ora",
+      "formatHint": "Per l’orologio del display",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "Ora sull’altoparlante",
+      "timeHint": "L’altoparlante la imposta da solo via internet.",
+      "timeUnknown": "Non leggibile"
+    },
+    "level": {
+      "bass": {
+        "label": "Bassi",
+        "hint": "Vale subito, su tutte le sorgenti"
+      },
+      "tone_bass": {
+        "label": "Bassi",
+        "hint": "Toni bassi della soundbar"
+      },
+      "treble": {
+        "label": "Alti",
+        "hint": "Vale subito, su tutte le sorgenti"
+      },
+      "balance": {
+        "label": "Bilanciamento",
+        "hint": "Meno: più a sinistra, più: più a destra"
+      },
+      "center_level": {
+        "label": "Altoparlante centrale",
+        "hint": "Volume delle voci al centro"
+      },
+      "surround_level": {
+        "label": "Altoparlanti surround",
+        "hint": "Volume degli altoparlanti posteriori"
+      }
+    },
+    "audioMode": {
+      "label": "Modalità audio",
+      "hint": "Dialogo rende le voci più chiare",
+      "normal": "Normale",
+      "dialog": "Dialogo"
+    },
+    "bluetooth": {
+      "pair": "Associa un nuovo dispositivo",
+      "pairHint": "Rende l’altoparlante visibile a un nuovo dispositivo.",
+      "pairActive": "La modalità di associazione è attiva.",
+      "pairButton": "Avvia associazione",
+      "pairing": "Avvio …",
+      "pairStarted": "L’altoparlante ora è visibile. Sceglilo nelle impostazioni Bluetooth del tuo dispositivo.",
+      "clear": "Dispositivi associati",
+      "clearHint": "Elimina tutti i dispositivi associati",
+      "clearButton": "Svuota elenco",
+      "clearing": "Eliminazione …",
+      "confirmTitle": "Conferma svuotamento elenco",
+      "confirmText": "Eliminare tutti i dispositivi associati? Andranno associati di nuovo.",
+      "confirmButton": "Elimina",
+      "cleared": "Elenco svuotato. I dispositivi vanno associati di nuovo."
+    },
+    "error": {
+      "unreachable": "L’altoparlante non risponde. Resta il valore precedente.",
+      "notApplied": "L’altoparlante non ha accettato il valore. Resta il valore precedente.",
+      "unsupported": "Questo altoparlante non può farlo.",
+      "invalid": "L’altoparlante non accetta questo valore.",
+      "failed": "Non salvato. Resta il valore precedente."
+    },
+    "probed": "Impostazioni supportate verificate il {{date}}",
+    "probeAgain": "Verifica di nuovo",
+    "probing": "Verifica …",
+    "probeFailed": "Verifica non riuscita. Resta l’elenco precedente."
+  },
+  "restartPage": {
+    "title": "Riavvia",
+    "question": "Riavviare {{name}}?",
+    "consequence": "La musica si ferma finché l’altoparlante non torna. Ci vogliono uno o due minuti.",
+    "confirm": "Riavvia",
+    "sending": "Invio …",
+    "waitingTitle": "Riavvio in corso …",
+    "waitingText": "In attesa che l’altoparlante risponda di nuovo. Ci vogliono uno o due minuti.",
+    "doneTitle": "Di nuovo attivo",
+    "doneText": "L’altoparlante si è riavviato e risponde di nuovo.",
+    "timeoutTitle": "Esito sconosciuto",
+    "timeoutText": "Dopo 4 minuti l’altoparlante non risponde ancora. Controlla corrente e Wi-Fi.",
+    "errorTitle": "Riavvio non inviato",
+    "errorText": "L’altoparlante continua a funzionare senza modifiche.",
+    "backToDevice": "Torna a {{name}}"
   }
 }

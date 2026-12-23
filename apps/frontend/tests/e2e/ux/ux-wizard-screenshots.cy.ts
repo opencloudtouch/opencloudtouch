@@ -2,6 +2,8 @@
 // conflicts with shared helpers in ux-workflow-screenshots.cy.ts
 export {};
 
+import { mockSpeakerRestart, passRestartWait } from "../support/wizardMocks";
+
 /**
  * UX Screenshots — Setup Wizard (Vollständiger Durchlauf)
  *
@@ -20,7 +22,7 @@ export {};
  *   Step 3: SSH-Entscheidung (innerhalb Step 2)
  *   Step 4: Backup (optional)
  *   Step 5: Konfiguration ändern
- *   Step 6: Hosts-Datei ändern
+ *   Step 6: Hosts-Datei ändern (only with an HTTPS proxy, skipped otherwise)
  *   Step 7: NTP-Server patchen (optional, wird hier übersprungen)
  *   Step 8: Verifikation
  *   Step 9: Abschluss
@@ -214,6 +216,7 @@ function screenshotBoth(name: string): void {
  * Individual tests can override specific intercepts before cy.visit().
  */
 function setupWizardMocks() {
+  mockSpeakerRestart();
   cy.intercept("GET", "/api/devices", {
     statusCode: 200,
     body: { devices: [DEVICE] },
@@ -323,7 +326,6 @@ function setupWizardMocks() {
 /** Wait for wizard to be ready at Step 1 (mode selector was removed; wizard starts directly) */
 function selectManualMode() {
   cy.get(".setup-wizard-page", { timeout: 8000 }).should("exist");
-  cy.contains("Setup-Assistent").click();
   cy.waitForUiSettled();
 }
 
@@ -379,13 +381,11 @@ function completeConfigStep() {
   cy.waitForUiSettled();
 }
 
-/** Complete Hosts step: trigger modification → Weiter */
-function completeHostsStep() {
-  cy.contains("button", /hosts.*datei/i, { timeout: 8000 })
-    .scrollIntoView()
-    .click();
-  cy.contains(/hosts.*geändert|einträge|erfolgreich/i, { timeout: 10000 }).should("exist");
-  cy.contains("button", /weiter/i)
+/** Config step with an HTTPS proxy: nothing to change, "Weiter" leads to the hosts step. */
+function passConfigStepWithProxy() {
+  cy.get(".config-proxy-hint", { timeout: 8000 }).should("be.visible");
+  cy.contains("button", /weiter/i, { timeout: 8000 })
+    .should("not.be.disabled")
     .scrollIntoView()
     .click();
   cy.waitForUiSettled();
@@ -630,15 +630,20 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
   // SCHRITT 5: Hosts-Datei ändern
   // ===========================================================================
 
+  // The hosts step runs only with an HTTPS proxy (strategy "hosts_only"); without one it is skipped.
   describe("Schritt 5 — Hosts-Datei ändern", () => {
     beforeEach(() => {
+      cy.intercept("GET", "/api/setup/wizard/detect-strategy", {
+        statusCode: 200,
+        body: { proxy_available: true, strategy: "hosts_only", message: "Proxy erkannt" },
+      }).as("detectStrategy");
       visitDe(`/setup-wizard?deviceId=${DEVICE.device_id}`);
       cy.wait("@getDevices");
       selectManualMode();
       completeUSBPrep();
       completePowerCycleStep();
       skipBackupStep();
-      completeConfigStep();
+      passConfigStepWithProxy();
     });
 
     it("wiz_05a — Hosts: Initialzustand", () => {
@@ -684,8 +689,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       completeUSBPrep();
       completePowerCycleStep();
       skipBackupStep();
+      // Without a proxy the wizard skips the hosts step.
       completeConfigStep();
-      completeHostsStep();
       skipNtpStep();
     });
 
@@ -701,7 +706,9 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         .scrollIntoView()
         .click();
       cy.wait("@finalizeDevice");
-      // After finalize, reboot section appears
+      // After finalize, reboot section appears.
+      // A fake interval holds the wait at its start: a moving bar never settles for the screenshot
+      cy.clock(Date.now(), ["setInterval", "clearInterval"]);
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice");
       // Reboot is in progress — countdown visible
@@ -734,6 +741,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         .scrollIntoView()
         .click();
       cy.wait("@finalizeDevice");
+      // The fake interval holds the wait at its start: a moving bar never settles for the screenshot
+      cy.clock(Date.now(), ["setInterval", "clearInterval"]);
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice").its("response.statusCode").should("eq", 200);
       cy.waitForUiSettled();
@@ -753,8 +762,8 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
       completeUSBPrep();
       completePowerCycleStep();
       skipBackupStep();
+      // Without a proxy the wizard skips the hosts step.
       completeConfigStep();
-      completeHostsStep();
       skipNtpStep();
 
       // Verification step: finalize → reboot → countdown → full verify → advance
@@ -763,13 +772,11 @@ describe("UX Screenshots — Setup Wizard (Vollständiger Durchlauf)", () => {
         .click();
       cy.wait("@finalizeDevice");
 
-      // Reboot — use cy.clock to skip 60s countdown
-      cy.clock();
+      // Reboot — cy.clock drives the wait for the speaker (gone, then back)
+      cy.clock(Date.now(), ["setInterval", "clearInterval"]);
       cy.get(".reboot-btn", { timeout: 5000 }).scrollIntoView().click();
       cy.wait("@rebootDevice");
-
-      // Fast-forward the 100s reboot countdown
-      cy.tick(101000);
+      passRestartWait();
       cy.clock().then((clock) => clock.restore());
 
       // Click "Run Full Verification"

@@ -728,3 +728,52 @@ class TestStereoPairRule:
 
         with pytest.raises(CodedApiError):
             await service.add_members("MASTER", ["PAIRED"])
+
+
+class TestLocalSourceMaster:
+    """The Wave console's own source (CD, DAB+, AM/FM, AUX) reaches no member (W6)."""
+
+    @staticmethod
+    def _service_with_master_source(source: str):
+        service, device_repo, _ = _make_service()
+        device_repo.get_by_device_id.side_effect = lambda did: _make_device(did)
+        client = AsyncMock()
+        client.get_now_playing.return_value = SimpleNamespace(source=source)
+        return service, client
+
+    @pytest.mark.asyncio
+    async def test_create_zone_refuses_a_master_playing_local(self):
+        from opencloudtouch.core.exceptions import CodedApiError
+
+        service, client = self._service_with_master_source("LOCAL")
+
+        with patch.object(service, "_get_client", return_value=client):
+            with pytest.raises(CodedApiError) as raised:
+                await service.create_zone("WAVE", ["DEV002"])
+
+        assert raised.value.status_code == 409
+        assert raised.value.code == "zone_master_plays_local"
+        client.create_zone.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_add_members_refuses_a_master_playing_local(self):
+        from opencloudtouch.core.exceptions import CodedApiError
+
+        service, client = self._service_with_master_source("LOCAL")
+
+        with patch.object(service, "_get_client", return_value=client):
+            with pytest.raises(CodedApiError) as raised:
+                await service.add_members("WAVE", ["DEV002"])
+
+        assert raised.value.code == "zone_master_plays_local"
+        client.add_zone_members.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_other_sources_still_form_a_zone(self):
+        service, client = self._service_with_master_source("LOCAL_INTERNET_RADIO")
+        client.create_zone.return_value = _make_zone_status()
+
+        with patch.object(service, "_get_client", return_value=client):
+            await service.create_zone("DEV001", ["DEV002"])
+
+        client.create_zone.assert_called_once()

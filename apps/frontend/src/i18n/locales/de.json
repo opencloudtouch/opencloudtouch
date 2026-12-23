@@ -14,7 +14,6 @@
     "retryHint": "Falls das Problem anhält: Stellen Sie sicher, dass Ihr OpenCloudTouch-Server erreichbar ist und aktualisieren Sie die Seite.",
     "reloadPage": "Seite neu laden",
     "stationNotFound": "Sender nicht gefunden.",
-    "saveAsPreset": "Als Preset speichern",
     "or": "oder",
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert"
@@ -64,7 +63,8 @@
       "deezer": "Deezer",
       "pandora": "Pandora",
       "amazon": "Amazon Music",
-      "storedMusic": "Mediathek"
+      "storedMusic": "Mediathek",
+      "local": "Spielt eigene Quelle (CD, Radio oder AUX)"
     }
   },
   "presets": {
@@ -72,19 +72,19 @@
     "presetSaved": "Preset {{number}} gespeichert.",
     "presetDeleted": "Preset {{number}} gelöscht.",
     "noDevices": "Keine Geräte gefunden",
-    "syncedFromDevice": "Presets erfolgreich vom Gerät geladen.",
-    "keptStoredPresets": "Dieser Lautsprecher nutzt einen anderen Server, die gespeicherten Presets bleiben unverändert.",
     "savedStations": "Presets",
-    "syncFromDevice": "Vom Gerät laden",
-    "syncFromDeviceSyncing": "Sync...",
-    "syncFromDeviceTitle": "Presets vom Gerät synchronisieren",
+    "syncFromDevice": "Presets vom Lautsprecher laden",
+    "syncFromDeviceSyncing": "Presets werden geladen …",
+    "syncRowLabel": "Tasten vom Lautsprecher",
+    "syncRowConsequence": "Ersetzt OCT-Presets mit gleicher Nummer",
+    "syncAction": "Laden",
     "infoTitle": "Geräte-Hinweise",
     "infoItem1": "Tippe auf ein leeres Preset, um ihm einen Radiosender, eine Stream-URL oder Musik von einem Medienserver (DLNA) zuzuweisen",
     "infoItem2": "Tippe auf den Stift neben einem Preset, um es zu ändern oder zu löschen",
     "infoItem7": "Musik von deinem NAS oder Medienserver: Im Preset-Dialog unter „DLNA“ den Server einmal einrichten, dann einen Ordner oder Titel wählen",
     "infoItem3": "Tippe auf ein Preset, um es abzuspielen, und noch einmal zum Pausieren. Die Quellen-Tasten über dem Cover wechseln zwischen Presets, Bluetooth und AUX",
     "infoItem5": "Das Status-Symbol oben rechts an der Gerätekarte öffnet den Setup-Wizard für das Gerät",
-    "infoItem6": "\"Vom Gerät laden\" synchronisiert die Presets vom SoundTouch",
+    "infoItem6": "„Laden“ bei „Tasten vom Lautsprecher“ übernimmt die Presets vom SoundTouch",
     "assignPreset": "Preset zuweisen",
     "searchClose": "Suche schließen",
     "searchLoading": "Suche...",
@@ -111,7 +111,6 @@
     "manualStationNamePlaceholder": "Sendername",
     "manualFaviconPlaceholder": "Logo-URL (optional)",
     "manualStreamMode": "Stream-URL",
-    "manualUseStation": "Sender verwenden",
     "manualStreamUrlHelp": "Direkte HTTP-/HTTPS-Adresse zu einem vom SoundTouch-Gerät unterstützten Audiostream. Beispiel: https://example.com/live.mp3",
     "manualStationNameHelp": "Beispiele: SWR3, BBC Radio 1, Radio Paradise",
     "manualFaviconHelp": "Direkte HTTP-/HTTPS-Adresse zu einer Bilddatei. Empfohlen: quadratisch, 128×128 bis 600×600 px, PNG oder JPG/JPEG.",
@@ -136,7 +135,13 @@
     "removeDeviceFailed": "„{{name}}“ konnte nicht entfernt werden. Bitte versuche es erneut.",
     "browse": "Durchsuchen",
     "browseTitle": "Auf {{device}} abspielen",
-    "browseSub": "Ändert keine Presets."
+    "browseSub": "Ändert keine Presets.",
+    "syncedTitle": "Presets übernommen",
+    "syncedText": "Die Tasten von {{name}} stehen jetzt auch in OCT.",
+    "keptTitle": "Gespeicherte Presets bleiben unverändert",
+    "keptOtherServer": "{{name}} zeigt auf einen anderen OCT-Server. Deshalb hat OCT nichts übernommen. Richte {{name}} mit dem Einrichtungs-Assistenten an diesem OCT ein, wenn du den Lautsprecher hier nutzen willst.",
+    "keptUnreadable": "{{name}} hat nicht geantwortet, die Tasten ließen sich nicht lesen. Prüfe, ob {{name}} an ist und im Netzwerk hängt.",
+    "sourceStream": "Stream"
   },
   "settings": {
     "title": "Einstellungen",
@@ -284,7 +289,7 @@
     "creating": "Wird erstellt...",
     "standby": "Standby",
     "loadingZones": "Lade Zonen...",
-    "errorLoading": "Fehler beim Laden",
+    "errorLoading": "Die Zonen konnten nicht geladen werden. Die Zonen sind unverändert.",
     "activeZones": "Aktive Zonen",
     "noActiveZones": "Keine aktiven Zonen",
     "noActiveZonesHint": "Wähle mindestens 2 Geräte aus, um eine Zone zu erstellen.",
@@ -371,11 +376,6 @@
       "description": "Einrichtung abgeschlossen"
     },
     "skip": "Überspringen",
-    "stepLabel": "Schritt {{step}}",
-    "stepAriaCompleted": "Schritt {{id}}: {{label}} — {{description}} – abgeschlossen",
-    "stepAriaError": "Schritt {{id}}: {{label}} — {{description}} – Fehler",
-    "stepAriaInProgress": "Schritt {{id}}: {{label}} — {{description}} – läuft",
-    "stepAriaPending": "Schritt {{id}}: {{label}} — {{description}} – ausstehend",
     "wizard": {
       "step2": {
         "title": "USB-Stick vorbereiten",
@@ -481,7 +481,8 @@
         "warning": "Ein Backup ist ZWINGEND erforderlich! Ohne Backup können Sie das Gerät bei Problemen NICHT wiederherstellen.",
         "sectionTitle": "Vollständiges Backup erstellen",
         "backupInfo": "Es werden alle Partitionen gesichert: RootFS (~141 MB), Persistent (~10 KB) und Update (~1 MB).",
-        "btnCreate": "Backup jetzt erstellen",
+        "btnCreate": "Backup erstellen",
+        "btnCreateAgain": "Erneut sichern",
         "btnCreating": "Erstelle Backup...",
         "progressMessage": "Backup wird erstellt für {{device}}",
         "progressNote": "Dies kann bis zu 10 Minuten dauern...",
@@ -525,6 +526,7 @@
         "changeFrom": "Von:",
         "changeTo": "Zu:",
         "btnApply": "Konfiguration jetzt ändern",
+        "btnApplyAgain": "Konfiguration erneut ändern",
         "btnApplying": "Ändere Konfiguration...",
         "btnShowChanges": "▶ Änderungen anzeigen",
         "btnHideChanges": "▼ Änderungen ausblenden",
@@ -555,6 +557,7 @@
         "domainRequiredTitle": "Diese Domain wird zwingend benötigt, damit Internet-Radio auf Ihrem Gerät weiterhin funktioniert. Sie kann nicht abgewählt werden.",
         "domainRequiredAria": "Pflicht-Domain: wird für Internet-Radio benötigt",
         "btnModify": "Hosts-Datei jetzt ändern",
+        "btnModifyAgain": "Hosts-Datei erneut ändern",
         "btnModifying": "Ändere Hosts-Datei...",
         "errorTitle": "Änderung fehlgeschlagen",
         "successTitle": "Hosts-Datei erfolgreich geändert!",
@@ -570,6 +573,7 @@
         "serverLabel": "NTP-Server:",
         "serverHint": "Zum Beispiel die IP-Adresse Ihres Routers oder ein öffentlicher NTP-Server.",
         "btnPatch": "NTP-Server anwenden",
+        "btnPatchAgain": "NTP-Server erneut anwenden",
         "btnPatching": "Wird angewendet...",
         "errorTitle": "NTP-Patch fehlgeschlagen",
         "successTitle": "NTP-Server aktualisiert!",
@@ -583,16 +587,17 @@
         "rebootMandatoryHint": "Ein Neustart ist erforderlich, damit die Konfigurationsänderungen wirksam werden. Das Gerät muss vor der Überprüfung neu gestartet werden.",
         "btnReboot": "Gerät jetzt neu starten",
         "rebootRebooting": "Neustart-Befehl wird gesendet...",
-        "rebootWaiting": "Gerät startet neu – bitte warten...",
-        "rebootDone": "Neustart abgeschlossen – Gerät sollte wieder erreichbar sein.",
+        "rebootWaitingHint": "Das dauert meist etwa eine Minute, manchmal bis zu zwei. Diese Seite offen lassen.",
+        "btnCheckAgain": "Erneut prüfen",
+        "btnCheckingAgain": "Wird geprüft …",
         "btnRetryReboot": "Erneut versuchen",
         "btnFinalize": "Geräte-Setup abschließen",
         "finalizing": "Gerät wird eingerichtet...",
         "btnRetryFinalize": "Erneut versuchen",
         "finalizeUuid": "Geräte-UUID gesetzt: {{uuid}}",
         "finalizeHouseholdAccount": "Lautsprecher nutzt das gemeinsame OCT-Konto: {{uuid}}",
-        "finalizeSources": "Sources.xml vorhanden",
-        "finalizeSystemConfig": "SystemConfigurationDB.xml vorhanden",
+        "finalizeSources": "Quellen-Datei angelegt (der Lautsprecher hatte keine)",
+        "finalizeSourcesFailed": "Sources.xml konnte nicht geprüft werden",
         "groupSources": "Sources.xml",
         "groupConfig": "Konfiguration",
         "groupHosts": "/etc/hosts",
@@ -633,7 +638,7 @@
         "domainInternetRadio": "Internet-Radio",
         "domainStreaming": "Streaming-Services",
         "allPassedTitle": "Alle Checks bestanden!",
-        "allPassedMessage": "Ihr Gerät ist vollständig konfiguriert und einsatzbereit. Alle System-Checks und DNS-Umleitungen funktionieren korrekt.",
+        "allPassedMessage": "Ihr Gerät ist vollständig konfiguriert und einsatzbereit.",
         "someFailedTitle": "Einige Checks sind fehlgeschlagen",
         "someFailedMessage": "Nicht alle Überprüfungen waren erfolgreich. Prüfen Sie die Ergebnisse oben und versuchen Sie es erneut.",
         "btnSkip": "Trotzdem fortfahren — Gerät wird nicht als konfiguriert markiert",
@@ -645,39 +650,49 @@
         "phaseVerify": "Prüfen",
         "nextDisabled": "Bitte zuerst alle Prüfungen erfolgreich abschließen.",
         "finalizeLanguageSet": "Sprache des Lautsprechers eingestellt (er wacht nicht mehr im Einrichtungsmodus auf)",
-        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose"
+        "finalizeLanguageFailed": "Die Sprache des Lautsprechers konnte nicht eingestellt werden; das geht später in der Gerätediagnose",
+        "resetTitle": "Prüfung beginnt von vorn",
+        "resetBody": "Du hast einen früheren Schritt erneut ausgeführt. Der Lautsprecher wird neu geprüft.",
+        "notChecked": "{{name}}: noch nicht geprüft",
+        "btnStartVerify": "Prüfung starten",
+        "rebootProgress": "Neustart",
+        "rebootBackTitle": "Neustart von „{{name}}“ ist abgeschlossen.",
+        "rebootTimeoutTitle": "Der Lautsprecher antwortet seit 4 Minuten nicht",
+        "rebootTimeoutBody": "Prüfe, ob er Strom hat und mit dem WLAN verbunden ist. Dann erneut prüfen. Nichts wurde zurückgesetzt.",
+        "rebootLocked": "Während des Neustarts nicht möglich.",
+        "pairRestartDone": "Neustart abgeschlossen",
+        "pairingNow": "„{{name}}“ wird an OCT gekoppelt",
+        "paired": "An OCT gekoppelt",
+        "pairHint": "Der Lautsprecher schreibt seine Dateien selbst. OCT schreibt keine Dateien auf ihn.",
+        "pairLocked": "Zurück ist möglich, sobald die Kopplung fertig ist.",
+        "pairedTitle": "„{{name}}“ ist an OCT gekoppelt",
+        "pairedBody": "Der Lautsprecher hat seine Dateien geschrieben."
       },
       "step9": {
-        "title": "Setup abgeschlossen!",
-        "description": "Ihr Gerät wurde erfolgreich konfiguriert und ist einsatzbereit.",
-        "heroTitle": "Herzlichen Glückwunsch!",
-        "heroMessage": "{{device}} wurde erfolgreich für OpenCloudTouch konfiguriert.",
-        "summaryTitle": "Was wurde erledigt:",
-        "summaryItem1": "USB-Stick mit remote_services vorbereitet",
-        "summaryItem2": "SSH aktiviert",
-        "summaryItem3": "Vollständiges Backup erstellt",
-        "summaryItem4": "Konfigurationsdatei geändert (bmxRegistryUrl)",
-        "summaryItem5": "Hosts-Datei geändert (Domain-Redirects)",
-        "summaryItem6": "Konfiguration getestet und verifiziert",
-        "backupTitle": "Backup-Speicherort:",
-        "backupNote": "Bewahren Sie dieses Backup sicher auf! Sie können damit Ihr Gerät im Notfall wiederherstellen.",
-        "noBackupTitle": "Kein Backup erstellt",
-        "noBackupWarning": "Es wurde kein Backup Ihres Geräts erstellt. Bitte sichern Sie Ihr Gerät manuell, bevor Sie weitere Änderungen vornehmen.",
-        "nextTitle": "Nächste Schritte:",
-        "nextStep1Title": "USB-Stick sicher entfernen",
-        "nextStep1Desc": "Sie können den USB-Stick nun vom Gerät entfernen.",
-        "nextStep2Title": "Internet-Radio nutzen",
-        "nextStep2Desc": "Ihr Gerät kann nun über OpenCloudTouch auf Internet-Radio und Presets zugreifen.",
-        "nextStep3Title": "Weitere Geräte konfigurieren",
-        "nextStep3Desc": "Wiederholen Sie den Wizard für weitere SoundTouch-Geräte.",
-        "btnDone": "Fertig",
-        "supportText": "Probleme oder Fragen?",
-        "supportLink": "Support kontaktieren →",
-        "summaryItem7": "NTP-Server gepatcht ({{server}})"
+        "btnDone": "Zu den Lautsprechern",
+        "notReplacedNoticeTitle": "Zwei Dienste sprechen weiter mit dem Internet",
+        "notReplacedNotice": "Der Sprachassistent Alexa und die Nutzungsstatistik des Lautsprechers laufen unverändert über Server im Internet.",
+        "routerTitle": "Wenn du das nicht willst",
+        "routerBody": "Sperre diese beiden Verbindungen des Lautsprechers im Router (Filter nach Gerät). OCT kann das nicht für dich tun.",
+        "doneTitle": "{{device}} ist eingerichtet",
+        "stateDone": "Erledigt",
+        "stateSkipped": "Übersprungen",
+        "stateTemporary": "Vorübergehend",
+        "stateNotSet": "Nicht gesetzt",
+        "rowSshPermanent": "SSH bleibt dauerhaft aktiv.",
+        "rowSshTemporary": "SSH war nur für die Einrichtung offen und bleibt nicht dauerhaft aktiv.",
+        "rowBackup": "Backup erstellt.",
+        "rowBackupNone": "Kein Backup erstellt.",
+        "rowNtp": "Zeitserver gesetzt ({{server}}).",
+        "rowNtpNone": "Zeitserver nicht gesetzt.",
+        "rowSources": "Quellen-Datei angelegt.",
+        "rowLanguage": "Sprache des Lautsprechers gesetzt.",
+        "rowLanguageNone": "Sprache des Lautsprechers: später in der Gerätediagnose."
       }
     },
-    "trackerCompact": "Schritt {{current}} von {{total}} – {{label}}",
-    "stepAriaSkipped": "Schritt {{id}}: {{label}} — {{description}} – übersprungen"
+    "stepOf": "Schritt {{current}} von {{total}}",
+    "backLocked": "Zurück ist möglich, sobald der Schritt fertig ist.",
+    "repeatCost": "Der Schritt „Prüfung“ beginnt danach von vorn."
   },
   "restore": {
     "steps": {
@@ -688,11 +703,8 @@
       "done": "Fertig"
     },
     "choice": {
-      "title": "Was möchten Sie tun?",
       "setup_title": "Setup-Assistent",
-      "setup_desc": "Gerät für OpenCloudTouch konfigurieren",
-      "restore_title": "Wiederherstellungs-Assistent",
-      "restore_desc": "Alle OCT-Änderungen rückgängig machen und Werkszustand wiederherstellen"
+      "restore_title": "Wiederherstellungs-Assistent"
     },
     "restore_choice": {
       "title": "Wiederherstellungstyp wählen",
@@ -708,21 +720,33 @@
       "scanning": "USB-Stick wird durchsucht...",
       "error": "Scan fehlgeschlagen: {{message}}",
       "no_usb": "Kein USB-Stick erkannt. Bitte USB-Stick einstecken und erneut versuchen.",
-      "found": "Backup gefunden",
       "legacy": "Legacy",
-      "use_backup": "Dieses Backup verwenden"
+      "groupLabel": "Sicherung zum Wiederherstellen",
+      "pickTitle": "Sicherung wählen",
+      "singleTitle": "Sicherung",
+      "newest": "Neueste",
+      "dateOnly": "Nur Datum",
+      "timeNotStored": "Uhrzeit nicht gespeichert",
+      "unusable": "Nicht nutzbar",
+      "usedAsIs": "Diese Sicherung wird verwendet",
+      "preRestore": "Vor einer Wiederherstellung angelegt",
+      "noneUsableTitle": "Keine nutzbare Sicherung",
+      "noneUsable": "Wähle die saubere Wiederherstellung, sie braucht keine Sicherung."
     },
     "execution": {
       "title": "Gerät wird wiederhergestellt",
       "description": "Alle OCT-Änderungen werden rückgängig gemacht...",
       "running": "Wiederherstellung läuft...",
       "error": "Wiederherstellung fehlgeschlagen: {{message}}",
-      "success": "Alle Schritte erfolgreich abgeschlossen! Gesamt: {{time}}s",
       "continue": "Weiter",
       "running_hint": "Dieser Vorgang kann mehrere Minuten dauern (meist 8 bis 9). Lassen Sie diese Seite geöffnet und trennen Sie das Gerät nicht.",
       "running_warning": "Starten Sie das Gerät während der Wiederherstellung nicht neu und trennen Sie es nicht vom Strom.",
       "error_hint": "Gehen Sie zurück und versuchen Sie es erneut.",
-      "failed_title": "Wiederherstellung unvollständig"
+      "failed_title": "Wiederherstellung unvollständig",
+      "doneTitle": "Ergebnis der Wiederherstellung",
+      "doneFromBackup": "Aus der Sicherung vom {{when}}. Beim Zurückgehen wird nichts erneut ausgeführt.",
+      "doneClean": "Beim Zurückgehen wird nichts erneut ausgeführt.",
+      "logSummary": "Protokoll ({{count}})"
     },
     "verification": {
       "title": "Warte auf Gerät",
@@ -737,7 +761,8 @@
       "succeededBackup": "Wiederherstellung bestätigt: Der Lautsprecher ist neu gestartet und antwortet.",
       "failed": "Der Lautsprecher ist nicht wie erwartet zurückgekommen. Strom und Netzwerk prüfen.",
       "unknown": "Es wurde kein Neustart beobachtet, das Ergebnis ist daher unbekannt. Bitte den Lautsprecher selbst prüfen.",
-      "checkNow": "Jetzt prüfen"
+      "checkNow": "Jetzt prüfen",
+      "unknownTitle": "Ergebnis nicht bestätigt"
     },
     "completion": {
       "title": "Wiederherstellung abgeschlossen",
@@ -805,6 +830,7 @@
     "api": {
       "unknown": "Etwas ist schiefgelaufen.",
       "unknownWithCode": "Etwas ist schiefgelaufen (Code: {{code}}).",
+      "zone_master_plays_local": "Die eigene Quelle der Konsole kann nicht mit anderen Lautsprechern geteilt werden.",
       "device_not_found": "Das Gerät wurde nicht gefunden.",
       "device_unreachable": "Das Gerät ist nicht erreichbar. Prüfe, ob es eingeschaltet und mit dem Netzwerk verbunden ist. Die Aktion wurde nicht ausgeführt. Versuche es erneut, sobald es wieder online ist.",
       "not_found": "Die angeforderte Ressource wurde nicht gefunden.",
@@ -814,7 +840,8 @@
       "dlna_server_timeout": "Der Medienserver hat nicht geantwortet. Versuche es erneut.",
       "dlna_server_not_found": "Medienserver nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "dlna_object_not_found": "Der gewählte Eintrag ist nicht mehr auf dem Medienserver.",
-      "dlna_folder_no_audio_first": "Das erste Element in diesem Ordner ist kein Titel. Wähle einen Titel oder einen anderen Ordner."
+      "dlna_folder_no_audio_first": "Das erste Element in diesem Ordner ist kein Titel. Wähle einen Titel oder einen anderen Ordner.",
+      "recent_not_saveable": "Dieser Eintrag kann nicht als Preset gespeichert werden. Spiele ihn erneut ab oder wähle ihn in der Mediathek."
     },
     "loadFailed": "Laden fehlgeschlagen. Bitte erneut versuchen.",
     "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
@@ -895,6 +922,15 @@
     "runningSince": "Läuft seit {{time}}"
   },
   "discovery": {
+    "unreachable": {
+      "title_one": "{{count}} Lautsprecher nicht erreichbar",
+      "title_other": "{{count}} Lautsprecher nicht erreichbar",
+      "hint": "Die Suche lief für alle anderen durch. Prüfe, ob der Lautsprecher an ist und im selben Netzwerk hängt.",
+      "recheck": "{{who}} erneut prüfen",
+      "checking": "Wird geprüft …",
+      "added": "{{who}} wurde hinzugefügt",
+      "stillFailed": "{{who}} antwortet weiterhin nicht"
+    },
     "alreadyRunning": "Gerätesuche läuft bereits. Bitte warten...",
     "failed": "Fehler bei der Gerätesuche. Bitte versuche es erneut.",
     "noDevicesNetwork": "Keine Geräte gefunden. Prüfe ob deine Geräte eingeschaltet und im gleichen Netzwerk sind.",
@@ -919,15 +955,6 @@
     "helpManualAdd": "Füge Geräte-IPs manuell hinzu",
     "helpSetupWizard": "Folge dem Setup-Assistenten für eine Schritt-für-Schritt Anleitung",
     "deviceSaved": "Gespeichert"
-  },
-  "setupBadge": {
-    "unknown": "Gerät einrichten",
-    "unconfigured": "Setup erforderlich — Klicken zum Konfigurieren",
-    "configured": "Gerät konfiguriert",
-    "pending": "Setup läuft...",
-    "failed": "Setup fehlgeschlagen — Klicken zum Wiederholen",
-    "outdated": "Gerät zeigt auf alte OCT-Instanz — Klicken zum Aktualisieren",
-    "offline": "Gerät nicht erreichbar"
   },
   "statusBadge": {
     "unconfigured": "Nicht konfiguriert",
@@ -976,13 +1003,13 @@
       "export": "Bericht exportieren",
       "nextStep": "Nächster Schritt",
       "impact": "Auswirkung",
-      "collectedAt": "Geprüft {{time}}",
+      "collectedAt": "Geprüft {{when}}",
       "listLabel": "Ergebnisse der Geräteprüfung",
       "unknownImpact": "Nicht bekannt.",
       "unknownNext": "Erneut prüfen, sobald der Lautsprecher erreichbar ist.",
       "status": {
-        "ok": "OK",
-        "warning": "Warnung",
+        "ok": "In Ordnung",
+        "warning": "Hinweis",
         "problem": "Problem",
         "unknown": "Unbekannt"
       },
@@ -990,7 +1017,20 @@
       "setLanguageTitle": "Sprache des Lautsprechers einstellen?",
       "setLanguageMessage": "Der Lautsprecher bekommt die Sprache dieser Seite. Danach wacht er mit seiner letzten Quelle auf statt im Einrichtungsmodus. Eine bereits eingestellte Sprache wird nicht geändert.",
       "setLanguageDone": "Sprache eingestellt. Der Lautsprecher wacht jetzt mit seiner letzten Quelle auf.",
-      "setLanguageFailed": "Die Sprache konnte nicht eingestellt werden. Prüfe, ob der Lautsprecher erreichbar ist, und versuche es erneut."
+      "setLanguageFailed": "Die Sprache konnte nicht eingestellt werden. Prüfe, ob der Lautsprecher erreichbar ist, und versuche es erneut.",
+      "readOnly": "Die Prüfung liest nur und ändert nichts am Lautsprecher. Sie repariert nichts von selbst.",
+      "exportHint": "Der Bericht enthält keine IP-Adressen, Seriennummern oder Konto-IDs.",
+      "topic": {
+        "reachable": "Erreichbarkeit",
+        "identity": "Identität",
+        "firmware": "Firmware",
+        "marge": "Dienst-Adresse",
+        "account": "Kopplung an OCT",
+        "network": "Netzwerk",
+        "services": "Dienste",
+        "device_error": "Letzter Fehler des Lautsprechers",
+        "language": "Sprache"
+      }
     },
     "finding": {
       "reachable": {
@@ -1143,7 +1183,8 @@
           "title": "Sprache des Lautsprechers nicht gelesen"
         }
       }
-    }
+    },
+    "loadError": "Die Diagnose konnte nicht geladen werden. Es wurde nichts verändert."
   },
   "deviceRename": {
     "clickToEdit": "Klicken zum Umbenennen",
@@ -1195,10 +1236,40 @@
         "title": "Ordner kann nicht als Ganzes abgespielt werden",
         "body": "Dieser Ordner kann nicht als Ganzes abgespielt werden: Sein erstes Element ist kein Titel. Wähle einen Ordner, der mit Titeln beginnt."
       },
+      "fileMissing": {
+        "title": "Datei nicht auf dem Medienserver",
+        "body": "Der Medienserver hat diese Datei nicht mehr. Vielleicht wurde sie verschoben, umbenannt oder gelöscht. Aktualisiere die Bibliothek oder wähle ein anderes Element."
+      },
+      "serverNoAnswer": {
+        "title": "Medienserver antwortet nicht",
+        "body": "Der Medienserver hat die Anfrage angenommen, aber keine Musik gesendet. Prüfe, ob der Server läuft und nicht überlastet ist, und versuche es erneut."
+      },
+      "brokenFile": {
+        "title": "Datei kann nicht abgespielt werden",
+        "body": "Diese Datei scheint beschädigt oder unvollständig zu sein. Wähle eine andere Datei oder ersetze sie auf dem Medienserver."
+      },
+      "busy": {
+        "title": "Lautsprecher beschäftigt",
+        "body": "Der Lautsprecher konnte die Anfrage gerade nicht verarbeiten. Warte einen Moment und versuche es erneut."
+      },
+      "underrun": {
+        "title": "Wiedergabe stockt",
+        "body": "Die Musik kam zu langsam an, deshalb hat der Lautsprecher gestoppt. Prüfe das Netzwerk und die Quelle und versuche es erneut."
+      },
+      "badPlaylist": {
+        "title": "Stream-Adresse nicht nutzbar",
+        "body": "Der Lautsprecher konnte die Playlist hinter dieser Stream-Adresse nicht lesen. Wähle einen anderen Stream dieses Senders."
+      },
+      "serverLost": {
+        "title": "Medienserver nicht mehr erreichbar",
+        "body": "Der Medienserver ist nicht mehr erreichbar, deshalb wurde die Wiedergabe gestoppt. Prüfe, ob der Server läuft und im selben Netzwerk ist, und starte die Musik erneut."
+      },
       "generic": {
         "title": "Wiedergabe konnte nicht starten",
         "body": "Der Lautsprecher konnte dieses Element nicht abspielen. Versuche es erneut oder wähle ein anderes."
-      }
+      },
+      "error": "Fehler",
+      "warning": "Warnung"
     }
   },
   "device": {
@@ -1209,17 +1280,33 @@
     "slaveHint": "Die Quelle bestimmt der Master {{master}}.",
     "standbyTitle": "Standby",
     "standbyHint": "Gerät im Standby. Einschalten, um Musik zu hören.",
-    "noControl": "Die Wiedergabe wird am angeschlossenen Gerät gesteuert.",
+    "inert": {
+      "aux": "AUX: Die Wiedergabe-Tasten haben hier keine Wirkung. Steuere das Gerät am AUX-Eingang.",
+      "bluetooth": "Bluetooth: Die Wiedergabe-Tasten haben hier keine Wirkung. Steuere das Gerät am Telefon."
+    },
     "presetPlay": "Preset {{n}} abspielen: {{name}}",
     "presetPause": "Preset {{n}} pausieren: {{name}}",
     "presetChange": "Sender für Preset {{n}} ändern",
     "prRunning": "Läuft",
     "prPaused": "Pausiert",
     "prStarting": "Startet…",
+    "prBuffering": "Puffert…",
     "prFailed": "Start fehlgeschlagen",
     "presetStarted": "{{name}} spielt (Preset {{n}})",
     "recentStarted": "{{name}} spielt",
     "nothingToPlay": "Noch nichts zuletzt gespielt. Starte ein Preset, dann setzt Play hier fort.",
+    "recentsTitle": "Zuletzt gespielt",
+    "recentsCount": "{{shown}} von {{limit}}",
+    "recentsMore": "Mehr anzeigen",
+    "recentsEmpty": "Noch nichts gespielt.",
+    "recentsEmptyHint": "Sender und Titel, die dieser Lautsprecher spielt, erscheinen hier.",
+    "recentsLoadFailed": "Verlauf nicht geladen",
+    "recentsLoadFailedText": "Die Liste ist unverändert auf dem Server. Prüfe die Verbindung und versuche es erneut.",
+    "recentsKeepHint": "Pro Lautsprecher bleiben die letzten {{limit}} Einträge. Ältere werden ersetzt.",
+    "recentsAllShown": "Das sind alle Einträge. Neue Wiedergaben ersetzen die ältesten.",
+    "recentsSourceRadio": "Internetradio",
+    "recentsToday": "Heute, {{time}}",
+    "recentsYesterday": "Gestern, {{time}}",
     "presetPausedAnn": "{{name}} pausiert",
     "presetFailedAnn": "Preset {{n}} ({{name}}) konnte nicht gestartet werden. Tippe erneut, um es nochmal zu versuchen.",
     "noPresetToStart": "Es ist noch kein Preset gespeichert. Weise zuerst einem Preset einen Sender zu.",
@@ -1374,6 +1461,8 @@
       "enableUnavailable": "{{name}} ist nicht verfügbar. Prüfe, ob der Server eingeschaltet und erreichbar ist, und versuche es erneut.",
       "enableFailed": "{{name}} konnte nicht eingerichtet werden. Versuche es erneut.",
       "enableNoAccount": "{{name}} konnte nicht eingerichtet werden: Der Lautsprecher hat noch kein OpenCloudTouch-Konto. Schließe zuerst die Einrichtung des Lautsprechers ab.",
+      "noAccountTitle": "Lautsprecher ist nicht eingerichtet",
+      "noAccountText": "Medienserver gibt es erst nach der Einrichtung. Danach stehen die Server des Haushalts automatisch bereit.",
       "empty": "Keine Medienserver gefunden",
       "emptyText": "Stelle sicher, dass in deinem Netzwerk ein DLNA-Medienserver läuft.",
       "rescan": "Erneut suchen",
@@ -1389,7 +1478,9 @@
       "removeAnyway": "Trotzdem entfernen",
       "removeFailed": "Der Server konnte nicht entfernt werden. Versuche es erneut.",
       "hidden": "Ausgeblendete Medienserver: {{count}}",
-      "hiddenManage": "In den Einstellungen anzeigen"
+      "hiddenManage": "In den Einstellungen anzeigen",
+      "pending": "Ausstehend",
+      "unavailableHint": "Prüfe, ob der Server eingeschaltet und erreichbar ist."
     },
     "browser": {
       "unplayable": "Auf dem Lautsprecher nicht abspielbar",
@@ -1400,18 +1491,22 @@
       "filterLabel": "Diesen Ordner filtern",
       "noMatches": "Keine Einträge passen zum Filter.",
       "loadMore": "Mehr laden",
-      "select": "Auswählen",
-      "selectLabel": "{{title}} auswählen",
-      "selectFolderLabel": "Ganzen Ordner {{title}} auswählen",
-      "wholeFolder": "Ganzer Ordner als Preset",
-      "wholeFolderPlay": "Ganzer Ordner",
+      "wholeFolder": "Ganzer Ordner",
       "folderContents": "Inhalt",
       "openLabel": "Ordner {{title}} öffnen",
       "retry": "Erneut versuchen",
       "error": "Der Ordner konnte nicht geladen werden.",
       "serverNotFound": "Server nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "serverTimeout": "Der Server hat nicht geantwortet. Versuche es erneut.",
-      "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt."
+      "objectGone": "Dieser Ordner existiert nicht mehr. Die oberste Ebene wird angezeigt.",
+      "flacNotice": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Wandle den Titel auf dem Medienserver um oder wähle einen anderen.",
+      "onlyHiResFlac": "Nur Hi-Res-FLAC",
+      "onlyHiResFlacWhy": "Hi-Res-FLAC (über 16 Bit/48 kHz) spielt der Lautsprecher nicht ab.",
+      "loaded": "{{loaded}} von {{total}} Einträgen geladen",
+      "trackCount_one": "{{count}} Titel",
+      "trackCount_other": "{{count}} Titel",
+      "entryCount_one": "{{count}} Eintrag",
+      "entryCount_other": "{{count}} Einträge"
     },
     "search": {
       "clear": "Suchfeld leeren",
@@ -1423,12 +1518,13 @@
       },
       "minLength": "Mindestens 2 Zeichen eingeben.",
       "searching": "Suche läuft",
-      "results": "Treffer: {{count}}",
+      "results": "Treffer für „{{term}}“: {{count}}",
       "noResults": "Keine Treffer.",
       "error": "Die Suche ist fehlgeschlagen.",
       "unsupported": "Dieser Server bietet keine Suche an. Das Feld filtert den offenen Ordner.",
       "moreHits": "Mehr Treffer vorhanden – Suche verfeinern.",
       "partial": "Nicht alle Felder haben rechtzeitig geantwortet.",
+      "back": "Suchergebnisse",
       "off": {
         "title": "Bibliothekssuche ist ausgeschaltet",
         "autoSlow": "Keine Antwort innerhalb von {{seconds}} Sekunden beim Test am {{date}}. Das Feld filtert den offenen Ordner.",
@@ -1437,10 +1533,12 @@
         "user": "Du hast sie in den Einstellungen ausgeschaltet. Das Feld filtert den offenen Ordner.",
         "link": "In den Einstellungen ändern"
       },
-      "unsupportedTitle": "Keine Suche verfügbar"
+      "unsupportedTitle": "Keine Suche verfügbar",
+      "up": "Eine Ebene hoch",
+      "lastOpened": "Zuletzt geöffnet"
     },
     "album": {
-      "open": "Albumansicht öffnen"
+      "open": "Zu allen Alben"
     },
     "pane": {
       "tab": "DLNA",
@@ -1453,7 +1551,6 @@
     "save": {
       "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem speichern?",
       "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem speichern?",
-      "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht gespeichert werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
       "saveAnyway": "Trotzdem speichern",
       "chooseAnother": "Etwas anderes wählen",
       "saving": "Wird auf Preset {{number}} gespeichert …"
@@ -1463,10 +1560,13 @@
     "play": "Abspielen",
     "playLabel": "{{title}} abspielen",
     "starting": "Wird auf {{device}} gestartet …",
+    "buffering": "{{device}} puffert …",
     "nowPlayingOn": "Spielt auf {{device}}",
     "failedTitle": "Wiedergabe nicht möglich",
     "failedText": "Der Lautsprecher konnte das nicht abspielen.",
     "failedFormat": "Der Lautsprecher kann dieses Format nicht abspielen. Wandle die Datei auf dem Medienserver in 16 Bit/48 kHz oder weniger um.",
+    "failedDlna": "Der Lautsprecher konnte das nicht vom Medienserver laden. Andere Ordner und Titel funktionieren eventuell trotzdem.",
+    "failedServerData": "Der Medienserver liefert für diesen Ordner Daten, die der Lautsprecher nicht lesen kann (ungültiges XML). Prüfe die Titelangaben auf dem Server, zum Beispiel Anführungszeichen.",
     "notSetUp": "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.",
     "failedBadge": "Fehlgeschlagen",
     "idleHint": "Abspielen ändert keine Presets.",
@@ -1476,13 +1576,15 @@
     "playAnyway": "Trotzdem abspielen",
     "noAudioFirst": "Das erste Element in diesem Ordner ist kein Titel (zum Beispiel ein Coverbild). Der Lautsprecher kann es eventuell nicht abspielen. Trotzdem abspielen?",
     "subfolderFirst": "Das erste Element in diesem Ordner ist ein Unterordner, kein Titel. Der Lautsprecher kann den Ordner eventuell nicht abspielen. Trotzdem abspielen?",
-    "unsupportedFlac": "Der Lautsprecher spielt FLAC nur in 8 oder 16 Bit Stereo bis 48 kHz ab. Dieser Titel ist anders und kann daher nicht abgespielt werden; wandle ihn auf dem Medienserver um oder wähle einen anderen Titel.",
-    "saveAsPreset": "Als Preset speichern",
-    "saveLabel": "{{title}} als Preset speichern",
+    "saveLabel": "„{{title}}“ als Preset speichern",
     "pickSlot": "Preset wählen",
     "slotEmpty": "Leer",
     "slotOverwrite": "Wird überschrieben",
-    "streamNameHint": "Nur zum Speichern nötig. Zum Abspielen reicht die URL."
+    "streamNameHint": "Nur zum Speichern nötig. Zum Abspielen reicht die URL.",
+    "save": "Speichern",
+    "saveToLabel": "„{{title}}“ in Preset {{number}} speichern",
+    "saveFolderLabel": "Ganzen Ordner „{{title}}“ als Preset speichern",
+    "saveFolderToLabel": "Ganzen Ordner „{{title}}“ in Preset {{number}} speichern"
   },
   "emergency": {
     "title": "Notfall-Wiederherstellung",
@@ -1518,15 +1620,14 @@
   },
   "sleepTimer": {
     "zoneMember": "Dieser Lautsprecher folgt dem Timer des Zonen-Masters.",
-    "zone": "(Zone: {{count}} Lautsprecher)",
-    "fading": "– wird leiser"
+    "zone": "Gilt für die ganze Gruppe ({{count}} Lautsprecher).",
+    "fading": "Die Lautstärke sinkt. Gelben Timer „Leiser“ antippen, dann „Abbrechen“ – die Lautstärke kommt zurück."
   },
   "backups": {
     "title": "Sicherungen auf dem OCT-Server",
     "intro": "OCT kann die Einstellungen eines Lautsprechers auf dem Server sichern.",
     "linkHint": "Sicherungen auf dem OCT-Server",
     "create": "Jetzt sichern",
-    "createHint": "Ein Backup enthält Musikdienst-Logins und bleibt auf dem Server.",
     "created": "Sicherung erstellt.",
     "none": "Noch keine Sicherung.",
     "loading": "Wird geladen …",
@@ -1536,30 +1637,54 @@
     "restoreWarning": "Der Lautsprecher bekommt die Dienstadressen und Netzwerkdateien aus dieser Sicherung zurück und startet neu (etwa 2 Minuten). Presets und Konto auf dem Lautsprecher bleiben, wie sie sind.",
     "restored": "Wiederhergestellt; der Lautsprecher startet neu.",
     "restoreFailed": "Wiederherstellung fehlgeschlagen; am Lautsprecher wurde nichts neu gestartet.",
+    "restart": {
+      "title": "{{name}} wird wiederhergestellt",
+      "written": "Sicherung wurde zurückgeschrieben",
+      "wasGone": "Lautsprecher hat neu gestartet",
+      "waitGone": "Warte auf den Neustart des Lautsprechers …",
+      "waitBack": "Warte, bis er wieder verbunden ist …",
+      "thenBack": "Danach muss er wieder antworten",
+      "hint": "Erfolg wird erst gemeldet, wenn der Lautsprecher neu gestartet hat und wieder antwortet. Lass diese Seite offen und trenne den Lautsprecher nicht vom Strom.",
+      "backTitle": "{{name}} ist wieder da",
+      "backBody": "Sicherung vom {{when}} zurückgespielt. Der Lautsprecher hat neu gestartet.",
+      "timeoutTitle": "{{name}} antwortet nach 4 Minuten nicht",
+      "timeoutBody": "Ob die Wiederherstellung gewirkt hat, ist unbekannt. Prüfe, ob der Lautsprecher an und im Netzwerk ist, und prüfe dann erneut.",
+      "checkAgain": "Erneut prüfen",
+      "checking": "Wird geprüft …"
+    },
     "delete": "Löschen",
     "deleteTitle": "Sicherung löschen?",
     "deleteWarning": "Diese Sicherung wird vom Server gelöscht.",
-    "deleted": "Sicherung gelöscht."
+    "deleted": "Sicherung gelöscht.",
+    "loadError": "Die Sicherungen konnten nicht geladen werden. Gespeicherte Sicherungen sind unverändert.",
+    "keepHint": "OCT behält die neuesten {{count}} Sicherungen pro Lautsprecher.",
+    "keepFull": "Die Liste ist voll: Beim Sichern wird die älteste gelöscht.",
+    "newest": "Neueste",
+    "noDownloadTitle": "Kein Download",
+    "noDownload": "Sicherungen enthalten Anmeldungen bei Musikdiensten. Sie bleiben auf dem OCT-Server und lassen sich nur hier zurückspielen.",
+    "deleteAria": "Sicherung {{when}} löschen",
+    "creating": "Sichere {{name}} …",
+    "createTitle": "Neue Sicherung anlegen?",
+    "createFull": "Es bleiben {{count}} Sicherungen. Die älteste wird dabei gelöscht: {{when}}.",
+    "createAndDelete": "Sichern und älteste löschen",
+    "target": "{{when}} · {{name}}"
   },
   "alarms": {
     "title": "Wecker",
-    "intro": "Weckt einen Lautsprecher zur Weckzeit mit einem Preset.",
-    "needsOct": "Wecker klingeln nur, solange OCT läuft.",
+    "intro": "Weckt einen oder mehrere Lautsprecher zur Weckzeit mit einem Preset.",
+    "needsOct": "Wecker spielen nur, solange OCT läuft.",
     "timeZone": "Weckzeiten gelten in deiner Zeitzone ({{zone}}).",
     "serverTime": "Richtet sich noch nach der Zeitzone des OCT-Servers ({{zone}}). Für deine Zeitzone: bearbeiten und speichern.",
     "loading": "Wecker werden geladen …",
     "none": "Noch kein Wecker.",
     "add": "Wecker hinzufügen",
-    "speaker": "Lautsprecher",
     "time": "Uhrzeit",
     "hour": "Stunde",
     "minute": "Minute",
     "days": "Wochentage",
-    "daysHint": "Keinen Tag gewählt: einmalig, danach schaltet sich der Wecker aus.",
     "preset": "Preset",
     "presetN": "Preset {{n}}",
     "save": "Speichern",
-    "once": "einmalig",
     "enabled": "Wecker aktiv",
     "enabledHint": {
       "on": "Weckt den Lautsprecher zu dieser Zeit, mit seiner eigenen Lautstärke.",
@@ -1567,48 +1692,90 @@
     },
     "edit": "Bearbeiten",
     "editAria": "Wecker {{time}} bearbeiten",
-    "delete": "Löschen",
-    "deleteAria": "Wecker {{time}} löschen",
-    "deleteTitle": "Wecker löschen?",
-    "deleteWarning": "Der Wecker um {{time}} wird gelöscht.",
+    "deleteTitle": "Wecker {{time}} löschen?",
+    "deleteWarning": "{{when}}, {{preset}} auf {{device}}. Der Wecker spielt danach nicht mehr.",
     "saved": "Wecker gespeichert.",
     "deleted": "Wecker gelöscht.",
     "switchedOn": "Wecker eingeschaltet.",
     "switchedOff": "Wecker ausgeschaltet.",
     "result": {
-      "never": "Noch nicht geklingelt",
+      "never": "Noch nicht gespielt",
       "running": "Klingelt gerade (seit {{when}})",
       "played": "Zuletzt {{when}}: gespielt",
       "no_playback": "Zuletzt {{when}}: nichts gespielt (Preset leer?)",
-      "failed": "Zuletzt {{when}}: fehlgeschlagen (Lautsprecher nicht erreichbar?)"
+      "failed": "Zuletzt {{when}}: fehlgeschlagen (Lautsprecher nicht erreichbar?)",
+      "perDevice": "Zuletzt {{when}}: {{details}}",
+      "partial": "Zuletzt {{when}}: teilweise gespielt"
     },
-    "duration": "Dauer (danach aus)",
-    "unlimited": "Unbegrenzt",
-    "durationHint": "Nach dieser Zeit geht der Lautsprecher in den Standby.",
-    "durationHintNone": "Der Lautsprecher spielt weiter, bis er ausgeschaltet wird.",
-    "raiseVolume": "Lautstärke langsam erhöhen",
-    "raiseVolumeHint": "Startet leise und steigt bis zur eigenen Lautstärke des Lautsprechers.",
+    "durationHint": "Nach {{n}} Min. in den Standby.",
+    "durationHintNone": "Spielt, bis du ihn ausschaltest.",
+    "raiseVolume": "Langsam lauter",
+    "raiseVolumeHint": "Startet leise, steigt auf die eigene Lautstärke.",
     "playsFor": "spielt {{minutes}} Min.",
-    "playsUnlimited": "spielt bis zum Ausschalten"
+    "playsUnlimited": "spielt bis zum Ausschalten",
+    "loadError": "Die Wecker konnten nicht geladen werden. Gespeicherte Wecker sind unverändert.",
+    "repeat": "Wiederholen",
+    "repeatOnce": "Einmalig",
+    "onceTag": "Einmalig · {{date}}",
+    "daysRequired": "Wähle mindestens einen Tag.",
+    "newTitle": "Neuer Wecker",
+    "editTitle": "Wecker bearbeiten",
+    "raiseVolumeOff": "Sofort mit Lautstärke des Lautsprechers",
+    "deleteAlarm": "Wecker löschen",
+    "deleteConfirm": "Löschen",
+    "speakers": "Lautsprecher",
+    "noSpeaker": "Keiner gewählt",
+    "speakerRequired": "Wähle mindestens einen Lautsprecher.",
+    "offline": "Offline",
+    "offlineHint": "{{name}} spielt nur, wenn er zur Weckzeit erreichbar ist.",
+    "repeatChoice": {
+      "once": "Einmalig",
+      "workdays": "Werktags",
+      "weekend": "Wochenende",
+      "daily": "Täglich",
+      "custom": "Eigene Tage"
+    },
+    "onceShort": "{{date}}, dann aus",
+    "presetNo": "Nr. {{n}}",
+    "presetNoPerDevice": "Nr. {{n}} · je Gerät",
+    "presetNoNamed": "Nr. {{n}} · {{station}}",
+    "presetPerDevice": "Preset Nr. {{n}} · je Gerät",
+    "presetPerDeviceHint": "Jeder Lautsprecher spielt sein eigenes Preset dieser Nummer.",
+    "slotEmpty": "leer",
+    "stationOn": "{{name}}: {{station}}",
+    "turnOffAfter": "Ausschalten nach (Min.)",
+    "never": "Nie",
+    "minutesShort": "{{n}} Min.",
+    "raiseVolumeHintOff": "Startet sofort mit der eigenen Lautstärke.",
+    "saving": "Speichert …",
+    "missing": "Diesen Wecker gibt es nicht mehr.",
+    "deviceResult": {
+      "played": "{{name}} gespielt",
+      "no_playback": "{{name}} ohne Wiedergabe",
+      "failed": "{{name}} nicht erreichbar"
+    }
   },
   "timer": {
     "title": "Timer",
-    "sleep": "Aus-Timer",
-    "wake": "Ein-Timer",
-    "offIn": "Aus in {{time}}",
+    "sleep": "Sleep-Timer",
+    "wake": "Wake-Timer",
+    "offIn": "Schläft in {{time}}",
     "onAt": "An um {{time}}",
-    "stop": "Beenden",
+    "stop": "Abbrechen",
     "remove": "Löschen",
     "start": "Start",
-    "close": "Schließen",
     "extend": "+15 Minuten",
     "minutes": "{{value}} Min.",
     "hours": "{{value}} Std.",
     "minusMinutes": "−{{value}} Min.",
     "plusMinutes": "+{{value}} Min.",
-    "customDuration": "Eigene Dauer",
-    "timeOfDay": "Uhrzeit",
-    "alarmsLink": "Täglich? Wecker einrichten"
+    "alarmsLink": "Täglich? Wecker einrichten",
+    "fadingPill": "Leiser · {{time}}",
+    "sleepLegend": "Ausschalten in",
+    "wakeLegend": "Einschalten in",
+    "sleepEndsAt": "Schaltet um {{time}} aus, in {{duration}}",
+    "wakeStartsAt": "Schaltet um {{time}} ein, in {{duration}}",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min."
   },
   "connection": {
     "reconnectingTitle": "Verbindung zu OCT unterbrochen",
@@ -1618,5 +1785,173 @@
     "connectNow": "Jetzt verbinden",
     "offlineTitle": "Dieses Gerät ist offline",
     "offlineHint": "Kein Netzwerk. Die Seite verbindet sich von selbst, sobald es wieder da ist. Angezeigte Zustände können veraltet sein."
+  },
+  "deviceMenu": {
+    "gear": "Einstellungen",
+    "gearWithStatus": "Einstellungen – {{status}}",
+    "label": "Einstellungen für {{name}}",
+    "back": "Zurück zu {{name}}",
+    "backUnnamed": "Zurück zum Lautsprecher",
+    "setup": "Einrichtung starten",
+    "setupAgain": "Erneut einrichten",
+    "settings": "Lautsprecher-Einstellungen",
+    "restore": "Wiederherstellen",
+    "diagnosis": "Diagnose",
+    "restart": "Neu starten",
+    "status": {
+      "unknown": {
+        "title": "Status unbekannt",
+        "text": "OCT weiß noch nicht, ob der Lautsprecher eingerichtet ist."
+      },
+      "unconfigured": {
+        "title": "Einrichtung nötig",
+        "text": "Der Lautsprecher nutzt OCT noch nicht."
+      },
+      "configured": {
+        "title": "Eingerichtet",
+        "text": "Verbunden mit diesem OCT."
+      },
+      "pending": {
+        "title": "Einrichtung läuft",
+        "text": "Die Einrichtung ist noch nicht fertig."
+      },
+      "failed": {
+        "title": "Einrichtung fehlgeschlagen",
+        "text": "Starte die Einrichtung noch einmal."
+      },
+      "outdated": {
+        "title": "Zeigt auf alten Server",
+        "text": "Der Lautsprecher ist mit einem anderen OCT verbunden."
+      },
+      "offline": {
+        "title": "Nicht erreichbar",
+        "text": "Der Lautsprecher antwortet gerade nicht."
+      }
+    }
+  },
+  "speakerSettings": {
+    "title": "Lautsprecher-Einstellungen",
+    "loading": "Lese die Einstellungen des Lautsprechers …",
+    "loadError": "Die Einstellungen ließen sich nicht lesen.",
+    "loadUnreachable": "Der Lautsprecher antwortet nicht. Seine Einstellungen lassen sich erst lesen, wenn er wieder erreichbar ist.",
+    "loadNotFound": "OCT kennt diesen Lautsprecher nicht.",
+    "offline": {
+      "title": "Lautsprecher antwortet nicht",
+      "text": "Einstellungen lassen sich erst ändern, wenn er wieder erreichbar ist."
+    },
+    "group": {
+      "speaker": "Lautsprecher",
+      "clock": "Uhr",
+      "sound": "Klang",
+      "bluetooth": "Bluetooth"
+    },
+    "on": "An",
+    "off": "Aus",
+    "save": "Speichern",
+    "saving": "Wird gespeichert …",
+    "saved": "Gespeichert",
+    "decrease": "{{label}} verringern",
+    "increase": "{{label}} erhöhen",
+    "name": {
+      "label": "Name",
+      "hint": "So heißt der Lautsprecher in OCT und in Apps"
+    },
+    "language": {
+      "label": "Sprache",
+      "hint": "Für Ansagen und Anzeige am Lautsprecher",
+      "notSet": "Nicht eingestellt"
+    },
+    "autoStandby": {
+      "label": "Automatisch ausschalten",
+      "hintOn": "Schaltet sich nach 20 Minuten Stille aus.",
+      "hintOff": "Bleibt an, bis du ihn ausschaltest."
+    },
+    "clock": {
+      "display": "Uhrzeit anzeigen",
+      "displayHintOn": "Das Display zeigt im Standby die Uhrzeit.",
+      "displayHintOff": "Das Display bleibt im Standby dunkel.",
+      "format": "Zeitformat",
+      "formatHint": "Für die Uhr im Display",
+      "format24": "24 h",
+      "format12": "12 h",
+      "time": "Uhrzeit am Lautsprecher",
+      "timeHint": "Stellt der Lautsprecher selbst über das Internet.",
+      "timeUnknown": "Nicht lesbar"
+    },
+    "level": {
+      "bass": {
+        "label": "Bass",
+        "hint": "Wirkt sofort, auf allen Quellen"
+      },
+      "tone_bass": {
+        "label": "Bass",
+        "hint": "Tiefen der Soundbar"
+      },
+      "treble": {
+        "label": "Höhen",
+        "hint": "Wirkt sofort, auf allen Quellen"
+      },
+      "balance": {
+        "label": "Balance",
+        "hint": "Minus: mehr links, Plus: mehr rechts"
+      },
+      "center_level": {
+        "label": "Center-Lautsprecher",
+        "hint": "Lautstärke der Stimmen in der Mitte"
+      },
+      "surround_level": {
+        "label": "Surround-Lautsprecher",
+        "hint": "Lautstärke der hinteren Lautsprecher"
+      }
+    },
+    "audioMode": {
+      "label": "Klangmodus",
+      "hint": "Dialog macht Stimmen deutlicher",
+      "normal": "Normal",
+      "dialog": "Dialog"
+    },
+    "bluetooth": {
+      "pair": "Neues Gerät koppeln",
+      "pairHint": "Macht den Lautsprecher für ein neues Gerät sichtbar.",
+      "pairActive": "Kopplungsmodus ist an.",
+      "pairButton": "Koppeln starten",
+      "pairing": "Wird gestartet …",
+      "pairStarted": "Der Lautsprecher ist jetzt sichtbar. Wähle ihn in den Bluetooth-Einstellungen deines Geräts aus.",
+      "clear": "Gekoppelte Geräte",
+      "clearHint": "Löscht alle gekoppelten Geräte",
+      "clearButton": "Liste löschen",
+      "clearing": "Wird gelöscht …",
+      "confirmTitle": "Liste löschen bestätigen",
+      "confirmText": "Alle gekoppelten Geräte löschen? Sie müssen danach neu gekoppelt werden.",
+      "confirmButton": "Löschen",
+      "cleared": "Liste gelöscht. Geräte müssen neu gekoppelt werden."
+    },
+    "error": {
+      "unreachable": "Lautsprecher antwortet nicht. Der alte Wert bleibt.",
+      "notApplied": "Der Lautsprecher hat den Wert nicht übernommen. Der alte Wert bleibt.",
+      "unsupported": "Dieser Lautsprecher kann das nicht.",
+      "invalid": "Diesen Wert nimmt der Lautsprecher nicht an.",
+      "failed": "Nicht gespeichert. Der alte Wert bleibt."
+    },
+    "probed": "Unterstützte Einstellungen geprüft am {{date}}",
+    "probeAgain": "Erneut prüfen",
+    "probing": "Wird geprüft …",
+    "probeFailed": "Prüfung fehlgeschlagen. Die bisherige Liste bleibt."
+  },
+  "restartPage": {
+    "title": "Neu starten",
+    "question": "{{name}} neu starten?",
+    "consequence": "Die Musik stoppt, bis der Lautsprecher wieder da ist. Das dauert etwa ein bis zwei Minuten.",
+    "confirm": "Neu starten",
+    "sending": "Wird gesendet …",
+    "waitingTitle": "Startet neu …",
+    "waitingText": "Warte, bis der Lautsprecher wieder antwortet. Das dauert etwa ein bis zwei Minuten.",
+    "doneTitle": "Wieder da",
+    "doneText": "Der Lautsprecher ist neu gestartet und antwortet wieder.",
+    "timeoutTitle": "Ergebnis unbekannt",
+    "timeoutText": "Der Lautsprecher antwortet nach 4 Minuten noch nicht. Prüfe Strom und WLAN.",
+    "errorTitle": "Neustart nicht gesendet",
+    "errorText": "Der Lautsprecher läuft unverändert weiter.",
+    "backToDevice": "Zurück zu {{name}}"
   }
 }

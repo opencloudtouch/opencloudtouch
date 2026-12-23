@@ -20,12 +20,21 @@ describe("DLNA media server list", () => {
     cy.visit("/welcome");
     cy.get('[data-test="discover-button"]').click();
     cy.waitForDevices();
+    // Presets other specs left on the speaker would block removing a server (slots affected).
+    cy.request(`${apiUrl}/devices`).then((response) => {
+      const deviceId = response.body.devices[0].device_id;
+      cy.request("GET", `${apiUrl}/presets/${deviceId}`).then((presets) => {
+        presets.body.forEach((p: { preset_number: number }) =>
+          cy.request("DELETE", `${apiUrl}/presets/${deviceId}/${p.preset_number}`)
+        );
+      });
+    });
   });
 
   const openDialog = (slot: number) => {
     cy.visit("/");
     cy.get(`[data-testid="preset-empty-${slot}"]`, { timeout: 15000 }).click();
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.chooseSource("dlna-mode");
   };
 
   /** Registers the Mock Media Server on the speaker so the quick list (discover=false) has it. */
@@ -58,6 +67,8 @@ describe("DLNA media server list", () => {
     openDialog(2);
     cy.contains("output.dsl-loading", "Searching for more media servers").should("be.visible");
     cy.get(`button[aria-label="Open ${MOCK}"]`).should("be.enabled");
+    // The card carries a state tag with an icon next to the word.
+    row(MOCK).find(".dsl-state.ui-badge svg").should("exist");
     cy.get(".dsl-loading", { timeout: 15000 }).should("not.exist");
     cy.get(`button[aria-label="Open ${MOCK}"]`).click();
     cy.get(".dlb-list", { timeout: 15000 }).should("exist");

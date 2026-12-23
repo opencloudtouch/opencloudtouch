@@ -434,3 +434,38 @@ class TestOpenAPISchemaCoverage:
         assert (
             "target_addr" in properties
         ), "target_addr field missing from HostsModifyRequest schema"
+
+
+class TestDlnaBrowseContract:
+    """The DLNA browse items document what the source picker renders."""
+
+    def test_dlna_item_documents_child_count(self, openapi_spec, openapi_live):
+        """Folder rows show 'N tracks': child_count is an optional integer, in YAML and live."""
+        for spec in (openapi_spec, openapi_live):
+            props = spec["components"]["schemas"]["DlnaItem"]["properties"]
+            assert {"type": "integer"} in props["child_count"]["anyOf"]
+            assert "ref_id" not in props
+
+    def test_start_failure_documented(self, openapi_spec, openapi_live):
+        """The cause of a failed DLNA start is an enum, read after the speaker gave up."""
+        for spec in (openapi_spec, openapi_live):
+            path = spec["paths"]["/api/dlna/servers/{server_id}/start-failure"]
+            assert "get" in path
+            entry = spec["components"]["schemas"]["DlnaStartFailure"]
+            assert set(entry["properties"]["cause"]["enum"]) == {
+                "unreadable_listing",
+                "unsupported_flac",
+                "unknown",
+            }
+
+    def test_folder_playability_documented(self, openapi_spec, openapi_live):
+        """Album rows marked 'only hi-res FLAC': the per-folder verdict is an enum."""
+        for spec in (openapi_spec, openapi_live):
+            path = spec["paths"]["/api/dlna/servers/{server_id}/folder-playability"]
+            assert "get" in path
+            entry = spec["components"]["schemas"]["DlnaFolderPlayabilityEntry"]
+            assert set(entry["properties"]["playability"]["enum"]) == {
+                "playable",
+                "unplayable",
+                "unknown",
+            }

@@ -99,6 +99,14 @@ export const Icon = {
         <path d="M19 12H5" />
       </>
     ),
+  ArrowUp: (s = 18) =>
+    svg(
+      s,
+      <>
+        <path d="m5 12 7-7 7 7" />
+        <path d="M12 19V5" />
+      </>
+    ),
   ArrowRight: (s = 18) =>
     svg(
       s,
@@ -276,6 +284,15 @@ export const Icon = {
         <path d="M12 6v6l4 2" />
       </>
     ),
+  History: (s = 20) =>
+    svg(
+      s,
+      <>
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+        <path d="M12 7v5l4 2" />
+      </>
+    ),
   Search: (s = 22) =>
     svg(
       s,
@@ -365,7 +382,21 @@ export const Icon = {
         <path d="m4.9 4.9 2.9 2.9" />
       </>
     ),
+  Equalizer: (s = 16) => svg(s, <path d="M4 14v-4M9 19V5M14 16V8M19 13v-2" />),
   /* Stage 5 */
+  /** Lucide audio-lines: a sound wave for the "Stream" source (an audio stream URL). */
+  AudioLines: (s = 22) =>
+    svg(
+      s,
+      <>
+        <path d="M2 10v3" />
+        <path d="M6 6v11" />
+        <path d="M10 3v18" />
+        <path d="M14 8v7" />
+        <path d="M18 5v13" />
+        <path d="M22 10v3" />
+      </>
+    ),
   Radio: (s = 22) =>
     svg(
       s,
@@ -393,6 +424,14 @@ export const Icon = {
         <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
         <line x1="22" x2="16" y1="9" y2="15" />
         <line x1="16" x2="22" y1="9" y2="15" />
+      </>
+    ),
+  Volume1: (s = 18) =>
+    svg(
+      s,
+      <>
+        <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+        <path d="M16 9a5 5 0 0 1 0 6" />
       </>
     ),
   Power: (s = 22) =>
@@ -465,6 +504,17 @@ export const Icon = {
         <path d="M4 4v16" />
       </>
     ),
+  /** Album sleeve with its disc and a second sleeve behind it: "all albums" (album root). */
+  Albums: (s = 18) =>
+    svg(
+      s,
+      <>
+        <rect width="16" height="16" x="2" y="6" rx="2" />
+        <circle cx="10" cy="14" r="4" />
+        <path d="M10 14h.01" />
+        <path d="M6 2h14a2 2 0 0 1 2 2v14" />
+      </>
+    ),
   Music: (s = 20) =>
     svg(
       s,
@@ -485,6 +535,24 @@ export const Icon = {
         <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
         <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
         <path d="m2 2 20 20" />
+      </>
+    ),
+  /** Bare exclamation mark: for small status badges, where a framed icon would be too busy. */
+  Exclamation: (s = 10) =>
+    svg(
+      s,
+      <>
+        <path d="M12 4v10" />
+        <path d="M12 20h.01" />
+      </>
+    ),
+  /** Bare question mark: for small status badges, where a framed icon would be too busy. */
+  Question: (s = 10) =>
+    svg(
+      s,
+      <>
+        <path d="M8 8.5a4 4 0 1 1 5.6 3.7c-1 .45-1.6 1.3-1.6 2.3v.5" />
+        <path d="M12 20h.01" />
       </>
     ),
   CircleHelp: (s = 22) =>
@@ -638,6 +706,14 @@ export const Icon = {
         <path d="M3 17h3.2a4 4 0 0 0 3.3-1.8l1.1-1.45" />
         <path d="M13.3 10.25l1.1-1.45A4 4 0 0 1 17.7 7H20" />
         <path d="m17 4 3 3-3 3" />
+      </>
+    ),
+  Bell: (s = 22) =>
+    svg(
+      s,
+      <>
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </>
     ),
   Repeat: (s = 22) =>

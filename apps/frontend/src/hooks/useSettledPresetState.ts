@@ -5,6 +5,9 @@ import type { PresetRowState } from "../components/PresetRow";
 export const PAUSE_SETTLE_MS = 3000;
 /** "starting" ends at the latest after this; then the speaker's report applies. */
 export const START_TIMEOUT_MS = 20000;
+/** A DLNA start in the play dialog fails after this: an ST10 starts a folder in about 1-2 s and
+ * gives up on a server answer it cannot read just as fast, without reporting it (2026-12-22). */
+export const DLNA_START_TIMEOUT_MS = 5000;
 
 interface Settle {
   id: string | undefined;
@@ -84,10 +87,11 @@ export function useSettledPresetState(
   const release = useCallback(() => setStored((s) => ({ ...s, held: null, blocked: true })), []);
 
   const stateOf = (num: number): PresetRowState => {
-    if (num === next.starting) return "starting";
+    if (num === next.starting)
+      return next.buffered && playState === "BUFFERING_STATE" ? "buffering" : "starting";
     if (num !== matched) return "idle";
     if (playState === "PLAY_STATE" || num === next.held) return "playing";
-    if (playState === "BUFFERING_STATE") return "starting";
+    if (playState === "BUFFERING_STATE") return "buffering";
     // A radio stream cannot really pause: many devices report STOP_STATE with the station still selected
     if (playState === "PAUSE_STATE" || playState === "STOP_STATE") return "paused";
     return "idle";

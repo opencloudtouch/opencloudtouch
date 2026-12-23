@@ -37,7 +37,7 @@ describe("Preset dialog chrome and layout", () => {
 
   const openManyTracks = () => {
     openEmpty(1);
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.chooseSource("dlna-mode");
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
@@ -68,18 +68,18 @@ describe("Preset dialog chrome and layout", () => {
 
   it("shows the provider search only for TuneIn and RadioBrowser", () => {
     openEmpty(1);
-    cy.contains(".rs-src button", "RadioBrowser").click();
+    cy.contains(".rs-src label", "Radio-Browser").click();
     cy.get(".rs-search").should("be.visible");
     cy.get("body").then(($body) => {
-      if ($body.find(".rs-src button:contains('TuneIn')").length) {
-        cy.contains(".rs-src button", "TuneIn").click();
+      if ($body.find(".rs-src label:contains('TuneIn')").length) {
+        cy.contains(".rs-src label", "TuneIn").click();
         cy.get(".rs-search").should("be.visible");
       }
     });
-    cy.get('[data-test="manual-stream-mode"]').click();
+    cy.chooseSource("manual-stream-mode");
     cy.get(".rs-search").should("not.exist");
     cy.get('[data-test="manual-stream-url"]').should("be.visible");
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.chooseSource("dlna-mode");
     cy.get(".rs-search").should("not.exist");
   });
 
@@ -154,7 +154,7 @@ describe("Preset dialog chrome and layout", () => {
       })
     );
     openEmpty(3);
-    cy.get('[data-test="dlna-mode"]').click();
+    cy.chooseSource("dlna-mode");
     cy.get(".dsl-row", { timeout: 15000 }).should("exist");
     cy.get("body").then(($body) => {
       if ($body.find('button[aria-label="Set up Mock Media Server"]').length) {
@@ -165,7 +165,7 @@ describe("Preset dialog chrome and layout", () => {
     cy.get('button[aria-label="Open folder Albums"]').click();
     // <output> is an implicit polite live region (role status)
     cy.get(".rs-dlna output.dlb-loading").should("contain.text", "Loading folder");
-    cy.get('button[aria-label="Select Album One"]', { timeout: 15000 }).click();
+    cy.get('button[aria-label^="Save “Album One” to preset"]', { timeout: 15000 }).click();
     cy.get(".rs-dlna output.dlp-loading[aria-live=polite]").should(
       "contain.text",
       "Saving to preset 3"

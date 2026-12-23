@@ -110,7 +110,7 @@ function PickStep({
             >
               <input
                 id={checkId}
-                className="mr-dev-check"
+                className="ui-check sp-check"
                 type="checkbox"
                 checked={isSel}
                 disabled={blocked}

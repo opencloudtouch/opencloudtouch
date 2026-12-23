@@ -441,6 +441,8 @@ class FinalizeResponse(BaseModel):
     # "household": the shared account every speaker set up by OCT uses
     uuid_source: str = "unknown"
     sources_written: bool = False
+    # True only when OCT created the missing Sources.xml (factory-new speaker)
+    sources_created: bool = False
     sources_backup_path: str = ""
     system_config_written: bool = False
     message: str = ""
@@ -477,6 +479,11 @@ class VerifySetupRequest(WizardDeviceRequest):
     expected_ntp_server: str | None = Field(
         None,
         description="NTP server expected to be set (omit if the optional NTP step was skipped)",
+    )
+    hosts_expected: bool = Field(
+        False,
+        description="True when the wizard applied the hosts step (HTTPS proxy strategy); "
+        "the hosts checks also run when the speaker already has an OCT hosts block",
     )
 
     @field_validator("expected_oct_ip")

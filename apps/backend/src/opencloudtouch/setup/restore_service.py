@@ -54,11 +54,13 @@ _ARCHIVE_PREFIX_SEARCH_AWK = (
 _ARCHIVE_SCAN_TIMEOUT_SECONDS = 300.0
 
 # Filename patterns:
-# Modern: soundtouch-{device_id}-{date}-{volume}.tar (uncompressed) or .tgz (older, gzip)
-# Modern pre-restore: soundtouch-{device_id}-{date}-pre-restore-{volume}.tar|.tgz
+# Modern: soundtouch-{device_id}-{YYYYMMDD}-{HHMMSS}-{volume}.tar; older backups carry only the date
+# (soundtouch-{device_id}-{YYYYMMDD}-{volume}.tar) or are gzip (.tgz). backup_date is "YYYYMMDD[-HHMMSS]".
+# Modern pre-restore: soundtouch-{device_id}-{date}[-{time}]-pre-restore-{volume}.tar|.tgz
 # Legacy: soundtouch-{volume}.tar|.tgz
 _MODERN_RE = re.compile(
-    r"^soundtouch-([A-Za-z0-9]+)-(\d{8})-(pre-restore-)?(rootfs|nv|update|config)\.(?:tar|tgz)$"
+    r"^soundtouch-([A-Za-z0-9]+)-(\d{8}(?:-\d{6})?)-(pre-restore-)?"
+    r"(rootfs|nv|update|config)\.(?:tar|tgz)$"
 )
 _LEGACY_RE = re.compile(r"^soundtouch-(rootfs|nv|update|config)\.(?:tar|tgz)$")
 
@@ -180,7 +182,7 @@ class RestoreService:
 
     @staticmethod
     def _group_into_sets(files: list[BackupFileInfo]) -> list:
-        """Group backup files into BackupSets by device_id + date.
+        """Group backup files into BackupSets by device_id + backup_date (date, and time if named).
 
         If the same volume exists as plain .tar and as gzip .tgz (the format changed between two
         backups of the same day), only one file per volume is kept: the .tar is preferred.
@@ -230,41 +232,56 @@ class RestoreService:
 
         return None
 
+    async def _empty_scan_result(self, device_ip: str) -> BackupScanResult:
+        """Scan result without backup files: USB stick missing or just empty."""
+        async with ssh_operation(device_ip, "check-usb") as ssh:
+            result = await ssh.execute("ls -d /media/sda1 2>/dev/null")
+            usb_mounted = result.exit_code == 0 and bool(result.output.strip())
+
+        if not usb_mounted:
+            return BackupScanResult(
+                usb_mounted=False,
+                error="USB stick not detected at /media/sda1. Please insert USB stick and try again.",
+            )
+        return BackupScanResult(
+            usb_mounted=True,
+            error="No backup files found in /media/sda1/oct-backup/.",
+        )
+
+    async def _validate_choosable_sets(
+        self, device_ip: str, sets: list[BackupSet], selected: BackupSet
+    ) -> None:
+        """Validate the archives of the sets the user can choose for the selected device."""
+        choosable = [selected]
+        if not selected.is_legacy:
+            choosable = [s for s in sets if s.device_id == selected.device_id]
+        async with ssh_operation(device_ip, "validate-archives") as ssh:
+            for backup_set in choosable:
+                has_config_archive = any(
+                    f.volume_type == "config" for f in backup_set.files
+                )
+                for file_info in backup_set.files:
+                    # the restore reads the small config archive instead of the rootfs archive, so
+                    # the 140 MB rootfs archive is not listed (about 30 s) when a config archive exists
+                    if file_info.volume_type == "rootfs" and has_config_archive:
+                        continue
+                    await self._validate_archive(ssh, file_info)
+
     async def scan_backups(self, device_ip: str, device_id: str) -> BackupScanResult:
         """Scan USB stick for backup files and auto-select matching set."""
         files = await self._find_usb_backups(device_ip)
 
         if not files:
-            # Determine if USB not mounted or just empty
-            async with ssh_operation(device_ip, "check-usb") as ssh:
-                result = await ssh.execute("ls -d /media/sda1 2>/dev/null")
-                usb_mounted = result.exit_code == 0 and bool(result.output.strip())
-
-            if not usb_mounted:
-                return BackupScanResult(
-                    usb_mounted=False,
-                    error="USB stick not detected at /media/sda1. Please insert USB stick and try again.",
-                )
-            return BackupScanResult(
-                usb_mounted=True,
-                error="No backup files found in /media/sda1/oct-backup/.",
-            )
+            return await self._empty_scan_result(device_ip)
 
         sets = self._group_into_sets(files)
 
         selected = self._select_backup_set(sets, device_id)
 
-        # Validate only the archives that would be restored: each check lists a whole archive on
-        # the slow device CPU (about 30 s for the 140 MB rootfs), so the other sets are not read.
+        # Validate only the archives the user can choose to restore: the sets of the selected device
+        # (each check lists a whole archive on the slow device CPU), so other devices' sets are not read.
         if selected is not None:
-            has_config_archive = any(f.volume_type == "config" for f in selected.files)
-            async with ssh_operation(device_ip, "validate-archives") as ssh:
-                for file_info in selected.files:
-                    # the restore reads the small config archive instead of the rootfs archive, so the
-                    # 140 MB rootfs archive is not listed (about 30 s) when a config archive exists
-                    if file_info.volume_type == "rootfs" and has_config_archive:
-                        continue
-                    await self._validate_archive(ssh, file_info)
+            await self._validate_choosable_sets(device_ip, sets, selected)
 
         error = None
         if selected is None:

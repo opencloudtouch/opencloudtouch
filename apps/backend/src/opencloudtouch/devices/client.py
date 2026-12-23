@@ -45,6 +45,8 @@ class NowPlayingInfo:
     repeat_setting: Optional[str] = None  # REPEAT_OFF/ALL/ONE; None if not supported
     skip_enabled: bool = False  # <skipEnabled /> marker: Next is possible
     skip_previous_enabled: bool = False  # <skipPreviousEnabled /> marker
+    position: Optional[int] = None  # <time>: seconds into the track (WebSocket only)
+    duration: Optional[int] = None  # <time total="…">: track length in seconds
 
     @property
     def is_dlna(self) -> bool:

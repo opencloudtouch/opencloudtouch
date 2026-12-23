@@ -63,12 +63,11 @@ describe("Devices page states", () => {
       it(`shows the ${status} badge with its own title`, () => {
         mockDevicesPage();
         visitDevice(STATUSES.indexOf(status));
-        cy.get(`.sb.sb--${status}`)
-          .should("be.visible")
-          .and("have.attr", "title")
-          .and("not.be.empty");
-        // the state must not depend on colour alone: an icon is drawn next to it
-        cy.get(`.sb.sb--${status} svg`).should("exist");
+        // The card's gear carries the setup state: its title names the state, a badge marks it.
+        const gear = `[data-test="gear-button"][data-status="${status}"]`;
+        cy.get(gear).should("be.visible").and("have.attr", "title").and("not.be.empty");
+        // the state must not depend on colour alone: the badge draws a glyph
+        cy.get(`${gear} .gm-badge svg`).should("exist");
       });
     }
   });

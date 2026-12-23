@@ -261,6 +261,35 @@ async def test_enable_waits_for_listing():
     client.register_media_server.assert_awaited_once()
 
 
+async def test_enable_waits_until_listed_server_is_ready():
+    """The speaker lists the server before it has contacted it."""
+    client = _client()
+    waiting = [_source(status="UNAVAILABLE")]
+    client.get_source_list.side_effect = [[], waiting, waiting, [_source()]]
+    service, _, _, sleep = _native(client)
+    assert await service.enable("device-a", UDN, "NAS") is NativeState.READY
+    assert sleep.await_count == 2
+    client.register_media_server.assert_awaited_once()
+
+
+async def test_enable_listed_but_never_ready_is_unavailable_after_the_timeout():
+    client = _client(sources=[_source(status="UNAVAILABLE")])
+    service, _, _, sleep = _native(client)
+    assert await service.enable("device-a", UDN, "NAS") is NativeState.UNAVAILABLE
+    assert sleep.await_count == 3
+
+
+async def test_enable_slow_state_reads_count_towards_the_timeout(monkeypatch):
+    client = _client(sources=[_source()], browse_error=1600)
+    service, _, _, sleep = _native(client)
+    clock = iter([0.0, 10.0])
+    monkeypatch.setattr(
+        "opencloudtouch.dlna.native_service.monotonic", lambda: next(clock)
+    )
+    assert await service.enable("device-a", UDN, "NAS") is NativeState.UNAVAILABLE
+    assert sleep.await_count == 0
+
+
 async def test_enable_not_listed_returns_unavailable_no_reregister():
     client = _client(listed=[])
     service, _, _, sleep = _native(client, rows=[_row()])
@@ -396,6 +425,7 @@ async def test_enable_poll_tolerates_list_failure():
         [UDN],
         [UDN],
     ]
+    client.get_source_list.side_effect = [[], [_source()]]
     service, _, _, sleep = _native(client)
     await service.enable("device-a", UDN, "NAS")
     assert sleep.await_count == 1
@@ -451,3 +481,33 @@ async def test_remove_fallback_pushes_every_speaker_of_the_household():
     clients["device-a"].notify_sources_updated.assert_awaited_once_with("device-a")
     clients["device-b"].notify_sources_updated.assert_awaited_once_with("device-b")
     clients["device-b"].close.assert_awaited()
+
+
+async def _with_reader(reader) -> DlnaNativeService:
+    service, _ = _service(_client())
+    service._account_reader = reader
+    return service
+
+
+async def test_speaker_has_account_reads_the_speaker_live():
+    async def reader(device):
+        return "1234567"
+
+    service = await _with_reader(reader)
+    assert await service.speaker_has_account(_device().device_id) is True
+
+
+async def test_speaker_without_account_says_so():
+    async def reader(device):
+        return None
+
+    service = await _with_reader(reader)
+    assert await service.speaker_has_account(_device().device_id) is False
+
+
+async def test_unreachable_speaker_gives_no_account_answer():
+    async def reader(device):
+        raise httpx.ConnectError("down")
+
+    service = await _with_reader(reader)
+    assert await service.speaker_has_account(_device().device_id) is None

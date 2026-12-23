@@ -95,10 +95,10 @@ const playAndExpect = (
   });
 };
 
-const playStation = (provider: "TuneIn" | "RadioBrowser", name: string, open = true) => {
+const playStation = (provider: "TuneIn" | "Radio-Browser", name: string, open = true) => {
   if (open) openBrowse();
   cy.get("dialog.dlg").within(() => {
-    cy.contains(".rs-src button", provider).click();
+    cy.contains(".rs-src label", provider).click();
     cy.get('input[type="search"]').clear().type(name);
   });
   playAndExpect(
@@ -118,7 +118,7 @@ const playStation = (provider: "TuneIn" | "RadioBrowser", name: string, open = t
 const openDlna = (folders: string[]) => {
   openBrowse();
   cy.get("dialog.dlg").within(() => {
-    cy.contains(".rs-src button", "DLNA").click();
+    cy.contains(".rs-src label", "DLNA").click();
     const open = `button[aria-label="${server} öffnen"]`;
     cy.get(open, { timeout: 30000 }).should("exist");
     // The network search re-renders the rows: open the server once it has ended.
@@ -190,7 +190,7 @@ const when = (ready: unknown, body: () => void) => (ready ? body : undefined);
   it(
     "plays a RadioBrowser station from its row",
     when(radiobrowser, () => {
-      playStation("RadioBrowser", radiobrowser);
+      playStation("Radio-Browser", radiobrowser);
     })
   );
 
@@ -198,7 +198,7 @@ const when = (ready: unknown, body: () => void) => (ready ? body : undefined);
     "starts the station that already plays again, from the other provider and the same row",
     when(tunein && tunein === radiobrowser, () => {
       playStation("TuneIn", tunein);
-      playStation("RadioBrowser", radiobrowser, false);
+      playStation("Radio-Browser", radiobrowser, false);
       // Same row again: the speaker plays exactly this item already.
       playAndExpect(
         `${radiobrowser} abspielen`,

@@ -8,6 +8,7 @@ import {
   getDlnaServers,
   getFirstChildAudio,
   getNativeServers,
+  saveDlnaFromRecent,
   saveDlnaPreset,
   searchDlna,
 } from "../../../src/api/dlna";
@@ -72,6 +73,15 @@ describe("dlna api", () => {
     });
     stubFetch(409, errorBody("dlna_search_unsupported", {}));
     expect((await rejection(searchDlna("s", "ab"))).code).toBe("dlna_search_unsupported");
+  });
+
+  it("saveDlnaFromRecent posts JSON to the from-recent route and throws the coded error", async () => {
+    const f = stubFetch(404, { ...errorBody("recent_not_saveable", {}), status: 404 });
+    const request = { device_id: "d", preset_number: 2, recent_id: 7, confirm: true };
+    const err = await rejection(saveDlnaFromRecent(request));
+    expect(err.code).toBe("recent_not_saveable");
+    expect(calledUrl(f)).toContain("/api/presets/dlna/from-recent");
+    expect(f.mock.calls[0]![1]).toMatchObject({ method: "POST", body: JSON.stringify(request) });
   });
 
   it("saveDlnaPreset posts the request and surfaces 409 code and extra", async () => {

@@ -16,7 +16,15 @@ const STATE_KEY = {
   ready: "ready",
   not_enabled: "notEnabled",
   unavailable: "unavailable",
-  pending: "pendingRestart",
+  pending: "pending",
+} as const;
+
+/** Tag per state: icon and word, never colour alone (the "not set up" tag stays quiet). */
+const TAG = {
+  ready: { tone: "success", icon: Icon.Check },
+  not_enabled: { tone: "", icon: null },
+  unavailable: { tone: "danger", icon: Icon.X },
+  pending: { tone: "warning", icon: Icon.Clock },
 } as const;
 
 /** Media servers of one speaker with their live state, enable and remove. */
@@ -75,7 +83,14 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
     );
   }
 
-  const { servers: listed = [], migration_failed = false, migration_reason = null } = data ?? {};
+  const {
+    servers: listed = [],
+    migration_failed = false,
+    migration_reason = null,
+    speaker_has_account = null,
+  } = data ?? {};
+  // Live from the speaker: without an OCT account it refuses every set-up (error 1022).
+  const noAccount = speaker_has_account === false;
   // Set-up servers first, otherwise in the backend's order (sort is stable).
   const visible = listed.filter((s) => !hiddenIds.has(s.server_id.toLowerCase()));
   const hiddenCount = listed.length - visible.length;
@@ -142,6 +157,17 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           </div>
         </div>
       )}
+      {noAccount && (
+        <output className="wz-status wz-status--warning" id="dsl-no-account">
+          <span className="wz-icon" aria-hidden="true">
+            {Icon.Alert(22)}
+          </span>
+          <div className="wz-status-body">
+            <span className="wz-status-title">{t("dlna.servers.noAccountTitle")}</span>
+            <span className="wz-status-text">{t("dlna.servers.noAccountText")}</span>
+          </div>
+        </output>
+      )}
       <ul className="dsl-list">
         {servers.map((s) => {
           // Registered but not discovered: the speaker's state counts (decision 6), but OCT
@@ -150,50 +176,89 @@ export default function DlnaServerList({ deviceId, onOpenServer }: Readonly<Prop
           const openable = state === "ready" && s.discovered;
           // The search may still find it: removable only once the search ended without it.
           const pending = searching && !s.discovered;
+          const tone = !pending && TAG[state].tone ? ` ui-badge--${TAG[state].tone}` : "";
           return (
             <li key={s.server_id} className="dsl-row" data-state={pending ? "searching" : state}>
-              <span className="dsl-name">{s.name}</span>
-              <span className="dsl-state ui-small">
-                {pending ? t("dlna.servers.stillSearching") : t(`dlna.servers.${STATE_KEY[state]}`)}
-              </span>
-              {/* pending: stored for the household, setting it up here makes it live now. */}
-              {(state === "not_enabled" || state === "pending") && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={migration_failed || busyId === s.server_id}
-                  aria-busy={busyId === s.server_id}
-                  aria-label={t("dlna.servers.enableLabel", { name: s.name })}
-                  onClick={() => void doEnable(s.server_id, s.name)}
-                >
-                  {t("dlna.servers.enable")}
-                </button>
+              <div className="dsl-head">
+                <span className="dsl-ico" aria-hidden="true">
+                  {Icon.Server(22)}
+                </span>
+                <span className="dsl-id">
+                  {/* Long names are cut after two lines; the tooltip holds the whole name. */}
+                  <span className="dsl-name" title={s.name}>
+                    {s.name}
+                  </span>
+                  <span className="dsl-meta">
+                    {s.host && <span className="dsl-host ui-small">{s.host}</span>}
+                    <span className={"dsl-state ui-badge" + tone}>
+                      {!pending && TAG[state].icon && (
+                        <span className="ui-badge-icon" aria-hidden="true">
+                          {TAG[state].icon(14)}
+                        </span>
+                      )}
+                      {pending
+                        ? t("dlna.servers.stillSearching")
+                        : t(`dlna.servers.${STATE_KEY[state]}`)}
+                    </span>
+                  </span>
+                </span>
+              </div>
+              {!pending && state === "pending" && (
+                <p className="dsl-hint ui-small">{t("dlna.servers.pendingRestart")}</p>
               )}
-              {openable && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  aria-label={t("dlna.servers.openLabel", { name: s.name })}
-                  onClick={() => onOpenServer(s.server_id, s.name)}
-                >
-                  {t("dlna.servers.open")}
-                </button>
+              {!pending && state === "unavailable" && (
+                <p className="dsl-hint ui-small">{t("dlna.servers.unavailableHint")}</p>
               )}
-              {/* A ready server is removable too: it leaves every speaker of the household. */}
-              {!pending && (state === "unavailable" || state === "ready" || !s.discovered) && (
-                <button
-                  type="button"
-                  className="btn btn-danger-outline btn-sm"
-                  aria-label={t("dlna.servers.removeLabel", { name: s.name })}
-                  onClick={() => setRemoving({ id: s.server_id, name: s.name })}
-                >
-                  {t("dlna.servers.remove")}
-                </button>
-              )}
+              <div className="dsl-acts">
+                {/* pending: stored for the household, setting it up here makes it live now. */}
+                {(state === "not_enabled" || state === "pending") && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={migration_failed || noAccount || busyId === s.server_id}
+                    aria-describedby={noAccount ? "dsl-no-account" : undefined}
+                    aria-busy={busyId === s.server_id}
+                    aria-label={t("dlna.servers.enableLabel", { name: s.name })}
+                    onClick={() => void doEnable(s.server_id, s.name)}
+                  >
+                    {t("dlna.servers.enable")}
+                  </button>
+                )}
+                {openable && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    aria-label={t("dlna.servers.openLabel", { name: s.name })}
+                    onClick={() => onOpenServer(s.server_id, s.name)}
+                  >
+                    {t("dlna.servers.open")}
+                  </button>
+                )}
+                {/* A ready server is removable too: it leaves every speaker of the household. */}
+                {!pending && (state === "unavailable" || state === "ready" || !s.discovered) && (
+                  <button
+                    type="button"
+                    className="btn btn-danger-outline"
+                    aria-label={t("dlna.servers.removeLabel", { name: s.name })}
+                    onClick={() => setRemoving({ id: s.server_id, name: s.name })}
+                  >
+                    {t("dlna.servers.remove")}
+                  </button>
+                )}
+              </div>
             </li>
           );
         })}
       </ul>
+      {!searching && servers.some((s) => s.state === "unavailable") && (
+        <button
+          type="button"
+          className="btn btn-secondary dsl-rescan"
+          onClick={() => void native.refetch()}
+        >
+          {t("dlna.servers.rescan")}
+        </button>
+      )}
       {searching && (
         <output aria-live="polite" className="dsl-loading">
           <span className="spinner-small" aria-hidden="true" /> {t("dlna.servers.searching")}

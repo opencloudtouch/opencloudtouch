@@ -13,7 +13,7 @@ import base64
 import json
 import logging
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from opencloudtouch.bmx.models import (
@@ -25,11 +25,12 @@ from opencloudtouch.bmx.models import (
     BmxServicesResponse,
     BmxStream,
 )
-from opencloudtouch.bmx.tunein import get_oct_base_url, resolve_tunein_station
+from opencloudtouch.bmx.tunein import resolve_tunein_station
+from opencloudtouch.core.base_url import bind_request_base, oct_base_url
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["bmx"])
+router = APIRouter(tags=["bmx"], dependencies=[Depends(bind_request_base)])
 
 
 # =============================================================================
@@ -124,7 +125,7 @@ async def bmx_services() -> JSONResponse:
     - LOCAL_INTERNET_RADIO: Custom stations via OCT
     """
     # Only ids the firmware knows (GAP-14); RadioBrowser stations play as LOCAL_INTERNET_RADIO
-    base_url = get_oct_base_url()
+    base_url = oct_base_url()
     logger.debug("[BMX REGISTRY] base_url=%s", base_url)
 
     services = [
@@ -241,7 +242,7 @@ async def custom_stream_playback(request: Request) -> JSONResponse:
         audio = BmxAudio(streamUrl=stream_url, streams=[stream])
 
         # Add critical links
-        base_url = get_oct_base_url()
+        base_url = oct_base_url()
         links = {
             "bmx_nowplaying": {
                 "href": f"{base_url}/bmx/orion/now-playing",

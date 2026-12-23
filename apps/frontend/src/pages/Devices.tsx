@@ -13,10 +13,12 @@ import RadioSearch, { RadioStation } from "../components/RadioSearch";
 import VolumeSlider from "../components/VolumeSlider";
 import DeviceTimers from "../components/DeviceTimers";
 import ConfirmDialog from "../components/ConfirmDialog";
+import RecentsSection, { recentStation } from "../components/RecentsSection";
 import { Icon } from "../components/Icon";
 import {
   playPreset as playPresetAPI,
   playRecent,
+  playRecentItem,
   togglePlayPause,
   sendKey,
   nextTrack,
@@ -24,6 +26,7 @@ import {
   selectSource,
   power,
   type NowPlayingState,
+  type RecentItem,
 } from "../api/devices";
 import { isDeviceOffline } from "../api/offlineDeviceStore";
 import { usePresets } from "../hooks/usePresets";
@@ -44,6 +47,7 @@ import {
   PRESET_NUMBERS,
   PresetsSection,
   StandbyCard,
+  type SyncResult,
 } from "./DevicesParts";
 import { visibleDevices } from "../utils/visibleDevices";
 import { findMatchedPreset } from "../utils/matchedPreset";
@@ -151,6 +155,9 @@ function readStereo(device?: Device) {
   };
 }
 
+/** Sources whose playback keys do nothing: the speaker is controlled on the connected device or phone. */
+const INERT_SOURCES: Record<string, "aux" | "bluetooth"> = { AUX: "aux", BLUETOOTH: "bluetooth" };
+
 /** Which transport keys the current source allows; standby locks prev/next/modes, Play stays usable. */
 function transportAvailability(
   np: NowPlayingState | null,
@@ -162,7 +169,7 @@ function transportAvailability(
     canPrev: f.hasSource && !!np?.skip_previous_enabled,
     canNext: f.hasSource && !!np?.skip_enabled,
     canPlay: f.hasSource || f.canPlayAnyway,
-    noControl: source === "AUX",
+    inert: INERT_SOURCES[source ?? ""] ?? null,
   };
 }
 
@@ -224,6 +231,7 @@ export default function Devices({
     assignStation,
     removePreset,
     saveDlna,
+    saveDlnaRecent,
   } = usePresets(deviceId);
   const { show: showVolumeToast } = useToast();
   const { volume, muted, setDeviceVolume, toggleMute } = useVolume(deviceId, (message) =>
@@ -240,6 +248,10 @@ export default function Devices({
   const { show: showToast, hide: hideToast } = useToast();
   const [powerLoading, setPowerLoading] = useState(false);
   const [clearingPreset, setClearingPreset] = useState<number | null>(null);
+  // A media library recent whose folder does not start with a title: saved only after a yes.
+  const [noAudioRecent, setNoAudioRecent] = useState<{ recent: RecentItem; num: number } | null>(
+    null
+  );
   const [failedPreset, setFailedPreset] = useState<number | null>(null);
   // A DLNA save runs here, not in the dialog: closing the dialog must not cancel it.
   const [savingPreset, setSavingPreset] = useState<{ deviceId: string; num: number } | null>(null);
@@ -365,15 +377,18 @@ export default function Devices({
     if (runningPreset !== null) setLastPreset(runningPreset);
   }, [runningPreset, setLastPreset]);
 
+  // The result stays inline under the sync button, for the device it was run on
+  const [syncResult, setSyncResult] = useState<{ deviceId: string; kind: SyncResult } | null>(null);
   const handleSyncPresets = async () => {
-    try {
-      // The success toast only follows a successful sync (a failure shows the inline error instead)
-      const result = await syncPresets();
-      if (result?.kept_stored_presets) showToast(t("presets.keptStoredPresets"), "info");
-      else if (result) showToast(t("presets.syncedFromDevice"), "success");
-    } catch {
-      // Error is already set in usePresets error state
-    }
+    if (!deviceId) return;
+    const id = deviceId;
+    setSyncResult(null);
+    const result = await syncPresets();
+    if (!isCurrent(id)) return;
+    if (!result) clearError(); // the warning under the button names it; no second error box
+    let kind: SyncResult = "failed";
+    if (result) kind = result.kept_stored_presets ? "kept" : "synced";
+    setSyncResult({ deviceId: id, kind });
   };
 
   const handleAssignClick = (presetNumber: number) => {
@@ -567,6 +582,50 @@ export default function Devices({
     }
   };
 
+  // A tap in "Recently played" plays that item; a failure offers "Retry" like the keys
+  const handlePlayRecentItem = async (recent: RecentItem) => {
+    if (!deviceId) return;
+    const id = deviceId;
+    try {
+      const item = await playRecentItem(id, recent.id);
+      if (!isCurrent(id)) return;
+      setAnnouncement(t("device.recentStarted", { name: item.name }));
+      await refreshNowPlaying();
+    } catch (err) {
+      console.error("Failed to play the recent item:", err);
+      showCommandError(err, () => handlePlayRecentItem(recent));
+    }
+  };
+
+  // A media library recent becomes a native preset like an item of the DLNA browser.
+  const saveRecentDlna = async (recent: RecentItem, num: number, confirm = false) => {
+    if (!deviceId) return;
+    setSavingPreset({ deviceId, num });
+    setAnnouncement(t("dlna.save.saving", { number: num }));
+    const result = await saveDlnaRecent({
+      device_id: deviceId,
+      preset_number: num,
+      recent_id: recent.id,
+      confirm,
+    });
+    if (result === "confirm") setNoAudioRecent({ recent, num });
+    else if (result) {
+      setReplaced({ np: npStateRef.current, num });
+      showToast(t("presets.presetSaved", { number: num }), "success");
+    }
+    setSavingPreset((s) => (s?.deviceId === deviceId && s.num === num ? null : s));
+  };
+
+  // Radio is saved like a station from the preset dialog; a failure shows in the preset error box
+  const handleSaveRecent = (recent: RecentItem, num: number) => {
+    if (recent.source === "STORED_MUSIC") {
+      void saveRecentDlna(recent, num);
+      return;
+    }
+    const kind = recent.tunein_id ? "tunein" : "stream";
+    void doAssign(num, recentStation(recent), kind).catch(() => {});
+  };
+
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
     setKeyBusy(key);
@@ -706,8 +765,10 @@ export default function Devices({
                   </div>
                   {sourceError && (
                     <SourceErrorAlert
-                      key={sourceError.code}
+                      key={`${sourceError.code}-${sourceError.name ?? ""}`}
                       code={sourceError.code}
+                      name={sourceError.name}
+                      deviceName={currentDevice?.name}
                       onDismiss={dismissSourceError}
                     />
                   )}
@@ -756,9 +817,22 @@ export default function Devices({
                       setSearchOpen(true);
                     }}
                     onSync={handleSyncPresets}
+                    syncResult={syncResult?.deviceId === deviceId ? syncResult?.kind : null}
+                    deviceName={currentDevice?.name ?? ""}
                     onToggle={handlePresetToggle}
                     onChange={handleAssignClick}
                   />
+                  {deviceId && (
+                    <RecentsSection
+                      deviceId={deviceId}
+                      playingSource={source}
+                      playingName={npState?.station_name}
+                      disabled={isZoneMember}
+                      presets={presets}
+                      onPlay={handlePlayRecentItem}
+                      onSave={handleSaveRecent}
+                    />
+                  )}
                 </div>
               </div>
             )}
@@ -824,6 +898,19 @@ export default function Devices({
         destructive
         onConfirm={handleConfirmClear}
         onCancel={() => setClearingPreset(null)}
+      />
+
+      <ConfirmDialog
+        open={noAudioRecent !== null}
+        message={t("dlna.save.noAudioFirst")}
+        confirmLabel={t("dlna.save.saveAnyway")}
+        cancelLabel={t("dlna.save.chooseAnother")}
+        onConfirm={() => {
+          const pending = noAudioRecent;
+          setNoAudioRecent(null);
+          if (pending) void saveRecentDlna(pending.recent, pending.num, true);
+        }}
+        onCancel={() => setNoAudioRecent(null)}
       />
     </div>
   );

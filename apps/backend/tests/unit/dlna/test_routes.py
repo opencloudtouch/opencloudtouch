@@ -85,7 +85,17 @@ def test_internal_didl_fields_stay_out_of_the_response():
     item = DlnaItem("t1", "0", "T", False, ref_id="o1", child_count=3)
     service.browse_page.return_value = BrowsePage([item], 1, 1)
     body = _client(service).get("/api/dlna/servers/s1/browse").json()
-    assert not {"ref_id", "child_count"} & set(body["items"][0])
+    assert "ref_id" not in body["items"][0]
+
+
+def test_folder_child_count_reaches_the_response():
+    """Subfolder rows show how many entries a folder holds; unknown stays null."""
+    service = AsyncMock()
+    known = DlnaItem("f1", "0", "Album", True, child_count=12)
+    unknown = DlnaItem("f2", "0", "Other", True)
+    service.browse_page.return_value = BrowsePage([known, unknown], 2, 2)
+    items = _client(service).get("/api/dlna/servers/s1/browse").json()["items"]
+    assert [i["child_count"] for i in items] == [12, None]
 
 
 def test_has_more_without_total():
@@ -206,3 +216,61 @@ def test_album_root_route_errors():
     service.find_album_root.side_effect = DlnaTimeoutError("x")
     res = _client(service).get("/api/dlna/servers/s1/album-root")
     assert (res.status_code, res.json()["code"]) == (504, "dlna_server_timeout")
+
+
+def test_folder_playability_route():
+    service = AsyncMock()
+    service.folder_playability.return_value = {"a": "unplayable", "b": "playable"}
+    res = _client(service).get(
+        "/api/dlna/servers/s1/folder-playability?object_id=a&object_id=b"
+    )
+    assert res.status_code == 200
+    assert res.json() == {
+        "folders": [
+            {"object_id": "a", "playability": "unplayable"},
+            {"object_id": "b", "playability": "playable"},
+        ]
+    }
+    service.folder_playability.assert_awaited_once_with("s1", ["a", "b"])
+
+
+def test_folder_playability_limits_422():
+    c = _client(AsyncMock())
+    url = "/api/dlna/servers/s1/folder-playability"
+    assert c.get(url).status_code == 422
+    many = "&".join(f"object_id={i}" for i in range(51))
+    assert c.get(f"{url}?{many}").status_code == 422
+    assert c.get(f"{url}?object_id={'x' * 513}").status_code == 422
+
+
+def test_folder_playability_unknown_server_404():
+    service = AsyncMock()
+    service.folder_playability.side_effect = LookupError("x")
+    res = _client(service).get("/api/dlna/servers/s1/folder-playability?object_id=a")
+    assert res.status_code == 404
+
+
+def test_start_failure_route():
+    service = AsyncMock()
+    service.start_failure_cause.return_value = "unreadable_listing"
+    res = _client(service).get(
+        "/api/dlna/servers/s1/start-failure?object_id=158622&is_container=true"
+    )
+    assert res.status_code == 200
+    assert res.json() == {"cause": "unreadable_listing"}
+    service.start_failure_cause.assert_awaited_once_with("s1", "158622", True)
+
+
+def test_start_failure_needs_object_and_kind_422():
+    c = _client(AsyncMock())
+    assert c.get("/api/dlna/servers/s1/start-failure?object_id=a").status_code == 422
+    assert c.get("/api/dlna/servers/s1/start-failure?is_container=1").status_code == 422
+
+
+def test_start_failure_unknown_server_404():
+    service = AsyncMock()
+    service.start_failure_cause.side_effect = LookupError("x")
+    res = _client(service).get(
+        "/api/dlna/servers/s1/start-failure?object_id=a&is_container=false"
+    )
+    assert res.status_code == 404

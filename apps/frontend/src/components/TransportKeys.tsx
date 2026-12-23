@@ -13,8 +13,8 @@ interface TransportKeysProps {
   canNext: boolean;
   /** False: play has nothing to start (no source and no last preset). */
   canPlay?: boolean;
-  /** AUX: the playback is controlled on the connected device. */
-  noControl: boolean;
+  /** The speaker's playback keys do nothing for this source (the source is controlled elsewhere): the three keys stay in place, dashed and aria-disabled. */
+  inert: "aux" | "bluetooth" | null;
   disabled: boolean;
   busyKey: TransportKey | null;
   onKey: (key: TransportKey) => void;
@@ -34,7 +34,7 @@ export default function TransportKeys({
   canPrev,
   canNext,
   canPlay = true,
-  noControl,
+  inert,
   disabled,
   busyKey,
   onKey,
@@ -42,14 +42,6 @@ export default function TransportKeys({
   repeat = null,
 }: Readonly<TransportKeysProps>) {
   const { t } = useTranslation();
-
-  if (noControl) {
-    return (
-      <div className="lc-transport dv-keys" data-test="dv-keys">
-        <p className="dv-keys-note">{t("device.noControl")}</p>
-      </div>
-    );
-  }
 
   const key = (
     id: TransportKey,
@@ -62,12 +54,13 @@ export default function TransportKeys({
   ) => (
     <button
       type="button"
-      className={`lc-key${primary ? " lc-key--primary" : ""}`}
-      onClick={() => onKey(id)}
-      disabled={unsupported || disabled || busyKey !== null}
+      className={`lc-key${primary ? " lc-key--primary" : ""}${inert ? " lc-key--inert" : ""}`}
+      onClick={inert ? undefined : () => onKey(id)}
+      aria-disabled={inert ? true : undefined}
+      disabled={!inert && (unsupported || disabled || busyKey !== null)}
       aria-busy={busyKey === id || undefined}
       aria-label={label}
-      aria-describedby={describedBy}
+      aria-describedby={inert ? "dv-inert-hint" : describedBy}
       data-test={`dv-${id}`}
     >
       {busyKey === id ? <span className="ui-spin">{spinner}</span> : icon}
@@ -83,16 +76,16 @@ export default function TransportKeys({
     >
       {key(
         "PREV_TRACK",
-        Icon.SkipBack(24),
-        Icon.Loader(24),
+        Icon.SkipBack(20),
+        Icon.Loader(20),
         t("player.prevTrack"),
         false,
         !canPrev
       )}
       {key(
         "PLAY_PAUSE",
-        playing ? Icon.Pause(32) : Icon.Play(32),
-        Icon.Loader(32),
+        playing ? Icon.Pause(26) : Icon.Play(26),
+        Icon.Loader(26),
         playing ? t("player.pause") : t("player.play"),
         true,
         !canPlay,
@@ -100,8 +93,8 @@ export default function TransportKeys({
       )}
       {key(
         "NEXT_TRACK",
-        Icon.SkipForward(24),
-        Icon.Loader(24),
+        Icon.SkipForward(20),
+        Icon.Loader(20),
         t("player.nextTrack"),
         false,
         !canNext
@@ -118,9 +111,9 @@ export default function TransportKeys({
           data-test="dv-SHUFFLE"
         >
           {busyKey === "SHUFFLE" ? (
-            <span className="ui-spin">{Icon.Loader(22)}</span>
+            <span className="ui-spin">{Icon.Loader(18)}</span>
           ) : (
-            Icon.Shuffle(22)
+            Icon.Shuffle(18)
           )}
         </button>
         <button
@@ -136,9 +129,9 @@ export default function TransportKeys({
           data-test="dv-REPEAT"
         >
           {busyKey === "REPEAT" ? (
-            <span className="ui-spin">{Icon.Loader(22)}</span>
+            <span className="ui-spin">{Icon.Loader(18)}</span>
           ) : (
-            Icon.Repeat(22)
+            Icon.Repeat(18)
           )}
           {repeat === "REPEAT_ONE" && (
             <span className="tp-badge" aria-hidden="true">
@@ -147,7 +140,13 @@ export default function TransportKeys({
           )}
         </button>
       </div>
-      {!canPlay && (
+      {inert && (
+        <p id="dv-inert-hint" className="dv-keys-note dv-keys-inert" data-test="dv-inert-hint">
+          {Icon.Info(16)}
+          {t(`device.inert.${inert}`)}
+        </p>
+      )}
+      {!canPlay && !inert && (
         <p id="dv-play-hint" className="dv-keys-note" data-test="dv-play-hint">
           {t("device.nothingToPlay")}
         </p>

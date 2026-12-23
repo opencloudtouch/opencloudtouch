@@ -71,7 +71,6 @@ test-output.txt
 test*.txt
 test_full.txt
 apps/backend/result.txt
-AGENTS.md
 .github/copilot-instructions.md
 .github/prompts/
 .github/agents/
@@ -91,7 +90,7 @@ docs/*
 !docs/plans/
 !docs/MARGE-SPEAKER-CALLS.md
 !docs/testing/
-!docs/firmware/
+!docs/CLAUDE.md
 .specify/
 specs/
 
