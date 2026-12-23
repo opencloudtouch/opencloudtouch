@@ -1,11 +1,12 @@
 /**
- * Real hardware network: a DLNA album whose server answer the speaker cannot parse fails within
- * seconds and OCT names the invalid server data as the cause (re-test guide T136).
+ * Real hardware network: a DLNA album the speaker cannot start fails within seconds with the
+ * media server message (re-test guide T135/T136).
  *
  * Local only (playwright.hardware.config.ts, npm run test:hw:pw). Opt-in: skips without
- * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID and HW_DLNA_BROKEN_ALBUM (the title of an album in
- * "Zu allen Alben" whose server sends invalid XML to every client, OCT included; Gerbera 3.3.0
- * sends "&quote;" only to clients of its "Standard UPnP" profile, so OCT cannot see that case).
+ * CYPRESS_OCT_URL, CYPRESS_HW_DEVICE_ID and HW_DLNA_BROKEN_ALBUM (the exact title of an album in
+ * "Zu allen Alben" the speaker cannot start, e.g. "Bad" on the test Gerbera). Gerbera 3.3.0 sends
+ * its invalid XML only to the speaker's client profile, so OCT reads valid XML and names no
+ * cause: the general message is expected, not "ungültiges XML".
  * Plays that album on the speaker; nothing is saved.
  */
 import { expect, test } from "@playwright/test";
@@ -22,7 +23,9 @@ test.skip(
 );
 test.setTimeout(180000);
 
-test("a broken server answer fails fast and is named as the cause", async ({ page }) => {
+test("an album the speaker cannot start fails fast with the media server message", async ({
+  page,
+}) => {
   await page.goto(`${oct}/?device=${encodeURIComponent(device)}`);
   await page
     .locator('[data-test="device-card"]')
@@ -36,7 +39,11 @@ test("a broken server answer fails fast and is named as the cause", async ({ pag
   test.skip((await open.count()) === 0, "no ready media server in the network");
   await open.click();
   await dialog.getByRole("button", { name: "Zu allen Alben" }).click();
-  const row = dialog.locator("li.dlb-row", { hasText: album }).first();
+  // exact title: a substring match picks other albums first ("Bad" in "Klaus Badelt")
+  const row = dialog
+    .locator("li.dlb-row")
+    .filter({ has: page.getByRole("button", { name: `Ordner ${album} öffnen`, exact: true }) })
+    .first();
   // The folder switch clears a filter typed while it is still opening: type it again until it holds.
   await expect(async () => {
     await dialog.getByPlaceholder("Diesen Ordner filtern").fill(album);
@@ -49,7 +56,7 @@ test("a broken server answer fails fast and is named as the cause", async ({ pag
     .click();
 
   const alert = dialog.getByRole("alert");
-  await expect(alert).toContainText("ungültiges XML", { timeout: 20000 });
+  await expect(alert).toContainText("nicht vom Medienserver laden", { timeout: 20000 });
   // 5 s give-up plus the cause check; the old 20 s wait must be gone.
   expect(Date.now() - started).toBeLessThan(15000);
   await expect(row).toHaveAttribute("data-play", "failed");
