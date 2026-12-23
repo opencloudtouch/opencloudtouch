@@ -414,28 +414,33 @@ async def test_from_recent_checks_device_before_media_server(
     service, device_repo, dlna
 ):
     device_repo.get_by_device_id.return_value = None
+    recent = _recent()
     with pytest.raises(DeviceNotFoundError):
-        await service.set_dlna_preset_from_recent("D1", 3, _recent())
+        await service.set_dlna_preset_from_recent("D1", 3, recent)
     dlna.get_object_path.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("error", "expected"),
+    ("error", "status", "code"),
     [
-        (LookupError("gone"), (404, "dlna_server_not_found")),
-        ("browse701", (404, "dlna_object_not_found")),
+        (LookupError("gone"), 404, "dlna_server_not_found"),
+        ("browse701", 404, "dlna_object_not_found"),
     ],
 )
-async def test_from_recent_maps_server_errors(service, speaker, dlna, error, expected):
+async def test_from_recent_maps_server_errors(
+    service, speaker, dlna, error, status, code
+):
     from opencloudtouch.dlna.client import DlnaBrowseError
 
     if error == "browse701":
         error = DlnaBrowseError("missing", error_code="701")
     dlna.get_object_path.side_effect = error
+    recent = _recent()
     with pytest.raises(CodedApiError) as exc:
-        await service.set_dlna_preset_from_recent("D1", 3, _recent())
-    assert (exc.value.status_code, exc.value.code) == expected
+        await service.set_dlna_preset_from_recent("D1", 3, recent)
+    assert exc.value.status_code == status
+    assert exc.value.code == code
     speaker.store_native_preset.assert_not_awaited()
 
 
@@ -444,8 +449,9 @@ async def test_from_recent_folder_without_audio_needs_confirm(service, speaker, 
     folder = DlnaItem("42", "0", "Album", True)
     dlna.get_object_path.return_value = ObjectPath("NAS", folder, [])
     dlna.first_child_is_audio.return_value = False
+    recent = _recent(location="42")
     with pytest.raises(CodedApiError) as exc:
-        await service.set_dlna_preset_from_recent("D1", 3, _recent(location="42"))
+        await service.set_dlna_preset_from_recent("D1", 3, recent)
     assert (exc.value.status_code, exc.value.code) == (
         409,
         "dlna_folder_no_audio_first",

@@ -617,12 +617,14 @@ export default function Devices({
   };
 
   // Radio is saved like a station from the preset dialog; a failure shows in the preset error box
-  const handleSaveRecent = (recent: RecentItem, num: number) =>
-    recent.source === "STORED_MUSIC"
-      ? void saveRecentDlna(recent, num)
-      : void doAssign(num, recentStation(recent), recent.tunein_id ? "tunein" : "stream").catch(
-          () => {}
-        );
+  const handleSaveRecent = (recent: RecentItem, num: number) => {
+    if (recent.source === "STORED_MUSIC") {
+      void saveRecentDlna(recent, num);
+      return;
+    }
+    const kind = recent.tunein_id ? "tunein" : "stream";
+    void doAssign(num, recentStation(recent), kind).catch(() => {});
+  };
 
   const handleKey = async (key: TransportKey) => {
     if (!deviceId || keyBusy) return;
