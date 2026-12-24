@@ -73,3 +73,32 @@ display on/off and the 12/24 h format (`/clockDisplay`) are still written.
 **Next step:** a hardware experiment on the test speaker (with a backup of
 `ClockDisplay.xml`), reading `/clockTime` before and after each write and after a reboot.
 Only if a write is proven to stick does a design request for a "set time" control follow.
+
+## 3. Setup wizard step 5: show the speaker's real current address in "What will change"
+
+**Status:** open, found on hardware (2026-12-24).
+
+**Why:** the change preview of step 5 always shows `https://streaming.bose.com/...` as the
+old address. The text is hard-coded in
+`apps/frontend/src/components/wizard/Step5ConfigModification.tsx` (`config-change-from`).
+On a speaker that is already set up (for example moved from another OCT, or pointed from
+port 7778 to 7777) the speaker does not use the Bose address, so the preview says
+something that will not happen. The result panel after the change is correct: it shows
+`old_url` and `new_url` from `POST /api/setup/wizard/modify-config`
+(`setup/wizard/step5_config.py`) and the real diff.
+
+**Goal:** the preview shows the address the speaker uses now, read before the change; the
+Bose address only when the speaker really uses it.
+
+**To settle:** where the current address comes from before anything is written: the
+`OverrideSdkPrivateCfg.xml` values (`margeServerUrl`, `bmxRegistryUrl`, `swUpdateUrl`,
+`statsServerUrl`) read over SSH, or the margeURL from `/info`, as diagnostics already does
+(the two can differ); a read-only endpoint or a field in an existing step response; the
+text when the address cannot be read (no guess, no Bose address); a preview per URL when
+the four values differ, as the result diff shows.
+
+**Tests:** backend unit tests for reading the current address (set up, Bose default,
+unreadable); frontend unit tests for the three previews; an e2e wizard spec; a hardware
+spec on an already set-up speaker; a re-test guide entry; OpenAPI and types if the contract
+changes; strings in all 10 locales.
+
