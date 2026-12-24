@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_No changes yet._
+
+---
+
+## [3.0.0] - 2026-12-24
+
 ### Added
 - A media library entry in "Recently played" can be saved as a native DLNA preset like a radio entry (`POST /api/presets/dlna/from-recent`); the object is read live from the media server, a folder without a title first asks for confirmation, an entry that cannot be saved answers 404 `recent_not_saveable`
 - DLNA media servers can be browsed page by page from OCT, with a folder filter, an album view, a "whole folder" entry and automatic loading while scrolling; folder lists are read live, discovered servers are cached and rediscovered in the background (see [ADR 009](docs/adr/009-dlna-native-presets-speaker-as-truth.md))
