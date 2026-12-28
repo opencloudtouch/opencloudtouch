@@ -765,6 +765,7 @@ function FilterSection({ serverId, field, onLeave }: Readonly<FilterProps>) {
             id={inputId}
             type="search"
             className="ui-input"
+            aria-label={label}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
