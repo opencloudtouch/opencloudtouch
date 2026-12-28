@@ -2,7 +2,7 @@
  * Last step on one screen: a summary of only what really happened, plus what OCT does not replace.
  * A row never claims more than was observed. Its single button reports the wizard done.
  */
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import WizardStep from "./WizardStep";
 import StepNotice from "./StepNotice";
@@ -69,6 +69,13 @@ export default function Step9Completion({
 
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  // The retry button goes away with its error box: the focus waits on the result area meanwhile
+  const resultRef = useRef<HTMLDivElement>(null);
+  const retryFinish = () => {
+    resultRef.current?.focus();
+    void finish();
+  };
+
   const finish = async () => {
     if (saving) return;
     setSaving(true);
@@ -137,20 +144,22 @@ export default function Step9Completion({
         <h3 className="wz-sum-heading">{t("setup.wizard.step9.routerTitle")}</h3>
         <p className="wz-repeat-cost">{t("setup.wizard.step9.routerBody")}</p>
       </div>
-      {failed && (
-        <StepNotice
-          tone="error"
-          title={t("setup.wizard.step9.saveFailed")}
-          text={t("setup.wizard.step9.saveFailedHint")}
-        >
-          <button className="btn btn-outline" onClick={() => void finish()}>
-            {t("common.retry")}
-          </button>
-          <button className="btn btn-secondary" onClick={onLeave}>
-            {t("setup.wizard.step9.btnLeave")}
-          </button>
-        </StepNotice>
-      )}
+      <div ref={resultRef} tabIndex={-1} className="wz-finish-result">
+        {failed && (
+          <StepNotice
+            tone="error"
+            title={t("setup.wizard.step9.saveFailed")}
+            text={t("setup.wizard.step9.saveFailedHint")}
+          >
+            <button className="btn btn-outline" onClick={retryFinish}>
+              {t("common.retry")}
+            </button>
+            <button className="btn btn-secondary" onClick={onLeave}>
+              {t("setup.wizard.step9.btnLeave")}
+            </button>
+          </StepNotice>
+        )}
+      </div>
     </WizardStep>
   );
 }

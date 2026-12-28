@@ -90,6 +90,8 @@ export default function Step5ConfigModification({
   const [detectionFailed, setDetectionFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const applyRef = useRef<HTMLButtonElement>(null);
+  // Retry and "use default" go away with their warning box: the focus moves on before it closes
+  const areaRef = useRef<HTMLDivElement>(null);
   const applied = Boolean(modifyData?.success) && appliedUrl === customUrl.trim();
 
   const detect = async () => {
@@ -116,10 +118,17 @@ export default function Step5ConfigModification({
       strategy: "bmx_and_hosts",
       message: "",
     };
+    areaRef.current?.focus();
     setCustomUrl(octUrl);
     setDetectionFailed(false);
     setStrategy(fallback);
     onStrategyDetected?.(fallback);
+    requestAnimationFrame(() => inputRef.current?.focus()); // the address field the user now checks
+  };
+
+  const retryDetect = () => {
+    areaRef.current?.focus();
+    void detect();
   };
 
   // Auto-detect strategy and fill server URL on the first visit (a later visit keeps what the user typed)
@@ -319,7 +328,7 @@ export default function Step5ConfigModification({
       actionPending={!strategy?.proxy_available && !applied}
       status={modifyData?.success ? t("setup.wizard.step5.successTitle") : ""}
     >
-      <div className="config-modification">
+      <div ref={areaRef} tabIndex={-1} className="config-modification">
         {detecting && (
           <output className="config-detecting wz-status">
             <span className="wz-spinner" aria-hidden="true" />
@@ -336,7 +345,7 @@ export default function Step5ConfigModification({
             title={t("setup.wizard.step5.detectionFailed")}
             text={t("setup.wizard.step5.detectionFailedHint")}
           >
-            <button className="btn btn-primary" onClick={() => void detect()}>
+            <button className="btn btn-primary" onClick={retryDetect}>
               {t("common.retry")}
             </button>
             <button className="btn btn-secondary" onClick={chooseDefault}>

@@ -193,6 +193,12 @@
 .wizard-step-title:focus {
   outline: none;
 } /* programmatic focus only (tabIndex -1) */
+/* Where the focus waits while a retry hides its error box (tabIndex -1, programmatic only) */
+.ssh-decision:focus,
+.config-modification:focus,
+.wz-finish-result:focus {
+  outline: none;
+}
 .wizard-step-title {
   margin: 0;
   font-size: var(--fs-h2);
