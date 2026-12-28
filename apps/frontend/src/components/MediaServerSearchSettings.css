@@ -39,48 +39,31 @@
   font-family: var(--font-mono);
 }
 
-/* settings: the label says what changes, the hint what it does right now, the switch sits right */
-.ms-settings {
+/* what the switches change, and the way there */
+.ms-used {
   display: flex;
-  flex-direction: column;
-}
-.ms-setting {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
-  min-height: var(--touch-target-min);
-  padding: var(--space-sm) 0;
-}
-.ms-setting + .ms-setting {
-  border-top: 1px solid var(--border-color);
-}
-.ms-setting-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: 0 var(--space-md);
   min-width: 0;
 }
-.ms-setting-label {
-  font-size: var(--fs-md);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
+.ms-used > .ui-setting-hint {
+  flex: 1 1 14rem;
+  min-width: 0;
 }
-.ms-hint {
-  font-size: var(--fs-small);
-  line-height: 1.4;
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-}
-.ms-setting .ui-switch {
-  flex: none;
+
+/* the setting rows (SettingRow.tsx) between dividers, without a frame of their own */
+.ms-settings {
+  min-width: 0;
+  border-block: 1px solid var(--border-color);
 }
 
 /* state of the search test, with the action next to it */
 .ms-state {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
-  gap: 2px 10px;
+  gap: 2px var(--space-sm);
   align-items: start;
 }
 .ms-ico {
@@ -122,7 +105,7 @@
   gap: var(--space-sm);
 }
 .ms-act .btn {
-  min-width: 168px;
+  min-width: min(168px, 100%);
 }
 .ms-result {
   margin: 0;
@@ -147,7 +130,7 @@
 .ms-steps li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-height: 24px;
 }
 .ms-dot {
@@ -180,9 +163,6 @@
   }
   .ms-settings {
     grid-area: settings;
-    padding: var(--space-xs) var(--space-md);
-    border-radius: var(--border-radius-sm);
-    background: var(--color-bg-card);
   }
   .ms-state {
     grid-area: state;
@@ -191,12 +171,5 @@
     grid-area: act;
     align-items: flex-end;
     text-align: right;
-  }
-}
-@media (max-width: 600px) {
-  .ms-settings {
-    padding: 0 var(--space-md);
-    border-radius: var(--border-radius-sm);
-    background: var(--color-bg-card);
   }
 }

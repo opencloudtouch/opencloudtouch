@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Ustawienia",
-    "loading": "Ładowanie ustawień...",
-    "errorTitle": "Błąd ładowania",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Dodaj",
@@ -158,7 +156,7 @@
       "enterIp": "Wprowadź adres IP",
       "probing": "Wyszukiwanie...",
       "deviceAdded": "{{name}} ({{ip}}) dodano",
-      "probeError": "Nie znaleziono urządzenia pod {{ip}}",
+      "probeError": "Nie znaleziono urządzenia pod {{ip}}. Sprawdź adres i czy głośnik jest włączony.",
       "label": "Adres IP urządzenia",
       "hint": "Format: 192.168.1.10"
     },
@@ -166,8 +164,7 @@
       "devicesFound_one": "Znaleziono {{count}} nowe urządzenie",
       "devicesFound_few": "Znaleziono {{count}} nowe urządzenia",
       "devicesFound_many": "Znaleziono {{count}} nowych urządzeń",
-      "devicesFound_other": "Znaleziono {{count}} nowego urządzenia",
-      "moreDevices": "+ {{count}} więcej"
+      "devicesFound_other": "Znaleziono {{count}} nowego urządzenia"
     },
     "deviceDiscovery": {
       "sectionTitle": "Znajdź urządzenia",
@@ -176,19 +173,21 @@
       "scanButton": "Szukaj teraz",
       "scanning": "Wyszukiwanie...",
       "manualTitle": "Ręczny adres IP",
-      "manualDescription": "Użyj tej opcji, jeśli automatyczne wyszukiwanie nie znajduje niczego z powodu VLAN, sieci Docker lub zapory.",
+      "manualDescription": "Dla głośników, których nie znajduje automatyczne wyszukiwanie, np. za zaporą.",
       "scanningStatus": "Trwa wyszukiwanie w sieci"
     },
     "logging": {
       "sectionTitle": "Logi",
-      "description": "Kontroluj poziom szczegółowości logów i pobieraj logi do rozwiązywania problemów.",
       "logLevel": "Poziom logowania",
+      "levelHint": "Określa, ile serwer zapisuje w logu.",
+      "levelLoading": "Wczytywanie poziomu logowania …",
+      "levelLoadError": "Nie udało się wczytać poziomu logowania. Pozostał bez zmian.",
       "levelOff": "Tylko krytyczne",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Plik logu",
       "downloadLogs": "Pobierz logi",
-      "downloadDescription": "Pobierz ostatnie 1000 wpisów logu backendu jako plik tekstowy.",
-      "levelChanged": "Poziom logowania ustawiony na {{level}}",
+      "downloadDescription": "Najnowsze wpisy logu serwera, do szukania błędów.",
       "levelError": "Nie można zmienić poziomu logowania",
       "levelSaving": "Zapisywanie poziomu logów",
       "downloading": "Przygotowywanie...",
@@ -198,21 +197,20 @@
     },
     "dlnaServers": {
       "title": "Serwery multimediów (DLNA)",
+      "usedIn": "Te przełączniki zmieniają to, co widzisz przy przypisywaniu presetu.",
+      "toPresets": "Przejdź do presetów",
+      "loading": "Wczytywanie serwerów multimediów …",
       "searchLabel": "Wyszukiwanie w bibliotece",
       "searchHint": {
         "on": "Pole wyszukiwania w oknie presetów przeszukuje cały serwer.",
         "off": "Pole wyszukiwania filtruje tylko otwarty folder.",
-        "unsupported": "Ten serwer nie ma wyszukiwarki. Pole filtruje tylko otwarty folder."
+        "unsupported": "Ten serwer nie ma wyszukiwania: pole filtruje tylko otwarty folder."
       },
       "visibleLabel": "Pokaż w oknie źródeł",
-      "visibleSwitchLabel": "Pokaż {{name}} w oknie źródeł",
       "visibleHint": {
         "on": "Widoczny przy wyborze serwera multimediów.",
         "off": "Ukryty: nie pojawia się już przy wyborze serwera multimediów."
       },
-      "switchLabel": "Wyszukiwanie w bibliotece serwera {{name}}",
-      "on": "Wł.",
-      "off": "Wył.",
       "status": {
         "ok": {
           "title": "Wyszukiwanie w bibliotece jest włączone",
@@ -252,7 +250,6 @@
         }
       },
       "retest": "Testuj ponownie",
-      "retestLabel": "Przetestuj ponownie wyszukiwanie w bibliotece serwera {{name}}",
       "testing": "Testowanie …",
       "steps": {
         "label": "Kroki testu",
@@ -271,10 +268,10 @@
       "toggleFailed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
       "empty": {
         "title": "Nie znamy jeszcze żadnych serwerów multimediów",
-        "text": "Serwery multimediów pojawią się tutaj, gdy OpenCloudTouch znajdzie je w sieci.",
         "action": "Szukaj serwerów multimediów"
       },
-      "loadError": "Nie udało się wczytać serwerów multimediów"
+      "loadError": "Nie udało się wczytać serwerów multimediów",
+      "refreshError": "Nie udało się odświeżyć listy. Widzisz ostatni znany stan."
     }
   },
   "manualIpModal": {

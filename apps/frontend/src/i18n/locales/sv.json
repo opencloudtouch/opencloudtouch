@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Inställningar",
-    "loading": "Laddar inställningar...",
-    "errorTitle": "Laddningsfel",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Lägg till",
@@ -158,14 +156,13 @@
       "enterIp": "Ange en IP-adress",
       "probing": "Söker...",
       "deviceAdded": "{{name}} ({{ip}}) tillagd",
-      "probeError": "Ingen enhet hittades på {{ip}}",
+      "probeError": "Ingen enhet hittades på {{ip}}. Kontrollera adressen och att högtalaren är på.",
       "label": "Enhetens IP-adress",
       "hint": "Format: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} ny enhet hittad",
-      "devicesFound_other": "{{count}} nya enheter hittade",
-      "moreDevices": "+ {{count}} till"
+      "devicesFound_other": "{{count}} nya enheter hittade"
     },
     "deviceDiscovery": {
       "sectionTitle": "Hitta enheter",
@@ -174,19 +171,21 @@
       "scanButton": "Sök nu",
       "scanning": "Söker...",
       "manualTitle": "Manuell IP-adress",
-      "manualDescription": "Använd detta om automatisk sökning inte hittar något på grund av VLAN, Docker-nätverk eller brandvägg.",
+      "manualDescription": "För högtalare som den automatiska sökningen missar, till exempel bakom en brandvägg.",
       "scanningStatus": "Nätverkssökning pågår"
     },
     "logging": {
       "sectionTitle": "Loggning",
-      "description": "Styr detaljnivån för loggar och ladda ned loggar för felsökning.",
       "logLevel": "Loggnivå",
+      "levelHint": "Anger hur mycket servern skriver i loggen.",
+      "levelLoading": "Läser in loggnivån …",
+      "levelLoadError": "Loggnivån kunde inte läsas in. Den är oförändrad.",
       "levelOff": "Endast kritiska",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Loggfil",
       "downloadLogs": "Ladda ned loggar",
-      "downloadDescription": "Ladda ned de senaste 1000 backend-loggposterna som textfil.",
-      "levelChanged": "Loggnivå inställd på {{level}}",
+      "downloadDescription": "Serverns senaste loggposter, för felsökning.",
       "levelError": "Det gick inte att ändra loggnivån",
       "levelSaving": "Sparar loggnivån",
       "downloading": "Förbereder...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Mediaservrar (DLNA)",
+      "usedIn": "De här reglagen ändrar vad du ser när du tilldelar ett förval.",
+      "toPresets": "Till förvalen",
+      "loading": "Läser in mediaservrar …",
       "searchLabel": "Biblioteksökning",
       "searchHint": {
         "on": "Sökfältet i presetdialogen söker på hela servern.",
         "off": "Sökfältet filtrerar bara den öppna mappen.",
-        "unsupported": "Servern har ingen sökning. Fältet filtrerar bara den öppna mappen."
+        "unsupported": "Den här servern saknar sökning: fältet filtrerar bara den öppna mappen."
       },
       "visibleLabel": "Visa i källdialogen",
-      "visibleSwitchLabel": "Visa {{name}} i källdialogen",
       "visibleHint": {
         "on": "Visas när du väljer en mediaserver.",
         "off": "Dold: visas inte längre när du väljer en mediaserver."
       },
-      "switchLabel": "Biblioteksökning för {{name}}",
-      "on": "På",
-      "off": "Av",
       "status": {
         "ok": {
           "title": "Biblioteksökningen är på",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Testa igen",
-      "retestLabel": "Testa biblioteksökningen för {{name}} igen",
       "testing": "Testar …",
       "steps": {
         "label": "Teststeg",
@@ -269,10 +266,10 @@
       "toggleFailed": "Inställningen kunde inte sparas. Försök igen.",
       "empty": {
         "title": "Inga mediaservrar är kända än",
-        "text": "Mediaservrar visas här när OpenCloudTouch har hittat dem i nätverket.",
         "action": "Sök efter mediaservrar"
       },
-      "loadError": "Mediaservrarna kunde inte läsas in"
+      "loadError": "Mediaservrarna kunde inte läsas in",
+      "refreshError": "Listan kunde inte uppdateras. Du ser det senast kända läget."
     }
   },
   "manualIpModal": {

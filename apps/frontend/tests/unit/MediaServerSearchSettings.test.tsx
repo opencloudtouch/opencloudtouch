@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import MediaServerSearchSettings from "../../src/components/MediaServerSearchSettings";
@@ -23,8 +24,8 @@ const setting = (
   ...extra,
 });
 
-const SEARCH = /^Library search for/;
-const SHOWN = /in the source dialog$/;
+const SEARCH = /^Library search /;
+const SHOWN = /^Show in source dialog /;
 
 const json = (body: unknown, ok = true) =>
   Promise.resolve({ ok, status: ok ? 200 : 500, json: async () => body });
@@ -36,7 +37,9 @@ function renderSection() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MediaServerSearchSettings />
+      <MemoryRouter>
+        <MediaServerSearchSettings />
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
@@ -81,14 +84,14 @@ describe("MediaServerSearchSettings", () => {
     await screen.findByRole("heading", { name: `Server ${state}` });
     const r = row(state);
     expect(r).toHaveClass(tone);
-    const sw = within(r).getByRole("switch", { name: `Library search for Server ${state}` });
+    const sw = within(r).getByRole("switch", { name: `Library search Server ${state}` });
     expect(sw).toHaveAttribute("aria-checked", checked);
     expect(sw).toHaveTextContent(checked === "true" ? "On" : "Off");
     expect(within(r).getByText(title)).toBeInTheDocument();
     expect(r.querySelector(".ms-state-d")?.textContent).toContain(detail);
     if (state === "unsupported") {
       expect(sw).toBeDisabled();
-      expect(within(r).queryByRole("button", { name: /Test library search/ })).toBeNull();
+      expect(within(r).queryByRole("button", { name: /^Test again/ })).toBeNull();
     }
   });
 
@@ -109,7 +112,7 @@ describe("MediaServerSearchSettings", () => {
     await screen.findByRole("heading", { name: "Server userOff" });
     const r = row("userOff");
     expect(
-      within(r).getByText(/only filters the open folder/, { selector: ".ms-hint" })
+      within(r).getByText(/only filters the open folder/, { selector: ".ui-setting-hint" })
     ).toBeInTheDocument();
   });
 
@@ -164,7 +167,10 @@ describe("MediaServerSearchSettings", () => {
     routes = (_url, init) => (init?.method === "PUT" ? json({}, false) : json([setting("ok")]));
     renderSection();
     await userEvent.click(await screen.findByRole("switch", { name: SEARCH }));
-    expect(await screen.findByText(/could not be saved/)).toBeInTheDocument();
+    const error = await screen.findByText(/could not be saved/);
+    expect(error.closest(".ui-setting")).toContainElement(
+      screen.getByRole("switch", { name: SEARCH })
+    );
     expect(screen.getByRole("switch", { name: SEARCH })).toHaveAttribute("aria-checked", "true");
   });
 
@@ -179,7 +185,7 @@ describe("MediaServerSearchSettings", () => {
       routes = (_url, init) => (init?.method === "POST" ? answer : json([base]));
     };
     const start = async () =>
-      userEvent.click(await screen.findByRole("button", { name: /Test library search of/ }));
+      userEvent.click(await screen.findByRole("button", { name: "Test again Server autoSlow" }));
 
     it("shows the busy state with three steps while the test runs", async () => {
       retestWith(new Promise(() => {}));
@@ -283,5 +289,89 @@ describe("MediaServerSearchSettings", () => {
     routes = () => json({}, false);
     renderSection();
     expect(await screen.findByRole("alert")).toHaveTextContent("Media servers could not be loaded");
+  });
+
+  it("loads with one line of text instead of an empty card (UA-152)", () => {
+    routes = () => new Promise(() => {});
+    renderSection();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading media servers …");
+    expect(document.querySelector(".ms-list")).toBeNull();
+  });
+
+  it("offers Retry after a failed load, which repeats that request (UA-076)", async () => {
+    routes = () => json({}, false);
+    renderSection();
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    routes = () => json([setting("ok")]);
+    calls.length = 0;
+    await userEvent.click(retry);
+    expect(await screen.findByRole("heading", { name: "Server ok" })).toBeInTheDocument();
+    expect(calls.map(([url]) => url)).toEqual(["/api/dlna/search-settings?discover=false"]);
+  });
+
+  it("keeps the known list when a refresh fails (UA-188)", async () => {
+    routes = () => json({}, false);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["dlna", "searchSettings"], [setting("ok")]);
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <MediaServerSearchSettings />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("The list could not be refreshed");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Server ok" })).toBeInTheDocument();
+  });
+
+  it("follows the address of a row once: a saved switch keeps the focus (UA-123)", async () => {
+    window.location.hash = "#st-dlna-uuid-ok";
+    let current = setting("ok");
+    routes = (_url, init) => {
+      if (init?.method === "PUT") current = { ...current, hidden: true };
+      return json(init?.method === "PUT" ? current : [current]);
+    };
+    renderSection();
+    const sw = await screen.findByRole("switch", { name: SHOWN });
+    await waitFor(() => expect(row("ok")).toHaveFocus());
+    await userEvent.click(sw);
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "false"));
+    await waitFor(() => expect(sw).not.toHaveAttribute("aria-busy"));
+    expect(sw).toHaveFocus();
+  });
+
+  it("follows the address of the whole card (UA-123)", async () => {
+    window.location.hash = "#st-dlna-title";
+    routes = () => json([setting("ok")]);
+    renderSection();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Media servers (DLNA)" })).toHaveFocus()
+    );
+  });
+
+  it("keeps the focus on the search and gives it to the title once servers are found (UA-009)", async () => {
+    let found: (value: unknown) => void = () => {};
+    routes = (url) =>
+      url.includes("discover=true") ? new Promise((resolve) => (found = resolve)) : json([]);
+    renderSection();
+    const button = await screen.findByRole("button", { name: "Find media servers" });
+    await userEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(button);
+    expect(calls.filter(([url]) => url.includes("discover=true"))).toHaveLength(1);
+    found(await json([setting("ok")]));
+    await screen.findByRole("heading", { name: "Server ok" });
+    expect(screen.getByRole("heading", { name: "Media servers (DLNA)" })).toHaveFocus();
+  });
+
+  it("has its title inside the card and a link to the presets it affects (UA-193, UA-194)", async () => {
+    routes = () => json([setting("ok")]);
+    renderSection();
+    expect(await screen.findByRole("link", { name: "Go to presets" })).toHaveAttribute("href", "/");
+    const title = screen.getByRole("heading", { name: "Media servers (DLNA)" });
+    expect(title.closest(".ui-card")).not.toBeNull();
+    expect(document.querySelector(".ui-card .ui-state:not(.ui-state--plain)")).toBeNull();
   });
 });

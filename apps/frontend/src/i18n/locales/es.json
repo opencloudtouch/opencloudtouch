@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Ajustes",
-    "loading": "Cargando ajustes...",
-    "errorTitle": "Error al cargar",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Añadir",
@@ -158,14 +156,13 @@
       "enterIp": "Por favor ingrese una dirección IP",
       "probing": "Buscando...",
       "deviceAdded": "{{name}} ({{ip}}) añadido",
-      "probeError": "No se encontró dispositivo en {{ip}}",
+      "probeError": "No se encontró ningún dispositivo en {{ip}}. Comprueba la dirección y que el altavoz esté encendido.",
       "label": "Dirección IP del dispositivo",
       "hint": "Formato: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} nuevo dispositivo encontrado",
-      "devicesFound_other": "{{count}} nuevos dispositivos encontrados",
-      "moreDevices": "+ {{count}} más"
+      "devicesFound_other": "{{count}} nuevos dispositivos encontrados"
     },
     "deviceDiscovery": {
       "sectionTitle": "Buscar dispositivos",
@@ -174,19 +171,21 @@
       "scanButton": "Buscar ahora",
       "scanning": "Buscando...",
       "manualTitle": "Dirección IP manual",
-      "manualDescription": "Usa esta opción si la búsqueda automática no encuentra nada debido a VLAN, red Docker o firewall.",
+      "manualDescription": "Para altavoces que la búsqueda automática no encuentra, por ejemplo por un firewall.",
       "scanningStatus": "Búsqueda en la red en curso"
     },
     "logging": {
       "sectionTitle": "Registro",
-      "description": "Controle el nivel de detalle del registro y descargue los registros para la resolución de problemas.",
       "logLevel": "Nivel de registro",
+      "levelHint": "Define cuánto escribe el servidor en el registro.",
+      "levelLoading": "Cargando el nivel de registro …",
+      "levelLoadError": "No se pudo cargar el nivel de registro. No ha cambiado.",
       "levelOff": "Solo críticos",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Archivo de registro",
       "downloadLogs": "Descargar registros",
-      "downloadDescription": "Descargue las últimas 1000 entradas del registro del backend como archivo de texto.",
-      "levelChanged": "Nivel de registro cambiado a {{level}}",
+      "downloadDescription": "Las últimas entradas del registro del servidor, para buscar errores.",
       "levelError": "No se pudo cambiar el nivel de registro",
       "levelSaving": "Guardando el nivel de registro",
       "downloading": "Preparando...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Servidores multimedia (DLNA)",
+      "usedIn": "Estos interruptores cambian lo que ves al asignar un preset.",
+      "toPresets": "Ir a los presets",
+      "loading": "Cargando servidores multimedia …",
       "searchLabel": "Búsqueda en la biblioteca",
       "searchHint": {
         "on": "El campo de búsqueda del diálogo de presets busca en todo el servidor.",
         "off": "El campo de búsqueda solo filtra la carpeta abierta.",
-        "unsupported": "Este servidor no tiene búsqueda. El campo solo filtra la carpeta abierta."
+        "unsupported": "Este servidor no tiene búsqueda: el campo solo filtra la carpeta abierta."
       },
       "visibleLabel": "Mostrar en el diálogo de fuentes",
-      "visibleSwitchLabel": "Mostrar {{name}} en el diálogo de fuentes",
       "visibleHint": {
         "on": "Aparece al elegir un servidor multimedia.",
         "off": "Oculto: ya no aparece al elegir un servidor multimedia."
       },
-      "switchLabel": "Búsqueda en la biblioteca de {{name}}",
-      "on": "Sí",
-      "off": "No",
       "status": {
         "ok": {
           "title": "La búsqueda en la biblioteca está activada",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Volver a probar",
-      "retestLabel": "Volver a probar la búsqueda en la biblioteca de {{name}}",
       "testing": "Probando …",
       "steps": {
         "label": "Pasos de la prueba",
@@ -269,10 +266,10 @@
       "toggleFailed": "No se pudo guardar el ajuste. Inténtalo de nuevo.",
       "empty": {
         "title": "Aún no se conoce ningún servidor multimedia",
-        "text": "Los servidores multimedia aparecen aquí cuando OpenCloudTouch los encuentra en la red.",
         "action": "Buscar servidores multimedia"
       },
-      "loadError": "No se pudieron cargar los servidores multimedia"
+      "loadError": "No se pudieron cargar los servidores multimedia",
+      "refreshError": "No se pudo actualizar la lista. Ves el último estado conocido."
     }
   },
   "manualIpModal": {

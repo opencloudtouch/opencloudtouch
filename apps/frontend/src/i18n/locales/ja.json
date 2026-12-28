@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "設定",
-    "loading": "設定を読み込んでいます...",
-    "errorTitle": "読み込みエラー",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ 追加",
@@ -158,14 +156,13 @@
       "enterIp": "IPアドレスを入力してください",
       "probing": "検索中...",
       "deviceAdded": "{{name}}（{{ip}}）を追加しました",
-      "probeError": "{{ip}} にデバイスが見つかりません",
+      "probeError": "{{ip}} にデバイスが見つかりません。アドレスとスピーカーの電源を確認してください。",
       "label": "デバイスのIPアドレス",
       "hint": "形式: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "新しいデバイスが{{count}}台見つかりました",
-      "devicesFound_other": "新しいデバイスが{{count}}台見つかりました",
-      "moreDevices": "他 {{count}} 台"
+      "devicesFound_other": "新しいデバイスが{{count}}台見つかりました"
     },
     "deviceDiscovery": {
       "sectionTitle": "デバイスを探す",
@@ -174,19 +171,21 @@
       "scanButton": "今すぐ検索",
       "scanning": "検索中...",
       "manualTitle": "手動IPアドレス",
-      "manualDescription": "VLAN、Dockerネットワーク、ファイアウォールなどで自動検索が見つからない場合に使用します。",
+      "manualDescription": "ファイアウォールなどで自動検索では見つからないスピーカーに使います。",
       "scanningStatus": "ネットワークを検索中"
     },
     "logging": {
       "sectionTitle": "ログ",
-      "description": "ログの詳細レベルを制御し、トラブルシューティング用にログをダウンロードします。",
       "logLevel": "ログレベル",
+      "levelHint": "サーバーがログに記録する量を決めます。",
+      "levelLoading": "ログレベルを読み込み中…",
+      "levelLoadError": "ログレベルを読み込めませんでした。設定は変わっていません。",
       "levelOff": "重大なエラーのみ",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "ログファイル",
       "downloadLogs": "ログをダウンロード",
-      "downloadDescription": "バックエンドの最新1000件のログエントリをテキストファイルとしてダウンロードします。",
-      "levelChanged": "ログレベルを{{level}}に設定しました",
+      "downloadDescription": "トラブルシューティング用の、サーバーの最新ログです。",
       "levelError": "ログレベルを変更できませんでした",
       "levelSaving": "ログレベルを保存中",
       "downloading": "準備中...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "メディアサーバー（DLNA）",
+      "usedIn": "これらのスイッチは、プリセットを割り当てるときの表示を変えます。",
+      "toPresets": "プリセットへ",
+      "loading": "メディアサーバーを読み込み中…",
       "searchLabel": "ライブラリ検索",
       "searchHint": {
         "on": "プリセットダイアログの検索欄は、サーバー全体を検索します。",
         "off": "検索欄は、開いているフォルダーだけを絞り込みます。",
-        "unsupported": "このサーバーには検索機能がありません。検索欄は、開いているフォルダーだけを絞り込みます。"
+        "unsupported": "このサーバーには検索機能がなく、検索欄は開いているフォルダーだけを絞り込みます。"
       },
       "visibleLabel": "ソースの選択画面に表示",
-      "visibleSwitchLabel": "{{name}}をソースの選択画面に表示",
       "visibleHint": {
         "on": "メディアサーバーを選ぶときに表示されます。",
         "off": "非表示: メディアサーバーを選ぶときに表示されません。"
       },
-      "switchLabel": "{{name}} のライブラリ検索",
-      "on": "オン",
-      "off": "オフ",
       "status": {
         "ok": {
           "title": "ライブラリ検索はオンです",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "再テスト",
-      "retestLabel": "{{name}} のライブラリ検索を再テスト",
       "testing": "テスト中 …",
       "steps": {
         "label": "テストの手順",
@@ -269,10 +266,10 @@
       "toggleFailed": "設定を保存できませんでした。もう一度お試しください。",
       "empty": {
         "title": "まだメディアサーバーが見つかっていません",
-        "text": "OpenCloudTouch がネットワーク内でメディアサーバーを見つけると、ここに表示されます。",
         "action": "メディアサーバーを探す"
       },
-      "loadError": "メディアサーバーを読み込めませんでした"
+      "loadError": "メディアサーバーを読み込めませんでした",
+      "refreshError": "リストを更新できませんでした。最後に確認した状態を表示しています。"
     }
   },
   "manualIpModal": {

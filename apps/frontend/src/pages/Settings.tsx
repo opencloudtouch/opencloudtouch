@@ -1,15 +1,17 @@
-import { useState, useEffect, useRef, useId, FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useManualIPs, useProbeDevice } from "../hooks/useSettings";
+import { useProbeDevice } from "../hooks/useSettings";
 import { useDiscoveryStream } from "../hooks/useDiscoveryStream";
-import { useToast } from "../contexts/ToastContext";
-import { toUserMessage } from "../utils/errorMessages";
+import { busyProps } from "../utils/busy";
 import { getLogEntries, getLogBuffers } from "../utils/logBuffer";
+import { isValidIp, probeErrorText } from "../utils/ipAddress";
 import { syncDebugFromBackendLevel } from "../utils/debug";
 import type { Device } from "../api/devices";
 import { Icon } from "../components/Icon";
+import Loading from "../components/Loading";
 import MediaServerSearchSettings from "../components/MediaServerSearchSettings";
+import SettingRow from "../components/SettingRow";
 import UnreachableDevices from "../components/UnreachableDevices";
 import "./Settings.css";
 
@@ -29,26 +31,24 @@ function toDownloadFailure(err: unknown): DownloadFailure {
   return { kind: "unknown" };
 }
 
-const MAX_TOAST_DEVICES = 4;
+const SCAN_ICON = { success: Icon.CircleCheck, info: Icon.Info, error: Icon.CircleX };
 
-export default function Settings() {
+const LOG_LEVEL_KEY = ["log-level"];
+/** Arrow keys on a closed list choose every level on the way: only the last one is written. */
+const LEVEL_SAVE_DELAY_MS = 500;
+
+/** The log level of the server: shows the choice at once and writes the last one after a pause or on leaving. */
+function LogLevelRow() {
   const { t } = useTranslation();
-  const [newIP, setNewIP] = useState("");
-  const [error, setError] = useState("");
-  const ipId = useId();
-  const ipHintId = `${ipId}-hint`;
-  const ipErrorId = `${ipId}-error`;
-  // state of the log download (a failed download used to be silent)
-  const [downloadState, setDownloadState] = useState<"idle" | "busy" | "error">("idle");
-  const [downloadError, setDownloadError] = useState<DownloadFailure | null>(null);
+  const queryClient = useQueryClient();
+  const labelId = useId();
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const pendingRef = useRef<{ level: string; timer: ReturnType<typeof setTimeout> } | null>(null);
 
-  // React Query hooks
-  const { isLoading: loading, error: queryError, refetch } = useManualIPs();
-  const probeDevice = useProbeDevice();
-
-  // Log level query + mutation
-  const { data: logLevelData } = useQuery<{ level: string }>({
-    queryKey: ["log-level"],
+  const query = useQuery<{ level: string }>({
+    queryKey: LOG_LEVEL_KEY,
     queryFn: async () => {
       const res = await fetch("/api/logs/level");
       if (!res.ok) throw new Error("Failed to fetch log level");
@@ -56,8 +56,10 @@ export default function Settings() {
     },
     staleTime: 60_000,
   });
+  const current = query.data?.level;
 
-  const setLogLevel = useMutation<{ level: string }, Error, string>({
+  const { mutate, isPending, isError, variables } = useMutation<{ level: string }, Error, string>({
+    scope: { id: "log-level" }, // one after the other: the last choice wins on the server too
     mutationFn: async (level: string) => {
       const res = await fetch("/api/logs/level", {
         method: "PUT",
@@ -67,15 +69,106 @@ export default function Settings() {
       if (!res.ok) throw new Error("Failed to set log level");
       return res.json() as Promise<{ level: string }>;
     },
-    onSuccess: (data) => {
-      queryClient.setQueryData(["log-level"], data);
+    onSuccess: (data, level) => {
+      queryClient.setQueryData(LOG_LEVEL_KEY, data);
       syncDebugFromBackendLevel(data.level);
-      show(t("settings.logging.levelChanged", { level: data.level }), "success");
+      setSaved(pendingRef.current === null);
+      setChosen((now) => (now === level ? null : now));
     },
-    onError: () => {
-      show(t("settings.logging.levelError"), "error");
-    },
+    onError: (_error, level) => setChosen((now) => (now === level ? null : now)),
   });
+
+  const flush = useCallback(() => {
+    const pending = pendingRef.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingRef.current = null;
+    mutate(pending.level);
+  }, [mutate]);
+  useEffect(() => flush, [flush]);
+
+  const choose = (level: string) => {
+    setSaved(false);
+    setChosen(level);
+    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
+    pendingRef.current = { level, timer: setTimeout(flush, LEVEL_SAVE_DELAY_MS) };
+  };
+
+  const levels = [
+    ["CRITICAL", t("settings.logging.levelOff")],
+    ["INFO", t("settings.logging.levelInfo")],
+    ["DEBUG", t("settings.logging.levelDebug")],
+  ];
+  // set by the configuration of the server, for example WARNING
+  if (current && !levels.some(([level]) => level === current)) levels.unshift([current, current]);
+
+  let error: string | null = null;
+  if (current === undefined && query.isError) error = t("settings.logging.levelLoadError");
+  else if (isError) error = t("settings.logging.levelError");
+
+  return (
+    <SettingRow
+      label={t("settings.logging.logLevel")}
+      labelId={labelId}
+      hint={t("settings.logging.levelHint")}
+      saved={saved}
+      error={error}
+      // Retry disappears with the error: the focus goes to what stays
+      onRetry={() => {
+        if (current === undefined) {
+          document.getElementById("st-logging-title")?.focus();
+          void query.refetch();
+        } else if (variables) {
+          selectRef.current?.focus();
+          setChosen(variables);
+          mutate(variables);
+        }
+      }}
+    >
+      {current === undefined ? (
+        !query.isError && <Loading label={t("settings.logging.levelLoading")} />
+      ) : (
+        <>
+          {isPending && <span className="spinner-small" aria-hidden="true" />}
+          <select
+            id="log-level-select"
+            ref={selectRef}
+            className="ui-select st-level"
+            aria-labelledby={labelId}
+            value={chosen ?? current}
+            onChange={(e) => choose(e.target.value)}
+            onBlur={flush}
+            aria-busy={isPending || undefined}
+          >
+            {levels.map(([level, label]) => (
+              <option key={level} value={level}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <output className="visually-hidden">
+            {isPending ? t("settings.logging.levelSaving") : ""}
+          </output>
+        </>
+      )}
+    </SettingRow>
+  );
+}
+
+export default function Settings() {
+  const { t } = useTranslation();
+  const [newIP, setNewIP] = useState("");
+  const [error, setError] = useState("");
+  const [added, setAdded] = useState("");
+  const ipId = useId();
+  const ipHintId = `${ipId}-hint`;
+  const ipErrorId = `${ipId}-error`;
+  // state of the log download (a failed download used to be silent)
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<DownloadFailure | null>(null);
+  const downloadRef = useRef<HTMLButtonElement>(null);
+  const probeDevice = useProbeDevice();
+  const probing = probeDevice.isPending;
 
   // Discovery
   const {
@@ -88,105 +181,70 @@ export default function Settings() {
     startDiscovery,
   } = useDiscoveryStream();
   const queryClient = useQueryClient();
-  const { show } = useToast();
 
   // Device IDs that were known when the current scan started (initially: when this page was mounted, because a scan
   // can already be running after a reload). Used to determine how many NEW devices the scan found.
-  const knownDeviceIdsRef = useRef<Set<string> | null>(null);
-  knownDeviceIdsRef.current ??= new Set(
-    (queryClient.getQueryData<Device[]>(["devices"]) ?? []).map((d) => d.device_id)
-  );
+  const readKnownIds = () =>
+    new Set((queryClient.getQueryData<Device[]>(["devices"]) ?? []).map((d) => d.device_id));
+  const [knownIds, setKnownIds] = useState(readKnownIds);
 
-  const completedRef = useRef(false);
-
-  // A new scan resets the "toast shown" flag, otherwise only the first scan per page visit would show its result
-  useEffect(() => {
-    if (!completed) completedRef.current = false;
-  }, [completed]);
-
-  // Show toast when discovery completes: the count and the names of the new devices (like the manual search by IP)
-  useEffect(() => {
-    if (completed && !completedRef.current) {
-      completedRef.current = true;
-      const known = knownDeviceIdsRef.current ?? new Set<string>();
-      const newDevices = devicesFound.filter(
-        (d, index) =>
-          !known.has(d.device_id) &&
-          devicesFound.findIndex((o) => o.device_id === d.device_id) === index
-      );
-      const [single] = newDevices;
-      if (newDevices.length === 1 && single) {
-        // exactly the toast of the manual search by IP
-        show(t("settings.manualIps.deviceAdded", { name: single.name, ip: single.ip }), "success");
-        return;
-      }
-      const summary = t("settings.discovery.devicesFound", { count: newDevices.length });
-      // one device per line so long names do not wrap into each other on small screens
-      const shown = newDevices.slice(0, MAX_TOAST_DEVICES).map((d) => `${d.name} (${d.ip})`);
-      const hidden = newDevices.length - shown.length;
-      if (hidden > 0) shown.push(t("settings.discovery.moreDevices", { count: hidden }));
-      show(
-        newDevices.length > 0 ? `${summary}:\n${shown.join("\n")}` : summary,
-        "success",
-        5000 + 1500 * shown.length
-      );
+  // The result stays under the button until the next scan: the new devices by name, or what went wrong
+  const scanResult = useMemo((): { tone: "success" | "info" | "error"; text: string } | null => {
+    if (discoveryErrorKind === "alreadyRunning")
+      return { tone: "info", text: t("discovery.alreadyRunning") };
+    if (discoveryError) return { tone: "error", text: t("discovery.failed") };
+    if (!completed) return null;
+    const found = new Map(devicesFound.map((d) => [d.device_id, d]));
+    const newDevices = [...found.values()].filter((d) => !knownIds.has(d.device_id));
+    const [first] = newDevices;
+    if (newDevices.length === 1 && first) {
+      // exactly the words of the manual search by IP
+      const text = t("settings.manualIps.deviceAdded", { name: first.name, ip: first.ip });
+      return { tone: "success", text };
     }
-  }, [completed, devicesFound, show, t]);
-
-  // A failed scan is reported (it used to end silently); "already running" is only a hint
-  useEffect(() => {
-    if (!discoveryError) return;
-    const alreadyRunning = discoveryErrorKind === "alreadyRunning";
-    show(
-      alreadyRunning ? t("discovery.alreadyRunning") : t("discovery.failed"),
-      alreadyRunning ? "info" : "error"
-    );
-  }, [discoveryError, discoveryErrorKind, show, t]);
+    const summary = t("settings.discovery.devicesFound", { count: newDevices.length });
+    if (newDevices.length === 0) return { tone: "info", text: summary };
+    // one device per line so long names do not run into each other
+    const lines = newDevices.map((d) => `${d.name} (${d.ip})`);
+    return { tone: "success", text: `${summary}:\n${lines.join("\n")}` };
+  }, [completed, devicesFound, discoveryError, discoveryErrorKind, knownIds, t]);
 
   const handleScan = () => {
-    knownDeviceIdsRef.current = new Set(
-      (queryClient.getQueryData<Device[]>(["devices"]) ?? []).map((d) => d.device_id)
-    );
-    completedRef.current = false;
+    if (isDiscovering) return;
+    setKnownIds(readKnownIds());
     void startDiscovery();
-  };
-
-  const validateIP = (ip: string): boolean => {
-    const parts = ip.split(".");
-    if (parts.length !== 4) return false;
-    return parts.every((part) => {
-      const num = Number.parseInt(part, 10);
-      return num >= 0 && num <= 255 && part === num.toString();
-    });
   };
 
   const handleAddIP = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (probing) return;
     const trimmedIP = newIP.trim();
+    setAdded("");
 
     if (!trimmedIP) {
       setError(t("settings.manualIps.enterIp"));
       return;
     }
 
-    if (!validateIP(trimmedIP)) {
+    if (!isValidIp(trimmedIP)) {
       setError(t("settings.manualIps.invalidFormat"));
       return;
     }
 
+    setError("");
     try {
       const result = await probeDevice.mutateAsync(trimmedIP);
       setNewIP("");
-      setError("");
-      show(t("settings.manualIps.deviceAdded", { name: result.name, ip: result.ip }), "success");
+      setAdded(t("settings.manualIps.deviceAdded", { name: result.name, ip: result.ip }));
     } catch (err) {
       console.error("[Settings] Probe failed:", err);
-      setError(t("settings.manualIps.probeError", { ip: trimmedIP }));
+      setError(probeErrorText(err, t("settings.manualIps.probeError", { ip: trimmedIP })));
     }
   };
 
   const handleDownloadLogs = async () => {
-    setDownloadState("busy");
+    if (downloading) return;
+    setDownloading(true);
     setDownloadError(null);
     try {
       const resp = await fetch("/api/logs/backend", {
@@ -210,50 +268,14 @@ export default function Settings() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setDownloadState("idle");
     } catch (err) {
       console.error("Log download failed:", err);
       setDownloadError(toDownloadFailure(err));
-      setDownloadState("error");
+    } finally {
+      setDownloading(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="st st--state">
-        <h1 className="visually-hidden">{t("settings.title")}</h1>
-        <div className="ui-state" role="status" aria-live="polite" aria-label={t("common.loading")}>
-          <div className="spinner" aria-hidden="true" />
-          <p>{t("settings.loading")}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (queryError) {
-    return (
-      <div className="st st--state">
-        <h1 className="visually-hidden">{t("settings.title")}</h1>
-        <div className="ui-state ui-state--error" role="alert">
-          <div className="ui-state-icon" aria-hidden="true">
-            {Icon.Alert(32)}
-          </div>
-          <h2>{t("settings.errorTitle")}</h2>
-          <p>{toUserMessage(queryError.message)}</p>
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              void refetch();
-            }}
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const downloading = downloadState === "busy";
   let downloadErrorText = "";
   if (downloadError?.kind === "http") {
     downloadErrorText = t("settings.logging.downloadFailedHttp", { status: downloadError.status });
@@ -267,51 +289,67 @@ export default function Settings() {
     <div className="st">
       <h1 className="ui-h1">{t("settings.title")}</h1>
 
-      {/* Device Discovery Section */}
       <div className="st-grid">
-        <section className="st-section" aria-labelledby="st-discovery-title">
+        <section className="ui-card st-card" aria-labelledby="st-discovery-title">
           <h2 id="st-discovery-title" className="ui-h2 st-h2">
             <span className="st-h2-icon" aria-hidden="true">
               {Icon.Search(22)}
             </span>
             {t("settings.deviceDiscovery.sectionTitle")}
           </h2>
-
-          <div className="ui-card st-card">
-            {/* Primary: Automatic Discovery */}
-            <div className="st-method">
-              <h3 className="ui-h3">{t("settings.deviceDiscovery.autoTitle")}</h3>
-              <p className="st-text">{t("settings.deviceDiscovery.autoDescription")}</p>
+          <div className="st-rows">
+            <SettingRow
+              label={t("settings.deviceDiscovery.autoTitle")}
+              hint={t("settings.deviceDiscovery.autoDescription")}
+            >
               <button
                 type="button"
                 className="btn btn-primary st-scan"
                 onClick={handleScan}
-                disabled={isDiscovering}
-                aria-busy={isDiscovering}
+                {...busyProps(isDiscovering)}
               >
                 {isDiscovering ? (
-                  <>
-                    <span className="spinner-small" aria-hidden="true" />
-                    {t("settings.deviceDiscovery.scanning")}
-                  </>
+                  <span className="spinner-small" aria-hidden="true" />
                 ) : (
-                  <>
-                    {Icon.Search(18)}
-                    {t("settings.deviceDiscovery.scanButton")}
-                  </>
+                  Icon.Search(18)
                 )}
+                {isDiscovering
+                  ? t("settings.deviceDiscovery.scanning")
+                  : t("settings.deviceDiscovery.scanButton")}
               </button>
-              <output className="visually-hidden">
-                {isDiscovering ? t("settings.deviceDiscovery.scanningStatus") : ""}
+            </SettingRow>
+            <div className="st-scan-result">
+              {/* always there, so the result is read out */}
+              <output className="st-scan-output">
+                {isDiscovering && (
+                  <span className="visually-hidden">
+                    {t("settings.deviceDiscovery.scanningStatus")}
+                  </span>
+                )}
+                {!isDiscovering && scanResult && (
+                  <span className={`wz-status wz-status--${scanResult.tone}`}>
+                    <span className="wz-icon" aria-hidden="true">
+                      {SCAN_ICON[scanResult.tone](22)}
+                    </span>
+                    <span className="wz-status-body">
+                      <span className="wz-status-text st-scan-text">{scanResult.text}</span>
+                    </span>
+                  </span>
+                )}
               </output>
               {!isDiscovering && <UnreachableDevices devices={failedDevices} />}
             </div>
 
-            {/* Secondary: Manual IPs */}
-            <div className="st-method">
-              <h3 className="ui-h3">{t("settings.deviceDiscovery.manualTitle")}</h3>
-              <p className="st-text">{t("settings.deviceDiscovery.manualDescription")}</p>
-
+            {/* one address by hand: the field needs the full width, so it stands below its text */}
+            <div className="ui-setting">
+              <div className="ui-setting-text">
+                <span className="ui-setting-label">
+                  {t("settings.deviceDiscovery.manualTitle")}
+                </span>
+                <span className="ui-setting-hint">
+                  {t("settings.deviceDiscovery.manualDescription")}
+                </span>
+              </div>
               {/* noValidate: our own messages appear instead of the browser bubble */}
               <form onSubmit={handleAddIP} className="ui-field st-ip" noValidate>
                 <label htmlFor={ipId} className="ui-label">
@@ -322,41 +360,46 @@ export default function Settings() {
                     id={ipId}
                     type="text"
                     value={newIP}
-                    onChange={(e) => setNewIP(e.target.value)}
+                    onChange={(e) => {
+                      setNewIP(e.target.value);
+                      setError("");
+                      setAdded("");
+                    }}
                     placeholder={t("settings.manualIps.placeholder")}
                     className="ui-input"
-                    pattern="^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
                     autoComplete="off"
                     autoCapitalize="off"
                     spellCheck={false}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? ipErrorId : ipHintId}
-                    disabled={probeDevice.isPending}
+                    readOnly={probing}
                   />
                   <button
                     type="submit"
-                    className="btn btn-primary st-add"
-                    disabled={probeDevice.isPending}
-                    aria-busy={probeDevice.isPending}
+                    className="btn btn-secondary st-add"
+                    {...busyProps(probing)}
                   >
-                    {probeDevice.isPending ? (
-                      <>
-                        <span className="spinner-small" aria-hidden="true" />
-                        {t("settings.manualIps.probing")}
-                      </>
-                    ) : (
-                      t("settings.manualIps.addButton")
-                    )}
+                    {probing && <span className="spinner-small" aria-hidden="true" />}
+                    {probing ? t("settings.manualIps.probing") : t("settings.manualIps.addButton")}
                   </button>
                 </div>
-                {/* one reserved slot: hint, or the error in its place */}
+                {/* one reserved slot: hint, or the result in its place */}
                 <div className="st-ip-msg">
-                  {error ? (
+                  <output className="ui-field-hint st-ip-added">
+                    {added && (
+                      <>
+                        {Icon.Check(16)}
+                        <span>{added}</span>
+                      </>
+                    )}
+                  </output>
+                  {error && (
                     <div id={ipErrorId} className="ui-field-error" role="alert">
                       {Icon.CircleX(16)}
                       <span>{error}</span>
                     </div>
-                  ) : (
+                  )}
+                  {!error && !added && (
                     <p id={ipHintId} className="ui-field-hint">
                       {t("settings.manualIps.hint")}
                     </p>
@@ -367,86 +410,41 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* Logging Section */}
-        <section className="st-section" aria-labelledby="st-logging-title">
-          <h2 id="st-logging-title" className="ui-h2 st-h2">
+        <section className="ui-card st-card" aria-labelledby="st-logging-title">
+          <h2 id="st-logging-title" tabIndex={-1} className="ui-h2 st-h2">
             <span className="st-h2-icon" aria-hidden="true">
               {Icon.FileText(22)}
             </span>
             {t("settings.logging.sectionTitle")}
           </h2>
-
-          <div className="ui-card st-card">
-            <p className="st-text">{t("settings.logging.description")}</p>
-
-            {/* Log Level Dropdown */}
-            <div className="ui-field st-level">
-              <label htmlFor="log-level-select" className="ui-label">
-                {t("settings.logging.logLevel")}
-              </label>
-              <div className="st-select">
-                <select
-                  id="log-level-select"
-                  className="ui-select"
-                  value={
-                    logLevelData?.level === "CRITICAL"
-                      ? "CRITICAL"
-                      : (logLevelData?.level ?? "INFO")
-                  }
-                  onChange={(e) => setLogLevel.mutate(e.target.value)}
-                  disabled={setLogLevel.isPending}
-                  aria-busy={setLogLevel.isPending}
-                >
-                  <option value="CRITICAL">{t("settings.logging.levelOff")}</option>
-                  <option value="INFO">{t("settings.logging.levelInfo")}</option>
-                  <option value="DEBUG">{t("settings.logging.levelDebug")}</option>
-                </select>
-                <span className="st-select-icon" aria-hidden="true">
-                  {setLogLevel.isPending ? (
-                    <span className="ui-spin">{Icon.Loader(18)}</span>
-                  ) : (
-                    Icon.ChevronDown(18)
-                  )}
-                </span>
-              </div>
-              <output className="visually-hidden">
-                {setLogLevel.isPending ? t("settings.logging.levelSaving") : ""}
-              </output>
-            </div>
-
-            {/* Download Logs */}
-            <div className="st-download">
-              <p className="st-text">{t("settings.logging.downloadDescription")}</p>
+          <div className="st-rows">
+            <LogLevelRow />
+            <SettingRow
+              label={t("settings.logging.fileLabel")}
+              hint={t("settings.logging.downloadDescription")}
+              error={downloadErrorText || null}
+              onRetry={() => {
+                downloadRef.current?.focus();
+                void handleDownloadLogs();
+              }}
+            >
               <button
+                ref={downloadRef}
                 type="button"
                 className="btn btn-secondary st-download-btn"
                 onClick={() => void handleDownloadLogs()}
-                disabled={downloading}
-                aria-busy={downloading}
+                {...busyProps(downloading)}
               >
                 {downloading ? (
-                  <>
-                    <span className="spinner-small" aria-hidden="true" />
-                    {t("settings.logging.downloading")}
-                  </>
+                  <span className="spinner-small" aria-hidden="true" />
                 ) : (
-                  <>
-                    {Icon.Download(18)}
-                    {t("settings.logging.downloadLogs")}
-                  </>
+                  Icon.Download(18)
                 )}
+                {downloading
+                  ? t("settings.logging.downloading")
+                  : t("settings.logging.downloadLogs")}
               </button>
-              {downloadState === "error" && (
-                <div className="wz-status wz-status--error st-download-error" role="alert">
-                  <span className="wz-icon" aria-hidden="true">
-                    {Icon.CircleX(20)}
-                  </span>
-                  <div className="wz-status-body">
-                    <p>{downloadErrorText}</p>
-                  </div>
-                </div>
-              )}
-            </div>
+            </SettingRow>
           </div>
         </section>
 

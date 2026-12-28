@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Settings",
-    "loading": "Loading settings...",
-    "errorTitle": "Error loading",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Add",
@@ -158,14 +156,13 @@
       "enterIp": "Please enter an IP address",
       "probing": "Searching...",
       "deviceAdded": "{{name}} ({{ip}}) added",
-      "probeError": "No device found at {{ip}}",
+      "probeError": "No device found at {{ip}}. Check the address and that the speaker is on.",
       "label": "Device IP address",
       "hint": "Format: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} new device found",
-      "devicesFound_other": "{{count}} new devices found",
-      "moreDevices": "+ {{count}} more"
+      "devicesFound_other": "{{count}} new devices found"
     },
     "deviceDiscovery": {
       "sectionTitle": "Find devices",
@@ -174,19 +171,21 @@
       "scanButton": "Scan now",
       "scanning": "Scanning...",
       "manualTitle": "Manual IP address",
-      "manualDescription": "Use this if automatic search doesn't find anything due to VLAN, Docker network, or firewall.",
+      "manualDescription": "For speakers the automatic search misses, for example behind a firewall.",
       "scanningStatus": "Network scan running"
     },
     "logging": {
       "sectionTitle": "Logging",
-      "description": "Control the log detail level and download logs for troubleshooting.",
       "logLevel": "Log level",
+      "levelHint": "Sets how much the server writes to its log.",
+      "levelLoading": "Loading log level …",
+      "levelLoadError": "The log level could not be loaded. It is unchanged.",
       "levelOff": "Critical only",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Log file",
       "downloadLogs": "Download logs",
-      "downloadDescription": "Download the last 1000 backend log entries as a text file.",
-      "levelChanged": "Log level set to {{level}}",
+      "downloadDescription": "The latest log entries of the server, for troubleshooting.",
       "levelError": "Could not change log level",
       "levelSaving": "Saving log level",
       "downloading": "Preparing...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Media servers (DLNA)",
+      "usedIn": "These switches change what you see when you assign a preset.",
+      "toPresets": "Go to presets",
+      "loading": "Loading media servers …",
       "searchLabel": "Library search",
       "searchHint": {
         "on": "The search field in the preset dialog searches the whole server.",
         "off": "The search field only filters the open folder.",
-        "unsupported": "This server has no search. The field only filters the open folder."
+        "unsupported": "This server has no search: the field filters only the open folder."
       },
       "visibleLabel": "Show in source dialog",
-      "visibleSwitchLabel": "Show {{name}} in the source dialog",
       "visibleHint": {
         "on": "Shown when you choose a media server.",
         "off": "Hidden: no longer appears when you choose a media server."
       },
-      "switchLabel": "Library search for {{name}}",
-      "on": "On",
-      "off": "Off",
       "status": {
         "ok": {
           "title": "Library search is on",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Test again",
-      "retestLabel": "Test library search of {{name}} again",
       "testing": "Testing …",
       "steps": {
         "label": "Test steps",
@@ -269,10 +266,10 @@
       "toggleFailed": "The setting could not be saved. Try again.",
       "empty": {
         "title": "No media servers known yet",
-        "text": "Media servers appear here once OpenCloudTouch has found them on the network.",
         "action": "Find media servers"
       },
-      "loadError": "Media servers could not be loaded"
+      "loadError": "Media servers could not be loaded",
+      "refreshError": "The list could not be refreshed. You see the last known state."
     }
   },
   "manualIpModal": {

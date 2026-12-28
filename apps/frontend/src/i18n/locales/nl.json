@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Instellingen",
-    "loading": "Instellingen laden...",
-    "errorTitle": "Fout bij laden",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Toevoegen",
@@ -158,14 +156,13 @@
       "enterIp": "Voer een IP-adres in",
       "probing": "Zoeken...",
       "deviceAdded": "{{name}} ({{ip}}) toegevoegd",
-      "probeError": "Geen apparaat gevonden op {{ip}}",
+      "probeError": "Geen apparaat gevonden op {{ip}}. Controleer het adres en of de speaker aan staat.",
       "label": "IP-adres van het apparaat",
       "hint": "Formaat: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} nieuw apparaat gevonden",
-      "devicesFound_other": "{{count}} nieuwe apparaten gevonden",
-      "moreDevices": "+ {{count}} meer"
+      "devicesFound_other": "{{count}} nieuwe apparaten gevonden"
     },
     "deviceDiscovery": {
       "sectionTitle": "Apparaten zoeken",
@@ -174,19 +171,21 @@
       "scanButton": "Nu zoeken",
       "scanning": "Zoeken...",
       "manualTitle": "Handmatig IP-adres",
-      "manualDescription": "Gebruik deze optie als automatisch zoeken niets vindt vanwege VLAN, Docker-netwerk of firewall.",
+      "manualDescription": "Voor speakers die automatisch zoeken niet vindt, bijvoorbeeld door een firewall.",
       "scanningStatus": "Netwerkzoekopdracht bezig"
     },
     "logging": {
       "sectionTitle": "Logboek",
-      "description": "Beheer het detailniveau van het logboek en download logs voor probleemoplossing.",
       "logLevel": "Logniveau",
+      "levelHint": "Bepaalt hoeveel de server in het log schrijft.",
+      "levelLoading": "Logniveau wordt geladen …",
+      "levelLoadError": "Het logniveau kon niet worden geladen. Het is ongewijzigd.",
       "levelOff": "Alleen kritiek",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Logbestand",
       "downloadLogs": "Logs downloaden",
-      "downloadDescription": "Download de laatste 1000 backend-logvermeldingen als tekstbestand.",
-      "levelChanged": "Logniveau ingesteld op {{level}}",
+      "downloadDescription": "De nieuwste logregels van de server, voor het zoeken naar fouten.",
       "levelError": "Logniveau kon niet worden gewijzigd",
       "levelSaving": "Logniveau wordt opgeslagen",
       "downloading": "Wordt voorbereid...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Mediaservers (DLNA)",
+      "usedIn": "Deze schakelaars bepalen wat je ziet als je een preset toewijst.",
+      "toPresets": "Naar de presets",
+      "loading": "Mediaservers worden geladen …",
       "searchLabel": "Bibliotheek zoeken",
       "searchHint": {
         "on": "Het zoekveld in het presetvenster doorzoekt de hele server.",
         "off": "Het zoekveld filtert alleen de geopende map.",
-        "unsupported": "Deze server heeft geen zoekfunctie. Het veld filtert alleen de geopende map."
+        "unsupported": "Deze server kan niet zoeken: het veld filtert alleen de open map."
       },
       "visibleLabel": "Tonen in het bronnenvenster",
-      "visibleSwitchLabel": "{{name}} tonen in het bronnenvenster",
       "visibleHint": {
         "on": "Verschijnt wanneer je een mediaserver kiest.",
         "off": "Verborgen: verschijnt niet meer wanneer je een mediaserver kiest."
       },
-      "switchLabel": "Bibliotheek zoeken voor {{name}}",
-      "on": "Aan",
-      "off": "Uit",
       "status": {
         "ok": {
           "title": "Bibliotheek zoeken staat aan",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Opnieuw testen",
-      "retestLabel": "Bibliotheek zoeken van {{name}} opnieuw testen",
       "testing": "Bezig met testen …",
       "steps": {
         "label": "Teststappen",
@@ -269,10 +266,10 @@
       "toggleFailed": "De instelling kon niet worden opgeslagen. Probeer het opnieuw.",
       "empty": {
         "title": "Nog geen mediaservers bekend",
-        "text": "Mediaservers verschijnen hier zodra OpenCloudTouch ze in het netwerk heeft gevonden.",
         "action": "Mediaservers zoeken"
       },
-      "loadError": "Mediaservers konden niet worden geladen"
+      "loadError": "Mediaservers konden niet worden geladen",
+      "refreshError": "De lijst kon niet worden vernieuwd. Je ziet de laatst bekende stand."
     }
   },
   "manualIpModal": {

@@ -149,8 +149,6 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "loading": "Einstellungen werden geladen...",
-    "errorTitle": "Fehler beim Laden",
     "manualIps": {
       "placeholder": "192.168.1.10",
       "addButton": "+ Hinzufügen",
@@ -158,14 +156,13 @@
       "enterIp": "Bitte geben Sie eine IP-Adresse ein",
       "probing": "Suche...",
       "deviceAdded": "{{name}} ({{ip}}) hinzugefügt",
-      "probeError": "Kein Gerät unter {{ip}} gefunden",
+      "probeError": "Kein Gerät unter {{ip}} gefunden. Prüfe die Adresse und ob der Lautsprecher an ist.",
       "label": "IP-Adresse des Geräts",
       "hint": "Format: 192.168.1.10"
     },
     "discovery": {
       "devicesFound_one": "{{count}} neues Gerät gefunden",
-      "devicesFound_other": "{{count}} neue Geräte gefunden",
-      "moreDevices": "+ {{count}} weitere"
+      "devicesFound_other": "{{count}} neue Geräte gefunden"
     },
     "deviceDiscovery": {
       "sectionTitle": "Geräte finden",
@@ -174,19 +171,21 @@
       "scanButton": "Jetzt suchen",
       "scanning": "Suche läuft...",
       "manualTitle": "Manuelle IP-Adresse",
-      "manualDescription": "Nutze diesen Weg, wenn die automatische Suche wegen VLAN, Docker-Netzwerk oder Firewall nichts findet.",
+      "manualDescription": "Für Lautsprecher, die die automatische Suche nicht findet, etwa wegen einer Firewall.",
       "scanningStatus": "Netzwerksuche läuft"
     },
     "logging": {
       "sectionTitle": "Logging",
-      "description": "Steuern Sie den Log-Detailgrad und laden Sie Logs zur Fehlersuche herunter.",
       "logLevel": "Log-Level",
+      "levelHint": "Legt fest, wie viel der Server ins Log schreibt.",
+      "levelLoading": "Log-Level wird geladen …",
+      "levelLoadError": "Der Log-Level konnte nicht geladen werden. Er ist unverändert.",
       "levelOff": "Nur kritische Fehler",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "fileLabel": "Log-Datei",
       "downloadLogs": "Logs herunterladen",
-      "downloadDescription": "Laden Sie die letzten 1000 Backend-Logeinträge als Textdatei herunter.",
-      "levelChanged": "Log-Level auf {{level}} gesetzt",
+      "downloadDescription": "Die neuesten Log-Einträge des Servers, für die Fehlersuche.",
       "levelError": "Log-Level konnte nicht geändert werden",
       "levelSaving": "Log-Level wird gespeichert",
       "downloading": "Wird erstellt...",
@@ -196,21 +195,20 @@
     },
     "dlnaServers": {
       "title": "Medienserver (DLNA)",
+      "usedIn": "Diese Schalter ändern, was du beim Belegen eines Presets siehst.",
+      "toPresets": "Zu den Presets",
+      "loading": "Medienserver werden geladen …",
       "searchLabel": "Bibliothekssuche",
       "searchHint": {
         "on": "Das Suchfeld im Preset-Dialog durchsucht den ganzen Server.",
         "off": "Das Suchfeld filtert nur den offenen Ordner.",
-        "unsupported": "Dieser Server hat keine Suche. Das Feld filtert nur den offenen Ordner."
+        "unsupported": "Dieser Server hat keine Suche: Das Feld filtert nur den offenen Ordner."
       },
       "visibleLabel": "Im Quellendialog anzeigen",
-      "visibleSwitchLabel": "{{name}} im Quellendialog anzeigen",
       "visibleHint": {
         "on": "Erscheint, wenn du einen Medienserver wählst.",
         "off": "Ausgeblendet: erscheint nicht mehr bei der Medienserver-Wahl."
       },
-      "switchLabel": "Bibliothekssuche für {{name}}",
-      "on": "An",
-      "off": "Aus",
       "status": {
         "ok": {
           "title": "Bibliothekssuche ist an",
@@ -250,7 +248,6 @@
         }
       },
       "retest": "Erneut prüfen",
-      "retestLabel": "Bibliothekssuche von {{name}} erneut prüfen",
       "testing": "Wird geprüft …",
       "steps": {
         "label": "Prüfschritte",
@@ -269,10 +266,10 @@
       "toggleFailed": "Die Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
       "empty": {
         "title": "Noch keine Medienserver bekannt",
-        "text": "Medienserver erscheinen hier, sobald OpenCloudTouch sie im Netzwerk gefunden hat.",
         "action": "Medienserver suchen"
       },
-      "loadError": "Medienserver konnten nicht geladen werden"
+      "loadError": "Medienserver konnten nicht geladen werden",
+      "refreshError": "Die Liste konnte nicht aktualisiert werden. Du siehst den letzten bekannten Stand."
     }
   },
   "manualIpModal": {
