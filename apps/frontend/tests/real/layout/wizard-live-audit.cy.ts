@@ -53,8 +53,8 @@ describe("Setup wizard live audit", () => {
     cy.get(".power-cycle-check-btn", LONG).should("be.visible");
     snap("03-ports-before");
     cy.get(".power-cycle-check-btn").click();
-    cy.get(".ssh-risk-assessment", LONG).should("exist");
-    cy.get(".risk-card--temporary", LONG).click();
+    cy.get(".ssh-decision", LONG).should("exist");
+    cy.get(".ssh-decision .wz-radio", LONG).eq(1).click(); // only for now
     snap("03-ports-after");
     cy.get(".wizard-btn-next").should("not.be.disabled").click();
 
@@ -108,7 +108,7 @@ describe("Setup wizard live audit", () => {
     cy.get(".wizard-btn-next").click();
 
     // Step 9: completion
-    cy.get(".completion-btn-done", LONG).should("be.visible");
+    cy.get(".wizard-btn-next", LONG).should("be.visible");
     snap("09-completion");
   });
 });

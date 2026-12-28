@@ -91,14 +91,13 @@ test("checked boxes, wizard progress and choices show their state with system co
       <input type="checkbox" class="ui-check"><input type="checkbox" class="ui-check" checked>
       <div class="progress-segment"></div><div class="progress-segment done"></div>
       <div class="wz-progress"></div><div class="wz-progress"><span class="wz-progress-bar"></span></div>
-      <div class="risk-card"></div><div class="risk-card selected"></div>
       <div class="wz-radio"><i class="wz-radio-mark"></i></div>
       <div class="wz-radio wz-radio--on"><i class="wz-radio-mark"></i></div>`;
     const look = (el: Element) => {
       const s = getComputedStyle(el);
       return [s.backgroundColor, s.borderColor, s.borderWidth, s.outlineWidth].join(" / ");
     };
-    const [check, checked, segment, done, , progress, card, cardOn, radio, radioOn] = host.children;
+    const [check, checked, segment, done, , progress, radio, radioOn] = host.children;
     const probe = host.appendChild(document.createElement("div"));
     probe.style.backgroundColor = "Highlight";
     const highlight = getComputedStyle(probe).backgroundColor;
@@ -107,7 +106,6 @@ test("checked boxes, wizard progress and choices show their state with system co
       pairs: {
         checkbox: [look(check!), look(checked!)],
         segment: [look(segment!), look(done!)],
-        card: [look(card!), look(cardOn!)],
         radio: [look(radio!), look(radioOn!)],
         mark: [look(radio!.firstElementChild!), look(radioOn!.firstElementChild!)],
       },

@@ -1,9 +1,7 @@
 /* Sticky switch bar (stage 6d, section 4). Needs the .ds-bar wrapper in DeviceSwiper.tsx.
    <= 768px wide and >= 600px high: the bar sticks to the top of the scrolling <main>, full width, opaque. Below 600px height it stays a normal bar (52px of 568px is too much).
-   .rp-device / .lc-device and .ds become display: contents, so the bar is a direct child of the page grid (.rp) / column (.lc) and sticks over the WHOLE page, not only over the card. */
+   .dv-device and .ds become display: contents, so the bar is a direct child of the page grid (.rp) / column (.lc) and sticks over the WHOLE page, not only over the card. */
 @media (max-width: 768px) and (min-height: 600px) {
-  .rp-device,
-  .lc-device,
   .dv-device,
   .ds {
     display: contents;

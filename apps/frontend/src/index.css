@@ -37,7 +37,6 @@
   --color-disabled-fg: #6b6b6b; /* text, icon and edge of a disabled control (2.9:1 on the card) */
   --ui-control-border: #7a7a7a; /* outline of fields, chips, switches, secondary buttons (>= 3:1) */
   --color-gold: #f5c542; /* supporter names only */
-  --color-gold-deep: #e8a92b;
 
   /* ---- Overlays ---- */
   --white-rgb: 255, 255, 255; /* light veil on a dark surface: rgba(var(--white-rgb), .06) */

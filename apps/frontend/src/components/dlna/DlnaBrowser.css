@@ -252,7 +252,6 @@ button.dlb-crumb:hover {
   gap: var(--space-sm);
 }
 /* ===== 4. DLNA tab: library scope switched off ===== */
-.rs-sub-seg button.ls-off,
 .rs-sub-seg button[aria-disabled="true"] {
   color: var(--color-text-secondary);
   cursor: not-allowed;

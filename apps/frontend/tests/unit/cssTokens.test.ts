@@ -146,9 +146,8 @@ function offenders(pattern: RegExp, except: string[] = []): string[] {
 
 describe("touch and busy controls", () => {
   it("the page allows pinch zoom next to vertical panning (UA-006)", () => {
-    // DeviceSwiper.css follows with its component (.ds-card)
     expect(
-      offenders(/touch-action: (?!none)[^;]*;/, ["components/DeviceSwiper.css"]).filter(
+      offenders(/touch-action: (?!none)[^;]*;/).filter(
         (hit) => hit.includes("pan-y") && !hit.includes("pinch-zoom")
       )
     ).toEqual([]);
@@ -164,12 +163,8 @@ describe("touch and busy controls", () => {
 
 describe("movement ends (UA-016)", () => {
   it("no text scrolls or shines forever", () => {
-    // NowPlaying and About follow with their components
     expect(
-      offenders(/animation: [^;]*(?:marquee|sheen)[^;]*;/, [
-        "components/NowPlaying.css",
-        "pages/About.css",
-      ]).filter((hit) => hit.includes("infinite"))
+      offenders(/animation: [^;]*(?:marquee|sheen)[^;]*;/).filter((hit) => hit.includes("infinite"))
     ).toEqual([]);
   });
 });
@@ -289,14 +284,10 @@ describe("selected state (UA-112, UA-155)", () => {
     return css.slice(start, css.indexOf("}", start));
   };
 
-  it("chosen radio rows and cards have the tint of 20 % and a 2 px primary edge", () => {
+  it("chosen radio rows have the tint of 20 % and a 2 px primary edge", () => {
     const radio = rule("components/wizard/wizard-base.css", ".wz-radio--on");
     expect(radio).toMatch(/background: rgba\(var\(--primary-rgb\), 0\.2\)/);
     expect(radio).toMatch(/box-shadow: inset 0 0 0 1px var\(--primary-color\)/);
-    const card = rule("components/wizard/wizard-base.css", ".risk-card.selected");
-    expect(card).toMatch(/background: rgba\(var\(--primary-rgb\), 0\.2\)/);
-    expect(card).toMatch(/border-color: var\(--primary-color\)/);
-    expect(rule("components/wizard/wizard-base.css", ".risk-card")).toMatch(/border: 2px solid/);
   });
 
   it("the chosen option of a dropdown has an edge and no check mark", () => {
@@ -314,65 +305,10 @@ describe("selected state (UA-112, UA-155)", () => {
 });
 
 describe("4 px grid (UA-161)", () => {
-  /** Stylesheets that are on the grid; the pages and features follow with their own changes. */
-  const ON_GRID = [
-    "index.css",
-    "app-shell.css",
-    "ui-base.css",
-    "components/BackLink.css",
-    "components/ConnectionBanner.css",
-    "components/DeviceNowPlaying.css",
-    "components/DeviceOfflineBanner.css",
-    "components/EmptyState.css",
-    "components/ErrorBoundary.css",
-    "components/InlineRename.css",
-    "components/LanguageSelector.css",
-    "components/LoadingSkeleton.css",
-    "components/ManualIPModal.css",
-    "components/MediaServerSearchSettings.css",
-    "components/Modal.css",
-    "components/Navigation.css",
-    "components/RadioSearch.css",
-    "components/StationDetail.css",
-    "components/StereoPairCard.css",
-    "components/StereoPairCreateDialog.css",
-    "components/StereoPairSection.css",
-    "components/Toast.css",
-    "components/UnreachableDevices.css",
-    "components/VolumeSlider.css",
-    "components/dlna/DlnaBrowser.css",
-    "components/dlna/DlnaPane.css",
-    "components/dlna/DlnaServerList.css",
-    "components/wizard/RestoreSteps.css",
-    "components/wizard/Step2USBPreparation.css",
-    "components/wizard/Step3PowerCycle.css",
-    "components/wizard/Step4Backup.css",
-    "components/wizard/Step5ConfigModification.css",
-    "components/wizard/Step6HostsModification.css",
-    "components/wizard/Step7NtpPatch.css",
-    "components/wizard/Step8Verification.css",
-    "components/wizard/Step9Completion.css",
-    "components/wizard/wizard-base.css",
-    "pages/About.css",
-    "pages/Diagnostics.css",
-    "pages/EmergencyRecovery.css",
-    "pages/Licenses.css",
-    "pages/Alarms.css",
-    "pages/MultiRoom.css",
-    "pages/NotFound.css",
-    "pages/ServerBackups.css",
-    "pages/Settings.css",
-  ];
-
   it("no gap, padding or margin of 6, 10, 14, 18 or 30 px; negative hit areas stay", () => {
     const hits = offenders(
       /(?<![\w-])(?:row-gap|column-gap|gap|padding[a-z-]*|margin[a-z-]*):[^;{}]*;/
     );
-    expect(
-      hits.filter(
-        (hit) =>
-          ON_GRID.includes(hit.slice(0, hit.indexOf(":"))) && /[\s(](?:6|10|14|18|30)px/.test(hit)
-      )
-    ).toEqual([]);
+    expect(hits.filter((hit) => /[\s(](?:6|10|14|18|30)px/.test(hit))).toEqual([]);
   });
 });

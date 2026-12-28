@@ -124,7 +124,7 @@ function injectLightMode(): void {
       }
       .wizard-container, .wizard-card, .setup-wizard-page,
       .mode-selector-container, .wizard-step-container,
-      .step-card, .power-cycle-check, .ssh-risk-assessment,
+      .step-card, .power-cycle-check, .ssh-decision,
       .backup-step, .config-step, .hosts-step, .verify-step,
       .completion-step {
         background: #ffffff !important;

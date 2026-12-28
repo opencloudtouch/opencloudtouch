@@ -272,9 +272,11 @@ test("the source dialog does not wait forever for the media servers while offlin
 }) => {
   await openHome(page);
   await page.getByTestId("preset-empty-1").click();
-  await page.locator('[data-test="dlna-mode"]').waitFor();
+  // the visible part of the choice is its label; the radio button itself is hidden behind it
+  const mediaServers = page.locator('[data-test="dlna-mode"] + label');
+  await mediaServers.waitFor();
   await context.setOffline(true);
-  await page.locator('[data-test="dlna-mode"]').click();
+  await mediaServers.click();
   await expect(page.locator(".dsl-loading")).toHaveCount(0, { timeout: 4000 });
   await expect(page.getByRole("alert").first()).toBeVisible();
 });

@@ -274,10 +274,10 @@ describe("Setup Wizard — Bug Regression Suite", () => {
       cy.contains("button", /jetzt prüfen/i).click();
       cy.wait("@checkPorts");
 
-      // Check DOM order: button must come before .ssh-risk-assessment
+      // Check DOM order: button must come before .ssh-decision
       cy.get(".power-cycle-check").then(($container) => {
         const btnIndex = $container.find(".power-cycle-check-btn").index();
-        const riskIndex = $container.find(".ssh-risk-assessment").index();
+        const riskIndex = $container.find(".ssh-decision").index();
         expect(btnIndex).to.be.lessThan(riskIndex);
       });
     });

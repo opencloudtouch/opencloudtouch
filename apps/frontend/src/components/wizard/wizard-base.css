@@ -404,33 +404,6 @@
   font-size: var(--fs-small);
   line-height: 1.6;
 }
-/* risk cards (option cards with a selected state) */
-.risk-card {
-  box-sizing: border-box;
-  min-width: 0;
-  max-width: none;
-  text-align: left;
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-md);
-  gap: var(--space-sm);
-  color: var(--color-text-primary);
-  border: 2px solid var(--ui-control-border);
-  border-radius: var(--border-radius-md);
-  background: var(--surface-color);
-  cursor: pointer;
-  transition: border-color var(--motion-base) var(--ease-out);
-}
-.risk-card.selected {
-  border-color: var(--primary-color);
-  background: rgba(var(--primary-rgb), 0.2);
-}
-.risk-card.selected.danger {
-  border-color: var(--color-danger);
-  background: rgba(var(--danger-rgb), 0.08);
-}
-
 /* radio rows (restore type, backup choice): 56 px, mark on the left, the chosen row has the primary border */
 .wz-radios {
   display: flex;
@@ -708,12 +681,6 @@
   color: var(--color-text-primary);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .risk-card {
-    transition: none;
-  }
-}
-
 /* ---------- Result card: icon and title in one row, everything else over the full width ---------- */
 .success-icon {
   display: flex;
@@ -825,11 +792,6 @@ a.device-icon:hover {
   }
   .progress-segment.done {
     background: Highlight;
-  }
-  .risk-card.selected,
-  .risk-card.selected.danger {
-    border: 3px solid Highlight;
-    padding: calc(var(--space-md) - 1px);
   }
   .wz-radio--on {
     border-color: Highlight;
