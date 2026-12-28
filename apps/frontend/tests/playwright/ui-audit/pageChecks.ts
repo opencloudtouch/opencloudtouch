@@ -510,7 +510,8 @@ function emptyScrollIssues(layer: Element): RawIssue[] {
       for (const child of parent.children) {
         if (visuallyHidden(child) || style(child).display === "none") continue;
         bottom = Math.max(bottom, child.getBoundingClientRect().bottom - top);
-        if (style(child).overflowY === "visible") visit(child);
+        // the overflow of <body> belongs to the window: body itself clips nothing
+        if (child === document.body || style(child).overflowY === "visible") visit(child);
       }
     };
     visit(el);

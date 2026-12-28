@@ -2,6 +2,7 @@ import {
   useState,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   type ReactElement,
@@ -17,7 +18,8 @@ import "./Toast.css";
  *
  * Displays temporary notifications below the header (top-right; full width on phones).
  * Auto-hides after specified duration (default 5s); pointing at it or focusing it stops the countdown.
- * Read out through the announcer, so it carries no live region of its own.
+ * Read out through the announcer, so it carries no live region of its own; a landmark named by its
+ * message makes it reachable.
  *
  * Types: success, error, info, warning
  */
@@ -46,7 +48,8 @@ export default function Toast({
   const [isVisible, setIsVisible] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const toastRef = useRef<HTMLDivElement>(null);
+  const toastRef = useRef<HTMLElement>(null);
+  const messageId = useId();
   const cameFromRef = useRef<Element | null>(null);
 
   // Errors and warnings interrupt, success and info wait
@@ -86,8 +89,9 @@ export default function Toast({
   };
 
   return (
-    <div
+    <section
       ref={toastRef}
+      aria-labelledby={messageId}
       className={`toast toast-${type} toast-visible${action ? " toast--act" : ""}`}
       data-test="toast-notification"
       onPointerEnter={() => setHovered(true)}
@@ -104,7 +108,7 @@ export default function Toast({
         {icons[type]}
       </div>
       <div className="toast-content">
-        <p className="toast-message" data-test="toast-message">
+        <p id={messageId} className="toast-message" data-test="toast-message">
           {message}
         </p>
       </div>
@@ -126,6 +130,6 @@ export default function Toast({
       >
         {Icon.X(18)}
       </button>
-    </div>
+    </section>
   );
 }

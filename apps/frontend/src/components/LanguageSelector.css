@@ -38,7 +38,8 @@
   top: calc(100% + 4px);
   right: 0;
   box-sizing: border-box;
-  width: 280px;
+  width: max-content; /* grows with the names when the text is enlarged */
+  min-width: min(280px, 100vw - 16px);
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - var(--header-h) - 16px);
   max-height: calc(100dvh - var(--header-h) - 16px);
