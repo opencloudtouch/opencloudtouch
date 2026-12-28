@@ -2160,6 +2160,63 @@ describe("Devices Page", () => {
       expect(await screen.findByText("SWR3 is playing (preset 1)")).toBeInTheDocument();
     });
 
+    describe("a preset that did not start within 20 s", () => {
+      const page = () => (
+        <MemoryRouter>
+          <Devices devices={mockDevices} />
+        </MemoryRouter>
+      );
+      const row = () => screen.getByTestId("preset-1-play");
+      /** Starts preset 1 while NDR 2 plays, does `next`, and lets the time run out. */
+      const start = async (
+        next: (rerender: (ui: ReactNode) => void) => void,
+        before: Record<string, unknown> = playing("INTERNET_RADIO", { station_name: "NDR 2" })
+      ) => {
+        vi.mocked(presetsApi.getDevicePresets).mockResolvedValue(presetRows);
+        mockNowPlayingState = before;
+        const { rerender } = render(page());
+        await screen.findByTestId("preset-1-play");
+        vi.useFakeTimers();
+        await act(async () => void fireEvent.click(row()));
+        await act(async () => next(rerender));
+        await act(async () => void vi.advanceTimersByTime(20_000));
+      };
+      const reports = (state: Record<string, unknown>) => (rerender: (ui: ReactNode) => void) => {
+        mockNowPlayingState = state;
+        rerender(page());
+      };
+      afterEach(() => vi.useRealTimers());
+
+      it("failed when the speaker still plays what it played before", async () => {
+        await start(() => {});
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it("failed when the speaker never left standby", async () => {
+        await start(() => {}, { source: "STANDBY", state: "STOP_STATE" });
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it("failed when the speaker plays nothing", async () => {
+        await start(reports({ source: "INVALID_SOURCE", state: "STOP_STATE" }));
+        expect(row()).toHaveAttribute("data-state", "failed");
+      });
+
+      it.each([
+        ["another source", playing("AUX")],
+        ["another station", playing("INTERNET_RADIO", { station_name: "Radio Eins" })],
+        ["standby", { source: "STANDBY", state: "STOP_STATE" }],
+      ])("is no failure when the speaker was switched to %s meanwhile", async (_name, state) => {
+        await start(reports(state));
+        expect(row()).toHaveAttribute("data-state", "idle");
+      });
+
+      it.each(["AUX", "Power on/off"])("is no failure after the user pressed %s", async (name) => {
+        await start(() => void fireEvent.click(screen.getByRole("button", { name })));
+        expect(row()).toHaveAttribute("data-state", "idle");
+      });
+    });
+
     it("the power key keeps the focus while its command runs (UA-009)", async () => {
       vi.spyOn(devicesApi, "power").mockReturnValue(new Promise(() => {}));
       await renderDevices();

@@ -179,6 +179,10 @@ function pickPresetToStart(lastPreset: number | null, presets: Record<number, Pr
   return PRESET_NUMBERS.find((n) => presets[n]) ?? null;
 }
 
+/** Identifies what the speaker plays; the title is left out because it changes within one station or album. */
+const playedItem = (np: NowPlayingState | null | undefined): string =>
+  JSON.stringify([np?.source, np?.location, np?.station_name]);
+
 export default function Devices({
   devices: allDevices = [],
   onRemoveDevice,
@@ -258,6 +262,8 @@ export default function Devices({
   const failedPreset = failed?.num ?? null;
   // The preset the user started: it is announced as playing only when the speaker plays it
   const startedRef = useRef<number | null>(null);
+  // What the speaker played when that preset was started
+  const playedBeforeRef = useRef("");
   // "Load presets from speaker" replaces stored presets: asked first
   const [confirmingSync, setConfirmingSync] = useState(false);
   // A DLNA save runs here, not in the dialog: closing the dialog must not cancel it.
@@ -368,10 +374,18 @@ export default function Devices({
     sourceError,
     (num) => {
       startedRef.current = null;
-      setFailed({ num, reason: t("errors.api.play_failed") });
       setAnnouncement("");
+      // The user chose something else meanwhile, here or on the speaker: that is no failed start
+      if ((isPlaying || isStandby) && playedItem(npState) !== playedBeforeRef.current) return;
+      setFailed({ num, reason: t("errors.api.play_failed") });
     }
   );
+  /** The user chose something else: the preset that is still starting is no longer expected. */
+  const endStart = () => {
+    settled.stop();
+    if (startedRef.current !== null) setAnnouncement("");
+    startedRef.current = null;
+  };
 
   // The backend matched the playing slot against the preset list it knew: a changed list (a save, a
   // removal, a sync) can leave a replaced slot marked as playing, so ask again
@@ -500,6 +514,7 @@ export default function Devices({
     const name = presets[num]?.station_name ?? "";
     setFailed(null);
     startedRef.current = num;
+    playedBeforeRef.current = playedItem(npStateRef.current);
     setAnnouncement(t("device.presetStarting", { n: num, name }));
     // "starting" lasts until the speaker plays the preset, not until the request returns
     settled.start(num);
@@ -581,6 +596,7 @@ export default function Devices({
       await switchToPresets(deviceId);
       return;
     }
+    endStart();
     setSwitching(target);
     try {
       await selectSource(deviceId, target === "bluetooth" ? "BLUETOOTH" : "AUX");
@@ -622,6 +638,7 @@ export default function Devices({
   const handlePlayRecentItem = async (recent: RecentItem) => {
     if (!deviceId) return;
     const id = deviceId;
+    endStart();
     try {
       const item = await playRecentItem(id, recent.id);
       if (!isCurrent(id)) return;
@@ -693,6 +710,7 @@ export default function Devices({
 
   const handlePower = async () => {
     if (!deviceId || powerLoading || deviceOffline) return;
+    endStart();
     setPowerLoading(true);
     try {
       await power(deviceId);
