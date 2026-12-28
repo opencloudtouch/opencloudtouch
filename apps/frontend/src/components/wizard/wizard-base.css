@@ -271,6 +271,9 @@
   flex: 1 1 auto;
   justify-content: flex-end;
 }
+.wizard-actions-right:empty {
+  display: none; /* only Back: it takes the whole width on phones */
+}
 .wizard-step-actions .btn {
   flex: 1 0 auto;
   max-width: 100%;

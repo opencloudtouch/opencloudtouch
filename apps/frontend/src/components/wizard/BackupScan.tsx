@@ -80,7 +80,8 @@ export default function BackupScan({
       tag = { text: t("restore.backup_scan.dateOnly"), tone: "mute" };
     return {
       id: set.backup_date ?? "",
-      title: formatBackupDate(set.backup_date, i18n.language),
+      title:
+        formatBackupDate(set.backup_date, i18n.language) || t("restore.backup_scan.singleTitle"),
       tag,
       sub: facts.join(" · "),
       disabled: Boolean(broken),
