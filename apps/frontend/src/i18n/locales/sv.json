@@ -19,7 +19,8 @@
     "disabled": "Inaktiverad",
     "on": "På",
     "off": "Av",
-    "saved": "Sparat"
+    "saved": "Sparat",
+    "restartDuration": "Det tar ungefär en till två minuter."
   },
   "nav": {
     "devices": "Enheter",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Mediaservern hittades inte. Kontrollera att den är påslagen.",
       "dlna_object_not_found": "Det valda objektet finns inte längre på mediaservern.",
       "dlna_folder_no_audio_first": "Det första objektet i den här mappen är inte ett spår. Välj ett spår eller en annan mapp.",
-      "recent_not_saveable": "Det här objektet kan inte sparas som förinställning. Spela det igen eller välj det i mediebiblioteket."
+      "recent_not_saveable": "Det här objektet kan inte sparas som förinställning. Spela det igen eller välj det i mediebiblioteket.",
+      "play_failed": "Högtalaren började inte spela. Försök igen eller välj något annat.",
+      "no_recent_item": "Det finns inget nyligen spelat på den här högtalaren.",
+      "dlna_migration_failed": "Mediaservrar kunde inte aktiveras för den här högtalaren. Försök igen.",
+      "dlna_native_unavailable": "Mediaservrar är inte tillgängliga på den här högtalaren just nu.",
+      "dlna_native_slots_affected": "Förinställningar använder fortfarande den här mediaservern.",
+      "dlna_preset_not_streamable": "Den här förinställningen spelas från en mediaserver och har ingen strömadress.",
+      "dlna_search_unsupported": "Den här mediaservern går inte att söka i. Öppna mapparna i stället.",
+      "dlna_speaker_no_account": "Högtalaren har inget OpenCloudTouch-konto än. Slutför först konfigurationen.",
+      "stereo_pair_not_found": "Det här stereoparet finns inte längre.",
+      "stereo_pair_invalid_request": "Stereoparet kunde inte ändras så. Kontrollera de två högtalarna och namnet.",
+      "stereo_pair_operation_not_found": "Resultatet av åtgärden är okänt. Kontrollera listan med stereopar.",
+      "speaker_not_set_up": "Den här högtalaren är inte konfigurerad för OpenCloudTouch ännu. Konfigurera den först med installationsguiden.",
+      "speaker_setting_unsupported": "Den här högtalaren kan inte det.",
+      "speaker_setting_not_applied": "Högtalaren tog inte emot värdet. Det gamla värdet ligger kvar."
     },
     "loadFailed": "Inläsning misslyckades. Försök igen.",
     "unknown": "Ett oväntat fel uppstod. Försök igen.",

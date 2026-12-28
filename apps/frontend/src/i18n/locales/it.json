@@ -19,7 +19,8 @@
     "disabled": "Disattivato",
     "on": "Sì",
     "off": "No",
-    "saved": "Salvato"
+    "saved": "Salvato",
+    "restartDuration": "Ci vogliono circa uno o due minuti."
   },
   "nav": {
     "devices": "Dispositivi",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Media server non trovato. Verifica che sia acceso.",
       "dlna_object_not_found": "L'elemento selezionato non è più sul media server.",
       "dlna_folder_no_audio_first": "Il primo elemento di questa cartella non è un brano. Scegli un brano o un'altra cartella.",
-      "recent_not_saveable": "Questa voce non può essere salvata come preset. Riproducila di nuovo o sceglila nella libreria multimediale."
+      "recent_not_saveable": "Questa voce non può essere salvata come preset. Riproducila di nuovo o sceglila nella libreria multimediale.",
+      "play_failed": "L'altoparlante non ha avviato la riproduzione. Riprova o scegli altro.",
+      "no_recent_item": "Su questo altoparlante non c'è nulla di riprodotto di recente.",
+      "dlna_migration_failed": "Non è stato possibile attivare i media server per questo altoparlante. Riprova.",
+      "dlna_native_unavailable": "Al momento i media server non sono disponibili su questo altoparlante.",
+      "dlna_native_slots_affected": "Alcuni preset usano ancora questo media server.",
+      "dlna_preset_not_streamable": "Questo preset viene riprodotto da un media server e non ha un indirizzo di streaming.",
+      "dlna_search_unsupported": "In questo media server non si può cercare. Apri invece le sue cartelle.",
+      "dlna_speaker_no_account": "L'altoparlante non ha ancora un account OpenCloudTouch. Completa prima la configurazione.",
+      "stereo_pair_not_found": "Questa coppia stereo non esiste più.",
+      "stereo_pair_invalid_request": "Non è stato possibile modificare così la coppia stereo. Controlla i due altoparlanti e il nome.",
+      "stereo_pair_operation_not_found": "L'esito di questa azione è sconosciuto. Controlla l'elenco delle coppie stereo.",
+      "speaker_not_set_up": "Questo altoparlante non è ancora configurato per OpenCloudTouch. Configuralo prima con la procedura guidata di configurazione.",
+      "speaker_setting_unsupported": "Questo altoparlante non può farlo.",
+      "speaker_setting_not_applied": "L’altoparlante non ha accettato il valore. Resta il valore precedente."
     },
     "loadFailed": "Caricamento fallito. Riprovare.",
     "unknown": "Si è verificato un errore imprevisto. Riprovare.",

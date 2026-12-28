@@ -19,7 +19,8 @@
     "disabled": "Désactivé",
     "on": "Oui",
     "off": "Non",
-    "saved": "Enregistré"
+    "saved": "Enregistré",
+    "restartDuration": "Cela prend environ une à deux minutes."
   },
   "nav": {
     "devices": "Appareils",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Serveur multimédia introuvable. Vérifiez qu'il est allumé.",
       "dlna_object_not_found": "L'élément choisi n'est plus sur le serveur multimédia.",
       "dlna_folder_no_audio_first": "Le premier élément de ce dossier n'est pas un morceau. Choisissez un titre ou un autre dossier.",
-      "recent_not_saveable": "Cette entrée ne peut pas être enregistrée comme préréglage. Relancez-la ou choisissez-la dans la médiathèque."
+      "recent_not_saveable": "Cette entrée ne peut pas être enregistrée comme préréglage. Relancez-la ou choisissez-la dans la médiathèque.",
+      "play_failed": "L'enceinte n'a pas démarré la lecture. Réessayez ou choisissez autre chose.",
+      "no_recent_item": "Il n'y a aucune lecture récente sur cette enceinte.",
+      "dlna_migration_failed": "Les serveurs multimédia n'ont pas pu être activés pour cette enceinte. Réessayez.",
+      "dlna_native_unavailable": "Les serveurs multimédia ne sont pas disponibles sur cette enceinte pour le moment.",
+      "dlna_native_slots_affected": "Des préréglages utilisent encore ce serveur multimédia.",
+      "dlna_preset_not_streamable": "Ce préréglage est lu depuis un serveur multimédia et n'a pas d'adresse de flux.",
+      "dlna_search_unsupported": "Ce serveur multimédia ne permet pas la recherche. Ouvrez plutôt ses dossiers.",
+      "dlna_speaker_no_account": "L'enceinte n'a pas encore de compte OpenCloudTouch. Terminez d'abord sa configuration.",
+      "stereo_pair_not_found": "Cette paire stéréo n'existe plus.",
+      "stereo_pair_invalid_request": "La paire stéréo n'a pas pu être modifiée ainsi. Vérifiez les deux enceintes et le nom.",
+      "stereo_pair_operation_not_found": "Le résultat de cette action est inconnu. Vérifiez la liste des paires stéréo.",
+      "speaker_not_set_up": "Cette enceinte n'est pas encore configurée pour OpenCloudTouch. Configure-la d'abord avec l'assistant de configuration.",
+      "speaker_setting_unsupported": "Cette enceinte ne sait pas faire cela.",
+      "speaker_setting_not_applied": "L’enceinte n’a pas pris la valeur. L’ancienne valeur reste."
     },
     "loadFailed": "Échec du chargement. Veuillez réessayer.",
     "unknown": "Une erreur inattendue s'est produite. Veuillez réessayer.",

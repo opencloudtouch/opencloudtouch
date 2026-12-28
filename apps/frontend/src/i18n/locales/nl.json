@@ -19,7 +19,8 @@
     "disabled": "Uitgeschakeld",
     "on": "Aan",
     "off": "Uit",
-    "saved": "Opgeslagen"
+    "saved": "Opgeslagen",
+    "restartDuration": "Dit duurt ongeveer één tot twee minuten."
   },
   "nav": {
     "devices": "Apparaten",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Mediaserver niet gevonden. Controleer of hij aanstaat.",
       "dlna_object_not_found": "Het gekozen item staat niet meer op de mediaserver.",
       "dlna_folder_no_audio_first": "Het eerste item in deze map is geen nummer. Kies een nummer of een andere map.",
-      "recent_not_saveable": "Dit item kan niet als preset worden opgeslagen. Speel het opnieuw af of kies het in de mediabibliotheek."
+      "recent_not_saveable": "Dit item kan niet als preset worden opgeslagen. Speel het opnieuw af of kies het in de mediabibliotheek.",
+      "play_failed": "De speaker is niet gaan spelen. Probeer het opnieuw of kies iets anders.",
+      "no_recent_item": "Er is niets recents om af te spelen op deze speaker.",
+      "dlna_migration_failed": "Mediaservers konden voor deze speaker niet worden ingeschakeld. Probeer het opnieuw.",
+      "dlna_native_unavailable": "Mediaservers zijn op dit moment niet beschikbaar op deze speaker.",
+      "dlna_native_slots_affected": "Presets gebruiken deze mediaserver nog.",
+      "dlna_preset_not_streamable": "Deze preset speelt vanaf een mediaserver en heeft geen streamadres.",
+      "dlna_search_unsupported": "Deze mediaserver kan niet worden doorzocht. Open in plaats daarvan de mappen.",
+      "dlna_speaker_no_account": "De speaker heeft nog geen OpenCloudTouch-account. Rond eerst de installatie af.",
+      "stereo_pair_not_found": "Dit stereopaar bestaat niet meer.",
+      "stereo_pair_invalid_request": "Het stereopaar kon zo niet worden gewijzigd. Controleer de twee speakers en de naam.",
+      "stereo_pair_operation_not_found": "Het resultaat van deze actie is onbekend. Controleer de lijst met stereoparen.",
+      "speaker_not_set_up": "Deze speaker is nog niet ingesteld voor OpenCloudTouch. Stel hem eerst in met de installatiewizard.",
+      "speaker_setting_unsupported": "Deze speaker kan dat niet.",
+      "speaker_setting_not_applied": "De speaker heeft de waarde niet overgenomen. De oude waarde blijft."
     },
     "loadFailed": "Laden mislukt. Probeer het opnieuw.",
     "unknown": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",

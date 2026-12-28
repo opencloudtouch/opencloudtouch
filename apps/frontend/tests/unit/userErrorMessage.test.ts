@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
-import { i18next } from "../../src/i18n";
+import { i18next, UI_LOCALES } from "../../src/i18n";
 import { ApiError } from "../../src/api/types";
 import { userErrorMessage } from "../../src/utils/errorMessages";
 
@@ -32,6 +32,61 @@ describe("userErrorMessage", () => {
     expect(text).not.toContain(code);
     expect(i18next.getFixedT("en")(`errors.api.${code}`)).toBe(english);
   });
+
+  // Every code of the backend's registry (core/error_codes.py)
+  it.each([
+    "device_not_found",
+    "device_unreachable",
+    "internal_error",
+    "not_found",
+    "validation_error",
+    "zone_master_plays_local",
+    "recent_not_saveable",
+    "play_failed",
+    "speaker_not_set_up",
+    "no_recent_item",
+    "speaker_setting_unsupported",
+    "speaker_setting_not_applied",
+    "dlna_server_not_found",
+    "dlna_server_timeout",
+    "dlna_object_not_found",
+    "dlna_upstream_error",
+    "dlna_native_slots_affected",
+    "dlna_native_unavailable",
+    "dlna_folder_no_audio_first",
+    "dlna_preset_not_streamable",
+    "dlna_migration_failed",
+    "dlna_speaker_no_account",
+    "dlna_search_unsupported",
+    "stereo_pair_device_not_capable",
+    "stereo_pair_device_not_provisioned",
+    "stereo_pair_device_in_zone",
+    "stereo_pair_device_in_pair",
+    "stereo_pair_device_unreachable",
+    "stereo_pair_marge_failed",
+    "stereo_pair_verification_failed",
+    "stereo_pair_degraded",
+    "stereo_pair_not_found",
+    "stereo_pair_invalid_request",
+    "stereo_pair_operation_not_found",
+  ])("has a sentence for %s in every language (UA-059)", async (code) => {
+    const original = i18next.language;
+    for (const lng of UI_LOCALES) {
+      await i18next.changeLanguage(lng);
+      const text = userErrorMessage(new ApiError("raw", { status: 500, code }));
+      expect(text, lng).not.toContain(code);
+      expect(text, lng).not.toMatch(/^(errors|stereo)\./);
+    }
+    await i18next.changeLanguage(original);
+  });
+
+  it.each(["Load failed", "Failed to fetch", "NetworkError when attempting to fetch resource."])(
+    "calls a request without an answer a connection problem: %s (UA-058)",
+    (message) => {
+      expect(userErrorMessage(new TypeError(message))).toBe(i18next.t("errors.networkFailed"));
+      expect(userErrorMessage(message)).toBe(i18next.t("errors.networkFailed"));
+    }
+  );
 
   it("names the code for an API error whose code is unknown, without the raw text", () => {
     const error = new ApiError("raw server text", { status: 500, code: "brand_new_code" });

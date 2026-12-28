@@ -457,6 +457,9 @@ describe("i18n key ↔ code usage", () => {
     return prefixes;
   }
 
+  /** Shared texts whose first users follow in their own change (UA-072: the four restart flows) */
+  const RESERVED_KEYS = new Set(["common.restartDuration"]);
+
   const allEnKeys = flattenKeys(en);
   const topLevelKeys = new Set(Object.keys(en));
   const sourceFiles = collectSourceFiles(srcDir);
@@ -489,6 +492,7 @@ describe("i18n key ↔ code usage", () => {
 
   it("every en.json key is referenced in code (no orphan keys)", () => {
     const orphans = allEnKeys.filter((key) => {
+      if (RESERVED_KEYS.has(key)) return false;
       if (codeKeysWithPlurals.has(key)) return false;
       // Strip plural suffix and check base key
       const base = stripPluralSuffix(key);

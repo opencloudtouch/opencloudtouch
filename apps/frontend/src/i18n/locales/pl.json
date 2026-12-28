@@ -19,7 +19,8 @@
     "disabled": "Wyłączono",
     "on": "Wł.",
     "off": "Wył.",
-    "saved": "Zapisano"
+    "saved": "Zapisano",
+    "restartDuration": "Zajmuje to około jednej do dwóch minut."
   },
   "nav": {
     "devices": "Urządzenia",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Nie znaleziono serwera multimediów. Sprawdź, czy jest włączony.",
       "dlna_object_not_found": "Wybranego elementu nie ma już na serwerze multimediów.",
       "dlna_folder_no_audio_first": "Pierwszy element w tym folderze nie jest utworem. Wybierz utwór lub inny folder.",
-      "recent_not_saveable": "Tej pozycji nie można zapisać jako presetu. Odtwórz ją ponownie lub wybierz w bibliotece multimediów."
+      "recent_not_saveable": "Tej pozycji nie można zapisać jako presetu. Odtwórz ją ponownie lub wybierz w bibliotece multimediów.",
+      "play_failed": "Głośnik nie rozpoczął odtwarzania. Spróbuj ponownie lub wybierz coś innego.",
+      "no_recent_item": "Na tym głośniku nie ma nic ostatnio odtwarzanego.",
+      "dlna_migration_failed": "Nie udało się włączyć serwerów multimediów dla tego głośnika. Spróbuj ponownie.",
+      "dlna_native_unavailable": "Serwery multimediów są obecnie niedostępne na tym głośniku.",
+      "dlna_native_slots_affected": "Presety nadal używają tego serwera multimediów.",
+      "dlna_preset_not_streamable": "Ten preset jest odtwarzany z serwera multimediów i nie ma adresu strumienia.",
+      "dlna_search_unsupported": "Tego serwera multimediów nie można przeszukiwać. Otwórz zamiast tego jego foldery.",
+      "dlna_speaker_no_account": "Głośnik nie ma jeszcze konta OpenCloudTouch. Najpierw dokończ jego konfigurację.",
+      "stereo_pair_not_found": "Ta para stereo już nie istnieje.",
+      "stereo_pair_invalid_request": "Nie można było w ten sposób zmienić pary stereo. Sprawdź oba głośniki i nazwę.",
+      "stereo_pair_operation_not_found": "Wynik tego działania jest nieznany. Sprawdź listę par stereo.",
+      "speaker_not_set_up": "Ten głośnik nie jest jeszcze skonfigurowany dla OpenCloudTouch. Najpierw skonfiguruj go za pomocą kreatora konfiguracji.",
+      "speaker_setting_unsupported": "Ten głośnik tego nie potrafi.",
+      "speaker_setting_not_applied": "Głośnik nie przyjął wartości. Zostaje poprzednia wartość."
     },
     "loadFailed": "Ładowanie nie powiodło się. Spróbuj ponownie.",
     "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",

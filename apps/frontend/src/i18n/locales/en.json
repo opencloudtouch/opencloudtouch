@@ -19,7 +19,8 @@
     "disabled": "Disabled",
     "on": "On",
     "off": "Off",
-    "saved": "Saved"
+    "saved": "Saved",
+    "restartDuration": "This takes about one to two minutes."
   },
   "nav": {
     "devices": "Devices",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Media server not found. Check that it is switched on.",
       "dlna_object_not_found": "The selected item is no longer on the media server.",
       "dlna_folder_no_audio_first": "The first item in this folder is not a song. Choose a track or another folder.",
-      "recent_not_saveable": "This entry cannot be saved as a preset. Play it again or choose it in the media library."
+      "recent_not_saveable": "This entry cannot be saved as a preset. Play it again or choose it in the media library.",
+      "play_failed": "The speaker did not start playing. Try again or choose something else.",
+      "no_recent_item": "There is nothing recent to play on this speaker.",
+      "dlna_migration_failed": "Media servers could not be switched on for this speaker. Try again.",
+      "dlna_native_unavailable": "Media servers are not available on this speaker at the moment.",
+      "dlna_native_slots_affected": "Presets still use this media server.",
+      "dlna_preset_not_streamable": "This preset plays from a media server and has no stream address.",
+      "dlna_search_unsupported": "This media server cannot be searched. Open its folders instead.",
+      "dlna_speaker_no_account": "The speaker has no OpenCloudTouch account yet. Finish its setup first.",
+      "stereo_pair_not_found": "This stereo pair does not exist any more.",
+      "stereo_pair_invalid_request": "The stereo pair could not be changed like this. Check the two speakers and the name.",
+      "stereo_pair_operation_not_found": "The outcome of this action is unknown. Check the list of stereo pairs.",
+      "speaker_not_set_up": "This speaker is not set up for OpenCloudTouch yet. Set it up with the setup wizard first.",
+      "speaker_setting_unsupported": "This speaker cannot do that.",
+      "speaker_setting_not_applied": "The speaker did not take the value. The old value stays."
     },
     "loadFailed": "Failed to load. Please try again.",
     "unknown": "An unexpected error occurred. Please try again.",

@@ -19,7 +19,8 @@
     "disabled": "Desactivado",
     "on": "Sí",
     "off": "No",
-    "saved": "Guardado"
+    "saved": "Guardado",
+    "restartDuration": "Esto tarda entre uno y dos minutos."
   },
   "nav": {
     "devices": "Dispositivos",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Servidor multimedia no encontrado. Comprueba que esté encendido.",
       "dlna_object_not_found": "El elemento seleccionado ya no está en el servidor multimedia.",
       "dlna_folder_no_audio_first": "El primer elemento de esta carpeta no es una canción. Elige una pista u otra carpeta.",
-      "recent_not_saveable": "Esta entrada no se puede guardar como preset. Reprodúcela de nuevo o elígela en la biblioteca multimedia."
+      "recent_not_saveable": "Esta entrada no se puede guardar como preset. Reprodúcela de nuevo o elígela en la biblioteca multimedia.",
+      "play_failed": "El altavoz no ha iniciado la reproducción. Inténtalo de nuevo o elige otra cosa.",
+      "no_recent_item": "No hay nada reciente para reproducir en este altavoz.",
+      "dlna_migration_failed": "No se pudieron activar los servidores multimedia en este altavoz. Inténtalo de nuevo.",
+      "dlna_native_unavailable": "Los servidores multimedia no están disponibles en este altavoz en este momento.",
+      "dlna_native_slots_affected": "Hay presets que todavía usan este servidor multimedia.",
+      "dlna_preset_not_streamable": "Este preset se reproduce desde un servidor multimedia y no tiene dirección de stream.",
+      "dlna_search_unsupported": "No se puede buscar en este servidor multimedia. Abre sus carpetas en su lugar.",
+      "dlna_speaker_no_account": "El altavoz aún no tiene una cuenta de OpenCloudTouch. Termina primero su configuración.",
+      "stereo_pair_not_found": "Este par estéreo ya no existe.",
+      "stereo_pair_invalid_request": "El par estéreo no se pudo cambiar así. Comprueba los dos altavoces y el nombre.",
+      "stereo_pair_operation_not_found": "Se desconoce el resultado de esta acción. Comprueba la lista de pares estéreo.",
+      "speaker_not_set_up": "Este altavoz aún no está configurado para OpenCloudTouch. Configúralo primero con el asistente de configuración.",
+      "speaker_setting_unsupported": "Este altavoz no puede hacer esto.",
+      "speaker_setting_not_applied": "El altavoz no aceptó el valor. Se mantiene el valor anterior."
     },
     "loadFailed": "Error al cargar. Inténtelo de nuevo.",
     "unknown": "Se produjo un error inesperado. Inténtelo de nuevo.",

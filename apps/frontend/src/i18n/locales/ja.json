@@ -19,7 +19,8 @@
     "disabled": "無効",
     "on": "オン",
     "off": "オフ",
-    "saved": "保存しました"
+    "saved": "保存しました",
+    "restartDuration": "約 1～2 分かかります。"
   },
   "nav": {
     "devices": "デバイス",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "メディアサーバーが見つかりません。電源が入っているか確認してください。",
       "dlna_object_not_found": "選択した項目はメディアサーバーにもうありません。",
       "dlna_folder_no_audio_first": "このフォルダーの最初の項目は曲ではありません。トラックか別のフォルダーを選んでください。",
-      "recent_not_saveable": "この項目はプリセットとして保存できません。もう一度再生するか、メディアライブラリで選んでください。"
+      "recent_not_saveable": "この項目はプリセットとして保存できません。もう一度再生するか、メディアライブラリで選んでください。",
+      "play_failed": "スピーカーが再生を開始しませんでした。もう一度試すか、別のものを選んでください。",
+      "no_recent_item": "このスピーカーには最近再生した項目がありません。",
+      "dlna_migration_failed": "このスピーカーでメディアサーバーを有効にできませんでした。もう一度お試しください。",
+      "dlna_native_unavailable": "現在、このスピーカーではメディアサーバーを利用できません。",
+      "dlna_native_slots_affected": "プリセットがまだこのメディアサーバーを使用しています。",
+      "dlna_preset_not_streamable": "このプリセットはメディアサーバーから再生されるため、ストリームアドレスがありません。",
+      "dlna_search_unsupported": "このメディアサーバーは検索できません。代わりにフォルダーを開いてください。",
+      "dlna_speaker_no_account": "スピーカーにはまだ OpenCloudTouch アカウントがありません。先にセットアップを完了してください。",
+      "stereo_pair_not_found": "このステレオペアはもう存在しません。",
+      "stereo_pair_invalid_request": "この内容ではステレオペアを変更できませんでした。2 台のスピーカーと名前を確認してください。",
+      "stereo_pair_operation_not_found": "この操作の結果は不明です。ステレオペアの一覧を確認してください。",
+      "speaker_not_set_up": "このスピーカーはまだOpenCloudTouch用に設定されていません。まずセットアップウィザードで設定してください。",
+      "speaker_setting_unsupported": "このスピーカーではできません。",
+      "speaker_setting_not_applied": "スピーカーが値を反映しませんでした。元の値のままです。"
     },
     "loadFailed": "読み込みに失敗しました。もう一度お試しください。",
     "unknown": "予期しないエラーが発生しました。もう一度お試しください。",

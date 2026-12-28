@@ -23,4 +23,14 @@ describe("getDeviceActionError", () => {
       "errors.presetSaveFailed"
     );
   });
+
+  it.each([
+    ["speaker_not_set_up", "errors.api.speaker_not_set_up"],
+    ["dlna_server_timeout", "errors.api.dlna_server_timeout"],
+    ["stereo_pair_device_unreachable", "stereo.err.stereo_pair_device_unreachable"],
+    ["brand_new_code", "errors.unknown"],
+  ])("tells the cause the server named: %s (UA-059)", (code, key) => {
+    const error = new ApiError("x", { status: 502, code });
+    expect(getDeviceActionError(t, error, "errors.unknown")).toBe(key);
+  });
 });

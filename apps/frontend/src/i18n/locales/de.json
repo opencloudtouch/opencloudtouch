@@ -19,7 +19,8 @@
     "disabled": "Deaktiviert",
     "on": "An",
     "off": "Aus",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "restartDuration": "Das dauert etwa ein bis zwei Minuten."
   },
   "nav": {
     "devices": "Geräte",
@@ -844,7 +845,21 @@
       "dlna_server_not_found": "Medienserver nicht gefunden. Prüfe, ob er eingeschaltet ist.",
       "dlna_object_not_found": "Der gewählte Eintrag ist nicht mehr auf dem Medienserver.",
       "dlna_folder_no_audio_first": "Das erste Element in diesem Ordner ist kein Titel. Wähle einen Titel oder einen anderen Ordner.",
-      "recent_not_saveable": "Dieser Eintrag kann nicht als Preset gespeichert werden. Spiele ihn erneut ab oder wähle ihn in der Mediathek."
+      "recent_not_saveable": "Dieser Eintrag kann nicht als Preset gespeichert werden. Spiele ihn erneut ab oder wähle ihn in der Mediathek.",
+      "play_failed": "Der Lautsprecher hat die Wiedergabe nicht gestartet. Versuche es erneut oder wähle etwas anderes.",
+      "no_recent_item": "Auf diesem Lautsprecher gibt es nichts zuletzt Gespieltes.",
+      "dlna_migration_failed": "Medienserver konnten für diesen Lautsprecher nicht eingeschaltet werden. Versuche es erneut.",
+      "dlna_native_unavailable": "Medienserver sind auf diesem Lautsprecher gerade nicht verfügbar.",
+      "dlna_native_slots_affected": "Presets verwenden diesen Medienserver noch.",
+      "dlna_preset_not_streamable": "Dieses Preset spielt von einem Medienserver und hat keine Stream-Adresse.",
+      "dlna_search_unsupported": "Dieser Medienserver kann nicht durchsucht werden. Öffne stattdessen seine Ordner.",
+      "dlna_speaker_no_account": "Der Lautsprecher hat noch kein OpenCloudTouch-Konto. Schließe zuerst seine Einrichtung ab.",
+      "stereo_pair_not_found": "Dieses Stereopaar gibt es nicht mehr.",
+      "stereo_pair_invalid_request": "Das Stereopaar konnte so nicht geändert werden. Prüfe die beiden Lautsprecher und den Namen.",
+      "stereo_pair_operation_not_found": "Das Ergebnis dieser Aktion ist unbekannt. Prüfe die Liste der Stereopaare.",
+      "speaker_not_set_up": "Dieser Lautsprecher ist noch nicht für OpenCloudTouch eingerichtet. Richte ihn zuerst mit dem Einrichtungsassistenten ein.",
+      "speaker_setting_unsupported": "Dieser Lautsprecher kann das nicht.",
+      "speaker_setting_not_applied": "Der Lautsprecher hat den Wert nicht übernommen. Der alte Wert bleibt."
     },
     "loadFailed": "Laden fehlgeschlagen. Bitte erneut versuchen.",
     "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",

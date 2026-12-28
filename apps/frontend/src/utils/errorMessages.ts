@@ -14,7 +14,10 @@ import { getApiErrorMessage } from "./apiErrors";
 /** Known error patterns mapped to i18n key resolver functions */
 const ERROR_PATTERNS: Array<[RegExp, () => string]> = [
   // Network / connectivity
-  [/failed to fetch|network\s*error|net::err/i, () => i18next.t("errors.networkFailed")],
+  [
+    /failed to fetch|load failed|network\s*error|net::err/i,
+    () => i18next.t("errors.networkFailed"),
+  ],
   [/timeout|timed?\s*out|ETIMEDOUT/i, () => i18next.t("errors.timeout")],
   [/ECONNREFUSED/i, () => i18next.t("errors.connectionRefused")],
 
@@ -65,6 +68,9 @@ export function toUserMessage(error: unknown): string {
   if (import.meta.env.DEV) {
     console.debug("[toUserMessage] raw:", raw);
   }
+
+  // fetch rejects with a TypeError when no answer came; its text differs per browser ("Load failed" in Safari)
+  if (error instanceof TypeError) return i18next.t("errors.networkFailed");
 
   for (const [pattern, getMessage] of ERROR_PATTERNS) {
     if (pattern.test(raw)) {
