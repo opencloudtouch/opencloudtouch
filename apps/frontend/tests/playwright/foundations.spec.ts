@@ -98,6 +98,115 @@ test("the light text of a page keeps within 75 characters per line on a desktop 
   expect(width).toBeLessThanOrEqual(1);
 });
 
+/** Puts a dialog with the shared classes into the page; `scale` enlarges the text like the audit does. */
+const showDialog = (page: Page, html: string, scale = 1) =>
+  page.evaluate(
+    ([content, factor]) => {
+      const root = document.documentElement;
+      for (const name of ["--fs-lg", "--fs-h2", "--fs-body", "--fs-md"])
+        root.style.setProperty(
+          name,
+          `${parseFloat(getComputedStyle(root).getPropertyValue(name)) * factor}px`
+        );
+      const host = document.body.appendChild(document.createElement("div"));
+      host.innerHTML = content;
+      host.querySelectorAll("dialog").forEach((dialog) => dialog.showModal());
+    },
+    [html, scale] as const
+  );
+/** How far the text of each button leaves the space inside its padding. */
+const labelOverflow = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const box = button.getBoundingClientRect();
+      const { paddingLeft, paddingRight } = getComputedStyle(button);
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      const text = range.getBoundingClientRect();
+      return Math.max(
+        box.left + parseFloat(paddingLeft) - text.left,
+        text.right - (box.right - parseFloat(paddingRight)),
+        box.right - innerWidth
+      );
+    })
+  );
+
+const ACTIONS = `<dialog class="dlg dlg--sm"><div class="dlg-overlay"><div class="dlg-panel">
+  <div class="dlg-body"><p class="dlg-text">Text</p></div>
+  <div class="dlg-actions"><button class="btn btn-secondary">Abbrechen</button>
+    <button class="btn btn-danger">Lautsprecher wiederherstellen</button></div></div></div></dialog>`;
+
+for (const [width, scale] of [
+  [320, 1],
+  [375, 1],
+  [390, 1],
+  [320, 2],
+  [375, 2],
+] as const) {
+  test(`dialog buttons hold their labels at ${width} px, text ${scale * 100} %`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await mockApi(page);
+    await page.goto("/about");
+    await showDialog(page, ACTIONS, scale);
+    for (const over of await labelOverflow(page, ".dlg-actions .btn"))
+      expect(over).toBeLessThanOrEqual(1);
+  });
+}
+
+test("Retry in a flat error box stays on a narrow screen with large text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await mockApi(page);
+  await page.goto("/about");
+  await showDialog(
+    page,
+    `<dialog class="dlg dlg--sm"><div class="dlg-overlay"><div class="dlg-panel"><div class="dlg-body">
+      <div class="wz-status wz-status--error ui-error-inline"><span class="wz-icon"></span>
+      <div class="wz-status-body"><span class="wz-status-text">Die Liste konnte nicht geladen werden.</span></div>
+      <button class="btn btn-outline btn-sm">Wiederherstellungsversuch</button></div>
+    </div></div></div></dialog>`,
+    2
+  );
+  expect((await labelOverflow(page, ".ui-error-inline .btn"))[0]).toBeLessThanOrEqual(1);
+});
+
+test("a small dialog inside a large one keeps its own size", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await mockApi(page);
+  await page.goto("/about");
+  await showDialog(
+    page,
+    `<dialog class="dlg dlg--lg"><div class="dlg-overlay"><div class="dlg-panel">
+      <dialog class="dlg dlg--sm"><div class="dlg-overlay"><div class="dlg-panel" id="inner">
+        <div class="dlg-body">Text</div></div></div></dialog></div></div></dialog>`
+  );
+  const box = (await page.locator("#inner").boundingBox())!;
+  expect(box.width).toBe(420);
+  expect(box.height).toBeLessThan(200);
+});
+
+test("with reduced motion a long name wraps and can be read in full (UA-016)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await mockApi(page);
+  const name = "Lautsprecher im Schlafzimmer der Großeltern oben links";
+  await page.route("**/api/devices", (route) =>
+    route.fulfill({ json: { count: 1, devices: [{ ...DEVICE, name }] } })
+  );
+  await page.goto(`/?device=${DEVICE.device_id}`);
+  const text = page.locator(".dne-text");
+  await expect(text).toHaveText(name);
+  const hidden = await text.evaluate((el) =>
+    Math.max(
+      ...[el, el.parentElement!].map((box) =>
+        Math.max(box.scrollWidth - box.clientWidth, box.scrollHeight - box.clientHeight)
+      )
+    )
+  );
+  expect(hidden).toBeLessThanOrEqual(1);
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
 

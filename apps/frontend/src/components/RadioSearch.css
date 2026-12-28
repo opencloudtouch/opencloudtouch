@@ -1,13 +1,13 @@
 /* rs-: station search dialog content (frame comes from Modal.css, chips/inputs/buttons from ui-base.css). Replaces RadioSearch.css. */
 /* The list or form between head and dock scrolls and keeps at least 160 px. When that does not fit
    (large text, long translations, low screens), the panel grows and the whole dialog scrolls. */
-.dlg--lg .dlg-panel:has(> .rs-head) {
+.dlg--lg > .dlg-overlay > .dlg-panel:has(> .rs-head) {
   height: auto;
   min-height: min(760px, 100%);
   max-height: none;
 }
 @media (max-width: 600px) {
-  .dlg--lg .dlg-panel:has(> .rs-head) {
+  .dlg--lg > .dlg-overlay > .dlg-panel:has(> .rs-head) {
     min-height: 100%;
   }
 }
@@ -650,12 +650,12 @@
 }
 /* ---- short screens (phone in landscape, keyboard open): the whole dialog scrolls as one sheet instead of leaving 100px for the results ---- */
 @media (max-height: 520px) {
-  .dlg.dlg--lg .dlg-panel {
+  .dlg.dlg--lg > .dlg-overlay > .dlg-panel {
     height: auto;
     min-height: 0;
     max-height: none;
   }
-  .dlg.dlg--lg .dlg-overlay {
+  .dlg.dlg--lg > .dlg-overlay {
     align-items: flex-start;
   }
   .dlg.dlg--lg .rs-scroll {

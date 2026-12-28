@@ -1,6 +1,6 @@
 /* dne-: name that is changed in place (InlineRename.tsx). The name (with the pencil) has a fixed size and is centred; a parent can set
    --rename-fs and --rename-align. A name that does not fit scrolls once out and back, then rests with an ellipsis; hover or focus runs
-   it again. It never wraps or shrinks. Reduced motion: ellipsis only. The full name stays in aria-label. */
+   it again. It never shrinks. Reduced motion: it wraps, so that it can be read in full. The full name stays in aria-label. */
 .dne {
   min-width: 0;
   width: 100%;
@@ -105,12 +105,16 @@
 @media (prefers-reduced-motion: reduce) {
   .dne-btn {
     transition: none;
+    padding-block: var(--space-xs);
+  }
+  .dne-text-wrap,
+  .dne-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .dne-text--scrolling {
     animation: none;
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 @media (forced-colors: active) {

@@ -68,15 +68,16 @@ body.dlg-scroll-lock .app-main {
 .dlg--md .dlg-panel {
   max-width: 560px;
 }
-.dlg--lg .dlg-panel {
+/* child selectors: a small dialog opened inside the large one keeps its own size */
+.dlg--lg > .dlg-overlay > .dlg-panel {
   max-width: 720px;
   height: min(760px, 100%);
 }
 @media (max-width: 600px) {
-  .dlg--lg .dlg-overlay {
+  .dlg--lg > .dlg-overlay {
     padding: 0;
   }
-  .dlg--lg .dlg-panel {
+  .dlg--lg > .dlg-overlay > .dlg-panel {
     max-width: none;
     height: 100%;
     border: 0;
@@ -164,22 +165,23 @@ body.dlg-scroll-lock .app-main {
   padding: 0 20px 20px;
 }
 .dlg-actions > .btn {
-  flex: 1 1 140px;
+  flex: 1 1 auto; /* from the width of the label: a long one wraps the row before it leaves its button */
+  min-width: min(140px, 100%);
   overflow-wrap: anywhere;
-  min-width: fit-content; /* a long label wraps the row before it leaves its button */
 }
 @media (min-width: 601px) {
   .dlg-actions > .btn {
-    flex: 0 1 auto;
+    flex-grow: 0;
+    min-width: var(--touch-target-min);
   }
 }
 
 /* low screens (a phone on its side, high zoom): head, text and buttons scroll together, else a strip of the text is left */
 @media (max-height: 520px) {
-  .dlg:not(.dlg--lg) .dlg-panel {
+  .dlg:not(.dlg--lg) > .dlg-overlay > .dlg-panel {
     overflow-y: auto;
   }
-  .dlg:not(.dlg--lg) .dlg-body {
+  .dlg:not(.dlg--lg) > .dlg-overlay > .dlg-panel > .dlg-body {
     flex: none;
     overflow: visible;
   }

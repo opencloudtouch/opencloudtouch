@@ -702,8 +702,10 @@ fieldset.ui-chips {
   flex: 1 1 10rem;
 }
 .ui-error-inline .btn {
-  flex: none;
+  flex: 0 1 auto; /* alone in its row it may shrink and break its label */
+  min-width: 0;
   margin-left: auto;
+  overflow-wrap: anywhere;
 }
 .inline-link-button {
   min-height: var(--touch-target-min);
@@ -722,9 +724,7 @@ fieldset.ui-chips {
 
 @media (prefers-reduced-motion: reduce) {
   .btn,
-  .ui-chip,
-  .ui-toggle-track,
-  .ui-toggle-track::after {
+  .ui-chip {
     transition: none;
   }
   .ui-skeleton {
