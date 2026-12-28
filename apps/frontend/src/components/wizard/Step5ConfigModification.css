@@ -80,7 +80,7 @@
 .config-dns-warning .warning-content {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .config-dns-warning .warning-content strong {
   margin: 0;
@@ -88,7 +88,7 @@
 .dns-warning-actions {
   display: flex;
   flex-direction: column;
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 .dns-warning-actions .btn {
   width: 100%;
@@ -117,7 +117,7 @@
 .config-change-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-sm);
   justify-items: stretch;
   align-items: center;
 }
@@ -196,7 +196,7 @@
 .config-detail-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 .config-detail-item strong {
@@ -212,7 +212,7 @@
 }
 .config-detail-item code {
   display: block;
-  padding: 6px 8px;
+  padding: 6px var(--space-sm);
   background: var(--surface-color);
   border: 1px solid var(--border-color);
   border-radius: 4px;

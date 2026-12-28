@@ -7,8 +7,8 @@
   display: grid;
   grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min);
   grid-template-areas: "prev card next" ". dots .";
-  column-gap: 8px;
-  row-gap: 4px;
+  column-gap: var(--space-sm);
+  row-gap: var(--space-xs);
   align-items: center;
   min-width: 0;
 }
@@ -150,7 +150,7 @@
   .ds {
     grid-template-areas: "prev dots next" "card card card";
     grid-template-rows: var(--touch-target-min) auto;
-    row-gap: 8px;
+    row-gap: var(--space-sm);
   }
   .ds-viewport {
     overflow-x: visible;

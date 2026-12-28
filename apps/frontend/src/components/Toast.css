@@ -14,7 +14,7 @@
   right: max(var(--space-md), env(safe-area-inset-right));
   width: 400px;
   max-width: calc(100vw - 2 * var(--space-md));
-  padding: 12px 4px 12px 14px;
+  padding: 12px var(--space-xs) 12px 14px;
   background: var(--bg-tertiary);
   border: 1px solid var(--bd);
   border-radius: var(--border-radius-md);
@@ -66,7 +66,7 @@
   flex: none;
   min-height: 44px;
   margin: -6px 0;
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   background: transparent;
   border: 0;
   color: inherit;

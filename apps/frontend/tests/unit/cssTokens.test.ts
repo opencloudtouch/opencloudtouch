@@ -205,3 +205,11 @@ describe("tokens (UA-158)", () => {
     expect(offenders(/:root\s*\{/, ["index.css"])).toEqual([]);
   });
 });
+
+describe("spacing tokens (UA-162)", () => {
+  it("gap, padding and margin use --space-* where a token has the value", () => {
+    const decl = /(?<![\w-])(?:row-gap|column-gap|gap|padding[a-z-]*|margin[a-z-]*):\s*([^;{}]*)/;
+    // Negative margins are hit areas or frame compensation and stay in px
+    expect(offenders(decl).filter((hit) => /[\s(](?:4|8|16|24|32)px\b/.test(hit))).toEqual([]);
+  });
+});

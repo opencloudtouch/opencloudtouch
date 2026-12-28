@@ -97,10 +97,10 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   max-width: 100%;
   min-height: var(--touch-target-min);
-  padding: 0 8px;
+  padding: 0 var(--space-sm);
   margin-left: -8px;
   border-radius: var(--border-radius-sm);
   color: var(--color-text-primary);
@@ -131,7 +131,7 @@
 .zn-np--standby {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: var(--touch-target-min);
   padding: 0 12px;
   border: 1px dashed var(--ui-control-border);
@@ -145,7 +145,7 @@
   grid-template-columns: var(--np-art) minmax(0, 1fr);
   grid-template-areas: "art header" "art info";
   column-gap: 12px;
-  row-gap: 4px;
+  row-gap: var(--space-xs);
   align-items: center;
 }
 .zn-np .np-header {
@@ -168,14 +168,14 @@
 .zn-members {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .zn-member {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 8px 12px 0;
+  padding: var(--space-sm) 12px 0;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
 }
@@ -185,9 +185,9 @@
 .zn-member-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
-  padding-top: 4px;
+  padding-top: var(--space-xs);
 }
 .zn-member-head .ui-badge {
   flex: none;
@@ -206,7 +206,7 @@
 .zn-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .zn-actions > .btn {
   flex: 1 1 140px;
@@ -238,7 +238,7 @@ fieldset.mr-grid {
   column-gap: var(--space-sm);
   align-items: start;
   min-width: 0;
-  padding: 4px 4px 12px;
+  padding: var(--space-xs) var(--space-xs) 12px;
   background: var(--color-bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
@@ -265,7 +265,7 @@ fieldset.mr-grid {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 11px 4px 0 0;
+  padding: 11px var(--space-xs) 0 0;
 }
 .mr-dev-name {
   font-size: var(--fs-lg);
@@ -351,7 +351,7 @@ fieldset.mr-grid {
 .mr-bar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 @media (max-width: 600px) {
   .mr-bar-actions {
@@ -384,7 +384,7 @@ fieldset.mr-grid {
 }
 .mr-info-list li {
   position: relative;
-  padding-left: 16px;
+  padding-left: var(--space-md);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-primary);

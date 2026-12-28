@@ -35,7 +35,7 @@
 .restore-execution__log > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   min-height: var(--touch-target-min);
   padding: 0 14px;
   cursor: pointer;
@@ -47,7 +47,7 @@
   outline-offset: 2px;
 }
 .restore-execution__log .restore-execution__steps {
-  padding: 4px 14px 14px;
+  padding: var(--space-xs) 14px 14px;
 }
 
 /* ── Step 3: execution ───────────────────────────────────────────────── */
@@ -87,14 +87,14 @@
 .restore-execution__steps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 /* the summary box (success or failure) sits above the list so it is seen without scrolling */
 .restore-execution__steps > .restore-execution__success,
 .restore-execution__steps > .restore-execution__failed {
   order: -1;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-xs);
 }
 .restore-execution__success {
   align-items: center;
@@ -111,7 +111,7 @@
 }
 .restore-execution__failed {
   align-items: flex-start;
-  padding: 16px var(--space-md);
+  padding: var(--space-md) var(--space-md);
   border-width: 2px;
   background: rgba(244, 67, 54, 0.16);
 }
@@ -124,7 +124,7 @@
   grid-template-columns: 24px minmax(0, 1fr) auto;
   grid-template-areas: "icon label duration" ". message message" ". detail detail";
   column-gap: 12px;
-  row-gap: 4px;
+  row-gap: var(--space-xs);
   align-items: start;
   min-width: 0;
   padding: 12px;
@@ -381,7 +381,7 @@
   }
 }
 .restore-execution__warning {
-  margin: 8px 0 0;
+  margin: var(--space-sm) 0 0;
   font-weight: 600;
   color: var(--color-text-primary, inherit);
 }

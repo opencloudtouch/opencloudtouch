@@ -66,7 +66,7 @@
 .sd-meta {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
 }
 .sd-meta-item {
@@ -107,7 +107,7 @@
 .sd-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .sd-tag {
   min-height: 28px;

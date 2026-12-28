@@ -5,7 +5,7 @@
   grid-template-columns: minmax(0, 1fr) var(--touch-target-min);
   grid-template-areas: "title close";
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-sm) 12px;
   padding: var(--space-md) var(--space-md) 12px 20px;
 }
 .rs-head .dlg-title {
@@ -52,9 +52,9 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: var(--space-xs);
   margin: 0;
-  padding: 4px;
+  padding: var(--space-xs);
   min-inline-size: 0;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);
@@ -81,7 +81,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 4px 8px;
+  padding: var(--space-xs) var(--space-sm);
   border: 1px solid transparent;
   border-radius: var(--border-radius-sm);
   color: var(--text-primary);
@@ -117,7 +117,7 @@
     flex-direction: column;
     gap: 2px;
     min-height: 56px;
-    padding: 4px 2px;
+    padding: var(--space-xs) 2px;
     font-size: var(--fs-xs);
   }
 }
@@ -310,7 +310,7 @@
 .rs-results {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   padding-top: 12px;
 }
 .rs-manual {
@@ -333,7 +333,7 @@
   gap: 12px;
   width: 100%;
   min-height: 60px;
-  padding: 8px 8px;
+  padding: var(--space-sm) var(--space-sm);
   border-radius: var(--border-radius-sm);
   text-align: left;
   color: var(--color-text-primary);
@@ -396,7 +396,7 @@
 }
 /* Play mode: the name opens the detail view, the action plays at once */
 .rs-item--play {
-  padding: 0 8px 0 0;
+  padding: 0 var(--space-sm) 0 0;
 }
 .rs-item--play:hover {
   background: none;
@@ -408,7 +408,7 @@
   gap: 12px;
   min-width: 0;
   min-height: 60px;
-  padding: 8px;
+  padding: var(--space-sm);
   border-radius: var(--border-radius-sm);
   text-align: left;
   color: inherit;
@@ -449,7 +449,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-sm);
   padding: var(--space-lg) var(--space-md);
   text-align: center;
   font-size: var(--fs-body);
@@ -557,7 +557,7 @@
 /* ---- phones: claw back vertical space ---- */
 @media (max-width: 600px) {
   .rs-head {
-    padding-bottom: 4px;
+    padding-bottom: var(--space-xs);
   }
   /* only server icon > last parent > current folder; the up button reaches the hidden levels */
   .rs-nav .rs-mid {
@@ -601,7 +601,7 @@
   position: relative;
 }
 .ls-field .ui-input {
-  padding-right: calc(var(--touch-target-min) + 4px);
+  padding-right: calc(var(--touch-target-min) + var(--space-xs));
 }
 .ls-field input[type="search"]::-webkit-search-cancel-button,
 .ls-field input[type="search"]::-webkit-search-decoration {

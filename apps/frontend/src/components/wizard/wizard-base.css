@@ -171,7 +171,7 @@
 }
 .progress-segments {
   display: flex;
-  gap: 4px;
+  gap: var(--space-xs);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -825,7 +825,7 @@
 .error-content strong,
 .warning-content strong {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-xs);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }

@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   height: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
@@ -29,7 +29,7 @@
   gap: 2px;
   min-width: var(--touch-target-min);
   min-height: 52px;
-  padding: 4px 12px;
+  padding: var(--space-xs) 12px;
   border-radius: var(--border-radius-sm);
   color: var(--color-text-secondary);
   font-size: var(--fs-xs);
@@ -63,11 +63,11 @@
 }
 @media (min-width: 601px) {
   .nav-link {
-    padding-inline: 16px;
+    padding-inline: var(--space-md);
     font-size: var(--fs-small);
   }
   .nav-container {
-    gap: 8px;
+    gap: var(--space-sm);
   }
 }
 @media (min-width: 769px) {
@@ -85,14 +85,14 @@
     display: none;
   }
   .nav-inner {
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
     gap: var(--space-xs);
   }
   .nav-container {
     gap: var(--space-xs);
   }
   .nav-link {
-    padding-inline: 8px;
+    padding-inline: var(--space-sm);
   }
   /* the active entry is never squeezed below its label */
   .nav-link[aria-current="page"] {

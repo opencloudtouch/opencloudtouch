@@ -32,13 +32,13 @@
 .backup-progress {
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   padding: 28px var(--space-md);
   text-align: center;
 }
 .progress-icon {
   display: flex;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-xs);
 }
 .spinner-large {
   width: 48px;
@@ -148,7 +148,7 @@
 .backup-file-item {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
-  gap: 4px 12px;
+  gap: var(--space-xs) 12px;
   align-items: center;
   padding: 12px;
   background: var(--surface-color);
@@ -177,7 +177,7 @@
   grid-column: 1 / -1;
   display: block;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 6px var(--space-sm);
   overflow-x: auto;
   white-space: nowrap;
   background: var(--color-bg-darker);

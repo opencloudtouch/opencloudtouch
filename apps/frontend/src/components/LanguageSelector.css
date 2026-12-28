@@ -43,7 +43,7 @@
   max-height: calc(100vh - var(--header-h) - 16px);
   max-height: calc(100dvh - var(--header-h) - 16px);
   overflow-y: auto;
-  padding: 4px;
+  padding: var(--space-xs);
   background: var(--color-bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-md);

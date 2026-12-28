@@ -21,7 +21,7 @@
 .lic-header {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .lic-text {
   margin: 0;
@@ -41,7 +41,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 12px;
-  padding: 4px 0;
+  padding: var(--space-xs) 0;
   border-top: 1px solid var(--border-color);
 }
 .lic-item:first-child {
@@ -75,7 +75,7 @@
 }
 .lic-version {
   grid-column: 1 / -1;
-  padding-bottom: 8px;
+  padding-bottom: var(--space-sm);
   font-size: var(--fs-small);
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
@@ -100,7 +100,7 @@
 .lic-note {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .lic-link {
   color: var(--primary-text);
@@ -112,7 +112,7 @@
   color: var(--color-text-primary);
 }
 .lic-trademark .wz-status-body {
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .lic-trademark .wz-status-body > p {
   font-size: var(--fs-md);

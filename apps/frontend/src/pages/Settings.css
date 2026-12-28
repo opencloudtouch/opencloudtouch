@@ -82,7 +82,7 @@
 .st-ip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .st-ip-row .ui-input {
   flex: 1 1 200px;

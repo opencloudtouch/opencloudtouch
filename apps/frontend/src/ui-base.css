@@ -366,7 +366,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-sm);
     cursor: pointer;
   }
   .ui-select:disabled {
@@ -381,8 +381,8 @@
   }
   .ui-select::picker(select) {
     box-sizing: border-box;
-    margin-block: 4px;
-    padding: 4px;
+    margin-block: var(--space-xs);
+    padding: var(--space-xs);
     background: var(--color-bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-md);
@@ -461,7 +461,7 @@
 .ui-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-sm);
   min-width: 0;
 }
 fieldset.ui-chips {
@@ -478,7 +478,7 @@ fieldset.ui-chips {
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 0 16px;
+  padding: 0 var(--space-md);
   border-radius: 999px;
   border: 1px solid var(--ui-control-border);
   background: transparent;
@@ -549,12 +549,12 @@ fieldset.ui-chips {
 }
 .ui-badge--small {
   min-height: 20px;
-  padding: 1px 8px;
+  padding: 1px var(--space-sm);
   font-size: var(--fs-xs);
 }
 .ui-badge--large {
   min-height: 32px;
-  padding: 4px 14px;
+  padding: var(--space-xs) 14px;
   font-size: var(--fs-body);
 }
 .ui-badge--icon {
@@ -879,7 +879,7 @@ fieldset.ui-chips {
 .ui-setting-saved {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   font-size: var(--fs-small);
   color: var(--color-success);
 }

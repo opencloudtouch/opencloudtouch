@@ -20,7 +20,7 @@
 .ss-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .ss-sub {
   margin: 0;
@@ -107,7 +107,7 @@
 .ss-saved {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   font-size: var(--fs-small);
   color: var(--color-success);
 }
@@ -178,7 +178,7 @@
 .ss-note {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0 0 12px;
   font-size: var(--fs-small);
   line-height: 1.5;
@@ -202,7 +202,7 @@
 }
 .ss-confirm-text {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   font-size: var(--fs-body);
   line-height: 1.5;

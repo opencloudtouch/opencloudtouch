@@ -3,8 +3,8 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 20px 0;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 20px 0;
 }
 .sp-stepline-text {
   margin: 0;
@@ -19,7 +19,7 @@
 .sp-stepline-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .sp-stepline-seg {
   height: 4px;
@@ -90,7 +90,7 @@
 .sp-sides {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
 }
 .sp-sides .ui-h3 {
   margin: 0;
@@ -160,13 +160,13 @@
 .sp-run {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-md);
   min-width: 0;
 }
 .sp-run-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-xs);
   min-height: 72px;
 }
 .sp-run-head .ui-h3 {

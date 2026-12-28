@@ -67,7 +67,7 @@
 .dlb-opened {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   color: var(--primary-text);
   font-size: var(--fs-small);
 }
@@ -289,7 +289,7 @@ button.dlb-crumb:hover {
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   min-height: var(--touch-target-min);
   margin-bottom: -10px;
   color: var(--primary-text);

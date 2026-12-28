@@ -16,10 +16,10 @@
     grid-template-columns: var(--touch-target-min) minmax(0, 1fr) var(--touch-target-min);
     grid-template-areas: "prev dots next";
     align-items: center;
-    column-gap: 8px;
+    column-gap: var(--space-sm);
     box-sizing: border-box;
-    margin: 0 calc(-1 * var(--space-md)) calc(8px - var(--space-lg)); /* full bleed over the page padding; 8px to the card instead of the page gap */
-    padding: 4px max(var(--space-md), calc((100% - 560px) / 2 + var(--space-md))); /* arrows stay on the 560px column of the card */
+    margin: 0 calc(-1 * var(--space-md)) calc(var(--space-sm) - var(--space-lg)); /* full bleed over the page padding; 8px to the card instead of the page gap */
+    padding: var(--space-xs) max(var(--space-md), calc((100% - 560px) / 2 + var(--space-md))); /* arrows stay on the 560px column of the card */
     background: var(--color-bg-dark);
     box-shadow: 0 1px 0 transparent;
     transition: box-shadow var(--motion-base);

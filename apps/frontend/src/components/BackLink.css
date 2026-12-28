@@ -3,7 +3,7 @@
   align-self: flex-start;
   gap: 6px;
   margin-block: -8px -4px;
-  padding-right: 8px;
+  padding-right: var(--space-sm);
   font-size: var(--fs-lg);
   font-weight: var(--font-weight-medium);
 }

@@ -124,7 +124,7 @@
 .risk-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   font-size: var(--fs-h3);
   line-height: 1.3;
@@ -210,7 +210,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  margin-right: 4px;
+  margin-right: var(--space-xs);
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg);
@@ -259,11 +259,11 @@
 .ssh-client-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
 }
 .ssh-client-tab {
   min-height: var(--touch-target-min);
-  padding: 8px 12px;
+  padding: var(--space-sm) 12px;
   border: 1px solid var(--color-disabled);
   border-radius: var(--border-radius-sm);
   background: transparent;
@@ -322,7 +322,7 @@
   align-items: flex-start;
 }
 .troubleshooting-title {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-sm);
   font-size: var(--fs-body);
   color: var(--color-text-primary);
 }
@@ -335,7 +335,7 @@
 }
 .troubleshooting-list li {
   position: relative;
-  padding-left: 16px;
+  padding-left: var(--space-md);
   font-size: var(--fs-md);
   line-height: 1.5;
   color: var(--text-primary);

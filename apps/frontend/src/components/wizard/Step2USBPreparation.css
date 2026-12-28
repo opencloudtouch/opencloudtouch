@@ -64,7 +64,7 @@
 }
 .usb-dual-hint {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: flex-start;
 }
 .usb-dual-hint svg,
@@ -75,9 +75,9 @@
 }
 .usb-adapter-text {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
   align-items: flex-start;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-xs);
 }
 .usb-adapter-links {
   display: flex;
@@ -89,7 +89,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--space-sm);
 }
 .usb-adapter-links a {
   display: inline-flex;
@@ -127,7 +127,7 @@
 }
 .usb-section-title-text {
   min-width: 0;
-  padding-top: 4px;
+  padding-top: var(--space-xs);
   overflow-wrap: anywhere;
 }
 .usb-section-number {
@@ -166,7 +166,7 @@
 .usb-section-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px 12px;
+  gap: var(--space-sm) 12px;
   align-items: center;
 }
 .usb-platform-label {

@@ -53,7 +53,7 @@
 .sp-members {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 8px;
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-xs) 12px;
   min-width: 0;
   min-height: var(--touch-target-min);
   padding: 10px 12px;
@@ -127,7 +127,7 @@
   background: var(--primary-color);
 }
 .sp-degraded .mr-info-title {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-xs);
 }
 .sp-card .zn-name:disabled {
   cursor: default;
