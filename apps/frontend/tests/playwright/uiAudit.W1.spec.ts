@@ -123,7 +123,7 @@ test.describe("320 px", () => {
     expect(
       await tooWide(
         page,
-        ".tm-pill, .tm-chip, .tm-value, .tm-panel .btn, .wz-status, .dv-sync-retry, .rc-row .pr-main, .rp-info li"
+        ".tm-pill, .tm-chip, .tm-value, .tm-panel .btn, .wz-status, .dv-sync-retry, .rc-row .pr-state, .rp-info li"
       )
     ).toEqual([]);
     await page.locator('[data-test="gear-button"]').click();
